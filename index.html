@@ -1,10 +1,376 @@
-Commit changes
-Commit message
-Copilot is thinking...
-Ca
-Extended description
-E
-Copilot is thinking...
-S
-Commit directly to the main branch
-• Create a new branch for this commit and start a pull request Learn
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2a">
+<meta name="description" content="TIMOVO — Every Move, Elevated.">
+<link rel="manifest" href="manifests.webmanifest">
+<title>TIMOVO — Every Move, Elevated.</title>
+<style>
+:root{--navy:#101b2a;--gold:#d9b76b;--cream:#f5f5f2;--muted:#718096;--line:#e7eaf0}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;color:#172235;font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+.top{background:var(--navy);color:white;padding:19px 5%;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:900;letter-spacing:3px;font-size:22px}
+.brand small{display:block;color:var(--gold);font-size:10px;letter-spacing:2px;margin-top:5px}
+.wrap{max-width:1050px;margin:auto;padding:25px 17px}
+.hero{background:linear-gradient(115deg,#101b2a,#263d55);color:white;padding:32px;border-radius:22px}
+.hero small{color:var(--gold);letter-spacing:2px}
+.hero h1{font-size:clamp(30px,6vw,48px);margin:14px 0}
+.hero p{color:#cbd5e1;line-height:1.6}
+.panel{background:white;padding:20px;border:1px solid var(--line);border-radius:17px;margin-top:18px}
+h2{font-size:20px}
+h3{margin-top:0}
+input,select{width:100%;padding:13px;border:1px solid #dce2e9;border-radius:10px;background:white;margin-top:6px}
+.field{margin-bottom:13px}
+label{font-size:11px;font-weight:bold;color:#536174}
+button{border:0;border-radius:10px;padding:13px 17px;font-weight:bold;cursor:pointer}
+.primary{background:linear-gradient(110deg,#e7c779,#c99d4d);color:#172235;width:100%}
+.secondary{background:var(--navy);color:white}
+.servicegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.service{background:white;border:1px solid var(--line);padding:15px 8px;text-align:left;border-radius:13px}
+.service.active{border:2px solid var(--gold);background:#fffaf0}
+.service b{display:block;font-size:12px;margin-top:8px}
+.service span{font-size:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.authbuttons{display:flex;gap:9px;flex-wrap:wrap}
+.authbuttons button{flex:1}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.status{padding:12px;background:#f5f5f2;border-radius:10px;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+.bookingitem{padding:13px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.7}
+.hidden{display:none!important}
+footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:650px){.servicegrid{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.hero{padding:23px}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="brand">TIMOVO<small>MOBILITY & LOGISTICS</small></div>
+<div style="font-size:11px;color:#d9b76b">EVERY MOVE, ELEVATED.</div>
+</header>
+
+<main class="wrap">
+<section class="hero">
+<small>MOVE SMARTER. ARRIVE BETTER.</small>
+<h1>Your city. Your journey.<br><span style="color:#d9b76b">One better way to move.</span></h1>
+<p>Book a ride, send a package or arrange a business delivery — all from one simple platform.</p>
+</section>
+
+<section class="panel" id="account">
+<h2>Your TIMOVO account</h2>
+<p class="muted">Create an account or sign in to request a ride or delivery.</p>
+
+<div id="authForm">
+<div class="field">
+<label>EMAIL ADDRESS</label>
+<input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+</div>
+<div class="field">
+<label>PASSWORD</label>
+<input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+</div>
+<div class="authbuttons">
+<button class="primary" onclick="register()">Create account</button>
+<button class="secondary" onclick="login()">Sign in</button>
+</div>
+</div>
+
+<div id="loggedIn" class="hidden">
+<p id="welcome"></p>
+<button class="secondary" onclick="logout()">Sign out</button>
+</div>
+<div id="authMessage" class="status">Please sign in or create an account.</div>
+</section>
+
+<section class="panel">
+<h2>Choose your service</h2>
+<div class="servicegrid" id="services">
+<button class="service active" data-service="ride"><span>🚗</span><b>TIMOVO Ride</b></button>
+<button class="service" data-service="express"><span>📦</span><b>TIMOVO Express</b></button>
+<button class="service" data-service="logistics"><span>🚚</span><b>TIMOVO Logistics</b></button>
+<button class="service" data-service="executive"><span>✦</span><b>TIMOVO Executive</b></button>
+<button class="service" data-service="business"><span>🏪</span><b>TIMOVO Business</b></button>
+</div>
+</section>
+
+<section class="panel">
+<h2 id="formTitle">Book your ride</h2>
+<p class="muted">Enter your journey details and your suggested fare.</p>
+
+<form id="bookingForm">
+<div class="field">
+<label>PICKUP LOCATION</label>
+<input id="pickup" required placeholder="e.g. FUTA South Gate">
+</div>
+<div class="field">
+<label>DESTINATION</label>
+<input id="destination" required placeholder="Where are you going?">
+</div>
+<div class="row">
+<div class="field">
+<label>CITY</label>
+<select id="city" required>
+<option value="">Loading cities...</option>
+</select>
+</div>
+<div class="field">
+<label>VEHICLE / DELIVERY</label>
+<select id="vehicle">
+<option>Motorcycle</option>
+<option>Economy car</option>
+<option>Comfort car</option>
+<option>Executive car</option>
+<option>Van</option>
+<option>Truck</option>
+</select>
+</div>
+</div>
+<div class="row">
+<div class="field">
+<label>YOUR FARE OFFER (₦)</label>
+<input id="offer" type="number" min="100" step="50" placeholder="e.g. 2500">
+</div>
+<div class="field">
+<label>PHONE NUMBER</label>
+<input id="phone" type="tel" required placeholder="08012345678">
+</div>
+</div>
+<button class="primary" type="submit">Submit booking request →</button>
+<p class="muted">Submitting requires a signed-in customer account. This does not automatically dispatch a driver.</p>
+</form>
+<div id="bookingMessage" class="status">Your booking updates will appear here.</div>
+</section>
+
+<section class="panel">
+<h2>My bookings</h2>
+<button class="secondary" onclick="loadBookings()">Refresh bookings</button>
+<div id="bookingHistory" class="muted" style="margin-top:12px">Sign in to view your booking history.</div>
+</section>
+
+<section class="panel">
+<h3>The TIMOVO promise</h3>
+<p class="muted">Fair fares. Better journeys. Driver verification and safe dispatch are planned before public ride operations begin.</p>
+</section>
+</main>
+
+<footer>© 2026 TIMOVO · Every Move, Elevated. · Prototype in development</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
+const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser = null;
+let selectedService = "ride";
+
+const messages = {
+ ride:"Book your ride",
+ express:"Send a package",
+ logistics:"Arrange a delivery",
+ executive:"Book an executive journey",
+ business:"Request a business delivery"
+};
+
+function message(id,text){
+ document.getElementById(id).textContent=text;
+}
+
+async function register(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!email || password.length<6){
+  message("authMessage","Enter a valid email and password of at least 6 characters.");
+  return;
+ }
+
+ message("authMessage","Creating your account...");
+
+ const {data,error}=await db.auth.signUp({email,password});
+
+ if(error){
+  message("authMessage",error.message);
+  return;
+ }
+
+ if(data.session){
+  currentUser=data.user;
+  await refreshAccount();
+ }else{
+  message("authMessage","Account created. Check your email to confirm your address, then sign in.");
+ }
+}
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ message("authMessage","Signing in...");
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  message("authMessage",error.message);
+  return;
+ }
+
+ currentUser=data.user;
+ await refreshAccount();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ await refreshAccount();
+ message("authMessage","You have signed out.");
+}
+
+async function refreshAccount(){
+ const {data}=await db.auth.getUser();
+ currentUser=data.user;
+
+ document.getElementById("authForm").classList.toggle("hidden",!!currentUser);
+ document.getElementById("loggedIn").classList.toggle("hidden",!currentUser);
+
+ if(currentUser){
+  document.getElementById("welcome").textContent="Signed in as "+currentUser.email;
+  message("authMessage","Your TIMOVO account is ready.");
+  await loadBookings();
+ }else{
+  document.getElementById("bookingHistory").textContent="Sign in to view your bookings.";
+ }
+}
+
+async function loadCities(){
+ const select=document.getElementById("city");
+ const {data,error}=await db.from("service_cities")
+  .select("city")
+  .eq("is_active",true)
+  .order("city");
+
+ if(error){
+  select.innerHTML='<option value="">Cities unavailable</option>';
+  return;
+ }
+
+ select.innerHTML="";
+ data.forEach(item=>{
+  const option=document.createElement("option");
+  option.value=item.city;
+  option.textContent=item.city;
+  select.appendChild(option);
+ });
+}
+
+document.querySelectorAll(".service").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".service").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  selectedService=button.dataset.service;
+  document.getElementById("formTitle").textContent=messages[selectedService];
+ });
+});
+
+document.getElementById("bookingForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ if(!currentUser){
+  message("bookingMessage","Please create an account or sign in before booking.");
+  document.getElementById("account").scrollIntoView({behavior:"smooth"});
+  return;
+ }
+
+ const fare=document.getElementById("offer").value;
+
+ message("bookingMessage","Submitting your request...");
+
+ const {error:profileError}=await db.from("profiles")
+  .update({phone:document.getElementById("phone").value.trim()})
+  .eq("id",currentUser.id);
+
+ if(profileError){
+  message("bookingMessage","Could not save your phone number: "+profileError.message);
+  return;
+ }
+
+ const booking={
+  customer_id:currentUser.id,
+  service_type:selectedService,
+  pickup:document.getElementById("pickup").value.trim(),
+  destination:document.getElementById("destination").value.trim(),
+  city:document.getElementById("city").value,
+  vehicle_type:document.getElementById("vehicle").value,
+  customer_offer:fare ? Number(fare) : null,
+  currency:"NGN"
+ };
+
+ const {error}=await db.from("bookings").insert(booking);
+
+ if(error){
+  message("bookingMessage","Booking not submitted: "+error.message);
+  return;
+ }
+
+ message("bookingMessage","Your request has been saved! Status: Pending. No driver has been dispatched yet.");
+ document.getElementById("bookingForm").reset();
+ await loadBookings();
+});
+
+async function loadBookings(){
+ if(!currentUser)return;
+
+ const {data,error}=await db.from("bookings")
+  .select("id,service_type,pickup,destination,city,customer_offer,status,created_at")
+  .eq("customer_id",currentUser.id)
+  .order("created_at",{ascending:false});
+
+ const history=document.getElementById("bookingHistory");
+
+ if(error){
+  history.textContent="Unable to load bookings: "+error.message;
+  return;
+ }
+
+ if(!data.length){
+  history.textContent="You have not made any bookings yet.";
+  return;
+ }
+
+ history.innerHTML="";
+ data.forEach(item=>{
+  const div=document.createElement("div");
+  div.className="bookingitem";
+
+  const heading=document.createElement("strong");
+  heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
+
+  const details=document.createElement("div");
+  details.textContent=item.pickup+" → "+item.destination+" · "+item.city;
+
+  const fare=document.createElement("div");
+  fare.textContent=item.customer_offer ? "Offer: ₦"+Number(item.customer_offer).toLocaleString() : "No fare offer";
+
+  div.append(heading,details,fare);
+  history.appendChild(div);
+ });
+}
+
+db.auth.onAuthStateChange((_event,session)=>{
+ currentUser=session?.user || null;
+ refreshAccount();
+});
+
+async function start(){
+ await loadCities();
+ await refreshAccount();
+}
+
+start();
+</script>
+</body>
+</html>
