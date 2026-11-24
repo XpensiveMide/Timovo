@@ -500,6 +500,7 @@ async function loadDriverDashboard() {
     driver.vehicle_arrangement = arrangement;
     status.textContent = "Vehicle arrangement saved successfully!";
   };
+   document.getElementById("vehicleForm").onsubmit = async (event) => {
     event.preventDefault();
 
     const { error } = await db.from("vehicles").insert({
