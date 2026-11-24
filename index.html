@@ -476,7 +476,20 @@ async function loadDriverDashboard() {
     </form>
   `;
 
-  document.getElementById("vehicleForm").onsubmit = async (event) => {
+  application.innerHTML = `
+    <h3>Vehicle arrangement</h3>
+    <div class="field">
+      <label>HOW WILL YOU ACCESS A VEHICLE?</label>
+      <select id="vehicleArrangement">
+        <option value="">Choose an option</option>
+        <option value="own_vehicle">I own my vehicle</option>
+        <option value="partner_vehicle">I will use a partner's vehicle</option>
+        <option value="rented_leased">I will rent or lease a vehicle</option>
+        <option value="no_vehicle">I don't have a vehicle yet</option>
+      </select>
+    </div>
+    <button class="secondary" type="button" id="saveArrangement">Save vehicle arrangement</button>
+    <h3>Register your vehicle</h3>
     event.preventDefault();
 
     const { error } = await db.from("vehicles").insert({
