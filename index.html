@@ -370,6 +370,162 @@ async function start(){
  await refreshAccount();
 }
 
+// TIMOVO DRIVER DASHBOARD
+document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
+<section class="panel" id="driverDashboard">
+  <h2>🚘 TIMOVO Driver Dashboard</h2>
+  <p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
+  <div id="driverMessage" class="status">Checking driver account...</div>
+  <div id="driverApplication"></div>
+  <div id="driverVehicles"></div>
+</section>
+`);
+
+async function loadDriverDashboard() {
+  const status = document.getElementById("driverMessage");
+  const application = document.getElementById("driverApplication");
+  const vehicles = document.getElementById("driverVehicles");
+
+  if (!currentUser) {
+    status.textContent = "Please sign in to apply as a driver.";
+    application.innerHTML = "";
+    vehicles.innerHTML = "";
+    return;
+  }
+
+  const { data: driver, error } = await db
+    .from("drivers")
+    .select("verification_status,is_available")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    status.textContent = "Could not check driver status: " + error.message;
+    return;
+  }
+
+  if (!driver) {
+    status.textContent = "You are not registered as a driver yet.";
+    application.innerHTML = `
+      <button class="primary" id="applyDriver">Apply to become a driver</button>
+    `;
+    vehicles.innerHTML = "";
+
+    document.getElementById("applyDriver").onclick = async () => {
+      status.textContent = "Submitting driver application...";
+
+      const { error } = await db.from("drivers").insert({
+        id: currentUser.id,
+        verification_status: "pending",
+        is_available: false
+      });
+
+      if (error) {
+        status.textContent = "Application failed: " + error.message;
+        return;
+      }
+
+      status.textContent = "Your driver application has been submitted. Verification is pending.";
+      await loadDriverDashboard();
+    };
+    return;
+  }
+
+  status.textContent = "Driver verification: " +
+    driver.verification_status.toUpperCase() +
+    ". Availability: " +
+    (driver.is_available ? "Available" : "Unavailable");
+
+  application.innerHTML = `
+    <h3>Register your vehicle</h3>
+    <form id="vehicleForm">
+      <div class="field">
+        <label>VEHICLE TYPE</label>
+        <select id="driverVehicleType" required>
+          <option value="car">Car</option>
+          <option value="motorcycle">Motorcycle</option>
+          <option value="van">Van</option>
+          <option value="truck">Truck</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>VEHICLE MAKE</label>
+        <input id="driverMake" required placeholder="e.g. Toyota">
+      </div>
+      <div class="field">
+        <label>VEHICLE MODEL</label>
+        <input id="driverModel" required placeholder="e.g. Corolla">
+      </div>
+      <div class="field">
+        <label>PLATE NUMBER</label>
+        <input id="driverPlate" required placeholder="e.g. ABC-123-XY">
+      </div>
+      <button class="primary" type="submit">Submit vehicle details</button>
+    </form>
+  `;
+
+  document.getElementById("vehicleForm").onsubmit = async (event) => {
+    event.preventDefault();
+
+    const { error } = await db.from("vehicles").insert({
+      driver_id: currentUser.id,
+      vehicle_type: document.getElementById("driverVehicleType").value,
+      make: document.getElementById("driverMake").value.trim(),
+      model: document.getElementById("driverModel").value.trim(),
+      plate_number: document.getElementById("driverPlate").value.trim()
+    });
+
+    if (error) {
+      status.textContent = "Vehicle registration failed: " + error.message;
+      return;
+    }
+
+    status.textContent = "Vehicle details saved successfully. Your verification is still " +
+      driver.verification_status + ".";
+    await loadDriverVehicles();
+    document.getElementById("vehicleForm").reset();
+  };
+
+  await loadDriverVehicles();
+}
+
+async function loadDriverVehicles() {
+  const area = document.getElementById("driverVehicles");
+  area.innerHTML = "<h3>Your registered vehicles</h3>";
+
+  if (!currentUser) return;
+
+  const { data, error } = await db.from("vehicles")
+    .select("vehicle_type,make,model,plate_number")
+    .eq("driver_id", currentUser.id);
+
+  if (error) {
+    area.textContent = "Could not load vehicles: " + error.message;
+    return;
+  }
+
+  if (!data.length) {
+    area.textContent = "No vehicles registered yet.";
+    return;
+  }
+
+  data.forEach(vehicle => {
+    const item = document.createElement("div");
+    item.className = "bookingitem";
+    item.textContent =
+      vehicle.make + " " + vehicle.model + " · " +
+      vehicle.vehicle_type + " · " + vehicle.plate_number;
+    area.appendChild(item);
+  });
+}
+
+// Refresh driver information whenever the account refreshes.
+const originalRefreshAccount = refreshAccount;
+refreshAccount = async function () {
+  await originalRefreshAccount();
+  await loadDriverDashboard();
+};
+
 start();
 </script>
 </body>
