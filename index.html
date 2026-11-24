@@ -559,7 +559,8 @@ async function loadDriverVehicles() {
 const originalRefreshAccount = refreshAccount;
 refreshAccount = async function () {
   await originalRefreshAccount();
-  await loadDriverDashboard();
+    await loadDriverDashboard();
+  await loadAdminDashboard();
 };
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
