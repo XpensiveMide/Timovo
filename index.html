@@ -561,7 +561,106 @@ refreshAccount = async function () {
   await originalRefreshAccount();
   await loadDriverDashboard();
 };
+// TIMOVO ADMIN DASHBOARD
+document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
+<section class="panel" id="adminDashboard">
+  <h2>🔐 TIMOVO Admin Dashboard</h2>
+  <p class="muted">Manage driver applications and verification.</p>
+  <div id="adminMessage" class="status">Checking administrator access...</div>
+  <div id="adminApplications"></div>
+</section>
+`);
 
+async function loadAdminDashboard() {
+  const messageBox = document.getElementById("adminMessage");
+  const area = document.getElementById("adminApplications");
+
+  if (!currentUser) {
+    messageBox.textContent = "Please sign in as an administrator.";
+    area.innerHTML = "";
+    return;
+  }
+
+  const { data: admin, error: adminError } = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+
+  if (adminError || !admin) {
+    messageBox.textContent = "Administrator access only.";
+    area.innerHTML = "";
+    return;
+  }
+
+  messageBox.textContent = "Administrator access confirmed.";
+
+  const { data: drivers, error } = await db
+    .from("drivers")
+    .select("id,verification_status,is_available,vehicle_arrangement")
+    .order("id");
+
+  if (error) {
+    area.textContent = "Could not load applications: " + error.message;
+    return;
+  }
+
+  if (!drivers.length) {
+    area.textContent = "No driver applications yet.";
+    return;
+  }
+
+  area.innerHTML = "";
+
+  drivers.forEach(driver => {
+    const card = document.createElement("div");
+    card.className = "bookingitem";
+
+    const heading = document.createElement("strong");
+    heading.textContent =
+      "Driver: " + driver.id + " · " +
+      driver.verification_status.toUpperCase();
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Vehicle arrangement: " +
+      (driver.vehicle_arrangement || "Not selected");
+
+    card.append(heading, details);
+
+    if (driver.verification_status === "pending") {
+      ["approved", "rejected"].forEach(decision => {
+        const button = document.createElement("button");
+        button.className = decision === "approved"
+          ? "primary"
+          : "secondary";
+        button.style.margin = "5px";
+        button.textContent =
+          decision === "approved" ? "Approve driver" : "Reject driver";
+
+        button.onclick = async () => {
+          if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
+
+          const { error } = await db.from("drivers")
+            .update({ verification_status: decision })
+            .eq("id", driver.id);
+
+          if (error) {
+            messageBox.textContent = "Update failed: " + error.message;
+            return;
+          }
+
+          messageBox.textContent = "Driver " + decision + " successfully.";
+          await loadAdminDashboard();
+        };
+
+        card.appendChild(button);
+      });
+    }
+
+    area.appendChild(card);
+  });
+}
 start();
 </script>
 </body>
