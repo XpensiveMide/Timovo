@@ -517,17 +517,20 @@ async function loadDriverDashboard() {
 
     status.textContent = "Saving your vehicle arrangement...";
 
-    const { error } = await db.from("drivers")
-      .update({ vehicle_arrangement: arrangement })
-      .eq("id", currentUser.id);
+    const { data, error } = await db.rpc("driver_set_vehicle_arrangement", {
+      p_arrangement: arrangement
+    });
 
     if (error) {
       status.textContent = "Could not save arrangement: " + error.message;
       return;
     }
 
-    driver.vehicle_arrangement = arrangement;
-    status.textContent = "Vehicle arrangement saved successfully!";
+    driver.vehicle_arrangement = data.vehicle_arrangement;
+    driver.is_available = data.is_available;
+    status.textContent = arrangement === "no_vehicle"
+      ? "Saved. You will remain offline until you have a vehicle arrangement and register a vehicle."
+      : "Vehicle arrangement saved successfully.";
   };
    document.getElementById("vehicleForm").onsubmit = async (event) => {
     event.preventDefault();
@@ -556,10 +559,11 @@ async function loadDriverDashboard() {
   const availability = document.getElementById("driverAvailability");
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
+    const canGoOnline = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
     availability.innerHTML = `
       <h3>Driver availability</h3>
-      <p class="muted">Go online to receive customer booking requests.</p>
-      <button class="secondary" type="button" id="toggleDriverAvailability">${driver.is_available ? "Go offline" : "Go online"}</button>
+      <p class="muted">${canGoOnline ? "Go online to receive customer booking requests." : "Choose a vehicle arrangement and register a vehicle before going online."}</p>
+      <button class="secondary" type="button" id="toggleDriverAvailability" ${!driver.is_available && !canGoOnline ? "disabled" : ""}>${driver.is_available ? "Go offline" : "Go online"}</button>
     `;
     document.getElementById("toggleDriverAvailability").onclick = async () => {
       const button = document.getElementById("toggleDriverAvailability");
