@@ -531,6 +531,7 @@ async function loadDriverDashboard() {
     status.textContent = arrangement === "no_vehicle"
       ? "Saved. You will remain offline until you have a vehicle arrangement and register a vehicle."
       : "Vehicle arrangement saved successfully.";
+    await loadDriverDashboard();
   };
    document.getElementById("vehicleForm").onsubmit = async (event) => {
     event.preventDefault();
@@ -550,19 +551,23 @@ async function loadDriverDashboard() {
 
     status.textContent = "Vehicle details saved successfully. Your verification is still " +
       driver.verification_status + ".";
-    await loadDriverVehicles();
     document.getElementById("vehicleForm").reset();
+    await loadDriverDashboard();
   };
 
-  await loadDriverVehicles();
+  const registeredVehicleCount = await loadDriverVehicles();
 
   const availability = document.getElementById("driverAvailability");
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
-    const canGoOnline = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
+    const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
+    const canGoOnline = hasEligibleArrangement && registeredVehicleCount > 0;
+    const readinessMessage = !hasEligibleArrangement
+      ? "Choose a vehicle arrangement before going online."
+      : "Register at least one vehicle before going online.";
     availability.innerHTML = `
       <h3>Driver availability</h3>
-      <p class="muted">${canGoOnline ? "Go online to receive customer booking requests." : "Choose a vehicle arrangement and register a vehicle before going online."}</p>
+      <p class="muted">${canGoOnline ? "Go online to receive customer booking requests." : readinessMessage}</p>
       <button class="secondary" type="button" id="toggleDriverAvailability" ${!driver.is_available && !canGoOnline ? "disabled" : ""}>${driver.is_available ? "Go offline" : "Go online"}</button>
     `;
     document.getElementById("toggleDriverAvailability").onclick = async () => {
@@ -673,7 +678,7 @@ async function loadDriverVehicles() {
   const area = document.getElementById("driverVehicles");
   area.innerHTML = "<h3>Your registered vehicles</h3>";
 
-  if (!currentUser) return;
+  if (!currentUser) return 0;
 
   const { data, error } = await db.from("vehicles")
     .select("vehicle_type,make,model,plate_number")
@@ -681,12 +686,12 @@ async function loadDriverVehicles() {
 
   if (error) {
     area.textContent = "Could not load vehicles: " + error.message;
-    return;
+    return 0;
   }
 
-  if (!data.length) {
+  if (!data || !data.length) {
     area.textContent = "No vehicles registered yet.";
-    return;
+    return 0;
   }
 
   data.forEach(vehicle => {
@@ -697,6 +702,7 @@ async function loadDriverVehicles() {
       vehicle.vehicle_type + " · " + vehicle.plate_number;
     area.appendChild(item);
   });
+  return data.length;
 }
 
 // Refresh driver information whenever the account refreshes.
