@@ -13,6 +13,12 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6f8;color:#172235;font-family:Arial,sans-serif}
 button,input,select{font:inherit}
+
+.offeritem,.driverjob{padding:14px;border:1px solid var(--line);border-radius:12px;margin:10px 0;font-size:13px;line-height:1.6}
+.inlineactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.inlineactions button{width:auto}
+.pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#f5f5f2;font-size:11px;font-weight:bold}
+
 .top{background:var(--navy);color:white;padding:19px 5%;display:flex;justify-content:space-between;align-items:center}
 .brand{font-weight:900;letter-spacing:3px;font-size:22px}
 .brand small{display:block;color:var(--gold);font-size:10px;letter-spacing:2px;margin-top:5px}
@@ -323,46 +329,59 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
 
 async function loadBookings(){
  if(!currentUser)return;
-
  const {data,error}=await db.from("bookings")
   .select("id,service_type,pickup,destination,city,customer_offer,status,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
-
  const history=document.getElementById("bookingHistory");
-
- if(error){
-  history.textContent="Unable to load bookings: "+error.message;
-  return;
- }
-
- if(!data.length){
-  history.textContent="You have not made any bookings yet.";
-  return;
- }
-
+ if(error){history.textContent="Unable to load bookings: "+error.message;return;}
+ if(!data.length){history.textContent="You have not made any bookings yet.";return;}
+ const ids=data.map(item=>item.id);
+ const {data:offers,error:offersError}=await db.from("driver_offers")
+  .select("id,booking_id,driver_id,offered_fare,status,created_at")
+  .in("booking_id",ids)
+  .order("created_at",{ascending:false});
+ if(offersError){history.textContent="Bookings loaded, but offers could not be checked: "+offersError.message;return;}
  history.innerHTML="";
  data.forEach(item=>{
-  const div=document.createElement("div");
-  div.className="bookingitem";
-
+  const div=document.createElement("div");div.className="bookingitem";
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
-
   const details=document.createElement("div");
   details.textContent=item.pickup+" → "+item.destination+" · "+item.city;
-
   const fare=document.createElement("div");
-  fare.textContent=item.customer_offer ? "Offer: ₦"+Number(item.customer_offer).toLocaleString() : "No fare offer";
-
+  fare.textContent=item.customer_offer ? "Your suggested fare: ₦"+Number(item.customer_offer).toLocaleString() : "No suggested fare";
   div.append(heading,details,fare);
+  const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
+  bookingOffers.forEach(offer=>{
+    const card=document.createElement("div");card.className="offeritem";
+    const info=document.createElement("div");
+    info.textContent="Driver offer: ₦"+Number(offer.offered_fare).toLocaleString()+" · "+offer.status.toUpperCase();
+    card.appendChild(info);
+    if(item.status==="pending" && offer.status==="pending"){
+      const accept=document.createElement("button");
+      accept.className="primary";accept.type="button";accept.textContent="Accept this driver's offer";
+      accept.onclick=async()=>{
+        accept.disabled=true;
+        const {data:result,error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
+        if(acceptError){accept.disabled=false;message("bookingMessage","Could not accept offer: "+acceptError.message);return;}
+        message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
+        await loadBookings();
+      };
+      card.appendChild(accept);
+    }
+    div.appendChild(card);
+  });
+  if(!bookingOffers.length){
+    const none=document.createElement("p");none.className="muted";none.textContent="No driver offers yet. Refresh later to check.";div.appendChild(none);
+  }
   history.appendChild(div);
  });
 }
 
 db.auth.onAuthStateChange((_event,session)=>{
  currentUser=session?.user || null;
- refreshAccount();
+ setTimeout(()=>refreshAccount(),0);
 });
 
 async function start(){
@@ -378,6 +397,8 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
+  <div id="driverAvailability"></div>
+  <div id="driverOpenBookings"></div>
 </section>
 `);
 
@@ -523,6 +544,117 @@ async function loadDriverDashboard() {
   };
 
   await loadDriverVehicles();
+
+  const availability = document.getElementById("driverAvailability");
+  const openJobs = document.getElementById("driverOpenBookings");
+  if (driver.verification_status === "approved") {
+    availability.innerHTML = `
+      <h3>Driver availability</h3>
+      <p class="muted">Go online to receive customer booking requests.</p>
+      <button class="secondary" type="button" id="toggleDriverAvailability">${driver.is_available ? "Go offline" : "Go online"}</button>
+    `;
+    document.getElementById("toggleDriverAvailability").onclick = async () => {
+      const button = document.getElementById("toggleDriverAvailability");
+      button.disabled = true;
+      const { data, error } = await db.rpc("driver_set_availability", {
+        p_available: !driver.is_available
+      });
+      button.disabled = false;
+      if (error) {
+        status.textContent = "Could not update availability: " + error.message;
+        return;
+      }
+      status.textContent = "You are now " + (data.is_available ? "online and available." : "offline.");
+      await loadDriverDashboard();
+    };
+    if (driver.is_available) await loadDriverOpenBookings();
+    else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
+  } else {
+    availability.innerHTML = "<p class='muted'>Online availability is enabled after driver approval.</p>";
+    openJobs.innerHTML = "";
+  }
+}
+
+async function loadDriverOpenBookings() {
+  const area = document.getElementById("driverOpenBookings");
+  area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
+  const { data: jobs, error } = await db.from("bookings")
+    .select("id,service_type,pickup,destination,city,customer_offer,status,created_at")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  if (error) {
+    area.textContent = "Could not load requests: " + error.message;
+    return;
+  }
+  if (!jobs || !jobs.length) {
+    area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>No pending requests at the moment.</p>";
+    return;
+  }
+  const ids = jobs.map(job => job.id);
+  const { data: offers, error: offerError } = await db.from("driver_offers")
+    .select("id,booking_id,offered_fare,status")
+    .eq("driver_id", currentUser.id)
+    .in("booking_id", ids);
+  if (offerError) {
+    area.textContent = "Could not load your offers: " + offerError.message;
+    return;
+  }
+  const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
+  area.innerHTML = "<h3>Available booking requests</h3>";
+  jobs.forEach(job => {
+    const existing = byBooking.get(job.id);
+    const card = document.createElement("div");
+    card.className = "driverjob";
+    const title = document.createElement("strong");
+    title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city;
+    const route = document.createElement("div");
+    route.textContent = job.pickup + " → " + job.destination;
+    const customerFare = document.createElement("div");
+    customerFare.textContent = job.customer_offer ? "Customer suggested fare: ₦" + Number(job.customer_offer).toLocaleString() : "Customer has not suggested a fare";
+    card.append(title, route, customerFare);
+    if (existing) {
+      const state = document.createElement("p");
+      state.className = "muted";
+      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase();
+      card.appendChild(state);
+    } else {
+      const fare = document.createElement("input");
+      fare.type = "number";
+      fare.min = "100";
+      fare.step = "50";
+      fare.placeholder = "Your fare in ₦";
+      const send = document.createElement("button");
+      send.className = "primary";
+      send.type = "button";
+      send.textContent = "Send fare offer";
+      send.onclick = async () => {
+        const amount = Number(fare.value);
+        if (!Number.isFinite(amount) || amount < 100) {
+          statusMessage("Enter a valid fare of at least ₦100.");
+          return;
+        }
+        send.disabled = true;
+        const { error: insertError } = await db.from("driver_offers").insert({
+          booking_id: job.id,
+          driver_id: currentUser.id,
+          offered_fare: amount
+        });
+        send.disabled = false;
+        if (insertError) {
+          statusMessage("Could not send offer: " + insertError.message);
+          return;
+        }
+        statusMessage("Your fare offer has been sent to the customer.");
+        await loadDriverOpenBookings();
+      };
+      card.append(fare, send);
+    }
+    area.appendChild(card);
+  });
+}
+function statusMessage(text) {
+  const box = document.getElementById("driverMessage");
+  if (box) box.textContent = text;
 }
 
 async function loadDriverVehicles() {
