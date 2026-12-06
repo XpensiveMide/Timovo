@@ -782,9 +782,10 @@ async function loadAdminDashboard() {
         button.onclick = async () => {
           if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
 
-          const { error } = await db.from("drivers")
-            .update({ verification_status: decision })
-            .eq("id", driver.id);
+          const { error } = await db.rpc("admin_set_driver_verification", {
+            p_driver_id: driver.id,
+            p_status: decision
+          });
 
           if (error) {
             messageBox.textContent = "Update failed: " + error.message;
