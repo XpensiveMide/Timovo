@@ -67,3 +67,32 @@ This is a reasonable user experience and ordering, but it is not enough to enfor
 ## Status
 
 **AUDIT ONLY — NOT FIXED.** The live bucket remains private, but has no bucket-level file-size or MIME restrictions. The 10 MiB/PDF-JPEG-PNG restriction currently exists only in frontend JavaScript. Do not treat driver document upload as fully hardened until server-side limits and validation are verified.
+
+
+## Second live verification — 2026-12-07
+
+A fresh read-only query reconfirmed the live bucket row:
+
+- `driver-documents` is private (`public = false`).
+- `file_size_limit` is NULL.
+- `allowed_mime_types` is NULL.
+
+The live Storage object policies were also re-read:
+
+- Authenticated driver INSERT is constrained to the caller's first-level UUID folder.
+- Driver SELECT is constrained to the caller's first-level UUID folder.
+- Administrator SELECT is gated by membership in `admin_users`.
+- No `driver-documents` UPDATE or DELETE object policy was present in the returned policy set.
+
+The live `driver_verification_documents` table policies were re-read:
+
+- Driver INSERT requires `driver_id = auth.uid()`, `review_status = 'pending'`, and null reviewer, review timestamp, and review note.
+- Driver SELECT is restricted to the caller's own rows.
+- Administrator SELECT is gated by `admin_users` membership.
+- Administrator UPDATE requires admin membership and a self-attributed reviewer ID, non-null review timestamp, and status of approved or rejected.
+
+### Additional data-integrity note
+
+The INSERT policy does not itself prove that `object_path` begins with the same `driver_id` folder. Storage INSERT prevents a driver from creating a new object in another driver's folder, but a row-level path-to-owner consistency constraint or trusted server-side check would make the relationship explicit and prevent malformed or cross-linked metadata rows. This is a data-integrity hardening item, not evidence that the driver can read another driver's private object.
+
+These checks were read-only. No policy, bucket setting, database row, or application code was modified.
