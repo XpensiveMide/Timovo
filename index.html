@@ -392,7 +392,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   return;
  }
 
- message("bookingMessage","Your request has been saved! Status: Pending. No driver has been dispatched yet.");
+ const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);\n message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
  document.getElementById("bookingForm").reset();
  await loadBookings();
 });
