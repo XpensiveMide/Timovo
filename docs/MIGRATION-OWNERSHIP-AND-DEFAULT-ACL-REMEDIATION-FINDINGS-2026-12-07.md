@@ -47,3 +47,22 @@ Before changing default privileges:
 **No production ACL change and no migration file were created.** The authoritative migration source and safe restore environment are not yet established. The next safe action is to recover/verify migration provenance and backup/restore capability, then draft and test the remediation away from production.
 
 This document records findings only; it is not an executable migration or an authorization to change production permissions.
+
+
+## Additional provenance checks
+
+A second inspection of the `main` branch root found no `supabase/` directory at all. The feature branch has `supabase/drafts/`, but no migration history directory. This confirms that neither inspected branch currently contains the authoritative 39-file migration sequence.
+
+The live SQL connection reports both `current_user` and `session_user` as `postgres`. The `supabase_migrations.schema_migrations` relation is also owned by `postgres`. This confirms the role used by this read-only inspection and the owner of the history table; it still does not prove the role used by every historical or future deployment mechanism.
+
+The live migration history contains 39 rows, from `20261206080843` through `20261207121935`. The exact ordered names were inspected during this review. They should be used as a recovery checklist when locating the authoritative source, not as a substitute for migration SQL.
+
+## Security advisor snapshot
+
+A fresh Supabase security-advisor read returned:
+- 17 authenticated-callable `SECURITY DEFINER` functions (warning category).
+- 1 warning that leaked-password protection is disabled.
+
+The 17 functions overlap the previously reviewed application RPC surface. This advisor classification is a review signal, not proof that the functions are exploitable: each callable function still needs its authorization checks and intended caller set reviewed. Do not revoke them indiscriminately; doing so could break booking, driver, customer, safety-report, rating, or admin workflows. The leaked-password setting should be evaluated as an Auth hardening task, with the available plan/settings constraints checked before any change.
+
+No advisor setting or database permission was changed in this inspection.
