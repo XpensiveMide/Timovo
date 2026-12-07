@@ -55,3 +55,12 @@ These features must not be advertised as available until implemented and tested.
 ## Release decision
 
 **NO-GO for claiming voice/video calling or dependable background tracking today.** Existing text chat and foreground driver location sharing are partial features, not a complete communications suite. This document is an audit and implementation plan only; it does not modify production or the database.
+
+
+## Additional passenger-map and lifecycle findings
+
+The passenger booking history does render an OpenStreetMap embed and a larger-map link when a location row exists. It labels the update time and warns when it is older than 30 seconds. This is a last-known point, not turn-by-turn navigation or a continuously animated vehicle marker. Each driver-location Realtime event currently causes the passenger's full booking list to reload, which is simple but can become expensive and visually disruptive at scale.
+
+The browser's auth-state handler removes trip-chat channels when the signed-in user changes, which is a useful safeguard. The reviewed code does not show an equivalent explicit page-visibility/page-unload lifecycle for location sharing. A browser closing or suspending the page should therefore be treated as an abrupt disconnect, not as a confirmed clean stop. The server must expire old location rows and the UI must display stale/offline state.
+
+**Recommended next improvement:** subscribe only to the current user's active booking location rows, update the map marker without rebuilding the entire booking list, and add server-enforced freshness/expiry. Do not broaden location subscriptions to all trips or expose location rows to public/anonymous users.
