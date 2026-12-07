@@ -178,6 +178,8 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null;
 let selectedService = "ride";
 let liveChannel = null;
+let driverLocationWatchId = null;
+let sharedLocationBookingIds = new Set();
 
 const messages = {
  ride:"Book your ride",
@@ -451,6 +453,15 @@ async function loadBookings(){
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Bookings loaded, but offers could not be checked: "+offersError.message;return;}
+ const activeBookingIds=data.filter(item=>item.driver_id&&["accepted","arrived","in_progress"].includes(item.status)).map(item=>item.id);
+ let locationRows=[];
+ if(activeBookingIds.length){
+  const {data:rows,error:locationError}=await db.from("driver_locations")
+   .select("booking_id,latitude,longitude,updated_at")
+   .in("booking_id",activeBookingIds);
+  if(!locationError)locationRows=rows||[];
+ }
+ const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
  history.innerHTML="";
  data.forEach(item=>{
   const div=document.createElement("div");div.className="bookingitem";
@@ -474,8 +485,18 @@ async function loadBookings(){
   if(item.status==="accepted" && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
-   assigned.textContent="Your driver has been assigned. Driver details and live location will be added as those features are enabled.";
-   div.appendChild(assigned);
+   const liveLocation=locationsByBooking.get(item.id);
+   if(liveLocation){
+    assigned.textContent="Your driver is sharing live location · Updated "+new Date(liveLocation.updated_at).toLocaleTimeString();
+    const mapLink=document.createElement("a");
+    mapLink.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(liveLocation.latitude)+"&mlon="+encodeURIComponent(liveLocation.longitude)+"#map=16/"+encodeURIComponent(liveLocation.latitude)+"/"+encodeURIComponent(liveLocation.longitude);
+    mapLink.target="_blank";mapLink.rel="noopener noreferrer";mapLink.textContent="View driver's live location";
+    mapLink.style.display="inline-block";mapLink.style.marginTop="6px";
+    div.append(assigned,mapLink);
+   }else{
+    assigned.textContent="Your driver is assigned. Live location will appear here when the driver chooses to share it.";
+    div.appendChild(assigned);
+   }
   }
   if(item.status==="arrived" && item.driver_arrived_at){
    const arrived=document.createElement("small");
@@ -776,6 +797,62 @@ async function loadDriverDashboard() {
 }
 
 
+function startTripLocationSharing(bookingId) {
+  if (!navigator.geolocation) {
+    statusMessage("This device or browser does not support location sharing.");
+    return;
+  }
+  sharedLocationBookingIds.add(bookingId);
+  if (driverLocationWatchId !== null) {
+    statusMessage("Live location sharing is active for your selected trip.");
+    void loadDriverActiveTrips();
+    return;
+  }
+  statusMessage("Requesting location permission. Keep TIMOVO open while sharing.");
+  driverLocationWatchId = navigator.geolocation.watchPosition(async position => {
+    const coords = position.coords;
+    const updates = [...sharedLocationBookingIds].map(id => ({
+      booking_id:id,
+      driver_id:currentUser.id,
+      latitude:coords.latitude,
+      longitude:coords.longitude,
+      accuracy_m:coords.accuracy,
+      heading_deg:Number.isFinite(coords.heading)?coords.heading:null,
+      speed_mps:Number.isFinite(coords.speed)?coords.speed:null
+    }));
+    const results = await Promise.all(updates.map(row =>
+      db.from("driver_locations").upsert(row,{onConflict:"booking_id"})
+    ));
+    const failed = results.find(result => result.error);
+    if (failed) statusMessage("Location could not be shared: " + failed.error.message);
+    else statusMessage("Live location is being shared securely with your assigned passenger(s).");
+  }, error => {
+    if (driverLocationWatchId !== null) navigator.geolocation.clearWatch(driverLocationWatchId);
+    driverLocationWatchId = null;
+    sharedLocationBookingIds.delete(bookingId);
+    statusMessage("Location sharing stopped: " + error.message);
+    void loadDriverActiveTrips();
+  }, {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  void loadDriverActiveTrips();
+}
+
+async function stopTripLocationSharing(bookingId) {
+  sharedLocationBookingIds.delete(bookingId);
+  const {error} = await db.from("driver_locations").delete()
+    .eq("booking_id",bookingId).eq("driver_id",currentUser.id);
+  if (error) {
+    sharedLocationBookingIds.add(bookingId);
+    statusMessage("Could not stop location sharing: " + error.message);
+    return;
+  }
+  if (!sharedLocationBookingIds.size && driverLocationWatchId !== null) {
+    navigator.geolocation.clearWatch(driverLocationWatchId);
+    driverLocationWatchId = null;
+  }
+  statusMessage("Live location sharing stopped for this trip.");
+  await loadDriverActiveTrips();
+}
+
 async function loadDriverActiveTrips() {
   const area = document.getElementById("driverActiveTrips");
   if (!currentUser) { area.innerHTML = ""; return; }
@@ -791,6 +868,10 @@ async function loadDriverActiveTrips() {
     area.innerHTML += "<p class='muted'>No active trips assigned to you.</p>";
     return;
   }
+  const tripIds=data.map(trip=>trip.id);
+  const {data:locationRows}=await db.from("driver_locations")
+    .select("booking_id,updated_at").eq("driver_id",currentUser.id).in("booking_id",tripIds);
+  const locationByTrip=new Map((locationRows||[]).map(row=>[row.booking_id,row]));
   data.forEach(trip => {
     const card = document.createElement("div");
     card.className = "driverjob";
@@ -799,6 +880,25 @@ async function loadDriverActiveTrips() {
     const route = document.createElement("p");
     route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
     card.append(heading, route);
+    const isSharing=locationByTrip.has(trip.id)||sharedLocationBookingIds.has(trip.id);
+    const locationButton=document.createElement("button");
+    locationButton.className="secondary";
+    locationButton.type="button";
+    locationButton.style.margin="8px 0";
+    locationButton.textContent=isSharing?"Stop sharing live location":"Share live location with passenger";
+    locationButton.onclick=async()=>{
+      locationButton.disabled=true;
+      if(isSharing) await stopTripLocationSharing(trip.id);
+      else startTripLocationSharing(trip.id);
+      locationButton.disabled=false;
+    };
+    card.appendChild(locationButton);
+    if(locationByTrip.has(trip.id)){
+      const updated=document.createElement("p");
+      updated.className="muted";
+      updated.textContent="Last location update: "+new Date(locationByTrip.get(trip.id).updated_at).toLocaleTimeString();
+      card.appendChild(updated);
+    }
     let next = null, label = "";
     if (trip.status === "accepted") { next = "arrived"; label = "I've arrived at pickup"; }
     else if (trip.status === "arrived") { next = "in_progress"; label = "Start trip"; }
@@ -964,7 +1064,12 @@ refreshAccount = async function () {
     liveChannel = null;
   }
 
-  if (!currentUser) return;
+  if (!currentUser) {
+    if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
+    driverLocationWatchId = null;
+    sharedLocationBookingIds.clear();
+    return;
+  }
 
   const subscribedUserId = currentUser.id;
   liveChannel = db.channel("timovo-live-" + subscribedUserId)
@@ -985,6 +1090,15 @@ refreshAccount = async function () {
     }, () => {
       if (currentUser?.id !== subscribedUserId) return;
       void loadNotifications();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "driver_locations"
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadBookings();
+      void loadDriverActiveTrips();
     })
     .on("postgres_changes", {
       event: "*",
