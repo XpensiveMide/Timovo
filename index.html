@@ -92,6 +92,11 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <div id="authMessage" class="status">Please sign in or create an account.</div>
 </section>
 
+<section class="panel hidden" id="notificationPanel">
+  <h2>Notifications <span id="notificationUnread" class="pill">0 unread</span></h2>
+  <div id="notificationList"><p class="muted">Your updates will appear here.</p></div>
+</section>
+
 <section class="panel">
 <h2>Choose your service</h2>
 <div class="servicegrid" id="services">
@@ -389,6 +394,46 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
  document.getElementById("bookingForm").reset();
  await loadBookings();
 });
+
+
+async function loadNotifications() {
+ const panel=document.getElementById("notificationPanel");
+ const list=document.getElementById("notificationList");
+ const unread=document.getElementById("notificationUnread");
+ if(!currentUser){panel.classList.add("hidden");return;}
+ panel.classList.remove("hidden");
+ list.textContent="Loading notifications...";
+ const {data,error}=await db.from("notifications")
+  .select("id,title,body,notification_type,booking_id,read_at,created_at")
+  .eq("user_id",currentUser.id)
+  .order("created_at",{ascending:false})
+  .limit(30);
+ if(error){list.textContent="Could not load notifications: "+error.message;return;}
+ const count=(data||[]).filter(n=>!n.read_at).length;
+ unread.textContent=count+" unread";
+ list.innerHTML="";
+ if(!data || !data.length){list.innerHTML="<p class='muted'>No notifications yet. Booking and trip updates will appear here.</p>";return;}
+ data.forEach(n=>{
+  const card=document.createElement("div");card.className="bookingitem";
+  if(!n.read_at)card.style.background="#fffaf0";
+  const title=document.createElement("strong");title.textContent=n.title;
+  const body=document.createElement("p");body.className="muted";body.textContent=n.body;
+  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString();
+  card.append(title,body,time);
+  if(!n.read_at){
+   const read=document.createElement("button");read.className="secondary";read.type="button";
+   read.style.marginTop="8px";read.textContent="Mark as read";
+   read.onclick=async()=>{
+    read.disabled=true;
+    const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("user_id",currentUser.id);
+    if(readError){read.disabled=false;message("bookingMessage","Could not mark notification as read: "+readError.message);return;}
+    await loadNotifications();
+   };
+   card.appendChild(read);
+  }
+  list.appendChild(card);
+ });
+}
 
 async function loadBookings(){
  if(!currentUser)return;
@@ -909,6 +954,7 @@ async function loadDriverVehicles() {
 const originalRefreshAccount = refreshAccount;
 refreshAccount = async function () {
   await originalRefreshAccount();
+  await loadNotifications();
   await loadDriverDashboard();
   await loadAdminDashboard();
 
@@ -929,6 +975,15 @@ refreshAccount = async function () {
       if (currentUser?.id !== subscribedUserId) return;
       void loadBookings();
       void loadDriverDashboard();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "notifications",
+      filter: "user_id=eq." + subscribedUserId
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadNotifications();
     })
     .on("postgres_changes", {
       event: "*",
