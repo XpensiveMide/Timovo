@@ -105,7 +105,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 
 <section class="panel">
 <h2 id="formTitle">Book your ride</h2>
-<p class="muted">Enter your journey details and your suggested fare.</p>
+<p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
 
 <form id="bookingForm">
 <div class="field">
@@ -137,11 +137,6 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <option>Truck</option>
 </select>
 </div>
-</div>
-<div class="row">
-<div class="field">
-<label>YOUR FARE OFFER (₦)</label>
-<input id="offer" type="number" min="100" step="50" placeholder="e.g. 2500">
 </div>
 <div class="field">
 <label>PHONE NUMBER</label>
@@ -360,8 +355,6 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   return;
  }
 
- const fare=document.getElementById("offer").value;
-
  message("bookingMessage","Submitting your request...");
 
  const {error:profileError}=await db.from("profiles")
@@ -381,7 +374,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   city:document.getElementById("city").value,
   state:document.getElementById("state").value,
   vehicle_type:document.getElementById("vehicle").value,
-  customer_offer:fare ? Number(fare) : null,
+  customer_offer:null,
   currency:"NGN"
  };
 
@@ -400,7 +393,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,customer_offer,status,created_at")
+  .select("id,service_type,pickup,destination,city,state,status,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  const history=document.getElementById("bookingHistory");
@@ -419,18 +412,16 @@ async function loadBookings(){
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
   const details=document.createElement("div");
   details.textContent=item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
-  const fare=document.createElement("div");
-  fare.textContent=item.customer_offer ? "Your suggested fare: ₦"+Number(item.customer_offer).toLocaleString() : "No suggested fare";
-  div.append(heading,details,fare);
+  div.append(heading,details);
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
     const info=document.createElement("div");
-    info.textContent="Driver offer: ₦"+Number(offer.offered_fare).toLocaleString()+" · "+offer.status.toUpperCase();
+    info.textContent="Driver fare: ₦"+Number(offer.offered_fare).toLocaleString()+" · "+offer.status.toUpperCase();
     card.appendChild(info);
     if(item.status==="pending" && offer.status==="pending"){
       const accept=document.createElement("button");
-      accept.className="primary";accept.type="button";accept.textContent="Accept this driver's offer";
+      accept.className="primary";accept.type="button";accept.textContent="Accept driver's fare";
       accept.onclick=async()=>{
         accept.disabled=true;
         const {data:result,error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
@@ -729,9 +720,10 @@ async function loadDriverOpenBookings() {
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
     route.textContent = job.pickup + " → " + job.destination;
-    const customerFare = document.createElement("div");
-    customerFare.textContent = job.customer_offer ? "Customer suggested fare: ₦" + Number(job.customer_offer).toLocaleString() : "Customer has not suggested a fare";
-    card.append(title, route, customerFare);
+    const fareNote = document.createElement("p");
+    fareNote.className = "muted";
+    fareNote.textContent = "Set the fare for this trip based on the route and your operating costs.";
+    card.append(title, route, fareNote);
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
@@ -742,11 +734,11 @@ async function loadDriverOpenBookings() {
       fare.type = "number";
       fare.min = "100";
       fare.step = "50";
-      fare.placeholder = "Your fare in ₦";
+      fare.placeholder = "Your fare quote (₦)";
       const send = document.createElement("button");
       send.className = "primary";
       send.type = "button";
-      send.textContent = "Send fare offer";
+      send.textContent = "Send fare to passenger";
       send.onclick = async () => {
         const amount = Number(fare.value);
         if (!Number.isFinite(amount) || amount < 100) {
@@ -764,7 +756,7 @@ async function loadDriverOpenBookings() {
           statusMessage("Could not send offer: " + insertError.message);
           return;
         }
-        statusMessage("Your fare offer has been sent to the customer.");
+        statusMessage("Your fare quote has been sent to the passenger.");
         await loadDriverOpenBookings();
       };
       card.append(fare, send);
