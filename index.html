@@ -1309,11 +1309,23 @@ function startTripLocationSharing(bookingId) {
     const failed = results.find(result => result.error);
     if (failed) statusMessage("Location could not be shared: " + failed.error.message);
     else statusMessage("Live location is being shared securely with your assigned passenger(s).");
-  }, error => {
+  }, async error => {
     if (driverLocationWatchId !== null) navigator.geolocation.clearWatch(driverLocationWatchId);
     driverLocationWatchId = null;
-    sharedLocationBookingIds.delete(bookingId);
-    statusMessage("Location sharing stopped: " + error.message);
+    // One browser watch can serve several active trips. If it fails, stop
+    // every in-memory share so the UI cannot imply that any trip is still live.
+    sharedLocationBookingIds.clear();
+    if (currentUser) {
+      const {error:cleanupError} = await db.from("driver_locations")
+        .delete().eq("driver_id",currentUser.id);
+      if (cleanupError) {
+        statusMessage("Location sharing stopped, but an old location could not be cleared: " + cleanupError.message);
+      } else {
+        statusMessage("Location sharing stopped: " + error.message);
+      }
+    } else {
+      statusMessage("Location sharing stopped: " + error.message);
+    }
     void loadDriverActiveTrips();
   }, {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   void loadDriverActiveTrips();
@@ -1347,6 +1359,21 @@ async function loadDriverActiveTrips() {
     .order("created_at", { ascending: true });
   if (error) { area.textContent = "Could not load active trips: " + error.message; return; }
   const activeTripIds=new Set((data||[]).map(trip=>trip.id));
+  // Remove persisted coordinates for trips that are no longer active.
+  // RLS limits this delete to the signed-in driver's own location rows.
+  const {data:ownLocationRows,error:ownLocationError}=await db.from("driver_locations")
+    .select("booking_id").eq("driver_id",currentUser.id);
+  if (ownLocationError) {
+    statusMessage("Could not check old location records: " + ownLocationError.message);
+  } else {
+    const staleLocationIds=[...new Set((ownLocationRows||[])
+      .map(row=>row.booking_id).filter(id=>!activeTripIds.has(id)))];
+    if (staleLocationIds.length) {
+      const {error:staleDeleteError}=await db.from("driver_locations").delete()
+        .eq("driver_id",currentUser.id).in("booking_id",staleLocationIds);
+      if (staleDeleteError) statusMessage("Old trip locations need cleanup: " + staleDeleteError.message);
+    }
+  }
   for (const id of [...sharedLocationBookingIds]) {
     if (!activeTripIds.has(id)) sharedLocationBookingIds.delete(id);
   }
