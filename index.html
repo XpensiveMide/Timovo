@@ -863,7 +863,15 @@ async function loadDriverActiveTrips() {
     .in("status", ["accepted","arrived","in_progress"])
     .order("created_at", { ascending: true });
   if (error) { area.textContent = "Could not load active trips: " + error.message; return; }
-  area.innerHTML = "<h3>Your active trips</h3>";
+  const activeTripIds=new Set((data||[]).map(trip=>trip.id));
+  for (const id of [...sharedLocationBookingIds]) {
+    if (!activeTripIds.has(id)) sharedLocationBookingIds.delete(id);
+  }
+  if (!sharedLocationBookingIds.size && driverLocationWatchId !== null) {
+    navigator.geolocation.clearWatch(driverLocationWatchId);
+    driverLocationWatchId=null;
+  }
+  area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Live location is optional. When enabled, it is shared only with the passenger on that active trip. Keep this page open while sharing.</p>";
   if (!data || !data.length) {
     area.innerHTML += "<p class='muted'>No active trips assigned to you.</p>";
     return;
@@ -880,15 +888,16 @@ async function loadDriverActiveTrips() {
     const route = document.createElement("p");
     route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
     card.append(heading, route);
-    const isSharing=locationByTrip.has(trip.id)||sharedLocationBookingIds.has(trip.id);
+    const activelySharing=sharedLocationBookingIds.has(trip.id);
+    const hasSavedLocation=locationByTrip.has(trip.id);
     const locationButton=document.createElement("button");
     locationButton.className="secondary";
     locationButton.type="button";
     locationButton.style.margin="8px 0";
-    locationButton.textContent=isSharing?"Stop sharing live location":"Share live location with passenger";
+    locationButton.textContent=activelySharing?"Stop sharing live location":hasSavedLocation?"Resume live location sharing":"Share live location with passenger";
     locationButton.onclick=async()=>{
       locationButton.disabled=true;
-      if(isSharing) await stopTripLocationSharing(trip.id);
+      if(activelySharing) await stopTripLocationSharing(trip.id);
       else startTripLocationSharing(trip.id);
       locationButton.disabled=false;
     };
