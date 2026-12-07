@@ -582,7 +582,7 @@ async function loadBookings(){
    completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString();
    div.appendChild(completed);
   }
-  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)) await renderTripChat(div,item.id);
+  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)) void renderTripChat(div,item.id);
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
@@ -1009,7 +1009,7 @@ async function loadDriverActiveTrips() {
       };
       card.appendChild(button);
     }
-    await renderTripChat(card,trip.id);
+    void renderTripChat(card,trip.id);
     area.appendChild(card);
   });
 }
