@@ -826,6 +826,23 @@ async function loadDriverDashboard() {
       </div>
       <button class="primary" type="submit">Submit vehicle details</button>
     </form>
+    <h3>Identity and safety documents</h3>
+    <p class="muted">Upload clear, valid copies of your identity document, driver's licence, vehicle registration and insurance. Documents are stored privately and reviewed by TIMOVO administrators.</p>
+    <form id="driverDocumentForm">
+      <div class="field"><label>DOCUMENT TYPE</label>
+        <select id="driverDocumentType" required>
+          <option value="identity">Identity document</option>
+          <option value="drivers_license">Driver's licence</option>
+          <option value="vehicle_registration">Vehicle registration</option>
+          <option value="insurance">Vehicle insurance</option>
+        </select>
+      </div>
+      <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label>
+        <input id="driverDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+      </div>
+      <button class="primary" type="submit">Upload verification document</button>
+    </form>
+    <div id="driverDocumentList"><p class="muted">Loading your submitted documents...</p></div>
   `;
   const driverState=document.getElementById("driverState");
   const driverCity=document.getElementById("driverCity");
@@ -896,6 +913,36 @@ async function loadDriverDashboard() {
     document.getElementById("vehicleForm").reset();
     await loadDriverDashboard();
   };
+
+  const documentForm=document.getElementById("driverDocumentForm");
+  documentForm.onsubmit=async event=>{
+    event.preventDefault();
+    const file=document.getElementById("driverDocumentFile").files[0];
+    const type=document.getElementById("driverDocumentType").value;
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){
+      status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";
+      return;
+    }
+    const extension=file.name.split(".").pop().toLowerCase();
+    const path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
+    const submit=document.querySelector("#driverDocumentForm button[type=submit]");
+    submit.disabled=true;
+    status.textContent="Uploading your private verification document...";
+    const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){submit.disabled=false;status.textContent="Document upload failed: "+uploadError.message;return;}
+    const {error:recordError}=await db.from("driver_verification_documents").insert({
+      driver_id:currentUser.id,document_type:type,object_path:path
+    });
+    if(recordError){
+      await db.storage.from("driver-documents").remove([path]);
+      submit.disabled=false;status.textContent="Could not save document record: "+recordError.message;return;
+    }
+    documentForm.reset();submit.disabled=false;
+    status.textContent="Document uploaded securely. It is awaiting administrator review.";
+    await loadDriverVerificationDocuments();
+  };
+  await loadDriverVerificationDocuments();
 
   const registeredVehicleCount = await loadDriverVehicles();
 
@@ -1193,6 +1240,27 @@ function statusMessage(text) {
   if (box) box.textContent = text;
 }
 
+async function loadDriverVerificationDocuments(){
+ const area=document.getElementById("driverDocumentList");
+ if(!area||!currentUser)return;
+ area.innerHTML="<p class='muted'>Loading your submitted documents...</p>";
+ const {data,error}=await db.from("driver_verification_documents")
+  .select("document_type,review_status,review_note,submitted_at")
+  .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
+ if(error){area.textContent="Could not load verification documents: "+error.message;return;}
+ area.innerHTML="<h4>Your submitted documents</h4>";
+ if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return;}
+ data.forEach(doc=>{
+  const row=document.createElement("div");row.className="bookingitem";
+  const name=document.createElement("strong");name.textContent=doc.document_type.replaceAll("_"," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
+  const status=document.createElement("p");status.className="muted";
+  status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString();
+  row.append(name,status);
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
+  area.appendChild(row);
+ });
+}
+
 async function loadDriverVehicles() {
   const area = document.getElementById("driverVehicles");
   area.innerHTML = "<h3>Your registered vehicles</h3>";
@@ -1294,6 +1362,9 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <p class="muted">Manage driver applications and verification.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
   <div id="adminApplications"></div>
+  <h3 style="margin-top:24px">Driver document review</h3>
+  <p class="muted">Open each private file and approve or reject it. Driver approval is blocked until all four document types are approved.</p>
+  <div id="adminDriverDocuments"></div>
   <h3 style="margin-top:24px">Nationwide service areas</h3>
   <p class="muted">Activate an area only when local drivers and support are ready. Deactivating an area takes its registered drivers offline.</p>
   <div id="adminServiceAreas"></div>
@@ -1367,6 +1438,55 @@ async function loadAdminServiceAreas(messageBox) {
   });
 }
 
+async function loadAdminDriverDocuments(messageBox){
+ const area=document.getElementById("adminDriverDocuments");
+ area.textContent="Loading submitted driver documents...";
+ const {data:docs,error}=await db.from("driver_verification_documents")
+  .select("id,driver_id,document_type,object_path,review_status,submitted_at,review_note")
+  .order("submitted_at",{ascending:false}).limit(100);
+ if(error){area.textContent="Could not load driver documents: "+error.message;return;}
+ area.innerHTML="";
+ if(!docs||!docs.length){area.textContent="No driver documents submitted yet.";return;}
+ docs.forEach(doc=>{
+  const card=document.createElement("div");card.className="bookingitem";
+  const title=document.createElement("strong");
+  title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase();
+  const driver=document.createElement("p");driver.className="muted";
+  driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString();
+  const view=document.createElement("button");view.className="secondary";view.type="button";view.textContent="View private document";
+  view.onclick=async()=>{
+   view.disabled=true;
+   const {data,error}=await db.storage.from("driver-documents").createSignedUrl(doc.object_path,300);
+   view.disabled=false;
+   if(error){messageBox.textContent="Could not open document: "+error.message;return;}
+   const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open document (5-minute link)";
+   card.appendChild(link);
+  };
+  card.append(title,driver,view);
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Previous review note: "+doc.review_note;card.appendChild(note);}
+  if(doc.review_status==="pending"){
+   ["approved","rejected"].forEach(decision=>{
+    const button=document.createElement("button");button.className=decision==="approved"?"primary":"secondary";button.type="button";button.style.margin="6px";button.textContent=decision==="approved"?"Approve document":"Reject document";
+    button.onclick=async()=>{
+     const note=decision==="rejected"?prompt("Explain what needs to be corrected (at least 5 characters):"):null;
+     if(decision==="rejected"&&(!note||note.trim().length<5))return;
+     if(!confirm("Mark this document "+decision+"?"))return;
+     button.disabled=true;
+     const {error:updateError}=await db.from("driver_verification_documents").update({
+      review_status:decision,review_note:decision==="rejected"?note.trim():null,
+      reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id
+     }).eq("id",doc.id);
+     if(updateError){button.disabled=false;messageBox.textContent="Document review failed: "+updateError.message;return;}
+     messageBox.textContent="Driver document "+decision+". The driver has been notified.";
+     await loadAdminDriverDocuments(messageBox);
+    };
+    card.appendChild(button);
+   });
+  }
+  area.appendChild(card);
+ });
+}
+
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
@@ -1390,6 +1510,7 @@ async function loadAdminDashboard() {
   }
 
   messageBox.textContent = "Administrator access confirmed.";
+  await loadAdminDriverDocuments(messageBox);
   await loadAdminServiceAreas(messageBox);
 
   const { data: drivers, error } = await db
