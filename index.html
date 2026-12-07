@@ -855,8 +855,78 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <p class="muted">Manage driver applications and verification.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
   <div id="adminApplications"></div>
+  <h3 style="margin-top:24px">Nationwide service areas</h3>
+  <p class="muted">Activate an area only when local drivers and support are ready. Deactivating an area takes its registered drivers offline.</p>
+  <div id="adminServiceAreas"></div>
 </section>
 `);
+
+async function loadAdminServiceAreas(messageBox) {
+  const area = document.getElementById("adminServiceAreas");
+  area.textContent = "Loading Nigerian service areas...";
+  const { data: cities, error } = await db
+    .from("service_cities")
+    .select("id,city,state,is_active")
+    .eq("country", "Nigeria")
+    .order("state")
+    .order("city");
+
+  if (error) {
+    area.textContent = "Could not load service areas: " + error.message;
+    return;
+  }
+
+  area.innerHTML = "";
+  if (!cities || !cities.length) {
+    area.textContent = "No Nigerian service areas are listed yet.";
+    return;
+  }
+
+  cities.forEach(city => {
+    const card = document.createElement("div");
+    card.className = "bookingitem";
+    card.style.display = "flex";
+    card.style.alignItems = "center";
+    card.style.justifyContent = "space-between";
+    card.style.gap = "12px";
+    card.style.flexWrap = "wrap";
+
+    const details = document.createElement("div");
+    const heading = document.createElement("strong");
+    heading.textContent = city.city + ", " + city.state;
+    const status = document.createElement("p");
+    status.className = "muted";
+    status.style.margin = "5px 0 0";
+    status.textContent = city.is_active ? "Service active" : "Coming soon · Not accepting dispatch";
+    details.append(heading, status);
+
+    const button = document.createElement("button");
+    button.className = city.is_active ? "secondary" : "primary";
+    button.textContent = city.is_active ? "Deactivate" : "Activate";
+    button.onclick = async () => {
+      const next = !city.is_active;
+      const warning = next
+        ? "Activate " + city.city + ", " + city.state + "? Confirm local drivers, safety checks and support are ready."
+        : "Deactivate " + city.city + ", " + city.state + "? Drivers in this area will be taken offline.";
+      if (!confirm(warning)) return;
+      button.disabled = true;
+      const { error: updateError } = await db.rpc("admin_set_service_city_active", {
+        p_city_id: city.id,
+        p_active: next
+      });
+      if (updateError) {
+        messageBox.textContent = "Service area update failed: " + updateError.message;
+        button.disabled = false;
+        return;
+      }
+      messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
+      await loadAdminServiceAreas(messageBox);
+    };
+
+    card.append(details, button);
+    area.appendChild(card);
+  });
+}
 
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
@@ -881,6 +951,7 @@ async function loadAdminDashboard() {
   }
 
   messageBox.textContent = "Administrator access confirmed.";
+  await loadAdminServiceAreas(messageBox);
 
   const { data: drivers, error } = await db
     .from("drivers")
