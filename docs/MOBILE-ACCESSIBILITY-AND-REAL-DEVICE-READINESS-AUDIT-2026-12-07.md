@@ -125,3 +125,45 @@ The page uses headings, but a long single-page experience with passenger, driver
 **NO-GO for declaring mobile/accessibility readiness.** The responsive foundations are present, but source inspection found concrete accessibility gaps and no evidence of completed real-device testing. This audit does not certify WCAG conformance.
 
 No production files, user records, database settings, live accounts or deployments were changed.
+
+
+## Additional verified app-shell and booking-recovery findings (source recheck)
+
+A second targeted source pass confirmed the following details that should be included in the release gate:
+
+### 12. Service-worker cache references a non-existent manifest filename
+
+- The page links to `manifests.webmanifest` (plural).
+- The checked-in service worker's cache list requests `./manifest.webmanifest` (singular).
+- The repository contains `manifests.webmanifest`; the singular file is absent.
+- The service worker's install handler uses `cache.addAll(FILES)`. A failed request for the missing singular manifest rejects the cache population and can cause service-worker installation to fail if the worker is ever registered.
+
+### 13. Service worker is not registered by the page
+
+The inspected `index.html` contains no `navigator.serviceWorker.register(...)` call. Therefore the existing `sw.js` is not activated by this page through its own application code. Do not advertise installable/offline behavior as operational on the basis of the manifest and worker files alone.
+
+The worker also uses a cache-first response for matching requests and otherwise calls `fetch`; it does not provide an explicit offline error page or queue/replay mechanism for booking, offer, cancellation or payment mutations. Offline mutations must remain disabled and clearly explained; they must never be replayed later without a fresh user confirmation and server-side idempotency.
+
+### 14. Booking submission has no client-side in-flight guard or exception recovery
+
+The customer booking submit handler:
+- does not disable the submit button or maintain an in-flight flag;
+- performs a profile update followed by a booking insert;
+- does not wrap the complete asynchronous flow in `try/catch/finally`;
+- displays raw backend error messages for profile-update and booking-insert failures;
+- has no request idempotency key in the client payload.
+
+A double tap or an interrupted response can therefore leave the customer uncertain whether a booking exists. Before inviting a retry, the app should reconcile against canonical booking history or a server-side idempotent request record. The button should show a pending state and be restored in `finally`; user-facing errors should be safe and actionable without exposing raw backend details.
+
+### 15. Confirmed label and keyboard-state gaps remain
+
+The targeted source check found no authored `:focus-visible` rule and no `aria-pressed` state on the service-selection buttons. In the booking form, visible labels for pickup, destination, state, city, vehicle/delivery and phone number are not programmatically associated with their controls. The page also has no authored online/offline or visibility-change handler to explain connection loss or reconcile state on resume.
+
+### Additional release acceptance criteria
+
+12. Correct the manifest filename reference and test the service-worker install lifecycle before enabling registration.
+13. Do not enable offline booking or replay of trip/payment mutations without explicit product design, server idempotency and user confirmation.
+14. Add duplicate-submit protection, safe exception handling and canonical-state reconciliation to booking submission and other critical mutations.
+15. Confirm accessible labels, keyboard focus, selected-state semantics and network/resume messaging through automated checks and VoiceOver/TalkBack testing.
+
+These are source-inspection findings only. No browser/device session, deployment, live booking, account, database write or production configuration change was performed.
