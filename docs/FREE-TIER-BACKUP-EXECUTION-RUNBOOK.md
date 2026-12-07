@@ -155,3 +155,26 @@ Until then, TIMOVO remains **NO-GO for production schema changes and public laun
 - Supabase CLI v3 migration notes: https://supabase.com/docs/guides/local-development/cli/migrating-to-v3
 - Supabase Storage object downloads: https://supabase.com/docs/guides/storage/management/download-objects
 - Supabase CLI Storage copy reference: https://supabase.com/docs/reference/cli/supabase-storage-cp
+
+
+## H. Restore privilege and extension safeguards (verified against current CLI documentation)
+
+The current Supabase CLI reference notes that objects restored into a new project inherit the target project's default privileges. That can grant more access than intended if the target has broad defaults. Before restoring schema into a disposable target, inspect its default privileges. The official CLI reference documents revoking target defaults for `anon` and `authenticated` on tables, functions and sequences before the restore; apply that only to the disposable restore target, never to TIMOVO production as part of this exercise.
+
+Example for the disposable target only, after connecting to that target as its database owner:
+
+```sql
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+```
+
+Then restore the captured role, schema and data files following the official restore guide. Inspect grants and RLS after restore rather than assuming the dump plus restore recreates the original access model. The target's built-in Supabase roles and extensions can differ from the source.
+
+The live TIMOVO project reports PostgreSQL 17.12. The extension inventory shows `pg_stat_statements`, `pgcrypto`, `uuid-ossp`, and `supabase_vault` installed; the remaining entries in the extension catalogue with a null installed version are available extensions, not confirmed installed extensions. Preserve this distinction in any restore manifest. Do not attempt to install every extension returned by the catalogue.
+
+Supabase's current backup documentation explicitly states that Free projects do not receive automatic daily database backups. Manual logical exports are therefore the no-upgrade route, but they are operator-created backups and need an independent restore rehearsal. Database backup files also do not contain Storage object bytes.
+
+## Current operational status
+
+This runbook was reviewed against the current Supabase backup/restore and CLI references on 7 December 2026. The project is active and healthy, but no database dump, Storage archive, encrypted offsite copy, or restore rehearsal has been produced by this review. **Backup status remains NOT EXECUTED / NOT VERIFIED.** The user has no budget for paid project branches or plan upgrades, so this runbook does not authorize creating either.
