@@ -689,10 +689,17 @@ async function loadDriverDashboard() {
 async function loadDriverOpenBookings() {
   const area = document.getElementById("driverOpenBookings");
   area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
+  const {data:driverArea,error:areaError}=await db.from("drivers")
+    .select("operating_state,operating_city").eq("id",currentUser.id).single();
+  if(areaError||!driverArea?.operating_state||!driverArea?.operating_city){
+    area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Save your operating state and city to see local requests.</p>";
+    return;
+  }
   const { data: jobs, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,customer_offer,status,created_at")
+    .select("id,service_type,pickup,destination,city,state,customer_offer,status,created_at")
     .eq("status", "pending")
-    .eq("state", (await db.from("drivers").select("operating_state").eq("id",currentUser.id).single()).data?.operating_state || "__no_state__")
+    .eq("state", driverArea.operating_state)
+    .eq("city", driverArea.operating_city)
     .neq("customer_id", currentUser.id)
     .order("created_at", { ascending: true });
   if (error) {
