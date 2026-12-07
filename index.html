@@ -570,6 +570,7 @@ async function loadDriverCompletedTrips(){
   const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
   const route=document.createElement("p");route.className="muted";route.textContent=trip.pickup+" → "+trip.destination+" · "+trip.city+(trip.state?", "+trip.state:"");
   card.append(title,route);
+  void renderTripCounterpartProfile(card,trip.id);
   await renderTripReview(card,trip.id);
   area.appendChild(card);
  }
@@ -832,9 +833,9 @@ async function loadBookings(){
    void renderTripReview(div,item.id);
   }
   if(item.driver_id && ["accepted","arrived","in_progress","completed"].includes(item.status)){
+   void renderTripCounterpartProfile(div,item.id);
    if(["accepted","arrived","in_progress"].includes(item.status)){
     void renderAssignedDriverIdentity(div,item.id);
-    void renderTripCounterpartProfile(div,item.id);
     addEmergencyAssistance(div);
     void renderTripChat(div,item.id);
    }
