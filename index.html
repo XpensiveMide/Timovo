@@ -461,6 +461,31 @@ async function renderAssignedDriverIdentity(container,bookingId){
  }
 }
 
+function addTripSafetyReport(container,bookingId){
+ const panel=document.createElement("div");panel.className="offeritem";
+ const heading=document.createElement("strong");heading.textContent="Report a safety or service issue";
+ const note=document.createElement("p");note.className="muted";note.textContent="Use this for unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes, property damage or another trip-related concern. For immediate danger, call 112.";
+ const category=document.createElement("select");category.setAttribute("aria-label","Report category");
+ const choices=[["unsafe_driving","Unsafe driving"],["harassment","Harassment or threatening behaviour"],["identity_mismatch","Driver or passenger identity mismatch"],["vehicle_condition","Unsafe vehicle condition"],["payment_dispute","Payment dispute"],["property_damage","Property damage"],["other","Other trip-related issue"]];
+ choices.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;category.appendChild(option);});
+ const description=document.createElement("textarea");description.rows=3;description.maxLength=2000;description.placeholder="Describe what happened (10–2,000 characters).";description.style.width="100%";description.style.padding="10px";description.style.border="1px solid #dce2e9";description.style.borderRadius="10px";
+ const submit=document.createElement("button");submit.className="secondary";submit.type="button";submit.textContent="Submit confidential report";
+ const status=document.createElement("p");status.className="muted";
+ submit.onclick=async()=>{
+  const details=description.value.trim();
+  if(details.length<10||details.length>2000){status.textContent="Please describe the issue in at least 10 characters.";return;}
+  if(!confirm("Send this confidential report to TIMOVO's safety team?"))return;
+  submit.disabled=true;status.textContent="Submitting report...";
+  const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details});
+  submit.disabled=false;
+  if(error){status.textContent="Report could not be submitted: "+error.message;return;}
+  status.textContent="Report received. Reference: "+data.report_id+". TIMOVO's team has been notified.";
+  description.value="";
+ };
+ panel.append(heading,note,category,description,submit,status);
+ container.appendChild(panel);
+}
+
 function requestCancellationReason(role){
  const reason=prompt("Why are you cancelling this "+role+"? Please enter at least 5 characters.");
  if(reason===null)return null;
@@ -648,10 +673,13 @@ async function loadBookings(){
    completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString();
    div.appendChild(completed);
   }
-  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)){
-   void renderAssignedDriverIdentity(div,item.id);
-   addEmergencyAssistance(div);
-   void renderTripChat(div,item.id);
+  if(item.driver_id && ["accepted","arrived","in_progress","completed"].includes(item.status)){
+   if(["accepted","arrived","in_progress"].includes(item.status)){
+    void renderAssignedDriverIdentity(div,item.id);
+    addEmergencyAssistance(div);
+    void renderTripChat(div,item.id);
+   }
+   addTripSafetyReport(div,item.id);
   }
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
@@ -1164,6 +1192,7 @@ async function loadDriverActiveTrips() {
       card.appendChild(button);
     }
     addEmergencyAssistance(card);
+    addTripSafetyReport(card,trip.id);
     void renderTripChat(card,trip.id);
     area.appendChild(card);
   });
@@ -1395,6 +1424,9 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h3 style="margin-top:24px">Driver document review</h3>
   <p class="muted">Open each private file and approve or reject it. Driver approval is blocked until all four document types are approved.</p>
   <div id="adminDriverDocuments"></div>
+  <h3 style="margin-top:24px">Passenger and driver safety reports</h3>
+  <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
+  <div id="adminSafetyReports"></div>
   <h3 style="margin-top:24px">Nationwide service areas</h3>
   <p class="muted">Activate an area only when local drivers and support are ready. Deactivating an area takes its registered drivers offline.</p>
   <div id="adminServiceAreas"></div>
@@ -1517,6 +1549,46 @@ async function loadAdminDriverDocuments(messageBox){
  });
 }
 
+async function loadAdminSafetyReports(messageBox){
+ const area=document.getElementById("adminSafetyReports");
+ area.textContent="Loading confidential safety reports...";
+ const {data:reports,error}=await db.from("trip_safety_reports")
+  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,created_at")
+  .order("created_at",{ascending:false}).limit(100);
+ if(error){area.textContent="Could not load safety reports: "+error.message;return;}
+ area.innerHTML="";
+ if(!reports||!reports.length){area.textContent="No safety reports have been submitted.";return;}
+ reports.forEach(report=>{
+  const card=document.createElement("div");card.className="bookingitem";
+  const title=document.createElement("strong");title.textContent=report.category.replaceAll("_"," ").toUpperCase()+" · "+report.status.replaceAll("_"," ").toUpperCase();
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString();
+  const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
+  const body=document.createElement("p");body.textContent=report.description;
+  card.append(title,meta,parties,body);
+  if(report.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+report.admin_note;card.appendChild(note);}
+  if(!["resolved","dismissed"].includes(report.status)){
+   const actions=document.createElement("div");actions.className="inlineactions";
+   [["under_review","Mark under review"],["resolved","Resolve report"],["dismissed","Dismiss report"]].forEach(([status,label])=>{
+    const button=document.createElement("button");button.className=status==="resolved"?"primary":"secondary";button.type="button";button.textContent=label;
+    button.onclick=async()=>{
+     const note=prompt("Add an internal review note (optional):");
+     if(note===null)return;
+     if(note.length>2000){messageBox.textContent="Review note must be no longer than 2,000 characters.";return;}
+     if(!confirm("Update this report to "+status.replaceAll("_"," ")+"?"))return;
+     button.disabled=true;
+     const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:status,p_admin_note:note});
+     if(updateError){button.disabled=false;messageBox.textContent="Safety report update failed: "+updateError.message;return;}
+     messageBox.textContent="Safety report updated.";
+     await loadAdminSafetyReports(messageBox);
+    };
+    actions.appendChild(button);
+   });
+   card.appendChild(actions);
+  }
+  area.appendChild(card);
+ });
+}
+
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
@@ -1541,6 +1613,7 @@ async function loadAdminDashboard() {
 
   messageBox.textContent = "Administrator access confirmed.";
   await loadAdminDriverDocuments(messageBox);
+  await loadAdminSafetyReports(messageBox);
   await loadAdminServiceAreas(messageBox);
 
   const { data: drivers, error } = await db
