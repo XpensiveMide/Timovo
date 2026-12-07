@@ -1306,9 +1306,25 @@ function startTripLocationSharing(bookingId) {
     const results = await Promise.all(updates.map(row =>
       db.from("driver_locations").upsert(row,{onConflict:"booking_id"})
     ));
-    const failed = results.find(result => result.error);
-    if (failed) statusMessage("Location could not be shared: " + failed.error.message);
-    else statusMessage("Live location is being shared securely with your assigned passenger(s).");
+    const failedIndexes = results.map((result,index) => result.error ? index : -1).filter(index => index >= 0);
+    if (failedIndexes.length) {
+      // Fail closed for trips whose latest position could not be saved.
+      const failedBookingIds = failedIndexes.map(index => updates[index].booking_id);
+      failedBookingIds.forEach(id => sharedLocationBookingIds.delete(id));
+      const {error:cleanupError} = await db.from("driver_locations").delete()
+        .eq("driver_id",currentUser.id).in("booking_id",failedBookingIds);
+      if (!sharedLocationBookingIds.size && driverLocationWatchId !== null) {
+        navigator.geolocation.clearWatch(driverLocationWatchId);
+        driverLocationWatchId = null;
+      }
+      const firstFailure = results[failedIndexes[0]].error;
+      statusMessage(cleanupError
+        ? "Location sharing stopped for a trip, but its last saved point could not be cleared: " + cleanupError.message
+        : "Location sharing stopped for a trip because its latest position could not be saved: " + firstFailure.message);
+      void loadDriverActiveTrips();
+    } else {
+      statusMessage("Live location is being shared securely with your assigned passenger(s).");
+    }
   }, async error => {
     if (driverLocationWatchId !== null) navigator.geolocation.clearWatch(driverLocationWatchId);
     driverLocationWatchId = null;
