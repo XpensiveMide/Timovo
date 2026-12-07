@@ -624,7 +624,12 @@ async function loadBookings(){
 }
 
 db.auth.onAuthStateChange((_event,session)=>{
- currentUser=session?.user || null;
+ const nextUser=session?.user || null;
+ if(currentUser?.id!==nextUser?.id){
+  for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
+  tripChatChannels.clear();
+ }
+ currentUser=nextUser;
  setTimeout(()=>refreshAccount(),0);
 });
 
