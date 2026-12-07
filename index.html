@@ -82,6 +82,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <button class="primary" onclick="register()">Create account</button>
 <button class="secondary" onclick="login()">Sign in</button>
 </div>
+<button id="resendConfirmation" class="secondary hidden" style="width:100%;margin-top:10px" onclick="resendConfirmation()">Resend confirmation email</button>
 </div>
 
 <div id="loggedIn" class="hidden">
@@ -190,13 +191,15 @@ function message(id,text){
 async function register(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
+ const resend=document.getElementById("resendConfirmation");
+ resend.classList.add("hidden");
 
  if(!email || password.length<6){
-  message("authMessage","Enter a valid email and password of at least 6 characters.");
+  message("authMessage","Enter a valid email and a password of at least 6 characters.");
   return;
  }
 
- message("authMessage","Creating your account...");
+ message("authMessage","Creating your TIMOVO account...");
 
  const {data,error}=await db.auth.signUp({email,password});
 
@@ -208,24 +211,61 @@ async function register(){
  if(data.session){
   currentUser=data.user;
   await refreshAccount();
- }else{
-  message("authMessage","Account created. Check your email to confirm your address, then sign in.");
+  return;
  }
+
+ if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+  resend.classList.remove("hidden");
+  message("authMessage","This email already has a TIMOVO account. Use Sign in. If it is not confirmed yet, tap Resend confirmation email.");
+  return;
+ }
+
+ resend.classList.remove("hidden");
+ message("authMessage","Your account has been created. We asked Supabase to email a confirmation link to "+email+". Check Gmail Inbox, Spam and Promotions. If it is missing, tap Resend confirmation email.");
+}
+
+async function resendConfirmation(){
+ const email=document.getElementById("email").value.trim();
+ if(!email){
+  message("authMessage","Enter the email address you used to create your account.");
+  return;
+ }
+ message("authMessage","Requesting a new confirmation email...");
+ const {error}=await db.auth.resend({type:"signup",email});
+ if(error){
+  message("authMessage","We could not resend the email: "+error.message);
+  return;
+ }
+ message("authMessage","If this address has an unconfirmed TIMOVO account, a new confirmation email has been requested. Check Inbox, Spam and Promotions.");
 }
 
 async function login(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
+ const resend=document.getElementById("resendConfirmation");
+
+ if(!email || !password){
+  message("authMessage","Enter your email and password to sign in.");
+  return;
+ }
 
  message("authMessage","Signing in...");
 
  const {data,error}=await db.auth.signInWithPassword({email,password});
 
  if(error){
-  message("authMessage",error.message);
+  if(/not confirmed/i.test(error.message)){
+   resend.classList.remove("hidden");
+   message("authMessage","Your email address is not confirmed yet. Check Gmail Inbox, Spam and Promotions, or tap Resend confirmation email.");
+  }else if(/invalid login credentials/i.test(error.message)){
+   message("authMessage","Email or password is incorrect. If you already created this account, check your password and try again.");
+  }else{
+   message("authMessage",error.message);
+  }
   return;
  }
 
+ resend.classList.add("hidden");
  currentUser=data.user;
  await refreshAccount();
 }
