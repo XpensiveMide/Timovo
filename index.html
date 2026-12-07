@@ -393,7 +393,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,status,created_at")
+  .select("id,service_type,pickup,destination,city,state,status,driver_id,driver_arrived_at,trip_started_at,trip_completed_at,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  const history=document.getElementById("bookingHistory");
@@ -413,6 +413,42 @@ async function loadBookings(){
   const details=document.createElement("div");
   details.textContent=item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
+  const progress=document.createElement("p");
+  progress.className="muted";
+  const progressLabels={
+   pending:"Waiting for a driver to send a fare.",
+   accepted:"Driver assigned · Waiting for pickup arrival.",
+   arrived:"Driver has arrived at your pickup point.",
+   in_progress:"Your trip is in progress.",
+   completed:"Trip completed.",
+   cancelled:"This booking was cancelled."
+  };
+  progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
+  div.appendChild(progress);
+  if(item.status==="accepted" && item.driver_id){
+   const assigned=document.createElement("p");
+   assigned.className="muted";
+   assigned.textContent="Your driver has been assigned. Driver details and live location will be added as those features are enabled.";
+   div.appendChild(assigned);
+  }
+  if(item.status==="arrived" && item.driver_arrived_at){
+   const arrived=document.createElement("small");
+   arrived.className="muted";
+   arrived.textContent="Arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString();
+   div.appendChild(arrived);
+  }
+  if(item.status==="in_progress" && item.trip_started_at){
+   const started=document.createElement("small");
+   started.className="muted";
+   started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString();
+   div.appendChild(started);
+  }
+  if(item.status==="completed" && item.trip_completed_at){
+   const completed=document.createElement("small");
+   completed.className="muted";
+   completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString();
+   div.appendChild(completed);
+  }
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
@@ -433,8 +469,21 @@ async function loadBookings(){
     }
     div.appendChild(card);
   });
-  if(!bookingOffers.length){
+  if(!bookingOffers.length && item.status==="pending"){
     const none=document.createElement("p");none.className="muted";none.textContent="No driver offers yet. Refresh later to check.";div.appendChild(none);
+  }
+  if(item.status==="pending" && !item.driver_id){
+    const cancel=document.createElement("button");
+    cancel.className="secondary";cancel.type="button";cancel.textContent="Cancel booking";
+    cancel.onclick=async()=>{
+      if(!confirm("Cancel this booking request?"))return;
+      cancel.disabled=true;
+      const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id});
+      if(cancelError){cancel.disabled=false;message("bookingMessage","Could not cancel booking: "+cancelError.message);return;}
+      message("bookingMessage","Your booking request has been cancelled.");
+      await loadBookings();
+    };
+    div.appendChild(cancel);
   }
   history.appendChild(div);
  });
