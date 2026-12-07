@@ -744,6 +744,21 @@ async function renderTripChat(container,bookingId){
  tripChatChannels.set(bookingId,channel);
 }
 
+async function startTripPayment(bookingId,button){
+ if(!currentUser){message("bookingMessage","Sign in before paying for a trip.");return;}
+ const original=button.textContent;button.disabled=true;button.textContent="Preparing secure checkout...";
+ const {data,error}=await db.functions.invoke("trip-payment-checkout",{body:{booking_id:bookingId,idempotency_key:crypto.randomUUID()}});
+ button.disabled=false;button.textContent=original;
+ if(error){
+  let detail=error.message||"Could not start payment.";
+  try{const response=error.context;if(response){const payload=await response.json();if(payload?.error)detail=payload.error;}}catch{}
+  message("bookingMessage",detail+" No charge has been made unless Paystack checkout was completed.");
+  return;
+ }
+ if(!data?.authorization_url){message("bookingMessage",data?.error||"Payment checkout could not be opened.");return;}
+ window.location.assign(data.authorization_url);
+}
+
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
@@ -759,6 +774,13 @@ async function loadBookings(){
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Bookings loaded, but offers could not be checked: "+offersError.message;return;}
+ const {data:paymentAttempts,error:paymentError}=await db.from("trip_payment_attempts")
+  .select("booking_id,status,provider_reference,created_at")
+  .in("booking_id",ids)
+  .order("created_at",{ascending:false});
+ if(paymentError){history.textContent="Bookings loaded, but payment status could not be checked: "+paymentError.message;return;}
+ const paymentByBooking=new Map();
+ (paymentAttempts||[]).forEach(attempt=>{if(!paymentByBooking.has(attempt.booking_id))paymentByBooking.set(attempt.booking_id,attempt);});
  const activeBookingIds=data.filter(item=>item.driver_id&&["accepted","arrived","in_progress"].includes(item.status)).map(item=>item.id);
  let locationRows=[];
  if(activeBookingIds.length){
@@ -779,8 +801,21 @@ async function loadBookings(){
   if(item.agreed_fare!==null && item.agreed_fare!==undefined){
    const fareSummary=document.createElement("p");
    fareSummary.className="muted";
-   fareSummary.textContent="Agreed driver fare: ₦"+Number(item.agreed_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" · In-app payment is not yet enabled.";
+   fareSummary.textContent="Agreed driver fare: ₦"+Number(item.agreed_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
    div.appendChild(fareSummary);
+   const payment=paymentByBooking.get(item.id);
+   if(payment?.status==="succeeded"){
+    const paid=document.createElement("p");paid.className="muted";paid.textContent="Payment received · Reference "+payment.provider_reference;div.appendChild(paid);
+   }else if(payment?.status==="pending" && ["accepted","arrived","in_progress"].includes(item.status)){
+    const pending=document.createElement("p");pending.className="muted";pending.textContent="Payment awaiting confirmation.";div.appendChild(pending);
+   }
+   if(item.status==="accepted" && payment?.status!=="succeeded"){
+    const payButton=document.createElement("button");
+    payButton.className="primary";payButton.type="button";payButton.style.marginTop="8px";
+    payButton.textContent=payment?.status==="pending"?"Continue payment":"Pay agreed fare securely";
+    payButton.onclick=()=>void startTripPayment(item.id,payButton);
+    div.appendChild(payButton);
+   }
   }
   div.dataset.tripStatus=item.status;
   const progress=document.createElement("p");
@@ -920,6 +955,8 @@ db.auth.onAuthStateChange((event,session)=>{
 });
 
 async function start(){
+ const paymentReturn=new URLSearchParams(window.location.search).get("payment");
+ if(paymentReturn==="return")message("bookingMessage","You returned from payment. Refresh bookings to check the verified payment status. A payment is only confirmed after Paystack verification.");
  await loadCities();
  await refreshAccount();
 }
