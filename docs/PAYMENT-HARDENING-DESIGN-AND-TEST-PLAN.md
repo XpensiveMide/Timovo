@@ -192,3 +192,23 @@ All tests must use Paystack test mode and isolated test accounts/data. Do not us
 **NO-GO for live payments and public launch.**
 
 No production changes, test charges, live charges, database migrations, secrets changes, or deployments were performed while preparing this design. The database/Storage backup and restore test remains a hard prerequisite. The user has no budget; this plan intentionally avoids paid branches or paid services.
+
+
+## Paystack documentation cross-check (checked 2026-12-07)
+
+Official Paystack documentation was checked after the source review:
+
+- Webhook signatures: https://paystack.com/docs/payments/webhooks/
+- Refund lifecycle and refund references: https://paystack.com/docs/payments/refunds/
+- Refund API: https://paystack.com/docs/api/refund/
+
+Confirmed against the current webhook code:
+- The timestamped signature algorithm matches Paystack's documented format: HMAC-SHA512 over timestamp + "." + raw request bytes, using the complete webhook signing secret; the 300-second timestamp tolerance and constant-time signature comparison are present.
+- The parser extracts the signature portion after the key-id separator from each v1 field. It currently does not use the key ID to select among multiple configured secrets; during secret rotation, all active secrets must be supported/verified as appropriate.
+- The legacy X-Paystack-Signature verification path remains important until the test environment is confirmed to send Paystack-Signature. Do not delete or rotate the Paystack secret key based only on code inspection.
+- Paystack says failed webhook deliveries are retried (live: every 3 minutes for the first 4 tries, then hourly up to 72 hours; test: hourly for 10 hours). Duplicate delivery/resend must therefore be idempotent.
+- Paystack recommends acknowledging a webhook quickly before long-running processing. TIMOVO currently performs provider transaction verification and database writes before responding. Before changing this, introduce a durable event inbox/outbox or equivalent: validate signature, persist the event id/reference and raw payload safely, acknowledge only after durable receipt, then process/reconcile asynchronously. Never acknowledge an event that has not been durably recorded.
+- Paystack refund creation supports a merchant-supplied unique refund reference (8–64 characters, letters/digits/underscore/hyphen). Reusing a reference returns a conflict and the existing refund should be fetched/reconciled, not treated as a new refund failure. Refund API acceptance means queued/processing, not necessarily completed; handle refund.pending, refund.processing, refund.needs-attention, refund.failed and refund.processed events/states.
+- Paystack documents refund amounts in currency subunits and prohibits refunding more than the original transaction amount. TIMOVO must maintain its own cumulative-refund invariant and reconcile provider status before showing refunded.
+
+Important: documentation review does not prove the deployed Paystack dashboard webhook URL, test signing secret, live/test mode, or actual event headers. Those must be checked in a controlled test after backup readiness.
