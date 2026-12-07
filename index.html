@@ -599,6 +599,7 @@ async function loadDriverOpenBookings() {
   const { data: jobs, error } = await db.from("bookings")
     .select("id,service_type,pickup,destination,city,customer_offer,status,created_at")
     .eq("status", "pending")
+    .neq("customer_id", currentUser.id)
     .order("created_at", { ascending: true });
   if (error) {
     area.textContent = "Could not load requests: " + error.message;
