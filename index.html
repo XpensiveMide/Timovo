@@ -242,7 +242,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  if(full_name.length<2||full_name.length>100){status.textContent="Enter your full name (2–100 characters).";return;}
  if(phone.length>30){status.textContent="Phone number is too long.";return;}
  const button=document.getElementById("saveProfile");button.disabled=true;status.textContent="Saving profile...";
- const {error}=await db.from("profiles").upsert({id:currentUser.id,full_name,phone,avatar_url:currentProfileAvatarUrl},{onConflict:"id"});
+ const {error}=await db.from("profiles").update({full_name,phone,avatar_url:currentProfileAvatarUrl}).eq("id",currentUser.id);
  button.disabled=false;
  status.textContent=error?"Profile could not be saved: "+error.message:"Your TIMOVO profile has been saved.";
  if(!error)document.getElementById("welcome").textContent="Welcome, "+full_name;
