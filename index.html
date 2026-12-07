@@ -441,6 +441,26 @@ async function loadNotifications() {
 }
 
 
+async function renderAssignedDriverIdentity(container,bookingId){
+ const card=document.createElement("div");
+ card.className="offeritem";
+ card.textContent="Loading verified driver details...";
+ container.appendChild(card);
+ const {data,error}=await db.rpc("customer_get_assigned_driver_details",{p_booking_id:bookingId});
+ if(error||!data){card.textContent="Driver identity details are temporarily unavailable. Contact TIMOVO support if you need assistance.";return;}
+ card.innerHTML="";
+ const title=document.createElement("strong");
+ title.textContent=data.verified?"✓ Verified TIMOVO driver":"Driver details";
+ const name=document.createElement("p");name.className="muted";name.textContent=data.driver_name||"TIMOVO driver";
+ const vehicle=document.createElement("p");vehicle.className="muted";
+ vehicle.textContent=[data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
+ card.append(title,name,vehicle);
+ if(data.driver_phone){
+  const phone=document.createElement("a");phone.href="tel:"+data.driver_phone;phone.textContent="Call driver";
+  phone.style.display="inline-block";phone.style.marginTop="6px";card.appendChild(phone);
+ }
+}
+
 function requestCancellationReason(role){
  const reason=prompt("Why are you cancelling this "+role+"? Please enter at least 5 characters.");
  if(reason===null)return null;
@@ -629,6 +649,7 @@ async function loadBookings(){
    div.appendChild(completed);
   }
   if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)){
+   void renderAssignedDriverIdentity(div,item.id);
    addEmergencyAssistance(div);
    void renderTripChat(div,item.id);
   }
