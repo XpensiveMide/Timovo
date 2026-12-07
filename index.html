@@ -1252,7 +1252,7 @@ async function loadDriverVerificationDocuments(){
  if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return;}
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
-  const name=document.createElement("strong");name.textContent=doc.document_type.replaceAll("_"," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
+  const name=document.createElement("strong");name.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
   const status=document.createElement("p");status.className="muted";
   status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString();
   row.append(name,status);
@@ -1331,6 +1331,15 @@ refreshAccount = async function () {
     }, () => {
       if (currentUser?.id !== subscribedUserId) return;
       void loadNotifications();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "driver_verification_documents",
+      filter: "driver_id=eq." + subscribedUserId
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadDriverVerificationDocuments();
     })
     .on("postgres_changes", {
       event: "*",
