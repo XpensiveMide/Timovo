@@ -830,17 +830,29 @@ async function loadBookings(){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
-  if(item.status==="accepted" && item.driver_id){
+  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)){
    const assigned=document.createElement("p");
    assigned.className="muted";
    const liveLocation=locationsByBooking.get(item.id);
    if(liveLocation){
-    assigned.textContent="Your driver is sharing live location · Updated "+new Date(liveLocation.updated_at).toLocaleTimeString();
+    const updatedAt=new Date(liveLocation.updated_at);
+    const ageSeconds=Math.max(0,Math.floor((Date.now()-updatedAt.getTime())/1000));
+    assigned.textContent="Your driver is sharing live location · Updated "+updatedAt.toLocaleTimeString()+(ageSeconds>30?" · Location may be delayed":" · Recent update");
+    const mapFrame=document.createElement("iframe");
+    const lat=Number(liveLocation.latitude),lon=Number(liveLocation.longitude),delta=0.008;
+    const bounds=[lon-delta,lat-delta,lon+delta,lat+delta].map(value=>value.toFixed(6)).join(",");
+    mapFrame.src="https://www.openstreetmap.org/export/embed.html?bbox="+encodeURIComponent(bounds)+"&layer=mapnik&marker="+encodeURIComponent(lat+","+lon);
+    mapFrame.title="Live location of your assigned TIMOVO driver";
+    mapFrame.loading="lazy";
+    mapFrame.referrerPolicy="strict-origin-when-cross-origin";
+    mapFrame.style.width="100%";mapFrame.style.height="240px";
+    mapFrame.style.border="1px solid #dce2e9";mapFrame.style.borderRadius="12px";
+    mapFrame.style.marginTop="8px";
     const mapLink=document.createElement("a");
-    mapLink.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(liveLocation.latitude)+"&mlon="+encodeURIComponent(liveLocation.longitude)+"#map=16/"+encodeURIComponent(liveLocation.latitude)+"/"+encodeURIComponent(liveLocation.longitude);
-    mapLink.target="_blank";mapLink.rel="noopener noreferrer";mapLink.textContent="View driver's live location";
+    mapLink.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(lat)+"&mlon="+encodeURIComponent(lon)+"#map=16/"+encodeURIComponent(lat)+"/"+encodeURIComponent(lon);
+    mapLink.target="_blank";mapLink.rel="noopener noreferrer";mapLink.textContent="Open larger map";
     mapLink.style.display="inline-block";mapLink.style.marginTop="6px";
-    div.append(assigned,mapLink);
+    div.append(assigned,mapFrame,mapLink);
    }else{
     assigned.textContent="Your driver is assigned. Live location will appear here when the driver chooses to share it.";
     div.appendChild(assigned);
