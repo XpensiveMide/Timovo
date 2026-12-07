@@ -1,5 +1,15 @@
 -- DRAFT ONLY — do not apply to production until a verified database backup/restore path exists.
 -- TIMOVO trip voice-note attachments. Keeps existing trip_messages unchanged.
+--
+-- Browser compatibility contract:
+-- MediaRecorder may report values such as "audio/webm;codecs=opus" or
+-- "audio/ogg;codecs=opus". Before inserting metadata or uploading, the client
+-- must validate the actual recording format and map it to the canonical
+-- container MIME below ("audio/webm" or "audio/ogg"). Pass that canonical
+-- value as Supabase Storage upload option contentType and store the same value
+-- in mime_type. Do not trust a client-supplied MIME string as proof of content.
+-- Keep a matching file extension (.webm, .ogg, .m4a, .aac, .mp3, .wav).
+-- Test actual output on iOS Safari and Android Chrome before enabling this.
 
 begin;
 
@@ -9,8 +19,7 @@ create table if not exists public.trip_message_attachments (
   sender_id uuid not null references auth.users(id) on delete restrict,
   object_path text not null unique,
   mime_type text not null check (mime_type in (
-    'audio/webm','audio/webm;codecs=opus','audio/mp4','audio/aac',
-    'audio/ogg','audio/ogg;codecs=opus','audio/mpeg','audio/wav'
+    'audio/webm','audio/mp4','audio/aac','audio/ogg','audio/mpeg','audio/wav'
   )),
   duration_seconds integer not null check (duration_seconds between 1 and 120),
   created_at timestamptz not null default now(),
