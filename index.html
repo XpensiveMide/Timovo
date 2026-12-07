@@ -1376,7 +1376,7 @@ async function loadDriverOpenBookings() {
     return;
   }
   const { data: jobs, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,customer_offer,status,created_at")
+    .select("id,service_type,pickup,destination,city,state,status,created_at")
     .eq("status", "pending")
     .eq("state", driverArea.operating_state)
     .eq("city", driverArea.operating_city)
