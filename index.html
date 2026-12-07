@@ -676,8 +676,6 @@ async function loadBookings(){
       if(!reason)return;
       if(!confirm("Cancel this booking request?"))return;
       cancel.disabled=true;
-      const reason=requestCancellationReason("booking");
-      if(!reason)return;
       const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
       if(cancelError){cancel.disabled=false;message("bookingMessage","Could not cancel booking: "+cancelError.message);return;}
       message("bookingMessage","Your booking request has been cancelled.");
