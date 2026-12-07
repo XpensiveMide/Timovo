@@ -441,6 +441,17 @@ async function loadNotifications() {
 }
 
 
+function requestCancellationReason(role){
+ const reason=prompt("Why are you cancelling this "+role+"? Please enter at least 5 characters.");
+ if(reason===null)return null;
+ const cleaned=reason.trim();
+ if(cleaned.length<5||cleaned.length>300){
+  alert("Please enter a reason between 5 and 300 characters.");
+  return null;
+ }
+ return cleaned;
+}
+
 function addEmergencyAssistance(container){
  const panel=document.createElement("div");
  panel.className="offeritem";
@@ -535,7 +546,7 @@ async function renderTripChat(container,bookingId){
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,status,driver_id,driver_arrived_at,trip_started_at,trip_completed_at,created_at")
+  .select("id,service_type,pickup,destination,city,state,status,driver_id,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  const history=document.getElementById("bookingHistory");
@@ -605,6 +616,12 @@ async function loadBookings(){
    started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString();
    div.appendChild(started);
   }
+  if(item.status==="cancelled" && item.cancellation_reason){
+   const reason=document.createElement("p");
+   reason.className="muted";
+   reason.textContent="Cancellation reason: "+item.cancellation_reason;
+   div.appendChild(reason);
+  }
   if(item.status==="completed" && item.trip_completed_at){
    const completed=document.createElement("small");
    completed.className="muted";
@@ -635,13 +652,33 @@ async function loadBookings(){
   if(!bookingOffers.length && item.status==="pending"){
     const none=document.createElement("p");none.className="muted";none.textContent="No driver offers yet. Refresh later to check.";div.appendChild(none);
   }
+  if(item.driver_id && ["accepted","arrived"].includes(item.status)){
+    const cancelAssigned=document.createElement("button");
+    cancelAssigned.className="secondary";cancelAssigned.type="button";
+    cancelAssigned.textContent="Cancel assigned trip";
+    cancelAssigned.onclick=async()=>{
+      const reason=requestCancellationReason("trip");
+      if(!reason)return;
+      if(!confirm("Cancel this assigned trip and notify the driver?"))return;
+      cancelAssigned.disabled=true;
+      const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
+      if(cancelError){cancelAssigned.disabled=false;message("bookingMessage","Could not cancel trip: "+cancelError.message);return;}
+      message("bookingMessage","Trip cancelled. The driver has been notified.");
+      await loadBookings();
+    };
+    div.appendChild(cancelAssigned);
+  }
   if(item.status==="pending" && !item.driver_id){
     const cancel=document.createElement("button");
     cancel.className="secondary";cancel.type="button";cancel.textContent="Cancel booking";
     cancel.onclick=async()=>{
+      const reason=requestCancellationReason("booking");
+      if(!reason)return;
       if(!confirm("Cancel this booking request?"))return;
       cancel.disabled=true;
-      const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id});
+      const reason=requestCancellationReason("booking");
+      if(!reason)return;
+      const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
       if(cancelError){cancel.disabled=false;message("bookingMessage","Could not cancel booking: "+cancelError.message);return;}
       message("bookingMessage","Your booking request has been cancelled.");
       await loadBookings();
@@ -1012,6 +1049,25 @@ async function loadDriverActiveTrips() {
       updated.className="muted";
       updated.textContent="Last location update: "+new Date(locationByTrip.get(trip.id).updated_at).toLocaleTimeString();
       card.appendChild(updated);
+    }
+    if(["accepted","arrived"].includes(trip.status)){
+      const cancelTrip=document.createElement("button");
+      cancelTrip.className="secondary";
+      cancelTrip.type="button";
+      cancelTrip.textContent="Cancel trip";
+      cancelTrip.style.margin="8px 0";
+      cancelTrip.onclick=async()=>{
+        const reason=requestCancellationReason("trip");
+        if(!reason)return;
+        if(!confirm("Cancel this trip and notify the passenger?"))return;
+        cancelTrip.disabled=true;
+        const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
+        if(cancelError){cancelTrip.disabled=false;statusMessage("Could not cancel trip: "+cancelError.message);return;}
+        statusMessage("Trip cancelled. The passenger has been notified.");
+        await loadDriverActiveTrips();
+        await loadBookings();
+      };
+      card.appendChild(cancelTrip);
     }
     let next = null, label = "";
     if (trip.status === "accepted") { next = "arrived"; label = "I've arrived at pickup"; }
