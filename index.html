@@ -460,6 +460,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
   <div id="driverOpenBookings"></div>
+  <div id="driverActiveTrips"></div>
 </section>
 `);
 
@@ -474,6 +475,7 @@ async function loadDriverDashboard() {
     vehicles.innerHTML = "";
     document.getElementById("driverAvailability").innerHTML = "";
     document.getElementById("driverOpenBookings").innerHTML = "";
+    document.getElementById("driverActiveTrips").innerHTML = "";
     return;
   }
 
@@ -671,10 +673,64 @@ async function loadDriverDashboard() {
     };
     if (driver.is_available) await loadDriverOpenBookings();
     else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
+    await loadDriverActiveTrips();
   } else {
     availability.innerHTML = "<p class='muted'>Online availability is enabled after driver approval.</p>";
     openJobs.innerHTML = "";
   }
+}
+
+
+async function loadDriverActiveTrips() {
+  const area = document.getElementById("driverActiveTrips");
+  if (!currentUser) { area.innerHTML = ""; return; }
+  area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
+  const { data, error } = await db.from("bookings")
+    .select("id,service_type,pickup,destination,city,state,status,driver_arrived_at,trip_started_at")
+    .eq("driver_id", currentUser.id)
+    .in("status", ["accepted","arrived","in_progress"])
+    .order("created_at", { ascending: true });
+  if (error) { area.textContent = "Could not load active trips: " + error.message; return; }
+  area.innerHTML = "<h3>Your active trips</h3>";
+  if (!data || !data.length) {
+    area.innerHTML += "<p class='muted'>No active trips assigned to you.</p>";
+    return;
+  }
+  data.forEach(trip => {
+    const card = document.createElement("div");
+    card.className = "driverjob";
+    const heading = document.createElement("strong");
+    heading.textContent = trip.service_type.toUpperCase() + " · " + trip.status.replace("_"," ").toUpperCase();
+    const route = document.createElement("p");
+    route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
+    card.append(heading, route);
+    let next = null, label = "";
+    if (trip.status === "accepted") { next = "arrived"; label = "I've arrived at pickup"; }
+    else if (trip.status === "arrived") { next = "in_progress"; label = "Start trip"; }
+    else if (trip.status === "in_progress") { next = "completed"; label = "Complete trip"; }
+    if (next) {
+      const button = document.createElement("button");
+      button.className = "primary";
+      button.type = "button";
+      button.textContent = label;
+      button.onclick = async () => {
+        button.disabled = true;
+        const { error: updateError } = await db.rpc("driver_update_trip_status", {
+          p_booking_id: trip.id, p_next_status: next
+        });
+        if (updateError) {
+          button.disabled = false;
+          statusMessage("Trip update failed: " + updateError.message);
+          return;
+        }
+        statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
+        await loadDriverActiveTrips();
+        await loadBookings();
+      };
+      card.appendChild(button);
+    }
+    area.appendChild(card);
+  });
 }
 
 async function loadDriverOpenBookings() {
