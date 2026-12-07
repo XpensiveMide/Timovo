@@ -33,7 +33,7 @@ Read-only review of the production `index.html`, relevant database triggers and 
 
 - The earlier Supabase security review reported `auth_leaked_password_protection` as disabled.
 - This is an important account-takeover risk because users may choose passwords known from previous breaches.
-- Recommendation: enable the Supabase Auth leaked-password protection option if it is available on the current plan/configuration. Verify availability and any plan restriction before changing it. Re-run the security checks afterward.
+- Supabase's current documentation says leaked-password protection is available on Pro and above. Since this project must remain free, do not upgrade or enable a paid feature. Keep the limitation documented and compensate with a server-enforced minimum of at least 8 characters, sensible Auth rate limits, email confirmation, and user guidance against password reuse. Revisit only if the project can later fund the feature.
 
 ### A3 — Sign-out result is ignored (frontend confirmed)
 
@@ -65,8 +65,8 @@ Read-only review of the production `index.html`, relevant database triggers and 
 
 - The frontend creates the Supabase client without explicit Auth options, so it relies on supabase-js defaults for browser session storage and refresh behavior.
 - The app responds to auth-state changes, but this code review cannot establish the hosted project's JWT expiry, refresh-token reuse settings, session timeout policy, or whether all devices are revoked after a credential compromise.
-- Supabase documentation states default sessions can persist until sign-out or another terminating event; session time-boxing, inactivity timeout, and single-session enforcement may be plan-dependent.
-- Recommendation: verify current Auth session settings in the Dashboard. Keep a practical token lifetime; define a support process for compromised accounts and global sign-out. Do not configure aggressive short expiries that would break active trips or strand drivers/passengers.
+- Supabase documentation states default sessions can persist until sign-out or another terminating event. Time-boxed sessions, inactivity timeout, and single-session enforcement are Pro-plan features according to current documentation.
+- Since TIMOVO must remain free, do not upgrade for these controls. Retain safe refresh-token reuse detection, use the default practical JWT expiry unless the dashboard shows a safe free setting, and document manual account-compromise response and password-change/session-revocation behavior.
 
 ### A8 — Account deletion and recovery support process not found in reviewed frontend
 
@@ -81,12 +81,12 @@ Read-only review of the production `index.html`, relevant database triggers and 
 
 ## Recommended remediation order
 
-1. Verify Supabase Auth dashboard configuration and plan limitations (email confirmation, password length, leaked-password protection, redirect allowlist, CAPTCHA, rate limits, JWT/session settings, MFA).
-2. Prepare and test a frontend-only patch on the existing feature branch: consistent 8-character minimum, robust request error handling, and truthful sign-out behavior.
-3. Add admin MFA requirements and a documented compromised-account response process.
-4. Test new sign-up, confirmation, resend, valid/invalid sign-in, recovery link, expired/reused recovery link, password update, logout under network failure, refresh/reopen persistence, and concurrent sessions on iPhone Safari and Android Chrome.
+1. Verify free-tier Auth dashboard configuration (email confirmation, server-side password minimum, exact redirect allowlist, rate limits, email templates, and available MFA options). Do not enable paid-only leaked-password protection or session-lifetime features.
+2. A frontend-only hardening patch has now been committed to the existing feature branch: sign-up minimum raised from 6 to 8 characters, password input minlength updated, Auth request exceptions handled with generic user-safe messages, and sign-out now checks the returned error before reporting success.
+3. Test new sign-up, confirmation, resend, valid/invalid sign-in, recovery link, expired/reused recovery link, password update, logout under network failure, refresh/reopen persistence, and concurrent sessions on iPhone Safari and Android Chrome.
+4. Add admin MFA requirements only after confirming the free-tier approach and recovery process; separately protect the Supabase and GitHub owner accounts with MFA.
 5. Re-run RLS and security tests. Do not merge or deploy until a recoverable database backup and tested restore path exist.
 
 ## Release status
 
-NOT READY for public launch on the basis of this review. This is a code/configuration audit, not a penetration test or end-to-end Auth test. No production changes were made. The feature branch document is a review artifact only; it does not alter the live TIMOVO site.
+NOT READY for public launch on the basis of this review. This is a code/configuration audit, not a penetration test or end-to-end Auth test. The frontend hardening patch is on the feature branch only and has not been browser-tested, merged, or deployed. No production Auth settings, database objects, or user accounts were changed.
