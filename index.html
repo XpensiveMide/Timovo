@@ -180,6 +180,7 @@ let selectedService = "ride";
 let liveChannel = null;
 let driverLocationWatchId = null;
 let sharedLocationBookingIds = new Set();
+let lastDriverLocationWriteAt = 0;
 
 const messages = {
  ride:"Book your ride",
@@ -810,6 +811,9 @@ function startTripLocationSharing(bookingId) {
   }
   statusMessage("Requesting location permission. Keep TIMOVO open while sharing.");
   driverLocationWatchId = navigator.geolocation.watchPosition(async position => {
+    const now=Date.now();
+    if(now-lastDriverLocationWriteAt<5000)return;
+    lastDriverLocationWriteAt=now;
     const coords = position.coords;
     const updates = [...sharedLocationBookingIds].map(id => ({
       booking_id:id,
@@ -1107,7 +1111,6 @@ refreshAccount = async function () {
     }, () => {
       if (currentUser?.id !== subscribedUserId) return;
       void loadBookings();
-      void loadDriverActiveTrips();
     })
     .on("postgres_changes", {
       event: "*",
