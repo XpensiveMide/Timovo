@@ -76,7 +76,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 </div>
 <div class="field">
 <label>PASSWORD</label>
-<input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+<input id="password" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password">
 </div>
 <div class="authbuttons">
 <button class="primary" onclick="register()">Create account</button>
@@ -259,9 +259,13 @@ async function sendPasswordReset(){
  const email=document.getElementById("email").value.trim();
  if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
  message("authMessage","Requesting a secure password-reset link...");
- const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
- if(error){message("authMessage","Password reset could not be requested: "+error.message);return;}
- message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+  if(error){message("authMessage","Password reset could not be requested. Please try again shortly.");return;}
+  message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
+ }
 }
 async function updatePassword(){
  const password=document.getElementById("newPassword").value;
@@ -269,12 +273,17 @@ async function updatePassword(){
  const button=document.getElementById("updatePasswordButton");
  if(password.length<8){status.textContent="Choose a password with at least 8 characters.";return;}
  button.disabled=true;status.textContent="Updating password...";
- const {error}=await db.auth.updateUser({password});
- button.disabled=false;
- if(error){status.textContent="Password could not be updated: "+error.message;return;}
- document.getElementById("newPassword").value="";
- document.getElementById("passwordResetPanel").classList.add("hidden");
- message("authMessage","Your password has been changed successfully.");
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error){status.textContent="Password could not be updated. Check the password requirements and try again.";return;}
+  document.getElementById("newPassword").value="";
+  document.getElementById("passwordResetPanel").classList.add("hidden");
+  message("authMessage","Your password has been changed successfully.");
+ }catch(error){
+  status.textContent="We could not reach the sign-in service. Check your connection and try again.";
+ }finally{
+  button.disabled=false;
+ }
 }
 async function register(){
  const email=document.getElementById("email").value.trim();
@@ -282,34 +291,33 @@ async function register(){
  const resend=document.getElementById("resendConfirmation");
  resend.classList.add("hidden");
 
- if(!email || password.length<6){
-  message("authMessage","Enter a valid email and a password of at least 6 characters.");
+ if(!email || password.length<8){
+  message("authMessage","Enter a valid email and a password of at least 8 characters.");
   return;
  }
 
  message("authMessage","Creating your TIMOVO account...");
-
- const {data,error}=await db.auth.signUp({email,password});
-
- if(error){
-  message("authMessage",error.message);
-  return;
- }
-
- if(data.session){
-  currentUser=data.user;
-  await refreshAccount();
-  return;
- }
-
- if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+ try{
+  const {data,error}=await db.auth.signUp({email,password});
+  if(error){
+   message("authMessage","Account creation failed. Check your details and password requirements, then try again.");
+   return;
+  }
+  if(data.session){
+   currentUser=data.user;
+   await refreshAccount();
+   return;
+  }
+  if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+   resend.classList.remove("hidden");
+   message("authMessage","This email may already have a TIMOVO account. Try signing in, or request a confirmation email if needed.");
+   return;
+  }
   resend.classList.remove("hidden");
-  message("authMessage","This email already has a TIMOVO account. Use Sign in. If it is not confirmed yet, tap Resend confirmation email.");
-  return;
+  message("authMessage","Your account request was received. If confirmation is required, check your email Inbox, Spam and Promotions. You can request another confirmation email below.");
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
  }
-
- resend.classList.remove("hidden");
- message("authMessage","Your account has been created. We asked Supabase to email a confirmation link to "+email+". Check Gmail Inbox, Spam and Promotions. If it is missing, tap Resend confirmation email.");
 }
 
 async function resendConfirmation(){
@@ -319,12 +327,16 @@ async function resendConfirmation(){
   return;
  }
  message("authMessage","Requesting a new confirmation email...");
- const {error}=await db.auth.resend({type:"signup",email});
- if(error){
-  message("authMessage","We could not resend the email: "+error.message);
-  return;
+ try{
+  const {error}=await db.auth.resend({type:"signup",email});
+  if(error){
+   message("authMessage","We could not resend the email. Please wait before trying again.");
+   return;
+  }
+  message("authMessage","If this address has an unconfirmed TIMOVO account, a new confirmation email has been requested. Check Inbox, Spam and Promotions.");
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
  }
- message("authMessage","If this address has an unconfirmed TIMOVO account, a new confirmation email has been requested. Check Inbox, Spam and Promotions.");
 }
 
 async function login(){
@@ -338,31 +350,42 @@ async function login(){
  }
 
  message("authMessage","Signing in...");
-
- const {data,error}=await db.auth.signInWithPassword({email,password});
-
- if(error){
-  if(/not confirmed/i.test(error.message)){
-   resend.classList.remove("hidden");
-   message("authMessage","Your email address is not confirmed yet. Check Gmail Inbox, Spam and Promotions, or tap Resend confirmation email.");
-  }else if(/invalid login credentials/i.test(error.message)){
-   message("authMessage","Email or password is incorrect. If you already created this account, check your password and try again.");
-  }else{
-   message("authMessage",error.message);
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){
+   if(/not confirmed/i.test(error.message)){
+    resend.classList.remove("hidden");
+    message("authMessage","Your email address is not confirmed yet. Check Gmail Inbox, Spam and Promotions, or tap Resend confirmation email.");
+   }else{
+    message("authMessage","Email or password is incorrect, or the password does not meet the current security requirements. Please check and try again.");
+   }
+   return;
   }
-  return;
+  resend.classList.add("hidden");
+  currentUser=data.user;
+  await refreshAccount();
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
  }
-
- resend.classList.add("hidden");
- currentUser=data.user;
- await refreshAccount();
 }
 
 async function logout(){
- await db.auth.signOut();
- currentUser=null;
- await refreshAccount();
- message("authMessage","You have signed out.");
+ const button=document.querySelector("#loggedIn button");
+ if(button)button.disabled=true;
+ try{
+  const {error}=await db.auth.signOut();
+  if(error){
+   message("authMessage","Sign-out could not be confirmed. Check your connection and try again.");
+   return;
+  }
+  currentUser=null;
+  await refreshAccount();
+  message("authMessage","You have signed out.");
+ }catch(error){
+  message("authMessage","We could not confirm sign-out. Check your connection and try again.");
+ }finally{
+  if(button)button.disabled=false;
+ }
 }
 
 async function refreshAccount(){
