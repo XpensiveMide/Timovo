@@ -747,7 +747,7 @@ async function renderTripChat(container,bookingId){
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,status,driver_id,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
+  .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  const history=document.getElementById("bookingHistory");
@@ -776,6 +776,12 @@ async function loadBookings(){
   const details=document.createElement("div");
   details.textContent=item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
+  if(item.agreed_fare!==null && item.agreed_fare!==undefined){
+   const fareSummary=document.createElement("p");
+   fareSummary.className="muted";
+   fareSummary.textContent="Agreed driver fare: ₦"+Number(item.agreed_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" · In-app payment is not yet enabled.";
+   div.appendChild(fareSummary);
+  }
   div.dataset.tripStatus=item.status;
   const progress=document.createElement("p");
   progress.className="muted";
