@@ -173,6 +173,7 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser = null;
 let selectedService = "ride";
+let liveChannel = null;
 
 const messages = {
  ride:"Book your ride",
@@ -709,8 +710,41 @@ async function loadDriverVehicles() {
 const originalRefreshAccount = refreshAccount;
 refreshAccount = async function () {
   await originalRefreshAccount();
-    await loadDriverDashboard();
+  await loadDriverDashboard();
   await loadAdminDashboard();
+
+  if (liveChannel) {
+    await db.removeChannel(liveChannel);
+    liveChannel = null;
+  }
+
+  if (!currentUser) return;
+
+  const subscribedUserId = currentUser.id;
+  liveChannel = db.channel("timovo-live-" + subscribedUserId)
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "bookings"
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadBookings();
+      void loadDriverDashboard();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "driver_offers"
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadBookings();
+      void loadDriverDashboard();
+    })
+    .subscribe((status) => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        message("bookingMessage", "Live updates are unavailable. Use Refresh bookings to check manually.");
+      }
+    });
 };
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
