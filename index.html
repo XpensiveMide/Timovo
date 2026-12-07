@@ -575,12 +575,25 @@ async function loadDriverCompletedTrips(){
  }
 }
 
-async function addTripReputation(container,bookingId){
- const line=document.createElement("p");line.className="muted";line.textContent="Loading trip reputation...";
- container.appendChild(line);
- const {data,error}=await db.rpc("get_trip_counterpart_reputation",{p_booking_id:bookingId});
- if(error||!data){line.textContent="Reputation is temporarily unavailable.";return;}
- line.textContent=data.count>0?"Trip partner rating: "+Number(data.average).toFixed(2)+" / 5 · "+data.count+" verified trip rating"+(data.count===1?"":"s"):"Trip partner rating: New to TIMOVO · No ratings yet";
+async function renderTripCounterpartProfile(container,bookingId){
+ const panel=document.createElement("div");panel.className="offeritem";
+ panel.style.display="flex";panel.style.alignItems="center";panel.style.gap="12px";
+ const avatar=document.createElement("img");avatar.alt="Trip partner profile photo";
+ avatar.style.cssText="width:56px;height:56px;border-radius:50%;object-fit:cover;background:#eceff3;flex-shrink:0";
+ avatar.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
+ const details=document.createElement("div");details.style.minWidth="0";
+ const name=document.createElement("strong");name.textContent="Loading trip partner...";
+ const meta=document.createElement("p");meta.className="muted";meta.style.margin="4px 0 0";
+ details.append(name,meta);panel.append(avatar,details);container.appendChild(panel);
+ const {data,error}=await db.rpc("get_trip_counterpart_profile",{p_booking_id:bookingId});
+ if(error||!data){name.textContent="Trip partner profile unavailable";meta.textContent="Profile details are limited to assigned trip participants.";return;}
+ name.textContent=data.full_name||"TIMOVO user";
+ if(data.avatar_url){try{const url=new URL(data.avatar_url);if(url.protocol==="https:")avatar.src=url.href;}catch(_){}}
+ const parts=[];
+ if(data.verified_driver)parts.push("✓ Verified TIMOVO driver");
+ else parts.push(data.role==="driver"?"Driver":"Passenger");
+ parts.push(data.rating_count>0?Number(data.rating_average).toFixed(2)+" / 5 · "+data.rating_count+" verified ratings":"New to TIMOVO · No ratings yet");
+ meta.textContent=parts.join(" · ");
 }
 
 async function renderAssignedDriverIdentity(container,bookingId){
@@ -821,7 +834,7 @@ async function loadBookings(){
   if(item.driver_id && ["accepted","arrived","in_progress","completed"].includes(item.status)){
    if(["accepted","arrived","in_progress"].includes(item.status)){
     void renderAssignedDriverIdentity(div,item.id);
-    void addTripReputation(div,item.id);
+    void renderTripCounterpartProfile(div,item.id);
     addEmergencyAssistance(div);
     void renderTripChat(div,item.id);
    }
@@ -1279,7 +1292,7 @@ async function loadDriverActiveTrips() {
     const route = document.createElement("p");
     route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
     card.append(heading, route);
-    void addTripReputation(card,trip.id);
+    void renderTripCounterpartProfile(card,trip.id);
     card.dataset.tripStatus=trip.status;
     const activelySharing=sharedLocationBookingIds.has(trip.id);
     const hasSavedLocation=locationByTrip.has(trip.id);
