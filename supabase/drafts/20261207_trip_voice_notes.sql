@@ -32,6 +32,11 @@ create index if not exists trip_message_attachments_booking_created_idx
 
 alter table public.trip_message_attachments enable row level security;
 
+-- New public tables are not automatically exposed to the Data API on newer
+-- Supabase projects. Grant only the operations used by this client; RLS below
+-- still restricts every row to the booking participants/sender.
+grant select, insert, delete on table public.trip_message_attachments to authenticated;
+
 create policy "trip_audio_participants_read"
 on public.trip_message_attachments
 for select
