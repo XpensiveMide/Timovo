@@ -178,6 +178,7 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null;
 let selectedService = "ride";
 let liveChannel = null;
+const tripChatChannels = new Map();
 let driverLocationWatchId = null;
 let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
@@ -439,6 +440,69 @@ async function loadNotifications() {
  });
 }
 
+
+async function renderTripChat(container,bookingId){
+ const panel=document.createElement("div");
+ panel.className="offeritem";
+ const heading=document.createElement("strong");
+ heading.textContent="Trip chat";
+ const list=document.createElement("div");
+ list.style.maxHeight="220px";
+ list.style.overflowY="auto";
+ list.style.margin="10px 0";
+ list.setAttribute("aria-live","polite");
+ const input=document.createElement("textarea");
+ input.rows=2;input.maxLength=1000;
+ input.placeholder="Message your passenger or driver...";
+ input.setAttribute("aria-label","Trip chat message");
+ input.style.width="100%";input.style.padding="10px";
+ input.style.border="1px solid #dce2e9";input.style.borderRadius="10px";
+ const actions=document.createElement("div");actions.className="inlineactions";
+ const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="Send message";
+ const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh chat";
+ actions.append(send,refresh);panel.append(heading,list);
+ const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
+ if(active)panel.append(input,actions);
+ container.appendChild(panel);
+ const load=async()=>{
+  list.textContent="Loading messages...";
+  const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
+   .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
+  if(error){list.textContent="Chat unavailable: "+error.message;return;}
+  list.innerHTML="";
+  if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
+  data.forEach(item=>{
+   const bubble=document.createElement("div");
+   bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
+   bubble.style.borderRadius="10px";
+   bubble.style.background=item.sender_id===currentUser.id?"#edf4ff":"#f4f6f8";
+   const who=document.createElement("strong");
+   who.textContent=item.sender_id===currentUser.id?"You":"Other trip participant";
+   const body=document.createElement("div");body.textContent=item.body;
+   const time=document.createElement("small");time.className="muted";
+   time.textContent=new Date(item.created_at).toLocaleString();
+   bubble.append(who,body,time);list.appendChild(bubble);
+  });
+  list.scrollTop=list.scrollHeight;
+ };
+ refresh.onclick=()=>void load();
+ send.onclick=async()=>{
+  const body=input.value.trim();if(!body)return;
+  send.disabled=true;
+  const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:currentUser.id,body});
+  send.disabled=false;
+  if(error){statusMessage("Message could not be sent: "+error.message);return;}
+  input.value="";await load();
+ };
+ await load();
+ const previous=tripChatChannels.get(bookingId);
+ if(previous)await db.removeChannel(previous);
+ const channel=db.channel("trip-chat-"+bookingId)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"trip_messages",filter:"booking_id=eq."+bookingId},()=>void load())
+  .subscribe();
+ tripChatChannels.set(bookingId,channel);
+}
+
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
@@ -471,6 +535,7 @@ async function loadBookings(){
   const details=document.createElement("div");
   details.textContent=item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
+  div.dataset.tripStatus=item.status;
   const progress=document.createElement("p");
   progress.className="muted";
   const progressLabels={
@@ -517,6 +582,7 @@ async function loadBookings(){
    completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString();
    div.appendChild(completed);
   }
+  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)) await renderTripChat(div,item.id);
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
@@ -892,6 +958,7 @@ async function loadDriverActiveTrips() {
     const route = document.createElement("p");
     route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
     card.append(heading, route);
+    card.dataset.tripStatus=trip.status;
     const activelySharing=sharedLocationBookingIds.has(trip.id);
     const hasSavedLocation=locationByTrip.has(trip.id);
     const locationButton=document.createElement("button");
@@ -937,6 +1004,7 @@ async function loadDriverActiveTrips() {
       };
       card.appendChild(button);
     }
+    await renderTripChat(card,trip.id);
     area.appendChild(card);
   });
 }
