@@ -82,6 +82,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <button class="primary" onclick="register()">Create account</button>
 <button class="secondary" onclick="login()">Sign in</button>
 </div>
+<button class="secondary" type="button" onclick="sendPasswordReset()" style="width:100%;margin-top:10px">Forgot password?</button>
 <button id="resendConfirmation" class="secondary hidden" style="width:100%;margin-top:10px" onclick="resendConfirmation()">Resend confirmation email</button>
 </div>
 
@@ -100,6 +101,12 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
  <button class="primary" id="saveProfile" type="button">Save profile</button>
  <p id="profileMessage" class="muted"></p>
 </section>
+<div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
+ <h3>Choose a new password</h3>
+ <div class="field"><label>NEW PASSWORD</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+ <button class="primary" id="updatePasswordButton" type="button" onclick="updatePassword()">Update password</button>
+ <p id="passwordResetMessage" class="muted"></p>
+</div>
 <div id="authMessage" class="status">Please sign in or create an account.</div>
 </section>
 
@@ -248,6 +255,27 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  if(!error)document.getElementById("welcome").textContent="Welcome, "+full_name;
 });
 
+async function sendPasswordReset(){
+ const email=document.getElementById("email").value.trim();
+ if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
+ message("authMessage","Requesting a secure password-reset link...");
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+ if(error){message("authMessage","Password reset could not be requested: "+error.message);return;}
+ message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
+}
+async function updatePassword(){
+ const password=document.getElementById("newPassword").value;
+ const status=document.getElementById("passwordResetMessage");
+ const button=document.getElementById("updatePasswordButton");
+ if(password.length<8){status.textContent="Choose a password with at least 8 characters.";return;}
+ button.disabled=true;status.textContent="Updating password...";
+ const {error}=await db.auth.updateUser({password});
+ button.disabled=false;
+ if(error){status.textContent="Password could not be updated: "+error.message;return;}
+ document.getElementById("newPassword").value="";
+ document.getElementById("passwordResetPanel").classList.add("hidden");
+ message("authMessage","Your password has been changed successfully.");
+}
 async function register(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
@@ -857,7 +885,11 @@ async function loadBookings(){
  });
 }
 
-db.auth.onAuthStateChange((_event,session)=>{
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  document.getElementById("passwordResetPanel").classList.remove("hidden");
+  message("passwordResetMessage","Enter a new password for your TIMOVO account.");
+ }
  const nextUser=session?.user || null;
  if(currentUser?.id!==nextUser?.id){
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
