@@ -441,6 +441,35 @@ async function loadNotifications() {
 }
 
 
+function addEmergencyAssistance(container){
+ const panel=document.createElement("div");
+ panel.className="offeritem";
+ panel.style.borderColor="#d97757";
+ const title=document.createElement("strong");
+ title.textContent="Emergency assistance";
+ const note=document.createElement("p");
+ note.className="muted";
+ note.textContent="If you are in immediate danger or there is a medical emergency, call Nigeria's emergency number 112. This opens your phone dialler; TIMOVO does not contact emergency services or dispatch responders.";
+ const call=document.createElement("a");
+ call.href="tel:112";
+ call.textContent="Call 112";
+ call.setAttribute("role","button");
+ call.style.display="inline-block";
+ call.style.padding="12px 18px";
+ call.style.borderRadius="10px";
+ call.style.background="#9f2d20";
+ call.style.color="#fff";
+ call.style.fontWeight="bold";
+ call.style.textDecoration="none";
+ call.addEventListener("click",event=>{
+  if(!confirm("Call Nigeria's emergency number 112 now?")){
+   event.preventDefault();
+  }
+ });
+ panel.append(title,note,call);
+ container.appendChild(panel);
+}
+
 async function renderTripChat(container,bookingId){
  const panel=document.createElement("div");
  panel.className="offeritem";
@@ -582,7 +611,7 @@ async function loadBookings(){
    completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString();
    div.appendChild(completed);
   }
-  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)) void renderTripChat(div,item.id);
+  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)){\n   addEmergencyAssistance(div);\n   void renderTripChat(div,item.id);\n  }
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
@@ -1009,7 +1038,7 @@ async function loadDriverActiveTrips() {
       };
       card.appendChild(button);
     }
-    void renderTripChat(card,trip.id);
+    addEmergencyAssistance(card);\n    void renderTripChat(card,trip.id);
     area.appendChild(card);
   });
 }
