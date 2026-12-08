@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17191c">
+<title>TIMOVO — Shared Active Trip Preview</title>
+<style>
+:root{--ink:#20242a;--muted:#68717d;--obsidian:#17191c;--graphite:#252a30;--gold:#c9a66b;--ivory:#f7f4ee;--white:#fff;--line:#e8e4dc;--green:#21865b;--amber:#b97820;--red:#c43d3d}
+*{box-sizing:border-box}body{margin:0;background:#e9e6df;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button{font:inherit;cursor:pointer}.note{max-width:1200px;margin:16px auto 10px;padding:0 18px;color:#5e6268;font-size:11px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.shell{width:min(1200px,calc(100% - 36px));margin:0 auto 32px;background:var(--ivory);border:1px solid #d9d4ca;border-radius:26px;overflow:hidden;box-shadow:0 28px 90px #17191c20}.top{height:72px;background:var(--obsidian);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 30px}.brand{display:flex;gap:11px;align-items:center;font-weight:850;letter-spacing:.16em}.mark{width:32px;height:32px;border:1px solid var(--gold);color:var(--gold);border-radius:10px;display:grid;place-items:center}.brand small{display:block;color:#aaa69f;font-size:9px;letter-spacing:.2em;font-weight:500}.top-right{display:flex;gap:13px;align-items:center;color:#d8d4ce;font-size:11px}.demo{border:1px solid #50545a;border-radius:99px;padding:8px 11px}
+main{padding:26px 30px 32px}.heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px}.eyebrow{color:#927344;text-transform:uppercase;letter-spacing:.17em;font-weight:850;font-size:10px}.heading h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.045em;margin:7px 0}.heading p{margin:0;color:var(--muted);font-size:12px}.role-switch{display:flex;background:#eae5db;padding:4px;border-radius:12px;gap:3px}.role-switch button{border:0;background:transparent;padding:9px 12px;border-radius:9px;font-size:10px;color:#676d72;font-weight:750}.role-switch button.active{background:#fff;color:var(--ink);box-shadow:0 2px 8px #0000000d}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.75fr);gap:17px;align-items:start}.map-card{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}.map-head{padding:16px 18px;display:flex;justify-content:space-between;align-items:center}.map-head strong{font-size:13px}.live{font-size:9px;color:var(--green);font-weight:850;letter-spacing:.1em}.map{height:355px;position:relative;overflow:hidden;background:#e8e9df}.map svg{width:100%;height:100%;display:block}.map-overlay{position:absolute;left:14px;top:14px;background:#ffffffed;border:1px solid #e1ddd4;border-radius:12px;padding:10px 12px;font-size:10px;box-shadow:0 4px 15px #0000000a}.map-overlay b{display:block;font-size:12px;margin-bottom:3px}.map-bottom{position:absolute;bottom:13px;left:13px;right:13px;background:#ffffffed;border:1px solid #e1ddd4;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;font-size:10px}.map-bottom span{color:var(--muted)}
+.side{display:grid;gap:14px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:17px}.card h2{font-size:15px;margin:0 0 13px;letter-spacing:-.02em}.route{display:grid;grid-template-columns:12px 1fr;gap:10px}.route-dots{display:flex;align-items:center;flex-direction:column;padding-top:3px}.route-dots i{width:7px;height:7px;background:var(--green);border-radius:50%}.route-dots b{height:27px;border-left:1px dashed #bdb6a9}.route-dots i:last-child{background:var(--gold);border-radius:2px}.route p{margin:0 0 13px;font-size:11px}.route small{display:block;color:#8b9095;font-size:9px;margin-bottom:3px}.vehicle{display:flex;gap:12px;align-items:center}.car{width:52px;height:52px;background:#f2efe8;border-radius:13px;display:grid;place-items:center;font-size:23px}.vehicle strong{font-size:12px;display:block}.vehicle small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.plate{font-size:10px;letter-spacing:.13em;background:#f6f4ef;border:1px solid #e4dfd4;border-radius:6px;padding:5px 8px;display:inline-block;margin-top:7px;font-weight:850}.verify{color:var(--green);font-size:9px;font-weight:850;margin-top:6px;display:block}.safetybox{background:#fff8f4;border:1px solid #efded7;border-radius:13px;padding:12px}.safetybox strong{font-size:11px;color:#8f4038}.safetybox p{font-size:10px;line-height:1.5;color:#765e58;margin:5px 0 0}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.btn{border:0;border-radius:10px;padding:11px 12px;font-size:10px;font-weight:850}.dark{background:var(--obsidian);color:#fff}.soft{background:#f3f0e9;color:#5d5547}.danger{background:#fff3ef;color:#a13c34;border:1px solid #efd9d2}.full{width:100%;margin-top:9px}
+.timeline{display:grid;gap:0}.step{display:grid;grid-template-columns:19px 1fr;gap:10px;padding-bottom:12px;position:relative}.step:not(:last-child):before{content:"";position:absolute;left:7px;top:15px;height:calc(100% - 9px);border-left:1px solid #ded8cc}.dot{width:15px;height:15px;border-radius:50%;border:2px solid #c7c0b4;background:#fff;z-index:1}.step.done .dot{background:var(--green);border-color:var(--green)}.step.current .dot{border-color:var(--gold);box-shadow:0 0 0 3px #c9a66b22}.step strong{font-size:10px;display:block}.step small{font-size:9px;color:var(--muted);display:block;margin-top:3px}
+.chat{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fbfaf7}.bubble{font-size:10px;line-height:1.5;padding:9px 10px;border-radius:10px;margin-bottom:8px;max-width:90%;background:#f0ede6}.bubble.mine{background:#eee5d5;margin-left:auto}.chat-entry{display:flex;gap:7px;margin-top:8px}.chat-entry input{min-width:0;flex:1;border:1px solid #e2ddd3;border-radius:9px;padding:10px;font-size:10px}.chat-entry button{border:0;background:var(--obsidian);color:#fff;border-radius:9px;padding:0 13px;font-size:10px}
+.footer-note{font-size:9px;color:#858a8d;line-height:1.5;margin-top:10px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--obsidian);color:#fff;padding:12px 16px;border-radius:12px;font-size:11px;display:none;max-width:calc(100% - 24px);z-index:10}.toast.show{display:block}
+@media(max-width:820px){.shell{width:100%;margin:0;border:0;border-radius:0}.note{margin:10px auto}.top{height:62px;padding:0 16px}main{padding:21px 15px 28px}.heading{align-items:start;flex-direction:column}.layout{grid-template-columns:1fr}.map{height:290px}.top-right .demo{display:none}}
+@media(max-width:390px){.map{height:255px}.map-bottom{font-size:9px}.role-switch button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="note"><span>SHARED PASSENGER + DRIVER ACTIVE-TRIP PREVIEW</span><span>Illustrative route and vehicle · no live GPS or communication</span></div>
+<div class="shell">
+<header class="top"><div class="brand"><div class="mark">T</div><div>TIMOVO<small>EVERY MOVE, ELEVATED</small></div></div><div class="top-right"><span>Akure · Nigeria</span><span class="demo">DEMO TRIP</span></div></header>
+<main>
+<div class="heading"><div><div class="eyebrow">One trip · shared truth</div><h1>Every journey, clearly connected.</h1><p>Passenger and driver see the same confirmed trip details, safety steps and status.</p></div><div class="role-switch" aria-label="Preview perspective"><button class="active" data-role="passenger">Passenger view</button><button data-role="driver">Driver view</button></div></div>
+<div class="layout">
+<section>
+<div class="map-card">
+ <div class="map-head"><strong>Trip route overview</strong><span class="live">● DEMO LOCATION</span></div>
+ <div class="map">
+  <svg viewBox="0 0 760 430" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative map showing route from Alagbaka to FUTA South Gate">
+   <rect width="760" height="430" fill="#e8e9df"/>
+   <g fill="#d9e3d2" opacity=".9"><path d="M0 0h180l-20 120H0z"/><path d="M520 0h240v110H580z"/><path d="M0 300h180l40 130H0z"/><path d="M550 300h210v130H520z"/></g>
+   <g stroke="#fff" stroke-width="18" fill="none" opacity=".9"><path d="M-20 95L780 180"/><path d="M80 -20L250 460"/><path d="M500 -30L410 460"/><path d="M-30 340L780 250"/><path d="M660 -30L600 460"/></g>
+   <g stroke="#d2cfc5" stroke-width="2" fill="none"><path d="M-20 95L780 180"/><path d="M80 -20L250 460"/><path d="M500 -30L410 460"/><path d="M-30 340L780 250"/><path d="M660 -30L600 460"/></g>
+   <g fill="#c6d4bd"><rect x="275" y="35" width="95" height="54" rx="8"/><rect x="30" y="190" width="95" height="50" rx="8"/><rect x="550" y="195" width="130" height="50" rx="8"/><rect x="300" y="320" width="75" height="52" rx="8"/></g>
+   <path d="M180 105 C250 115 260 210 350 218 S490 300 600 300" fill="none" stroke="#c9a66b" stroke-width="9" stroke-linecap="round" opacity=".35"/>
+   <path d="M180 105 C250 115 260 210 350 218 S490 300 600 300" fill="none" stroke="#987342" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 1"/>
+   <circle cx="180" cy="105" r="14" fill="#21865b" stroke="#fff" stroke-width="5"/><rect x="589" y="289" width="22" height="22" rx="5" fill="#c9a66b" stroke="#fff" stroke-width="5"/>
+   <g fill="#6c766c" font-family="Arial,sans-serif" font-size="12"><text x="190" y="84">ALAGBAKA</text><text x="520" y="330">FUTA SOUTH GATE</text><text x="300" y="25">AKURE</text><text x="28" y="275">IJAPO ESTATE</text></g>
+   <g transform="translate(360 208)"><circle r="22" fill="#fff" opacity=".95"/><text x="-11" y="7" font-size="21">🚙</text></g>
+  </svg>
+  <div class="map-overlay"><b>On your way</b><span>Illustrative route · not live navigation</span></div>
+  <div class="map-bottom"><div><b>Pickup</b><br><span>Alagbaka, Akure</span></div><div style="text-align:right"><b>Destination</b><br><span>FUTA South Gate</span></div></div>
+ </div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Trip progress</h2><div class="timeline" id="timeline">
+ <div class="step done"><div class="dot"></div><div><strong>Booking confirmed</strong><small>Both sides have the trip summary</small></div></div>
+ <div class="step done"><div class="dot"></div><div><strong>Vehicle and driver confirmed</strong><small>Passenger checks the exact vehicle before boarding</small></div></div>
+ <div class="step current"><div class="dot"></div><div><strong>Driver arriving at pickup</strong><small>Illustrative current stage</small></div></div>
+ <div class="step"><div class="dot"></div><div><strong>Passenger pickup verified</strong><small>Use an agreed in-app verification step</small></div></div>
+ <div class="step"><div class="dot"></div><div><strong>Trip in progress</strong><small>Route and status shared with both participants</small></div></div>
+ <div class="step"><div class="dot"></div><div><strong>Trip completed</strong><small>Fare summary, receipt and mutual review</small></div></div>
+</div><div class="actions"><button class="btn soft" id="nextStage">Preview next trip stage</button><button class="btn dark" id="resetStage">Reset demo</button></div></div>
+</section>
+<aside class="side">
+ <div class="card"><h2 id="tripDetailsTitle">Your driver and vehicle</h2><div class="vehicle"><div class="car">🚙</div><div><strong>Toyota Corolla · Silver</strong><small>Driver: Demo profile · sample only</small><span class="plate">ABC 123 XY</span><span class="verify">✓ SAMPLE VEHICLE RECORD — NOT VERIFIED</span></div></div><div class="footer-note">The live product must show the actual approved make, model, colour, plate and vehicle photo linked to this booking. If the assigned vehicle changes, ask the passenger to review and approve the replacement before pickup.</div></div>
+ <div class="card"><h2>Pickup safety check</h2><div class="safetybox"><strong>Match before you enter.</strong><p>Check the car, colour and plate in the app. Confirm the driver identity. Never board a different vehicle just because someone claims to be your driver.</p></div><button class="btn dark full" id="confirmVehicle">Preview vehicle confirmation</button><button class="btn soft full" id="pickupCode">Show pickup verification demo</button></div>
+ <div class="card"><h2>Trip communication</h2><div class="chat" id="chat"><div class="bubble">Driver: I'm approaching the pickup point. Please wait in a safe, visible place.</div><div class="bubble mine">Passenger: Thank you. I'll be near the main entrance.</div></div><div class="chat-entry"><input id="message" maxlength="140" placeholder="Write a demo message…" aria-label="Demo message"><button id="sendMessage">Send</button></div><div class="footer-note">Text preview only. A real messaging system needs participant-only access, abuse reporting, blocking and retention controls.</div></div>
+ <div class="card"><h2>Safety centre</h2><div class="safetybox"><strong>Need help during a trip?</strong><p>Use the in-app safety flow to report an urgent concern, share trip details with a trusted contact where supported, or reach a staffed support team.</p></div><div class="actions"><button class="btn danger" id="emergency">Emergency preview</button><button class="btn soft" id="report">Report concern</button></div><div class="footer-note">No emergency call, live location share, trusted-contact alert or support case is triggered by this prototype. A real emergency flow must use verified local contacts, trained response staff and clear confirmation.</div></div>
+ <div class="card"><h2 id="fareTitle">Trip fare summary</h2><div style="display:flex;justify-content:space-between;font-size:11px;margin:8px 0"><span style="color:#747a80">Agreed fare · sample</span><strong>₦2,500</strong></div><div style="display:flex;justify-content:space-between;font-size:11px;margin:8px 0"><span style="color:#747a80">Payment status</span><strong style="color:#b97820">Not collected</strong></div><div class="footer-note">Only the confirmed booking fare and verified payment-provider status should be shown in a real trip.</div></div>
+</aside>
+</div>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const $=id=>document.getElementById(id);let stage=2,toastTimer,role="passenger";
+const labels=["Booking confirmed","Vehicle and driver confirmed","Driver arriving at pickup","Passenger pickup verified","Trip in progress","Trip completed"];
+function notify(s){$("toast").textContent=s;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),3000)}
+function renderStage(){document.querySelectorAll(".step").forEach((el,i)=>{el.classList.toggle("done",i<stage);el.classList.toggle("current",i===stage)});notify("Demo trip stage: "+labels[stage]+". No real booking changed.");}
+$("nextStage").onclick=()=>{stage=Math.min(stage+1,5);renderStage()};
+$("resetStage").onclick=()=>{stage=2;renderStage()};
+document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{role=b.dataset.role;document.querySelectorAll("[data-role]").forEach(x=>x.classList.toggle("active",x===b));$("tripDetailsTitle").textContent=role==="passenger"?"Your driver and vehicle":"Passenger and trip details";$("fareTitle").textContent=role==="passenger"?"Trip fare summary":"Fare agreed with passenger";notify(role==="passenger"?"Passenger perspective selected.":"Driver perspective selected.");});
+$("confirmVehicle").onclick=()=>notify("Vehicle confirmation preview only. No identity or vehicle record was checked.");
+$("pickupCode").onclick=()=>notify("Demo pickup check: show a one-time in-app code to both parties. No real code generated.");
+$("sendMessage").onclick=()=>{const v=$("message").value.trim();if(!v)return;const el=document.createElement("div");el.className="bubble mine";el.textContent="You: "+v;$("chat").appendChild(el);$("message").value="";notify("Demo message added locally. It was not delivered.");};
+$("message").addEventListener("keydown",e=>{if(e.key==="Enter")$("sendMessage").click()});
+$("emergency").onclick=()=>notify("Emergency preview only. No call or alert was placed.");
+$("report").onclick=()=>notify("Report preview only. No safety report was submitted.");
+</script>
+</body></html>
