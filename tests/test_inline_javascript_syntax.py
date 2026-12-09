@@ -13,11 +13,11 @@ class InlineJavaScriptSyntaxTests(unittest.TestCase):
         index = (ROOT / "index.html").read_text(encoding="utf-8")
         scripts = []
 
-        for match in re.finditer(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", index, re.IGNORECASE):
+        for match in re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script>", index, re.IGNORECASE):
             attributes, source = match.group(1), match.group(2)
-            if re.search(r"\\bsrc\\s*=", attributes, re.IGNORECASE):
+            if re.search(r"\bsrc\s*=", attributes, re.IGNORECASE):
                 continue
-            script_type = re.search(r"""\\btype\\s*=\\s*["']([^"']+)["']""", attributes, re.IGNORECASE)
+            script_type = re.search(r"""\btype\s*=\s*["']([^"']+)["']""", attributes, re.IGNORECASE)
             if script_type and script_type.group(1).lower() not in ("text/javascript", "application/javascript", "module"):
                 continue
             if source.strip():
@@ -42,7 +42,7 @@ class InlineJavaScriptSyntaxTests(unittest.TestCase):
                     self.assertEqual(
                         result.returncode,
                         0,
-                        f"Inline script {number} has a JavaScript syntax error:\\n{result.stderr}",
+                        f"Inline script {number} has a JavaScript syntax error:\n{result.stderr}",
                     )
                 finally:
                     Path(path).unlink(missing_ok=True)
