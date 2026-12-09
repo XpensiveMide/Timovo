@@ -106,3 +106,16 @@ These are separate from the future-table default ACL change. Do not bundle the e
 - No SQL, migration, branch, project, deployment, Auth, Storage, secrets, or production configuration has been changed.
 
 This document is a checklist, not an authorization to execute SQL.
+
+## Scope clarification from current Supabase documentation
+
+Supabase's current API security guide documents default table privileges for `anon`, `authenticated`, and `service_role`. Its knowledge-base guidance shows a broader hardening option that revokes all three roles' default table, sequence, and function privileges, and separately revokes function EXECUTE from `PUBLIC`. That is broader than the TIMOVO proposal in this repository.
+
+The current TIMOVO proposal intentionally removes only automatic table privileges for `anon` and `authenticated`. It leaves `service_role` defaults untouched pending an inventory of server-side Edge Functions, webhook handlers, admin jobs, and any database-side service-role usage. This is a conservative staged scope, not a complete deny-by-default policy for every API role. Since `service_role` bypasses RLS, its key must remain server-side and its access must be audited separately.
+
+The isolated test must therefore record and compare service_role privileges, not assume they are safe merely because they remain unchanged. A later separate proposal may narrow service_role defaults after every server-side caller has been mapped and tested.
+
+References:
+- Supabase [Securing your API](https://supabase.com/docs/guides/api/securing-your-api)
+- Supabase KB [Can't change the default privileges of supabase_admin in the public schema](https://supabase.com/kb/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema-448af9)
+- Supabase [Postgres roles](https://supabase.com/docs/guides/database/postgres/roles)
