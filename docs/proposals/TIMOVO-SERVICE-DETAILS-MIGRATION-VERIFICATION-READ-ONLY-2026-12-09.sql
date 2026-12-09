@@ -24,7 +24,7 @@ object_status AS (
     END AS is_present
   FROM expected_objects e
 )
-SELECT 'object_exists' AS check_type, object_name AS subject, exists AS passed
+SELECT 'object_exists' AS check_type, object_name AS subject, is_present AS passed
 FROM object_status
 UNION ALL
 SELECT 'rls_enabled', c.relname,
