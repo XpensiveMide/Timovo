@@ -304,12 +304,15 @@ ON public.booking_creation_idempotency
 FOR INSERT TO authenticated
 WITH CHECK (customer_id = (SELECT auth.uid()));
 
--- Trigger validation serializes detail edits against driver-offer creation.
--- The existing driver-offer validation trigger locks the parent booking first.
+-- These two narrowly scoped trigger functions use SECURITY DEFINER only because
+-- authenticated customers have no UPDATE privilege on bookings and PostgreSQL
+-- requires it for SELECT ... FOR UPDATE. They validate auth.uid(), lock only the
+-- referenced parent booking, use an empty search_path, and have EXECUTE revoked
+-- from every API role. The existing driver-offer trigger locks that same parent first.
 CREATE FUNCTION public.guard_booking_service_details()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
@@ -362,7 +365,7 @@ FOR EACH ROW EXECUTE FUNCTION public.guard_booking_service_details();
 CREATE FUNCTION public.guard_booking_recipient_contact()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
@@ -452,7 +455,7 @@ BEGIN
     RAISE EXCEPTION 'A request idempotency key is required';
   END IF;
 
-  IF p_service_type NOT IN ('ride','express','logistics','executive','business') THEN
+  IF p_service_type IS NULL OR p_service_type NOT IN ('ride','express','logistics','executive','business') THEN
     RAISE EXCEPTION 'Unsupported service type';
   END IF;
 
