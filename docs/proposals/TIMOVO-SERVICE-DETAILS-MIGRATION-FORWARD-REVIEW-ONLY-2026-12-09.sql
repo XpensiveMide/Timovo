@@ -48,6 +48,15 @@ CREATE TABLE public.booking_service_details (
   CONSTRAINT booking_service_details_booking_service_unique
     UNIQUE (booking_id, service_type),
 
+  CONSTRAINT booking_service_details_text_not_blank_check
+    CHECK (
+      (accessibility_notes IS NULL OR pg_catalog.btrim(accessibility_notes) <> '')
+      AND (parcel_description IS NULL OR pg_catalog.btrim(parcel_description) <> '')
+      AND (cargo_description IS NULL OR pg_catalog.btrim(cargo_description) <> '')
+      AND (handling_instructions IS NULL OR pg_catalog.btrim(handling_instructions) <> '')
+      AND (executive_requirements IS NULL OR pg_catalog.btrim(executive_requirements) <> '')
+    ),
+
   CONSTRAINT booking_service_details_passenger_count_check
     CHECK (passenger_count IS NULL OR passenger_count > 0),
 
@@ -145,7 +154,7 @@ CREATE TABLE public.booking_service_details (
 CREATE TABLE public.booking_service_recipient_contacts (
   booking_id uuid NOT NULL,
   service_type text NOT NULL CHECK (service_type IN ('express','business')),
-  recipient_name varchar(120) NOT NULL,
+  recipient_name varchar(120) NOT NULL CHECK (pg_catalog.btrim(recipient_name) <> ''),
   recipient_phone varchar(16) NOT NULL
     CHECK (recipient_phone ~ '^\\+[1-9][0-9]{7,14}$'),
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
@@ -474,6 +483,8 @@ BEGIN
      OR pg_catalog.length(p_destination) > 300
      OR p_city IS NULL OR pg_catalog.length(pg_catalog.btrim(p_city)) = 0
      OR p_state IS NULL OR pg_catalog.length(pg_catalog.btrim(p_state)) = 0
+     OR pg_catalog.length(pg_catalog.btrim(p_city)) > 100
+     OR pg_catalog.length(pg_catalog.btrim(p_state)) > 100
      OR (p_vehicle_type IS NOT NULL AND pg_catalog.length(p_vehicle_type) > 80) THEN
     RAISE EXCEPTION 'Check the pickup, destination, city, state and vehicle details';
   END IF;
