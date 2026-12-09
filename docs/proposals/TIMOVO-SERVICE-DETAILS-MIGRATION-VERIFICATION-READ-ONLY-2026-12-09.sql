@@ -40,6 +40,38 @@ WHERE (n.nspname='public' AND c.relname IN (
   ))
    OR (n.nspname='timovo_private' AND c.relname='booking_creation_idempotency')
 UNION ALL
+SELECT 'rls_enabled_expected', x.relation_name,
+       COALESCE((
+         SELECT c.relrowsecurity
+         FROM pg_catalog.pg_class c
+         WHERE c.oid=pg_catalog.to_regclass(x.relation_name)
+       ),false)
+FROM (VALUES
+  ('public.booking_service_details'),
+  ('public.booking_service_recipient_contacts'),
+  ('timovo_private.booking_creation_idempotency')
+) AS x(relation_name)
+UNION ALL
+SELECT 'expected_policy_exists', x.policy_name,
+       EXISTS (
+         SELECT 1
+         FROM pg_catalog.pg_policies p
+         WHERE p.schemaname=x.schema_name
+           AND p.tablename=x.table_name
+           AND p.policyname=x.policy_name
+       )
+FROM (VALUES
+  ('public','booking_service_details','booking_service_details_visible_with_parent_booking'),
+  ('public','booking_service_details','booking_service_details_customer_insert_pending'),
+  ('public','booking_service_details','booking_service_details_customer_update_before_offer'),
+  ('public','booking_service_recipient_contacts','booking_recipient_contact_customer_read'),
+  ('public','booking_service_recipient_contacts','booking_recipient_contact_assigned_driver_read_in_progress'),
+  ('public','booking_service_recipient_contacts','booking_recipient_contact_customer_insert_pending'),
+  ('public','booking_service_recipient_contacts','booking_recipient_contact_customer_update_before_offer'),
+  ('timovo_private','booking_creation_idempotency','booking_creation_idempotency_customer_read'),
+  ('timovo_private','booking_creation_idempotency','booking_creation_idempotency_customer_insert')
+) AS x(schema_name,table_name,policy_name)
+UNION ALL
 SELECT 'policy_present', t.relname||'.'||p.policyname, true
 FROM pg_catalog.pg_policies p
 JOIN pg_catalog.pg_namespace n ON n.nspname=p.schemaname
@@ -151,6 +183,13 @@ SELECT 'recipient_contact_not_visible_to_anon', 'booking_service_recipient_conta
        NOT pg_catalog.has_table_privilege('anon','public.booking_service_recipient_contacts','SELECT')
 UNION ALL
 SELECT 'trigger_guard_is_security_definer', p.proname, p.prosecdef
+FROM pg_catalog.pg_proc p
+JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+WHERE n.nspname='public'
+  AND p.proname IN ('guard_booking_service_details','guard_booking_recipient_contact')
+UNION ALL
+SELECT 'trigger_guard_search_path_empty', p.proname,
+       COALESCE(p.proconfig @> ARRAY['search_path=""'],false)
 FROM pg_catalog.pg_proc p
 JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
 WHERE n.nspname='public'
