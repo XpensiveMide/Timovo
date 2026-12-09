@@ -32,7 +32,11 @@ class PwaShellTests(unittest.TestCase):
         assets = re.findall(r'"([^"]+)"', match.group(1))
         self.assertTrue(assets, "APP_SHELL must not be empty")
         for asset in assets:
-            self.assertTrue((ROOT / asset.removeprefix("./")).is_file(), asset)
+            path = ROOT / asset.removeprefix("./")
+            if asset in ("", "./"):
+                self.assertTrue(path.is_dir(), asset)
+            else:
+                self.assertTrue(path.is_file(), asset)
 
     def test_asset_extension_pattern_matches_file_extensions(self):
         # One escaped dot is required; two backslashes break normal extension matching.
