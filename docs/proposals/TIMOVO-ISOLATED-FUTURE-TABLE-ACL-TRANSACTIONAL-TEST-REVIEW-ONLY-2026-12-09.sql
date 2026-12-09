@@ -53,6 +53,14 @@ BEGIN
 END
 $$;
 
+
+-- Sequence defaults are deliberately out of scope and remain unchanged.
+-- The identity sequence demonstrates that this proposal only narrows TABLE ACLs.
+SELECT
+  has_sequence_privilege('anon', 'public.__timovo_acl_default_test_id_seq', 'USAGE') AS anon_sequence_usage,
+  has_sequence_privilege('authenticated', 'public.__timovo_acl_default_test_id_seq', 'USAGE') AS authenticated_sequence_usage,
+  has_sequence_privilege('service_role', 'public.__timovo_acl_default_test_id_seq', 'USAGE') AS service_sequence_usage;
+
 -- Explicitly grant a narrow server-side example, then verify it.
 GRANT SELECT, INSERT, UPDATE ON TABLE public.__timovo_acl_default_test TO service_role;
 
