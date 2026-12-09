@@ -6,6 +6,11 @@
 
 BEGIN;
 
+-- Internal idempotency ledger. Do not add this schema to exposed Data API schemas.
+CREATE SCHEMA timovo_private;
+REVOKE ALL ON SCHEMA timovo_private FROM PUBLIC, anon, service_role;
+GRANT USAGE ON SCHEMA timovo_private TO authenticated;
+
 CREATE TABLE public.booking_service_details (
   booking_id uuid PRIMARY KEY
     REFERENCES public.bookings(id) ON DELETE RESTRICT,
@@ -152,7 +157,7 @@ CREATE TABLE public.booking_service_recipient_contacts (
     ON DELETE RESTRICT
 );
 
-CREATE TABLE public.booking_creation_idempotency (
+CREATE TABLE timovo_private.booking_creation_idempotency (
   customer_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   idempotency_key uuid NOT NULL,
   request_fingerprint text NOT NULL CHECK (request_fingerprint ~ '^[0-9a-f]{32}$'),
@@ -167,7 +172,7 @@ CREATE INDEX booking_service_details_service_type_idx
 
 ALTER TABLE public.booking_service_details ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.booking_service_recipient_contacts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.booking_creation_idempotency ENABLE ROW LEVEL SECURITY;
+ALTER TABLE timovo_private.booking_creation_idempotency ENABLE ROW LEVEL SECURITY;
 
 -- Booking details follow the existing bookings SELECT visibility model:
 -- customer, assigned driver, or eligible local driver. Recipient contacts do not.
@@ -295,12 +300,12 @@ WITH CHECK (
 );
 
 CREATE POLICY booking_creation_idempotency_customer_read
-ON public.booking_creation_idempotency
+ON timovo_private.booking_creation_idempotency
 FOR SELECT TO authenticated
 USING (customer_id = (SELECT auth.uid()));
 
 CREATE POLICY booking_creation_idempotency_customer_insert
-ON public.booking_creation_idempotency
+ON timovo_private.booking_creation_idempotency
 FOR INSERT TO authenticated
 WITH CHECK (customer_id = (SELECT auth.uid()));
 
@@ -441,7 +446,7 @@ DECLARE
   v_allowed_keys text[];
   v_bad_key text;
   v_fingerprint text;
-  v_existing public.booking_creation_idempotency%rowtype;
+  v_existing timovo_private.booking_creation_idempotency%rowtype;
   v_booking_id uuid;
   v_booking_status text;
   v_recipient_name text;
@@ -550,7 +555,7 @@ BEGIN
   );
 
   SELECT * INTO v_existing
-  FROM public.booking_creation_idempotency i
+  FROM timovo_private.booking_creation_idempotency i
   WHERE i.customer_id = v_customer_id
     AND i.idempotency_key = p_idempotency_key
   FOR UPDATE;
@@ -631,7 +636,7 @@ BEGIN
     VALUES (v_booking_id,p_service_type,v_recipient_name,v_recipient_phone);
   END IF;
 
-  INSERT INTO public.booking_creation_idempotency (
+  INSERT INTO timovo_private.booking_creation_idempotency (
     customer_id,idempotency_key,request_fingerprint,booking_id
   )
   VALUES (v_customer_id,p_idempotency_key,v_fingerprint,v_booking_id);
@@ -649,7 +654,7 @@ REVOKE ALL ON TABLE public.booking_service_details
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON TABLE public.booking_service_recipient_contacts
   FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON TABLE public.booking_creation_idempotency
+REVOKE ALL ON TABLE timovo_private.booking_creation_idempotency
   FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT SELECT, INSERT ON TABLE public.booking_service_details TO authenticated;
@@ -665,7 +670,7 @@ GRANT SELECT, INSERT ON TABLE public.booking_service_recipient_contacts TO authe
 GRANT UPDATE (recipient_name, recipient_phone)
   ON TABLE public.booking_service_recipient_contacts TO authenticated;
 
-GRANT SELECT, INSERT ON TABLE public.booking_creation_idempotency TO authenticated;
+GRANT SELECT, INSERT ON TABLE timovo_private.booking_creation_idempotency TO authenticated;
 
 REVOKE ALL ON FUNCTION public.guard_booking_service_details()
   FROM PUBLIC, anon, authenticated, service_role;
