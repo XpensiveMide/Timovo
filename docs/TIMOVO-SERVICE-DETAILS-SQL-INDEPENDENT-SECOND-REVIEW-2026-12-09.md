@@ -51,9 +51,9 @@ Until those decisions are made, the proposed schema is a foundation, not a compl
 
 ## 5. Verification script limitations
 
-The read-only verification SQL reports expected object presence, RLS flags, policy rows, table/function privileges and selected column grants. It does not prove:
+The read-only verification SQL reports expected object presence, expected RLS flags, expected policy existence, table/function privileges, trigger and RPC security modes, fixed search paths and selected column grants. It does not prove:
 
-- every expected policy exists exactly once;
+- each expected policy exists exactly once (it checks presence, not duplicate-policy count);
 - all RLS policies behave correctly for real JWT roles;
 - parent/child writes roll back under every failure path;
 - trigger locking prevents every race;
