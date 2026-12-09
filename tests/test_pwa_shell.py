@@ -55,6 +55,33 @@ class PwaShellTests(unittest.TestCase):
     def test_cache_version_is_bumped_after_worker_fix(self):
         self.assertIn('const CACHE_NAME = CACHE_PREFIX + "v3";', self.worker)
 
+    def test_booking_form_has_guidance_for_all_five_services(self):
+        for service in ("ride", "express", "logistics", "executive", "business"):
+            self.assertIn(service + ":", self.index)
+        self.assertIn('id="bookingGuidance"', self.index)
+
+    def test_booking_rejects_invalid_or_identical_locations(self):
+        self.assertIn("pickup.length<3||destination.length<3", self.index)
+        self.assertIn("pickup.toLocaleLowerCase()===destination.toLocaleLowerCase()", self.index)
+        self.assertIn("nationalLocations.some(item=>item.state===state&&item.city===city)", self.index)
+
+    def test_booking_validates_phone_without_assuming_only_one_country_format(self):
+        self.assertIn(r"/^\\+?[0-9]{7,15}$/", self.index)
+        self.assertIn("You may include your country code.", self.index)
+
+    def test_booking_submission_prevents_double_submit_and_restores_button(self):
+        self.assertIn("let bookingSubmissionInProgress=false;", self.index)
+        self.assertIn("if(bookingSubmissionInProgress)return;", self.index)
+        self.assertIn("submitButton.disabled=true;", self.index)
+        self.assertIn("submitButton.disabled=false;", self.index)
+
+    def test_existing_driver_sets_fare_and_booking_schema_contract_is_preserved(self):
+        self.assertIn("customer_offer:null", self.index)
+        self.assertIn('vehicle_type:document.getElementById("vehicle").value', self.index)
+        self.assertIn('db.from("bookings").insert(booking)', self.index)
+        self.assertNotIn("parcel_weight:", self.index)
+        self.assertNotIn("passenger_count:", self.index)
+
 
 if __name__ == "__main__":
     unittest.main()
