@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "timovo-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v2";
+const CACHE_NAME = CACHE_PREFIX + "v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const isAppAsset = /\\.(?:css|js|svg|png|jpg|jpeg|webp|woff2?)$/i.test(url.pathname);
+  const isAppAsset = /\.(?:css|js|svg|png|jpg|jpeg|webp|woff2?)$/i.test(url.pathname);
   if (!isAppAsset) return;
 
   event.respondWith(
