@@ -129,7 +129,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 
 <section class="panel">
 <h2 id="formTitle">Book your ride</h2>
-<p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
+<p class="muted" id="bookingGuidance">Enter your pickup and destination clearly. The driver will propose the fare; you decide whether to accept it.</p>
 
 <form id="bookingForm">
 <div class="field">
@@ -459,11 +459,21 @@ document.querySelectorAll(".service").forEach(button=>{
   button.classList.add("active");
   selectedService=button.dataset.service;
   document.getElementById("formTitle").textContent=messages[selectedService];
+  const guidance={
+   ride:"Enter the exact pickup and destination, choose a vehicle category and review the driver's proposed fare before accepting.",
+   express:"Describe pickup and destination clearly. Confirm package contents, size, weight and safe handling with the driver before accepting a delivery offer.",
+   logistics:"Use precise pickup and destination details. Confirm cargo type, dimensions, weight, loading needs and delivery arrangements before accepting an offer.",
+   executive:"Enter accurate pickup and destination details. Executive vehicle availability and the proposed fare must be confirmed before the trip is accepted.",
+   business:"Provide clear collection and delivery locations. Confirm recipient, cargo handling, timing and any business-specific arrangements before accepting an offer."
+  };
+  document.getElementById("bookingGuidance").textContent=guidance[selectedService];
  });
 });
 
+let bookingSubmissionInProgress=false;
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
+ if(bookingSubmissionInProgress)return;
 
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
@@ -471,40 +481,80 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   return;
  }
 
- message("bookingMessage","Submitting your request...");
+ const pickup=document.getElementById("pickup").value.trim();
+ const destination=document.getElementById("destination").value.trim();
+ const state=document.getElementById("state").value;
+ const city=document.getElementById("city").value;
+ const phone=document.getElementById("phone").value.trim();
+ const normalizedPhone=phone.replace(/[\s()-]/g,"");
+ const phoneDigits=normalizedPhone.replace(/^\+/,"");
 
- const {error:profileError}=await db.from("profiles")
-  .update({phone:document.getElementById("phone").value.trim()})
-  .eq("id",currentUser.id);
-
- if(profileError){
-  message("bookingMessage","Could not save your phone number: "+profileError.message);
+ if(pickup.length<3||destination.length<3){
+  message("bookingMessage","Enter a more complete pickup location and destination (at least 3 characters each).");
+  return;
+ }
+ if(pickup.toLocaleLowerCase()===destination.toLocaleLowerCase()){
+  message("bookingMessage","Pickup and destination cannot be the same. Please check both locations.");
+  return;
+ }
+ if(!state||!city||!nationalLocations.some(item=>item.state===state&&item.city===city)){
+  message("bookingMessage","Choose a valid state and city from the TIMOVO location lists.");
+  return;
+ }
+ if(!/^\+?[0-9]{7,15}$/.test(normalizedPhone)||phoneDigits.length<7||phoneDigits.length>15){
+  message("bookingMessage","Enter a valid phone number with 7–15 digits. You may include your country code.");
   return;
  }
 
- const booking={
-  customer_id:currentUser.id,
-  service_type:selectedService,
-  pickup:document.getElementById("pickup").value.trim(),
-  destination:document.getElementById("destination").value.trim(),
-  city:document.getElementById("city").value,
-  state:document.getElementById("state").value,
-  vehicle_type:document.getElementById("vehicle").value,
-  customer_offer:null,
-  currency:"NGN"
- };
+ const form=document.getElementById("bookingForm");
+ const submitButton=form.querySelector('button[type="submit"]');
+ const originalButtonText=submitButton.textContent;
+ bookingSubmissionInProgress=true;
+ submitButton.disabled=true;
+ submitButton.textContent="Submitting securely...";
+ message("bookingMessage","Checking your details and submitting your request...");
 
- const {error}=await db.from("bookings").insert(booking);
+ try{
+  const {error:profileError}=await db.from("profiles")
+   .update({phone})
+   .eq("id",currentUser.id);
 
- if(error){
-  message("bookingMessage","Booking not submitted: "+error.message);
-  return;
+  if(profileError){
+   message("bookingMessage","Booking not submitted because your contact number could not be saved. Please try again.");
+   return;
+  }
+
+  const booking={
+   customer_id:currentUser.id,
+   service_type:selectedService,
+   pickup,
+   destination,
+   city,
+   state,
+   vehicle_type:document.getElementById("vehicle").value,
+   customer_offer:null,
+   currency:"NGN"
+  };
+
+  const {error}=await db.from("bookings").insert(booking);
+  if(error){
+   message("bookingMessage","Booking not submitted: "+error.message);
+   return;
+  }
+
+  const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
+  message("bookingMessage",chosenLocation?.is_active
+   ?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet."
+   :"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
+  form.reset();
+  await loadBookings();
+ }catch(error){
+  message("bookingMessage","We could not confirm that your booking was submitted. Check your bookings before trying again to avoid a duplicate request.");
+ }finally{
+  bookingSubmissionInProgress=false;
+  submitButton.disabled=false;
+  submitButton.textContent=originalButtonText;
  }
-
- const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
- message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
- document.getElementById("bookingForm").reset();
- await loadBookings();
 });
 
 
