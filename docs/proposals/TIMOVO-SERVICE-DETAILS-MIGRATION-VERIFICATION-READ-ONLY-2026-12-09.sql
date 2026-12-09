@@ -21,7 +21,7 @@ object_status AS (
           ELSE 'public.'||e.object_name||'()'
         END
       ) IS NOT NULL
-    END AS exists
+    END AS is_present
   FROM expected_objects e
 )
 SELECT 'object_exists' AS check_type, object_name AS subject, exists AS passed
@@ -125,3 +125,28 @@ SELECT 'recipient_contact_not_visible_to_anon', 'booking_service_recipient_conta
 -- RLS behaviour still requires real JWT-context tests for customer A/B,
 -- eligible/unrelated/assigned drivers, admin and anonymous roles.
 -- This script does not prove runtime authorization or concurrency behaviour.
+
+UNION ALL
+SELECT 'trigger_guard_is_security_definer', p.proname, p.prosecdef
+FROM pg_catalog.pg_proc p
+JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+WHERE n.nspname='public'
+  AND p.proname IN ('guard_booking_service_details','guard_booking_recipient_contact')
+UNION ALL
+SELECT 'trigger_guard_execute_denied_to_api_roles', p.proname,
+       NOT pg_catalog.has_function_privilege(
+         'authenticated',
+         'public.'||p.proname||'()',
+         'EXECUTE'
+       )
+FROM pg_catalog.pg_proc p
+JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+WHERE n.nspname='public'
+  AND p.proname IN ('guard_booking_service_details','guard_booking_recipient_contact')
+UNION ALL
+SELECT 'rpc_service_role_execute_denied', 'create_customer_booking_with_details',
+       NOT pg_catalog.has_function_privilege(
+         'service_role',
+         'public.create_customer_booking_with_details(text,text,text,text,text,text,text,jsonb,uuid)',
+         'EXECUTE'
+       );
