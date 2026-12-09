@@ -13,7 +13,11 @@ WITH expected_objects(object_name, object_type) AS (
 object_status AS (
   SELECT e.object_name, e.object_type,
     CASE
-      WHEN e.object_type='table' THEN pg_catalog.to_regclass('public.'||e.object_name) IS NOT NULL
+      WHEN e.object_type='table' THEN
+        CASE WHEN e.object_name='booking_creation_idempotency'
+          THEN pg_catalog.to_regclass('timovo_private.booking_creation_idempotency') IS NOT NULL
+          ELSE pg_catalog.to_regclass('public.'||e.object_name) IS NOT NULL
+        END
       ELSE pg_catalog.to_regprocedure(
         CASE e.object_name
           WHEN 'create_customer_booking_with_details'
@@ -31,47 +35,72 @@ SELECT 'rls_enabled', c.relname,
        c.relrowsecurity
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-WHERE n.nspname='public'
-  AND c.relname IN (
-    'booking_service_details',
-    'booking_service_recipient_contacts',
-    'booking_creation_idempotency'
-  )
+WHERE (n.nspname='public' AND c.relname IN (
+    'booking_service_details','booking_service_recipient_contacts'
+  ))
+   OR (n.nspname='timovo_private' AND c.relname='booking_creation_idempotency')
 UNION ALL
 SELECT 'policy_present', t.relname||'.'||p.policyname, true
 FROM pg_catalog.pg_policies p
 JOIN pg_catalog.pg_class t ON t.relname=p.tablename
 JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace AND n.nspname='public'
-WHERE p.schemaname='public'
-  AND p.tablename IN (
-    'booking_service_details',
-    'booking_service_recipient_contacts',
-    'booking_creation_idempotency'
-  )
+WHERE (p.schemaname='public' AND p.tablename IN (
+    'booking_service_details','booking_service_recipient_contacts'
+  ))
+   OR (p.schemaname='timovo_private' AND p.tablename='booking_creation_idempotency')
 UNION ALL
 SELECT 'authenticated_select', x.table_name,
        pg_catalog.has_table_privilege('authenticated','public.'||x.table_name,'SELECT')
 FROM (VALUES
   ('booking_service_details'),
-  ('booking_service_recipient_contacts'),
-  ('booking_creation_idempotency')
+  ('booking_service_recipient_contacts')
 ) AS x(table_name)
 UNION ALL
 SELECT 'anon_select_denied', x.table_name,
        NOT pg_catalog.has_table_privilege('anon','public.'||x.table_name,'SELECT')
 FROM (VALUES
   ('booking_service_details'),
-  ('booking_service_recipient_contacts'),
-  ('booking_creation_idempotency')
+  ('booking_service_recipient_contacts')
 ) AS x(table_name)
 UNION ALL
 SELECT 'service_role_table_access_denied', x.table_name,
        NOT pg_catalog.has_table_privilege('service_role','public.'||x.table_name,'SELECT')
 FROM (VALUES
   ('booking_service_details'),
-  ('booking_service_recipient_contacts'),
-  ('booking_creation_idempotency')
+  ('booking_service_recipient_contacts')
 ) AS x(table_name)
+UNION ALL
+SELECT 'private_idempotency_authenticated_select',
+       'timovo_private.booking_creation_idempotency',
+       pg_catalog.has_table_privilege('authenticated','timovo_private.booking_creation_idempotency','SELECT')
+UNION ALL
+SELECT 'private_idempotency_authenticated_insert',
+       'timovo_private.booking_creation_idempotency',
+       pg_catalog.has_table_privilege('authenticated','timovo_private.booking_creation_idempotency','INSERT')
+UNION ALL
+SELECT 'private_idempotency_anon_select_denied',
+       'timovo_private.booking_creation_idempotency',
+       NOT pg_catalog.has_table_privilege('anon','timovo_private.booking_creation_idempotency','SELECT')
+UNION ALL
+SELECT 'private_idempotency_service_role_select_denied',
+       'timovo_private.booking_creation_idempotency',
+       NOT pg_catalog.has_table_privilege('service_role','timovo_private.booking_creation_idempotency','SELECT')
+UNION ALL
+SELECT 'private_schema_authenticated_usage',
+       'timovo_private',
+       pg_catalog.has_schema_privilege('authenticated','timovo_private','USAGE')
+UNION ALL
+SELECT 'private_schema_authenticated_create_denied',
+       'timovo_private',
+       NOT pg_catalog.has_schema_privilege('authenticated','timovo_private','CREATE')
+UNION ALL
+SELECT 'private_schema_anon_usage_denied',
+       'timovo_private',
+       NOT pg_catalog.has_schema_privilege('anon','timovo_private','USAGE')
+UNION ALL
+SELECT 'private_schema_service_role_usage_denied',
+       'timovo_private',
+       NOT pg_catalog.has_schema_privilege('service_role','timovo_private','USAGE')
 UNION ALL
 SELECT 'rpc_security_invoker', p.proname, NOT p.prosecdef
 FROM pg_catalog.pg_proc p
