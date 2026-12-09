@@ -1705,7 +1705,7 @@ refreshAccount = async function () {
 };
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
-<section class="panel" id="adminDashboard">
+<section class="panel hidden" id="adminDashboard">
   <h2>🔐 TIMOVO Admin Dashboard</h2>
   <p class="muted">Manage driver applications and verification.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
@@ -1879,8 +1879,10 @@ async function loadAdminSafetyReports(messageBox){
 }
 
 async function loadAdminDashboard() {
+  const dashboard = document.getElementById("adminDashboard");
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
+  dashboard.classList.add("hidden");
 
   if (!currentUser) {
     messageBox.textContent = "Please sign in as an administrator.";
@@ -1900,6 +1902,7 @@ async function loadAdminDashboard() {
     return;
   }
 
+  dashboard.classList.remove("hidden");
   messageBox.textContent = "Administrator access confirmed.";
   await loadAdminDriverDocuments(messageBox);
   await loadAdminSafetyReports(messageBox);
