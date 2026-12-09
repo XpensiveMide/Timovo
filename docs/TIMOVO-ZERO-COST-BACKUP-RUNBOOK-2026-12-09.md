@@ -72,3 +72,35 @@ A full PostgreSQL logical dump generally requires a trusted PostgreSQL client su
 ## 6. Launch gate
 
 **BLOCKED:** complete database export, secure Auth recovery, Storage object archive, and isolated restore test are not yet evidenced. This is a protection gate, not a reason to delete, reset, or rebuild the existing TIMOVO project.
+
+
+## 7. Live project and current Supabase backup capability check (2026-12-09)
+
+A read-only check of the connected Supabase project confirmed:
+- Project: `Timovo` (`xgtqeoeuxlvqwyqyolki`)
+- Region: `eu-west-1`
+- Database engine: PostgreSQL 17
+- Project status at check time: `ACTIVE_HEALTHY`
+- Organization plan at check time: **Free** (`tier_free`)
+
+The current Supabase Database Backups documentation states that scheduled daily backups are provided for Pro, Team and Enterprise projects. It recommends that Free-tier projects regularly export their data with the Supabase CLI `db dump` command and keep off-site backups. The same documentation explicitly warns that database backups do **not** include Storage API object bytes. See:
+- [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups)
+- [Supabase CLI local development workflow](https://supabase.com/docs/guides/local-development/cli-workflows)
+
+### What this confirms — and what it does not
+
+- The current Free plan does not provide the documented scheduled daily backup entitlement.
+- The project is currently reachable and healthy; that is not backup evidence.
+- The connected Supabase toolset can inspect project metadata, schemas, migrations, SQL, functions and logs, but it has no exposed operation that produces and downloads a complete `pg_dump` archive, exports all Auth state, or downloads every Storage object's bytes as an archive.
+- SQL query results, schema listings, generated TypeScript types, and CSV exports are not substitutes for a complete logical backup.
+- The Supabase CLI workflow requires a command-capable trusted environment. The documented local workflow uses a CLI and Docker-compatible runtime; a phone-only browser session does not provide that verified environment.
+- Do not attempt to reconstruct Auth backups by copying internal tables through ad hoc SQL. Use a supported, reviewed export/restore route.
+- Storage requires a separate object-byte archive and a manifest/checksum verification; a database dump alone is incomplete.
+
+### Current recovery decision
+
+**BLOCKED — no backup or restore was executed during this check.** No subscription was changed, no new project/branch was created, no SQL was run, and no user data or files were exported.
+
+Because the owner currently has only an iPhone and the project is on the Free plan, the safe zero-cost path requires access to a trusted computer with the Supabase CLI and Docker-compatible runtime, plus a secure method to archive Storage objects and verify Auth recovery. If no such environment is available, leave the recovery gate blocked. Do not substitute screenshots, partial CSVs, an unverified online shell, or credentials pasted into chat.
+
+This read-only check does not authorize any production modification. The next recovery session should begin by arranging a trusted computer/environment and then follow the official Supabase backup/restore guidance, keeping all credentials local and private.
