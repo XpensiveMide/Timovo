@@ -119,13 +119,7 @@ SELECT 'recipient_contact_update_fields', x.column_name,
 FROM (VALUES ('recipient_name'),('recipient_phone')) x(column_name)
 UNION ALL
 SELECT 'recipient_contact_not_visible_to_anon', 'booking_service_recipient_contacts',
-       NOT pg_catalog.has_table_privilege('anon','public.booking_service_recipient_contacts','SELECT');
-
--- Review every row above. A false result is a failed verification gate.
--- RLS behaviour still requires real JWT-context tests for customer A/B,
--- eligible/unrelated/assigned drivers, admin and anonymous roles.
--- This script does not prove runtime authorization or concurrency behaviour.
-
+       NOT pg_catalog.has_table_privilege('anon','public.booking_service_recipient_contacts','SELECT')
 UNION ALL
 SELECT 'trigger_guard_is_security_definer', p.proname, p.prosecdef
 FROM pg_catalog.pg_proc p
@@ -150,3 +144,8 @@ SELECT 'rpc_service_role_execute_denied', 'create_customer_booking_with_details'
          'public.create_customer_booking_with_details(text,text,text,text,text,text,text,jsonb,uuid)',
          'EXECUTE'
        );
+
+-- Review every row above. A false result is a failed verification gate.
+-- RLS behaviour still requires real JWT-context tests for customer A/B,
+-- eligible/unrelated/assigned drivers, admin and anonymous roles.
+-- This script does not prove runtime authorization or concurrency behaviour.
