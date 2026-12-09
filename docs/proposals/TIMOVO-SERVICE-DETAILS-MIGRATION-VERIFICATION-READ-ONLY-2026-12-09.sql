@@ -1,0 +1,127 @@
+-- READ-ONLY VERIFICATION. Run only after forward proposal is applied
+-- to an isolated environment. This script makes no changes.
+
+WITH expected_objects(object_name, object_type) AS (
+  VALUES
+    ('booking_service_details','table'),
+    ('booking_service_recipient_contacts','table'),
+    ('booking_creation_idempotency','table'),
+    ('create_customer_booking_with_details','function'),
+    ('guard_booking_service_details','function'),
+    ('guard_booking_recipient_contact','function')
+),
+object_status AS (
+  SELECT e.object_name, e.object_type,
+    CASE
+      WHEN e.object_type='table' THEN pg_catalog.to_regclass('public.'||e.object_name) IS NOT NULL
+      ELSE pg_catalog.to_regprocedure(
+        CASE e.object_name
+          WHEN 'create_customer_booking_with_details'
+            THEN 'public.create_customer_booking_with_details(text,text,text,text,text,text,text,jsonb,uuid)'
+          ELSE 'public.'||e.object_name||'()'
+        END
+      ) IS NOT NULL
+    END AS exists
+  FROM expected_objects e
+)
+SELECT 'object_exists' AS check_type, object_name AS subject, exists AS passed
+FROM object_status
+UNION ALL
+SELECT 'rls_enabled', c.relname,
+       c.relrowsecurity
+FROM pg_catalog.pg_class c
+JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+WHERE n.nspname='public'
+  AND c.relname IN (
+    'booking_service_details',
+    'booking_service_recipient_contacts',
+    'booking_creation_idempotency'
+  )
+UNION ALL
+SELECT 'policy_present', t.relname||'.'||p.policyname, true
+FROM pg_catalog.pg_policies p
+JOIN pg_catalog.pg_class t ON t.relname=p.tablename
+JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace AND n.nspname='public'
+WHERE p.schemaname='public'
+  AND p.tablename IN (
+    'booking_service_details',
+    'booking_service_recipient_contacts',
+    'booking_creation_idempotency'
+  )
+UNION ALL
+SELECT 'authenticated_select', x.table_name,
+       pg_catalog.has_table_privilege('authenticated','public.'||x.table_name,'SELECT')
+FROM (VALUES
+  ('booking_service_details'),
+  ('booking_service_recipient_contacts'),
+  ('booking_creation_idempotency')
+) AS x(table_name)
+UNION ALL
+SELECT 'anon_select_denied', x.table_name,
+       NOT pg_catalog.has_table_privilege('anon','public.'||x.table_name,'SELECT')
+FROM (VALUES
+  ('booking_service_details'),
+  ('booking_service_recipient_contacts'),
+  ('booking_creation_idempotency')
+) AS x(table_name)
+UNION ALL
+SELECT 'service_role_table_access_denied', x.table_name,
+       NOT pg_catalog.has_table_privilege('service_role','public.'||x.table_name,'SELECT')
+FROM (VALUES
+  ('booking_service_details'),
+  ('booking_service_recipient_contacts'),
+  ('booking_creation_idempotency')
+) AS x(table_name)
+UNION ALL
+SELECT 'rpc_security_invoker', p.proname, NOT p.prosecdef
+FROM pg_catalog.pg_proc p
+JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+WHERE n.nspname='public'
+  AND p.proname='create_customer_booking_with_details'
+UNION ALL
+SELECT 'rpc_search_path_empty', p.proname,
+       COALESCE(p.proconfig @> ARRAY['search_path=""'],false)
+FROM pg_catalog.pg_proc p
+JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+WHERE n.nspname='public'
+  AND p.proname='create_customer_booking_with_details'
+UNION ALL
+SELECT 'rpc_authenticated_execute', 'create_customer_booking_with_details',
+       pg_catalog.has_function_privilege(
+         'authenticated',
+         'public.create_customer_booking_with_details(text,text,text,text,text,text,text,jsonb,uuid)',
+         'EXECUTE'
+       )
+UNION ALL
+SELECT 'rpc_anon_execute_denied', 'create_customer_booking_with_details',
+       NOT pg_catalog.has_function_privilege(
+         'anon',
+         'public.create_customer_booking_with_details(text,text,text,text,text,text,text,jsonb,uuid)',
+         'EXECUTE'
+       )
+UNION ALL
+SELECT 'details_customer_update_column', x.column_name,
+       pg_catalog.has_column_privilege(
+         'authenticated','public.booking_service_details',x.column_name,'UPDATE'
+       )
+FROM (VALUES ('passenger_count'),('parcel_description'),('cargo_description')) x(column_name)
+UNION ALL
+SELECT 'details_identity_column_not_updatable', x.column_name,
+       NOT pg_catalog.has_column_privilege(
+         'authenticated','public.booking_service_details',x.column_name,'UPDATE'
+       )
+FROM (VALUES ('booking_id'),('service_type'),('schema_version'),('created_at'),('updated_at')) x(column_name)
+UNION ALL
+SELECT 'recipient_contact_update_fields', x.column_name,
+       pg_catalog.has_column_privilege(
+         'authenticated','public.booking_service_recipient_contacts',x.column_name,'UPDATE'
+       )
+FROM (VALUES ('recipient_name'),('recipient_phone')) x(column_name)
+UNION ALL
+SELECT 'recipient_contact_not_visible_to_anon', 'booking_service_recipient_contacts',
+       NOT pg_catalog.has_table_privilege('anon','public.booking_service_recipient_contacts','SELECT');
+
+-- Review every row above. A false result is a failed verification gate.
+-- RLS behaviour still requires real JWT-context tests for customer A/B,
+-- eligible/unrelated/assigned drivers, admin and anonymous roles.
+-- This script does not prove runtime authorization or concurrency behaviour.
