@@ -42,7 +42,7 @@ Default sequence grants and default function EXECUTE grants are separate securit
 - [Forward proposal SQL](https://github.com/XpensiveMide/Timovo/blob/feature/timovo-live-trip-map/docs/proposals/TIMOVO-POSTGRES-FUTURE-TABLE-DEFAULT-PRIVILEGE-PROPOSAL-REVIEW-ONLY-2026-12-09.sql)
 - [Rollback SQL](https://github.com/XpensiveMide/Timovo/blob/feature/timovo-live-trip-map/docs/proposals/TIMOVO-POSTGRES-FUTURE-TABLE-DEFAULT-PRIVILEGE-ROLLBACK-REVIEW-ONLY-2026-12-09.sql)
 
-The rollback restores the observed prior defaults for `postgres)-created tables only. It does not revert grants on existing tables.
+The rollback restores the observed prior defaults for `postgres`-created tables only. It does not revert grants on existing tables.
 
 ## Test plan (must happen in isolation)
 
