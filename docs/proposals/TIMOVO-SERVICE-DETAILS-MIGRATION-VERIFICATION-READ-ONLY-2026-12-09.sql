@@ -42,8 +42,8 @@ WHERE (n.nspname='public' AND c.relname IN (
 UNION ALL
 SELECT 'policy_present', t.relname||'.'||p.policyname, true
 FROM pg_catalog.pg_policies p
-JOIN pg_catalog.pg_class t ON t.relname=p.tablename
-JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace AND n.nspname='public'
+JOIN pg_catalog.pg_namespace n ON n.nspname=p.schemaname
+JOIN pg_catalog.pg_class t ON t.relname=p.tablename AND t.relnamespace=n.oid
 WHERE (p.schemaname='public' AND p.tablename IN (
     'booking_service_details','booking_service_recipient_contacts'
   ))
