@@ -66,7 +66,7 @@ class PwaShellTests(unittest.TestCase):
         self.assertIn("nationalLocations.some(item=>item.state===state&&item.city===city)", self.index)
 
     def test_booking_validates_phone_without_assuming_only_one_country_format(self):
-        self.assertIn(r"/^\\+?[0-9]{7,15}$/", self.index)
+        self.assertIn(r"/^\+?[0-9]{7,15}$/", self.index)
         self.assertIn("You may include your country code.", self.index)
 
     def test_booking_submission_prevents_double_submit_and_restores_button(self):
