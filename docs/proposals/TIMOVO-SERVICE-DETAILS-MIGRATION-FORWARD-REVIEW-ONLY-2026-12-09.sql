@@ -626,15 +626,15 @@ BEGIN
     NULLIF(p_details->>'cargo_width_cm','')::numeric,
     NULLIF(p_details->>'cargo_height_cm','')::numeric,
     CASE WHEN p_service_type IN ('logistics','business')
-      THEN COALESCE(NULLIF(p_details->>'loading_required','')::boolean,false) END,
+      THEN NULLIF(p_details->>'loading_required','')::boolean END,
     CASE WHEN p_service_type IN ('logistics','business')
-      THEN COALESCE(NULLIF(p_details->>'unloading_required','')::boolean,false) END,
+      THEN NULLIF(p_details->>'unloading_required','')::boolean END,
     CASE WHEN p_service_type IN ('logistics','business')
       THEN NULLIF(p_details->>'collection_window_start','')::timestamptz END,
     CASE WHEN p_service_type IN ('logistics','business')
       THEN NULLIF(p_details->>'collection_window_end','')::timestamptz END,
     CASE WHEN p_service_type = 'business'
-      THEN COALESCE(NULLIF(p_details->>'proof_of_delivery_required','')::boolean,false) END,
+      THEN NULLIF(p_details->>'proof_of_delivery_required','')::boolean END,
     CASE WHEN p_service_type IN ('express','logistics','business')
       THEN NULLIF(pg_catalog.btrim(p_details->>'handling_instructions'),'') END,
     NULLIF(pg_catalog.btrim(p_details->>'executive_requirements'),'')
