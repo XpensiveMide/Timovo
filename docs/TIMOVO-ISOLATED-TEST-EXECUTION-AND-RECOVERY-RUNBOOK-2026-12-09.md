@@ -181,7 +181,7 @@ The owner currently works from an iPhone without a computer. Therefore:
 | Preview integration | Not performed |
 | Production changes | None in this workstream |
 
-**Next safe engineering task:** review the service-detail migration design against the recovered migration history and current database objects, then prepare a migration-only review package with forward SQL, rollback SQL and read-only verification SQL. Keep it outside `supabase/migrations/` until the isolated environment and backup gates pass.
+**Next safe engineering task:** independently review the service-detail migration package under `docs/proposals/`, confirm `timovo_private` is not in the exposed Data API schemas, and complete the backup/restore and isolated-environment approval gates. Keep the SQL outside `supabase/migrations/` until those gates pass.
 
 ## 13. Completion record template
 
