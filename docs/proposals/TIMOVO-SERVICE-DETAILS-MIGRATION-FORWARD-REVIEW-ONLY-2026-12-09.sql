@@ -156,7 +156,7 @@ CREATE TABLE public.booking_service_recipient_contacts (
   service_type text NOT NULL CHECK (service_type IN ('express','business')),
   recipient_name varchar(120) NOT NULL CHECK (pg_catalog.btrim(recipient_name) <> ''),
   recipient_phone varchar(16) NOT NULL
-    CHECK (recipient_phone ~ '^\\+[1-9][0-9]{7,14}$'),
+    CHECK (recipient_phone ~ '^\+[1-9][0-9]{7,14}$'),
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   updated_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   PRIMARY KEY (booking_id),
