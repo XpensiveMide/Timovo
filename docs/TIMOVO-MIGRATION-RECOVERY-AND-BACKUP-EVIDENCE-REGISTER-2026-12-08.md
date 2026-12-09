@@ -232,3 +232,24 @@ The next practical action for the backup is to use a trusted laptop/desktop and 
 - Paid services or plan upgrades initiated: 0.
 
 **Final status: MIGRATION SOURCE NOT RECOVERED FROM VERIFIED REPOSITORY SOURCES; DATABASE/STORAGE BACKUP NOT EXECUTED; ISOLATED RESTORE NOT TESTED; PHASE 0 BLOCKED.**
+
+
+## 11. Follow-up repository tree verification (2026-12-09)
+
+A fresh GitHub Contents API inspection of the exact feature branch confirms the current top-level repository contains a `supabase/` directory, but that directory contains only `drafts/`. The `supabase/drafts/` directory contains exactly one SQL file:
+
+`supabase/drafts/20261207_trip_voice_notes.sql`
+
+No `supabase/migrations/` directory or timestamped applied migration SQL files were present in the inspected branch tree.
+
+The draft file is explicitly labelled **DRAFT ONLY** and says not to apply it to production until a verified database backup/restore path exists. Its content proposes a new `public.trip_message_attachments` table, RLS policies and a private `trip-audio` Storage bucket. It is not one of the 39 applied migrations and must not be treated as historical schema source.
+
+### Handling rule for the voice-note SQL draft
+
+- Preserve the file as a draft; do not run it in production or use it to reconstruct migration history.
+- Before any future use, review its table grants, participant access, object-path validation, MIME/content validation, deletion rules, bucket conflict-update behaviour and mobile browser compatibility in an isolated environment.
+- The draft's own warning and the project recovery gate take precedence: no application until full backup and isolated restore are verified and the feature is separately approved.
+
+This follow-up confirms the earlier repository-search conclusion; it does not prove that original migrations are absent from the user's local computer, another repository, collaborator archive or external backup.
+
+**Follow-up status:** repository tree rechecked read-only; one non-applied SQL draft identified; no SQL executed, no production data/schema/Storage changed, no backup exported, no restore run.
