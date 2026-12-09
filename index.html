@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#101b2a">
 <meta name="description" content="TIMOVO — Every Move, Elevated.">
 <link rel="manifest" href="manifests.webmanifest">
+<link rel="icon" href="timovo-icon.svg" type="image/svg+xml">
 <title>TIMOVO — Every Move, Elevated.</title>
 <style>
 :root{--navy:#101b2a;--gold:#d9b76b;--cream:#f5f5f2;--muted:#718096;--line:#e7eaf0}
@@ -1976,6 +1977,14 @@ async function loadAdminDashboard() {
   });
 }
 start();
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.warn("TIMOVO offline support could not be enabled:", error);
+    });
+  }, { once: true });
+}
 </script>
 </body>
 </html>
