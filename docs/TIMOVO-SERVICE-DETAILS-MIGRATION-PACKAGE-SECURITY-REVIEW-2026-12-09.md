@@ -53,9 +53,9 @@ The `in_progress` disclosure point is a conservative proposed default, not a cla
 
 ### `booking_creation_idempotency`
 
-Stores a customer-scoped UUID request key, a request fingerprint and the resulting booking ID. A transaction-scoped advisory lock serializes requests using the same customer/key pair. Reuse with identical data returns the original booking; reuse with different data is rejected.
+Stores a customer-scoped UUID request key, a request fingerprint and the resulting booking ID in the non-public `timovo_private` schema. The schema is granted only the minimum USAGE required by the authenticated RPC and must not be added to Supabase's exposed Data API schemas. A transaction-scoped advisory lock serializes requests using the same customer/key pair. Reuse with identical data returns the original booking; reuse with different data is rejected.
 
-The MD5 fingerprint is only a compact equality marker for retry detection. It is not an authentication token, password hash or authorization control. The actual authorization is enforced by `auth.uid()`, RLS, constraints and the transaction.
+The MD5 fingerprint is only a compact equality marker for retry detection. It is not an authentication token, password hash or authorization control. The actual authorization is enforced by `auth.uid()`, RLS, constraints and the transaction. Keeping the ledger outside the exposed API also prevents a customer from directly pre-seeding or altering idempotency mappings through the browser Data API.
 
 ## 4. Atomic creation API
 
@@ -76,7 +76,7 @@ The RPC is granted to `authenticated` only. It does not accept anonymous booking
 
 ## 5. Why two trigger guards use SECURITY DEFINER
 
-The two trigger-only guard functions use SECURITY DEFINER because the authenticated role has no UPDATE privilege on `bookings`, and PostgreSQL requires UPDATE privilege to lock a row with `SELECT ... FOR UPDATE`.
+The two trigger-only guard functions use SECURITY DEFINER because the authenticated role has no UPDATE privilege on `bookings`, and PostgreSQL requires UPDATE privilege to lock a row with `SELECT ... FOR UPDATE`. The idempotency ledger is kept in `timovo_private`, not the exposed `public` schema, while the customer-facing RPC remains SECURITY INVOKER.
 
 The privileged scope is deliberately narrow:
 - Both functions use `SET search_path = ''`.
@@ -93,7 +93,8 @@ This SECURITY DEFINER use is limited to the trigger's required row-lock/validati
 
 - RLS is enabled on all three new tables.
 - No access is granted to anon or service_role in this proposal.
-- Authenticated users receive only required SELECT/INSERT and selected column UPDATE privileges.
+- Authenticated users receive only required SELECT/INSERT and selected column UPDATE privileges on the two public detail/contact tables.
+- The idempotency table is in `timovo_private`; authenticated receives schema USAGE plus row-scoped SELECT/INSERT only so the invoker RPC can use it. The schema must remain absent from the Data API exposed-schema list.
 - Booking details are visible only when the caller can already see the parent booking under the existing booking RLS policy.
 - Recipient contact is visible to the customer or the assigned driver at the proposed `in_progress` stage.
 - Idempotency records are customer-scoped.
@@ -117,7 +118,7 @@ This package is not yet a complete live feature:
 
 ## 8. Verification SQL limitations
 
-The verification script is read-only. It checks object presence, RLS enabled flags, policy presence, grants, function security modes, fixed search path and column-level update grants.
+The verification script is read-only. It checks object presence, RLS enabled flags, policy presence, grants, private-schema privileges, function security modes, fixed search path and column-level update grants. A separate dashboard review must confirm `timovo_private` is not in the Data API exposed-schema configuration.
 
 It cannot prove runtime RLS correctness, concurrency, rollback behaviour, phone disclosure timing or browser integration. Those require real JWT contexts and synthetic identities in the isolated environment described in the test package.
 
