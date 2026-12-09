@@ -66,6 +66,8 @@ Set explicit maximum text lengths, maximum dimensions/weights, passenger-count l
 | DB-09 | Customer ID in browser payload differs from auth.uid() | RPC ignores supplied ID or rejects; cannot impersonate |
 | DB-10 | Service-only columns populated for wrong service | CHECK constraint rejects request |
 | DB-11 | Invalid dimensions, weight, text size or time range | Database rejects even if browser validation is bypassed |
+| DB-13 | Invalid recipient phone format or blank recipient name | Database rejects the contact |
+| DB-14 | Loading, unloading or proof-of-delivery flag omitted | Stored value remains NULL/unspecified, not silently converted to false |
 | DB-12 | Timestamp fields supplied by client | Server-controlled timestamps remain authoritative |
 
 ## 6. RLS and privacy tests
@@ -97,7 +99,7 @@ Verify both USING and WITH CHECK semantics for UPDATE policies. Verify table pri
 - Submit the same request twice with the same idempotency key: one booking only; second response resolves to the same result.
 - Submit with a new idempotency key: a distinct intentional booking may be created.
 - Retry after a simulated network timeout where the server committed but the client did not receive the response: no duplicate booking.
-- Direct Data API access to the private idempotency ledger is unavailable; its schema must remain unexposed.
+- Direct Data API access to the private idempotency ledger is unavailable; its schema must remain unexposed. Confirm this against the project's API exposed-schema configuration before testing.
 - Reusing the same customer-scoped idempotency UUID with changed request content is rejected.
 - Attempt two driver offers concurrently for the same driver/booking: enforce the intended uniqueness and prevent duplicate offers.
 - Customer edits details while a driver offer is inserted: one transaction wins; final state obeys the pending/no-offer edit rule.
