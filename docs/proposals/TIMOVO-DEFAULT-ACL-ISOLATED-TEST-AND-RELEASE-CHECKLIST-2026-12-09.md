@@ -119,3 +119,17 @@ References:
 - Supabase [Securing your API](https://supabase.com/docs/guides/api/securing-your-api)
 - Supabase KB [Can't change the default privileges of supabase_admin in the public schema](https://supabase.com/kb/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema-448af9)
 - Supabase [Postgres roles](https://supabase.com/docs/guides/database/postgres/roles)
+
+## Service-role extension to the test plan
+
+The deployed Edge Function inventory currently shows two service-role callers:
+- `trip-payment-checkout`: bookings SELECT; trip_payment_attempts SELECT/INSERT/UPDATE.
+- `paystack-webhook`: trip_payment_attempts SELECT/UPDATE.
+
+This is only the deployed Edge Function inventory; audit Cloudflare Workers, admin tooling, scheduled jobs, and external scripts before treating it as complete.
+
+A separate review-only proposal now exists to revoke automatic future-table privileges from `service_role` for `postgres`-created tables:
+- [Forward service_role proposal](./TIMOVO-POSTGRES-FUTURE-SERVICE-ROLE-TABLE-DEFAULT-PRIVILEGE-PROPOSAL-REVIEW-ONLY-2026-12-09.sql)
+- [Rollback service_role proposal](./TIMOVO-POSTGRES-FUTURE-SERVICE-ROLE-TABLE-DEFAULT-PRIVILEGE-ROLLBACK-REVIEW-ONLY-2026-12-09.sql)
+
+Do not combine this proposal with the anon/authenticated default change until each has been independently tested. For every future table, explicitly grant service_role only the exact operations needed by server-side callers. Existing tables are not changed by ALTER DEFAULT PRIVILEGES.
