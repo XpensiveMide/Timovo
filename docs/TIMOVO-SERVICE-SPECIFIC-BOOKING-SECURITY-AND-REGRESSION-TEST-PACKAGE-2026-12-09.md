@@ -82,7 +82,7 @@ Run each case with the actual test JWT for each role. Do not simulate RLS by run
 | ACL-06 | Driver A eligible | Read quote-eligible job details | Minimum necessary fields only |
 | ACL-07 | Driver B unrelated | Read A's details | Denied |
 | ACL-08 | Driver A | Read recipient phone before assignment | Denied / redacted |
-| ACL-09 | Assigned Driver | Read fulfilment contact after authorized assignment stage | Allowed only for that booking |
+| ACL-09 | Assigned Driver | Read fulfilment contact only when assigned and booking status is in_progress (proposed default disclosure stage) | Allowed only for that booking |
 | ACL-10 | Non-admin | Read administrative details | Denied |
 | ACL-11 | Admin A | Access through approved admin workflow | Allowed and auditable |
 | ACL-12 | Anonymous | Read or create service details | Denied |
@@ -97,6 +97,8 @@ Verify both USING and WITH CHECK semantics for UPDATE policies. Verify table pri
 - Submit the same request twice with the same idempotency key: one booking only; second response resolves to the same result.
 - Submit with a new idempotency key: a distinct intentional booking may be created.
 - Retry after a simulated network timeout where the server committed but the client did not receive the response: no duplicate booking.
+- Direct Data API access to the private idempotency ledger is unavailable; its schema must remain unexposed.
+- Reusing the same customer-scoped idempotency UUID with changed request content is rejected.
 - Attempt two driver offers concurrently for the same driver/booking: enforce the intended uniqueness and prevent duplicate offers.
 - Customer edits details while a driver offer is inserted: one transaction wins; final state obeys the pending/no-offer edit rule.
 - Two drivers attempt acceptance concurrently: only one assignment succeeds.
