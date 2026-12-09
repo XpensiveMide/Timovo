@@ -17,7 +17,7 @@ Repository directory inspection found:
 - `supabase/drafts/` contains `20261207_trip_voice_notes.sql`;
 - no checked-in `supabase/migrations/` directory or ordered migration SQL chain was visible in this branch snapshot.
 
-This does **not** prove that the hosted Supabase project has no migration history. It means the repository alone cannot currently provide the full ordered migration source needed to safely generate a production-compatible migration. The previously inspected live project had 38 migration-history entries; those must be exported/reconciled from the actual Supabase project before any executable schema change.
+This does **not** prove that the hosted Supabase project has no migration history. It means the repository alone cannot currently provide the full ordered migration source needed to safely generate a production-compatible migration. The hosted Supabase migration ledger was subsequently read directly: it contains **39 migration entries**, each with its recorded SQL statement array. All 39 SQL sources have now been restored as timestamped files under `supabase/migrations/` on this feature branch. This restores the source-control record; it does not apply or replay any migration.
 
 ## 2. Frontend callers found in `index.html`
 
@@ -118,18 +118,25 @@ The new vehicle workflow intersects with other trip lifecycle operations. The fo
 
 A schema migration must preserve the semantics and grants of these existing operations, or replace each affected caller in one coordinated rollout. Do not rename/drop an RPC until all app and edge-function callers are inventoried.
 
-## 5. Migration-history evidence still required
+## 5. Migration-history recovery result
 
-Before an executable migration can be drafted, obtain:
-1. the full ordered migration history from the hosted Supabase project's migration table/CLI output;
-2. source SQL for each migration, not only migration names or timestamps;
-3. current definitions of all affected tables, indexes, constraints, triggers, policies and grants;
-4. complete definitions and execute grants for the RPCs listed above;
-5. current Storage bucket policies and vehicle/document upload paths;
-6. deployed Edge Function source or exact contract where it reads/writes affected booking data;
-7. current feature-branch head and any uncommitted/remote changes that affect the same callers.
+A read-only query of `supabase_migrations.schema_migrations` confirmed **39 rows**, with a total of approximately 82,299 SQL characters in the recorded statements. The files were restored using the exact recorded version, migration name and statement text to:
 
-The prior 38-entry migration-history observation is a reason to reconcile the real project, not permission to recreate missing migration files from memory.
+- `supabase/migrations/20261206080843_restrict_internal_trigger_function_execution.sql`
+- through
+- `supabase/migrations/20261207121935_add_fare_snapshot_and_secure_payment_attempt_foundation.sql`
+
+The 39 files were added to `feature/timovo-live-trip-map` in one commit. The repository previously had no `supabase/migrations/` directory; it contained only a draft SQL file. This change restores migration source control and does **not** run, replay, or apply any SQL against the hosted project.
+
+Before relying on the recovered directory for CLI operations, verify the local/remote migration list and compare source hashes in a controlled local environment. Supabase CLI v3 changed defaults: database commands target the local stack unless `--remote` is specified, and hosted changes require explicit confirmation. Do not run `db push` or any hosted migration command as part of this recovery step.
+
+Still required before the vehicle migration can be implemented:
+1. compare all 39 restored SQL files against the hosted ledger in a local controlled environment;
+2. inspect all affected table definitions, indexes, constraints, triggers, policies and grants;
+3. inspect complete definitions and execute grants for every affected RPC;
+4. inspect current Storage bucket policies and vehicle/document upload paths;
+5. inspect deployed Edge Function source/contracts that read or write affected booking data;
+6. verify current feature-branch head and all remote changes affecting these callers.
 
 ## 6. Required compatibility decisions
 
