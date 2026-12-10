@@ -31,6 +31,7 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 1. Submit an immediate booking without a pickup time. Confirm `scheduled_at` is null and existing immediate driver dispatch still works.
 2. Submit a reservation at least one hour and no more than 30 days ahead. Confirm the stored timestamp represents the selected Nigeria West Africa Time (WAT) pickup time.
 3. Attempt a reservation less than one hour ahead and one more than 30 days ahead. Confirm the database trigger rejects both.
+4. Attempt to submit an active city name paired with the wrong state, or an inactive city in the correct state. Confirm the database trigger rejects both; only an exact active Nigeria state/city pair is accepted.
 4. As an eligible driver, query pending bookings directly through the Supabase API while a reservation is more than 30 minutes away. Confirm row-level security does not return that reservation.
 5. Confirm a scheduled request remains pending and is not shown in the driver's available-request list while pickup is more than 30 minutes away.
 6. Attempt to insert a driver offer directly for a reservation outside the 30-minute dispatch window. Confirm the database trigger rejects it even if a client bypasses the UI.
