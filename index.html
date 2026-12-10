@@ -1301,6 +1301,7 @@ async function loadDriverDashboard() {
         <option value="insurance">Vehicle insurance</option>
         <option value="roadworthiness">Roadworthiness certificate</option>
       </select></div>
+      <div class="field"><label>DOCUMENT EXPIRY DATE (REQUIRED FOR INSURANCE AND ROADWORTHINESS)</label><input id="vehicleDocumentValidUntil" type="date"><small class="muted">Use the expiry date printed on the certificate. Registration expiry is optional.</small></div>
       <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></div>
       <button class="primary" type="submit">Upload vehicle document</button>
     </form>
@@ -1315,6 +1316,10 @@ async function loadDriverDashboard() {
           <option value="vehicle_registration">Vehicle registration</option>
           <option value="insurance">Vehicle insurance</option>
         </select>
+      </div>
+      <div class="field"><label>DOCUMENT EXPIRY DATE (REQUIRED FOR DRIVER'S LICENCE)</label>
+        <input id="driverDocumentValidUntil" type="date">
+        <small class="muted">Enter the expiry date printed on the document. Upload a replacement when it expires.</small>
       </div>
       <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label>
         <input id="driverDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
@@ -1394,11 +1399,24 @@ async function loadDriverDashboard() {
   };
 
   const documentForm=document.getElementById("driverDocumentForm");
+  const driverDocumentType=document.getElementById("driverDocumentType");
+  const driverDocumentValidUntil=document.getElementById("driverDocumentValidUntil");
+  const localDateString=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+  driverDocumentValidUntil.min=localDateString();
+  const updateDriverExpiryRequirement=()=>{driverDocumentValidUntil.required=driverDocumentType.value==="drivers_license";};
+  driverDocumentType.addEventListener("change",updateDriverExpiryRequirement);
+  updateDriverExpiryRequirement();
   documentForm.onsubmit=async event=>{
     event.preventDefault();
     const file=document.getElementById("driverDocumentFile").files[0];
-    const type=document.getElementById("driverDocumentType").value;
+    const type=driverDocumentType.value;
+    const validUntil=driverDocumentValidUntil.value||null;
     const allowed=["application/pdf","image/jpeg","image/png"];
+    if(type==="drivers_license"&&(!validUntil||validUntil<=localDateString())){
+      status.textContent="Enter a future expiry date for your driver's licence.";
+      return;
+    }
+    if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
     if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){
       status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";
       return;
@@ -1408,38 +1426,66 @@ async function loadDriverDashboard() {
     const submit=document.querySelector("#driverDocumentForm button[type=submit]");
     submit.disabled=true;
     status.textContent="Uploading your private verification document...";
-    const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError){submit.disabled=false;status.textContent="Document upload failed: "+uploadError.message;return;}
-    const {error:recordError}=await db.from("driver_verification_documents").insert({
-      driver_id:currentUser.id,document_type:type,object_path:path
-    });
-    if(recordError){
-      await db.storage.from("driver-documents").remove([path]);
-      submit.disabled=false;status.textContent="Could not save document record: "+recordError.message;return;
+    try{
+      const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError){status.textContent="Document upload failed: "+uploadError.message;return;}
+      const {error:recordError}=await db.from("driver_verification_documents").insert({
+        driver_id:currentUser.id,document_type:type,object_path:path,valid_until:validUntil
+      });
+      if(recordError){
+        await db.storage.from("driver-documents").remove([path]);
+        status.textContent="Could not save document record: "+recordError.message;return;
+      }
+      documentForm.reset();
+      driverDocumentValidUntil.min=localDateString();
+      updateDriverExpiryRequirement();
+      status.textContent="Document uploaded securely. It is awaiting administrator review.";
+      await loadDriverVerificationDocuments();
+    }catch(error){
+      status.textContent="Upload could not be confirmed. Check your document list before retrying.";
+    }finally{
+      submit.disabled=false;
     }
-    documentForm.reset();submit.disabled=false;
-    status.textContent="Document uploaded securely. It is awaiting administrator review.";
-    await loadDriverVerificationDocuments();
   };
   const vehicleDocumentForm=document.getElementById("vehicleDocumentForm");
+  const vehicleDocumentType=document.getElementById("vehicleDocumentType");
+  const vehicleDocumentValidUntil=document.getElementById("vehicleDocumentValidUntil");
+  vehicleDocumentValidUntil.min=localDateString();
+  const updateVehicleExpiryRequirement=()=>{vehicleDocumentValidUntil.required=["insurance","roadworthiness"].includes(vehicleDocumentType.value);};
+  vehicleDocumentType.addEventListener("change",updateVehicleExpiryRequirement);
+  updateVehicleExpiryRequirement();
   vehicleDocumentForm.onsubmit=async event=>{
     event.preventDefault();
     const vehicleId=document.getElementById("vehicleDocumentVehicle").value;
     const file=document.getElementById("vehicleDocumentFile").files[0];
-    const type=document.getElementById("vehicleDocumentType").value;
+    const type=vehicleDocumentType.value;
+    const validUntil=vehicleDocumentValidUntil.value||null;
     const allowed=["application/pdf","image/jpeg","image/png"];
     if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
+    if(["insurance","roadworthiness"].includes(type)&&(!validUntil||validUntil<=localDateString())){
+      status.textContent="Enter a future expiry date for this document.";return;
+    }
+    if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
     if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";return;}
     const extension=file.name.split(".").pop().toLowerCase();
     const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
     const submit=vehicleDocumentForm.querySelector("button[type=submit]");
     submit.disabled=true;status.textContent="Uploading private vehicle document...";
-    const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError){submit.disabled=false;status.textContent="Upload failed: "+uploadError.message;return;}
-    const {error:recordError}=await db.from("vehicle_verification_documents").insert({vehicle_id:vehicleId,driver_id:currentUser.id,document_type:type,object_path:path});
-    if(recordError){await db.storage.from("vehicle-documents").remove([path]);submit.disabled=false;status.textContent="Could not save document record: "+recordError.message;return;}
-    vehicleDocumentForm.reset();submit.disabled=false;status.textContent="Vehicle document uploaded securely and is awaiting review.";
-    await loadDriverVehicleDocuments();
+    try{
+      const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError){status.textContent="Upload failed: "+uploadError.message;return;}
+      const {error:recordError}=await db.from("vehicle_verification_documents").insert({vehicle_id:vehicleId,driver_id:currentUser.id,document_type:type,object_path:path,valid_until:validUntil});
+      if(recordError){await db.storage.from("vehicle-documents").remove([path]);status.textContent="Could not save document record: "+recordError.message;return;}
+      vehicleDocumentForm.reset();
+      vehicleDocumentValidUntil.min=localDateString();
+      updateVehicleExpiryRequirement();
+      status.textContent="Vehicle document uploaded securely and is awaiting review.";
+      await loadDriverVehicleDocuments();
+    }catch(error){
+      status.textContent="Upload could not be confirmed. Check your vehicle document list before retrying.";
+    }finally{
+      submit.disabled=false;
+    }
   };
   await loadDriverVerificationDocuments();
   const approvedVehicleCount=await loadDriverVehicles();
