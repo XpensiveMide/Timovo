@@ -247,6 +247,7 @@ async function loadProfile(){
  document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
 }
 document.getElementById("profilePhoto").addEventListener("change",async event=>{
+ if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile uploads are disabled here.");event.target.value="";return;}
  const file=event.target.files?.[0];if(!file)return;
  const status=document.getElementById("profileMessage");
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){status.textContent="Choose a JPG, PNG or WEBP image under 5MB.";event.target.value="";return;}
@@ -262,6 +263,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  status.textContent="Photo uploaded. Save your profile to finish.";
 });
 document.getElementById("saveProfile").addEventListener("click",async()=>{
+ if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
  if(!currentUser)return;
  const full_name=document.getElementById("profileFullName").value.trim();
  const phone=document.getElementById("profilePhone").value.trim();
@@ -276,6 +278,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
 });
 
 async function sendPasswordReset(){
+ if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Password-reset emails are disabled here.");return;}
  const email=document.getElementById("email").value.trim();
  if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
  message("authMessage","Requesting a secure password-reset link...");
@@ -284,6 +287,7 @@ async function sendPasswordReset(){
  message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
 }
 async function updatePassword(){
+ if(IS_DEPLOY_PREVIEW){message("passwordResetMessage","Development preview only. Password changes are disabled here.");return;}
  const password=document.getElementById("newPassword").value;
  const status=document.getElementById("passwordResetMessage");
  const button=document.getElementById("updatePasswordButton");
