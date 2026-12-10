@@ -169,17 +169,26 @@ begin
   end if;
 
   if p_status = 'approved' then
+    -- Driver approval covers identity and a current licence only.
+    -- Registration, insurance and roadworthiness are reviewed against the exact vehicle.
     select array_agg(required.doc_type) into v_missing
-    from (values ('identity'),('drivers_license'),('vehicle_registration'),('insurance')) as required(doc_type)
+    from (values ('identity'),('drivers_license')) as required(doc_type)
     where not exists (
       select 1 from public.driver_verification_documents d
       where d.driver_id = p_driver_id
         and d.document_type = required.doc_type
         and d.review_status = 'approved'
+        and (
+          required.doc_type <> 'drivers_license'
+          or d.valid_until >= ((now() at time zone 'Africa/Lagos')::date)
+        )
     );
     if coalesce(array_length(v_missing,1),0) > 0 then
-      raise exception 'Cannot approve driver. These documents still need approval: %',
+      raise exception 'Cannot approve driver. These documents still need current approval: %',
         array_to_string(v_missing,', ');
+    end if;
+    if not public.driver_has_current_license(p_driver_id) then
+      raise exception 'A current approved driver licence is required.';
     end if;
     if not exists (select 1 from public.vehicles v where v.driver_id = p_driver_id) then
       raise exception 'Cannot approve driver until at least one vehicle is registered.';
