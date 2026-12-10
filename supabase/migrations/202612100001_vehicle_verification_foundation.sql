@@ -1,0 +1,549 @@
+-- TIMOVO vehicle verification foundation
+-- Apply only after reviewing this migration and testing it on a non-production Supabase branch.
+-- Existing vehicles are intentionally marked pending and their drivers taken offline until review.
+-- No existing vehicle or booking rows are deleted.
+
+begin;
+
+alter table public.vehicles
+  add column if not exists color text,
+  add column if not exists verification_status text not null default 'pending',
+  add column if not exists review_note text,
+  add column if not exists reviewed_at timestamptz,
+  add column if not exists reviewed_by uuid references auth.users(id) on delete set null,
+  add column if not exists verified_at timestamptz;
+
+alter table public.vehicles
+  drop constraint if exists vehicles_verification_status_check;
+alter table public.vehicles
+  add constraint vehicles_verification_status_check
+  check (verification_status in ('pending','approved','rejected'));
+
+-- Re-review all existing vehicles; never silently grandfather an unreviewed vehicle.
+update public.vehicles
+set verification_status = 'pending',
+    review_note = null,
+    reviewed_at = null,
+    reviewed_by = null,
+    verified_at = null;
+
+-- Existing drivers must not remain online while their vehicle is awaiting review.
+update public.drivers d
+set is_available = false
+where exists (
+  select 1 from public.vehicles v
+  where v.driver_id = d.id
+    and v.verification_status <> 'approved'
+);
+
+create table if not exists public.vehicle_verification_documents (
+  id uuid primary key default gen_random_uuid(),
+  vehicle_id uuid not null references public.vehicles(id) on delete cascade,
+  driver_id uuid not null references public.drivers(id) on delete cascade,
+  document_type text not null
+    check (document_type in ('vehicle_registration','insurance','roadworthiness')),
+  object_path text not null unique,
+  review_status text not null default 'pending'
+    check (review_status in ('pending','approved','rejected')),
+  review_note text,
+  submitted_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id) on delete set null,
+  constraint vehicle_document_path_owner check (
+    split_part(object_path, '/', 1) = driver_id::text
+    and split_part(object_path, '/', 2) = vehicle_id::text
+  )
+);
+
+create index if not exists vehicle_verification_documents_vehicle_idx
+  on public.vehicle_verification_documents(vehicle_id, document_type, review_status);
+create index if not exists vehicles_driver_status_idx
+  on public.vehicles(driver_id, verification_status);
+
+alter table public.vehicle_verification_documents enable row level security;
+
+drop policy if exists "Drivers view own vehicle documents" on public.vehicle_verification_documents;
+create policy "Drivers view own vehicle documents"
+on public.vehicle_verification_documents for select to authenticated
+using (driver_id = (select auth.uid()));
+
+drop policy if exists "Admins view all vehicle documents" on public.vehicle_verification_documents;
+create policy "Admins view all vehicle documents"
+on public.vehicle_verification_documents for select to authenticated
+using (exists (select 1 from public.admin_users a where a.user_id = (select auth.uid())));
+
+drop policy if exists "Drivers submit own vehicle documents" on public.vehicle_verification_documents;
+create policy "Drivers submit own vehicle documents"
+on public.vehicle_verification_documents for insert to authenticated
+with check (
+  driver_id = (select auth.uid())
+  and review_status = 'pending'
+  and reviewed_at is null
+  and reviewed_by is null
+  and review_note is null
+  and exists (
+    select 1 from public.vehicles v
+    where v.id = vehicle_id and v.driver_id = (select auth.uid())
+  )
+);
+
+drop policy if exists "Admins review vehicle documents" on public.vehicle_verification_documents;
+create policy "Admins review vehicle documents"
+on public.vehicle_verification_documents for update to authenticated
+using (exists (select 1 from public.admin_users a where a.user_id = (select auth.uid())))
+with check (
+  exists (select 1 from public.admin_users a where a.user_id = (select auth.uid()))
+  and reviewed_by = (select auth.uid())
+  and reviewed_at is not null
+  and review_status in ('approved','rejected')
+);
+
+-- Private storage bucket. Paths must be: <driver_uuid>/<vehicle_uuid>/<filename>.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('vehicle-documents','vehicle-documents',false,10485760,
+  array['application/pdf','image/jpeg','image/png'])
+on conflict (id) do update set
+  public = false,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Drivers upload own vehicle documents" on storage.objects;
+create policy "Drivers upload own vehicle documents"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'vehicle-documents'
+  and split_part(name, '/', 1) = (select auth.uid())::text
+  and exists (
+    select 1 from public.vehicles v
+    where v.id::text = split_part(name, '/', 2)
+      and v.driver_id = (select auth.uid())
+  )
+);
+
+drop policy if exists "Drivers view own vehicle documents storage" on storage.objects;
+create policy "Drivers view own vehicle documents storage"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'vehicle-documents'
+  and (
+    split_part(name, '/', 1) = (select auth.uid())::text
+    or exists (select 1 from public.admin_users a where a.user_id = (select auth.uid()))
+  )
+);
+
+drop policy if exists "Drivers delete own pending vehicle documents" on storage.objects;
+create policy "Drivers delete own pending vehicle documents"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'vehicle-documents'
+  and split_part(name, '/', 1) = (select auth.uid())::text
+  and exists (
+    select 1 from public.vehicle_verification_documents d
+    where d.object_path = name and d.driver_id = (select auth.uid())
+      and d.review_status = 'pending'
+  )
+);
+
+-- Drivers may edit vehicle details, but cannot approve themselves or change review metadata.
+create or replace function public.guard_vehicle_review_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_is_admin boolean;
+begin
+  if tg_op = 'INSERT' then
+    new.verification_status := 'pending';
+    new.review_note := null;
+    new.reviewed_at := null;
+    new.reviewed_by := null;
+    new.verified_at := null;
+    return new;
+  end if;
+
+  if new.driver_id is distinct from old.driver_id then
+    raise exception 'A vehicle cannot be transferred to another driver through this form';
+  end if;
+
+  select exists (
+    select 1 from public.admin_users a where a.user_id = auth.uid()
+  ) into v_is_admin;
+
+  if not v_is_admin and (
+    new.verification_status is distinct from old.verification_status
+    or new.review_note is distinct from old.review_note
+    or new.reviewed_at is distinct from old.reviewed_at
+    or new.reviewed_by is distinct from old.reviewed_by
+    or new.verified_at is distinct from old.verified_at
+  ) then
+    raise exception 'Only TIMOVO administrators can change vehicle verification';
+  end if;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists guard_vehicle_review_fields_trigger on public.vehicles;
+create trigger guard_vehicle_review_fields_trigger
+before insert or update on public.vehicles
+for each row execute function public.guard_vehicle_review_fields();
+
+-- Protect document review fields from driver-side updates.
+create or replace function public.guard_vehicle_document_review_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_is_admin boolean;
+begin
+  if tg_op = 'INSERT' then
+    if new.driver_id is distinct from auth.uid()
+      or not exists (
+        select 1 from public.vehicles v
+        where v.id = new.vehicle_id and v.driver_id = new.driver_id
+      ) then
+      raise exception 'You can only submit documents for your own registered vehicle';
+    end if;
+    new.review_status := 'pending';
+    new.review_note := null;
+    new.reviewed_at := null;
+    new.reviewed_by := null;
+    return new;
+  end if;
+
+  select exists (
+    select 1 from public.admin_users a where a.user_id = auth.uid()
+  ) into v_is_admin;
+
+  if not v_is_admin and (
+    new.review_status is distinct from old.review_status
+    or new.review_note is distinct from old.review_note
+    or new.reviewed_at is distinct from old.reviewed_at
+    or new.reviewed_by is distinct from old.reviewed_by
+    or new.vehicle_id is distinct from old.vehicle_id
+    or new.driver_id is distinct from old.driver_id
+    or new.object_path is distinct from old.object_path
+    or new.document_type is distinct from old.document_type
+  ) then
+    raise exception 'Only TIMOVO administrators can change vehicle document review fields';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists guard_vehicle_document_review_fields_trigger on public.vehicle_verification_documents;
+create trigger guard_vehicle_document_review_fields_trigger
+before insert or update on public.vehicle_verification_documents
+for each row execute function public.guard_vehicle_document_review_fields();
+
+create or replace function public.admin_review_vehicle_document(
+  p_document_id uuid,
+  p_status text,
+  p_admin_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_admin uuid := auth.uid();
+  v_document public.vehicle_verification_documents%rowtype;
+begin
+  if v_admin is null or not exists (
+    select 1 from public.admin_users a where a.user_id = v_admin
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+  if p_status not in ('approved','rejected') then
+    raise exception 'Review status must be approved or rejected';
+  end if;
+
+  update public.vehicle_verification_documents
+  set review_status = p_status,
+      review_note = nullif(btrim(p_admin_note), ''),
+      reviewed_at = now(),
+      reviewed_by = v_admin
+  where id = p_document_id
+  returning * into v_document;
+
+  if not found then raise exception 'Vehicle document not found'; end if;
+
+  return jsonb_build_object(
+    'document_id',v_document.id,
+    'vehicle_id',v_document.vehicle_id,
+    'review_status',v_document.review_status
+  );
+end;
+$function$;
+
+create or replace function public.admin_review_vehicle(
+  p_vehicle_id uuid,
+  p_status text,
+  p_admin_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_admin uuid := auth.uid();
+  v_vehicle public.vehicles%rowtype;
+begin
+  if v_admin is null or not exists (
+    select 1 from public.admin_users a where a.user_id = v_admin
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+  if p_status not in ('approved','rejected') then
+    raise exception 'Vehicle status must be approved or rejected';
+  end if;
+
+  select * into v_vehicle
+  from public.vehicles
+  where id = p_vehicle_id
+  for update;
+
+  if not found then raise exception 'Vehicle not found'; end if;
+
+  if p_status = 'approved' and (
+    nullif(btrim(v_vehicle.make),'') is null
+    or nullif(btrim(v_vehicle.model),'') is null
+    or nullif(btrim(v_vehicle.plate_number),'') is null
+    or not exists (
+      select 1 from public.vehicle_verification_documents d
+      where d.vehicle_id = p_vehicle_id
+        and d.document_type = 'vehicle_registration'
+        and d.review_status = 'approved'
+    )
+    or not exists (
+      select 1 from public.vehicle_verification_documents d
+      where d.vehicle_id = p_vehicle_id
+        and d.document_type = 'insurance'
+        and d.review_status = 'approved'
+    )
+  ) then
+    raise exception 'Approve the vehicle registration and insurance documents and complete the vehicle details first';
+  end if;
+
+  update public.vehicles
+  set verification_status = p_status,
+      review_note = nullif(btrim(p_admin_note),''),
+      reviewed_at = now(),
+      reviewed_by = v_admin,
+      verified_at = case when p_status = 'approved' then now() else null end
+  where id = p_vehicle_id
+  returning * into v_vehicle;
+
+  if p_status <> 'approved' then
+    update public.drivers set is_available = false where id = v_vehicle.driver_id;
+  end if;
+
+  return jsonb_build_object(
+    'vehicle_id',v_vehicle.id,
+    'driver_id',v_vehicle.driver_id,
+    'verification_status',v_vehicle.verification_status
+  );
+end;
+$function$;
+
+alter table public.bookings
+  add column if not exists vehicle_id uuid references public.vehicles(id) on delete set null;
+
+create index if not exists bookings_vehicle_id_idx on public.bookings(vehicle_id);
+
+-- A driver can go online only when at least one individually approved vehicle exists.
+create or replace function public.driver_set_availability(p_available boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_available boolean;
+begin
+  if v_user_id is null then raise exception 'You must be signed in.'; end if;
+
+  if p_available and not exists (
+    select 1
+    from public.drivers d
+    join public.vehicles v on v.driver_id = d.id
+      and v.verification_status = 'approved'
+    join public.service_cities s
+      on lower(s.state) = lower(d.operating_state)
+     and lower(s.city) = lower(d.operating_city)
+     and s.country = 'Nigeria'
+     and s.is_active = true
+    where d.id = v_user_id
+      and d.verification_status = 'approved'
+      and d.vehicle_arrangement in ('own_vehicle','partner_vehicle','rented_leased')
+  ) then
+    raise exception 'Your driver account, service area and at least one approved vehicle must be verified before going online.';
+  end if;
+
+  perform pg_catalog.set_config('timovo.driver_availability','on',true);
+  update public.drivers
+  set is_available = p_available
+  where id = v_user_id and verification_status = 'approved'
+  returning is_available into v_available;
+
+  if not found then raise exception 'Only approved drivers can change availability.'; end if;
+  return jsonb_build_object('is_available',v_available);
+end;
+$function$;
+
+-- Accept an offer only when the driver has an approved vehicle; bind that exact vehicle to the booking.
+create or replace function public.customer_accept_driver_offer(p_offer_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_customer_id uuid := auth.uid();
+  v_booking_id uuid;
+  v_driver_id uuid;
+  v_vehicle_id uuid;
+  v_offer public.driver_offers%rowtype;
+  v_booking public.bookings%rowtype;
+  v_driver public.drivers%rowtype;
+begin
+  if v_customer_id is null then
+    raise exception 'You must be signed in to accept a driver offer';
+  end if;
+
+  select o.booking_id,o.driver_id into v_booking_id,v_driver_id
+  from public.driver_offers o where o.id = p_offer_id;
+  if not found then raise exception 'This driver offer no longer exists'; end if;
+
+  select * into v_booking from public.bookings
+  where id = v_booking_id for update;
+  if not found or v_booking.customer_id is distinct from v_customer_id
+    or v_booking.status <> 'pending' or v_booking.driver_id is not null then
+    raise exception 'You cannot accept an offer for this booking, or the booking is no longer available';
+  end if;
+
+  select * into v_driver from public.drivers where id = v_driver_id for update;
+  if not found or v_driver.verification_status <> 'approved'
+    or v_driver.is_available is distinct from true
+    or v_driver.operating_state is distinct from v_booking.state
+    or v_driver.operating_city is distinct from v_booking.city
+    or not exists (
+      select 1 from public.service_cities s
+      where lower(s.state) = lower(v_booking.state)
+        and lower(s.city) = lower(v_booking.city)
+        and s.country = 'Nigeria' and s.is_active = true
+    ) then
+    raise exception 'This driver is no longer approved, available, or serving this location';
+  end if;
+
+  select v.id into v_vehicle_id
+  from public.vehicles v
+  where v.driver_id = v_driver_id
+    and v.verification_status = 'approved'
+  order by v.verified_at desc nulls last, v.created_at desc
+  limit 1
+  for update;
+
+  if v_vehicle_id is null then
+    raise exception 'This driver has no approved vehicle available for the trip';
+  end if;
+
+  select * into v_offer from public.driver_offers
+  where id = p_offer_id and booking_id = v_booking_id and driver_id = v_driver_id
+  for update;
+  if not found or v_offer.status <> 'pending' then
+    raise exception 'This driver offer is no longer available';
+  end if;
+
+  perform pg_catalog.set_config('timovo.accept_offer','on',true);
+  perform pg_catalog.set_config('timovo.driver_availability','on',true);
+
+  update public.bookings
+  set driver_id = v_driver_id,
+      vehicle_id = v_vehicle_id,
+      status = 'accepted',
+      agreed_fare = v_offer.offered_fare
+  where id = v_booking_id;
+
+  update public.driver_offers
+  set status = case when id = p_offer_id then 'accepted' else 'rejected' end
+  where booking_id = v_booking_id and status = 'pending';
+
+  update public.driver_offers set status = 'rejected'
+  where driver_id = v_driver_id and id <> p_offer_id and status = 'pending';
+
+  update public.drivers set is_available = false where id = v_driver_id;
+
+  return jsonb_build_object(
+    'booking_id',v_booking_id,'customer_id',v_customer_id,
+    'driver_id',v_driver_id,'vehicle_id',v_vehicle_id,
+    'status','accepted','offer_id',p_offer_id,
+    'agreed_fare',v_offer.offered_fare,'currency','NGN'
+  );
+end;
+$function$;
+
+-- Passenger details are read from the exact vehicle stored on this booking, never "latest vehicle".
+create or replace function public.customer_get_assigned_driver_details(p_booking_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_booking public.bookings%rowtype;
+  v_result jsonb;
+begin
+  if v_user is null then raise exception 'Sign in to view driver details.'; end if;
+
+  select * into v_booking from public.bookings
+  where id = p_booking_id and customer_id = v_user
+  for share;
+
+  if not found then raise exception 'Booking not found for this account.'; end if;
+  if v_booking.driver_id is null
+    or v_booking.vehicle_id is null
+    or v_booking.status not in ('accepted','arrived','in_progress') then
+    raise exception 'Verified driver and vehicle details are available only for an assigned active trip.';
+  end if;
+
+  select jsonb_build_object(
+    'driver_name',coalesce(nullif(p.full_name,''),'TIMOVO driver'),
+    'driver_phone',p.phone,
+    'vehicle_make',v.make,
+    'vehicle_model',v.model,
+    'vehicle_type',v.vehicle_type,
+    'vehicle_color',v.color,
+    'plate_number',v.plate_number,
+    'verified',d.verification_status = 'approved',
+    'vehicle_verified',v.verification_status = 'approved'
+  ) into v_result
+  from public.drivers d
+  join public.vehicles v on v.id = v_booking.vehicle_id
+    and v.driver_id = d.id
+    and v.verification_status = 'approved'
+  left join public.profiles p on p.id = d.id
+  where d.id = v_booking.driver_id
+    and d.verification_status = 'approved';
+
+  if v_result is null then
+    raise exception 'Assigned driver or vehicle verification could not be confirmed.';
+  end if;
+  return v_result;
+end;
+$function$;
+
+revoke all on function public.admin_review_vehicle_document(uuid,text,text) from public;
+revoke all on function public.admin_review_vehicle(uuid,text,text) from public;
+grant execute on function public.admin_review_vehicle_document(uuid,text,text) to authenticated;
+grant execute on function public.admin_review_vehicle(uuid,text,text) to authenticated;
+
+commit;
