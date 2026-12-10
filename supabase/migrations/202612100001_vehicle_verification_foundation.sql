@@ -299,6 +299,26 @@ begin
     raise exception 'Review status must be approved or rejected';
   end if;
 
+  select * into v_document
+  from public.vehicle_verification_documents
+  where id = p_document_id
+  for update;
+
+  if not found then raise exception 'Vehicle document not found'; end if;
+
+  -- A rejected mandatory document invalidates the vehicle. Do not disrupt an active trip.
+  if p_status = 'rejected'
+    and v_document.document_type in ('vehicle_registration','insurance')
+    and exists (
+      select 1 from public.vehicles v
+      join public.bookings b on b.vehicle_id = v.id
+      where v.id = v_document.vehicle_id
+        and v.verification_status = 'approved'
+        and b.status in ('accepted','arrived','in_progress')
+    ) then
+    raise exception 'This vehicle is assigned to an active trip. Finish the trip before rejecting its required document.';
+  end if;
+
   update public.vehicle_verification_documents
   set review_status = p_status,
       review_note = nullif(btrim(p_admin_note), ''),
@@ -307,7 +327,22 @@ begin
   where id = p_document_id
   returning * into v_document;
 
-  if not found then raise exception 'Vehicle document not found'; end if;
+  if p_status = 'rejected'
+    and v_document.document_type in ('vehicle_registration','insurance') then
+    update public.vehicles
+    set verification_status = 'pending',
+        review_note = 'A required vehicle document was rejected. Please submit a valid replacement.',
+        reviewed_at = now(),
+        reviewed_by = v_admin,
+        verified_at = null
+    where id = v_document.vehicle_id
+      and verification_status = 'approved';
+
+    update public.drivers
+    set is_available = false
+    where id = v_document.driver_id
+      and verification_status = 'approved';
+  end if;
 
   return jsonb_build_object(
     'document_id',v_document.id,
