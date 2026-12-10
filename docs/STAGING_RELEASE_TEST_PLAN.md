@@ -104,7 +104,7 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 1. Upload a driver's licence without an expiry date; confirm the form and database reject it. Upload a licence with a future date and confirm it remains pending until an administrator approves it.
 2. Attempt to approve a driver's licence whose expiry date is today or in the past; confirm the database rejects approval. Confirm a driver cannot go online or send offers without a current approved licence.
 3. Upload vehicle insurance without a future expiry date; confirm it is rejected. Confirm a vehicle cannot be approved without approved registration and current approved insurance.
-4. Upload a roadworthiness certificate with a future expiry date. If a roadworthiness record exists for a vehicle, confirm the latest required safety review must be approved and current before that vehicle qualifies.
+4. Upload a roadworthiness certificate with a future expiry date. If a roadworthiness record exists for a vehicle, confirm at least one approved, unexpired roadworthiness certificate is required before that vehicle qualifies.
 5. Confirm drivers cannot change expiry dates or review fields after upload. A replacement must be uploaded as a new document.
 6. Simulate an expired licence, insurance policy and roadworthiness certificate. Confirm availability, new offers and passenger acceptance are blocked even if the old approval status still says approved.
 7. Confirm an active trip can finish if a document expires mid-trip, but the driver cannot accept another trip until current documents are uploaded and approved.
