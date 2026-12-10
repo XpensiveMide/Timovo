@@ -164,13 +164,17 @@ begin
   if not (select public.is_admin_aal2()) then
     raise exception 'Administrator MFA verification required.' using errcode = '42501';
   end if;
-  if p_status is null or p_status not in ('approved','rejected') then
-    raise exception 'Status must be approved or rejected.';
+  if p_driver_id is null or p_status is null or p_status not in ('approved','rejected') then
+    raise exception 'A driver and valid approval status are required.';
   end if;
 
+  -- Serialize review with driver availability and booking acceptance.
+  perform 1 from public.drivers where id = p_driver_id for update;
+  if not found then raise exception 'Driver application not found.'; end if;
+
   if p_status = 'approved' then
-    -- Driver approval covers identity and a current licence only.
-    -- Registration, insurance and roadworthiness are reviewed against the exact vehicle.
+    -- Person-level approval requires identity and a current licence only.
+    -- Every vehicle is independently reviewed by admin_review_vehicle().
     select array_agg(required.doc_type) into v_missing
     from (values ('identity'),('drivers_license')) as required(doc_type)
     where not exists (
@@ -190,13 +194,17 @@ begin
     if not public.driver_has_current_license(p_driver_id) then
       raise exception 'A current approved driver licence is required.';
     end if;
-    if not exists (select 1 from public.vehicles v where v.driver_id = p_driver_id) then
-      raise exception 'Cannot approve driver until at least one vehicle is registered.';
-    end if;
+  elsif exists (
+    select 1 from public.bookings b
+    where b.driver_id = p_driver_id
+      and b.status in ('accepted','arrived','in_progress')
+  ) then
+    raise exception 'A driver assigned to an active trip cannot be rejected until the trip is finished';
   end if;
 
   update public.drivers d
-  set verification_status = p_status, is_available = false
+  set verification_status = p_status,
+      is_available = false
   where d.id = p_driver_id
   returning jsonb_build_object(
     'driver_id',d.id,
