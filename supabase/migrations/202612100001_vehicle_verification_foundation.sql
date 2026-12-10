@@ -156,6 +156,7 @@ set search_path = pg_catalog
 as $function$
 declare
   v_is_admin boolean;
+  v_identity_changed boolean;
 begin
   if tg_op = 'INSERT' then
     new.verification_status := 'pending';
@@ -184,6 +185,34 @@ begin
     raise exception 'Only TIMOVO administrators can change vehicle verification';
   end if;
 
+  v_identity_changed :=
+    new.vehicle_type is distinct from old.vehicle_type
+    or new.make is distinct from old.make
+    or new.model is distinct from old.model
+    or new.color is distinct from old.color
+    or new.plate_number is distinct from old.plate_number;
+
+  if v_identity_changed then
+    if exists (
+      select 1 from public.bookings b
+      where b.vehicle_id = old.id
+        and b.status in ('accepted','arrived','in_progress')
+    ) then
+      raise exception 'Vehicle details cannot be changed during an active trip';
+    end if;
+
+    new.verification_status := 'pending';
+    new.review_note := null;
+    new.reviewed_at := null;
+    new.reviewed_by := null;
+    new.verified_at := null;
+
+    perform pg_catalog.set_config('timovo.driver_availability','on',true);
+    update public.drivers
+    set is_available = false
+    where id = old.driver_id and is_available is true;
+  end if;
+
   return new;
 end;
 $function$;
@@ -192,6 +221,7 @@ drop trigger if exists guard_vehicle_review_fields_trigger on public.vehicles;
 create trigger guard_vehicle_review_fields_trigger
 before insert or update on public.vehicles
 for each row execute function public.guard_vehicle_review_fields();
+
 
 -- Protect document review fields from driver-side updates.
 create or replace function public.guard_vehicle_document_review_fields()
@@ -356,6 +386,33 @@ begin
 end;
 $function$;
 
+alter table public.driver_offers
+  add column if not exists vehicle_id uuid references public.vehicles(id) on delete set null;
+
+create or replace function public.validate_driver_offer_vehicle()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+begin
+  if new.vehicle_id is null or not exists (
+    select 1 from public.vehicles v
+    where v.id = new.vehicle_id
+      and v.driver_id = new.driver_id
+      and v.verification_status = 'approved'
+  ) then
+    raise exception 'Choose one of your own individually approved vehicles before sending a fare offer';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists validate_driver_offer_vehicle_trigger on public.driver_offers;
+create trigger validate_driver_offer_vehicle_trigger
+before insert on public.driver_offers
+for each row execute function public.validate_driver_offer_vehicle();
+
 alter table public.bookings
   add column if not exists vehicle_id uuid references public.vehicles(id) on delete set null;
 
@@ -452,23 +509,21 @@ begin
     raise exception 'This driver is no longer approved, available, or serving this location';
   end if;
 
-  select v.id into v_vehicle_id
-  from public.vehicles v
-  where v.driver_id = v_driver_id
-    and v.verification_status = 'approved'
-  order by v.verified_at desc nulls last, v.created_at desc
-  limit 1
-  for update;
-
-  if v_vehicle_id is null then
-    raise exception 'This driver has no approved vehicle available for the trip';
-  end if;
-
   select * into v_offer from public.driver_offers
   where id = p_offer_id and booking_id = v_booking_id and driver_id = v_driver_id
   for update;
   if not found or v_offer.status <> 'pending' then
     raise exception 'This driver offer is no longer available';
+  end if;
+
+  v_vehicle_id := v_offer.vehicle_id;
+  if v_vehicle_id is null or not exists (
+    select 1 from public.vehicles v
+    where v.id = v_vehicle_id
+      and v.driver_id = v_driver_id
+      and v.verification_status = 'approved'
+  ) then
+    raise exception 'The vehicle selected for this offer is no longer approved or available';
   end if;
 
   perform pg_catalog.set_config('timovo.accept_offer','on',true);
