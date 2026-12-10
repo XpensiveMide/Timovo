@@ -239,6 +239,7 @@ create table public.driver_verification_documents(
  document_type text not null, object_path text not null, valid_until date,
  review_status text, review_note text, reviewed_at timestamptz, reviewed_by uuid
 );
+grant select,insert,update on public.driver_verification_documents to authenticated;
 insert into public.driver_verification_documents values
  ('12121212-1212-4212-8212-121212121212','11111111-1111-4111-8111-111111111111',
   'drivers_license','11111111-1111-4111-8111-111111111111/license.pdf',
