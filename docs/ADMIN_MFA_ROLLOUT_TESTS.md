@@ -72,6 +72,7 @@ Vehicle evidence immutability regression tests:
 - As a driver, attempt to update an uploaded vehicle document's `object_path`, `document_type`, `vehicle_id`, `driver_id`, or `valid_until`. Every attempt must be rejected.
 - As an aal1 administrator, attempt to change a review decision or any evidence metadata. Every attempt must be rejected.
 - As an aal2 administrator, approve/reject a document using only review fields (`review_status`, `review_note`, `reviewed_at`, `reviewed_by`). The decision may succeed, but changing evidence ownership, type, file path or expiry must still be rejected.
+- As an aal2 administrator, attempt an update with `review_status = NULL` and valid reviewer metadata. The trigger must reject it; only `approved` or `rejected` is valid.
 - Verify insurance and roadworthiness uploads require a future Nigeria-local expiry date; expired evidence and evidence missing a required expiry date cannot be approved.
 - Upload a replacement document rather than editing an existing document's evidence or expiry metadata.
 
