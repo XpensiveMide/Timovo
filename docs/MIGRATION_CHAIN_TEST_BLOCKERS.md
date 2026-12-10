@@ -110,3 +110,38 @@ The four application/test workflows completed successfully for code head `f25b78
 - Vehicle document review MFA fixtures — run `48635951385`.
 
 These remain focused disposable PostgreSQL fixture results, not full Supabase migration-chain/Auth/Storage integration evidence. The PR remains draft/open/unmerged; no production migration, data write, Edge Function deployment, website deployment, or merge was performed during this update.
+
+
+## Automated disposable custom-schema replay workflow
+
+A manual GitHub Actions workflow now exists at `.github/workflows/full-schema-replay.yml`. It is deliberately manual-only and runs on a disposable GitHub-hosted runner. It does not deploy, write to, or change the live Supabase project.
+
+The workflow:
+
+1. Uses the official Supabase CLI to dump only the live `public` schema. The CLI's default schema dump excludes row data and custom roles.
+2. Reads only `storage.buckets` configuration and `storage` RLS policy definitions. It does not query `storage.objects`, download files, or copy user data.
+3. Starts a local Supabase stack on the GitHub runner, restores the custom schema and Storage metadata, then applies only branch migrations `001–005` and `011–015`.
+4. Checks that the expected vehicle, document, recruitment, and trip RPC objects exist.
+5. Stops the local stack. It creates no downloadable schema artifact and commits no schema dump.
+
+The local managed Auth/Storage services are supplied by the Supabase local stack. This is a migration replay and DDL compatibility check, **not** a complete real-user Auth, MFA, RLS role matrix, Storage upload, or Edge Function integration test. Existing application rows, Auth identities, Storage objects, credentials, and Paystack secrets are not copied. The service-city directory is intentionally not copied because the replay validates schema, not live dispatch data.
+
+### One-time GitHub secret needed to run it
+
+The workflow requires the existing TIMOVO Postgres connection URI as a GitHub Actions secret named `TIMOVO_SCHEMA_SOURCE_DB_URL`. This value is not present in the repository and cannot be retrieved from the Supabase connector.
+
+On a phone:
+
+1. Open the TIMOVO Supabase project dashboard and go to **Connect** / **Database connection string**. Use the direct connection URI, or the session pooler URI if the direct endpoint is not reachable from GitHub Actions.
+2. In GitHub, open **XpensiveMide/Timovo → Settings → Secrets and variables → Actions → New repository secret**.
+3. Set the name to exactly `TIMOVO_SCHEMA_SOURCE_DB_URL` and paste the URI as its value. Save it as a secret; do not put it in a file, issue, commit, or chat.
+4. Open **Actions → TIMOVO custom schema replay (manual, read-only source) → Run workflow** and choose `feat/vehicle-verification-foundation`.
+
+The source connection is used only for read-only `pg_dump` and SELECT queries. If the existing database password is not available, **do not reset it just for this test**; that would change a live credential and needs separate consideration. The workflow has not yet been run because the required secret has not been supplied to GitHub Actions.
+
+## Current implementation commits
+
+- `5f7e312070c5eaf1b1a726896f509c3da18084c1` — Storage metadata-only snapshot helper.
+- `15f62ee016a9a105379817c5a252fe9c31e26ef0` — manual custom-schema replay workflow.
+- `973b60e99a8788f26e16682ea40ae1fa5afba70a` — local Supabase project ID.
+- `c0488267c0d5269aea93e90a3d118f8bd9dc7765` — clarify workflow scope.
