@@ -487,7 +487,7 @@ function interpretSmartBooking(){
  document.getElementById("pickup").value=pickup;
  document.getElementById("destination").value=destination;
  const lower=promptText.toLowerCase();
- smartBookingFutureIntent=/\b(tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in\s+\d+\s+(?:hours?|days?|weeks?))\b/i.test(promptText);
+ smartBookingFutureIntent=/\b(today|tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|in\s+\d+\s+(?:hours?|days?|weeks?)|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b)/i.test(promptText);
  let service="ride",vehicle="Economy car";
  if(/\b(parcel|package|dispatch|send|deliver|delivery)\b/.test(lower)){service="express";vehicle="Motorcycle";}
  else if(/\b(truck|haulage|freight|heavy goods|logistics)\b/.test(lower)){service="logistics";vehicle="Truck";}
