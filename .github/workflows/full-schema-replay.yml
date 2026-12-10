@@ -59,7 +59,22 @@ jobs:
 
       - name: Start disposable local Supabase stack
         if: steps.source.outputs.available == 'true'
-        run: supabase start
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Supabase CLI applies local migrations during startup. Keep the
+          # feature migrations out of its startup scan; restore them before
+          # the explicit baseline restore and ordered replay below.
+          mv supabase/migrations /tmp/timovo-feature-migrations
+          mkdir -p supabase/migrations
+          restore_migrations() {
+            rmdir supabase/migrations
+            mv /tmp/timovo-feature-migrations supabase/migrations
+          }
+          trap restore_migrations EXIT
+          supabase start
+          restore_migrations
+          trap - EXIT
 
       - name: Restore the schema-only baseline
         if: steps.source.outputs.available == 'true'
