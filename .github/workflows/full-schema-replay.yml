@@ -60,6 +60,7 @@ jobs:
         run: python3 scripts/prepare_storage_schema_baseline.py
 
       - name: Start disposable local Supabase stack
+        timeout-minutes: 15
         if: steps.source.outputs.available == 'true'
         shell: bash
         run: |
