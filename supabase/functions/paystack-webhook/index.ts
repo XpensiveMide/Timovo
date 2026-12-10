@@ -1,8 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   aggregateProcessedRefunds,
+  fetchAllPaystackRefunds,
   refundHistoryContainsEvent,
   verifyPaystackSignature,
+  verifyPaystackTransaction,
 } from "./helpers.ts";
 
 Deno.serve(async (req) => {
@@ -65,38 +67,15 @@ Deno.serve(async (req) => {
 
     // Resolve the original transaction and then retrieve its complete refund history.
     // Recomputing the total from Paystack avoids double-counting retried webhooks.
-    const verifyResponse = await fetch(
-      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-      { headers: { Authorization: `Bearer ${secretKey}` } },
-    );
-    const verification = await verifyResponse.json().catch(() => ({}));
-    const tx = verification?.data;
     const expectedKobo = Math.round(Number(refundAttempt.amount) * 100);
-    if (!verifyResponse.ok || !verification?.status ||
-      tx?.reference !== reference || tx?.currency !== refundAttempt.currency ||
-      Number(tx?.amount) !== expectedKobo || !Number.isSafeInteger(Number(tx?.id))) {
-      return new Response("Original transaction verification mismatch", { status: 409 });
-    }
+    const tx = await verifyPaystackTransaction(
+      fetch, secretKey, reference, expectedKobo, refundAttempt.currency, false,
+    );
+    if (!tx) return new Response("Original transaction verification mismatch", { status: 409 });
 
-    const allRefunds: any[] = [];
-    let refundHistoryComplete = false;
-    for (let page = 1; page <= 20; page++) {
-      const pageResponse = await fetch(
-        `https://api.paystack.co/refund?transaction=${encodeURIComponent(String(tx.id))}&perPage=100&page=${page}`,
-        { headers: { Authorization: `Bearer ${secretKey}` } },
-      );
-      const pageBody = await pageResponse.json().catch(() => ({}));
-      if (!pageResponse.ok || !pageBody?.status || !Array.isArray(pageBody?.data)) {
-        return new Response("Could not retrieve complete Paystack refund history", { status: 503 });
-      }
-      allRefunds.push(...pageBody.data);
-      if (pageBody.data.length < 100) {
-        refundHistoryComplete = true;
-        break;
-      }
-    }
-    if (!refundHistoryComplete) {
-      return new Response("Refund history exceeds the automatic reconciliation limit", { status: 503 });
+    const allRefunds = await fetchAllPaystackRefunds(fetch, secretKey, tx.id);
+    if (!allRefunds) {
+      return new Response("Could not retrieve complete Paystack refund history", { status: 503 });
     }
 
     if (!refundHistoryContainsEvent(
@@ -152,18 +131,11 @@ Deno.serve(async (req) => {
     return new Response("Payment is not pending", { status: 409 });
   }
 
-  const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${secretKey}` },
-  });
-  const verification = await verifyResponse.json().catch(() => ({}));
-  const tx = verification?.data;
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
-
-  if (!verifyResponse.ok || !verification.status || tx?.status !== "success" ||
-      tx?.reference !== reference || tx?.currency !== attempt.currency ||
-      Number(tx?.amount) !== expectedKobo) {
-    return new Response("Payment verification mismatch", { status: 409 });
-  }
+  const tx = await verifyPaystackTransaction(
+    fetch, secretKey, reference, expectedKobo, attempt.currency, true,
+  );
+  if (!tx) return new Response("Payment verification mismatch", { status: 409 });
 
   const { data: updatedAttempt, error: updateError } = await admin.from("trip_payment_attempts")
     .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
