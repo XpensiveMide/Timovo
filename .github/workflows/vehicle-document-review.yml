@@ -13,7 +13,9 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/tests/check_driver_document_fixture_parity.py'
       - 'supabase/tests/vehicle_document_review_setup.sql'
       - 'supabase/tests/vehicle_document_review_test.sql'
       - '.github/workflows/vehicle-document-review.yml'
