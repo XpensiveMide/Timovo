@@ -15,6 +15,7 @@ on:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
       - 'supabase/tests/scheduled_booking_setup.sql'
       - 'supabase/tests/scheduled_booking_test.sql'
+      - 'supabase/tests/scheduled_booking_bind_triggers.sql'
       - '.github/workflows/scheduled-bookings.yml'
 
 jobs:
