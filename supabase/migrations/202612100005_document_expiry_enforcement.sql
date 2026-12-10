@@ -32,7 +32,7 @@ as $function$
     where d.driver_id = p_driver_id
       and d.document_type = 'drivers_license'
       and d.review_status = 'approved'
-      and d.valid_until > current_date
+      and d.valid_until > ((now() at time zone 'Africa/Lagos')::date)
   );
 $function$;
 
@@ -51,41 +51,27 @@ as $function$
       where d.vehicle_id = p_vehicle_id
         and d.document_type = 'vehicle_registration'
         and d.review_status = 'approved'
-        and (d.valid_until is null or d.valid_until > current_date)
+        and (d.valid_until is null or d.valid_until > ((now() at time zone 'Africa/Lagos')::date))
     )
     and exists (
       select 1 from public.vehicle_verification_documents d
       where d.vehicle_id = p_vehicle_id
         and d.document_type = 'insurance'
         and d.review_status = 'approved'
-        and d.valid_until > current_date
+        and d.valid_until > ((now() at time zone 'Africa/Lagos')::date)
     )
-    and not exists (
-      select 1 from public.vehicle_verification_documents d
-      where d.vehicle_id = p_vehicle_id
-        and d.document_type = 'roadworthiness'
-    )
-    or (
-      exists (
+    and (
+      not exists (
         select 1 from public.vehicle_verification_documents d
         where d.vehicle_id = p_vehicle_id
-          and d.document_type = 'vehicle_registration'
-          and d.review_status = 'approved'
-          and (d.valid_until is null or d.valid_until > current_date)
+          and d.document_type = 'roadworthiness'
       )
-      and exists (
-        select 1 from public.vehicle_verification_documents d
-        where d.vehicle_id = p_vehicle_id
-          and d.document_type = 'insurance'
-          and d.review_status = 'approved'
-          and d.valid_until > current_date
-      )
-      and exists (
+      or exists (
         select 1 from public.vehicle_verification_documents d
         where d.vehicle_id = p_vehicle_id
           and d.document_type = 'roadworthiness'
           and d.review_status = 'approved'
-          and d.valid_until > current_date
+          and d.valid_until > ((now() at time zone 'Africa/Lagos')::date)
       )
     );
 $function$;
@@ -113,7 +99,7 @@ begin
       raise exception 'You can only upload your own verification documents';
     end if;
     if new.document_type = 'drivers_license'
-      and (new.valid_until is null or new.valid_until <= current_date) then
+      and (new.valid_until is null or new.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
       raise exception 'Enter a future expiry date for your driver licence';
     end if;
     new.review_status := 'pending';
@@ -133,13 +119,13 @@ begin
 
   if new.review_status = 'approved'
     and new.valid_until is not null
-    and new.valid_until <= current_date then
+    and new.valid_until <= ((now() at time zone 'Africa/Lagos')::date) then
     raise exception 'An expired document cannot be approved';
   end if;
 
   if new.review_status = 'approved'
     and new.document_type = 'drivers_license'
-    and (new.valid_until is null or new.valid_until <= current_date) then
+    and (new.valid_until is null or new.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
     raise exception 'A current driver licence with a future expiry date is required';
   end if;
 
@@ -171,7 +157,7 @@ begin
       raise exception 'You can only submit documents for your own registered vehicle';
     end if;
     if new.document_type in ('insurance','roadworthiness')
-      and (new.valid_until is null or new.valid_until <= current_date) then
+      and (new.valid_until is null or new.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
       raise exception 'Enter a future expiry date for insurance and roadworthiness documents';
     end if;
     new.review_status := 'pending';
@@ -195,13 +181,13 @@ begin
 
   if new.review_status = 'approved'
     and new.valid_until is not null
-    and new.valid_until <= current_date then
+    and new.valid_until <= ((now() at time zone 'Africa/Lagos')::date) then
     raise exception 'An expired vehicle document cannot be approved';
   end if;
 
   if new.review_status = 'approved'
     and new.document_type in ('insurance','roadworthiness')
-    and (new.valid_until is null or new.valid_until <= current_date) then
+    and (new.valid_until is null or new.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
     raise exception 'A future expiry date is required before approval';
   end if;
 
@@ -243,13 +229,13 @@ begin
 
   if p_status = 'approved'
     and v_document.document_type in ('insurance','roadworthiness')
-    and (v_document.valid_until is null or v_document.valid_until <= current_date) then
+    and (v_document.valid_until is null or v_document.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
     raise exception 'This document is expired or has no expiry date. Ask the driver to upload a current replacement.';
   end if;
 
   if p_status = 'approved'
     and v_document.valid_until is not null
-    and v_document.valid_until <= current_date then
+    and v_document.valid_until <= ((now() at time zone 'Africa/Lagos')::date) then
     raise exception 'An expired document cannot be approved';
   end if;
 
@@ -395,8 +381,8 @@ begin
       where d.driver_id=p_driver_id
         and d.document_type=required.doc_type
         and d.review_status='approved'
-        and (d.valid_until is null or d.valid_until > current_date)
-        and (required.doc_type <> 'drivers_license' or d.valid_until > current_date)
+        and (d.valid_until is null or d.valid_until > ((now() at time zone 'Africa/Lagos')::date))
+        and (required.doc_type <> 'drivers_license' or d.valid_until > ((now() at time zone 'Africa/Lagos')::date))
     );
     if coalesce(array_length(v_missing,1),0)>0 then
       raise exception 'Cannot approve driver. These documents still need current approval: %',array_to_string(v_missing,', ');
