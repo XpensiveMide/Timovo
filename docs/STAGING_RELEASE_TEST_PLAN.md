@@ -134,3 +134,8 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 - Seed these four rows with `is_active = false` so they appear in passenger and driver location selectors as coming soon, while booking submission and driver dispatch remain blocked until local operations are ready.
 - Verify each town appears under the correct state, is not duplicated on repeat migration, and cannot accept bookings or driver dispatch while inactive.
 - Verify an admin can activate an area only after confirming local driver, safety and support readiness.
+
+
+## Requested Osun service areas (10 Dec 2026)
+- Add Ikire and Ile-Ife under Osun State as inactive / coming-soon service areas.
+- Verify the two towns appear under Osun, remain unavailable for bookings and driver dispatch while inactive, and repeat migration does not duplicate existing rows.
