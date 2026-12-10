@@ -1,23 +1,41 @@
 #!/usr/bin/env python3
 """Create a schema-only public dump without exposing the DB password in argv."""
 import os
+import re
 import subprocess
 from urllib.parse import quote, urlparse, urlunparse
 
 source = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
 if not source:
     raise SystemExit("Missing TIMOVO_SCHEMA_SOURCE_DB_URL.")
-parsed = urlparse(source)
-if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname:
+
+# Some copied connection strings wrap a DNS pooler hostname in square
+# brackets, although brackets are reserved for IPv6 literals in URI syntax.
+# Remove brackets only around ordinary DNS names; preserve valid IPv6 hosts.
+source = re.sub(
+    r"@\\[([A-Za-z0-9.-]+)\\](?=:\\d|/|$)",
+    r"@\\1",
+    source,
+)
+try:
+    parsed = urlparse(source)
+    host = parsed.hostname
+    port = parsed.port
+except ValueError as exc:
+    raise SystemExit(
+        "TIMOVO_SCHEMA_SOURCE_DB_URL is not a valid PostgreSQL URI. "
+        "Check the Session Pooler URI format in Supabase."
+    ) from exc
+
+if parsed.scheme not in ("postgres", "postgresql") or not host:
     raise SystemExit("TIMOVO_SCHEMA_SOURCE_DB_URL must be a PostgreSQL URI.")
 
 username = quote(parsed.username or "postgres", safe="")
-host = parsed.hostname
 if ":" in host and not host.startswith("["):
     host = f"[{host}]"
 netloc = f"{username}@{host}"
-if parsed.port:
-    netloc += f":{parsed.port}"
+if port:
+    netloc += f":{port}"
 safe_url = urlunparse((parsed.scheme, netloc, parsed.path, parsed.params, parsed.query, ""))
 
 env = os.environ.copy()
