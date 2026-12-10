@@ -448,3 +448,139 @@ revoke all on function public.admin_review_vehicle_document(uuid,text,text) from
 revoke all on function public.admin_review_vehicle(uuid,text,text) from public, anon;
 grant execute on function public.admin_review_vehicle_document(uuid,text,text) to authenticated;
 grant execute on function public.admin_review_vehicle(uuid,text,text) to authenticated;
+
+
+-- Enforce aal2 in the trigger that protects privileged vehicle review fields.
+create or replace function public.guard_vehicle_review_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_is_admin boolean;
+  v_identity_changed boolean;
+begin
+  if tg_op = 'INSERT' then
+    new.verification_status := 'pending';
+    new.review_note := null;
+    new.reviewed_at := null;
+    new.reviewed_by := null;
+    new.verified_at := null;
+    return new;
+  end if;
+
+  if new.driver_id is distinct from old.driver_id then
+    raise exception 'A vehicle cannot be transferred to another driver through this form';
+  end if;
+
+  select public.is_admin_aal2() into v_is_admin;
+
+  if not v_is_admin and (
+    new.verification_status is distinct from old.verification_status
+    or new.review_note is distinct from old.review_note
+    or new.reviewed_at is distinct from old.reviewed_at
+    or new.reviewed_by is distinct from old.reviewed_by
+    or new.verified_at is distinct from old.verified_at
+  ) then
+    raise exception 'Only TIMOVO administrators can change vehicle verification';
+  end if;
+
+  v_identity_changed :=
+    new.vehicle_type is distinct from old.vehicle_type
+    or new.make is distinct from old.make
+    or new.model is distinct from old.model
+    or new.color is distinct from old.color
+    or new.plate_number is distinct from old.plate_number;
+
+  if v_identity_changed then
+    if exists (
+      select 1 from public.bookings b
+      where b.vehicle_id = old.id
+        and b.status in ('accepted','arrived','in_progress')
+    ) then
+      raise exception 'Vehicle details cannot be changed during an active trip';
+    end if;
+
+    new.verification_status := 'pending';
+    new.review_note := null;
+    new.reviewed_at := null;
+    new.reviewed_by := null;
+    new.verified_at := null;
+
+    perform pg_catalog.set_config('timovo.driver_availability','on',true);
+    update public.drivers
+    set is_available = false
+    where id = old.driver_id
+      and verification_status = 'approved'
+      and is_available is true;
+  end if;
+
+  return new;
+end;
+$function$;
+
+-- Enforce aal2 in the trigger that protects privileged vehicle review fields.
+create or replace function public.guard_vehicle_document_review_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_is_admin boolean;
+begin
+  if tg_op = 'INSERT' then
+    if new.driver_id is distinct from auth.uid()
+      or not exists (
+        select 1 from public.vehicles v
+        where v.id = new.vehicle_id and v.driver_id = new.driver_id
+      ) then
+      raise exception 'You can only submit documents for your own registered vehicle';
+    end if;
+    new.review_status := 'pending';
+    new.review_note := null;
+    new.reviewed_at := null;
+    new.reviewed_by := null;
+    return new;
+  end if;
+
+  select public.is_admin_aal2() into v_is_admin;
+
+  if not v_is_admin and (
+    new.review_status is distinct from old.review_status
+    or new.review_note is distinct from old.review_note
+    or new.reviewed_at is distinct from old.reviewed_at
+    or new.reviewed_by is distinct from old.reviewed_by
+    or new.vehicle_id is distinct from old.vehicle_id
+    or new.driver_id is distinct from old.driver_id
+    or new.object_path is distinct from old.object_path
+    or new.document_type is distinct from old.document_type
+  ) then
+    raise exception 'Only TIMOVO administrators can change vehicle document review fields';
+  end if;
+  return new;
+end;
+$function$;
+
+-- Branch-only vehicle administration read policies and private document storage.
+drop policy if exists "Admins view all vehicle documents" on public.vehicle_verification_documents;
+create policy "Admins view all vehicle documents"
+  on public.vehicle_verification_documents for select to authenticated
+  using ((select public.is_admin_aal2()));
+
+drop policy if exists "Admins view all registered vehicles" on public.vehicles;
+create policy "Admins view all registered vehicles"
+  on public.vehicles for select to authenticated
+  using ((select public.is_admin_aal2()));
+
+drop policy if exists "Drivers view own vehicle documents storage" on storage.objects;
+create policy "Drivers view own vehicle documents storage"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'vehicle-documents'
+    and (
+      split_part(name, '/', 1) = (select auth.uid())::text
+      or (select public.is_admin_aal2())
+    )
+  );
