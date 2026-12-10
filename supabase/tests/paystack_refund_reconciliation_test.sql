@@ -11,6 +11,80 @@ insert into public.trip_payment_attempts (
 set role service_role;
 select set_config('request.jwt.claim.role', 'service_role', false);
 
+
+-- Simulate the webhook's conditional charge-success update. The first delivery
+-- transitions created -> succeeded; duplicate delivery updates zero rows.
+insert into public.trip_payment_attempts (
+  booking_id, payer_id, provider, provider_reference, idempotency_key,
+  amount, currency, status
+) values (
+  gen_random_uuid(), gen_random_uuid(), 'paystack', 'test_charge_ref_001',
+  'test_charge_idem_001', 1500.00, 'NGN', 'created'
+);
+
+do $charge_test$
+declare
+  v_updated integer;
+  v_status text;
+begin
+  update public.trip_payment_attempts
+  set status = 'succeeded', paid_at = now(), failure_code = null, updated_at = now()
+  where provider = 'paystack'
+    and provider_reference = 'test_charge_ref_001'
+    and status in ('created','pending');
+  get diagnostics v_updated = row_count;
+  if v_updated <> 1 then
+    raise exception 'First charge-success delivery should update exactly one row, got %', v_updated;
+  end if;
+
+  update public.trip_payment_attempts
+  set status = 'succeeded', paid_at = now(), failure_code = null, updated_at = now()
+  where provider = 'paystack'
+    and provider_reference = 'test_charge_ref_001'
+    and status in ('created','pending');
+  get diagnostics v_updated = row_count;
+  if v_updated <> 0 then
+    raise exception 'Duplicate charge-success delivery must update zero rows, got %', v_updated;
+  end if;
+
+  select status into v_status
+  from public.trip_payment_attempts
+  where provider_reference = 'test_charge_ref_001';
+  if v_status <> 'succeeded' then
+    raise exception 'Duplicate delivery changed confirmed payment state: %', v_status;
+  end if;
+end
+$charge_test$;
+
+-- A failed/cancelled attempt must not be promoted by a success update intended
+-- only for created/pending attempts.
+insert into public.trip_payment_attempts (
+  booking_id, payer_id, provider, provider_reference, idempotency_key,
+  amount, currency, status, failure_code
+) values (
+  gen_random_uuid(), gen_random_uuid(), 'paystack', 'test_charge_ref_failed',
+  'test_charge_idem_failed', 1500.00, 'NGN', 'failed', 'provider_failed'
+);
+
+do $failed_test$
+declare
+  v_updated integer;
+  v_status text;
+begin
+  update public.trip_payment_attempts
+  set status = 'succeeded', paid_at = now(), failure_code = null
+  where provider = 'paystack'
+    and provider_reference = 'test_charge_ref_failed'
+    and status in ('created','pending');
+  get diagnostics v_updated = row_count;
+  select status into v_status from public.trip_payment_attempts
+  where provider_reference = 'test_charge_ref_failed';
+  if v_updated <> 0 or v_status <> 'failed' then
+    raise exception 'Non-pending payment state was incorrectly promoted';
+  end if;
+end
+$failed_test$;
+
 -- First partial refund snapshot, duplicate delivery, and stale snapshot are asserted.
 do $test$
 declare
