@@ -68,6 +68,13 @@ Driver/vehicle separation and active-trip regression tests:
 
 Exercise storage: a driver can read their own permitted private files; another driver cannot; an aal1 admin cannot; an aal2 admin can.
 
+Vehicle evidence immutability regression tests:
+- As a driver, attempt to update an uploaded vehicle document's `object_path`, `document_type`, `vehicle_id`, `driver_id`, or `valid_until`. Every attempt must be rejected.
+- As an aal1 administrator, attempt to change a review decision or any evidence metadata. Every attempt must be rejected.
+- As an aal2 administrator, approve/reject a document using only review fields (`review_status`, `review_note`, `reviewed_at`, `reviewed_by`). The decision may succeed, but changing evidence ownership, type, file path or expiry must still be rejected.
+- Verify insurance and roadworthiness uploads require a future Nigeria-local expiry date; expired evidence and evidence missing a required expiry date cannot be approved.
+- Upload a replacement document rather than editing an existing document's evidence or expiry metadata.
+
 Exercise RLS: test each policy listed in the migration with aal1 and aal2 tokens, including both SELECT and UPDATE/INSERT paths where applicable.
 
 ## Static migration review queries
