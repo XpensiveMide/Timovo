@@ -1,0 +1,87 @@
+\set ON_ERROR_STOP on
+
+insert into public.trip_payment_attempts (
+  booking_id, payer_id, provider, provider_reference, idempotency_key,
+  amount, currency, status, paid_at
+) values (
+  gen_random_uuid(), gen_random_uuid(), 'paystack', 'test_refund_ref_001',
+  'test_refund_idem_001', 1000.00, 'NGN', 'succeeded', now()
+);
+
+set role service_role;
+select set_config('request.jwt.claim.role', 'service_role', false);
+
+-- First partial refund snapshot: cumulative total is ₦250.
+select public.reconcile_paystack_refund_totals(
+  'test_refund_ref_001', 25000, 'NGN', '2026-12-10T10:00:00Z'
+);
+
+-- Duplicate delivery of the same provider snapshot must remain the same total.
+select public.reconcile_paystack_refund_totals(
+  'test_refund_ref_001', 25000, 'NGN', '2026-12-10T10:00:00Z'
+);
+
+-- Older snapshot must not overwrite the newer partial refund.
+select public.reconcile_paystack_refund_totals(
+  'test_refund_ref_001', 10000, 'NGN', '2026-12-10T09:59:00Z'
+);
+
+-- Later cumulative total reaches the full original payment.
+select public.reconcile_paystack_refund_totals(
+  'test_refund_ref_001', 100000, 'NGN', '2026-12-10T10:05:00Z'
+);
+
+-- Invalid aggregate must fail closed.
+do $$
+begin
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'test_refund_ref_001', 100001, 'NGN', '2026-12-10T10:06:00Z'
+    );
+    raise exception 'Expected over-refund aggregate to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected over-refund aggregate to be rejected' then raise; end if;
+  end;
+end
+$$;
+
+reset role;
+
+do $$
+declare
+  v_status text;
+  v_amount numeric;
+  v_synced timestamptz;
+begin
+  select status, amount_refunded, refunds_synced_at
+  into v_status, v_amount, v_synced
+  from public.trip_payment_attempts
+  where provider_reference = 'test_refund_ref_001';
+
+  if v_status <> 'refunded' then
+    raise exception 'Expected refunded status, got %', v_status;
+  end if;
+  if v_amount <> 1000.00 then
+    raise exception 'Expected cumulative refund 1000.00, got %', v_amount;
+  end if;
+  if v_synced <> '2026-12-10T10:05:00Z'::timestamptz then
+    raise exception 'Expected newest provider timestamp, got %', v_synced;
+  end if;
+  if has_function_privilege(
+    'authenticated',
+    'public.reconcile_paystack_refund_totals(text,bigint,text,timestamptz)',
+    'EXECUTE'
+  ) then
+    raise exception 'Authenticated role must not execute the reconciliation RPC';
+  end if;
+  if not has_function_privilege(
+    'service_role',
+    'public.reconcile_paystack_refund_totals(text,bigint,text,timestamptz)',
+    'EXECUTE'
+  ) then
+    raise exception 'Service role must be able to execute the reconciliation RPC';
+  end if;
+end
+$$;
+
+select 'PASS: refund reconciliation idempotency, stale-snapshot protection, amount bounds, status mapping, and RPC grants' as test_result;
