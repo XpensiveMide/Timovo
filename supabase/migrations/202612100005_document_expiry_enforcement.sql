@@ -375,7 +375,7 @@ begin
 
   if p_status='approved' then
     select array_agg(required.doc_type) into v_missing
-    from (values ('identity'),('drivers_license'),('vehicle_registration'),('insurance')) as required(doc_type)
+    from (values ('identity'),('drivers_license')) as required(doc_type)
     where not exists(
       select 1 from public.driver_verification_documents d
       where d.driver_id=p_driver_id
