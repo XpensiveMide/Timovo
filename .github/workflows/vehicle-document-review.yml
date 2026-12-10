@@ -4,7 +4,9 @@ on:
   push:
     branches: [feat/vehicle-verification-foundation]
     paths:
+      - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/tests/check_driver_document_fixture_parity.py'
       - 'supabase/tests/vehicle_document_review_setup.sql'
       - 'supabase/tests/vehicle_document_review_test.sql'
       - '.github/workflows/vehicle-document-review.yml'
@@ -39,7 +41,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/vehicle_document_review_setup.sql
-      - name: Test vehicle document review and MFA enforcement
+      - name: Verify driver-document fixture matches the MFA migration
+        run: python3 supabase/tests/check_driver_document_fixture_parity.py
+      - name: Test vehicle and driver document review MFA enforcement
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/vehicle_document_review_test.sql
