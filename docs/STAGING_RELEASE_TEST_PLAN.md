@@ -147,7 +147,7 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 
 
 ## Requested Osun service areas (10 Dec 2026)
-- Add Ikire and Ile-Ife under Osun State as inactive / coming-soon service areas.
+- Add Ikirun and Ile-Ife under Osun State as active service areas after the user's correction; preserve existing activation state.
 - Verify the two towns appear under Osun, remain unavailable for bookings and driver dispatch while inactive, and repeat migration does not duplicate existing rows.
 
 
@@ -178,3 +178,26 @@ The owner has previously approved only the separate driver-recruitment-follow-up
 - Staging must verify: driver approval fails without identity/current licence; driver approval does not depend on duplicate driver-level vehicle-registration/insurance records; each vehicle remains unapproved until its own required documents and details are approved; a driver cannot go online without at least one approved vehicle with current documents.
 - Existing historical driver-level registration/insurance records are retained; this change does not delete or migrate existing records.
 - This is a branch-only source/migration adjustment. It has not been applied to the live database or tested against authenticated staging accounts.
+
+
+## Nationwide university-town recruitment expansion (10 Dec 2026)
+- Reference directory: National Universities Commission Nigerian University System, https://enuc.nuc.edu.ng/nus. The directory currently lists 355 universities across the 36 states and the FCT.
+- Added 231 distinct university campus towns/localities from the NUC directory to the TIMOVO location directory, with spelling normalized for the Bassam-Bari and Kontagora entries.
+- Seed migration: `202612100009_nationwide_university_town_recruitment.sql`. It uses `ON CONFLICT (city,state,country) DO NOTHING`, so existing rows and activation settings are preserved.
+- The same location rows were inserted into the live TIMOVO `service_cities` table at the user's request. Verification after seeding: 233 total Nigeria locations across all 37 state/FCT groups; 31 active and 202 coming-soon/inactive. No location was activated by this expansion.
+- Driver applications now accept an applicant's real operating town from the nationwide directory, including inactive towns. Such applications remain pending and offline until the service area is activated and all driver/vehicle checks pass.
+- Passenger booking submission, driver offers and dispatch continue to require an active service area. Adding a town to recruitment does not make rides available there.
+- The public homepage has an expandable state-by-state directory, and the WhatsApp/native-share message now describes nationwide recruitment.
+- Staging checks: every listed town appears under its correct state; inactive-town driver applications are pending/offline; inactive towns cannot accept bookings or offers; existing active towns retain their prior status; repeat seeding creates no duplicates.
+- This was a service-area data seed only. No new table, column, policy, authentication setting, payment setting, or production deployment was changed.
+
+## Passenger acceptance, trip safety and lifecycle review (10 Dec 2026)
+- Static review of the branch offer flow confirms the passenger sees each pending offer's fare, driver name/avatar, verified-driver indicator, rating aggregate, and the exact offered vehicle's colour, make, model, type and plate before acceptance.
+- Vehicle rows are readable by a passenger only while they belong to a pending offer on that passenger's own pending booking. The pre-acceptance driver summary returns only name/avatar/verification/rating aggregates; phone number and review comments are not included.
+- Acceptance locks the booking and driver, checks the exact pending offer and its exact driver-owned, approved, category-matching vehicle, binds that vehicle ID to the booking, rejects competing offers, and takes the driver offline. The expiry migration adds a final booking guard that rejects acceptance when the driver's licence or vehicle documents are no longer current.
+- Assigned-trip details are returned only to the booking's passenger for an active trip and use the vehicle ID stored on that booking. Legacy bookings without a bound vehicle are explicitly labelled unverified.
+- Read-only review of live trip RPCs confirms the assigned-driver ownership check and strict normal transition sequence: accepted → arrived → in_progress → completed. Passenger cancellation is limited to pending unassigned bookings or assigned trips that have not started. Safety reports require the reporter to be a passenger or assigned driver on that booking; anonymous execution is denied.
+- Found two branch corrections during review: (1) vehicle-document rejection now locks the driver and exact vehicle before checking active-trip state, preventing a race with passenger acceptance; (2) the new trip-lifecycle migration explicitly rejects a NULL next status. In PostgreSQL, NULL NOT IN (...) evaluates to NULL, which can otherwise fall through an IF and reach the completion branch.
+- The live production `driver_update_trip_status` RPC still has that NULL edge case until the new migration is reviewed and explicitly approved for production. The fix is branch-only; it has not been applied to the live database.
+- Payment duplicate-open protection is represented by a partial unique index in the branch, but it remains unapplied and no Paystack transaction or webhook was tested.
+- Static code/SQL review only. No authenticated end-to-end test was possible because there is no isolated Supabase staging project. No vehicle-verification migration, trip lifecycle migration, payment index, production deployment or PR merge occurred.
