@@ -32,7 +32,7 @@ as $function$
     where d.driver_id = p_driver_id
       and d.document_type = 'drivers_license'
       and d.review_status = 'approved'
-      and d.valid_until > ((now() at time zone 'Africa/Lagos')::date)
+      and d.valid_until >= ((now() at time zone 'Africa/Lagos')::date)
   );
 $function$;
 
@@ -51,14 +51,14 @@ as $function$
       where d.vehicle_id = p_vehicle_id
         and d.document_type = 'vehicle_registration'
         and d.review_status = 'approved'
-        and (d.valid_until is null or d.valid_until > ((now() at time zone 'Africa/Lagos')::date))
+        and (d.valid_until is null or d.valid_until >= ((now() at time zone 'Africa/Lagos')::date))
     )
     and exists (
       select 1 from public.vehicle_verification_documents d
       where d.vehicle_id = p_vehicle_id
         and d.document_type = 'insurance'
         and d.review_status = 'approved'
-        and d.valid_until > ((now() at time zone 'Africa/Lagos')::date)
+        and d.valid_until >= ((now() at time zone 'Africa/Lagos')::date)
     )
     and (
       not exists (
@@ -71,7 +71,7 @@ as $function$
         where d.vehicle_id = p_vehicle_id
           and d.document_type = 'roadworthiness'
           and d.review_status = 'approved'
-          and d.valid_until > ((now() at time zone 'Africa/Lagos')::date)
+          and d.valid_until >= ((now() at time zone 'Africa/Lagos')::date)
       )
     );
 $function$;
@@ -229,13 +229,13 @@ begin
 
   if p_status = 'approved'
     and v_document.document_type in ('insurance','roadworthiness')
-    and (v_document.valid_until is null or v_document.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
+    and (v_document.valid_until is null or v_document.valid_until < ((now() at time zone 'Africa/Lagos')::date)) then
     raise exception 'This document is expired or has no expiry date. Ask the driver to upload a current replacement.';
   end if;
 
   if p_status = 'approved'
     and v_document.valid_until is not null
-    and v_document.valid_until <= ((now() at time zone 'Africa/Lagos')::date) then
+    and v_document.valid_until < ((now() at time zone 'Africa/Lagos')::date) then
     raise exception 'An expired document cannot be approved';
   end if;
 
@@ -381,8 +381,8 @@ begin
       where d.driver_id=p_driver_id
         and d.document_type=required.doc_type
         and d.review_status='approved'
-        and (d.valid_until is null or d.valid_until > ((now() at time zone 'Africa/Lagos')::date))
-        and (required.doc_type <> 'drivers_license' or d.valid_until > ((now() at time zone 'Africa/Lagos')::date))
+        and (d.valid_until is null or d.valid_until >= ((now() at time zone 'Africa/Lagos')::date))
+        and (required.doc_type <> 'drivers_license' or d.valid_until >= ((now() at time zone 'Africa/Lagos')::date))
     );
     if coalesce(array_length(v_missing,1),0)>0 then
       raise exception 'Cannot approve driver. These documents still need current approval: %',array_to_string(v_missing,', ');
