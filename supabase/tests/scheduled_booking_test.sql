@@ -1,5 +1,3 @@
-\\set ON_ERROR_STOP on
-
 -- Passenger creation: immediate and valid scheduled windows pass.
 begin;
 set local role authenticated;
