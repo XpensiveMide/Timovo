@@ -2416,11 +2416,16 @@ async function loadAdminDashboard() {
     <div class="field"><label>APPLICATION STATUS</label><select id="adminDriverStatusFilter"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
     <div class="field"><label>FIND DRIVER</label><input id="adminDriverSearch" type="search" placeholder="Search driver ID"></div>
   `;
+  const exportButton = document.createElement("button");
+  exportButton.type = "button";
+  exportButton.className = "secondary";
+  exportButton.textContent = "Download filtered recruitment list (CSV)";
+  exportButton.style.margin = "8px 0";
   const summary = document.createElement("div");
   summary.className = "status";
   summary.setAttribute("aria-live", "polite");
   const results = document.createElement("div");
-  area.append(filters, summary, results);
+  area.append(filters, exportButton, summary, results);
 
   const stateSelect = filters.querySelector("#adminDriverStateFilter");
   const townSelect = filters.querySelector("#adminDriverTownFilter");
@@ -2543,6 +2548,35 @@ async function loadAdminDashboard() {
       results.appendChild(group);
     });
   }
+
+  exportButton.addEventListener("click", () => {
+    const search = searchInput.value.trim().toLowerCase();
+    const selected = drivers.filter(driver =>
+      (!stateSelect.value || driver.operating_state === stateSelect.value) &&
+      (!townSelect.value || driver.operating_city === townSelect.value) &&
+      (!statusSelect.value || driver.verification_status === statusSelect.value) &&
+      (!search || driver.id.toLowerCase().includes(search))
+    );
+    const columns = ["driver_id","operating_state","operating_town","verification_status","vehicle_arrangement","application_date","availability"];
+    const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const rows = selected.map(driver => [
+      driver.id, driver.operating_state, driver.operating_city,
+      driver.verification_status, driver.vehicle_arrangement,
+      driver.created_at ? new Date(driver.created_at).toISOString() : "",
+      driver.is_available ? "online" : "offline"
+    ]);
+    const csv = [columns, ...rows].map(row => row.map(quote).join(",")).join("\r\n");
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "timovo-driver-applications-" + new Date().toISOString().slice(0,10) + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    messageBox.textContent = "Exported " + selected.length + " filtered driver application(s). The file contains operational tracking fields only, not private contact or identity documents.";
+  });
 
   stateSelect.addEventListener("change", () => {
     refreshTownOptions();
