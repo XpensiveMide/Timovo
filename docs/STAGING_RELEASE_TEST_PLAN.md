@@ -114,3 +114,16 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 
 
 11. Confirm driver and admin document lists show an "EXPIRING SOON" warning for documents with 30 days or less remaining, while still allowing the document to qualify through its expiry date. Confirm expired documents are clearly labelled "EXPIRED".
+
+
+## Document replacement and Nigeria calendar follow-up (10 Dec 2026)
+- Driver and vehicle document history now identifies a later submission as a replacement and shows whether that replacement is awaiting review, rejected, or approved. The admin review queues show the same replacement context so reviewers can distinguish a renewal from an original submission.
+- Expiry labels, date-input minimums and day-remaining calculations now use the Africa/Lagos calendar, independent of the phone/browser time zone. The printed date is rendered as a calendar date rather than being shifted by the device's local time zone.
+- Added staging coverage required before release:
+  - Upload a replacement driver's licence after expiry; confirm the old record remains visible, the newest record is marked replacement/pending, no new offers are allowed before approval, and the driver must be re-approved if their account was moved to pending.
+  - Reject a driver's licence replacement; confirm the review note is visible and the driver can submit a further replacement without overwriting the rejected record.
+  - Replace rejected/expired vehicle insurance; confirm the vehicle remains pending/offline until the replacement is approved and the vehicle itself is re-approved where required.
+  - Upload a replacement registration, insurance and roadworthiness certificate; confirm histories remain separate per vehicle and document type.
+  - Simulate device time zones ahead of and behind Nigeria, including around midnight; confirm upload minimums, expiry warnings and eligibility use the Africa/Lagos calendar date.
+  - Confirm an approved current document remains usable through its printed expiry date and becomes expired only on the next Nigeria calendar date.
+- Static source checks only; no isolated Supabase staging environment is available. Do not apply migrations, approve test documents or deploy production functions as a substitute.
