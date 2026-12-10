@@ -1401,7 +1401,7 @@ async function loadDriverDashboard() {
   const documentForm=document.getElementById("driverDocumentForm");
   const driverDocumentType=document.getElementById("driverDocumentType");
   const driverDocumentValidUntil=document.getElementById("driverDocumentValidUntil");
-  const localDateString=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+  const localDateString=()=>nigeriaDateString();
   driverDocumentValidUntil.min=localDateString();
   const updateDriverExpiryRequirement=()=>{driverDocumentValidUntil.required=driverDocumentType.value==="drivers_license";};
   driverDocumentType.addEventListener("change",updateDriverExpiryRequirement);
@@ -1876,14 +1876,27 @@ function statusMessage(text) {
   if (box) box.textContent = text;
 }
 
+function nigeriaDateString(date=new Date()){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+ const part=type=>parts.find(item=>item.type===type)?.value||"";
+ return part("year")+"-"+part("month")+"-"+part("day");
+}
 function documentExpiryLabel(validUntil){
  if(!validUntil)return "Expiry: not recorded";
- const today=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
+ const today=nigeriaDateString();
  const expiryMs=Date.parse(validUntil+"T00:00:00");
  const todayMs=Date.parse(today+"T00:00:00");
  const daysRemaining=Math.floor((expiryMs-todayMs)/86400000);
  const state=daysRemaining<0?" · EXPIRED":daysRemaining<=30?" · EXPIRING SOON":" · Current";
- return "Expires: "+new Date(validUntil+"T00:00:00").toLocaleDateString()+state;
+ return "Expires: "+new Date(validUntil+"T00:00:00").toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+state;
+}
+function documentReplacementLabel(doc,allDocs,ownerField){
+ const hasEarlier=allDocs.some(other=>other.document_type===doc.document_type
+  &&(!ownerField||other[ownerField]===doc[ownerField])
+  &&other.submitted_at<doc.submitted_at);
+ if(!hasEarlier)return "";
+ const state=doc.review_status==="pending"?"AWAITING REVIEW":doc.review_status==="rejected"?"REJECTED":"APPROVED";
+ return " · REPLACEMENT "+state;
 }
 
 async function loadDriverVerificationDocuments(){
@@ -1900,7 +1913,7 @@ async function loadDriverVerificationDocuments(){
   const row=document.createElement("div");row.className="bookingitem";
   const name=document.createElement("strong");name.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
   const status=document.createElement("p");status.className="muted";
-  status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString()+" · "+documentExpiryLabel(doc.valid_until);
+  status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data);
   row.append(name,status);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
@@ -1975,7 +1988,7 @@ async function loadDriverVehicleDocuments(){
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
   const title=document.createElement("strong");title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
-  const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString()+" · "+documentExpiryLabel(doc.valid_until);
+  const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data,"vehicle_id");
   row.append(title,status);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=doc.review_note;row.appendChild(note);}
   area.appendChild(row);
@@ -2155,7 +2168,7 @@ async function loadAdminDriverDocuments(messageBox){
  docs.forEach(doc=>{
   const card=document.createElement("div");card.className="bookingitem";
   const title=document.createElement("strong");
-  title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase();
+  title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"driver_id");
   const driver=document.createElement("p");driver.className="muted";
   driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString()+" · "+documentExpiryLabel(doc.valid_until);
   const view=document.createElement("button");view.className="secondary";view.type="button";view.textContent="View private document";
@@ -2210,7 +2223,7 @@ async function loadAdminVehicleReviews(messageBox){
   const docs=vehicle.vehicle_verification_documents||[];
   if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
   for(const doc of docs){
-   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
+   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs)+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
    view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error){messageBox.textContent="Could not open document: "+error.message;return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
