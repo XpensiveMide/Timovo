@@ -87,6 +87,27 @@ Deno.serve(async (req) => {
     }, 409, origin);
   }
 
+  // A partially or fully refunded/reversed payment must never silently
+  // fall through to a fresh checkout. Require support reconciliation first.
+  const refundedPaymentLookup = await admin.from("trip_payment_attempts")
+    .select("provider_reference,status,amount_refunded")
+    .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
+    .in("status", ["partially_refunded", "refunded"])
+    .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+
+  if (refundedPaymentLookup.error) {
+    return reply({ error: "Could not confirm the refund status for this trip. Please retry shortly." }, 503, origin);
+  }
+  if (refundedPaymentLookup.data) {
+    return reply({
+      error: "A previous payment for this trip has been refunded or reversed. Please contact TIMOVO support before making another payment.",
+      reference: refundedPaymentLookup.data.provider_reference,
+      payment_status: refundedPaymentLookup.data.status,
+      amount_refunded: Number(refundedPaymentLookup.data.amount_refunded),
+      currency: "NGN",
+    }, 409, origin);
+  }
+
   // Never initialize a second charge for a booking that already has a
   // successful Paystack payment recorded.
   const { data: successfulPayment, error: successfulLookupError } = await admin.from("trip_payment_attempts")
