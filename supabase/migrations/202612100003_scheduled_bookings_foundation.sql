@@ -11,6 +11,44 @@ create index if not exists bookings_scheduled_pending_dispatch_idx
   on public.bookings (state, city, scheduled_at)
   where status = 'pending' and scheduled_at is not null;
 
+-- RLS is the privacy boundary: eligible drivers cannot query future reservations
+-- before the 30-minute dispatch window, even if they bypass the frontend.
+drop policy if exists "Booking participants and local eligible drivers view bookings"
+  on public.bookings;
+
+create policy "Booking participants and local eligible drivers view bookings"
+on public.bookings
+for select
+to authenticated
+using (
+  customer_id = (select auth.uid())
+  or driver_id = (select auth.uid())
+  or (
+    status = 'pending'
+    and (
+      scheduled_at is null
+      or (
+        scheduled_at >= now()
+        and scheduled_at <= now() + interval '30 minutes'
+      )
+    )
+    and exists (
+      select 1
+      from public.drivers d
+      join public.service_cities s
+        on lower(s.state) = lower(d.operating_state)
+       and lower(s.city) = lower(d.operating_city)
+       and s.country = 'Nigeria'
+       and s.is_active = true
+      where d.id = (select auth.uid())
+        and d.verification_status = 'approved'
+        and d.is_available = true
+        and lower(d.operating_state) = lower(bookings.state)
+        and lower(d.operating_city) = lower(bookings.city)
+    )
+  )
+);
+
 -- Keep immediate bookings unchanged. Scheduled bookings must be at least one hour
 -- ahead and no more than 30 days ahead at the moment they are created.
 create or replace function public.validate_new_booking()
