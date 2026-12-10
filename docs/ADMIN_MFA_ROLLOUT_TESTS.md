@@ -163,3 +163,20 @@ both passed. The first workflow attempt failed because the checker regex was
 over-escaped; the checker was corrected and the successful runs above include
 the fixed script. This is a source-level regression guard, not a replacement
 for the full trigger/RLS runtime test in isolated Supabase staging.
+
+
+### Driver-document review trigger runtime fixture (10 Dec 2026)
+
+The focused PostgreSQL 17 vehicle-document review fixture now also exercises
+the branch's driver identity/licence review trigger. It checks that NULL
+review decisions are rejected by the trigger, a current licence can be
+approved by an aal2 admin, and rejecting identity/licence during an active
+trip is blocked. A parity checker compares the fixture trigger body with the
+actual function in migration 202612100013.
+
+- Push run [48627712783](https://github.com/XpensiveMide/Timovo/actions/runs/48627712783): passed fixture parity and all vehicle/driver document review assertions.
+- Pull-request run [48627729714](https://github.com/XpensiveMide/Timovo/actions/runs/48627729714): passed fixture parity and all vehicle/driver document review assertions.
+
+This is still a focused fixture with a simulated auth.uid() / JWT assurance
+helper and minimal schema. It does not apply the complete migration chain or
+exercise real Supabase Auth, RLS, Storage or actual uploads.
