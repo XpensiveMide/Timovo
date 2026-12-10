@@ -1,6 +1,8 @@
 -- Seed NUC-directory university towns as inactive TIMOVO service areas.
 -- Inactive rows allow driver applications and recruitment interest, but do not enable bookings or dispatch.
 -- Existing rows (including already-active service areas) are deliberately left unchanged.
+-- Source: National Universities Commission Nigerian University System directory (https://enuc.nuc.edu.ng/nus).
+-- 231 distinct university campus towns/localities are included across 36 states and the FCT.
 INSERT INTO public.service_cities (city,state,country,is_active)
 VALUES
 ('Amizi','Abia','Nigeria',false),
@@ -36,7 +38,7 @@ VALUES
 ('Toru-Orua','Bayelsa','Nigeria',false),
 ('Yenagoa','Bayelsa','Nigeria',false),
 ('Otuoke','Bayelsa','Nigeria',false),
-('Bassambiri','Bayelsa','Nigeria',false),
+('Bassam-Bari','Bayelsa','Nigeria',false),
 ('Makurdi','Benue','Nigeria',false),
 ('Ihugh','Benue','Nigeria',false),
 ('Otukpo','Benue','Nigeria',false),
@@ -165,7 +167,7 @@ VALUES
 ('Mokwa','Niger','Nigeria',false),
 ('Kontagora','Niger','Nigeria',false),
 ('Bida','Niger','Nigeria',false),
-('Kantagora','Niger','Nigeria',false),
+
 ('Ikogbo','Ogun','Nigeria',false),
 ('Ago-Iwoye','Ogun','Nigeria',false),
 ('Imope-Ijebu','Ogun','Nigeria',false),
