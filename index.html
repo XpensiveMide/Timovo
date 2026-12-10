@@ -201,6 +201,7 @@ if(IS_DEPLOY_PREVIEW){
 
 let currentUser = null;
 let selectedService = "ride";
+let bookingSubmissionInProgress = false;
 let liveChannel = null;
 const tripChatChannels = new Map();
 let driverLocationWatchId = null;
@@ -449,6 +450,7 @@ document.querySelectorAll(".service").forEach(button=>{
 
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
+ if(bookingSubmissionInProgress)return;
 
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
@@ -456,6 +458,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   return;
  }
 
+ bookingSubmissionInProgress=true;
+ const submitButton=event.currentTarget.querySelector('button[type="submit"]');
+ if(submitButton){submitButton.disabled=true;submitButton.textContent="Submitting…";}
  message("bookingMessage","Submitting your request...");
 
  const {error:profileError}=await db.from("profiles")
@@ -464,6 +469,8 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
 
  if(profileError){
   message("bookingMessage","Could not save your phone number: "+profileError.message);
+  bookingSubmissionInProgress=false;
+  if(submitButton){submitButton.disabled=false;submitButton.textContent="Submit booking request →";}
   return;
  }
 
@@ -483,12 +490,16 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
 
  if(error){
   message("bookingMessage","Booking not submitted: "+error.message);
+  bookingSubmissionInProgress=false;
+  if(submitButton){submitButton.disabled=false;submitButton.textContent="Submit booking request →";}
   return;
  }
 
  const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
  message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
  document.getElementById("bookingForm").reset();
+ bookingSubmissionInProgress=false;
+ if(submitButton){submitButton.disabled=false;submitButton.textContent="Submit booking request →";}
  await loadBookings();
 });
 
