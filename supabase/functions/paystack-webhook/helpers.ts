@@ -6,7 +6,9 @@ export async function hmacSha512(secret: string, message: Uint8Array): Promise<s
   const key = await crypto.subtle.importKey(
     "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"],
   );
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, message)));
+  const payload = new Uint8Array(message.byteLength);
+  payload.set(message);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, payload.buffer)));
 }
 
 export function constantTimeEqual(a: string, b: string): boolean {
