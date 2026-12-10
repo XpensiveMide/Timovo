@@ -1,4 +1,4 @@
-name: Full TIMOVO schema replay (manual, read-only source)
+name: TIMOVO custom schema replay (manual, read-only source)
 
 on:
   workflow_dispatch:
