@@ -56,3 +56,25 @@ Do not merge or deploy this branch to production until:
 - No secrets or sensitive personal data appear in browser bundles or logs.
 - Human review confirms the assistant cannot execute administrative actions.
 - Existing TIMOVO booking, driver, verification and payment flows pass regression tests.
+
+## Live Supabase security audit — 10 December 2026
+
+Read-only checks against the TIMOVO production Supabase project found:
+
+- RLS is enabled on all 16 public base tables returned by the audit query. FORCE ROW LEVEL SECURITY is not enabled; table owners and privileged roles can still bypass RLS by design.
+- Supabase security checks report **Leaked Password Protection Disabled**. This is a real warning and should be enabled in Supabase Auth settings before launch.
+- The database linter flagged 18 SECURITY DEFINER functions as executable by authenticated users. This is not automatically an exploitable vulnerability: several are intended authenticated RPC entry points. The function bodies must be checked for explicit caller authorization and the exact permissions needed by the app. Do not blanket-revoke authenticated EXECUTE or the booking/driver workflows may break.
+- The reviewed administrator RPCs `admin_get_driver_recruitment_contact`, `admin_review_trip_safety_report`, and `admin_set_service_city_active` contain explicit checks against `admin_users` and use an empty search_path.
+- The live `admin_set_driver_verification` definition still requires identity, driver's licence, vehicle registration and insurance in driver-level documents. This differs from the newer branch design that separates person approval from per-vehicle approval. Do not apply vehicle-verification changes or approve/reject drivers until this production/branch mismatch is reconciled and tested.
+- The live `customer_accept_driver_offer` checks the signed-in passenger owns the pending booking and validates the driver's approved/available status and service area. The current production definition does not include the branch's vehicle binding and document-expiry checks.
+- The live `driver_update_trip_status` includes explicit signed-in assigned-driver checks and strict state transitions, including rejection of NULL/invalid next status.
+- Two Supabase Edge Functions are active: `trip-payment-checkout` (JWT verification enabled) and `paystack-webhook` (JWT verification disabled as expected for a webhook, with request signature validation in its source). The webhook verifies the transaction with Paystack before recording success. Do not expose its secrets or alter it without dedicated payment tests.
+- No authenticated end-to-end tests were run. These are read-only source/configuration checks, not a penetration test.
+
+### Immediate remediation order
+
+1. Enable leaked/compromised-password protection in Supabase Auth settings and verify the setting afterwards.
+2. Require administrator MFA and confirm recovery controls.
+3. Review all 18 flagged RPCs individually; preserve required authenticated entry points while confirming authorization checks and minimal grants.
+4. Reconcile the live driver-approval/vehicle-verification mismatch before rolling out the branch vehicle migration.
+5. Test the Paystack checkout and webhook in an isolated environment before any payment changes.
