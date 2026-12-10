@@ -1616,11 +1616,22 @@ async function loadDriverActiveTrips() {
         if(!reason)return;
         if(!confirm("Cancel this trip and notify the passenger?"))return;
         cancelTrip.disabled=true;
-        const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
-        if(cancelError){cancelTrip.disabled=false;statusMessage("Could not cancel trip: "+cancelError.message);return;}
-        statusMessage("Trip cancelled. The passenger has been notified.");
-        await loadDriverActiveTrips();
-        await loadBookings();
+        try{
+          const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
+          if(cancelError){
+            statusMessage("Cancellation was not confirmed: "+cancelError.message+". Refresh active trips before trying again.");
+            await loadDriverActiveTrips();
+            return;
+          }
+          statusMessage("Trip cancelled. The passenger has been notified.");
+          await loadDriverActiveTrips();
+          await loadBookings();
+        }catch(error){
+          statusMessage("We couldn't confirm cancellation. Refresh active trips before trying again.");
+          try{await loadDriverActiveTrips();}catch{}
+        }finally{
+          cancelTrip.disabled=false;
+        }
       };
       card.appendChild(cancelTrip);
     }
@@ -1635,17 +1646,26 @@ async function loadDriverActiveTrips() {
       button.textContent = label;
       button.onclick = async () => {
         button.disabled = true;
-        const { error: updateError } = await db.rpc("driver_update_trip_status", {
-          p_booking_id: trip.id, p_next_status: next
-        });
-        if (updateError) {
+        button.textContent = "Updating...";
+        try{
+          const { error: updateError } = await db.rpc("driver_update_trip_status", {
+            p_booking_id: trip.id, p_next_status: next
+          });
+          if (updateError) {
+            statusMessage("Trip update was not confirmed: " + updateError.message + ". Refresh active trips before trying again.");
+            await loadDriverActiveTrips();
+            return;
+          }
+          statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
+          await loadDriverActiveTrips();
+          await loadBookings();
+        }catch(error){
+          statusMessage("We couldn't confirm the trip update. Refresh active trips before trying again.");
+          try{await loadDriverActiveTrips();}catch{}
+        }finally{
           button.disabled = false;
-          statusMessage("Trip update failed: " + updateError.message);
-          return;
+          button.textContent = label;
         }
-        statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
-        await loadDriverActiveTrips();
-        await loadBookings();
       };
       card.appendChild(button);
     }
