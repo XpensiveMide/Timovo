@@ -88,3 +88,12 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 6. Confirm passengers cannot query arbitrary rows from `profiles` or `trip_reviews` through direct table access; the limited RPC is the only pre-acceptance driver summary path.
 7. Confirm a pending offer's vehicle can be read only by its booking's passenger and only while the booking and offer remain pending. Other passengers and unrelated signed-in users must not see it.
 8. Confirm acceptance remains disabled for missing or unapproved vehicle details and that fare, driver and vehicle are bound to the same accepted offer.
+
+
+## Safety-report and driver trip-action failure recovery
+
+1. Submit a valid confidential safety report from both the passenger and assigned-driver accounts. Confirm a report reference is displayed and the report is visible only to the reporter and authorised administrators.
+2. Try invalid report descriptions shorter than 10 characters and longer than 2,000 characters; confirm they are blocked before submission.
+3. Simulate a network interruption during report submission. Confirm the interface does not claim success, retains the description, and advises checking with support before retrying because the response may be ambiguous.
+4. Simulate network interruptions during driver cancellation and trip-status changes (arrived, start, complete). Confirm the controls recover, the dashboard reloads authoritative trip status, and the driver is told to refresh before retrying if the outcome is uncertain.
+5. Confirm database transition rules still reject invalid trip-state changes and that only the assigned driver can perform driver-side actions.
