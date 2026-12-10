@@ -65,3 +65,48 @@ These results retain the scope limitations above; they are not full Supabase int
 ## Exit criteria
 
 This blocker can be closed only after a clean isolated Supabase environment successfully applies the complete baseline and branch migration sequence, and the integrated authorization, Storage, workflow and concurrency tests pass. Until then, describe the branch as **fixture-tested and awaiting full Supabase integration validation**, not production-ready.
+
+
+## Replay mapping from the live registry to this feature branch (10 December 2026)
+
+The live migration registry was fetched again directly from Supabase. It contains 43 exact version/name pairs; the final applied versions are:
+
+- `20261210124816_add_ekiti_ondo_towns`
+- `20261210124950_add_osun_towns`
+- `20261210130532_driver_recruitment_followups`
+- `20261210143459_trip_lifecycle_null_status_guard`
+
+The feature branch uses different filenames for related work:
+
+| Branch file | Live registry relationship | Baseline/replay treatment |
+|---|---|---|
+| `202612100001_vehicle_verification_foundation.sql` | Not applied | Apply after schema-only snapshot |
+| `202612100002_prevent_duplicate_open_payments.sql` | Not applied | Apply after schema-only snapshot |
+| `202612100003_scheduled_bookings_foundation.sql` | Not applied | Apply after schema-only snapshot |
+| `202612100004_driver_offer_public_summary.sql` | Not applied | Apply after schema-only snapshot |
+| `202612100005_document_expiry_enforcement.sql` | Not applied | Apply after schema-only snapshot |
+| `202612100006_add_ekiti_ondo_towns.sql` | Equivalent town seed already recorded under live version `20261210124816` | Do not replay as a schema change; if the baseline omits rows, seed only the public directory data once |
+| `202612100007_add_osun_towns.sql` | Equivalent town seed already recorded under live version `20261210124950` | Same treatment as 006 |
+| `202612100008_driver_recruitment_followups.sql` | Already applied under live version `20261210130532` | Its schema effect belongs in the schema snapshot; do not replay |
+| `202612100009_nationwide_university_town_recruitment.sql` | The live directory seed was inserted separately; no matching migration version appears in the registry | Reproduce the static directory seed once in test data, not production rows |
+| `202612100010_trip_lifecycle_null_status_guard.sql` | Already applied under live version `20261210143459` | Its function effect belongs in the schema snapshot; do not replay |
+| `202612100011_serialize_driver_document_review.sql` through `202612100015_serialize_vehicle_detail_edits.sql` | Feature migrations not recorded as applied | Apply after 001–005 in dependency order |
+
+**Important replay distinction:** a schema-only snapshot of the current live database already contains the effects of the four approved live migrations listed above, but contains no application rows. Therefore the test harness must not blindly run all 15 branch migration files. It should restore the snapshot, apply only the unapplied feature migrations (001–005 and 011–015), then add the non-sensitive service-city directory seed exactly once as synthetic/static reference data. The service-city rows must not be copied from production.
+
+## What the read-only catalog query established — and what it did not
+
+The Supabase catalog query successfully retrieved public column definitions, constraints, indexes, policies, trigger definitions and public function definitions, plus Storage policy/bucket metadata. This is useful source material for a schema-only export. It is **not yet a validated, replayable SQL dump**: the connector response was too large to safely capture as a complete artifact in one response, and managed Auth/Storage platform internals, role ownership and every grant dependency still need to be supplied by the Supabase local stack and checked during restore.
+
+Do not convert a partial/truncated catalog response into a baseline migration. The next safe implementation step is to produce a complete schema-only dump with a supported PostgreSQL/Supabase dump tool, verify that it contains no table data or secrets, then restore it into a clean local Supabase stack before applying the feature migrations.
+
+## Latest head validation
+
+The current feature branch head at this update is `f25b784c82416f2e06071171bde1b94019d06cf0`. All four PR workflows triggered for that exact head completed successfully:
+
+- Scheduled booking and vehicle concurrency fixtures — run `48635951254`.
+- Vehicle edit RPC fixtures — run `48635951176`.
+- Paystack refund reconciliation SQL fixtures — run `48635951160`.
+- Vehicle document review MFA fixtures — run `48635951385`.
+
+These remain focused disposable PostgreSQL fixture results, not full Supabase migration-chain/Auth/Storage integration evidence. The PR remains draft/open/unmerged; no production migration, data write, Edge Function deployment, website deployment, or merge was performed during this update.
