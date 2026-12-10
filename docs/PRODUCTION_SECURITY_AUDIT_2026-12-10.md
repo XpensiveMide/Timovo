@@ -59,3 +59,22 @@ The live `public.admin_set_driver_verification` currently requires four driver-l
 ## AI security assistant
 
 The AI assistant remains disabled until a protected server endpoint is deployed and a server-side `OPENAI_API_KEY` is configured. The key must never be included in frontend source, public build variables, browser storage, or client-visible logs. The assistant must remain read-only and must not execute SQL or administrative actions.
+
+## Additional read-only checks completed
+
+### Public tables and row-level security
+- All 16 public tables returned by the live catalog check had RLS enabled.
+- Only `service_cities` had direct anonymous table access, through its public SELECT policy. This is expected for the public service-area directory; no anonymous write policy was found.
+- Other checked public tables had no anonymous table-level SELECT/INSERT/UPDATE/DELETE privileges.
+- RLS being enabled is not proof that every policy is correct. Authenticated policies still require per-operation and per-role tests.
+
+### Storage buckets
+- `driver-documents` is private. Storage policies permit authenticated applicants to upload and read objects in their own user-ID folder, and allow admins to read driver documents. No authenticated update/delete policy was present for this bucket in the policy listing.
+- `profile-photos` is public by design and restricted to JPEG, PNG and WebP with a 5 MiB upload limit. Anyone can read profile photos; users can upload/update/delete only within their own user-ID folder.
+- The private `driver-documents` bucket currently has no configured file-size limit and no MIME-type allow-list. This increases storage-abuse and unsafe-file-upload risk. Add limits only after confirming all legitimate document formats and existing client upload constraints; then test existing document upload flows. No bucket settings were changed in this audit.
+
+### Views
+- The public schema catalog query returned no ordinary views. This check does not include materialized views or objects outside the public schema.
+
+### Scope limits
+- SQL catalog checks cannot prove that authentication flows, object downloads, admin sessions, or application authorization behave correctly at runtime. Authenticated end-to-end tests still require a safe staging environment.
