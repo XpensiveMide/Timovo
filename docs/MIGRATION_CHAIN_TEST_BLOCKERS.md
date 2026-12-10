@@ -102,7 +102,7 @@ Do not convert a partial/truncated catalog response into a baseline migration. T
 
 ## Latest head validation
 
-The current feature branch head at this update is `f25b784c82416f2e06071171bde1b94019d06cf0`. All four PR workflows triggered for that exact head completed successfully:
+The four application/test workflows completed successfully for code head `f25b784c82416f2e06071171bde1b94019d06cf0`. This documentation-only update is commit `6397c22dcc94b0efa86bce11f7ddb43f5369a04e`; it changes no application or SQL code, and the workflows do not rerun for documentation-only paths:
 
 - Scheduled booking and vehicle concurrency fixtures — run `48635951254`.
 - Vehicle edit RPC fixtures — run `48635951176`.
