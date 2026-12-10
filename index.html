@@ -1228,7 +1228,7 @@ async function loadDriverDashboard() {
     if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";return;}
     const extension=file.name.split(".").pop().toLowerCase();
     const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
-    const submit=vehicleDocumentForm.querySelector("button[type=submit>");
+    const submit=vehicleDocumentForm.querySelector("button[type=submit]");
     submit.disabled=true;status.textContent="Uploading private vehicle document...";
     const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError){submit.disabled=false;status.textContent="Upload failed: "+uploadError.message;return;}
