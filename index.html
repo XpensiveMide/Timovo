@@ -2175,6 +2175,39 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h2>🔐 TIMOVO Admin Dashboard</h2>
   <p class="muted">Manage driver applications and verification.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
+  <section class="bookingitem" id="timovoSecurityCentre" style="margin:18px 0;border:1px solid var(--border,#d8d8d8)">
+    <h3>🛡️ TIMOVO Security Command Centre</h3>
+    <p class="muted">Administrator-only security overview. This first version is read-only and does not make automatic account, payment, driver or database changes.</p>
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+      <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Not connected · server-side API setup required</p></div>
+      <div class="bookingitem"><strong>Administrator access</strong><p class="muted">Existing admin_users allow-list check remains required.</p></div>
+      <div class="bookingitem"><strong>Database protection</strong><p class="muted">RLS is enabled on public tables; privileged functions still require individual review.</p></div>
+      <div class="bookingitem"><strong>Threat monitoring</strong><p class="muted">Live failed-login and suspicious-session monitoring is not configured yet.</p></div>
+    </div>
+    <h4>Security priorities</h4>
+    <ol>
+      <li>Enable compromised-password protection and MFA for every administrator.</li>
+      <li>Review all SECURITY DEFINER functions for explicit role checks, safe search paths and least privilege.</li>
+      <li>Keep AI credentials server-side only; never put API keys in this page or browser storage.</li>
+      <li>Configure authentication alerts, rate limits and incident logging before public launch.</li>
+      <li>Test backup restoration and account-recovery procedures.</li>
+    </ol>
+    <p class="muted" id="securityAiNotice">AI connection is intentionally disabled until a protected server endpoint and private API secret are configured. No fake AI responses are shown.</p>
+    <button type="button" class="secondary" id="securityChecklistButton">Show security review checklist</button>
+    <div id="securityChecklistDetails" hidden>
+      <p><strong>Pre-launch checks</strong></p>
+      <ul>
+        <li>Admin MFA verified using a real admin account.</li>
+        <li>Compromised-password protection enabled in Supabase Auth.</li>
+        <li>Security advisor findings reviewed and documented.</li>
+        <li>Anon and authenticated permissions checked for every privileged RPC.</li>
+        <li>Private storage buckets and signed URL expiry tested.</li>
+        <li>Rate limiting and abuse controls tested on authentication and booking endpoints.</li>
+        <li>Incident contact, key rotation and restore runbook documented.</li>
+      </ul>
+      <p class="muted">Do not mark a check complete until it has been tested against the correct environment.</p>
+    </div>
+  </section>
   <div id="adminApplications"></div>
   <h3 style="margin-top:24px">Driver document review</h3>
   <p class="muted">Open each private file and approve or reject it. Driver approval requires approved identity evidence and a current approved driver's licence. Vehicle registration, insurance and roadworthiness are reviewed separately for each vehicle.</p>
@@ -2190,6 +2223,15 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="adminServiceAreas"></div>
 </section>
 `);
+
+// Security Centre controls: informational only; no privileged action is performed here.
+document.getElementById("securityChecklistButton")?.addEventListener("click", () => {
+  const details = document.getElementById("securityChecklistDetails");
+  if (!details) return;
+  details.hidden = !details.hidden;
+  document.getElementById("securityChecklistButton").textContent =
+    details.hidden ? "Show security review checklist" : "Hide security review checklist";
+});
 
 async function loadAdminServiceAreas(messageBox) {
   const area = document.getElementById("adminServiceAreas");
