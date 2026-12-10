@@ -130,6 +130,14 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <h2 id="formTitle">Book your ride</h2>
 <p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
 
+<div class="offeritem" id="smartBookingPanel" style="margin:14px 0">
+ <strong>Describe your journey</strong>
+ <p class="muted">Try: “I need a ride from Akure to Lagos.” This early on-device helper can fill in simple route details. It does not check live drivers, reserve a trip, or dispatch anyone.</p>
+ <label for="smartBookingPrompt">YOUR TRIP IN YOUR OWN WORDS</label>
+ <textarea id="smartBookingPrompt" rows="3" maxlength="500" placeholder="I need a ride from my location to..."></textarea>
+ <button class="secondary" id="interpretBooking" type="button" style="margin-top:8px">Fill booking details</button>
+ <p class="muted" id="smartBookingStatus" aria-live="polite">You can still complete the booking form normally.</p>
+</div>
 <form id="bookingForm">
 <div class="field">
 <label>PICKUP LOCATION</label>
@@ -447,6 +455,44 @@ document.querySelectorAll(".service").forEach(button=>{
   document.getElementById("formTitle").textContent=messages[selectedService];
  });
 });
+
+function interpretSmartBooking(){
+ const promptText=document.getElementById("smartBookingPrompt").value.trim();
+ const status=document.getElementById("smartBookingStatus");
+ if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
+ const route=promptText.match(/\\bfrom\\s+(.+?)\\s+to\\s+(.+?)(?=\\s+(?:tomorrow|today|tonight|on\\s|at\\s|by\\s)|[,.!?]|$)/i);
+ if(!route){status.textContent="I couldn't identify both locations. Try “from Akure to Lagos” and then check the details below.";return;}
+ const pickup=route[1].trim(),destination=route[2].trim();
+ document.getElementById("pickup").value=pickup;
+ document.getElementById("destination").value=destination;
+ const lower=promptText.toLowerCase();
+ let service="ride",vehicle="Economy car";
+ if(/\\b(parcel|package|dispatch|send|deliver|delivery)\\b/.test(lower)){service="express";vehicle="Motorcycle";}
+ else if(/\\b(truck|haulage|freight|heavy goods|logistics)\\b/.test(lower)){service="logistics";vehicle="Truck";}
+ else if(/\\b(executive|luxury|premium)\\b/.test(lower)){service="executive";vehicle="Executive car";}
+ else if(/\\b(van)\\b/.test(lower)){vehicle="Van";}
+ else if(/\\b(bike|motorcycle)\\b/.test(lower)){vehicle="Motorcycle";}
+ selectedService=service;
+ document.querySelectorAll(".service").forEach(button=>{
+  const active=button.dataset.service===service;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ });
+ document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
+ document.getElementById("vehicle").value=vehicle;
+ const pickupCity=nationalLocations.find(item=>item.city.toLowerCase()===pickup.toLowerCase());
+ if(pickupCity){
+  document.getElementById("state").value=pickupCity.state;
+  populateCities(pickupCity.state);
+  document.getElementById("city").value=pickupCity.city;
+  updateCoverageNote();
+  status.textContent="Route and service filled in. Pickup city matched to "+pickupCity.city+", "+pickupCity.state+". Check every field, add your phone number, and submit only when correct.";
+ }else{
+  status.textContent="Route and service filled in. I couldn't match the pickup to a listed TIMOVO city, so select the correct state and city yourself.";
+ }
+ document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("interpretBooking").addEventListener("click",interpretSmartBooking);
 
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
