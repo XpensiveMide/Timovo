@@ -2457,9 +2457,30 @@ async function loadAdminDashboard() {
         const dateText = new Date(item.next_follow_up_at).toLocaleString("en-NG", {
           dateStyle: "medium", timeStyle: "short"
         });
-        reminder.textContent = (new Date(item.next_follow_up_at).getTime() < now ? "OVERDUE · " : "UPCOMING · ") +
+        const reminderText = document.createElement("p");
+        reminderText.textContent = (new Date(item.next_follow_up_at).getTime() < now ? "OVERDUE · " : "UPCOMING · ") +
           "Driver " + item.driver_id + " · " + location + " · " +
           item.outcome.replaceAll("_", " ") + " · " + dateText;
+        const openApplicant = document.createElement("button");
+        openApplicant.type = "button";
+        openApplicant.className = "secondary";
+        openApplicant.textContent = "Open applicant follow-up";
+        openApplicant.style.marginTop = "6px";
+        openApplicant.onclick = () => {
+          stateSelect.value = item.driver.operating_state || "";
+          refreshTownOptions();
+          townSelect.value = item.driver.operating_city || "";
+          statusSelect.value = "";
+          searchInput.value = item.driver_id;
+          renderDriverApplications();
+          const target = [...results.querySelectorAll("[data-driver-id]")].find(node => node.dataset.driverId === item.driver_id);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.querySelector(".inlineactions button")?.focus();
+            target.querySelector(".followupPanelButton")?.click();
+          }
+        };
+        reminder.append(reminderText, openApplicant);
         queuePanel.appendChild(reminder);
       });
     }
@@ -2564,6 +2585,7 @@ async function loadAdminDashboard() {
       groups.get(location).forEach(driver => {
         const card = document.createElement("div");
         card.className = "bookingitem";
+        card.dataset.driverId = driver.id;
         const title = document.createElement("strong");
         title.textContent = "Driver " + driver.id + " · " + String(driver.verification_status || "unknown").toUpperCase();
 
@@ -2582,7 +2604,7 @@ async function loadAdminDashboard() {
         followupPanel.style.marginTop = "10px";
         const contactButton = document.createElement("button");
         contactButton.type = "button";
-        contactButton.className = "secondary";
+        contactButton.className = "secondary followupPanelButton";
         contactButton.textContent = "Open secure contact & follow-up";
         const followupStatus = document.createElement("p");
         followupStatus.className = "muted";
