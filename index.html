@@ -609,7 +609,7 @@ async function renderAssignedDriverIdentity(container,bookingId){
  title.textContent=data.verified?"✓ Verified TIMOVO driver":"Driver details";
  const name=document.createElement("p");name.className="muted";name.textContent=data.driver_name||"TIMOVO driver";
  const vehicle=document.createElement("p");vehicle.className="muted";
- vehicle.textContent=[data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
+ vehicle.textContent=[data.vehicle_color,data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
  card.append(title,name,vehicle);
  if(data.driver_phone){
   const phone=document.createElement("a");phone.href="tel:"+data.driver_phone;phone.textContent="Call driver";
@@ -1079,11 +1079,28 @@ async function loadDriverDashboard() {
         <input id="driverModel" required placeholder="e.g. Corolla">
       </div>
       <div class="field">
+        <label>VEHICLE COLOUR</label>
+        <input id="driverVehicleColor" required maxlength="40" placeholder="e.g. Black, Silver, White">
+      </div>
+      <div class="field">
         <label>PLATE NUMBER</label>
         <input id="driverPlate" required placeholder="e.g. ABC-123-XY">
       </div>
       <button class="primary" type="submit">Submit vehicle details</button>
     </form>
+    <h3>Vehicle documents</h3>
+    <p class="muted">Upload registration and insurance for each vehicle. Both must be approved before the vehicle can be used for TIMOVO trips.</p>
+    <form id="vehicleDocumentForm">
+      <div class="field"><label>REGISTERED VEHICLE</label><select id="vehicleDocumentVehicle" required><option value="">Register a vehicle first</option></select></div>
+      <div class="field"><label>DOCUMENT TYPE</label><select id="vehicleDocumentType" required>
+        <option value="vehicle_registration">Vehicle registration</option>
+        <option value="insurance">Vehicle insurance</option>
+        <option value="roadworthiness">Roadworthiness certificate</option>
+      </select></div>
+      <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></div>
+      <button class="primary" type="submit">Upload vehicle document</button>
+    </form>
+    <div id="driverVehicleDocumentList"></div>
     <h3>Identity and safety documents</h3>
     <p class="muted">Upload clear, valid copies of your identity document, driver's licence, vehicle registration and insurance. Documents are stored privately and reviewed by TIMOVO administrators.</p>
     <form id="driverDocumentForm">
@@ -1158,7 +1175,8 @@ async function loadDriverDashboard() {
       vehicle_type: document.getElementById("driverVehicleType").value,
       make: document.getElementById("driverMake").value.trim(),
       model: document.getElementById("driverModel").value.trim(),
-      plate_number: document.getElementById("driverPlate").value.trim()
+      plate_number: document.getElementById("driverPlate").value.trim(),
+      color: document.getElementById("driverVehicleColor").value.trim()
     });
 
     if (error) {
@@ -1166,8 +1184,7 @@ async function loadDriverDashboard() {
       return;
     }
 
-    status.textContent = "Vehicle details saved successfully. Your verification is still " +
-      driver.verification_status + ".";
+    status.textContent = "Vehicle details saved. This vehicle is pending individual TIMOVO verification. Upload its registration and insurance next.";
     document.getElementById("vehicleForm").reset();
     await loadDriverDashboard();
   };
@@ -1200,18 +1217,38 @@ async function loadDriverDashboard() {
     status.textContent="Document uploaded securely. It is awaiting administrator review.";
     await loadDriverVerificationDocuments();
   };
+  const vehicleDocumentForm=document.getElementById("vehicleDocumentForm");
+  vehicleDocumentForm.onsubmit=async event=>{
+    event.preventDefault();
+    const vehicleId=document.getElementById("vehicleDocumentVehicle").value;
+    const file=document.getElementById("vehicleDocumentFile").files[0];
+    const type=document.getElementById("vehicleDocumentType").value;
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
+    if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";return;}
+    const extension=file.name.split(".").pop().toLowerCase();
+    const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
+    const submit=vehicleDocumentForm.querySelector("button[type=submit>");
+    submit.disabled=true;status.textContent="Uploading private vehicle document...";
+    const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){submit.disabled=false;status.textContent="Upload failed: "+uploadError.message;return;}
+    const {error:recordError}=await db.from("vehicle_verification_documents").insert({vehicle_id:vehicleId,driver_id:currentUser.id,document_type:type,object_path:path});
+    if(recordError){await db.storage.from("vehicle-documents").remove([path]);submit.disabled=false;status.textContent="Could not save document record: "+recordError.message;return;}
+    vehicleDocumentForm.reset();submit.disabled=false;status.textContent="Vehicle document uploaded securely and is awaiting review.";
+    await loadDriverVehicleDocuments();
+  };
   await loadDriverVerificationDocuments();
-
-  const registeredVehicleCount = await loadDriverVehicles();
+  const approvedVehicleCount=await loadDriverVehicles();
+  await loadDriverVehicleDocuments();
 
   const availability = document.getElementById("driverAvailability");
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
     const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
-    const canGoOnline = hasEligibleArrangement && registeredVehicleCount > 0;
+    const canGoOnline = hasEligibleArrangement && approvedVehicleCount > 0;
     const readinessMessage = !hasEligibleArrangement
       ? "Choose a vehicle arrangement before going online."
-      : "Register at least one vehicle before going online.";
+      : "At least one vehicle must be approved by TIMOVO before you can go online.";
     availability.innerHTML = `
       <h3>Driver availability</h3>
       <p class="muted">${canGoOnline ? "Go online to receive customer booking requests." : readinessMessage}</p>
@@ -1523,34 +1560,47 @@ async function loadDriverVerificationDocuments(){
 }
 
 async function loadDriverVehicles() {
-  const area = document.getElementById("driverVehicles");
-  area.innerHTML = "<h3>Your registered vehicles</h3>";
-
-  if (!currentUser) return 0;
-
-  const { data, error } = await db.from("vehicles")
-    .select("vehicle_type,make,model,plate_number")
-    .eq("driver_id", currentUser.id);
-
-  if (error) {
-    area.textContent = "Could not load vehicles: " + error.message;
-    return 0;
+  const area=document.getElementById("driverVehicles");
+  area.innerHTML="<h3>Your registered vehicles</h3>";
+  if(!currentUser)return 0;
+  const {data,error}=await db.from("vehicles")
+    .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at")
+    .eq("driver_id",currentUser.id).order("created_at",{ascending:false});
+  if(error){area.textContent="Could not load vehicles: "+error.message;return 0;}
+  if(!data||!data.length){area.textContent="No vehicles registered yet.";return 0;}
+  const selector=document.getElementById("vehicleDocumentVehicle");
+  if(selector){
+    selector.innerHTML='<option value="">Choose a registered vehicle</option>';
+    data.forEach(v=>{const o=document.createElement("option");o.value=v.id;o.textContent=[v.make,v.model,v.plate_number].filter(Boolean).join(" · ");selector.appendChild(o);});
   }
-
-  if (!data || !data.length) {
-    area.textContent = "No vehicles registered yet.";
-    return 0;
-  }
-
-  data.forEach(vehicle => {
-    const item = document.createElement("div");
-    item.className = "bookingitem";
-    item.textContent =
-      vehicle.make + " " + vehicle.model + " · " +
-      vehicle.vehicle_type + " · " + vehicle.plate_number;
+  data.forEach(v=>{
+    const item=document.createElement("div");item.className="bookingitem";
+    const title=document.createElement("strong");title.textContent=[v.color,v.make,v.model,v.vehicle_type].filter(Boolean).join(" ");
+    const detail=document.createElement("p");detail.className="muted";detail.textContent="Plate: "+(v.plate_number||"Not provided")+" · Review: "+v.verification_status.toUpperCase();
+    item.append(title,detail);
+    if(v.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+v.review_note;item.appendChild(note);}
     area.appendChild(item);
   });
-  return data.length;
+  return data.filter(v=>v.verification_status==="approved").length;
+}
+
+async function loadDriverVehicleDocuments(){
+ const area=document.getElementById("driverVehicleDocumentList");
+ if(!area||!currentUser)return;
+ const {data,error}=await db.from("vehicle_verification_documents")
+  .select("vehicle_id,document_type,review_status,review_note,submitted_at")
+  .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
+ if(error){area.textContent="Could not load vehicle documents: "+error.message;return;}
+ area.innerHTML="<h4>Vehicle document status</h4>";
+ if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet.</p>";return;}
+ data.forEach(doc=>{
+  const row=document.createElement("div");row.className="bookingitem";
+  const title=document.createElement("strong");title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
+  const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString();
+  row.append(title,status);
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
+  area.appendChild(row);
+ });
 }
 
 // Refresh driver information whenever the account refreshes.
@@ -1635,6 +1685,9 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h3 style="margin-top:24px">Driver document review</h3>
   <p class="muted">Open each private file and approve or reject it. Driver approval is blocked until all four document types are approved.</p>
   <div id="adminDriverDocuments"></div>
+  <h3 style="margin-top:24px">Individual vehicle verification</h3>
+  <p class="muted">Review vehicle details and private registration/insurance documents. A vehicle can only be approved after both required documents are approved.</p>
+  <div id="adminVehicleReviews"></div>
   <h3 style="margin-top:24px">Passenger and driver safety reports</h3>
   <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
   <div id="adminSafetyReports"></div>
@@ -1760,6 +1813,50 @@ async function loadAdminDriverDocuments(messageBox){
  });
 }
 
+async function loadAdminVehicleReviews(messageBox){
+ const area=document.getElementById("adminVehicleReviews");
+ area.textContent="Loading registered vehicles...";
+ const {data:vehicles,error}=await db.from("vehicles")
+  .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,object_path,review_note,submitted_at)")
+  .order("created_at",{ascending:false}).limit(100);
+ if(error){area.textContent="Could not load vehicles: "+error.message;return;}
+ area.innerHTML="";
+ if(!vehicles||!vehicles.length){area.textContent="No registered vehicles.";return;}
+ for(const vehicle of vehicles){
+  const card=document.createElement("div");card.className="bookingitem";
+  const heading=document.createElement("strong");heading.textContent=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ")+" · "+vehicle.verification_status.toUpperCase();
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="Driver: "+vehicle.driver_id+" · Plate: "+(vehicle.plate_number||"Not provided");
+  card.append(heading,meta);
+  if(vehicle.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Vehicle note: "+vehicle.review_note;card.appendChild(note);}
+  const docs=vehicle.vehicle_verification_documents||[];
+  if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
+  for(const doc of docs){
+   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase();card.appendChild(line);
+   const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
+   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error){messageBox.textContent="Could not open document: "+error.message;return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
+   card.appendChild(view);
+   if(doc.review_status==="pending"){
+    for(const decision of ["approved","rejected"]){
+     const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";
+     button.onclick=async()=>{const note=decision==="rejected"?prompt("Explain what needs correction (at least 5 characters):"):null;if(decision==="rejected"&&(!note||note.trim().length<5))return;if(!confirm("Mark this document "+decision+"?"))return;button.disabled=true;const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:decision,p_admin_note:note});if(error){button.disabled=false;messageBox.textContent="Document review failed: "+error.message;return;}messageBox.textContent="Vehicle document "+decision+".";await loadAdminVehicleReviews(messageBox);};
+     card.appendChild(button);
+    }
+   }
+  }
+  if(vehicle.verification_status!=="approved"){
+   const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Approve vehicle";
+   approve.onclick=async()=>{if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(error){approve.disabled=false;messageBox.textContent="Vehicle approval failed: "+error.message;return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);};
+   card.appendChild(approve);
+  }
+  if(vehicle.verification_status!=="rejected"){
+   const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Reject vehicle";
+   reject.onclick=async()=>{const note=prompt("Explain what needs correction (at least 5 characters):");if(!note||note.trim().length<5)return;if(!confirm("Reject this vehicle and take its driver offline?"))return;reject.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:note.trim()});if(error){reject.disabled=false;messageBox.textContent="Vehicle rejection failed: "+error.message;return;}messageBox.textContent="Vehicle rejected; driver taken offline.";await loadAdminVehicleReviews(messageBox);};
+   card.appendChild(reject);
+  }
+  area.appendChild(card);
+ }
+}
+
 async function loadAdminSafetyReports(messageBox){
  const area=document.getElementById("adminSafetyReports");
  area.textContent="Loading confidential safety reports...";
@@ -1824,6 +1921,7 @@ async function loadAdminDashboard() {
 
   messageBox.textContent = "Administrator access confirmed.";
   await loadAdminDriverDocuments(messageBox);
+  await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
   await loadAdminServiceAreas(messageBox);
 
