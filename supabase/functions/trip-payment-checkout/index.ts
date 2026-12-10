@@ -155,11 +155,19 @@ Deno.serve(async (req) => {
       }, 409, origin);
     }
     if (prior.status === "success") {
-      const { error: reconcileError } = await admin.from("trip_payment_attempts")
+      const { data: reconciled, error: reconcileError } = await admin.from("trip_payment_attempts")
         .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
-        .eq("id", existingPending.id).eq("status", "pending");
+        .eq("id", existingPending.id).in("status", ["created", "pending"])
+        .select("id").maybeSingle();
       if (reconcileError) {
         return reply({ error: "Payment was found but could not yet be recorded. Please refresh shortly." }, 503, origin);
+      }
+      if (!reconciled) {
+        const { data: current, error: currentError } = await admin.from("trip_payment_attempts")
+          .select("status").eq("id", existingPending.id).maybeSingle();
+        if (currentError || current?.status !== "succeeded") {
+          return reply({ error: "Payment was found, but its record changed during confirmation. Please contact TIMOVO support before retrying." }, 409, origin);
+        }
       }
       return reply({
         message: "Payment confirmed.",
