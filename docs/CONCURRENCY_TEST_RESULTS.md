@@ -79,7 +79,8 @@ Assertions:
 - Driver remains offline after identity change.
 
 CI:
-- Push run `48619585909`: passed, including all four two-session race suites.
-- Pull-request run `48619600087`: in progress at the time of this documentation update.
+- Earlier push run `48619585909`: passed, including all four two-session race suites.
+- Latest corrected push run `48622769895`: passed after isolating the admin race from the preceding suite's temporary vehicle triggers.
+- Pull-request run `48622783536`: running at the time of this documentation update.
 
 Important scope note: the admin race uses the exact review RPC body but a focused minimal schema and test MFA helper; it does not apply the entire admin/MFA migration chain or real Supabase Auth. Full isolated Supabase staging remains required before production rollout.
