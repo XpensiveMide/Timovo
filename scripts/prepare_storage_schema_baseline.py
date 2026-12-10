@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from urllib.parse import urlparse, unquote, parse_qs
 
 url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
 if not url:
@@ -43,9 +44,23 @@ select jsonb_build_object(
 )::text;
 """
 
+# Keep credentials out of argv so they cannot appear in exception traces.
+parsed = urlparse(url)
+if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname:
+    raise SystemExit("TIMOVO_SCHEMA_SOURCE_DB_URL must be a PostgreSQL URI.")
+connection_env = os.environ.copy()
+connection_env.update({
+    "PGHOST": parsed.hostname,
+    "PGPORT": str(parsed.port or 5432),
+    "PGUSER": unquote(parsed.username or "postgres"),
+    "PGPASSWORD": unquote(parsed.password or ""),
+    "PGDATABASE": unquote(parsed.path.lstrip("/")),
+})
+query_params = parse_qs(parsed.query)
+connection_env["PGSSLMODE"] = query_params.get("sslmode", ["require"])[0]
 result = subprocess.run(
-    ["psql", url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", query],
-    check=True, capture_output=True, text=True,
+    ["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", query],
+    check=True, capture_output=True, text=True, env=connection_env,
 )
 snapshot = json.loads(result.stdout.strip())
 
