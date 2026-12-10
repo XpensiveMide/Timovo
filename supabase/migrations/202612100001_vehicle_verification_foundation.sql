@@ -98,6 +98,9 @@ with check (
   and review_status in ('approved','rejected')
 );
 
+-- Table privileges are still constrained by the row-level security policies above.
+grant select, insert, update on public.vehicle_verification_documents to authenticated;
+
 -- Private storage bucket. Paths must be: <driver_uuid>/<vehicle_uuid>/<filename>.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('vehicle-documents','vehicle-documents',false,10485760,
