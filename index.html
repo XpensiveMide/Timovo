@@ -64,6 +64,19 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <h1>Your city. Your journey.<br><span style="color:#d9b76b">One better way to move.</span></h1>
 <p>Book a ride, send a package or arrange a business delivery — all from one simple platform.</p>
 </section>
+<section class="panel" id="driverRecruitment">
+ <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
+ <h2>Earn with TIMOVO in your town</h2>
+ <p class="muted">We are welcoming driver applications as we expand across Nigeria. We are currently seeking drivers in these locations:</p>
+ <div class="servicegrid" style="margin:14px 0">
+  <div class="offeritem"><strong>EKITI STATE</strong><p>Igbara-Odo<br>Oye-Ekiti</p></div>
+  <div class="offeritem"><strong>ONDO STATE</strong><p>Okitipupa<br>Odigbo</p></div>
+  <div class="offeritem"><strong>OSUN STATE</strong><p>Ikire<br>Ile-Ife</p></div>
+ </div>
+ <p class="muted">Car, motorcycle, van and truck drivers are welcome. You can apply even if you need to arrange access to a vehicle. Driver identity, licence and vehicle documents must pass review before you can accept trips.</p>
+ <button class="primary" type="button" id="driverRecruitmentApply">Apply to drive with TIMOVO</button>
+ <p class="muted" style="margin-top:10px">Already have an account? Sign in, then complete the driver application in the Driver Dashboard. Applications do not guarantee immediate trips; service depends on approved drivers and local demand.</p>
+</section>
 
 <section class="panel" id="account">
 <h2>Your TIMOVO account</h2>
@@ -1164,6 +1177,13 @@ async function start(){
  await loadCities();
  await refreshAccount();
 }
+
+document.getElementById("driverRecruitmentApply").addEventListener("click",()=>{
+ const account=document.getElementById("account");
+ account.scrollIntoView({behavior:"smooth",block:"start"});
+ const email=document.getElementById("email");
+ if(email) setTimeout(()=>email.focus({preventScroll:true}),450);
+});
 
 // TIMOVO DRIVER DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
