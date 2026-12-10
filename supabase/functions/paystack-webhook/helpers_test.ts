@@ -1,8 +1,10 @@
 import {
   aggregateProcessedRefunds,
+  fetchAllPaystackRefunds,
   hmacSha512,
   refundHistoryContainsEvent,
   verifyPaystackSignature,
+  verifyPaystackTransaction,
 } from "./helpers.ts";
 
 const encoder = new TextEncoder();
@@ -86,4 +88,61 @@ Deno.test("rejects invalid refund history records", () => {
     rejected = true;
   }
   if (!rejected) throw new Error("Invalid refund history should be rejected");
+});
+
+
+Deno.test("verifies successful charge against exact reference, amount and currency", async () => {
+  const calls: string[] = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    calls.push(String(input));
+    if (new Headers(init?.headers).get("Authorization") !== "Bearer test-secret") {
+      throw new Error("Missing provider authorization");
+    }
+    return Response.json({
+      status: true,
+      data: { id: 9001, reference: "TIMOVO-REF-1", amount: 125000, currency: "NGN", status: "success" },
+    });
+  };
+  const tx = await verifyPaystackTransaction(fakeFetch, "test-secret", "TIMOVO-REF-1", 125000, "NGN", true);
+  if (tx?.id !== 9001 || calls.length !== 1) throw new Error("Expected exact successful transaction");
+});
+
+Deno.test("rejects mismatched or non-success transaction verification", async () => {
+  const mismatchFetch: typeof fetch = async () => Response.json({
+    status: true,
+    data: { id: 9001, reference: "OTHER-REF", amount: 125000, currency: "NGN", status: "success" },
+  });
+  const pendingFetch: typeof fetch = async () => Response.json({
+    status: true,
+    data: { id: 9001, reference: "TIMOVO-REF-1", amount: 125000, currency: "NGN", status: "pending" },
+  });
+  const mismatch = await verifyPaystackTransaction(mismatchFetch, "test-secret", "TIMOVO-REF-1", 125000, "NGN", true);
+  const pending = await verifyPaystackTransaction(pendingFetch, "test-secret", "TIMOVO-REF-1", 125000, "NGN", true);
+  if (mismatch !== null || pending !== null) throw new Error("Invalid charge verification must fail closed");
+});
+
+Deno.test("fetches all refund pages and stops only on a short page", async () => {
+  const urls: string[] = [];
+  const fakeFetch: typeof fetch = async (input) => {
+    const url = String(input);
+    urls.push(url);
+    const page = Number(new URL(url).searchParams.get("page"));
+    const rows = page === 1
+      ? Array.from({ length: 100 }, (_, i) => ({ transaction: 77, amount: 100, currency: "NGN", status: "processed" }))
+      : [{ transaction: 77, amount: 200, currency: "NGN", status: "pending" }];
+    return Response.json({ status: true, data: rows });
+  };
+  const result = await fetchAllPaystackRefunds(fakeFetch, "test-secret", 77);
+  if (result?.length !== 101 || urls.length !== 2) throw new Error("Expected two-page refund history");
+});
+
+Deno.test("fails closed when a refund page errors or page cap is reached", async () => {
+  const failedFetch: typeof fetch = async () => new Response("provider error", { status: 502 });
+  const failed = await fetchAllPaystackRefunds(failedFetch, "test-secret", 77);
+  const fullPageFetch: typeof fetch = async () => Response.json({
+    status: true,
+    data: Array.from({ length: 100 }, () => ({ transaction: 77, amount: 1, currency: "NGN", status: "processed" })),
+  });
+  const capped = await fetchAllPaystackRefunds(fullPageFetch, "test-secret", 77, 2);
+  if (failed !== null || capped !== null) throw new Error("Incomplete refund history must not be accepted");
 });
