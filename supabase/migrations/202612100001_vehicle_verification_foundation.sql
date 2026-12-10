@@ -357,6 +357,11 @@ alter table public.bookings
 
 create index if not exists bookings_vehicle_id_idx on public.bookings(vehicle_id);
 
+drop policy if exists "Admins view all registered vehicles" on public.vehicles;
+create policy "Admins view all registered vehicles"
+on public.vehicles for select to authenticated
+using (exists (select 1 from public.admin_users a where a.user_id = (select auth.uid())));
+
 -- A driver can go online only when at least one individually approved vehicle exists.
 create or replace function public.driver_set_availability(p_available boolean)
 returns jsonb
