@@ -39,6 +39,25 @@ Before claiming full migration-chain validation:
 - Do not apply vehicle-verification, scheduled-booking, payment or admin-MFA migrations to production to compensate for the missing test environment.
 - Production migration, Edge Function deployment, PR merge and website deployment each remain separate approval gates.
 
+## Read-only live migration inventory (10 December 2026)
+
+A read-only Supabase migration-registry query confirmed **43 migrations** recorded as applied on the live TIMOVO project, from version `20261206080843` through `20261210143459`. The live registry includes the original application security/dispatch/document/payment foundation plus the already-approved Ekiti/Ondo town, Osun town, driver-recruitment-follow-up and trip-lifecycle-guard changes.
+
+This matters for test reconstruction: the branch filenames `202612100006` through `202612100010` are not the same version identifiers recorded in the live Supabase migration registry. A test baseline must preserve the actual applied migration history and account for the already-present effects; blindly replaying every file in the branch directory over a current-schema snapshot could duplicate existing changes or misrepresent the production starting point.
+
+The live schema metadata was inspected read-only. No table rows, functions, policies, migration records, settings, or storage objects were changed. The metadata inspection is not a schema dump and is not sufficient to construct a faithful baseline by itself.
+
+## Latest fixture CI evidence
+
+The documentation commit `d2f3babc44450dc587623b2bd7b12b4d35910336` triggered four PR workflows; all four completed successfully:
+
+- Scheduled booking and vehicle concurrency fixtures — run `48635296113`.
+- Vehicle document review MFA fixtures — run `48635296315`.
+- Paystack refund reconciliation fixtures — run `48635296298`.
+- Vehicle edit RPC fixtures — run `48635296133`.
+
+These results retain the scope limitations above; they are not full Supabase integration evidence.
+
 ## Exit criteria
 
 This blocker can be closed only after a clean isolated Supabase environment successfully applies the complete baseline and branch migration sequence, and the integrated authorization, Storage, workflow and concurrency tests pass. Until then, describe the branch as **fixture-tested and awaiting full Supabase integration validation**, not production-ready.
