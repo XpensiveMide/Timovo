@@ -75,7 +75,9 @@ insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at)
  ('30000000-0000-4000-8000-000000000004','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-000000000005','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-000000000006','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
- ('30000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
+ ('30000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
+ ('30000000-0000-4000-8000-000000000008','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
+ ('30000000-0000-4000-8000-000000000009','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','helicopter',now()+interval '30 minutes');
 alter table public.bookings enable trigger fixture_validate_new_booking;
 
 begin;
@@ -134,6 +136,22 @@ do $$ begin
     raise exception 'another driver vehicle unexpectedly succeeded';
   exception when others then
     if sqlerrm='another driver vehicle unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'Select your own approved vehicle%' then raise; end if;
+  end;
+  update public.drivers set is_available=false where id='11111111-1111-4111-8111-111111111111';
+  begin
+    insert into public.driver_offers values ('40000000-0000-4000-8000-000000000008','30000000-0000-4000-8000-000000000008','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1500,'pending');
+    raise exception 'offline driver offer unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='offline driver offer unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'You are not eligible to offer%' then raise; end if;
+  end;
+  update public.drivers set is_available=true where id='11111111-1111-4111-8111-111111111111';
+  begin
+    insert into public.driver_offers values ('40000000-0000-4000-8000-000000000009','30000000-0000-4000-8000-000000000009','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1500,'pending');
+    raise exception 'unknown vehicle class unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='unknown vehicle class unexpectedly succeeded' then raise; end if;
     if sqlerrm not like 'Select your own approved vehicle%' then raise; end if;
   end;
 end $$;
