@@ -1455,6 +1455,15 @@ async function loadDriverActiveTrips() {
   });
 }
 
+function bookingVehicleCategory(requestedType) {
+  const value=String(requestedType||"").trim().toLowerCase();
+  if(value==="motorcycle")return "motorcycle";
+  if(value==="van")return "van";
+  if(value==="truck")return "truck";
+  if(["car","economy car","comfort car","executive car"].includes(value))return "car";
+  return null;
+}
+
 async function loadDriverOpenBookings() {
   const area = document.getElementById("driverOpenBookings");
   area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
@@ -1470,7 +1479,7 @@ async function loadDriverOpenBookings() {
   if(vehicleError){area.textContent="Could not load approved vehicles: "+vehicleError.message;return;}
   if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
   const { data: jobs, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,status,created_at")
+    .select("id,service_type,vehicle_type,pickup,destination,city,state,status,created_at")
     .eq("status", "pending")
     .eq("state", driverArea.operating_state)
     .eq("city", driverArea.operating_city)
@@ -1497,6 +1506,8 @@ async function loadDriverOpenBookings() {
   area.innerHTML = "<h3>Available booking requests</h3>";
   jobs.forEach(job => {
     const existing = byBooking.get(job.id);
+    const requestedCategory = bookingVehicleCategory(job.vehicle_type);
+    const compatibleVehicles = approvedVehicles.filter(v => v.vehicle_type === requestedCategory);
     const card = document.createElement("div");
     card.className = "driverjob";
     const title = document.createElement("strong");
@@ -1518,7 +1529,12 @@ async function loadDriverOpenBookings() {
       const vehicleSelect=document.createElement("select");
       vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
       const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose your approved vehicle";vehicleSelect.appendChild(placeholder);
-      approvedVehicles.forEach(v=>{const option=document.createElement("option");option.value=v.id;option.textContent=[v.color,v.make,v.model,v.vehicle_type,v.plate_number].filter(Boolean).join(" · ");vehicleSelect.appendChild(option);});
+      compatibleVehicles.forEach(v=>{const option=document.createElement("option");option.value=v.id;option.textContent=[v.color,v.make,v.model,v.vehicle_type,v.plate_number].filter(Boolean).join(" · ");vehicleSelect.appendChild(option);});
+      if(!compatibleVehicles.length){
+        const note=document.createElement("p");note.className="muted";
+        note.textContent="No approved vehicle matches the passenger's requested vehicle type ("+job.vehicle_type+").";
+        card.appendChild(note);
+      }
       const fare = document.createElement("input");
       fare.type = "number";
       fare.min = "100";
@@ -1529,6 +1545,7 @@ async function loadDriverOpenBookings() {
       send.type = "button";
       send.textContent = "Send fare to passenger";
       send.onclick = async () => {
+        if(!compatibleVehicles.length){statusMessage("You need an approved "+requestedCategory+" vehicle for this request.");return;}
         const amount = Number(fare.value);
         if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
         if (!Number.isFinite(amount) || amount < 100) {
@@ -1550,7 +1567,7 @@ async function loadDriverOpenBookings() {
         statusMessage("Your fare quote has been sent to the passenger.");
         await loadDriverOpenBookings();
       };
-      card.append(vehicleSelect, fare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
     }
     area.appendChild(card);
   });
