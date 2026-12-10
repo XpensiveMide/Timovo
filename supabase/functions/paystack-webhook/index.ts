@@ -71,7 +71,9 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (error || !attempt) return new Response("Unknown payment reference", { status: 404 });
   if (attempt.status === "succeeded") return new Response("Already processed", { status: 200 });
-  if (attempt.status !== "pending") return new Response("Payment is not pending", { status: 409 });
+  if (!["created", "pending"].includes(attempt.status)) {
+    return new Response("Payment is not pending", { status: 409 });
+  }
 
   const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${secretKey}` },
@@ -89,7 +91,7 @@ Deno.serve(async (req) => {
   const { data: updatedAttempt, error: updateError } = await admin.from("trip_payment_attempts")
     .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
     .eq("id", attempt.id)
-    .eq("status", "pending")
+    .in("status", ["created", "pending"])
     .select("id")
     .maybeSingle();
   if (updateError) return new Response("Could not record payment", { status: 500 });
