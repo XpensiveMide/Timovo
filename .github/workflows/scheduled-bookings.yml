@@ -1,11 +1,14 @@
-name: Scheduled booking dispatch fixture tests
+name: Scheduled booking and vehicle concurrency fixtures
 
 on:
   push:
     branches: [feat/vehicle-verification-foundation]
     paths:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
+      - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - 'supabase/tests/scheduled_booking_setup.sql'
+      - 'supabase/tests/scheduled_booking_bind_triggers.sql'
       - 'supabase/tests/scheduled_booking_test.sql'
       - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
       - 'supabase/tests/run_scheduled_booking_concurrency.sh'
@@ -13,23 +16,22 @@ on:
       - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
       - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
       - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
-      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
-      - 'supabase/tests/scheduled_booking_bind_triggers.sql'
-      - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
-      - 'supabase/tests/run_scheduled_booking_concurrency.sh'
-      - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
-      - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
-      - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
-      - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
-      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - '.github/workflows/scheduled-bookings.yml'
   pull_request:
     branches: [main]
     paths:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
+      - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - 'supabase/tests/scheduled_booking_setup.sql'
-      - 'supabase/tests/scheduled_booking_test.sql'
       - 'supabase/tests/scheduled_booking_bind_triggers.sql'
+      - 'supabase/tests/scheduled_booking_test.sql'
+      - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
+      - 'supabase/tests/run_scheduled_booking_concurrency.sh'
+      - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
+      - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
       - '.github/workflows/scheduled-bookings.yml'
 
 jobs:
@@ -59,11 +61,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100003_scheduled_bookings_foundation.sql
-      - name: Bind the existing validation trigger hooks
+      - name: Bind existing validation trigger hooks
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_bind_triggers.sql
-      - name: Run timing, RLS, driver-readiness, offer and acceptance tests
+      - name: Run scheduled booking and acceptance tests
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_test.sql
@@ -73,7 +75,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql
-      - name: Run acceptance versus vehicle edit race
+      - name: Run passenger acceptance versus driver vehicle edit race
         run: bash supabase/tests/run_acceptance_vehicle_edit_race.sh
-      - name: Run admin vehicle review versus driver edit race
+      - name: Run admin review versus driver edit fixture race
         run: bash supabase/tests/run_admin_review_vehicle_edit_race.sh
