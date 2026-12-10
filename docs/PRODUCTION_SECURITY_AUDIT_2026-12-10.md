@@ -97,3 +97,45 @@ The AI assistant remains disabled until a protected server endpoint is deployed 
 - The live `driver_set_availability` RPC checks driver approval, an active service area, a vehicle row and a declared vehicle arrangement, but does not require a current approved driver's licence or current approved vehicle documents before setting the driver online. The branch vehicle-readiness checks and vehicle-verification migration are intended to close this gap; they remain unapplied.
 - These live/branch differences remain release blockers for the vehicle-verification upgrade. Do not blanket-revoke authenticated execution from these RPCs; doing so would break legitimate signed-in workflows.
 - No live function grants, function definitions, storage settings, or production data were changed during this follow-up review.
+
+
+## Complete first-pass review of the 18 flagged RPCs
+
+All 18 functions were inspected in the live database. Every function has a fixed empty `search_path` (or `pg_catalog`), anonymous execution is denied, and authenticated execution is granted. The following is a code-level review, not a substitute for authenticated runtime tests.
+
+| Function | First-pass authorization / data review |
+|---|---|
+| `admin_get_driver_recruitment_contact` | Requires a signed-in user in `admin_users`; returns only applicant name and phone for the requested driver. Sensitive contact lookup remains admin-only. |
+| `admin_review_trip_safety_report` | Requires admin allow-list membership; validates decision and note length; updates report and notifies reporter. Add an explicit NULL status rejection as defensive input validation. |
+| `admin_set_driver_verification` | Requires admin allow-list membership; only approved/rejected outcomes. Live version still requires vehicle registration and insurance as driver-level docs; branch separates driver licence/identity from per-vehicle evidence. Add explicit NULL status rejection. |
+| `admin_set_service_city_active` | Requires admin allow-list membership; rejects null city/status; restricts updates to Nigerian areas; deactivation takes drivers in that area offline. |
+| `customer_accept_driver_offer` | Requires signed-in booking owner; locks booking, driver and offer; checks pending state, driver approval/availability and active service area. Live version does not bind the accepted booking to the exact vehicle or re-check vehicle evidence; branch migration addresses this. |
+| `customer_cancel_assigned_booking` | Requires booking ownership; only accepted/arrived assigned trips; requires a 5–300 character reason. |
+| `customer_cancel_pending_booking` | Requires booking ownership; only unassigned pending bookings; requires a 5–300 character reason. |
+| `customer_get_assigned_driver_details` | Requires the booking's customer and an active assigned trip; returns driver contact and vehicle details. Live query chooses the latest vehicle rather than a booking-bound vehicle; branch vehicle binding addresses this. |
+| `driver_cancel_assigned_booking` | Requires the assigned driver; only accepted/arrived trips; requires a 5–300 character reason. |
+| `driver_set_availability` | Updates only the caller's driver row and checks approval, a registered vehicle, declared arrangement and active service area. Live version does not require current approved licence and vehicle evidence; branch expiry/readiness controls address this. Add explicit NULL availability rejection. |
+| `driver_set_service_area` | Updates only the caller's driver row; validates against the Nigerian service-area directory and takes the driver offline after a location change. Inactive towns remain selectable for recruitment but cannot satisfy online availability. |
+| `driver_set_vehicle_arrangement` | Updates only the caller's driver row and restricts values to the known arrangement enum. Add explicit NULL rejection for clearer failure behavior. |
+| `driver_update_trip_status` | Requires the assigned driver, rejects NULL/invalid status, locks booking and enforces accepted → arrived → in_progress → completed transitions. This NULL guard is already live. |
+| `get_my_trip_rating_summary` | Requires sign-in and returns only the caller's own rating aggregate. |
+| `get_trip_counterpart_profile` | Requires a participant in an assigned/completed trip; returns limited profile fields and rating aggregate, not arbitrary profile lookup. |
+| `get_trip_counterpart_reputation` | Requires a participant in an assigned/completed trip; returns only the counterpart's aggregate rating. |
+| `submit_trip_review` | Requires a passenger or assigned driver on a completed trip; validates rating/comment and relies on a uniqueness constraint to prevent duplicate reviews. |
+| `submit_trip_safety_report` | Requires a passenger or assigned driver on the booking; validates category and description length; reporter and reported party are derived from the booking, not supplied by the caller. |
+
+### First-pass conclusion and remaining hardening
+- No anonymous callable SECURITY DEFINER function was found among these 18.
+- No reason was found to revoke authenticated execution wholesale: these functions are intended authenticated application RPCs, and their bodies contain ownership, participant or administrator checks.
+- The main material live gaps remain exact vehicle binding/document expiry and online readiness enforcement, already recorded above.
+- Defensive NULL checks should be added to the remaining status/boolean/enum inputs noted in the table. These are input-hardening items, not evidence of an authentication bypass.
+- The function bodies were reviewed statically. Negative tests with separate passenger, driver, non-admin and admin accounts remain outstanding because there is no isolated staging project.
+
+## Authentication controls — plan and operator actions
+
+- Supabase's current documentation states leaked-password protection is available on Pro plan and above. The live Auth advisor currently reports it disabled. Project plan details were not exposed by the connected project metadata, so plan eligibility was not inferred and no upgrade was initiated.
+- If the TIMOVO project is on Pro or above, the project owner should open Supabase Dashboard → Authentication → Settings / Password Security and enable leaked-password protection. If the project is on Free, this specific feature requires a plan upgrade; do not assume a SQL change can enable it.
+- Supabase dashboard-account MFA and MFA for TIMOVO end-user/admin accounts are separate controls. Enable TOTP MFA on the Supabase account used to administer the project under Account → Security. Store a backup authenticator factor securely before signing out.
+- For TIMOVO app administrators, project Auth must support factor enrollment and challenge/verification, and admin authorization must require JWT assurance level `aal2` on privileged actions. Merely enrolling a factor or showing a dashboard checklist does not enforce MFA. No project-level MFA enforcement was changed during this audit.
+- Organization-wide MFA enforcement is a separate Supabase organization feature and may require a paid plan; enabling it without checking all organization members could lock out administrators. No organization setting was changed.
+- Official references: [Supabase password security](https://supabase.com/docs/guides/auth/password-security), [Supabase project MFA](https://supabase.com/docs/guides/auth/auth-mfa), [Supabase account MFA](https://supabase.com/docs/guides/platform/multi-factor-authentication).
