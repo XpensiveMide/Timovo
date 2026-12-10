@@ -1476,7 +1476,8 @@ async function loadDriverDashboard() {
   const driverDocumentType=document.getElementById("driverDocumentType");
   const driverDocumentValidUntil=document.getElementById("driverDocumentValidUntil");
   const localDateString=()=>nigeriaDateString();
-  driverDocumentValidUntil.min=localDateString();
+  const futureExpiryMinimum=()=>new Date(Date.parse(localDateString()+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+  driverDocumentValidUntil.min=futureExpiryMinimum();
   const updateDriverExpiryRequirement=()=>{driverDocumentValidUntil.required=driverDocumentType.value==="drivers_license";};
   driverDocumentType.addEventListener("change",updateDriverExpiryRequirement);
   updateDriverExpiryRequirement();
@@ -1511,7 +1512,7 @@ async function loadDriverDashboard() {
         status.textContent="Could not save document record: "+recordError.message;return;
       }
       documentForm.reset();
-      driverDocumentValidUntil.min=localDateString();
+      driverDocumentValidUntil.min=futureExpiryMinimum();
       updateDriverExpiryRequirement();
       status.textContent="Document uploaded securely. It is awaiting administrator review.";
       await loadDriverVerificationDocuments();
@@ -1524,7 +1525,7 @@ async function loadDriverDashboard() {
   const vehicleDocumentForm=document.getElementById("vehicleDocumentForm");
   const vehicleDocumentType=document.getElementById("vehicleDocumentType");
   const vehicleDocumentValidUntil=document.getElementById("vehicleDocumentValidUntil");
-  vehicleDocumentValidUntil.min=localDateString();
+  vehicleDocumentValidUntil.min=futureExpiryMinimum();
   const updateVehicleExpiryRequirement=()=>{vehicleDocumentValidUntil.required=["insurance","roadworthiness"].includes(vehicleDocumentType.value);};
   vehicleDocumentType.addEventListener("change",updateVehicleExpiryRequirement);
   updateVehicleExpiryRequirement();
@@ -1551,7 +1552,7 @@ async function loadDriverDashboard() {
       const {error:recordError}=await db.from("vehicle_verification_documents").insert({vehicle_id:vehicleId,driver_id:currentUser.id,document_type:type,object_path:path,valid_until:validUntil});
       if(recordError){await db.storage.from("vehicle-documents").remove([path]);status.textContent="Could not save document record: "+recordError.message;return;}
       vehicleDocumentForm.reset();
-      vehicleDocumentValidUntil.min=localDateString();
+      vehicleDocumentValidUntil.min=futureExpiryMinimum();
       updateVehicleExpiryRequirement();
       status.textContent="Vehicle document uploaded securely and is awaiting review.";
       await loadDriverVehicleDocuments();
@@ -2403,7 +2404,7 @@ async function loadAdminDashboard() {
 
   // Build an administrator-side readiness snapshot from submitted documents.
   // This is an informational checklist; approval RPCs remain authoritative.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = nigeriaDateString();
   const [{ data: licenceDocs, error: licenceError }, { data: vehicleRows, error: vehicleRowsError }] = await Promise.all([
     db.from("driver_verification_documents")
       .select("driver_id,document_type,review_status,valid_until")
