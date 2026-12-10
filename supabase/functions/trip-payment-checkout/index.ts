@@ -11,6 +11,7 @@ function reply(body: unknown, status = 200, origin = "") {
   const headers = { ...cors, "Content-Type": "application/json" };
   if (
     origin === "https://timovo.pages.dev" ||
+    origin === "https://timovo.netlify.app" ||
     /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin)
   ) {
     headers["Access-Control-Allow-Origin"] = origin;
@@ -241,6 +242,7 @@ Deno.serve(async (req) => {
   }
 
   const allowedOrigin = origin === "https://timovo.pages.dev" ||
+    origin === "https://timovo.netlify.app" ||
     /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
   const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
   let response: Response;
