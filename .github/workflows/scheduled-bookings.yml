@@ -16,6 +16,7 @@ on:
       - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
       - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
       - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
+      - 'supabase/tests/check_admin_review_fixture_parity.py'
       - '.github/workflows/scheduled-bookings.yml'
   pull_request:
     branches: [main]
@@ -77,5 +78,7 @@ jobs:
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql
       - name: Run passenger acceptance versus driver vehicle edit race
         run: bash supabase/tests/run_acceptance_vehicle_edit_race.sh
+      - name: Verify admin review race fixture matches migration RPC
+        run: python3 supabase/tests/check_admin_review_fixture_parity.py
       - name: Run admin review versus driver edit fixture race
         run: bash supabase/tests/run_admin_review_vehicle_edit_race.sh
