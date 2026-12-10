@@ -212,3 +212,12 @@ The owner has previously approved only the separate driver-recruitment-follow-up
 6. Confirm valid driver transitions remain exactly accepted → arrived → in_progress → completed; invalid order, unknown status, signed-out caller, and a different driver's booking must be rejected.
 7. Race a mandatory vehicle-document rejection against passenger offer acceptance. If acceptance wins, the document rejection must detect the active trip and fail; if document rejection wins, acceptance must fail because the vehicle/document is no longer eligible.
 8. Confirm customer and driver cancellation remain limited to accepted/arrived trips before trip start, and neither can cancel an in-progress trip through these RPCs.
+
+
+## Driver identity/licence review concurrency safeguard (10 Dec 2026)
+- Added branch-only migration `202612100011_serialize_driver_document_review.sql`.
+- Admin driver-document updates now lock the owning driver before changing review status, matching the driver-first lock used by offer acceptance and driver approval.
+- Identity/licence files, owner, type and expiry date cannot be rewritten after upload; corrections require a replacement upload with a new history row.
+- Rejecting an identity document or driver's licence is blocked while the driver has an accepted, arrived or in-progress trip. Once no trip is active, rejection immediately moves the driver to pending/offline; the driver must submit a replacement and be re-approved.
+- Staging tests: race licence rejection against passenger offer acceptance in both lock orders; verify only one safe outcome occurs. Verify identity/licence rejection during an active trip is blocked. Verify a rejection outside an active trip sets the driver pending/offline. Verify admin cannot change document owner, type, file path or expiry date. Verify replacement uploads retain old history and require fresh review.
+- This is static-reviewed branch SQL only. It has not been applied to the live database and has not been run against an isolated staging database.
