@@ -201,3 +201,14 @@ The owner has previously approved only the separate driver-recruitment-follow-up
 - The live production `driver_update_trip_status` RPC still has that NULL edge case until the new migration is reviewed and explicitly approved for production. The fix is branch-only; it has not been applied to the live database.
 - Payment duplicate-open protection is represented by a partial unique index in the branch, but it remains unapplied and no Paystack transaction or webhook was tested.
 - Static code/SQL review only. No authenticated end-to-end test was possible because there is no isolated Supabase staging project. No vehicle-verification migration, trip lifecycle migration, payment index, production deployment or PR merge occurred.
+
+
+## Nationwide university-town recruitment and trip-transition edge cases (10 Dec 2026)
+1. Confirm the 231 NUC-directory campus localities appear in the service-area directory across all 36 states and the FCT, with normalized names and no duplicates.
+2. Confirm existing service areas retain their previous active/inactive state after the seed is run more than once.
+3. Submit a driver application for an inactive university town. Confirm it is stored as pending/offline and appears in the admin recruitment filters.
+4. Attempt to book, offer, or dispatch in that inactive town. Confirm database checks reject the operation until an administrator activates the area.
+5. Call `driver_update_trip_status` with `p_next_status = NULL` while a trip is accepted, arrived, and in progress. Every call must be rejected without changing the booking status or timestamps.
+6. Confirm valid driver transitions remain exactly accepted → arrived → in_progress → completed; invalid order, unknown status, signed-out caller, and a different driver's booking must be rejected.
+7. Race a mandatory vehicle-document rejection against passenger offer acceptance. If acceptance wins, the document rejection must detect the active trip and fail; if document rejection wins, acceptance must fail because the vehicle/document is no longer eligible.
+8. Confirm customer and driver cancellation remain limited to accepted/arrived trips before trip start, and neither can cancel an in-progress trip through these RPCs.
