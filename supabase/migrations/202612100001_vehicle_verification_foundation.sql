@@ -88,19 +88,11 @@ with check (
   )
 );
 
+-- Review decisions must pass through the SECURITY DEFINER admin RPCs below.
+-- Authenticated clients may read and submit documents, but cannot update review metadata directly.
 drop policy if exists "Admins review vehicle documents" on public.vehicle_verification_documents;
-create policy "Admins review vehicle documents"
-on public.vehicle_verification_documents for update to authenticated
-using (exists (select 1 from public.admin_users a where a.user_id = (select auth.uid())))
-with check (
-  exists (select 1 from public.admin_users a where a.user_id = (select auth.uid()))
-  and reviewed_by = (select auth.uid())
-  and reviewed_at is not null
-  and review_status in ('approved','rejected')
-);
-
--- Table privileges are still constrained by the row-level security policies above.
-grant select, insert, update on public.vehicle_verification_documents to authenticated;
+grant select, insert on public.vehicle_verification_documents to authenticated;
+revoke update on public.vehicle_verification_documents from authenticated;
 
 -- Private storage bucket. Paths must be: <driver_uuid>/<vehicle_uuid>/<filename>.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
