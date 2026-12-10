@@ -8,10 +8,6 @@ insert into public.trip_payment_attempts (
   'test_refund_idem_001', 1000.00, 'NGN', 'succeeded', now()
 );
 
-set role service_role;
-select set_config('request.jwt.claim.role', 'service_role', false);
-
-
 -- Simulate the webhook's conditional charge-success update. The first delivery
 -- transitions created -> succeeded; duplicate delivery updates zero rows.
 insert into public.trip_payment_attempts (
@@ -84,6 +80,11 @@ begin
   end if;
 end
 $failed_test$;
+
+
+set role service_role;
+select set_config('request.jwt.claim.role', 'service_role', false);
+
 
 -- First partial refund snapshot, duplicate delivery, and stale snapshot are asserted.
 do $test$
