@@ -565,6 +565,22 @@ create policy "Admins view all registered vehicles"
 on public.vehicles for select to authenticated
 using (exists (select 1 from public.admin_users a where a.user_id = (select auth.uid())));
 
+-- A passenger can inspect only vehicles attached to pending offers on their own pending bookings.
+drop policy if exists "Passengers view vehicles offered on own pending bookings" on public.vehicles;
+create policy "Passengers view vehicles offered on own pending bookings"
+on public.vehicles for select to authenticated
+using (
+  exists (
+    select 1
+    from public.driver_offers o
+    join public.bookings b on b.id = o.booking_id
+    where o.vehicle_id = vehicles.id
+      and o.status = 'pending'
+      and b.customer_id = (select auth.uid())
+      and b.status = 'pending'
+  )
+);
+
 -- A driver can go online only when at least one individually approved vehicle exists.
 create or replace function public.driver_set_availability(p_available boolean)
 returns jsonb
