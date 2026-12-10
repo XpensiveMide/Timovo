@@ -329,6 +329,9 @@ begin
 
   if p_status = 'rejected'
     and v_document.document_type in ('vehicle_registration','insurance') then
+    -- Keep the lock order consistent with offer acceptance: driver, then vehicle.
+    perform 1 from public.drivers where id = v_document.driver_id for update;
+
     update public.vehicles
     set verification_status = 'pending',
         review_note = 'A required vehicle document was rejected. Please submit a valid replacement.',
@@ -365,6 +368,7 @@ as $function$
 declare
   v_admin uuid := auth.uid();
   v_vehicle public.vehicles%rowtype;
+  v_driver_id uuid;
 begin
   if v_admin is null or not exists (
     select 1 from public.admin_users a where a.user_id = v_admin
@@ -375,12 +379,22 @@ begin
     raise exception 'Vehicle status must be approved or rejected';
   end if;
 
+  -- Match offer acceptance lock order: driver first, then the vehicle.
+  select driver_id into v_driver_id
+  from public.vehicles
+  where id = p_vehicle_id;
+  if not found then raise exception 'Vehicle not found'; end if;
+
+  perform 1 from public.drivers where id = v_driver_id for update;
+
   select * into v_vehicle
   from public.vehicles
   where id = p_vehicle_id
   for update;
 
-  if not found then raise exception 'Vehicle not found'; end if;
+  if not found or v_vehicle.driver_id is distinct from v_driver_id then
+    raise exception 'Vehicle ownership changed; retry the review';
+  end if;
 
   if p_status <> 'approved' and exists (
     select 1 from public.bookings b
