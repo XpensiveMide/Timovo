@@ -1,5 +1,5 @@
--- REVIEW-ONLY proposal: secure TIMOVO driver recruitment follow-up tracking.
--- Do not apply to production until the owner approves this exact database change.
+-- Secure TIMOVO driver recruitment follow-up tracking.
+-- Contact data is returned only through an administrator-checked RPC; follow-up rows are admin-only and append-only.
 
 create table if not exists public.driver_recruitment_followups (
   id uuid primary key default gen_random_uuid(),
