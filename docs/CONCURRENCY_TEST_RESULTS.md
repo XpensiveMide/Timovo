@@ -94,3 +94,19 @@ Important scope note: the admin race uses a copied review RPC body with a CI par
 normalizes whitespace, and fails CI if the definitions differ. The guard is
 included in the scheduled-booking workflow's push and pull-request path filters
 and runs immediately before the admin-review race.
+
+
+## Driver-document NULL decision and review-trigger regression
+
+The branch now explicitly rejects NULL review decisions in both migration
+202612100011 and the final MFA-enforced trigger in 202612100013. CI checks both
+source definitions, and the focused PostgreSQL fixture exercises the final
+trigger body with NULL, valid approval and active-trip rejection cases.
+
+- Static null-guard push run [48627216757](https://github.com/XpensiveMide/Timovo/actions/runs/48627216757): passed.
+- Static null-guard PR run [48627231281](https://github.com/XpensiveMide/Timovo/actions/runs/48627231281): passed.
+- Driver/vehicle document review push run [48627712783](https://github.com/XpensiveMide/Timovo/actions/runs/48627712783): passed.
+- Driver/vehicle document review PR run [48627729714](https://github.com/XpensiveMide/Timovo/actions/runs/48627729714): passed.
+
+The database fixtures remain scoped tests, not a full Supabase migration-chain
+or real Auth/Storage integration.
