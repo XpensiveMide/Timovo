@@ -86,11 +86,27 @@ Deno.serve(async (req) => {
     return new Response("Payment verification mismatch", { status: 409 });
   }
 
-  const { error: updateError } = await admin.from("trip_payment_attempts")
+  const { data: updatedAttempt, error: updateError } = await admin.from("trip_payment_attempts")
     .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
     .eq("id", attempt.id)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
   if (updateError) return new Response("Could not record payment", { status: 500 });
+
+  // A duplicate webhook may have won the status update. Confirm the stored
+  // result instead of acknowledging a payment that was not actually recorded.
+  if (!updatedAttempt) {
+    const { data: currentAttempt, error: currentError } = await admin
+      .from("trip_payment_attempts")
+      .select("status")
+      .eq("id", attempt.id)
+      .maybeSingle();
+    if (currentError) return new Response("Could not confirm payment status", { status: 500 });
+    if (currentAttempt?.status !== "succeeded") {
+      return new Response("Payment status changed before confirmation", { status: 409 });
+    }
+  }
 
   return new Response("OK", { status: 200 });
 });
