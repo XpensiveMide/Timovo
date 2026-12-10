@@ -1,22 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-function hex(bytes: Uint8Array) {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function hmacSha512(secret: string, message: Uint8Array) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"],
-  );
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, message)));
-}
-
-function constantTimeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
+import {
+  aggregateProcessedRefunds,
+  refundHistoryContainsEvent,
+  verifyPaystackSignature,
+} from "./helpers.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -28,28 +15,7 @@ Deno.serve(async (req) => {
   if (!secretKey || !supabaseUrl || !serviceKey) return new Response("Not configured", { status: 503 });
 
   const raw = new Uint8Array(await req.arrayBuffer());
-  const newSignature = req.headers.get("Paystack-Signature");
-  const legacySignature = req.headers.get("x-paystack-signature");
-  let valid = false;
-
-  if (newSignature && webhookSecret) {
-    const parts = newSignature.split(",");
-    const timestamp = parts.find((p) => p.startsWith("t="))?.slice(2);
-    const signatures = parts.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3).split(":").pop() ?? "");
-    const ts = Number(timestamp);
-    if (Number.isFinite(ts) && Math.abs(Date.now() / 1000 - ts) <= 300) {
-      const prefix = new TextEncoder().encode(`${timestamp}.`);
-      const signed = new Uint8Array(prefix.length + raw.length);
-      signed.set(prefix);
-      signed.set(raw, prefix.length);
-      const expected = await hmacSha512(webhookSecret, signed);
-      valid = signatures.some((sig) => /^[a-f0-9]{128}$/i.test(sig) && constantTimeEqual(expected, sig.toLowerCase()));
-    }
-  } else if (legacySignature) {
-    const expected = await hmacSha512(secretKey, raw);
-    valid = /^[a-f0-9]{128}$/i.test(legacySignature) && constantTimeEqual(expected, legacySignature.toLowerCase());
-  }
-
+  const valid = await verifyPaystackSignature(raw, req.headers, webhookSecret, secretKey);
   if (!valid) return new Response("Invalid signature", { status: 401 });
 
   let event: any;
@@ -133,36 +99,27 @@ Deno.serve(async (req) => {
       return new Response("Refund history exceeds the automatic reconciliation limit", { status: 503 });
     }
 
-    if (allRefunds.length === 0 || !allRefunds.some((refund) =>
-      Number(refund?.transaction) === Number(tx.id) &&
-      Number(refund?.amount) === eventAmount &&
-      refund?.currency === "NGN" &&
-      refund?.status === refundEventStatuses[event.event]
+    if (!refundHistoryContainsEvent(
+      allRefunds,
+      Number(tx.id),
+      eventAmount,
+      "NGN",
+      refundEventStatuses[event.event],
     )) {
       // Paystack may deliver the webhook before the refund appears in the list endpoint.
       // Return a retryable response rather than acknowledge and lose the reconciliation.
       return new Response("Refund is not visible in provider history yet; retry required", { status: 503 });
     }
 
-    let processedRefundKobo = 0;
-    let latestProviderUpdate = 0;
-    for (const refund of allRefunds) {
-      const refundAmount = Number(refund?.amount);
-      const updatedAt = Date.parse(String(refund?.updated_at ?? refund?.updatedAt ?? ""));
-      if (
-        Number(refund?.transaction) !== Number(tx.id) ||
-        refund?.currency !== "NGN" ||
-        !Number.isSafeInteger(refundAmount) || refundAmount <= 0 ||
-        !["pending", "processing", "needs-attention", "failed", "processed"].includes(refund?.status) ||
-        !Number.isFinite(updatedAt)
-      ) {
-        return new Response("Paystack refund history contains an invalid record", { status: 503 });
-      }
-      if (refund.status === "processed") processedRefundKobo += refundAmount;
-      latestProviderUpdate = Math.max(latestProviderUpdate, updatedAt);
+    let processedRefundKobo: number;
+    let latestProviderUpdate: number;
+    try {
+      ({ processedRefundKobo, latestProviderUpdate } = aggregateProcessedRefunds(allRefunds, Number(tx.id)));
+    } catch {
+      return new Response("Paystack refund history contains an invalid record", { status: 503 });
     }
 
-    if (!Number.isSafeInteger(processedRefundKobo) || processedRefundKobo > expectedKobo) {
+    if (processedRefundKobo > expectedKobo) {
       return new Response("Paystack refund total exceeds the original payment", { status: 409 });
     }
 
