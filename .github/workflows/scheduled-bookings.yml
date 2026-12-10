@@ -9,6 +9,9 @@ on:
       - 'supabase/tests/scheduled_booking_test.sql'
       - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
       - 'supabase/tests/run_scheduled_booking_concurrency.sh'
+      - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
+      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - 'supabase/tests/scheduled_booking_bind_triggers.sql'
       - '.github/workflows/scheduled-bookings.yml'
   pull_request:
@@ -57,3 +60,9 @@ jobs:
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_test.sql
       - name: Run two-session competing passenger acceptance race
         run: bash supabase/tests/run_scheduled_booking_concurrency.sh
+      - name: Apply vehicle edit serialization RPC
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql
+      - name: Run acceptance versus vehicle edit race
+        run: bash supabase/tests/run_acceptance_vehicle_edit_race.sh
