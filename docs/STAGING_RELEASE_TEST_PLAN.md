@@ -97,3 +97,17 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 3. Simulate a network interruption during report submission. Confirm the interface does not claim success, retains the description, and advises checking with support before retrying because the response may be ambiguous.
 4. Simulate network interruptions during driver cancellation and trip-status changes (arrived, start, complete). Confirm the controls recover, the dashboard reloads authoritative trip status, and the driver is told to refresh before retrying if the outcome is uncertain.
 5. Confirm database transition rules still reject invalid trip-state changes and that only the assigned driver can perform driver-side actions.
+
+
+## Driver and vehicle document expiry enforcement
+
+1. Upload a driver's licence without an expiry date; confirm the form and database reject it. Upload a licence with a future date and confirm it remains pending until an administrator approves it.
+2. Attempt to approve a driver's licence whose expiry date is today or in the past; confirm the database rejects approval. Confirm a driver cannot go online or send offers without a current approved licence.
+3. Upload vehicle insurance without a future expiry date; confirm it is rejected. Confirm a vehicle cannot be approved without approved registration and current approved insurance.
+4. Upload a roadworthiness certificate with a future expiry date. If a roadworthiness record exists for a vehicle, confirm the latest required safety review must be approved and current before that vehicle qualifies.
+5. Confirm drivers cannot change expiry dates or review fields after upload. A replacement must be uploaded as a new document.
+6. Simulate an expired licence, insurance policy and roadworthiness certificate. Confirm availability, new offers and passenger acceptance are blocked even if the old approval status still says approved.
+7. Confirm an active trip can finish if a document expires mid-trip, but the driver cannot accept another trip until current documents are uploaded and approved.
+8. Confirm dashboard refresh takes an available driver offline when the driver's licence or all eligible vehicles' required documents are missing, expired or awaiting approval.
+9. Confirm all expiry comparisons use the Nigeria local calendar date (Africa/Lagos), including around midnight UTC.
+10. Confirm existing approved drivers without a dated current licence are moved to pending/offline during migration and can reapply by uploading a current licence.
