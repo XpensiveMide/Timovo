@@ -119,19 +119,10 @@ Deno.serve(async (req) => {
   if (existingLookupError) {
     return reply({ error: "Could not check the current payment attempt. Please retry shortly." }, 503, origin);
   }
-  if (existingPending?.checkout_url) {
-    return reply({
-      authorization_url: existingPending.checkout_url,
-      reference: existingPending.provider_reference,
-      amount: Number(booking.agreed_fare),
-      currency: "NGN",
-      resumed: true,
-    }, 200, origin);
-  }
   if (existingPending) {
-    // An attempt without a saved checkout URL may still exist at Paystack.
-    // Verify its reference before allowing a replacement; never expire it
-    // merely because time has passed, since an old checkout link may remain usable.
+    // Always verify an existing reference before resuming its checkout URL.
+    // A delayed webhook must not make an already-paid link look payable again.
+    // Never expire an attempt merely because time has passed; its link may remain usable.
     let verification: any;
     try {
       const verifyResponse = await fetch(
@@ -192,6 +183,15 @@ Deno.serve(async (req) => {
         return reply({ error: "The previous payment outcome is confirmed, but the record needs a retry. Please try again shortly." }, 503, origin);
       }
     } else {
+      if (existingPending.checkout_url) {
+        return reply({
+          authorization_url: existingPending.checkout_url,
+          reference: existingPending.provider_reference,
+          amount: Number(booking.agreed_fare),
+          currency: "NGN",
+          resumed: true,
+        }, 200, origin);
+      }
       return reply({
         error: "A previous payment is still open. Please continue that checkout if you have its link, or contact TIMOVO support before trying again.",
       }, 409, origin);
