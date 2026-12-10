@@ -159,3 +159,12 @@ The currently deployed `driver_set_availability` function checks driver approval
 6. Only after the owner reviews the staging results, request explicit approval for production migrations and production deployment.
 
 The owner has previously approved only the separate driver-recruitment-follow-up migration. That approval does **not** authorise applying the vehicle-verification migrations, changing production driver/vehicle statuses, merging this PR, or deploying the production site.
+
+
+## Driver versus vehicle document ownership (10 Dec 2026)
+- The driver-level approval checklist requires an approved identity document and a current approved driver's licence.
+- Vehicle registration, insurance and (when submitted) roadworthiness are reviewed against the individual vehicle record, not as duplicate driver-level uploads.
+- The driver dashboard now separates the two upload areas and explains which documents belong to each vehicle.
+- Staging must verify: driver approval fails without identity/current licence; driver approval does not depend on duplicate driver-level vehicle-registration/insurance records; each vehicle remains unapproved until its own required documents and details are approved; a driver cannot go online without at least one approved vehicle with current documents.
+- Existing historical driver-level registration/insurance records are retained; this change does not delete or migrate existing records.
+- This is a branch-only source/migration adjustment. It has not been applied to the live database or tested against authenticated staging accounts.
