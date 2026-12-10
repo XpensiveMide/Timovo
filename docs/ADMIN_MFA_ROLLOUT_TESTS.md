@@ -8,6 +8,7 @@ Status: implementation prepared on `feat/vehicle-verification-foundation`; not a
 - An admin session at `aal1` is kept out of the admin data panels.
 - An admin without a verified TOTP factor is offered authenticator enrolment with a QR code and manual setup key.
 - An admin with a verified factor is prompted for a six-digit challenge code.
+- If a prior setup was interrupted, the admin can discard the unverified factor and restart enrolment from the dashboard.
 - The browser clears the displayed setup key and QR after successful verification.
 - Migration `202612100013_admin_mfa_aal2_enforcement.sql` defines `public.is_admin_aal2()`, requiring both a matching `admin_users` row and JWT `aal2`.
 - The helper is applied to admin RLS policies, privileged SECURITY DEFINER RPCs, driver/vehicle review triggers, and admin access to private driver/vehicle document storage.
@@ -35,7 +36,7 @@ The migration intentionally does not change passenger/driver self-service polici
 1. Create an isolated TIMOVO staging project or a verified disposable database branch. Do not use EquipMarket as staging.
 2. Apply all prerequisite branch migrations to staging in timestamp order, including vehicle verification, expiry enforcement, serialized driver-document review, and storage restrictions.
 3. Deploy the branch application to a staging URL connected only to staging Auth and database.
-4. Enrol a dedicated test administrator in TOTP. Keep a separate recovery administrator available before enforcing MFA.
+4. Enrol a dedicated test administrator in TOTP. Also test interrupted enrolment, restart/removal of an unverified factor, and recovery after losing an authenticator. Keep a separate recovery administrator available before enforcing MFA.
 5. Apply migration `202612100013_admin_mfa_aal2_enforcement.sql` to staging.
 6. Run every test below using separate passenger, driver, non-admin, and admin identities.
 7. Confirm recovery and factor replacement procedures.
