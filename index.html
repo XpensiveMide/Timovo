@@ -462,16 +462,17 @@ document.querySelectorAll(".service").forEach(button=>{
  });
 });
 
-function formatLocalDateTimeInput(date){
- const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);
- return local.toISOString().slice(0,16);
+function formatNigeriaDateTimeInput(date){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ const part=type=>parts.find(item=>item.type===type)?.value||"";
+ return part("year")+"-"+part("month")+"-"+part("day")+"T"+part("hour")+":"+part("minute");
 }
 function refreshScheduledBookingLimits(){
  const field=document.getElementById("scheduledAt");
  if(!field)return;
  const now=new Date();
- field.min=formatLocalDateTimeInput(new Date(now.getTime()+60*60*1000));
- field.max=formatLocalDateTimeInput(new Date(now.getTime()+30*24*60*60*1000));
+ field.min=formatNigeriaDateTimeInput(new Date(now.getTime()+60*60*1000));
+ field.max=formatNigeriaDateTimeInput(new Date(now.getTime()+30*24*60*60*1000));
 }
 refreshScheduledBookingLimits();
 document.getElementById("scheduledAt").addEventListener("focus",refreshScheduledBookingLimits);
@@ -480,7 +481,7 @@ function interpretSmartBooking(){
  const promptText=document.getElementById("smartBookingPrompt").value.trim();
  const status=document.getElementById("smartBookingStatus");
  if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
- const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|on\s|at\s|by\s)|[,.!?]|$)/i);
+ const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s|at\s|by\s|in\s+\d+\s+(?:hours?|days?|weeks?))|[,.!?]|$)/i);
  if(!route){status.textContent="I couldn't identify both locations. Try “from Akure to Lagos” and then check the details below.";return;}
  const pickup=route[1].trim(),destination=route[2].trim();
  document.getElementById("pickup").value=pickup;
@@ -535,7 +536,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   return;
  }
  if(scheduleInput){
-  const parsedSchedule=new Date(scheduleInput);
+  const parsedSchedule=new Date(scheduleInput+":00+01:00");
   const now=Date.now();
   if(!Number.isFinite(parsedSchedule.getTime())||parsedSchedule.getTime()<now+60*60*1000||parsedSchedule.getTime()>now+30*24*60*60*1000){
    message("bookingMessage","Choose a pickup time at least one hour and no more than 30 days from now.");
@@ -580,7 +581,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
   message("bookingMessage",scheduledAt
-   ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
+   ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
    :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
   document.getElementById("bookingForm").reset();
   await loadBookings();
@@ -911,7 +912,7 @@ async function loadBookings(){
   div.append(heading,details);
   if(item.scheduled_at){
    const pickupTime=document.createElement("p");pickupTime.className="muted";
-   pickupTime.textContent="Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
+   pickupTime.textContent="Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(pickupTime);
   }
   if(item.agreed_fare!==null && item.agreed_fare!==undefined){
@@ -1626,7 +1627,7 @@ async function loadDriverOpenBookings() {
     route.textContent = job.pickup + " → " + job.destination;
     if(job.scheduled_at){
       const pickupTime=document.createElement("p");pickupTime.className="muted";
-      pickupTime.textContent="Reserved pickup: "+new Date(job.scheduled_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
+      pickupTime.textContent="Reserved pickup: "+new Date(job.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
       card.appendChild(pickupTime);
     }
     const fareNote = document.createElement("p");
