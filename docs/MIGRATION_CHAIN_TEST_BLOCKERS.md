@@ -114,7 +114,7 @@ These remain focused disposable PostgreSQL fixture results, not full Supabase mi
 
 ## Automated disposable custom-schema replay workflow
 
-A manual GitHub Actions workflow now exists at `.github/workflows/full-schema-replay.yml`. It is deliberately manual-only and runs on a disposable GitHub-hosted runner. It does not deploy, write to, or change the live Supabase project.
+A manual GitHub Actions workflow now exists at `.github/workflows/full-schema-replay.yml`. It runs on pushes to the feature branch (and also defines a manual trigger for when available) on a disposable GitHub-hosted runner. If the required secret is absent, the job safely skips the export/replay steps instead of failing. It does not deploy, write to, or change the live Supabase project.
 
 The workflow:
 
@@ -135,9 +135,9 @@ On a phone:
 1. Open the TIMOVO Supabase project dashboard and go to **Connect** / **Database connection string**. Use the direct connection URI, or the session pooler URI if the direct endpoint is not reachable from GitHub Actions.
 2. In GitHub, open **XpensiveMide/Timovo → Settings → Secrets and variables → Actions → New repository secret**.
 3. Set the name to exactly `TIMOVO_SCHEMA_SOURCE_DB_URL` and paste the URI as its value. Save it as a secret; do not put it in a file, issue, commit, or chat.
-4. Open **Actions → TIMOVO custom schema replay (manual, read-only source) → Run workflow** and choose `feat/vehicle-verification-foundation`.
+4. After saving the secret, the next push to `feat/vehicle-verification-foundation` automatically runs the replay. A documentation-only push is sufficient to trigger it; no production branch push is needed.
 
-The source connection is used only for read-only `pg_dump` and SELECT queries. If the existing database password is not available, **do not reset it just for this test**; that would change a live credential and needs separate consideration. The workflow has not yet been run because the required secret has not been supplied to GitHub Actions.
+The source connection is used only for read-only `pg_dump` and SELECT queries. If the existing database password is not available, **do not reset it just for this test**; that would change a live credential and needs separate consideration. The initial feature-branch push runs the workflow with no secret and therefore skips the replay safely. Once the secret is saved, the next feature-branch push performs the replay.
 
 ## Current implementation commits
 
@@ -145,3 +145,6 @@ The source connection is used only for read-only `pg_dump` and SELECT queries. I
 - `15f62ee016a9a105379817c5a252fe9c31e26ef0` — manual custom-schema replay workflow.
 - `973b60e99a8788f26e16682ea40ae1fa5afba70a` — local Supabase project ID.
 - `c0488267c0d5269aea93e90a3d118f8bd9dc7765` — clarify workflow scope.
+
+
+The workflow file is intentionally kept off `main` to avoid any production-branch push or deployment side effects. GitHub's manual `workflow_dispatch` button is only exposed for workflow files present on the default branch, so the supported no-production-touch path is the feature-branch push trigger after the secret is configured. See the GitHub Actions manual-trigger requirements in the official documentation.
