@@ -8,7 +8,7 @@ insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at)
 values
  ('10000000-0000-4000-8000-000000000001','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',null),
  ('10000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '1 hour'),
- ('10000000-0000-4000-8000-000000000003','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 days');
+ ('10000000-0000-4000-8000-999999999999','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 days');
 commit;
 
 -- Reject scheduled pickup less than one hour away.
@@ -45,10 +45,14 @@ commit;
 
 -- RLS hides a scheduled booking outside the dispatch window and reveals it
 -- at the 30-minute boundary to an approved, available local driver.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
 insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at)
 values
  ('20000000-0000-4000-8000-000000000001','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '31 minutes'),
  ('20000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
+commit;
 
 begin;
 set local role authenticated;
@@ -64,14 +68,18 @@ commit;
 -- Offers are blocked before the dispatch window, after pickup, with an
 -- unlicensed driver, an unapproved vehicle, missing/expired documents,
 -- mismatched vehicle class, or another driver's vehicle.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
 insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at) values
  ('30000000-0000-4000-8000-000000000001','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '31 minutes'),
  ('30000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()-interval '1 minute'),
  ('30000000-0000-4000-8000-000000000003','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-000000000004','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-000000000005','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
- ('30000000-0000-4000-8000-000000000006','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
- ('30000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
+ ('30000000-0000-4000-8000-999999999999','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
+ ('30000000-0000-4000-8000-999999999998','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
+commit;
 
 begin;
 set local role authenticated;
@@ -134,11 +142,19 @@ do $$ begin
 end $$;
 commit;
 
--- At the 30-minute boundary, a current, eligible driver can offer and the
--- passenger can accept. Acceptance binds the exact vehicle and consumes availability.
+-- At the 30-minute boundary, two eligible drivers can submit competing offers.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 insert into public.driver_offers values
- ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000003','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1800,'pending'),
+ ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000003','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1800,'pending');
+commit;
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+insert into public.driver_offers values
  ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000003','22222222-2222-4222-8222-222222222222','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',1900,'pending');
+commit;
 
 begin;
 set local role authenticated;
