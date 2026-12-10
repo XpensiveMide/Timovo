@@ -145,6 +145,10 @@ The source connection is used only for read-only `pg_dump` and SELECT queries. I
 - `15f62ee016a9a105379817c5a252fe9c31e26ef0` — manual custom-schema replay workflow.
 - `973b60e99a8788f26e16682ea40ae1fa5afba70a` — local Supabase project ID.
 - `c0488267c0d5269aea93e90a3d118f8bd9dc7765` — clarify workflow scope.
+- `12e3a076d0bd3de72aab2da4dff0e4795517db07` — keep the source DB password out of the helper process arguments.
+- `b6497381997f118587056d6660cac8ce50e4fa66` — expose the source secret only to read-only export steps.
+- `3ab405a01649c2cd93e2cd6b8c18c8a49ba33469` — trigger the replay from the feature branch and safely skip if the secret is absent.
+- `c9d6f6c925eae7c4eb608c42c4b99ca85146d3e7` — document the feature-branch trigger and no-production-touch setup.
 
 
 The workflow file is intentionally kept off `main` to avoid any production-branch push or deployment side effects. GitHub's manual `workflow_dispatch` button is only exposed for workflow files present on the default branch, so the supported no-production-touch path is the feature-branch push trigger after the secret is configured. See the GitHub Actions manual-trigger requirements in the official documentation.
