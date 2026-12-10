@@ -1578,6 +1578,27 @@ async function loadDriverVehicles() {
     const title=document.createElement("strong");title.textContent=[v.color,v.make,v.model,v.vehicle_type].filter(Boolean).join(" ");
     const detail=document.createElement("p");detail.className="muted";detail.textContent="Plate: "+(v.plate_number||"Not provided")+" · Review: "+v.verification_status.toUpperCase();
     item.append(title,detail);
+    const edit=document.createElement("details");
+    const summary=document.createElement("summary");summary.textContent="Edit vehicle details";edit.appendChild(summary);
+    const fields={color:"Vehicle colour",make:"Make",model:"Model",plate_number:"Plate number"};
+    const controls={};
+    Object.entries(fields).forEach(([key,label])=>{
+      const wrap=document.createElement("label");wrap.className="field";wrap.textContent=label;
+      const input=document.createElement("input");input.value=v[key]||"";input.maxLength=key==="color"?40:100;input.required=true;
+      wrap.appendChild(input);edit.appendChild(wrap);controls[key]=input;
+    });
+    const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save vehicle details";
+    save.onclick=async()=>{
+      const patch=Object.fromEntries(Object.entries(controls).map(([key,input])=>[key,input.value.trim()]));
+      if(Object.values(patch).some(value=>!value)){statusMessage("Complete the colour, make, model and plate number.");return;}
+      save.disabled=true;
+      const {error:updateError}=await db.from("vehicles").update(patch).eq("id",v.id).eq("driver_id",currentUser.id);
+      save.disabled=false;
+      if(updateError){statusMessage("Could not update vehicle: "+updateError.message);return;}
+      statusMessage("Vehicle details updated. The vehicle remains subject to administrator verification.");
+      await loadDriverDashboard();
+    };
+    edit.appendChild(save);item.appendChild(edit);
     if(v.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+v.review_note;item.appendChild(note);}
     area.appendChild(item);
   });
@@ -1598,7 +1619,7 @@ async function loadDriverVehicleDocuments(){
   const title=document.createElement("strong");title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
   const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString();
   row.append(title,status);
-  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=doc.review_note;row.appendChild(note);}
   area.appendChild(row);
  });
 }
