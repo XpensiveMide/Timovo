@@ -78,3 +78,21 @@ The AI assistant remains disabled until a protected server endpoint is deployed 
 
 ### Scope limits
 - SQL catalog checks cannot prove that authentication flows, object downloads, admin sessions, or application authorization behave correctly at runtime. Authenticated end-to-end tests still require a safe staging environment.
+
+
+## Follow-up review — storage enforcement and privileged RPCs
+
+### Document upload limits prepared for the next release
+- The current driver and vehicle document forms already restrict the browser upload to PDF, JPEG or PNG and 10 MiB. This is client-side validation and can be bypassed by a modified client.
+- The live private `driver-documents` bucket has no server-side file-size limit or MIME-type allow-list.
+- The live project does not yet contain the `vehicle-documents` bucket; it is created by the unmerged vehicle-verification foundation migration.
+- Added branch migration `202612100012_storage_upload_restrictions.sql` to set both private buckets to a 10 MiB limit and allow only `application/pdf`, `image/jpeg`, and `image/png`. It fails closed if both private buckets are not present with the expected settings.
+- This migration has **not** been applied to production. It must be tested after the vehicle bucket migration in an isolated staging environment and then included in an explicitly approved release.
+
+### Individual SECURITY DEFINER review — first pass
+- Checked execute grants for all 18 flagged public SECURITY DEFINER functions: anonymous execution is denied; authenticated execution is granted. This is expected for signed-in customer, driver, and administrator RPCs, but the grant alone is not the authorization control.
+- Reviewed the definitions of the administrator review/approval/location RPCs and selected booking, cancellation, profile, vehicle-arrangement, and trip-review RPCs. They use an empty search path and explicit signed-in, admin allow-list, row-ownership, or trip-participant checks where applicable.
+- `customer_accept_driver_offer` in the live database still does not bind the accepted booking to a specific approved vehicle or re-check current vehicle documents. The newer branch implementation is designed to address this, but its migrations are not live.
+- `customer_get_assigned_driver_details` in the live database still selects the driver's most recently created vehicle rather than a vehicle ID bound to the booking. This can display a different vehicle from the one used for the accepted offer.
+- These live/branch differences remain release blockers for the vehicle-verification upgrade. Do not blanket-revoke authenticated execution from these RPCs; doing so would break legitimate signed-in workflows.
+- No live function grants, function definitions, storage settings, or production data were changed during this follow-up review.
