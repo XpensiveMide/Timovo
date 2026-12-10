@@ -76,3 +76,15 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 - The current database has no `pg_cron` or `pg_net` extension enabled. Scheduled push/email reminders are therefore not implemented by this branch.
 - Passenger booking history shows the pickup time and a dispatch-window countdown; passengers and drivers must refresh their booking/request lists to see new offers.
 - Do not describe these as automatic reminders. A server-side scheduler and a tested delivery channel are required before promising proactive notifications.
+
+
+## Passenger driver-offer comparison and privacy
+
+1. As a passenger, create a pending booking and receive pending offers from two approved drivers. Confirm each offer displays its own driver's name, avatar when available, verified-driver status, average rating/count, fare and exact offered vehicle details.
+2. Confirm a driver with no completed ratings is labelled "New to TIMOVO · No ratings yet", not shown as zero-star or negatively ranked.
+3. Confirm the rating summary includes only completed-trip reviews received by that driver; review comments and phone numbers are never returned.
+4. Call `customer_get_driver_offer_summary` while signed out, with another passenger's booking, with a non-offering driver, or after the booking/offer is no longer pending. Every request must be rejected.
+5. As another signed-in passenger, attempt to retrieve the first passenger's driver summary. Confirm the RPC returns no profile data.
+6. Confirm passengers cannot query arbitrary rows from `profiles` or `trip_reviews` through direct table access; the limited RPC is the only pre-acceptance driver summary path.
+7. Confirm a pending offer's vehicle can be read only by its booking's passenger and only while the booking and offer remain pending. Other passengers and unrelated signed-in users must not see it.
+8. Confirm acceptance remains disabled for missing or unapproved vehicle details and that fare, driver and vehicle are bound to the same accepted offer.
