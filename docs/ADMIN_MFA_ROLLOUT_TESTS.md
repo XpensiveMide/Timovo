@@ -1,0 +1,104 @@
+# TIMOVO administrator MFA rollout and test gate
+
+Status: implementation prepared on `feat/vehicle-verification-foundation`; not applied to production and not yet runtime-tested.
+
+## What the branch now contains
+
+- The Admin Dashboard detects the Supabase Auth assurance level.
+- An admin session at `aal1` is kept out of the admin data panels.
+- An admin without a verified TOTP factor is offered authenticator enrolment with a QR code and manual setup key.
+- An admin with a verified factor is prompted for a six-digit challenge code.
+- The browser clears the displayed setup key and QR after successful verification.
+- Migration `202612100013_admin_mfa_aal2_enforcement.sql` defines `public.is_admin_aal2()`, requiring both a matching `admin_users` row and JWT `aal2`.
+- The helper is applied to admin RLS policies, privileged SECURITY DEFINER RPCs, driver/vehicle review triggers, and admin access to private driver/vehicle document storage.
+
+## Protected paths included
+
+- Driver recruitment follow-up read/insert.
+- Driver verification document review and administrator-wide read.
+- Driver records: administrator-wide read/update; each driver retains their own access.
+- Trip review and safety report administrator reads.
+- Vehicle document and vehicle administrator reads.
+- Private driver-document and vehicle-document object reads.
+- Driver identity/licence review trigger.
+- Vehicle and vehicle-document review-field triggers.
+- Driver recruitment contact lookup.
+- Driver verification approval.
+- Service-area activation/deactivation.
+- Safety-report review.
+- Vehicle approval and vehicle-document review.
+
+The migration intentionally does not change passenger/driver self-service policies or public service-area reads.
+
+## Mandatory release order
+
+1. Create an isolated TIMOVO staging project or a verified disposable database branch. Do not use EquipMarket as staging.
+2. Apply all prerequisite branch migrations to staging in timestamp order, including vehicle verification, expiry enforcement, serialized driver-document review, and storage restrictions.
+3. Deploy the branch application to a staging URL connected only to staging Auth and database.
+4. Enrol a dedicated test administrator in TOTP. Keep a separate recovery administrator available before enforcing MFA.
+5. Apply migration `202612100013_admin_mfa_aal2_enforcement.sql` to staging.
+6. Run every test below using separate passenger, driver, non-admin, and admin identities.
+7. Confirm recovery and factor replacement procedures.
+8. Only then request explicit approval for production migration and deployment.
+
+Do not apply this migration to the current live database before the application rollout is ready. Once applied, an admin at `aal1` will intentionally lose privileged access until they complete TOTP verification.
+
+## Required negative and positive tests
+
+| Identity/session | Expected result |
+|---|---|
+| Anonymous | Cannot read admin records, private documents, or invoke admin RPCs |
+| Authenticated non-admin at aal1 | Cannot read admin records, private documents, or invoke admin RPCs |
+| Admin at aal1 | Can see the MFA challenge only; admin dashboard data and all admin RPCs are denied |
+| Admin at aal2 | Can read permitted admin data and perform permitted admin actions |
+| Driver at aal2 but not in admin_users | Still denied admin actions |
+| Driver at aal1 | Can retain only their own permitted driver/document access |
+| Passenger at aal1 | Passenger booking and trip access remains unchanged |
+
+Exercise all admin RPCs: recruitment contact, driver approval, service-area activation, safety-report review, vehicle approval, and vehicle-document review. Confirm invalid/expired evidence rules still work.
+
+Exercise storage: a driver can read their own permitted private files; another driver cannot; an aal1 admin cannot; an aal2 admin can.
+
+Exercise RLS: test each policy listed in the migration with aal1 and aal2 tokens, including both SELECT and UPDATE/INSERT paths where applicable.
+
+## Static migration review queries
+
+Run these only in staging after applying the migration:
+
+```sql
+select public.is_admin_aal2();
+
+select tablename, policyname, cmd, qual, with_check
+from pg_policies
+where schemaname in ('public','storage')
+  and (
+    coalesce(qual,'') ilike '%is_admin_aal2%'
+    or coalesce(with_check,'') ilike '%is_admin_aal2%'
+  )
+order by schemaname, tablename, policyname;
+
+select p.proname, pg_get_functiondef(p.oid)
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'admin_get_driver_recruitment_contact',
+    'admin_review_trip_safety_report',
+    'admin_set_driver_verification',
+    'admin_set_service_city_active',
+    'admin_review_vehicle',
+    'admin_review_vehicle_document'
+  )
+order by p.proname;
+```
+
+The static queries are not a substitute for the aal1/aal2 runtime tests.
+
+## Current blockers
+
+- TIMOVO has no isolated staging database available on the current plan.
+- The current Cloudflare Pages preview intentionally disables authentication and writes because it points at the live Supabase project.
+- The new TOTP UI cannot be safely runtime-tested against production.
+- No production migration, PR merge, production deployment, plan upgrade, or account change has been performed.
+
+Until the full staging matrix passes, the Security Centre must continue to state that project-admin MFA is prepared in the development branch, not active in production.
