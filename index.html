@@ -461,19 +461,19 @@ function interpretSmartBooking(){
  const promptText=document.getElementById("smartBookingPrompt").value.trim();
  const status=document.getElementById("smartBookingStatus");
  if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
- const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|on\s|at\s|by\s)|[,.!?]|$)/i);
+ const route=promptText.match(/\\bfrom\\s+(.+?)\\s+to\\s+(.+?)(?=\\s+(?:tomorrow|today|tonight|on\\s|at\\s|by\\s)|[,.!?]|$)/i);
  if(!route){status.textContent="I couldn't identify both locations. Try “from Akure to Lagos” and then check the details below.";return;}
  const pickup=route[1].trim(),destination=route[2].trim();
  document.getElementById("pickup").value=pickup;
  document.getElementById("destination").value=destination;
  const lower=promptText.toLowerCase();
- smartBookingFutureIntent=/\\b(tomorrow|tonight|next\\s+(?:week|month)|next\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in\\s+\\d+\\s+(?:hours?|days?|weeks?))\\b/i.test(promptText);
+ smartBookingFutureIntent=/\\b(tomorrow|tonight|next\\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in\\s+\\d+\\s+(?:hours?|days?|weeks?))\\b/i.test(promptText);
  let service="ride",vehicle="Economy car";
- if(/\b(parcel|package|dispatch|send|deliver|delivery)\b/.test(lower)){service="express";vehicle="Motorcycle";}
- else if(/\b(truck|haulage|freight|heavy goods|logistics)\b/.test(lower)){service="logistics";vehicle="Truck";}
- else if(/\b(executive|luxury|premium)\b/.test(lower)){service="executive";vehicle="Executive car";}
- else if(/\b(van)\b/.test(lower)){vehicle="Van";}
- else if(/\b(bike|motorcycle)\b/.test(lower)){vehicle="Motorcycle";}
+ if(/\\b(parcel|package|dispatch|send|deliver|delivery)\\b/.test(lower)){service="express";vehicle="Motorcycle";}
+ else if(/\\b(truck|haulage|freight|heavy goods|logistics)\\b/.test(lower)){service="logistics";vehicle="Truck";}
+ else if(/\\b(executive|luxury|premium)\\b/.test(lower)){service="executive";vehicle="Executive car";}
+ else if(/\\b(van)\\b/.test(lower)){vehicle="Van";}
+ else if(/\\b(bike|motorcycle)\\b/.test(lower)){vehicle="Motorcycle";}
  selectedService=service;
  document.querySelectorAll(".service").forEach(button=>{
   const active=button.dataset.service===service;
@@ -483,16 +483,7 @@ function interpretSmartBooking(){
  document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
  document.getElementById("vehicle").value=vehicle;
  const pickupMatches=nationalLocations
-  .filter(item=>new RegExp("(^|[^a-z])"+item.city.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\ const pickupCity=nationalLocations.find(item=>item.city.toLowerCase()===pickup.toLowerCase());
- if(pickupCity){
-  document.getElementById("state").value=pickupCity.state;
-  populateCities(pickupCity.state);
-  document.getElementById("city").value=pickupCity.city;
-  updateCoverageNote();
-  status.textContent="Route and service filled in. Pickup city matched to "+pickupCity.city+", "+pickupCity.state+". Check every field, add your phone number, and submit only when correct.";
- }else{
-  status.textContent="Route and service filled in. I couldn't match the pickup to a listed TIMOVO city, so select the correct state and city yourself.";
- }")+"([^a-z]|$)","i").test(pickup))
+  .filter(item=>pickup.toLowerCase().includes(item.city.toLowerCase()))
   .sort((a,b)=>b.city.length-a.city.length);
  const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
  if(pickupCity){
