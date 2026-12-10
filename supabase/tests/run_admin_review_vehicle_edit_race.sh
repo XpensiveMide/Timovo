@@ -20,13 +20,13 @@ if [[ $status_aal1 -eq 0 || $status_nonadmin -eq 0 ]]; then
   exit 1
 fi
 psql $DB_ARGS <<'SQL'
-do $
+do $$
 begin
   if (select verification_status from public.vehicles
       where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 'approved' then
     raise exception 'Rejected admin calls changed vehicle verification state';
   end if;
-end $;
+end $$;
 SQL
 
 admin_sql="begin; set local role authenticated; select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true); select set_config('request.jwt.claims','{\"aal\":\"aal2\"}',true); select public.admin_review_vehicle('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','approved','Concurrent race review'); commit;"
