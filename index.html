@@ -892,7 +892,7 @@ async function loadBookings(){
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
-  .select("id,booking_id,driver_id,offered_fare,status,created_at")
+  .select("id,booking_id,driver_id,offered_fare,status,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Bookings loaded, but offers could not be checked: "+offersError.message;return;}
@@ -1026,18 +1026,48 @@ async function loadBookings(){
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
-    const info=document.createElement("div");
-    info.textContent="Driver fare: ₦"+Number(offer.offered_fare).toLocaleString()+" · "+offer.status.toUpperCase();
-    card.appendChild(info);
+    const fare=document.createElement("strong");
+    fare.textContent="Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
+    offerStatus.textContent=offer.status.toUpperCase();
+    card.append(fare,offerStatus);
+    const vehicle=offer.vehicle;
+    const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
+    if(vehicle){
+      const identity=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ");
+      vehicleDetails.textContent="Offered vehicle: "+(identity||"Vehicle details not supplied")+
+        (vehicle.plate_number?" · Plate: "+vehicle.plate_number:"");
+      card.appendChild(vehicleDetails);
+      const verification=document.createElement("p");verification.className="muted";
+      verification.textContent=vehicle.verification_status==="approved"?"TIMOVO vehicle verification: Approved":"TIMOVO vehicle verification: Not confirmed";
+      card.appendChild(verification);
+    }else{
+      vehicleDetails.textContent="Vehicle details are unavailable for this offer. Do not accept until the details can be confirmed.";
+      card.appendChild(vehicleDetails);
+    }
     if(item.status==="pending" && offer.status==="pending"){
       const accept=document.createElement("button");
-      accept.className="primary";accept.type="button";accept.textContent="Accept driver's fare";
+      accept.className="primary";accept.type="button";
+      accept.textContent=vehicle?.verification_status==="approved"?"Accept this driver and fare":"Vehicle details need confirmation";
+      accept.disabled=!vehicle||vehicle.verification_status!=="approved";
       accept.onclick=async()=>{
-        accept.disabled=true;
-        const {data:result,error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
-        if(acceptError){accept.disabled=false;message("bookingMessage","Could not accept offer: "+acceptError.message);return;}
-        message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
-        await loadBookings();
+        if(accept.disabled)return;
+        accept.disabled=true;accept.textContent="Confirming...";
+        try{
+          const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
+          if(acceptError){
+            message("bookingMessage","Could not confirm acceptance: "+acceptError.message+" Refresh bookings to check whether the offer was accepted before trying again.");
+            await loadBookings();
+            return;
+          }
+          message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
+          await loadBookings();
+        }catch(error){
+          message("bookingMessage","We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
+          try{await loadBookings();}catch{}
+        }finally{
+          accept.disabled=false;accept.textContent="Accept this driver and fare";
+        }
       };
       card.appendChild(accept);
     }
