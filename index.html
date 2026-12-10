@@ -1031,6 +1031,27 @@ async function loadBookings(){
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
     card.append(fare,offerStatus);
+    const driverPanel=document.createElement("div");driverPanel.style.display="flex";driverPanel.style.alignItems="center";driverPanel.style.gap="10px";driverPanel.style.marginTop="10px";
+    const driverAvatar=document.createElement("img");driverAvatar.alt="Driver profile photo";
+    driverAvatar.style.cssText="width:44px;height:44px;border-radius:50%;object-fit:cover;background:#eceff3;flex-shrink:0";
+    driverAvatar.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
+    const driverMeta=document.createElement("div");driverMeta.style.minWidth="0";
+    const driverName=document.createElement("strong");driverName.textContent="Checking driver profile...";
+    const driverRating=document.createElement("p");driverRating.className="muted";driverRating.style.margin="3px 0 0";
+    driverMeta.append(driverName,driverRating);driverPanel.append(driverAvatar,driverMeta);card.appendChild(driverPanel);
+    void (async()=>{
+      try{
+        const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
+        if(summaryError||!summary){driverName.textContent="Driver profile unavailable";driverRating.textContent="Identity and rating summary could not be loaded.";return;}
+        driverName.textContent=summary.full_name||"TIMOVO driver";
+        driverRating.textContent=(summary.verified_driver?"✓ Verified driver":"Driver verification not confirmed")+" · "+
+          (Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet");
+        if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
+      }catch(_){
+        driverName.textContent="Driver profile unavailable";
+        driverRating.textContent="Refresh bookings to try again.";
+      }
+    })();
     const vehicle=offer.vehicle;
     const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
     if(vehicle){
