@@ -149,18 +149,16 @@ end
 $null_arguments$;
 commit;
 
--- Every active-trip state blocks vehicle identity edits, not only in_progress.
-insert into public.bookings(id,vehicle_id,status) values
- ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted'),
- ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','arrived');
-begin;
-set local role authenticated;
-select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+-- Test each active-trip state independently so one status cannot mask another.
 do $active_status_tests$
 declare
   v_status text;
 begin
   foreach v_status in array array['accepted','arrived','in_progress'] loop
+    update public.bookings
+    set status = v_status
+    where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
     begin
       perform public.driver_update_vehicle_details(
         'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Silver','Toyota','Corolla','ABC-123'
@@ -173,4 +171,3 @@ begin
   end loop;
 end
 $active_status_tests$;
-commit;
