@@ -271,7 +271,7 @@ begin
   if not (select public.is_admin_aal2()) then
     raise exception 'Administrator MFA verification required.' using errcode = '42501';
   end if;
-  if p_status not in ('approved','rejected') then
+  if p_status is null or p_status not in ('approved','rejected') then
     raise exception 'Review status must be approved or rejected';
   end if;
 
@@ -512,7 +512,7 @@ begin
   if not (select public.is_admin_aal2()) then
     raise exception 'Administrator MFA verification required.' using errcode = '42501';
   end if;
-  if p_status not in ('approved','rejected') then
+  if p_status is null or p_status not in ('approved','rejected') then
     raise exception 'Vehicle status must be approved or rejected';
   end if;
 
