@@ -43,12 +43,12 @@ declare
   v_stmt text;
 begin
   foreach v_stmt in array array[
-    $$update public.vehicle_verification_documents set object_path='tampered' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$$,
-    $$update public.vehicle_verification_documents set document_type='vehicle_registration' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$$,
-    $$update public.vehicle_verification_documents set valid_until=(now() at time zone 'Africa/Lagos')::date+90 where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$$,
-    $$update public.vehicle_verification_documents set vehicle_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$$,
-    $$update public.vehicle_verification_documents set driver_id='22222222-2222-4222-8222-222222222222' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$$,
-    $$update public.vehicle_verification_documents set review_status=null,reviewed_by=auth.uid(),reviewed_at=now() where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$$
+    $q$update public.vehicle_verification_documents set object_path='tampered' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$,
+    $q$update public.vehicle_verification_documents set document_type='vehicle_registration' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$,
+    $q$update public.vehicle_verification_documents set valid_until=(now() at time zone 'Africa/Lagos')::date+90 where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$,
+    $q$update public.vehicle_verification_documents set vehicle_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$,
+    $q$update public.vehicle_verification_documents set driver_id='22222222-2222-4222-8222-222222222222' where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$,
+    $q$update public.vehicle_verification_documents set review_status=null,reviewed_by=auth.uid(),reviewed_at=now() where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$
   ] loop
     begin
       execute v_stmt;
@@ -74,13 +74,13 @@ select public.admin_review_vehicle_document(
 );
 commit;
 
--- Expired insurance and roadworthiness evidence cannot be approved.
+-- Expired insurance, expired registration, and missing mandatory expiry cannot be approved.
 update public.vehicle_verification_documents
 set valid_until=(now() at time zone 'Africa/Lagos')::date-1
 where id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 update public.vehicle_verification_documents
-set valid_until=null
-where id='ffffffff-ffff-4fff-8fff-ffffffffffff';
+set valid_until=(now() at time zone 'Africa/Lagos')::date-1
+where id='bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
@@ -98,16 +98,26 @@ begin
   end;
   begin
     perform public.admin_review_vehicle_document(
-      'ffffffff-ffff-4fff-8fff-ffffffffffff','approved',null
+      'abababab-abab-4bab-8bab-abababababab','approved',null
     );
-    raise exception 'missing-expiry registration approval unexpectedly succeeded';
+    raise exception 'missing insurance expiry approval unexpectedly succeeded';
   exception when others then
-    if sqlerrm='missing-expiry registration approval unexpectedly succeeded' then raise; end if;
-    if sqlerrm not like 'A valid administrator review decision is required%' then
-      -- Registration is allowed to omit expiry; the trigger only rejects invalid review metadata.
-      raise;
-    end if;
+    if sqlerrm='missing insurance expiry approval unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'This document is expired or has no expiry date%' then raise; end if;
   end;
+  begin
+    perform public.admin_review_vehicle_document(
+      'bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc','approved',null
+    );
+    raise exception 'expired registration approval unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='expired registration approval unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'An expired document cannot be approved%' then raise; end if;
+  end;
+  -- Registration with no expiry is permitted by the current policy.
+  perform public.admin_review_vehicle_document(
+    'ffffffff-ffff-4fff-8fff-ffffffffffff','approved','registration no expiry'
+  );
 end $$;
 commit;
 
