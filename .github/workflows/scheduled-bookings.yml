@@ -33,6 +33,7 @@ on:
       - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
       - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
       - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
+      - 'supabase/tests/check_admin_review_fixture_parity.py'
       - '.github/workflows/scheduled-bookings.yml'
 
 jobs:
