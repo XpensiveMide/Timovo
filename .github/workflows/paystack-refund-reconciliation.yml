@@ -6,6 +6,7 @@ on:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
+      - "supabase/functions/paystack-webhook/**"
   push:
     branches:
       - "feat/vehicle-verification-foundation"
@@ -13,6 +14,7 @@ on:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
+      - "supabase/functions/paystack-webhook/**"
 
 permissions:
   contents: read
@@ -37,6 +39,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test Paystack webhook signature and refund helpers
+        run: deno test supabase/functions/paystack-webhook/helpers_test.ts
 
       - name: Install PostgreSQL client
         run: |
