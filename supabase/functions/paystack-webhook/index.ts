@@ -54,14 +54,131 @@ Deno.serve(async (req) => {
 
   let event: any;
   try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response("Invalid JSON", { status: 400 }); }
-  if (event?.event !== "charge.success" || !event?.data?.reference) {
+  const refundEventStatuses: Record<string, string> = {
+    "refund.pending": "pending",
+    "refund.processing": "processing",
+    "refund.needs-attention": "needs-attention",
+    "refund.failed": "failed",
+    "refund.processed": "processed",
+  };
+  const isRefundEvent = Object.prototype.hasOwnProperty.call(refundEventStatuses, event?.event);
+  if (event?.event !== "charge.success" && !isRefundEvent) {
     return new Response("Ignored", { status: 200 });
   }
 
-  const reference = String(event.data.reference);
+  const reference = String(isRefundEvent
+    ? event?.data?.transaction_reference ?? ""
+    : event?.data?.reference ?? "");
+  if (!reference) return new Response("Missing transaction reference", { status: 400 });
+
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  if (isRefundEvent) {
+    const eventAmount = Number(event.data?.amount);
+    if (event.data?.currency !== "NGN" || !Number.isSafeInteger(eventAmount) || eventAmount <= 0) {
+      return new Response("Invalid refund event", { status: 400 });
+    }
+
+    const { data: refundAttempt, error: refundAttemptError } = await admin
+      .from("trip_payment_attempts")
+      .select("id,amount,currency,status")
+      .eq("provider", "paystack")
+      .eq("provider_reference", reference)
+      .maybeSingle();
+    if (refundAttemptError) return new Response("Could not find payment attempt", { status: 500 });
+    if (!refundAttempt) return new Response("Unknown payment reference", { status: 404 });
+    if (!["succeeded", "partially_refunded", "refunded"].includes(refundAttempt.status)) {
+      return new Response("Payment is not in a refundable recorded state", { status: 409 });
+    }
+
+    // Resolve the original transaction and then retrieve its complete refund history.
+    // Recomputing the total from Paystack avoids double-counting retried webhooks.
+    const verifyResponse = await fetch(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      { headers: { Authorization: `Bearer ${secretKey}` } },
+    );
+    const verification = await verifyResponse.json().catch(() => ({}));
+    const tx = verification?.data;
+    const expectedKobo = Math.round(Number(refundAttempt.amount) * 100);
+    if (!verifyResponse.ok || !verification?.status ||
+      tx?.reference !== reference || tx?.currency !== refundAttempt.currency ||
+      Number(tx?.amount) !== expectedKobo || !Number.isSafeInteger(Number(tx?.id))) {
+      return new Response("Original transaction verification mismatch", { status: 409 });
+    }
+
+    const firstRefundResponse = await fetch(
+      `https://api.paystack.co/refund?transaction=${encodeURIComponent(String(tx.id))}&perPage=100&page=1`,
+      { headers: { Authorization: `Bearer ${secretKey}` } },
+    );
+    const firstRefundPage = await firstRefundResponse.json().catch(() => ({}));
+    if (!firstRefundResponse.ok || !firstRefundPage?.status || !Array.isArray(firstRefundPage?.data)) {
+      return new Response("Could not retrieve Paystack refund history", { status: 503 });
+    }
+
+    const pageCount = Number(firstRefundPage?.meta?.pageCount ?? 1);
+    if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > 20) {
+      return new Response("Refund history requires manual reconciliation", { status: 503 });
+    }
+
+    const allRefunds: any[] = [...firstRefundPage.data];
+    for (let page = 2; page <= pageCount; page++) {
+      const pageResponse = await fetch(
+        `https://api.paystack.co/refund?transaction=${encodeURIComponent(String(tx.id))}&perPage=100&page=${page}`,
+        { headers: { Authorization: `Bearer ${secretKey}` } },
+      );
+      const pageBody = await pageResponse.json().catch(() => ({}));
+      if (!pageResponse.ok || !pageBody?.status || !Array.isArray(pageBody?.data)) {
+        return new Response("Could not retrieve complete Paystack refund history", { status: 503 });
+      }
+      allRefunds.push(...pageBody.data);
+    }
+
+    if (allRefunds.length === 0 || !allRefunds.some((refund) =>
+      Number(refund?.amount) === eventAmount && refund?.currency === "NGN"
+    )) {
+      return new Response("Refund event could not be matched to provider refund history", { status: 409 });
+    }
+
+    let processedRefundKobo = 0;
+    let latestProviderUpdate = 0;
+    for (const refund of allRefunds) {
+      const refundAmount = Number(refund?.amount);
+      const updatedAt = Date.parse(String(refund?.updated_at ?? refund?.updatedAt ?? ""));
+      if (
+        Number(refund?.transaction) !== Number(tx.id) ||
+        refund?.currency !== "NGN" ||
+        !Number.isSafeInteger(refundAmount) || refundAmount <= 0 ||
+        !["pending", "processing", "needs-attention", "failed", "processed"].includes(refund?.status) ||
+        !Number.isFinite(updatedAt)
+      ) {
+        return new Response("Paystack refund history contains an invalid record", { status: 503 });
+      }
+      if (refund.status === "processed") processedRefundKobo += refundAmount;
+      latestProviderUpdate = Math.max(latestProviderUpdate, updatedAt);
+    }
+
+    if (!Number.isSafeInteger(processedRefundKobo) || processedRefundKobo > expectedKobo) {
+      return new Response("Paystack refund total exceeds the original payment", { status: 409 });
+    }
+
+    const { data: reconciliation, error: reconciliationError } = await admin.rpc(
+      "reconcile_paystack_refund_totals",
+      {
+        p_provider_reference: reference,
+        p_amount_refunded_kobo: processedRefundKobo,
+        p_currency: "NGN",
+        p_provider_updated_at: new Date(latestProviderUpdate).toISOString(),
+      },
+    );
+    if (reconciliationError) return new Response("Could not record refund reconciliation", { status: 500 });
+    return new Response(JSON.stringify({
+      received: event.event,
+      reconciled: true,
+      result: reconciliation,
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
 
   const { data: attempt, error } = await admin
     .from("trip_payment_attempts")
