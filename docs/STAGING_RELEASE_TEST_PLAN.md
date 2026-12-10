@@ -28,6 +28,7 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 3. Upload registration and insurance documents. Confirm files are private and the driver can see only their own documents.
 4. Attempt to read another driver's document metadata and storage object. Both must be denied.
 5. As a non-admin driver, attempt to change document review status, reviewer, review note or vehicle verification status. The database must reject each attempt.
+6. As an administrator, attempt a direct REST/API update to a vehicle-document review field. Confirm it is denied; then use the admin review RPC and confirm the valid decision succeeds and active-trip protections still apply.
 6. As an admin, approve registration and insurance, then approve the vehicle. Confirm the driver can now go online.
 7. Reject a mandatory document on an approved vehicle while no trip is active. Confirm the vehicle returns to pending and the driver goes offline.
 8. Attempt to reject a mandatory document or vehicle while it is assigned to an active trip. Confirm the database blocks the review.
