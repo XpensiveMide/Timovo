@@ -453,6 +453,7 @@ set search_path = pg_catalog
 as $function$
 declare
   v_is_admin boolean;
+  v_today date := (now() at time zone 'Africa/Lagos')::date;
 begin
   if tg_op = 'INSERT' then
     if new.driver_id is distinct from auth.uid()
@@ -462,6 +463,13 @@ begin
       ) then
       raise exception 'You can only submit documents for your own registered vehicle';
     end if;
+    if new.document_type in ('insurance','roadworthiness')
+      and (new.valid_until is null or new.valid_until <= v_today) then
+      raise exception 'Enter a future expiry date for insurance and roadworthiness documents';
+    end if;
+    if new.valid_until is not null and new.valid_until <= v_today then
+      raise exception 'An expired vehicle document cannot be submitted';
+    end if;
     new.review_status := 'pending';
     new.review_note := null;
     new.reviewed_at := null;
@@ -470,19 +478,35 @@ begin
   end if;
 
   select public.is_admin_aal2() into v_is_admin;
+  if not v_is_admin then
+    raise exception 'Only an administrator with verified MFA can review vehicle documents';
+  end if;
 
-  if not v_is_admin and (
-    new.review_status is distinct from old.review_status
-    or new.review_note is distinct from old.review_note
-    or new.reviewed_at is distinct from old.reviewed_at
-    or new.reviewed_by is distinct from old.reviewed_by
-    or new.vehicle_id is distinct from old.vehicle_id
+  -- Uploaded evidence, ownership, classification and expiry are immutable.
+  -- A replacement must be uploaded as a new document record.
+  if new.vehicle_id is distinct from old.vehicle_id
     or new.driver_id is distinct from old.driver_id
     or new.object_path is distinct from old.object_path
     or new.document_type is distinct from old.document_type
-  ) then
-    raise exception 'Only TIMOVO administrators can change vehicle document review fields';
+    or new.valid_until is distinct from old.valid_until then
+    raise exception 'Document ownership, type, file and expiry cannot be edited. Upload a replacement.';
   end if;
+
+  if new.review_status not in ('approved','rejected')
+    or new.reviewed_by is distinct from auth.uid()
+    or new.reviewed_at is null then
+    raise exception 'A valid administrator review decision is required';
+  end if;
+
+  if new.review_status = 'approved'
+    and (
+      (new.valid_until is not null and new.valid_until < v_today)
+      or (new.document_type in ('insurance','roadworthiness')
+        and (new.valid_until is null or new.valid_until <= v_today))
+    ) then
+    raise exception 'An expired vehicle document or one missing its required expiry date cannot be approved';
+  end if;
+
   return new;
 end;
 $function$;
