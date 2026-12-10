@@ -139,3 +139,23 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 ## Requested Osun service areas (10 Dec 2026)
 - Add Ikire and Ile-Ife under Osun State as inactive / coming-soon service areas.
 - Verify the two towns appear under Osun, remain unavailable for bookings and driver dispatch while inactive, and repeat migration does not duplicate existing rows.
+
+
+## Live database audit — 10 Dec 2026
+
+Read-only inspection of the connected TIMOVO production database found that the vehicle-verification migrations in this branch have **not** been applied there. The production database currently has the legacy `vehicles` table, but it does not yet expose the branch's `vehicles.verification_status`, `driver_offers.vehicle_id`, or `vehicle_verification_documents` schema. The branch's vehicle-verification triggers and RPCs are also absent from the live database.
+
+The currently deployed `driver_set_availability` function checks driver approval, an active service area, vehicle registration and vehicle arrangement, but does not check a current approved licence or approved vehicle documents. The current `validate_driver_offer` trigger checks driver approval, availability and service-area matching, but does not bind an offer to a verified vehicle or check document expiry. The current `admin_set_driver_verification` checks approval of legacy identity/licence/vehicle-registration/insurance records, but does not require a current dated licence or the branch's vehicle-level approval workflow.
+
+**Release blocker:** Do not merge or deploy the branch as a complete vehicle-verification release until its migrations and code are tested together against an isolated Supabase staging database. The current Cloudflare preview is visual-only and is not an authenticated end-to-end test. The live production site and database have not been changed by this audit.
+
+### Required release sequence
+
+1. Obtain a separate staging Supabase project and configure test-only Auth and private Storage buckets.
+2. Apply the branch migrations in dependency order on staging; inspect the existing vehicle and driver rows first because the vehicle foundation deliberately resets existing vehicle approvals and takes affected drivers offline for re-review.
+3. Verify all schema, RLS, storage policies, trigger guards, RPC permissions and Nigeria-calendar expiry rules on staging.
+4. Run every vehicle, licence, offer, passenger acceptance and active-trip test above with fake accounts and documents.
+5. Review Supabase security and performance advisors and resolve findings that are relevant to the new functions and policies.
+6. Only after the owner reviews the staging results, request explicit approval for production migrations and production deployment.
+
+The owner has previously approved only the separate driver-recruitment-follow-up migration. That approval does **not** authorise applying the vehicle-verification migrations, changing production driver/vehicle statuses, merging this PR, or deploying the production site.
