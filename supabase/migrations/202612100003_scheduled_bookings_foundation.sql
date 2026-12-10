@@ -64,7 +64,9 @@ begin
   if not exists (
     select 1
     from public.service_cities
-    where city = new.city
+    where lower(city) = lower(new.city)
+      and lower(state) = lower(new.state)
+      and country = 'Nigeria'
       and is_active = true
   ) then
     raise exception 'This city is not currently available';
