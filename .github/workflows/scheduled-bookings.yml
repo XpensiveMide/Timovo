@@ -53,3 +53,5 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_test.sql
+      - name: Run two-session competing passenger acceptance race
+        run: bash supabase/tests/run_scheduled_booking_concurrency.sh
