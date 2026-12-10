@@ -350,100 +350,7 @@ end;
 $function$;
 
 -- aal2 enforcement for branch-only vehicle administration RPC.
-create or replace function public.admin_review_vehicle_document(
-  p_document_id uuid,
-  p_status text,
-  p_admin_note text default null
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = pg_catalog
-as $function$
-declare
-  v_admin uuid := auth.uid();
-  v_document public.vehicle_verification_documents%rowtype;
-begin
-  if not (select public.is_admin_aal2()) then
-    raise exception 'Administrator MFA verification required.' using errcode = '42501';
-  end if;
-  if p_status not in ('approved','rejected') then
-    raise exception 'Review status must be approved or rejected';
-  end if;
 
-  select * into v_document
-  from public.vehicle_verification_documents
-  where id = p_document_id
-  for update;
-
-  if not found then raise exception 'Vehicle document not found'; end if;
-
-  if p_status = 'approved'
-    and v_document.document_type in ('insurance','roadworthiness')
-    and (v_document.valid_until is null or v_document.valid_until < ((now() at time zone 'Africa/Lagos')::date)) then
-    raise exception 'This document is expired or has no expiry date. Ask the driver to upload a current replacement.';
-  end if;
-
-  if p_status = 'approved'
-    and v_document.valid_until is not null
-    and v_document.valid_until < ((now() at time zone 'Africa/Lagos')::date) then
-    raise exception 'An expired document cannot be approved';
-  end if;
-
-  -- Serialize document review with offer acceptance and vehicle review:
-  -- lock driver, then the exact vehicle, and only then check active-trip state.
-  perform 1 from public.drivers
-  where id = v_document.driver_id
-  for update;
-  if not found then raise exception 'The document owner is no longer a registered driver'; end if;
-
-  perform 1 from public.vehicles
-  where id = v_document.vehicle_id
-    and driver_id = v_document.driver_id
-  for update;
-  if not found then raise exception 'The document is not attached to a vehicle owned by this driver'; end if;
-
-  if p_status = 'rejected'
-    and v_document.document_type in ('vehicle_registration','insurance','roadworthiness')
-    and exists (
-      select 1 from public.bookings b
-      where b.vehicle_id = v_document.vehicle_id
-        and b.status in ('accepted','arrived','in_progress')
-    ) then
-    raise exception 'This vehicle is assigned to an active trip. Finish the trip before rejecting its safety documents.';
-  end if;
-
-  update public.vehicle_verification_documents
-  set review_status = p_status,
-      review_note = nullif(btrim(p_admin_note), ''),
-      reviewed_at = now(),
-      reviewed_by = v_admin
-  where id = p_document_id
-  returning * into v_document;
-
-  if p_status = 'rejected'
-    and v_document.document_type in ('vehicle_registration','insurance','roadworthiness') then
-    update public.vehicles
-    set verification_status = 'pending',
-        review_note = 'A required vehicle document was rejected. Upload a valid replacement for review.',
-        reviewed_at = now(),
-        reviewed_by = v_admin,
-        verified_at = null
-    where id = v_document.vehicle_id
-      and verification_status = 'approved';
-    update public.drivers
-    set is_available = false
-    where id = v_document.driver_id
-      and verification_status = 'approved';
-  end if;
-
-  return jsonb_build_object(
-    'document_id',v_document.id,
-    'vehicle_id',v_document.vehicle_id,
-    'review_status',v_document.review_status
-  );
-end;
-$function$;
 revoke all on function public.admin_review_vehicle_document(uuid,text,text) from public, anon;
 revoke all on function public.admin_review_vehicle(uuid,text,text) from public, anon;
 grant execute on function public.admin_review_vehicle_document(uuid,text,text) to authenticated;
@@ -584,3 +491,75 @@ create policy "Drivers view own vehicle documents storage"
       or (select public.is_admin_aal2())
     )
   );
+
+
+-- aal2 enforcement for the exact vehicle approval RPC.
+create or replace function public.admin_review_vehicle(
+  p_vehicle_id uuid,
+  p_status text,
+  p_admin_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_admin uuid := auth.uid();
+  v_vehicle public.vehicles%rowtype;
+  v_driver_id uuid;
+begin
+  if not (select public.is_admin_aal2()) then
+    raise exception 'Administrator MFA verification required.' using errcode = '42501';
+  end if;
+  if p_status not in ('approved','rejected') then
+    raise exception 'Vehicle status must be approved or rejected';
+  end if;
+
+  select driver_id into v_driver_id from public.vehicles where id = p_vehicle_id;
+  if not found then raise exception 'Vehicle not found'; end if;
+  perform 1 from public.drivers where id = v_driver_id for update;
+
+  select * into v_vehicle from public.vehicles where id = p_vehicle_id for update;
+  if not found or v_vehicle.driver_id is distinct from v_driver_id then
+    raise exception 'Vehicle ownership changed; retry the review';
+  end if;
+
+  if p_status <> 'approved' and exists (
+    select 1 from public.bookings b
+    where b.vehicle_id = p_vehicle_id
+      and b.status in ('accepted','arrived','in_progress')
+  ) then
+    raise exception 'A vehicle assigned to an active trip cannot be rejected until the trip is finished';
+  end if;
+
+  if p_status = 'approved' and (
+    nullif(btrim(v_vehicle.color),'') is null
+    or nullif(btrim(v_vehicle.make),'') is null
+    or nullif(btrim(v_vehicle.model),'') is null
+    or nullif(btrim(v_vehicle.plate_number),'') is null
+    or not public.vehicle_has_current_documents(p_vehicle_id)
+  ) then
+    raise exception 'Complete vehicle details and obtain approval for current registration and insurance documents first';
+  end if;
+
+  update public.vehicles
+  set verification_status = p_status,
+      review_note = nullif(btrim(p_admin_note),''),
+      reviewed_at = now(),
+      reviewed_by = v_admin,
+      verified_at = case when p_status = 'approved' then now() else null end
+  where id = p_vehicle_id
+  returning * into v_vehicle;
+
+  if p_status <> 'approved' then
+    update public.drivers set is_available = false where id = v_vehicle.driver_id;
+  end if;
+
+  return jsonb_build_object(
+    'vehicle_id',v_vehicle.id,
+    'driver_id',v_vehicle.driver_id,
+    'verification_status',v_vehicle.verification_status
+  );
+end;
+$function$;
