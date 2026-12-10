@@ -88,6 +88,14 @@ $function$;
 revoke all on function public.admin_review_vehicle(uuid,text,text) from public,anon;
 grant execute on function public.admin_review_vehicle(uuid,text,text) to authenticated;
 
+-- The preceding acceptance-versus-edit suite installs its own test triggers.
+-- Remove them before restoring the admin-race baseline; otherwise their
+-- identity-change reset can legitimately turn the vehicle pending here.
+drop trigger if exists aaa_fixture_delay_vehicle_identity_edit on public.vehicles;
+drop trigger if exists fixture_guard_vehicle_identity on public.vehicles;
+drop trigger if exists fixture_guard_vehicle_identity_for_admin_race on public.vehicles;
+drop trigger if exists aaa_fixture_delay_admin_vehicle_race on public.vehicles;
+
 -- Clean earlier test trips, then establish a verified, fully documented vehicle.
 update public.bookings set status='completed'
 where status in ('accepted','arrived','in_progress')
