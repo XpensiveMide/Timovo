@@ -111,3 +111,6 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 8. Confirm dashboard refresh takes an available driver offline when the driver's licence or all eligible vehicles' required documents are missing, expired or awaiting approval.
 9. Confirm all expiry comparisons use the Nigeria local calendar date (Africa/Lagos), including around midnight UTC.
 10. Confirm existing approved drivers without a dated current licence are moved to pending/offline during migration and can reapply by uploading a current licence.
+
+
+11. Confirm driver and admin document lists show an "EXPIRING SOON" warning for documents with 30 days or less remaining, while still allowing the document to qualify until its expiry date has passed. Confirm expired documents are clearly labelled "EXPIRED".
