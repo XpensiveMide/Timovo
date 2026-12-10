@@ -43,14 +43,13 @@ commit;
 
 -- RLS hides a scheduled booking outside the dispatch window and reveals it
 -- at the 30-minute boundary to an approved, available local driver.
-begin;
-set local role authenticated;
-select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
+-- Seed pre-existing bookings whose pickup times have now entered dispatch.
+alter table public.bookings disable trigger fixture_validate_new_booking;
 insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at)
 values
  ('20000000-0000-4000-8000-000000000001','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '31 minutes'),
  ('20000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
-commit;
+alter table public.bookings enable trigger fixture_validate_new_booking;
 
 begin;
 set local role authenticated;
@@ -66,9 +65,9 @@ commit;
 -- Offers are blocked before the dispatch window, after pickup, with an
 -- unlicensed driver, an unapproved vehicle, missing/expired documents,
 -- mismatched vehicle class, or another driver's vehicle.
-begin;
-set local role authenticated;
-select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
+-- Seed pre-existing pending bookings at/around dispatch time. New passenger
+-- bookings are separately tested against the one-hour minimum above.
+alter table public.bookings disable trigger fixture_validate_new_booking;
 insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at) values
  ('30000000-0000-4000-8000-000000000001','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '31 minutes'),
  ('30000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()-interval '1 minute'),
@@ -77,7 +76,7 @@ insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at)
  ('30000000-0000-4000-8000-000000000005','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-999999999999','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-999999999998','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
-commit;
+alter table public.bookings enable trigger fixture_validate_new_booking;
 
 begin;
 set local role authenticated;
