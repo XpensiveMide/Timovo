@@ -210,6 +210,7 @@ if(IS_DEPLOY_PREVIEW){
 let currentUser = null;
 let selectedService = "ride";
 let bookingSubmissionInProgress = false;
+let smartBookingFutureIntent = false;
 let liveChannel = null;
 const tripChatChannels = new Map();
 let driverLocationWatchId = null;
@@ -466,6 +467,7 @@ function interpretSmartBooking(){
  document.getElementById("pickup").value=pickup;
  document.getElementById("destination").value=destination;
  const lower=promptText.toLowerCase();
+ smartBookingFutureIntent=/\\b(tomorrow|tonight|next\\s+(?:week|month)|next\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in\\s+\\d+\\s+(?:hours?|days?|weeks?))\\b/i.test(promptText);
  let service="ride",vehicle="Economy car";
  if(/\b(parcel|package|dispatch|send|deliver|delivery)\b/.test(lower)){service="express";vehicle="Motorcycle";}
  else if(/\b(truck|haulage|freight|heavy goods|logistics)\b/.test(lower)){service="logistics";vehicle="Truck";}
@@ -480,7 +482,8 @@ function interpretSmartBooking(){
  });
  document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
  document.getElementById("vehicle").value=vehicle;
- const pickupCity=nationalLocations.find(item=>item.city.toLowerCase()===pickup.toLowerCase());
+ const pickupMatches=nationalLocations
+  .filter(item=>new RegExp("(^|[^a-z])"+item.city.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\ const pickupCity=nationalLocations.find(item=>item.city.toLowerCase()===pickup.toLowerCase());
  if(pickupCity){
   document.getElementById("state").value=pickupCity.state;
   populateCities(pickupCity.state);
@@ -489,6 +492,21 @@ function interpretSmartBooking(){
   status.textContent="Route and service filled in. Pickup city matched to "+pickupCity.city+", "+pickupCity.state+". Check every field, add your phone number, and submit only when correct.";
  }else{
   status.textContent="Route and service filled in. I couldn't match the pickup to a listed TIMOVO city, so select the correct state and city yourself.";
+ }")+"([^a-z]|$)","i").test(pickup))
+  .sort((a,b)=>b.city.length-a.city.length);
+ const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
+ if(pickupCity){
+  document.getElementById("state").value=pickupCity.state;
+  populateCities(pickupCity.state);
+  document.getElementById("city").value=pickupCity.city;
+  updateCoverageNote();
+ }
+ if(smartBookingFutureIntent){
+  status.textContent="I found the route and service, but you mentioned a future time. Scheduled bookings are not available yet, so this request cannot be submitted as an immediate ride. Please try again when you are ready to travel now.";
+ }else if(pickupCity){
+  status.textContent="Route and service filled in. Pickup city matched to "+pickupCity.city+", "+pickupCity.state+". Check every field, add your phone number, and submit only when correct.";
+ }else{
+  status.textContent="Route and service filled in. I couldn't confidently match the pickup to one TIMOVO city, so select the correct state and city yourself.";
  }
  document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -497,6 +515,10 @@ document.getElementById("interpretBooking").addEventListener("click",interpretSm
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
+ if(smartBookingFutureIntent){
+  message("bookingMessage","Scheduled trips are not available yet. This request mentioned a future time, so it has not been submitted. Please submit only when you are ready to travel now.");
+  return;
+ }
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
   document.getElementById("account").scrollIntoView({behavior:"smooth"});
