@@ -1,10 +1,9 @@
-name: TIMOVO custom schema replay (manual, read-only source)
+name: TIMOVO custom schema replay (feature branch only)
 
 on:
   push:
     branches:
       - feat/vehicle-verification-foundation
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -50,23 +49,7 @@ jobs:
         if: steps.source.outputs.available == 'true'
         env:
           TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          supabase db dump \
-            --db-url "$TIMOVO_SCHEMA_SOURCE_DB_URL" \
-            --schema public \
-            --file /tmp/timovo-public-schema.sql
-          test -s /tmp/timovo-public-schema.sql
-          if grep -Eiq '^[[:space:]]*(COPY |INSERT INTO )' /tmp/timovo-public-schema.sql; then
-            echo "::error::The schema dump unexpectedly contains row data."
-            exit 1
-          fi
-          if grep -Eiq '^[[:space:]]*(CREATE|ALTER)[[:space:]]+ROLE|PASSWORD[[:space:]]+' /tmp/timovo-public-schema.sql; then
-            echo "::error::The dump unexpectedly contains role or password statements."
-            exit 1
-          fi
-          echo "Public schema dump passed data/role exclusion checks."
+        run: python3 scripts/dump_public_schema.py
 
       - name: Capture Storage bucket settings and policies only
         if: steps.source.outputs.available == 'true'
