@@ -13,8 +13,8 @@ if not source:
 # brackets, although brackets are reserved for IPv6 literals in URI syntax.
 # Remove brackets only around ordinary DNS names; preserve valid IPv6 hosts.
 source = re.sub(
-    r"@\\[([A-Za-z0-9.-]+)\\](?=:\\d|/|$)",
-    r"@\\1",
+    r"@\[([A-Za-z0-9.-]+)\](?=:\d|/|$)",
+    r"@\1",
     source,
 )
 try:
