@@ -46,12 +46,14 @@ jobs:
           fi
 
       - name: Dump public schema only from live TIMOVO
+        timeout-minutes: 5
         if: steps.source.outputs.available == 'true'
         env:
           TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
         run: python3 scripts/dump_public_schema.py
 
       - name: Capture Storage bucket settings and policies only
+        timeout-minutes: 5
         if: steps.source.outputs.available == 'true'
         env:
           TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
