@@ -30,11 +30,12 @@ set verification_status = 'pending',
 -- Existing drivers must not remain online while their vehicle is awaiting review.
 update public.drivers d
 set is_available = false
-where exists (
-  select 1 from public.vehicles v
-  where v.driver_id = d.id
-    and v.verification_status <> 'approved'
-);
+where d.verification_status = 'approved'
+  and exists (
+    select 1 from public.vehicles v
+    where v.driver_id = d.id
+      and v.verification_status <> 'approved'
+  );
 
 create table if not exists public.vehicle_verification_documents (
   id uuid primary key default gen_random_uuid(),
@@ -210,7 +211,9 @@ begin
     perform pg_catalog.set_config('timovo.driver_availability','on',true);
     update public.drivers
     set is_available = false
-    where id = old.driver_id and is_available is true;
+    where id = old.driver_id
+      and verification_status = 'approved'
+      and is_available is true;
   end if;
 
   return new;
@@ -500,8 +503,8 @@ begin
   select * into v_driver from public.drivers where id = v_driver_id for update;
   if not found or v_driver.verification_status <> 'approved'
     or v_driver.is_available is distinct from true
-    or v_driver.operating_state is distinct from v_booking.state
-    or v_driver.operating_city is distinct from v_booking.city
+    or lower(v_driver.operating_state) is distinct from lower(v_booking.state)
+    or lower(v_driver.operating_city) is distinct from lower(v_booking.city)
     or not exists (
       select 1 from public.service_cities s
       where lower(s.state) = lower(v_booking.state)
