@@ -2181,12 +2181,12 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
       <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Not connected · server-side API setup required</p></div>
       <div class="bookingitem"><strong>Administrator access</strong><p class="muted">Existing admin_users allow-list check remains required.</p></div>
-      <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password protection</strong><p class="muted">Live Supabase audit: compromised-password protection is disabled and needs enabling in Auth settings.</p></div>
-      <div class="bookingitem"><strong>Private document uploads</strong><p class="muted">Driver documents are private and owner/admin scoped. Upload size and allowed file types are not yet restricted at bucket level; hardening is pending compatibility checks.</p></div>
+      <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password and admin MFA</strong><p class="muted">Live audit: leaked-password protection is disabled. Supabase documents this feature on Pro and above. Project admin MFA is not yet enforced; enrollment, challenge and aal2 authorization are required.</p></div>
+      <div class="bookingitem"><strong>Private document uploads</strong><p class="muted">Driver documents are private and owner/admin scoped. A branch migration prepares 10 MiB PDF/JPEG/PNG server-side limits for both private document buckets; it is not active in production.</p></div>
     </div>
     <h4>Security priorities</h4>
     <ol>
-      <li>Enable compromised-password protection and MFA for every administrator.</li>
+      <li>Enable leaked-password protection where the Supabase plan supports it; implement and enforce TOTP MFA (aal2) for every TIMOVO administrator.</li>
       <li>Review all SECURITY DEFINER functions for explicit role checks, safe search paths and least privilege.</li>
       <li>Keep AI credentials server-side only; never put API keys in this page or browser storage.</li>
       <li>Configure authentication alerts, rate limits and incident logging before public launch.</li>
