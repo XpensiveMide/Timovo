@@ -2187,6 +2187,10 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
       <input id="adminMfaEnrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
       <button class="primary" id="adminMfaVerifyEnroll" type="button" style="margin-top:10px">Verify and secure admin account</button>
     </div>
+    <div id="adminMfaPendingArea" style="display:none">
+      <p class="muted">An earlier authenticator setup was started but not verified. You can safely discard that unfinished setup and start again.</p>
+      <button class="secondary" id="adminMfaRestartEnroll" type="button">Restart authenticator setup</button>
+    </div>
     <div id="adminMfaChallengeArea" style="display:none">
       <p class="muted">Enter the current six-digit code from your enrolled authenticator app to unlock administrator tools.</p>
       <label for="adminMfaChallengeCode">AUTHENTICATOR CODE</label>
@@ -2462,10 +2466,12 @@ async function prepareAdminMfa(adminMessage) {
   const status = document.getElementById("adminMfaStatus");
   const enrollArea = document.getElementById("adminMfaEnrollArea");
   const challengeArea = document.getElementById("adminMfaChallengeArea");
+  const pendingArea = document.getElementById("adminMfaPendingArea");
   const error = document.getElementById("adminMfaError");
   panel.style.display = "block";
   enrollArea.style.display = "none";
   challengeArea.style.display = "none";
+  pendingArea.style.display = "none";
   error.textContent = "";
   status.textContent = "Checking administrator MFA...";
   const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -2493,7 +2499,9 @@ async function prepareAdminMfa(adminMessage) {
   }
   const unverifiedTotp = (factors.totp || []).find(f => f.status !== "verified");
   if (unverifiedTotp) {
-    status.textContent = "An unfinished authenticator setup already exists. Complete or remove that pending factor in your Supabase account security settings, then return here.";
+    pendingAdminMfaFactorId = unverifiedTotp.id;
+    status.textContent = "An earlier authenticator setup was not completed. Restart it here to continue safely.";
+    pendingArea.style.display = "block";
     return false;
   }
   status.textContent = "Administrator MFA is required. Enrol an authenticator app to continue.";
@@ -2516,6 +2524,30 @@ async function prepareAdminMfa(adminMessage) {
   document.getElementById("adminMfaSecret").textContent = enrolled.totp.secret;
   return false;
 }
+
+document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", async () => {
+  const button = document.getElementById("adminMfaRestartEnroll");
+  const status = document.getElementById("adminMfaStatus");
+  const error = document.getElementById("adminMfaError");
+  if (!pendingAdminMfaFactorId) {
+    error.textContent = "No unfinished authenticator setup was found. Reload the Admin Dashboard and try again.";
+    return;
+  }
+  button.disabled = true;
+  error.textContent = "";
+  status.textContent = "Removing the unfinished authenticator setup...";
+  const { error: removeError } = await db.auth.mfa.unenroll({ factorId: pendingAdminMfaFactorId });
+  button.disabled = false;
+  if (removeError) {
+    status.textContent = "The unfinished setup could not be removed. Administrator tools remain locked.";
+    error.textContent = removeError.message;
+    return;
+  }
+  pendingAdminMfaFactorId = null;
+  document.getElementById("adminMfaPendingArea").style.display = "none";
+  status.textContent = "Starting a fresh authenticator setup...";
+  await prepareAdminMfa();
+});
 
 document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
   const code = document.getElementById("adminMfaEnrollCode").value.trim();
