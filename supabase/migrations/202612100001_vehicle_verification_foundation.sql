@@ -315,7 +315,8 @@ begin
   if not found then raise exception 'Vehicle not found'; end if;
 
   if p_status = 'approved' and (
-    nullif(btrim(v_vehicle.make),'') is null
+    nullif(btrim(v_vehicle.color),'') is null
+    or nullif(btrim(v_vehicle.make),'') is null
     or nullif(btrim(v_vehicle.model),'') is null
     or nullif(btrim(v_vehicle.plate_number),'') is null
     or not exists (
