@@ -10,6 +10,16 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 - Use clearly fake vehicle documents and test phone numbers.
 - Confirm webhook URL points only to the staging project.
 
+## Separate driver and vehicle approval gates
+
+1. Attempt to approve a driver without an approved identity document; confirm the administrator RPC rejects it.
+2. Attempt to approve a driver without a current approved driver's licence; confirm the RPC rejects it, including a licence expiring before the current Africa/Lagos date.
+3. Approve a driver with approved identity and current licence but no registered vehicle; confirm the person-level approval can succeed while the driver remains unable to go online.
+4. Upload and approve registration and insurance for one vehicle, then attempt vehicle approval with expired insurance, expired registration, or an expired/rejected roadworthiness certificate that has been submitted. Each attempt must be rejected.
+5. Confirm vehicle approval succeeds only when required documents are approved/current and the vehicle identity fields are complete.
+6. Confirm vehicle approval and driver approval remain separate: approving a driver does not approve a vehicle; approving a vehicle does not bypass the driver's identity/licence gate.
+7. Attempt to reject a driver or vehicle assigned to an active trip; confirm the review is blocked until the trip ends.
+
 ## Vehicle verification
 
 1. Register a vehicle with complete type, make, model, colour and plate. Confirm it starts as pending.
