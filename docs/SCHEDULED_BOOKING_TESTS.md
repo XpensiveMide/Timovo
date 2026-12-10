@@ -58,3 +58,23 @@ Run these checks on an isolated database after applying migrations in timestamp 
 7. Run two concurrent sessions: admin vehicle review versus driver vehicle edit. Confirm both use driver-then-vehicle lock order and no deadlock occurs.
 
 This migration and its frontend RPC call are branch-only. These cases have not yet been executed against PostgreSQL or Supabase; CI success for the Paystack workflow does not cover them.
+
+
+## Focused PostgreSQL 17 fixture — scheduled dispatch and acceptance
+
+A disposable CI fixture is defined in:
+- `supabase/tests/scheduled_booking_setup.sql`
+- `supabase/tests/scheduled_booking_bind_triggers.sql`
+- `supabase/tests/scheduled_booking_test.sql`
+- `.github/workflows/scheduled-bookings.yml`
+
+It applies migration `202612100003_scheduled_bookings_foundation.sql` to a minimal PostgreSQL schema and models the existing booking/offer trigger bindings. The fixture currently exercises:
+- Immediate bookings and the 1-hour / 30-day scheduled-booking boundaries.
+- Rejection of inactive service locations.
+- Driver RLS visibility at 31 minutes versus the 30-minute dispatch boundary.
+- Rejection of early and expired offers.
+- Driver approval, current licence, availability, vehicle ownership, vehicle approval, current-document, and vehicle-class checks.
+- Fail-closed behavior for unknown vehicle classes.
+- Passenger acceptance binding the exact driver and vehicle, agreeing the offered fare, taking the driver offline, rejecting competing offers, and refusing a second acceptance.
+
+This fixture is intentionally **not** a full Supabase migration-chain integration test. It uses minimal tables and simplified boolean readiness helpers instead of real Auth, Storage, document rows, RLS policies on every related table, and the full existing trigger stack. It does not prove two-session concurrency or scheduled booking behavior against the production schema. Those remain mandatory staging gates before release.
