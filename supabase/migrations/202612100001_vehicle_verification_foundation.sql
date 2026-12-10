@@ -413,6 +413,8 @@ create trigger validate_driver_offer_vehicle_trigger
 before insert on public.driver_offers
 for each row execute function public.validate_driver_offer_vehicle();
 
+create index if not exists driver_offers_vehicle_id_idx on public.driver_offers(vehicle_id);
+
 alter table public.bookings
   add column if not exists vehicle_id uuid references public.vehicles(id) on delete set null;
 
