@@ -114,7 +114,7 @@ These remain focused disposable PostgreSQL fixture results, not full Supabase mi
 
 ## Automated disposable custom-schema replay workflow
 
-A manual GitHub Actions workflow now exists at `.github/workflows/full-schema-replay.yml`. It runs on pushes to the feature branch (and also defines a manual trigger for when available) on a disposable GitHub-hosted runner. If the required secret is absent, the job safely skips the export/replay steps instead of failing. It does not deploy, write to, or change the live Supabase project.
+A GitHub Actions workflow now exists at `.github/workflows/full-schema-replay.yml`. It runs only on pushes to the feature branch on a disposable GitHub-hosted runner. If the required secret is absent, the job safely skips the export/replay steps instead of failing. It does not deploy, write to, or change the live Supabase project.
 
 The workflow:
 
@@ -128,7 +128,7 @@ The local managed Auth/Storage services are supplied by the Supabase local stack
 
 ### One-time GitHub secret needed to run it
 
-The workflow requires the existing TIMOVO Postgres connection URI as a GitHub Actions secret named `TIMOVO_SCHEMA_SOURCE_DB_URL`. This value is not present in the repository and cannot be retrieved from the Supabase connector.
+The workflow requires the existing TIMOVO Postgres connection URI as a GitHub Actions secret named `TIMOVO_SCHEMA_SOURCE_DB_URL`. This value is not present in the repository and cannot be retrieved from the Supabase connector. The dump helper passes a password-free connection URI to the Supabase CLI and supplies the password through `PGPASSWORD`, keeping it out of process arguments.
 
 On a phone:
 
@@ -152,3 +152,8 @@ The source connection is used only for read-only `pg_dump` and SELECT queries. I
 
 
 The workflow file is intentionally kept off `main` to avoid any production-branch push or deployment side effects. GitHub's manual `workflow_dispatch` button is only exposed for workflow files present on the default branch, so the supported no-production-touch path is the feature-branch push trigger after the secret is configured. See the GitHub Actions manual-trigger requirements in the official documentation.
+
+
+### Password handling hardening
+
+The public-schema dump is now performed by `scripts/dump_public_schema.py`. It removes the password from the URI passed to the Supabase CLI and supplies the password through the libpq `PGPASSWORD` environment variable. The Storage metadata helper follows the same environment-variable approach. The workflow no longer advertises a manual trigger that GitHub would not expose for a workflow file absent from the default branch.
