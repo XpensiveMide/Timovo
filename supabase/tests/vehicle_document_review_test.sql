@@ -146,3 +146,54 @@ begin
   end if;
 end $$;
 select 'vehicle document MFA and evidence integrity fixture tests passed' as result;
+
+
+-- The driver-document trigger itself must reject NULL review_status.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+do $$
+begin
+  begin
+    update public.driver_verification_documents
+    set review_status=null, reviewed_by=auth.uid(), reviewed_at=now()
+    where id='12121212-1212-4212-8212-121212121212';
+    raise exception 'NULL driver-document review status unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='NULL driver-document review status unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'A valid administrator review decision is required%' then raise; end if;
+  end;
+end $$;
+commit;
+
+-- An aal2 admin may approve a current licence through the trigger.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+update public.driver_verification_documents
+set review_status='approved', reviewed_by=auth.uid(), reviewed_at=now()
+where id='12121212-1212-4212-8212-121212121212';
+commit;
+
+-- Core identity/licence rejection is blocked while the driver has an active trip.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+do $$
+begin
+  begin
+    update public.driver_verification_documents
+    set review_status='rejected', reviewed_by=auth.uid(), reviewed_at=now()
+    where id='12121212-1212-4212-8212-121212121212';
+    raise exception 'active-trip driver-document rejection unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='active-trip driver-document rejection unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'This driver is assigned to an active trip%' then raise; end if;
+  end;
+end $$;
+commit;
+
+select 'vehicle and driver document review MFA fixture tests passed' as result;
