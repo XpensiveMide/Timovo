@@ -398,14 +398,33 @@ language plpgsql
 security definer
 set search_path = pg_catalog
 as $function$
+declare
+  v_booking public.bookings%rowtype;
 begin
+  select * into v_booking
+  from public.bookings
+  where id = new.booking_id;
+  if not found or v_booking.status <> 'pending' then
+    raise exception 'This booking is no longer available for a fare offer';
+  end if;
+
   if new.vehicle_id is null or not exists (
     select 1 from public.vehicles v
     where v.id = new.vehicle_id
       and v.driver_id = new.driver_id
       and v.verification_status = 'approved'
+      and v.vehicle_type = case lower(btrim(v_booking.vehicle_type))
+        when 'motorcycle' then 'motorcycle'
+        when 'van' then 'van'
+        when 'truck' then 'truck'
+        when 'car' then 'car'
+        when 'economy car' then 'car'
+        when 'comfort car' then 'car'
+        when 'executive car' then 'car'
+        else null
+      end
   ) then
-    raise exception 'Choose one of your own individually approved vehicles before sending a fare offer';
+    raise exception 'Choose your own approved vehicle matching the passenger requested vehicle type';
   end if;
   return new;
 end;
@@ -527,8 +546,18 @@ begin
     where v.id = v_vehicle_id
       and v.driver_id = v_driver_id
       and v.verification_status = 'approved'
+      and v.vehicle_type = case lower(btrim(v_booking.vehicle_type))
+        when 'motorcycle' then 'motorcycle'
+        when 'van' then 'van'
+        when 'truck' then 'truck'
+        when 'car' then 'car'
+        when 'economy car' then 'car'
+        when 'comfort car' then 'car'
+        when 'executive car' then 'car'
+        else null
+      end
   ) then
-    raise exception 'The vehicle selected for this offer is no longer approved or available';
+    raise exception 'The vehicle selected for this offer is no longer approved or does not match the booking';
   end if;
 
   perform pg_catalog.set_config('timovo.accept_offer','on',true);
