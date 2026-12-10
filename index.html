@@ -449,7 +449,7 @@ function updateCoverageNote(){
  document.getElementById("coverageNote").textContent=!item
   ?"Select your location. Service availability depends on local driver coverage."
   :item.is_active?"This area is enabled. Driver availability may vary."
-  :"TIMOVO is preparing this area. You can submit a request, but a driver may not yet be available.";
+  :"TIMOVO is coming soon in this area. Booking requests are not open yet; choose an active city to book.";
 }
 
 document.querySelectorAll(".service").forEach(button=>{
@@ -542,6 +542,11 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    return;
   }
   scheduledAt=parsedSchedule.toISOString();
+ }
+ const selectedArea=nationalLocations.find(item=>item.state===document.getElementById("state").value&&item.city===document.getElementById("city").value);
+ if(!selectedArea||!selectedArea.is_active){
+  message("bookingMessage","TIMOVO is not accepting bookings in this area yet. Choose an active city to continue.");
+  return;
  }
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
