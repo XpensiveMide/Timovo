@@ -134,6 +134,57 @@ begin
 end
 $$;
 
+
+-- Negative-path coverage for the privileged reconciliation RPC.
+do $negative_cases$
+begin
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'test_refund_ref_001', 26000, 'NGN', '2026-12-10T10:00:00Z'
+    );
+    raise exception 'Expected conflicting same-timestamp total to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected conflicting same-timestamp total to be rejected' then raise; end if;
+  end;
+
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'test_refund_ref_001', 25000, 'USD', '2026-12-10T10:03:00Z'
+    );
+    raise exception 'Expected non-NGN currency to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected non-NGN currency to be rejected' then raise; end if;
+  end;
+
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'test_refund_ref_001', -1, 'NGN', '2026-12-10T10:03:00Z'
+    );
+    raise exception 'Expected negative refund total to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected negative refund total to be rejected' then raise; end if;
+  end;
+
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'unknown_refund_reference', 100, 'NGN', '2026-12-10T10:03:00Z'
+    );
+    raise exception 'Expected unknown payment reference to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected unknown payment reference to be rejected' then raise; end if;
+  end;
+
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'test_charge_ref_failed', 100, 'NGN', '2026-12-10T10:03:00Z'
+    );
+    raise exception 'Expected failed payment state to be rejected for refund';
+  exception when others then
+    if sqlerrm = 'Expected failed payment state to be rejected for refund' then raise; end if;
+  end;
+end
+$negative_cases$;
+
 reset role;
 
 do $$
