@@ -68,3 +68,9 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 - The vehicle-verification migration and payment-index migration remain unapplied.
 - The updated checkout and webhook sources remain undeployed.
 - No real payment or end-to-end staging test has been performed.
+
+
+## Reminder delivery limitation
+- The current database has no `pg_cron` or `pg_net` extension enabled. Scheduled push/email reminders are therefore not implemented by this branch.
+- Passenger booking history shows the pickup time and a dispatch-window countdown; passengers and drivers must refresh their booking/request lists to see new offers.
+- Do not describe these as automatic reminders. A server-side scheduler and a tested delivery channel are required before promising proactive notifications.
