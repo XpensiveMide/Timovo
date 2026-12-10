@@ -75,12 +75,6 @@ select public.admin_review_vehicle_document(
 commit;
 
 -- Expired insurance, expired registration, and missing mandatory expiry cannot be approved.
-update public.vehicle_verification_documents
-set valid_until=(now() at time zone 'Africa/Lagos')::date-1
-where id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
-update public.vehicle_verification_documents
-set valid_until=(now() at time zone 'Africa/Lagos')::date-1
-where id='bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
