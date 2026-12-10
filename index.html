@@ -451,56 +451,50 @@ document.querySelectorAll(".service").forEach(button=>{
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
-
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
   document.getElementById("account").scrollIntoView({behavior:"smooth"});
   return;
  }
-
  bookingSubmissionInProgress=true;
  const submitButton=event.currentTarget.querySelector('button[type="submit"]');
+ const originalButtonText=submitButton?.textContent||"Submit booking request →";
  if(submitButton){submitButton.disabled=true;submitButton.textContent="Submitting…";}
  message("bookingMessage","Submitting your request...");
-
- const {error:profileError}=await db.from("profiles")
-  .update({phone:document.getElementById("phone").value.trim()})
-  .eq("id",currentUser.id);
-
- if(profileError){
-  message("bookingMessage","Could not save your phone number: "+profileError.message);
+ try{
+  const {error:profileError}=await db.from("profiles")
+   .update({phone:document.getElementById("phone").value.trim()})
+   .eq("id",currentUser.id);
+  if(profileError){
+   message("bookingMessage","Could not save your phone number: "+profileError.message);
+   return;
+  }
+  const booking={
+   customer_id:currentUser.id,
+   service_type:selectedService,
+   pickup:document.getElementById("pickup").value.trim(),
+   destination:document.getElementById("destination").value.trim(),
+   city:document.getElementById("city").value,
+   state:document.getElementById("state").value,
+   vehicle_type:document.getElementById("vehicle").value,
+   customer_offer:null,
+   currency:"NGN"
+  };
+  const {error}=await db.from("bookings").insert(booking);
+  if(error){
+   message("bookingMessage","Booking not submitted: "+error.message);
+   return;
+  }
+  const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
+  message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
+  document.getElementById("bookingForm").reset();
+  await loadBookings();
+ }catch(error){
+  message("bookingMessage","We couldn't confirm the booking response. Refresh My bookings before trying again, so you don't accidentally submit a duplicate request.");
+ }finally{
   bookingSubmissionInProgress=false;
-  if(submitButton){submitButton.disabled=false;submitButton.textContent="Submit booking request →";}
-  return;
+  if(submitButton){submitButton.disabled=false;submitButton.textContent=originalButtonText;}
  }
-
- const booking={
-  customer_id:currentUser.id,
-  service_type:selectedService,
-  pickup:document.getElementById("pickup").value.trim(),
-  destination:document.getElementById("destination").value.trim(),
-  city:document.getElementById("city").value,
-  state:document.getElementById("state").value,
-  vehicle_type:document.getElementById("vehicle").value,
-  customer_offer:null,
-  currency:"NGN"
- };
-
- const {error}=await db.from("bookings").insert(booking);
-
- if(error){
-  message("bookingMessage","Booking not submitted: "+error.message);
-  bookingSubmissionInProgress=false;
-  if(submitButton){submitButton.disabled=false;submitButton.textContent="Submit booking request →";}
-  return;
- }
-
- const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
- message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
- document.getElementById("bookingForm").reset();
- bookingSubmissionInProgress=false;
- if(submitButton){submitButton.disabled=false;submitButton.textContent="Submit booking request →";}
- await loadBookings();
 });
 
 
