@@ -192,7 +192,8 @@ const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const IS_DEPLOY_PREVIEW = window.location.hostname.startsWith("deploy-preview-");
+const PREVIEW_HOST = window.location.hostname;
+const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
 if(IS_DEPLOY_PREVIEW){
   document.querySelector("main.wrap")?.insertAdjacentHTML("afterbegin",
     '<section class="panel" style="border:2px solid #d9b76b"><strong>Development preview only</strong><p class="muted">This preview currently points to the live TIMOVO database. Sign-in, registration and document submission are disabled here. Do not enter account details. This page is for visual review only.</p></section>');
