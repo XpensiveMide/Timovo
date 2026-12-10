@@ -1488,7 +1488,7 @@ async function loadDriverDashboard() {
     }
   };
   const driverDocuments=await loadDriverVerificationDocuments();
-  const hasCurrentLicense=!!driverDocuments?.some(d=>d.document_type==="drivers_license"&&d.review_status==="approved"&&d.valid_until&&d.valid_until>localDateString());
+  const hasCurrentLicense=!!driverDocuments?.some(d=>d.document_type==="drivers_license"&&d.review_status==="approved"&&d.valid_until&&d.valid_until>=localDateString());
   const approvedVehicleCount=await loadDriverVehicles();
   await loadDriverVehicleDocuments();
 
@@ -1954,7 +1954,7 @@ async function loadDriverVehicles() {
   const today=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
   const vehicleDocsCurrent=v=>{
     const docs=v.vehicle_verification_documents||[];
-    const approvedCurrent=(type,expiryRequired)=>docs.some(d=>d.document_type===type&&d.review_status==="approved"&&(expiryRequired?!!d.valid_until&&d.valid_until>today:(!d.valid_until||d.valid_until>today)));
+    const approvedCurrent=(type,expiryRequired)=>docs.some(d=>d.document_type===type&&d.review_status==="approved"&&(expiryRequired?!!d.valid_until&&d.valid_until>=today:(!d.valid_until||d.valid_until>=today)));
     const road=docs.filter(d=>d.document_type==="roadworthiness");
     return approvedCurrent("vehicle_registration",false)
       && approvedCurrent("insurance",true)
