@@ -6,6 +6,8 @@ on:
     paths:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
+      - 'supabase/tests/check_driver_document_null_guard.py'
       - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - 'supabase/tests/scheduled_booking_setup.sql'
       - 'supabase/tests/scheduled_booking_bind_triggers.sql'
@@ -23,6 +25,8 @@ on:
     paths:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
+      - 'supabase/tests/check_driver_document_null_guard.py'
       - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - 'supabase/tests/scheduled_booking_setup.sql'
       - 'supabase/tests/scheduled_booking_bind_triggers.sql'
@@ -79,6 +83,8 @@ jobs:
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql
       - name: Run passenger acceptance versus driver vehicle edit race
         run: bash supabase/tests/run_acceptance_vehicle_edit_race.sh
+      - name: Verify driver-document review triggers reject NULL decisions
+        run: python3 supabase/tests/check_driver_document_null_guard.py
       - name: Verify admin review race fixture matches migration RPC
         run: python3 supabase/tests/check_admin_review_fixture_parity.py
       - name: Run admin review versus driver edit fixture race
