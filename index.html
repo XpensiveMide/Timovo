@@ -1879,8 +1879,11 @@ function statusMessage(text) {
 function documentExpiryLabel(validUntil){
  if(!validUntil)return "Expiry: not recorded";
  const today=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
- const expired=validUntil<=today;
- return "Expires: "+new Date(validUntil+"T00:00:00").toLocaleDateString()+(expired?" · EXPIRED":" · Current");
+ const expiryMs=Date.parse(validUntil+"T00:00:00");
+ const todayMs=Date.parse(today+"T00:00:00");
+ const daysRemaining=Math.floor((expiryMs-todayMs)/86400000);
+ const state=daysRemaining<0?" · EXPIRED":daysRemaining<=30?" · EXPIRING SOON":" · Current";
+ return "Expires: "+new Date(validUntil+"T00:00:00").toLocaleDateString()+state;
 }
 
 async function loadDriverVerificationDocuments(){
