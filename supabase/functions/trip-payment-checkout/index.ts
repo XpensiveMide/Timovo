@@ -80,6 +80,27 @@ Deno.serve(async (req) => {
     }, 409, origin);
   }
 
+  // Never initialize a second charge for a booking that already has a
+  // successful Paystack payment recorded.
+  const { data: successfulPayment, error: successfulLookupError } = await admin.from("trip_payment_attempts")
+    .select("provider_reference,amount,currency,paid_at")
+    .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
+    .eq("status", "succeeded")
+    .order("paid_at", { ascending: false }).limit(1).maybeSingle();
+
+  if (successfulLookupError) {
+    return reply({ error: "Could not confirm whether this trip has already been paid. Please retry shortly." }, 503, origin);
+  }
+  if (successfulPayment) {
+    return reply({
+      message: "This trip already has a confirmed online payment.",
+      reference: successfulPayment.provider_reference,
+      amount: Number(successfulPayment.amount),
+      currency: successfulPayment.currency,
+      paid: true,
+    }, 200, origin);
+  }
+
   // Reuse any open attempt. The database partial unique index is the final
   // concurrency guard when two checkout requests pass this read together.
   const { data: existingPending, error: existingLookupError } = await admin.from("trip_payment_attempts")
