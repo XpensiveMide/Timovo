@@ -102,3 +102,73 @@ export function aggregateProcessedRefunds(
   }
   return { processedRefundKobo, latestProviderUpdate };
 }
+
+
+export type VerifiedPaystackTransaction = {
+  id: number;
+  reference: string;
+  amount: number;
+  currency: string;
+  status?: string;
+};
+
+export async function verifyPaystackTransaction(
+  fetcher: typeof fetch,
+  secretKey: string,
+  reference: string,
+  expectedAmountKobo: number,
+  expectedCurrency: string,
+  requireSuccess: boolean,
+): Promise<VerifiedPaystackTransaction | null> {
+  let response: Response;
+  try {
+    response = await fetcher(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      { headers: { Authorization: `Bearer ${secretKey}` } },
+    );
+  } catch {
+    return null;
+  }
+  const body = await response.json().catch(() => null);
+  const tx = body?.data;
+  if (
+    !response.ok || body?.status !== true ||
+    tx?.reference !== reference ||
+    tx?.currency !== expectedCurrency ||
+    Number(tx?.amount) !== expectedAmountKobo ||
+    !Number.isSafeInteger(Number(tx?.id)) ||
+    (requireSuccess && tx?.status !== "success")
+  ) return null;
+  return {
+    id: Number(tx.id),
+    reference: tx.reference,
+    amount: Number(tx.amount),
+    currency: tx.currency,
+    status: typeof tx.status === "string" ? tx.status : undefined,
+  };
+}
+
+export async function fetchAllPaystackRefunds(
+  fetcher: typeof fetch,
+  secretKey: string,
+  transactionId: number,
+  maxPages = 20,
+): Promise<RefundRecord[] | null> {
+  const refunds: RefundRecord[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    let response: Response;
+    try {
+      response = await fetcher(
+        `https://api.paystack.co/refund?transaction=${encodeURIComponent(String(transactionId))}&perPage=100&page=${page}`,
+        { headers: { Authorization: `Bearer ${secretKey}` } },
+      );
+    } catch {
+      return null;
+    }
+    const body = await response.json().catch(() => null);
+    if (!response.ok || body?.status !== true || !Array.isArray(body?.data)) return null;
+    refunds.push(...body.data);
+    if (body.data.length < 100) return refunds;
+  }
+  return null;
+}
