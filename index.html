@@ -2393,8 +2393,8 @@ async function loadAdminDashboard() {
 
   const { data: drivers, error } = await db
     .from("drivers")
-    .select("id,verification_status,is_available,vehicle_arrangement")
-    .order("id");
+    .select("id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city,created_at")
+    .order("created_at", { ascending: false });
 
   if (error) {
     area.textContent = "Could not load applications: " + error.message;
@@ -2407,56 +2407,152 @@ async function loadAdminDashboard() {
   }
 
   area.innerHTML = "";
+  const filters = document.createElement("div");
+  filters.className = "servicegrid";
+  filters.style.margin = "12px 0";
+  filters.innerHTML = `
+    <div class="field"><label>FILTER BY STATE</label><select id="adminDriverStateFilter"><option value="">All states</option></select></div>
+    <div class="field"><label>FILTER BY TOWN</label><select id="adminDriverTownFilter"><option value="">All towns</option></select></div>
+    <div class="field"><label>APPLICATION STATUS</label><select id="adminDriverStatusFilter"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+    <div class="field"><label>FIND DRIVER</label><input id="adminDriverSearch" type="search" placeholder="Search driver ID"></div>
+  `;
+  const summary = document.createElement("div");
+  summary.className = "status";
+  summary.setAttribute("aria-live", "polite");
+  const results = document.createElement("div");
+  area.append(filters, summary, results);
 
-  drivers.forEach(driver => {
-    const card = document.createElement("div");
-    card.className = "bookingitem";
+  const stateSelect = filters.querySelector("#adminDriverStateFilter");
+  const townSelect = filters.querySelector("#adminDriverTownFilter");
+  const statusSelect = filters.querySelector("#adminDriverStatusFilter");
+  const searchInput = filters.querySelector("#adminDriverSearch");
 
-    const heading = document.createElement("strong");
-    heading.textContent =
-      "Driver: " + driver.id + " · " +
-      driver.verification_status.toUpperCase();
+  const states = [...new Set(drivers.map(d => d.operating_state).filter(Boolean))].sort();
+  states.forEach(state => {
+    const option = document.createElement("option");
+    option.value = state;
+    option.textContent = state;
+    stateSelect.appendChild(option);
+  });
 
-    const details = document.createElement("p");
-    details.textContent =
-      "Vehicle arrangement: " +
-      (driver.vehicle_arrangement || "Not selected");
+  function refreshTownOptions() {
+    const previous = townSelect.value;
+    townSelect.innerHTML = '<option value="">All towns</option>';
+    const towns = [...new Set(drivers
+      .filter(d => !stateSelect.value || d.operating_state === stateSelect.value)
+      .map(d => d.operating_city).filter(Boolean))].sort();
+    towns.forEach(town => {
+      const option = document.createElement("option");
+      option.value = town;
+      option.textContent = town;
+      townSelect.appendChild(option);
+    });
+    if (towns.includes(previous)) townSelect.value = previous;
+  }
 
-    card.append(heading, details);
+  function renderDriverApplications() {
+    const search = searchInput.value.trim().toLowerCase();
+    const selected = drivers.filter(driver => {
+      const stateMatch = !stateSelect.value || driver.operating_state === stateSelect.value;
+      const townMatch = !townSelect.value || driver.operating_city === townSelect.value;
+      const statusMatch = !statusSelect.value || driver.verification_status === statusSelect.value;
+      const searchMatch = !search || driver.id.toLowerCase().includes(search);
+      return stateMatch && townMatch && statusMatch && searchMatch;
+    });
 
-    if (driver.verification_status === "pending") {
-      ["approved", "rejected"].forEach(decision => {
-        const button = document.createElement("button");
-        button.className = decision === "approved"
-          ? "primary"
-          : "secondary";
-        button.style.margin = "5px";
-        button.textContent =
-          decision === "approved" ? "Approve driver" : "Reject driver";
+    const counts = {
+      total: drivers.length,
+      pending: drivers.filter(d => d.verification_status === "pending").length,
+      approved: drivers.filter(d => d.verification_status === "approved").length,
+      rejected: drivers.filter(d => d.verification_status === "rejected").length,
+      missingTown: drivers.filter(d => !d.operating_city || !d.operating_state).length
+    };
+    summary.textContent = "All applications: " + counts.total +
+      " · Pending: " + counts.pending +
+      " · Approved: " + counts.approved +
+      " · Rejected: " + counts.rejected +
+      " · Missing town: " + counts.missingTown +
+      " · Showing: " + selected.length;
 
-        button.onclick = async () => {
-          if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
-
-          const { error } = await db.rpc("admin_set_driver_verification", {
-            p_driver_id: driver.id,
-            p_status: decision
-          });
-
-          if (error) {
-            messageBox.textContent = "Update failed: " + error.message;
-            return;
-          }
-
-          messageBox.textContent = "Driver " + decision + " successfully.";
-          await loadAdminDashboard();
-        };
-
-        card.appendChild(button);
-      });
+    results.innerHTML = "";
+    if (!selected.length) {
+      results.textContent = "No applications match these filters.";
+      return;
     }
 
-    area.appendChild(card);
+    const groups = new Map();
+    selected.forEach(driver => {
+      const label = driver.operating_state && driver.operating_city
+        ? driver.operating_state + " — " + driver.operating_city
+        : "Location not provided";
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(driver);
+    });
+
+    [...groups.keys()].sort((a,b) => a.localeCompare(b)).forEach(location => {
+      const group = document.createElement("section");
+      group.className = "panel";
+      group.style.margin = "12px 0";
+      const heading = document.createElement("h3");
+      heading.textContent = location + " (" + groups.get(location).length + ")";
+      group.appendChild(heading);
+
+      groups.get(location).forEach(driver => {
+        const card = document.createElement("div");
+        card.className = "bookingitem";
+        const title = document.createElement("strong");
+        title.textContent = "Driver " + driver.id + " · " + String(driver.verification_status || "unknown").toUpperCase();
+
+        const details = document.createElement("p");
+        const applied = driver.created_at
+          ? new Date(driver.created_at).toLocaleDateString("en-NG", { day:"numeric", month:"short", year:"numeric" })
+          : "Date not recorded";
+        details.textContent = "Operating area: " +
+          (driver.operating_state && driver.operating_city ? location : "Not provided") +
+          " · Vehicle arrangement: " + (driver.vehicle_arrangement || "Not selected") +
+          " · Applied: " + applied +
+          " · Availability: " + (driver.is_available ? "Online" : "Offline");
+        card.append(title, details);
+
+        if (driver.verification_status === "pending") {
+          ["approved", "rejected"].forEach(decision => {
+            const button = document.createElement("button");
+            button.className = decision === "approved" ? "primary" : "secondary";
+            button.style.margin = "5px";
+            button.textContent = decision === "approved" ? "Approve driver" : "Reject driver";
+            button.onclick = async () => {
+              if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
+              button.disabled = true;
+              const { error: updateError } = await db.rpc("admin_set_driver_verification", {
+                p_driver_id: driver.id,
+                p_status: decision
+              });
+              if (updateError) {
+                messageBox.textContent = "Update failed: " + updateError.message;
+                button.disabled = false;
+                return;
+              }
+              messageBox.textContent = "Driver " + decision + " successfully.";
+              await loadAdminDashboard();
+            };
+            card.appendChild(button);
+          });
+        }
+        group.appendChild(card);
+      });
+      results.appendChild(group);
+    });
+  }
+
+  stateSelect.addEventListener("change", () => {
+    refreshTownOptions();
+    renderDriverApplications();
   });
+  townSelect.addEventListener("change", renderDriverApplications);
+  statusSelect.addEventListener("change", renderDriverApplications);
+  searchInput.addEventListener("input", renderDriverApplications);
+  refreshTownOptions();
+  renderDriverApplications();
 }
 start();
 </script>
