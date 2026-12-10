@@ -22,6 +22,20 @@ Status: preparation only. This document does not authorize production changes.
 5. Deploy the webhook function only to the test project and configure the test Paystack webhook URL to that endpoint.
 6. Use test transactions only. Do not issue a live refund to prove the flow.
 
+## Automated simulated-provider coverage
+
+The GitHub Actions workflow runs Deno tests with mocked Paystack HTTP responses and a separate disposable PostgreSQL 17 database. It uses no Paystack credentials, Supabase project, customer data, or real transactions.
+
+Current simulated-provider tests cover:
+- valid timestamped and legacy HMAC signatures, expired signatures, and malformed/incorrect signatures;
+- exact transaction reference, amount, currency and successful-charge status verification;
+- refund history pagination across multiple pages, provider API failure, and an incomplete history that reaches the configured page cap;
+- refund event matching and processed-only cumulative aggregation.
+
+The webhook now returns a retryable 503 when a refund event arrives while the local payment attempt is still created/pending, allowing out-of-order charge/refund notifications to settle. This behavior still requires a test-project webhook delivery test to confirm Paystack's actual retry schedule and delivery order.
+
+These automated tests validate helper/API-response contracts; they do not execute the complete Deno.serve handler against a real Supabase Edge Runtime, nor prove checkout UI, database concurrency, Paystack dashboard configuration, or end-to-end booking state changes.
+
 ## Required test cases
 
 ### Charge and checkout
