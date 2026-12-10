@@ -7,21 +7,27 @@ const cors = {
   "Vary": "Origin",
 };
 
+function isAllowedOrigin(origin: string) {
+  return origin === "https://timovo.pages.dev" ||
+    origin === "https://timovo.netlify.app" ||
+    /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
+}
+
 function reply(body: unknown, status = 200, origin = "") {
   const headers = { ...cors, "Content-Type": "application/json" };
-  if (
-    origin === "https://timovo.pages.dev" ||
-    origin === "https://timovo.netlify.app" ||
-    /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin)
-  ) {
-    headers["Access-Control-Allow-Origin"] = origin;
-  }
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return new Response(JSON.stringify(body), { status, headers });
 }
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") {
+    if (!isAllowedOrigin(origin)) {
+      return new Response("Origin not allowed", {
+        status: 403,
+        headers: { "Vary": "Origin" },
+      });
+    }
     return new Response("ok", {
       headers: { ...cors, "Access-Control-Allow-Origin": origin, "Vary": "Origin" },
     });
@@ -241,10 +247,9 @@ Deno.serve(async (req) => {
     return reply({ error: "Could not create payment record." }, 500, origin);
   }
 
-  const allowedOrigin = origin === "https://timovo.pages.dev" ||
-    origin === "https://timovo.netlify.app" ||
-    /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
-  const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
+  const callbackUrl = isAllowedOrigin(origin)
+    ? `${origin}/?payment=return`
+    : "https://timovo.pages.dev/?payment=return";
   let response: Response;
   try {
     response = await fetch("https://api.paystack.co/transaction/initialize", {
