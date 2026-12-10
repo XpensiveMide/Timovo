@@ -148,6 +148,27 @@ begin
     raise exception 'You are not eligible to offer on this booking or are outside its active operating area';
   end if;
 
+  if new.vehicle_id is null or not exists (
+    select 1
+    from public.vehicles v
+    where v.id = new.vehicle_id
+      and v.driver_id = v_user
+      and v.verification_status = 'approved'
+      and public.vehicle_has_current_documents(v.id)
+      and v.vehicle_type = case lower(btrim(v_booking.vehicle_type))
+        when 'motorcycle' then 'motorcycle'
+        when 'van' then 'van'
+        when 'truck' then 'truck'
+        when 'car' then 'car'
+        when 'economy car' then 'car'
+        when 'comfort car' then 'car'
+        when 'executive car' then 'car'
+        else null
+      end
+  ) then
+    raise exception 'Select your own approved vehicle with current documents that matches this booking';
+  end if;
+
   if v_booking.status <> 'pending' or v_booking.customer_id = v_user then
     raise exception 'This booking is no longer available for offers';
   end if;
