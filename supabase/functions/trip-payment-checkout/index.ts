@@ -239,8 +239,15 @@ Deno.serve(async (req) => {
     }, 503, origin);
   }
   const result = await response.json().catch(() => null);
+  if (response.status >= 500) {
+    // A provider/server error can occur after the transaction was created.
+    // Keep the reference pending and reconcile it through the verify endpoint.
+    return reply({
+      error: "Paystack could not confirm checkout creation. Do not pay again yet; TIMOVO will check this reference before another attempt.",
+    }, 503, origin);
+  }
   if (!response.ok) {
-    // A received non-success HTTP response is a provider rejection.
+    // A provider 4xx response is a definitive initialization rejection.
     const { error: closeError } = await admin.from("trip_payment_attempts").update({
       status: "failed",
       failure_code: "provider_initialization_rejected",
