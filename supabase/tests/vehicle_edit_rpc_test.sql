@@ -150,6 +150,9 @@ $null_arguments$;
 commit;
 
 -- Test each active-trip state independently so one status cannot mask another.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 do $active_status_tests$
 declare
   v_status text;
@@ -171,3 +174,4 @@ begin
   end loop;
 end
 $active_status_tests$;
+commit;
