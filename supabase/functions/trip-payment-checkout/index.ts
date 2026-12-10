@@ -54,7 +54,11 @@ Deno.serve(async (req) => {
   } catch {
     return reply({ error: "Invalid request." }, 400, origin);
   }
-  if (!body.booking_id || !body.idempotency_key || body.idempotency_key.length > 120) {
+  if (
+    typeof body.booking_id !== "string" || !body.booking_id.trim() ||
+    typeof body.idempotency_key !== "string" || !body.idempotency_key.trim() ||
+    body.idempotency_key.length > 120
+  ) {
     return reply({ error: "Booking and idempotency key are required." }, 400, origin);
   }
 
@@ -78,12 +82,15 @@ Deno.serve(async (req) => {
 
   // Reuse any open attempt. The database partial unique index is the final
   // concurrency guard when two checkout requests pass this read together.
-  const { data: existingPending } = await admin.from("trip_payment_attempts")
+  const { data: existingPending, error: existingLookupError } = await admin.from("trip_payment_attempts")
     .select("id,status,provider_reference,checkout_url,created_at")
     .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
     .in("status", ["created", "pending"])
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
+  if (existingLookupError) {
+    return reply({ error: "Could not check the current payment attempt. Please retry shortly." }, 503, origin);
+  }
   if (existingPending?.checkout_url) {
     return reply({
       authorization_url: existingPending.checkout_url,
@@ -128,12 +135,17 @@ Deno.serve(async (req) => {
     // SQLSTATE 23505 is expected when another request wins the open-attempt
     // race. Re-read that attempt and resume it if Paystack has supplied a URL.
     if (insertError?.code === "23505") {
-      const { data: concurrentAttempt } = await admin.from("trip_payment_attempts")
+      const { data: concurrentAttempt, error: concurrentLookupError } = await admin.from("trip_payment_attempts")
         .select("provider_reference,checkout_url")
         .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
         .in("status", ["created", "pending"])
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
+      if (concurrentLookupError) {
+        return reply({
+          error: "A payment attempt may already be starting. Please refresh your bookings shortly.",
+        }, 409, origin);
+      }
       if (concurrentAttempt?.checkout_url) {
         return reply({
           authorization_url: concurrentAttempt.checkout_url,
