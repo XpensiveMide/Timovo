@@ -173,6 +173,11 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <label>PHONE NUMBER</label>
 <input id="phone" type="tel" required placeholder="08012345678">
 </div>
+<div class="field">
+<label>Pickup date and time (optional)</label>
+<input id="scheduledAt" type="datetime-local">
+<p class="muted">Leave this blank for an immediate request. Reservations can be made 1 hour to 30 days ahead. Drivers receive scheduled requests within 30 minutes of pickup.</p>
+</div>
 </div>
 <button class="primary" type="submit">Submit booking request →</button>
 <p class="muted">Submitting requires a signed-in customer account. This does not automatically dispatch a driver.</p>
@@ -457,6 +462,20 @@ document.querySelectorAll(".service").forEach(button=>{
  });
 });
 
+function formatLocalDateTimeInput(date){
+ const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);
+ return local.toISOString().slice(0,16);
+}
+function refreshScheduledBookingLimits(){
+ const field=document.getElementById("scheduledAt");
+ if(!field)return;
+ const now=new Date();
+ field.min=formatLocalDateTimeInput(new Date(now.getTime()+60*60*1000));
+ field.max=formatLocalDateTimeInput(new Date(now.getTime()+30*24*60*60*1000));
+}
+refreshScheduledBookingLimits();
+document.getElementById("scheduledAt").addEventListener("focus",refreshScheduledBookingLimits);
+
 function interpretSmartBooking(){
  const promptText=document.getElementById("smartBookingPrompt").value.trim();
  const status=document.getElementById("smartBookingStatus");
@@ -493,7 +512,8 @@ function interpretSmartBooking(){
   updateCoverageNote();
  }
  if(smartBookingFutureIntent){
-  status.textContent="I found the route and service, but you mentioned a future time. Scheduled bookings are not available yet, so this request cannot be submitted as an immediate ride. Please try again when you are ready to travel now.";
+  status.textContent="I found the route and service. Choose the exact pickup date and time below to create a reservation. The date is not guessed from your message.";
+  document.getElementById("scheduledAt").focus();
  }else if(pickupCity){
   status.textContent="Route and service filled in. Pickup city matched to "+pickupCity.city+", "+pickupCity.state+". Check every field, add your phone number, and submit only when correct.";
  }else{
@@ -506,9 +526,22 @@ document.getElementById("interpretBooking").addEventListener("click",interpretSm
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
- if(smartBookingFutureIntent){
-  message("bookingMessage","Scheduled trips are not available yet. This request mentioned a future time, so it has not been submitted. Please submit only when you are ready to travel now.");
+ refreshScheduledBookingLimits();
+ const scheduleInput=document.getElementById("scheduledAt").value;
+ let scheduledAt=null;
+ if(smartBookingFutureIntent&&!scheduleInput){
+  message("bookingMessage","You mentioned a future trip. Select its pickup date and time before submitting; no immediate booking has been created.");
+  document.getElementById("scheduledAt").focus();
   return;
+ }
+ if(scheduleInput){
+  const parsedSchedule=new Date(scheduleInput);
+  const now=Date.now();
+  if(!Number.isFinite(parsedSchedule.getTime())||parsedSchedule.getTime()<now+60*60*1000||parsedSchedule.getTime()>now+30*24*60*60*1000){
+   message("bookingMessage","Choose a pickup time at least one hour and no more than 30 days from now.");
+   return;
+  }
+  scheduledAt=parsedSchedule.toISOString();
  }
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
@@ -537,7 +570,8 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    state:document.getElementById("state").value,
    vehicle_type:document.getElementById("vehicle").value,
    customer_offer:null,
-   currency:"NGN"
+   currency:"NGN",
+   scheduled_at:scheduledAt
   };
   const {error}=await db.from("bookings").insert(booking);
   if(error){
@@ -545,7 +579,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    return;
   }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
-  message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
+  message("bookingMessage",scheduledAt
+   ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
+   :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
   document.getElementById("bookingForm").reset();
   await loadBookings();
  }catch(error){
@@ -837,7 +873,7 @@ async function startTripPayment(bookingId,button){
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
+  .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  const history=document.getElementById("bookingHistory");
@@ -873,6 +909,11 @@ async function loadBookings(){
   const details=document.createElement("div");
   details.textContent=item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
+  if(item.scheduled_at){
+   const pickupTime=document.createElement("p");pickupTime.className="muted";
+   pickupTime.textContent="Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
+   div.appendChild(pickupTime);
+  }
   if(item.agreed_fare!==null && item.agreed_fare!==undefined){
    const fareSummary=document.createElement("p");
    fareSummary.className="muted";
@@ -896,7 +937,7 @@ async function loadBookings(){
   const progress=document.createElement("p");
   progress.className="muted";
   const progressLabels={
-   pending:"Waiting for a driver to send a fare.",
+   pending:item.scheduled_at?"Reservation saved · Driver offers open within 30 minutes of pickup.":"Waiting for a driver to send a fare.",
    accepted:"Driver assigned · Waiting for pickup arrival.",
    arrived:"Driver has arrived at your pickup point.",
    in_progress:"Your trip is in progress.",
@@ -1544,12 +1585,15 @@ async function loadDriverOpenBookings() {
     .eq("driver_id",currentUser.id).eq("verification_status","approved");
   if(vehicleError){area.textContent="Could not load approved vehicles: "+vehicleError.message;return;}
   if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
+  const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
   const { data: jobs, error } = await db.from("bookings")
-    .select("id,service_type,vehicle_type,pickup,destination,city,state,status,created_at")
+    .select("id,service_type,vehicle_type,pickup,destination,city,state,status,scheduled_at,created_at")
     .eq("status", "pending")
     .eq("state", driverArea.operating_state)
     .eq("city", driverArea.operating_city)
     .neq("customer_id", currentUser.id)
+    .or("scheduled_at.is.null,scheduled_at.lte."+dispatchCutoff)
+    .order("scheduled_at", { ascending: true, nullsFirst: true })
     .order("created_at", { ascending: true });
   if (error) {
     area.textContent = "Could not load requests: " + error.message;
@@ -1580,6 +1624,11 @@ async function loadDriverOpenBookings() {
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
     route.textContent = job.pickup + " → " + job.destination;
+    if(job.scheduled_at){
+      const pickupTime=document.createElement("p");pickupTime.className="muted";
+      pickupTime.textContent="Reserved pickup: "+new Date(job.scheduled_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
+      card.appendChild(pickupTime);
+    }
     const fareNote = document.createElement("p");
     fareNote.className = "muted";
     fareNote.textContent = "Set the fare for this trip based on the route and your operating costs.";
