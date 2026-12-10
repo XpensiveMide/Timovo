@@ -140,7 +140,7 @@ do $negative_cases$
 begin
   begin
     perform public.reconcile_paystack_refund_totals(
-      'test_refund_ref_001', 26000, 'NGN', '2026-12-10T10:00:00Z'
+      'test_refund_ref_001', 99000, 'NGN', '2026-12-10T10:05:00Z'
     );
     raise exception 'Expected conflicting same-timestamp total to be rejected';
   exception when others then
