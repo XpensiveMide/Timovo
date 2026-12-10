@@ -583,6 +583,8 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
    :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
   document.getElementById("bookingForm").reset();
+  smartBookingFutureIntent=false;
+  refreshScheduledBookingLimits();
   await loadBookings();
  }catch(error){
   message("bookingMessage","We couldn't confirm the booking response. Refresh My bookings before trying again, so you don't accidentally submit a duplicate request.");
