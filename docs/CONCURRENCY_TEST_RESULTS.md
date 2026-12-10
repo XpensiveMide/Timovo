@@ -70,7 +70,7 @@ A fourth race fixture was added:
 - `supabase/tests/admin_review_vehicle_edit_race_setup.sql`
 - `supabase/tests/run_admin_review_vehicle_edit_race.sh`
 
-It executes the branch `driver_update_vehicle_details` RPC alongside a focused fixture implementation of the `admin_review_vehicle` logic from migration `202612100013_admin_mfa_aal2_enforcement.sql`, with an isolated test `is_admin_aal2()` helper and allow-listed admin identity. Two independent authenticated sessions overlap on the same driver and vehicle. This does not apply the full admin/MFA migration; the fixture implementation can drift from production SQL and must be reconciled against a full migration-chain staging run.
+It executes the branch `driver_update_vehicle_details` RPC alongside a fixture copy of `admin_review_vehicle` from migration `202612100013_admin_mfa_aal2_enforcement.sql`, with an isolated test `is_admin_aal2()` helper and allow-listed admin identity. Two independent authenticated sessions overlap on the same driver and vehicle. A new CI parity script compares the fixture function to the migration function after whitespace normalization, so behavioral edits to the migration cannot silently leave this race fixture stale. This still does not apply the full admin/MFA migration chain or real Supabase Auth.
 
 Assertions:
 - Both valid operations serialize and complete without deadlock.
@@ -83,4 +83,14 @@ CI:
 - Latest corrected push run `48622769895`: passed after isolating the admin race from the preceding suite's temporary vehicle triggers.
 - Pull-request run `48622783536`: passed, including all four two-session race suites.
 
-Important scope note: the admin race uses a focused implementation of the review RPC logic, a minimal schema and test MFA helper; it does not apply the entire admin/MFA migration chain or real Supabase Auth. The earlier run numbers above were prior successful branch checks. Latest combined push run `48625688278` and pull-request run `48625699215` both passed the scheduled booking, competing acceptance, acceptance-versus-edit, and admin-review-versus-edit fixture steps. Full isolated Supabase staging remains required before production rollout.
+Important scope note: the admin race uses a copied review RPC body with a CI parity guard, a minimal schema and test MFA helper; it does not apply the entire admin/MFA migration chain or real Supabase Auth. The earlier run numbers above were prior successful branch checks. Latest combined push run `48625688278` and pull-request run `48625699215` both passed the scheduled booking, competing acceptance, acceptance-versus-edit, and admin-review-versus-edit fixture steps. Full isolated Supabase staging remains required before production rollout.
+
+
+## Admin review fixture drift guard
+
+`supabase/tests/check_admin_review_fixture_parity.py` extracts the
+`public.admin_review_vehicle` function from migration
+`202612100013_admin_mfa_aal2_enforcement.sql` and from the race fixture,
+normalizes whitespace, and fails CI if the definitions differ. The guard is
+included in the scheduled-booking workflow's push and pull-request path filters
+and runs immediately before the admin-review race.
