@@ -2056,10 +2056,16 @@ async function loadDriverVehicles() {
       const patch=Object.fromEntries(Object.entries(controls).map(([key,input])=>[key,input.value.trim()]));
       if(Object.values(patch).some(value=>!value)){statusMessage("Complete the colour, make, model and plate number.");return;}
       save.disabled=true;
-      const {error:updateError}=await db.from("vehicles").update(patch).eq("id",v.id).eq("driver_id",currentUser.id);
+      const {error:updateError}=await db.rpc("driver_update_vehicle_details",{
+        p_vehicle_id:v.id,
+        p_color:patch.color,
+        p_make:patch.make,
+        p_model:patch.model,
+        p_plate_number:patch.plate_number
+      });
       save.disabled=false;
       if(updateError){statusMessage("Could not update vehicle: "+updateError.message);return;}
-      statusMessage("Vehicle details updated. The vehicle remains subject to administrator verification.");
+      statusMessage("Vehicle details updated. This vehicle has returned to pending verification.");
       await loadDriverDashboard();
     };
     edit.appendChild(save);item.appendChild(edit);
