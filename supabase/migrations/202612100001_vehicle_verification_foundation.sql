@@ -400,6 +400,11 @@ $function$;
 alter table public.driver_offers
   add column if not exists vehicle_id uuid references public.vehicles(id) on delete set null;
 
+-- Older pending offers have no exact vehicle recorded; expire them safely so customers receive fresh, vehicle-bound offers.
+update public.driver_offers
+set status = 'rejected'
+where status = 'pending' and vehicle_id is null;
+
 create or replace function public.validate_driver_offer()
 returns trigger
 language plpgsql
@@ -680,11 +685,44 @@ begin
 
   if not found then raise exception 'Booking not found for this account.'; end if;
   if v_booking.driver_id is null
-    or v_booking.vehicle_id is null
     or v_booking.status not in ('accepted','arrived','in_progress') then
-    raise exception 'Verified driver and vehicle details are available only for an assigned active trip.';
+    raise exception 'Driver details are available only for an assigned active trip.';
   end if;
 
+  -- Preserve details for trips created before exact vehicle binding existed.
+  -- These legacy records are explicitly marked unverified until the trip ends.
+  if v_booking.vehicle_id is null then
+    select jsonb_build_object(
+      'driver_name',coalesce(nullif(p.full_name,''),'TIMOVO driver'),
+      'driver_phone',p.phone,
+      'vehicle_make',v.make,
+      'vehicle_model',v.model,
+      'vehicle_type',v.vehicle_type,
+      'vehicle_color',v.color,
+      'plate_number',v.plate_number,
+      'verified',d.verification_status = 'approved',
+      'vehicle_verified',false,
+      'legacy_vehicle_record',true
+    ) into v_result
+    from public.drivers d
+    left join public.profiles p on p.id = d.id
+    left join lateral (
+      select vehicle_type,make,model,color,plate_number
+      from public.vehicles
+      where driver_id = d.id
+      order by created_at desc
+      limit 1
+    ) v on true
+    where d.id = v_booking.driver_id
+      and d.verification_status = 'approved';
+
+    if v_result is null then
+      raise exception 'Assigned driver verification could not be confirmed.';
+    end if;
+    return v_result;
+  end if;
+
+  -- New trips must resolve to the exact approved vehicle bound to the booking.
   select jsonb_build_object(
     'driver_name',coalesce(nullif(p.full_name,''),'TIMOVO driver'),
     'driver_phone',p.phone,
@@ -694,7 +732,8 @@ begin
     'vehicle_color',v.color,
     'plate_number',v.plate_number,
     'verified',d.verification_status = 'approved',
-    'vehicle_verified',v.verification_status = 'approved'
+    'vehicle_verified',v.verification_status = 'approved',
+    'legacy_vehicle_record',false
   ) into v_result
   from public.drivers d
   join public.vehicles v on v.id = v_booking.vehicle_id
