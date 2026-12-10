@@ -157,5 +157,9 @@ Both branch definitions now explicitly reject NULL:
 
 The CI guard `supabase/tests/check_driver_document_null_guard.py` checks both
 definitions and runs in the scheduled-booking workflow before the concurrency
-fixture. This is a source-level regression guard, not a replacement for the
-full trigger/RLS runtime test in isolated Supabase staging.
+fixture. Push run [48627216757](https://github.com/XpensiveMide/Timovo/actions/runs/48627216757)
+and pull-request run [48627231281](https://github.com/XpensiveMide/Timovo/actions/runs/48627231281)
+both passed. The first workflow attempt failed because the checker regex was
+over-escaped; the checker was corrected and the successful runs above include
+the fixed script. This is a source-level regression guard, not a replacement
+for the full trigger/RLS runtime test in isolated Supabase staging.
