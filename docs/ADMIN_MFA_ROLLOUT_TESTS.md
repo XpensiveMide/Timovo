@@ -142,3 +142,20 @@ Scope limitation: this is a focused minimal PostgreSQL schema with a test `is_ad
 - No production migration, PR merge, production deployment, plan upgrade, or account change has been performed.
 
 Until the full staging matrix passes, the Security Centre must continue to state that project-admin MFA is prepared in the development branch, not active in production.
+
+
+## Driver-document NULL review decision regression
+
+Static review found that the driver-document review trigger used
+`review_status NOT IN ('approved','rejected')` without an explicit NULL
+check. Because SQL evaluates that expression as unknown for NULL, the trigger
+must fail closed independently of its RPC and RLS protections.
+
+Both branch definitions now explicitly reject NULL:
+- `202612100011_serialize_driver_document_review.sql`
+- `202612100013_admin_mfa_aal2_enforcement.sql`
+
+The CI guard `supabase/tests/check_driver_document_null_guard.py` checks both
+definitions and runs in the scheduled-booking workflow before the concurrency
+fixture. This is a source-level regression guard, not a replacement for the
+full trigger/RLS runtime test in isolated Supabase staging.
