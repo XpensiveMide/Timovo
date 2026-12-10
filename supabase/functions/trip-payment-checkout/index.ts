@@ -101,16 +101,65 @@ Deno.serve(async (req) => {
     }, 200, origin);
   }
   if (existingPending) {
-    const age = Date.now() - new Date(existingPending.created_at).getTime();
-    if (age < 30 * 60 * 1000) {
+    // An attempt without a saved checkout URL may still exist at Paystack.
+    // Verify its reference before allowing a replacement; never expire it
+    // merely because time has passed, since an old checkout link may remain usable.
+    let verification: any;
+    try {
+      const verifyResponse = await fetch(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`,
+        { headers: { Authorization: `Bearer ${paystackSecret}` } },
+      );
+      verification = await verifyResponse.json().catch(() => null);
+      if (!verifyResponse.ok || !verification?.status || !verification?.data) {
+        return reply({
+          error: "A previous payment is awaiting confirmation. Please do not start another payment. Try again shortly.",
+        }, 409, origin);
+      }
+    } catch {
       return reply({
-        error: "A payment attempt is already being prepared. Please refresh your bookings shortly.",
+        error: "We could not confirm the previous payment attempt. Please do not pay again yet.",
+      }, 503, origin);
+    }
+
+    const prior = verification.data;
+    const expectedKobo = Math.round(Number(booking.agreed_fare) * 100);
+    if (
+      prior.reference !== existingPending.provider_reference ||
+      prior.currency !== "NGN" ||
+      Number(prior.amount) !== expectedKobo
+    ) {
+      return reply({
+        error: "The previous payment details need support review. Do not make another payment.",
       }, 409, origin);
     }
-    await admin.from("trip_payment_attempts").update({
-      status: "failed",
-      failure_code: "checkout_expired",
-    }).eq("id", existingPending.id).in("status", ["created", "pending"]);
+    if (prior.status === "success") {
+      const { error: reconcileError } = await admin.from("trip_payment_attempts")
+        .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
+        .eq("id", existingPending.id).eq("status", "pending");
+      if (reconcileError) {
+        return reply({ error: "Payment was found but could not yet be recorded. Please refresh shortly." }, 503, origin);
+      }
+      return reply({
+        message: "Payment confirmed.",
+        reference: existingPending.provider_reference,
+        amount: Number(booking.agreed_fare),
+        currency: "NGN",
+        paid: true,
+      }, 200, origin);
+    }
+    if (prior.status === "failed" || prior.status === "abandoned") {
+      const { error: closeError } = await admin.from("trip_payment_attempts")
+        .update({ status: "failed", failure_code: `provider_${prior.status}` })
+        .eq("id", existingPending.id).in("status", ["created", "pending"]);
+      if (closeError) {
+        return reply({ error: "The previous payment outcome is confirmed, but the record needs a retry. Please try again shortly." }, 503, origin);
+      }
+    } else {
+      return reply({
+        error: "A previous payment is still open. Please continue that checkout if you have its link, or contact TIMOVO support before trying again.",
+      }, 409, origin);
+    }
   }
 
   const amountNaira = Number(booking.agreed_fare);
@@ -165,39 +214,61 @@ Deno.serve(async (req) => {
   const allowedOrigin = origin === "https://timovo.pages.dev" ||
     /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
   const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
-  const response = await fetch("https://api.paystack.co/transaction/initialize", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${paystackSecret}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": body.idempotency_key,
-    },
-    body: JSON.stringify({
-      email: userData.user.email,
-      amount: amountKobo,
-      currency: "NGN",
-      reference,
-      callback_url: callbackUrl,
-      metadata: { booking_id: booking.id, timovo_payment_reference: reference },
-    }),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.status || !result.data?.authorization_url) {
-    await admin.from("trip_payment_attempts").update({
+  let response: Response;
+  try {
+    response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${paystackSecret}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: userData.user.email,
+        amount: amountKobo,
+        currency: "NGN",
+        reference,
+        callback_url: callbackUrl,
+        metadata: { booking_id: booking.id, timovo_payment_reference: reference },
+      }),
+    });
+  } catch {
+    // The request may have reached Paystack even if the response was lost.
+    // Keep the attempt pending so a second checkout cannot create a duplicate.
+    return reply({
+      error: "Checkout could not be confirmed. Do not pay again yet; TIMOVO is keeping this attempt safe while its status is checked.",
+    }, 503, origin);
+  }
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    // A received non-success HTTP response is a provider rejection.
+    const { error: closeError } = await admin.from("trip_payment_attempts").update({
       status: "failed",
-      failure_code: "provider_initialization_failed",
+      failure_code: "provider_initialization_rejected",
     }).eq("id", attempt.id).eq("status", "pending");
-    return reply({ error: "Payment provider could not start checkout. No charge was made." }, 502, origin);
+    if (closeError) {
+      return reply({ error: "The payment provider rejected checkout, but TIMOVO could not update its record. Please retry shortly." }, 503, origin);
+    }
+    return reply({ error: "Payment provider rejected checkout. No payment was completed." }, 502, origin);
+  }
+  if (!result?.status || !result.data?.authorization_url || result.data.reference !== reference) {
+    // A malformed success response is ambiguous. Preserve the pending attempt.
+    return reply({
+      error: "Checkout response needs confirmation. Do not start another payment yet.",
+    }, 503, origin);
   }
 
-  await admin.from("trip_payment_attempts").update({
+  const { error: saveUrlError } = await admin.from("trip_payment_attempts").update({
     checkout_url: result.data.authorization_url,
-  }).eq("id", attempt.id);
+  }).eq("id", attempt.id).eq("status", "pending");
+  // The URL is already available to this request, so return it even if saving
+  // the resumable copy fails. The webhook can still reconcile the reference.
   return reply({
     authorization_url: result.data.authorization_url,
     reference,
     amount: amountNaira,
     currency: "NGN",
-    message: "Continue to Paystack to complete payment.",
+    message: saveUrlError
+      ? "Continue to Paystack now. TIMOVO is also checking the payment record; keep this checkout link until payment is confirmed."
+      : "Continue to Paystack to complete payment.",
   }, 200, origin);
 });
