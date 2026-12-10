@@ -1,0 +1,45 @@
+name: Vehicle document review MFA fixture tests
+
+on:
+  push:
+    branches: [feat/vehicle-verification-foundation]
+    paths:
+      - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/tests/vehicle_document_review_setup.sql'
+      - 'supabase/tests/vehicle_document_review_test.sql'
+      - '.github/workflows/vehicle-document-review.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/tests/vehicle_document_review_setup.sql'
+      - 'supabase/tests/vehicle_document_review_test.sql'
+      - '.github/workflows/vehicle-document-review.yml'
+
+jobs:
+  postgres-fixture:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create minimal auth, admin, driver and vehicle-document fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/vehicle_document_review_setup.sql
+      - name: Test vehicle document review and MFA enforcement
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/vehicle_document_review_test.sql
