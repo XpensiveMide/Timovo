@@ -41,3 +41,20 @@ Status: branch-only migration; not applied to production. Runtime integration te
 7. Request explicit production approval only after staging passes.
 
 Do not use the live TIMOVO database or EquipMarket as a test environment. The current Cloudflare preview is visual-only because it points at live Supabase and blocks authentication/writes.
+
+
+## Vehicle-detail edit and acceptance concurrency gate
+
+Migration `202612100015_serialize_vehicle_detail_edits.sql` routes driver edits through `driver_update_vehicle_details(uuid,text,text,text,text)`. The browser must not update `public.vehicles` directly; authenticated UPDATE is revoked and the RPC locks the driver before the vehicle, matching offer acceptance and admin vehicle review.
+
+Run these checks on an isolated database after applying migrations in timestamp order:
+
+1. As an authenticated driver, call the RPC for an owned vehicle with valid non-empty details. Confirm the details change, the vehicle returns to `pending`, review metadata is cleared by the existing trigger, and the driver is taken offline.
+2. Attempt direct `UPDATE public.vehicles` as `authenticated`; it must fail for lack of UPDATE privilege.
+3. Attempt the RPC for another driver's vehicle; it must fail without changing either record.
+4. Attempt the RPC with null/blank or overlength fields; it must fail without changing the vehicle.
+5. Attempt an edit while that vehicle is assigned to an `accepted`, `arrived`, or `in_progress` booking; it must fail.
+6. Run two concurrent sessions: session A accepts an offer for a vehicle while session B edits that same vehicle. Confirm there is no deadlock, and the outcome is serializable in effect: either acceptance wins and the active-trip edit is rejected, or the edit wins and acceptance sees the vehicle as pending and rejects the offer.
+7. Run two concurrent sessions: admin vehicle review versus driver vehicle edit. Confirm both use driver-then-vehicle lock order and no deadlock occurs.
+
+This migration and its frontend RPC call are branch-only. These cases have not yet been executed against PostgreSQL or Supabase; CI success for the Paystack workflow does not cover them.
