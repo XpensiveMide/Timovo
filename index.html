@@ -2519,6 +2519,154 @@ async function loadAdminDashboard() {
           " · Availability: " + (driver.is_available ? "Online" : "Offline");
         card.append(title, details);
 
+        const followupPanel = document.createElement("div");
+        followupPanel.style.marginTop = "10px";
+        const contactButton = document.createElement("button");
+        contactButton.type = "button";
+        contactButton.className = "secondary";
+        contactButton.textContent = "Open secure contact & follow-up";
+        const followupStatus = document.createElement("p");
+        followupStatus.className = "muted";
+        followupStatus.setAttribute("aria-live", "polite");
+        followupPanel.append(contactButton, followupStatus);
+        card.appendChild(followupPanel);
+
+        contactButton.onclick = async () => {
+          contactButton.disabled = true;
+          followupStatus.textContent = "Checking administrator permission and loading contact...";
+          const { data: contact, error: contactError } = await db.rpc("admin_get_driver_recruitment_contact", {
+            p_driver_id: driver.id
+          });
+          if (contactError) {
+            followupStatus.textContent = "Secure contact feature is not active yet. The database setup needs owner approval before applicant phone details can be shown.";
+            contactButton.disabled = false;
+            return;
+          }
+
+          followupPanel.querySelector(".followupWorkspace")?.remove();
+          const workspace = document.createElement("div");
+          workspace.className = "followupWorkspace";
+          workspace.style.marginTop = "10px";
+          const contactHeading = document.createElement("p");
+          contactHeading.textContent = "Applicant: " + (contact.full_name || "Name not provided") +
+            " · Phone: " + (contact.phone || "Not provided");
+          workspace.appendChild(contactHeading);
+
+          if (contact.phone) {
+            const callLink = document.createElement("a");
+            callLink.href = "tel:" + contact.phone.replace(/[^+0-9]/g, "");
+            callLink.textContent = "Call applicant";
+            callLink.style.marginRight = "12px";
+            workspace.appendChild(callLink);
+            const digits = contact.phone.replace(/\D/g, "");
+            if (digits.startsWith("234")) {
+              const whatsappLink = document.createElement("a");
+              whatsappLink.href = "https://wa.me/" + digits;
+              whatsappLink.target = "_blank";
+              whatsappLink.rel = "noopener noreferrer";
+              whatsappLink.textContent = "WhatsApp applicant";
+              workspace.appendChild(whatsappLink);
+            }
+          }
+
+          const form = document.createElement("form");
+          form.className = "panel";
+          form.style.marginTop = "10px";
+          const methodLabel = document.createElement("label");
+          methodLabel.textContent = "CONTACT METHOD";
+          const method = document.createElement("select");
+          method.required = true;
+          [["phone","Phone call"],["whatsapp","WhatsApp"],["sms","SMS"],["email","Email"],["in_person","In person"],["other","Other"]].forEach(([value,label]) => {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; method.appendChild(option);
+          });
+          methodLabel.appendChild(method);
+          const outcomeLabel = document.createElement("label");
+          outcomeLabel.textContent = "CONTACT RESULT";
+          const outcome = document.createElement("select");
+          outcome.required = true;
+          [["reached","Reached applicant"],["no_answer","No answer"],["interested","Interested"],["callback_requested","Asked for callback"],["not_interested","Not interested"],["invalid_contact","Invalid contact"],["shortlisted","Shortlisted"]].forEach(([value,label]) => {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; outcome.appendChild(option);
+          });
+          outcomeLabel.appendChild(outcome);
+          const notesLabel = document.createElement("label");
+          notesLabel.textContent = "PRIVATE ADMIN NOTES (MAX 1,000 CHARACTERS)";
+          const notes = document.createElement("textarea");
+          notes.maxLength = 1000;
+          notes.rows = 3;
+          notes.placeholder = "Record the conversation or next action...";
+          notesLabel.appendChild(notes);
+          const nextLabel = document.createElement("label");
+          nextLabel.textContent = "NEXT FOLLOW-UP DATE (OPTIONAL)";
+          const nextDate = document.createElement("input");
+          nextDate.type = "date";
+          nextLabel.appendChild(nextDate);
+          const save = document.createElement("button");
+          save.type = "submit";
+          save.className = "primary";
+          save.textContent = "Save contact record";
+          form.append(methodLabel, outcomeLabel, notesLabel, nextLabel, save);
+          const historyHeading = document.createElement("h4");
+          historyHeading.textContent = "Contact history";
+          const history = document.createElement("div");
+          form.onsubmit = async event => {
+            event.preventDefault();
+            save.disabled = true;
+            const nextAt = nextDate.value ? new Date(nextDate.value + "T09:00:00+01:00").toISOString() : null;
+            const { error: saveError } = await db.from("driver_recruitment_followups").insert({
+              driver_id: driver.id,
+              admin_user_id: currentUser.id,
+              contact_method: method.value,
+              outcome: outcome.value,
+              notes: notes.value.trim(),
+              next_follow_up_at: nextAt
+            });
+            if (saveError) {
+              followupStatus.textContent = "Could not save contact record: " + saveError.message;
+              save.disabled = false;
+              return;
+            }
+            followupStatus.textContent = "Contact attempt saved securely.";
+            notes.value = "";
+            nextDate.value = "";
+            await renderFollowupHistory();
+            save.disabled = false;
+          };
+          async function renderFollowupHistory() {
+            history.innerHTML = "";
+            const { data: records, error: historyError } = await db
+              .from("driver_recruitment_followups")
+              .select("contact_method,outcome,notes,next_follow_up_at,created_at")
+              .eq("driver_id", driver.id)
+              .order("created_at", { ascending: false });
+            if (historyError) {
+              history.textContent = "Contact history is unavailable until the secure database setup is approved.";
+              return;
+            }
+            if (!records?.length) {
+              history.textContent = "No contact attempts recorded yet.";
+              return;
+            }
+            records.forEach(record => {
+              const item = document.createElement("div");
+              item.className = "bookingitem";
+              const when = new Date(record.created_at).toLocaleString("en-NG");
+              const followDate = record.next_follow_up_at
+                ? " · Next follow-up: " + new Date(record.next_follow_up_at).toLocaleDateString("en-NG")
+                : "";
+              item.textContent = when + " · " + record.contact_method + " · " +
+                record.outcome.replaceAll("_", " ") + followDate +
+                (record.notes ? " · " + record.notes : "");
+              history.appendChild(item);
+            });
+          }
+          workspace.append(form, historyHeading, history);
+          followupPanel.appendChild(workspace);
+          await renderFollowupHistory();
+          followupStatus.textContent = "Contact details are visible to authorised administrators only.";
+          contactButton.textContent = "Refresh secure contact & history";
+          contactButton.disabled = false;
+        };
+
         if (driver.verification_status === "pending") {
           ["approved", "rejected"].forEach(decision => {
             const button = document.createElement("button");
