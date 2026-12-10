@@ -11,20 +11,34 @@ insert into public.trip_payment_attempts (
 set role service_role;
 select set_config('request.jwt.claim.role', 'service_role', false);
 
--- First partial refund snapshot: cumulative total is ₦250.
-select public.reconcile_paystack_refund_totals(
-  'test_refund_ref_001', 25000, 'NGN', '2026-12-10T10:00:00Z'
-);
+-- First partial refund snapshot, duplicate delivery, and stale snapshot are asserted.
+do $
+declare
+  v_result jsonb;
+begin
+  v_result := public.reconcile_paystack_refund_totals(
+    'test_refund_ref_001', 25000, 'NGN', '2026-12-10T10:00:00Z'
+  );
+  if v_result->>'applied' <> 'true' or v_result->>'status' <> 'partially_refunded'
+    or (v_result->>'amount_refunded')::numeric <> 250.00 then
+    raise exception 'Unexpected first partial refund result: %', v_result;
+  end if;
 
--- Duplicate delivery of the same provider snapshot must remain the same total.
-select public.reconcile_paystack_refund_totals(
-  'test_refund_ref_001', 25000, 'NGN', '2026-12-10T10:00:00Z'
-);
+  v_result := public.reconcile_paystack_refund_totals(
+    'test_refund_ref_001', 25000, 'NGN', '2026-12-10T10:00:00Z'
+  );
+  if v_result->>'applied' <> 'true' then
+    raise exception 'Duplicate provider snapshot was not safely idempotent: %', v_result;
+  end if;
 
--- Older snapshot must not overwrite the newer partial refund.
-select public.reconcile_paystack_refund_totals(
-  'test_refund_ref_001', 10000, 'NGN', '2026-12-10T09:59:00Z'
-);
+  v_result := public.reconcile_paystack_refund_totals(
+    'test_refund_ref_001', 10000, 'NGN', '2026-12-10T09:59:00Z'
+  );
+  if v_result->>'stale' <> 'true' or v_result->>'applied' <> 'false' then
+    raise exception 'Older provider snapshot was not rejected as stale: %', v_result;
+  end if;
+end
+$;
 
 -- Later cumulative total reaches the full original payment.
 select public.reconcile_paystack_refund_totals(
