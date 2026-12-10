@@ -111,6 +111,29 @@ order by p.proname;
 
 The static queries are not a substitute for the aal1/aal2 runtime tests.
 
+## Focused vehicle-document review fixture
+
+A separate PostgreSQL 17 fixture now exercises the exact `guard_vehicle_document_review_fields()` trigger function and `admin_review_vehicle_document(uuid,text,text)` RPC body from migration `202612100013_admin_mfa_aal2_enforcement.sql`:
+
+- An allow-listed administrator at aal1 is denied.
+- A non-admin claiming aal2 is denied.
+- An aal2 administrator can approve current insurance evidence.
+- Uploaded object path, vehicle, driver, document type and expiry cannot be changed, even by an aal2 administrator.
+- NULL review status is rejected.
+- Expired roadworthiness/registration and insurance missing its mandatory expiry are rejected; registration without an expiry remains permitted by current policy.
+- Rejecting a mandatory vehicle document during an active trip is blocked and leaves the existing review state unchanged.
+
+Fixture files:
+- `supabase/tests/vehicle_document_review_setup.sql`
+- `supabase/tests/vehicle_document_review_test.sql`
+- `.github/workflows/vehicle-document-review.yml`
+
+CI:
+- Push run [48622304123](https://github.com/XpensiveMide/Timovo/actions/runs/48622304123): passed.
+- Pull-request run [48622318921](https://github.com/XpensiveMide/Timovo/actions/runs/48622318921): passed.
+
+Scope limitation: this is a focused minimal PostgreSQL schema with a test `is_admin_aal2()` helper and the exact two function bodies, not the complete migration chain, actual Supabase JWT verification, Storage, RLS policies, or real document upload path. The full isolated staging matrix remains mandatory.
+
 ## Current blockers
 
 - TIMOVO has no isolated staging database available on the current plan.
