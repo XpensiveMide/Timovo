@@ -2521,7 +2521,7 @@ document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async
   const code = document.getElementById("adminMfaEnrollCode").value.trim();
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
-  if (!pendingAdminMfaFactorId || !/^\\d{6}$/.test(code)) {
+  if (!pendingAdminMfaFactorId || !/^\d{6}$/.test(code)) {
     error.textContent = "Enter the six-digit code from your authenticator app.";
     return;
   }
@@ -2560,7 +2560,7 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
   const code = document.getElementById("adminMfaChallengeCode").value.trim();
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
-  if (!/^\\d{6}$/.test(code)) {
+  if (!/^\d{6}$/.test(code)) {
     error.textContent = "Enter the six-digit code from your authenticator app.";
     return;
   }
