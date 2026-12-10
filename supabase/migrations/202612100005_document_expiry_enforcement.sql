@@ -524,6 +524,150 @@ create trigger guard_booking_verified_documents_trigger
 before insert or update of status,driver_id,vehicle_id on public.bookings
 for each row execute function public.guard_booking_verified_documents();
 
+-- Keep driver approval separate from per-vehicle document approval.
+-- Identity and a current approved licence qualify the person; each vehicle is
+-- independently reviewed by admin_review_vehicle().
+create or replace function public.admin_set_driver_verification(
+  p_driver_id uuid,
+  p_status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_admin_id uuid := auth.uid();
+  v_result jsonb;
+begin
+  if v_admin_id is null or not exists (
+    select 1 from public.admin_users a where a.user_id = v_admin_id
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+  if p_status not in ('approved','rejected') then
+    raise exception 'Status must be approved or rejected';
+  end if;
+
+  perform 1 from public.drivers where id = p_driver_id for update;
+  if not found then raise exception 'Driver application not found'; end if;
+
+  if p_status = 'approved' then
+    if not exists (
+      select 1 from public.driver_verification_documents d
+      where d.driver_id = p_driver_id
+        and d.document_type = 'identity'
+        and d.review_status = 'approved'
+    ) then
+      raise exception 'Cannot approve driver until the identity document is approved';
+    end if;
+    if not public.driver_has_current_license(p_driver_id) then
+      raise exception 'Cannot approve driver until a current driver licence is approved';
+    end if;
+  elsif exists (
+    select 1 from public.bookings b
+    where b.driver_id = p_driver_id
+      and b.status in ('accepted','arrived','in_progress')
+  ) then
+    raise exception 'A driver assigned to an active trip cannot be rejected until the trip is finished';
+  end if;
+
+  update public.drivers
+  set verification_status = p_status,
+      is_available = false
+  where id = p_driver_id
+  returning jsonb_build_object(
+    'driver_id',id,
+    'verification_status',verification_status,
+    'is_available',is_available
+  ) into v_result;
+  return v_result;
+end;
+$function$;
+
+-- Do not mark a vehicle approved unless every currently required document
+-- (including roadworthiness when submitted) is approved and in date.
+create or replace function public.admin_review_vehicle(
+  p_vehicle_id uuid,
+  p_status text,
+  p_admin_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_admin uuid := auth.uid();
+  v_vehicle public.vehicles%rowtype;
+  v_driver_id uuid;
+begin
+  if v_admin is null or not exists (
+    select 1 from public.admin_users a where a.user_id = v_admin
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+  if p_status not in ('approved','rejected') then
+    raise exception 'Vehicle status must be approved or rejected';
+  end if;
+
+  select driver_id into v_driver_id
+  from public.vehicles
+  where id = p_vehicle_id;
+  if not found then raise exception 'Vehicle not found'; end if;
+
+  perform 1 from public.drivers where id = v_driver_id for update;
+
+  select * into v_vehicle
+  from public.vehicles
+  where id = p_vehicle_id
+  for update;
+
+  if not found or v_vehicle.driver_id is distinct from v_driver_id then
+    raise exception 'Vehicle ownership changed; retry the review';
+  end if;
+
+  if p_status <> 'approved' and exists (
+    select 1 from public.bookings b
+    where b.vehicle_id = p_vehicle_id
+      and b.status in ('accepted','arrived','in_progress')
+  ) then
+    raise exception 'A vehicle assigned to an active trip cannot be rejected until the trip is finished';
+  end if;
+
+  if p_status = 'approved' and (
+    nullif(btrim(v_vehicle.color),'') is null
+    or nullif(btrim(v_vehicle.make),'') is null
+    or nullif(btrim(v_vehicle.model),'') is null
+    or nullif(btrim(v_vehicle.plate_number),'') is null
+    or not public.vehicle_has_current_documents(p_vehicle_id)
+  ) then
+    raise exception 'Complete the vehicle details and approve all required current vehicle documents first';
+  end if;
+
+  update public.vehicles
+  set verification_status = p_status,
+      review_note = nullif(btrim(p_admin_note),''),
+      reviewed_at = now(),
+      reviewed_by = v_admin,
+      verified_at = case when p_status = 'approved' then now() else null end
+  where id = p_vehicle_id
+  returning * into v_vehicle;
+
+  if p_status <> 'approved' then
+    update public.drivers
+    set is_available = false
+    where id = v_vehicle.driver_id;
+  end if;
+
+  return jsonb_build_object(
+    'vehicle_id',v_vehicle.id,
+    'driver_id',v_vehicle.driver_id,
+    'verification_status',v_vehicle.verification_status
+  );
+end;
+$function$;
+
 -- Previously approved drivers without a current dated licence must be re-reviewed.
 update public.drivers d
 set verification_status='pending',is_available=false
