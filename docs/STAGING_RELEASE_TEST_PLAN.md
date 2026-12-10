@@ -25,6 +25,21 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 11. Confirm the passenger sees the exact vehicle colour, make, model, type and plate, and sees vehicle verification separately from driver verification.
 12. Confirm legacy trips without a bound vehicle remain explicitly marked unverified until completion.
 
+
+## Scheduled bookings (isolated staging only)
+
+1. Submit an immediate booking without a pickup time. Confirm `scheduled_at` is null and existing immediate driver dispatch still works.
+2. Submit a reservation at least one hour and no more than 30 days ahead. Confirm the stored timestamp represents the selected Nigeria West Africa Time (WAT) pickup time.
+3. Attempt a reservation less than one hour ahead and one more than 30 days ahead. Confirm the database trigger rejects both.
+4. Confirm a scheduled request remains pending and is not shown in the driver's available-request list while pickup is more than 30 minutes away.
+5. Attempt to insert a driver offer directly for a reservation outside the 30-minute dispatch window. Confirm the database trigger rejects it even if a client bypasses the UI.
+6. At 30 minutes or less before pickup, confirm an eligible online driver can see the request and submit a fare with an approved matching vehicle.
+7. Attempt passenger acceptance before the dispatch window using a previously-created/stale offer. Confirm the acceptance RPC rejects it.
+8. Within the dispatch window, accept a valid offer. Confirm the booking stores the exact approved vehicle, the agreed fare, and the driver becomes unavailable for new requests.
+9. Confirm the passenger sees the scheduled pickup in WAT in booking history and sees the assigned vehicle details after acceptance.
+10. Cancel a pending reservation before driver assignment. Confirm the existing cancellation authorization and notification rules still apply.
+11. Confirm immediate bookings, cash trips, Paystack checkout after acceptance, and trip lifecycle transitions remain unchanged.
+
 ## Payment reliability (Paystack test mode only)
 
 1. Attempt checkout while signed out, for another user's booking, for a pending booking, and for a completed/cancelled booking. All must be rejected without initializing a transaction.
