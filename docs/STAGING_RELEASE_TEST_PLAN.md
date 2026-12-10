@@ -14,6 +14,7 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
 
 1. Register a vehicle with complete type, make, model, colour and plate. Confirm it starts as pending.
 2. Try to go online with no approved vehicle. The database must reject the request.
+3. While a driver has an accepted, arrived, or in-progress trip, call the availability RPC to go online. Confirm it is rejected; after the trip is completed or cancelled, confirm the driver can deliberately go online again if all other eligibility checks pass.
 3. Upload registration and insurance documents. Confirm files are private and the driver can see only their own documents.
 4. Attempt to read another driver's document metadata and storage object. Both must be denied.
 5. As a non-admin driver, attempt to change document review status, reviewer, review note or vehicle verification status. The database must reject each attempt.
