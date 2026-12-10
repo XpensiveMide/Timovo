@@ -77,7 +77,11 @@ Deno.serve(async (req) => {
 
   if (isRefundEvent) {
     const eventAmount = Number(event.data?.amount);
-    if (event.data?.currency !== "NGN" || !Number.isSafeInteger(eventAmount) || eventAmount <= 0) {
+    if (
+      event.data?.status !== refundEventStatuses[event.event] ||
+      event.data?.currency !== "NGN" ||
+      !Number.isSafeInteger(eventAmount) || eventAmount <= 0
+    ) {
       return new Response("Invalid refund event", { status: 400 });
     }
 
@@ -108,22 +112,9 @@ Deno.serve(async (req) => {
       return new Response("Original transaction verification mismatch", { status: 409 });
     }
 
-    const firstRefundResponse = await fetch(
-      `https://api.paystack.co/refund?transaction=${encodeURIComponent(String(tx.id))}&perPage=100&page=1`,
-      { headers: { Authorization: `Bearer ${secretKey}` } },
-    );
-    const firstRefundPage = await firstRefundResponse.json().catch(() => ({}));
-    if (!firstRefundResponse.ok || !firstRefundPage?.status || !Array.isArray(firstRefundPage?.data)) {
-      return new Response("Could not retrieve Paystack refund history", { status: 503 });
-    }
-
-    const pageCount = Number(firstRefundPage?.meta?.pageCount ?? 1);
-    if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > 20) {
-      return new Response("Refund history requires manual reconciliation", { status: 503 });
-    }
-
-    const allRefunds: any[] = [...firstRefundPage.data];
-    for (let page = 2; page <= pageCount; page++) {
+    const allRefunds: any[] = [];
+    let refundHistoryComplete = false;
+    for (let page = 1; page <= 20; page++) {
       const pageResponse = await fetch(
         `https://api.paystack.co/refund?transaction=${encodeURIComponent(String(tx.id))}&perPage=100&page=${page}`,
         { headers: { Authorization: `Bearer ${secretKey}` } },
@@ -133,12 +124,21 @@ Deno.serve(async (req) => {
         return new Response("Could not retrieve complete Paystack refund history", { status: 503 });
       }
       allRefunds.push(...pageBody.data);
+      if (pageBody.data.length < 100) {
+        refundHistoryComplete = true;
+        break;
+      }
+    }
+    if (!refundHistoryComplete) {
+      return new Response("Refund history exceeds the automatic reconciliation limit", { status: 503 });
     }
 
     if (allRefunds.length === 0 || !allRefunds.some((refund) =>
       Number(refund?.amount) === eventAmount && refund?.currency === "NGN"
     )) {
-      return new Response("Refund event could not be matched to provider refund history", { status: 409 });
+      // Paystack may deliver the webhook before the refund appears in the list endpoint.
+      // Return a retryable response rather than acknowledge and lose the reconciliation.
+      return new Response("Refund is not visible in provider history yet; retry required", { status: 503 });
     }
 
     let processedRefundKobo = 0;
