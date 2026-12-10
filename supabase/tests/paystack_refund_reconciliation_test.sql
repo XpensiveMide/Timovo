@@ -12,7 +12,7 @@ set role service_role;
 select set_config('request.jwt.claim.role', 'service_role', false);
 
 -- First partial refund snapshot, duplicate delivery, and stale snapshot are asserted.
-do $
+do $test$
 declare
   v_result jsonb;
 begin
@@ -38,7 +38,7 @@ begin
     raise exception 'Older provider snapshot was not rejected as stale: %', v_result;
   end if;
 end
-$;
+$test$;
 
 -- Later cumulative total reaches the full original payment.
 select public.reconcile_paystack_refund_totals(
