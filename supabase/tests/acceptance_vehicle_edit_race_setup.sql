@@ -19,8 +19,10 @@ begin
   end if;
   return new;
 end $$;
-update public.drivers set is_available=true
-where id='11111111-1111-4111-8111-111111111111';
+update public.bookings set status='completed'
+where status in ('accepted','arrived','in_progress')
+  and (driver_id='11111111-1111-4111-8111-111111111111'
+       or vehicle_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 update public.vehicles set verification_status='approved',documents_current=true,
   color='White',make='Toyota',model='Corolla',plate_number='OLD-123'
 where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -28,6 +30,9 @@ where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 create trigger fixture_guard_vehicle_identity
 before update on public.vehicles
 for each row execute function public.fixture_guard_vehicle_identity();
+
+update public.drivers set is_available=true
+where id='11111111-1111-4111-8111-111111111111';
 
 alter table public.bookings disable trigger fixture_validate_new_booking;
 insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at,status)
