@@ -1888,7 +1888,7 @@ function documentExpiryLabel(validUntil){
  const todayMs=Date.parse(today+"T00:00:00");
  const daysRemaining=Math.floor((expiryMs-todayMs)/86400000);
  const state=daysRemaining<0?" · EXPIRED":daysRemaining<=30?" · EXPIRING SOON":" · Current";
- return "Expires: "+new Date(validUntil+"T00:00:00").toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+state;
+ return "Expires: "+new Date(validUntil+"T00:00:00Z").toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+state;
 }
 function documentReplacementLabel(doc,allDocs,ownerField){
  const hasEarlier=allDocs.some(other=>other.document_type===doc.document_type
