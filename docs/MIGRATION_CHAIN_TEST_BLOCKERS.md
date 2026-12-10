@@ -47,6 +47,10 @@ This matters for test reconstruction: the branch filenames `202612100006` throug
 
 The live schema metadata was inspected read-only. No table rows, functions, policies, migration records, settings, or storage objects were changed. The metadata inspection is not a schema dump and is not sufficient to construct a faithful baseline by itself.
 
+### Public-schema and Storage dependency inventory
+
+A second read-only catalog inventory counted the current live baseline components without reading application rows: **16 public tables, 36 public RLS policies, 37 public functions, 19 public trigger events, 2 Storage buckets and 7 Storage RLS policies**. This confirms that the baseline is more than table DDL: it must also reconstruct function bodies and execution privileges, trigger bindings, RLS policies, Storage bucket metadata and Storage policies. Supabase-managed Auth/Storage internals should be supplied by the local Supabase stack rather than copied from production.
+
 ## Latest fixture CI evidence
 
 The documentation commit `d2f3babc44450dc587623b2bd7b12b4d35910336` triggered four PR workflows; all four completed successfully:
