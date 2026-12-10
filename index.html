@@ -1939,7 +1939,7 @@ async function loadDriverVehicles() {
     if(v.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+v.review_note;item.appendChild(note);}
     area.appendChild(item);
   });
-  const today=localDateString();
+  const today=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
   const vehicleDocsCurrent=v=>{
     const docs=v.vehicle_verification_documents||[];
     const approvedCurrent=(type,expiryRequired)=>docs.some(d=>d.document_type===type&&d.review_status==="approved"&&(expiryRequired?!!d.valid_until&&d.valid_until>today:(!d.valid_until||d.valid_until>today)));
