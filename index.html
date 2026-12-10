@@ -2401,6 +2401,36 @@ async function loadAdminDashboard() {
     return;
   }
 
+  // Build an administrator-side readiness snapshot from submitted documents.
+  // This is an informational checklist; approval RPCs remain authoritative.
+  const today = new Date().toISOString().slice(0, 10);
+  const [{ data: licenceDocs, error: licenceError }, { data: vehicleRows, error: vehicleRowsError }] = await Promise.all([
+    db.from("driver_verification_documents")
+      .select("driver_id,document_type,review_status,valid_until")
+      .limit(1000),
+    db.from("vehicles")
+      .select("id,driver_id,verification_status,vehicle_verification_documents(document_type,review_status,valid_until)")
+      .limit(1000)
+  ]);
+  const readinessByDriver = new Map();
+  drivers.forEach(driver => readinessByDriver.set(driver.id, {
+    licence: !licenceError && (licenceDocs || []).some(doc =>
+      doc.driver_id === driver.id && doc.document_type === "drivers_license" &&
+      doc.review_status === "approved" && !!doc.valid_until && doc.valid_until >= today
+    ),
+    vehicle: !vehicleRowsError && (vehicleRows || []).some(vehicle => {
+      if (vehicle.driver_id !== driver.id || vehicle.verification_status !== "approved") return false;
+      const docs = vehicle.vehicle_verification_documents || [];
+      const approved = (type, expiryRequired) => docs.some(doc =>
+        doc.document_type === type && doc.review_status === "approved" &&
+        (expiryRequired ? !!doc.valid_until && doc.valid_until >= today : (!doc.valid_until || doc.valid_until >= today))
+      );
+      const road = docs.filter(doc => doc.document_type === "roadworthiness");
+      return approved("vehicle_registration", false) && approved("insurance", true) &&
+        (!road.length || approved("roadworthiness", true));
+    })
+  }));
+
   if (!drivers.length) {
     area.textContent = "No driver applications yet.";
     return;
@@ -2599,6 +2629,15 @@ async function loadAdminDashboard() {
           " · Applied: " + applied +
           " · Availability: " + (driver.is_available ? "Online" : "Offline");
         card.append(title, details);
+
+        const readiness = readinessByDriver.get(driver.id) || { licence: false, vehicle: false };
+        const checks = document.createElement("p");
+        checks.className = "muted";
+        checks.textContent = "Readiness checklist: Driver's licence " +
+          (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
+          " · Approved vehicle with required documents " +
+          (vehicleRowsError ? "not checked (load error)" : readiness.vehicle ? "ready" : "missing, pending or expired");
+        card.appendChild(checks);
 
         const followupPanel = document.createElement("div");
         followupPanel.style.marginTop = "10px";
