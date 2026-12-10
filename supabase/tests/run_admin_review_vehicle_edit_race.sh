@@ -4,6 +4,31 @@ export PGPASSWORD=postgres
 DB_ARGS="-h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1"
 psql $DB_ARGS -f supabase/tests/admin_review_vehicle_edit_race_setup.sql
 
+# The review RPC must reject an allow-listed admin without aal2 and an
+# authenticated non-admin even when that user claims aal2.
+aal1_sql="begin; set local role authenticated; select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true); select set_config('request.jwt.claims','{\"aal\":\"aal1\"}',true); select public.admin_review_vehicle('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','approved','must not apply'); commit;"
+nonadmin_sql="begin; set local role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true); select set_config('request.jwt.claims','{\"aal\":\"aal2\"}',true); select public.admin_review_vehicle('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','approved','must not apply'); commit;"
+set +e
+psql $DB_ARGS -c "$aal1_sql" >/tmp/timovo-admin-aal1-denied.log 2>&1
+status_aal1=$?
+psql $DB_ARGS -c "$nonadmin_sql" >/tmp/timovo-admin-nonadmin-denied.log 2>&1
+status_nonadmin=$?
+set -e
+if [[ $status_aal1 -eq 0 || $status_nonadmin -eq 0 ]]; then
+  cat /tmp/timovo-admin-aal1-denied.log /tmp/timovo-admin-nonadmin-denied.log
+  echo "Admin vehicle review must reject aal1 and non-admin callers."
+  exit 1
+fi
+psql $DB_ARGS <<'SQL'
+do $
+begin
+  if (select verification_status from public.vehicles
+      where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 'approved' then
+    raise exception 'Rejected admin calls changed vehicle verification state';
+  end if;
+end $;
+SQL
+
 admin_sql="begin; set local role authenticated; select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true); select set_config('request.jwt.claims','{\"aal\":\"aal2\"}',true); select public.admin_review_vehicle('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','approved','Concurrent race review'); commit;"
 edit_sql="begin; set local role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true); select public.driver_update_vehicle_details('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Black','Toyota','Corolla','NEW-456'); commit;"
 
