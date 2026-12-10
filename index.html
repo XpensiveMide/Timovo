@@ -1868,12 +1868,19 @@ function statusMessage(text) {
   if (box) box.textContent = text;
 }
 
+function documentExpiryLabel(validUntil){
+ if(!validUntil)return "Expiry: not recorded";
+ const today=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
+ const expired=validUntil<=today;
+ return "Expires: "+new Date(validUntil+"T00:00:00").toLocaleDateString()+(expired?" · EXPIRED":" · Current");
+}
+
 async function loadDriverVerificationDocuments(){
  const area=document.getElementById("driverDocumentList");
  if(!area||!currentUser)return;
  area.innerHTML="<p class='muted'>Loading your submitted documents...</p>";
  const {data,error}=await db.from("driver_verification_documents")
-  .select("document_type,review_status,review_note,submitted_at")
+  .select("document_type,review_status,review_note,submitted_at,valid_until")
   .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
  if(error){area.textContent="Could not load verification documents: "+error.message;return;}
  area.innerHTML="<h4>Your submitted documents</h4>";
@@ -1882,7 +1889,7 @@ async function loadDriverVerificationDocuments(){
   const row=document.createElement("div");row.className="bookingitem";
   const name=document.createElement("strong");name.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
   const status=document.createElement("p");status.className="muted";
-  status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString();
+  status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString()+" · "+documentExpiryLabel(doc.valid_until);
   row.append(name,status);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
@@ -1939,7 +1946,7 @@ async function loadDriverVehicleDocuments(){
  const area=document.getElementById("driverVehicleDocumentList");
  if(!area||!currentUser)return;
  const {data,error}=await db.from("vehicle_verification_documents")
-  .select("vehicle_id,document_type,review_status,review_note,submitted_at")
+  .select("vehicle_id,document_type,review_status,review_note,submitted_at,valid_until")
   .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
  if(error){area.textContent="Could not load vehicle documents: "+error.message;return;}
  area.innerHTML="<h4>Vehicle document status</h4>";
@@ -1947,7 +1954,7 @@ async function loadDriverVehicleDocuments(){
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
   const title=document.createElement("strong");title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
-  const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString();
+  const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString()+" · "+documentExpiryLabel(doc.valid_until);
   row.append(title,status);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=doc.review_note;row.appendChild(note);}
   area.appendChild(row);
@@ -2119,7 +2126,7 @@ async function loadAdminDriverDocuments(messageBox){
  const area=document.getElementById("adminDriverDocuments");
  area.textContent="Loading submitted driver documents...";
  const {data:docs,error}=await db.from("driver_verification_documents")
-  .select("id,driver_id,document_type,object_path,review_status,submitted_at,review_note")
+  .select("id,driver_id,document_type,object_path,review_status,submitted_at,review_note,valid_until")
   .order("submitted_at",{ascending:false}).limit(100);
  if(error){area.textContent="Could not load driver documents: "+error.message;return;}
  area.innerHTML="";
@@ -2129,7 +2136,7 @@ async function loadAdminDriverDocuments(messageBox){
   const title=document.createElement("strong");
   title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase();
   const driver=document.createElement("p");driver.className="muted";
-  driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString();
+  driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString()+" · "+documentExpiryLabel(doc.valid_until);
   const view=document.createElement("button");view.className="secondary";view.type="button";view.textContent="View private document";
   view.onclick=async()=>{
    view.disabled=true;
@@ -2168,7 +2175,7 @@ async function loadAdminVehicleReviews(messageBox){
  const area=document.getElementById("adminVehicleReviews");
  area.textContent="Loading registered vehicles...";
  const {data:vehicles,error}=await db.from("vehicles")
-  .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,object_path,review_note,submitted_at)")
+  .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
   .order("created_at",{ascending:false}).limit(100);
  if(error){area.textContent="Could not load vehicles: "+error.message;return;}
  area.innerHTML="";
@@ -2182,7 +2189,7 @@ async function loadAdminVehicleReviews(messageBox){
   const docs=vehicle.vehicle_verification_documents||[];
   if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
   for(const doc of docs){
-   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase();card.appendChild(line);
+   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
    view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error){messageBox.textContent="Could not open document: "+error.message;return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
