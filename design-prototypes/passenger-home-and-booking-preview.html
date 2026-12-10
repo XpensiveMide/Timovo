@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17191c">
+<title>TIMOVO — Passenger Experience Preview</title>
+<style>
+:root{--ink:#20242a;--muted:#68717d;--obsidian:#17191c;--graphite:#252a30;--gold:#c9a66b;--ivory:#f7f4ee;--white:#fff;--line:#e8e4dc;--green:#21865b;--shadow:0 18px 55px #20242a14}
+*{box-sizing:border-box}body{margin:0;background:#e9e6df;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}.preview-note{max-width:1180px;margin:22px auto 12px;padding:0 18px;color:#5e6268;font-size:12px;letter-spacing:.02em;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.shell{width:min(1180px,calc(100% - 36px));margin:0 auto 36px;background:var(--ivory);border:1px solid #d9d4ca;border-radius:28px;overflow:hidden;box-shadow:0 28px 90px #17191c20;min-height:760px}
+.topbar{height:76px;background:var(--obsidian);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.16em;font-size:18px}.brand-mark{width:34px;height:34px;border:1px solid var(--gold);border-radius:11px;display:grid;place-items:center;color:var(--gold);font-size:17px}
+.brand small{display:block;color:#aaa69f;font-size:9px;letter-spacing:.22em;font-weight:500;margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:18px;color:#d9d5ce;font-size:13px}.city{border:1px solid #45494d;border-radius:99px;padding:9px 13px}.avatar{width:34px;height:34px;border-radius:50%;background:#343a40;color:#f5e4c4;display:grid;place-items:center;font-weight:700}
+main{padding:30px 34px 34px}.eyebrow{color:#927344;text-transform:uppercase;letter-spacing:.18em;font-size:10px;font-weight:800}.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:23px;gap:16px}.intro h1{font-size:clamp(27px,4vw,42px);line-height:1.05;letter-spacing:-.045em;margin:8px 0 7px}.intro p{margin:0;color:var(--muted);font-size:14px}.status-pill{border:1px solid #d9d2c5;background:#fffaf0;border-radius:99px;padding:9px 13px;font-size:11px;color:#6f5b39;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr);gap:20px;align-items:start}
+.map-card{height:440px;position:relative;border-radius:22px;overflow:hidden;background:#e3e6e2;border:1px solid #d9ded7}
+.map-art{position:absolute;inset:0;width:100%;height:100%}.map-label{position:absolute;background:#ffffffdb;border:1px solid #fff;border-radius:8px;padding:6px 9px;font-size:10px;color:#59625e;box-shadow:0 3px 10px #26352b12}.map-label.a{top:18%;left:12%}.map-label.b{top:57%;right:10%}.map-label.c{bottom:18%;left:30%}
+.map-top{position:absolute;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:center}.map-tag{background:#fff;border-radius:99px;padding:9px 12px;font-size:11px;font-weight:700;box-shadow:0 4px 14px #20242a12}.locate{width:37px;height:37px;border:0;border-radius:50%;background:#fff;box-shadow:0 4px 14px #20242a12;font-size:17px}
+.map-pin{position:absolute;left:51%;top:44%;width:20px;height:20px;border:5px solid #fff;background:var(--obsidian);border-radius:50%;box-shadow:0 2px 10px #17191c55}
+.route-line{position:absolute;left:40%;top:48%;width:24%;height:20%;border-top:4px solid var(--gold);border-right:4px solid var(--gold);border-radius:0 20px 0 0;transform:rotate(12deg);opacity:.9}
+.map-foot{position:absolute;bottom:14px;left:14px;background:#fff;border-radius:12px;padding:10px 13px;font-size:11px;box-shadow:0 4px 14px #20242a12}.map-foot strong{display:block;font-size:12px;margin-bottom:3px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.panel h2{font-size:18px;letter-spacing:-.03em;margin:0}.step{font-size:10px;color:#8b7653;background:#f7f0e4;border-radius:99px;padding:6px 9px}
+.field{display:block;margin:0 0 12px}.field span{display:block;font-size:10px;color:#6c737b;font-weight:800;letter-spacing:.1em;margin-bottom:7px}.input-wrap{display:flex;align-items:center;gap:10px;border:1px solid #e4e1da;border-radius:12px;padding:0 12px;height:49px;background:#fff}.input-wrap:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px #c9a66b20}.dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none}.dot.end{background:var(--gold);border-radius:2px}.input-wrap input{border:0;outline:0;width:100%;color:var(--ink);font-size:13px;background:transparent}.swap{display:flex;justify-content:flex-end;margin:-4px 5px 7px}.swap button{border:0;background:none;color:#907344;font-size:11px;font-weight:700}
+.service-title{font-size:10px;color:#6c737b;font-weight:800;letter-spacing:.1em;margin:17px 0 10px}.services{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.service{border:1px solid #e9e5dd;background:#fff;border-radius:13px;padding:12px 7px;text-align:left;min-height:83px;color:var(--ink);transition:.15s}.service .ico{font-size:19px;display:block;margin-bottom:8px}.service strong{display:block;font-size:11px}.service small{display:block;color:#82878c;font-size:9px;margin-top:3px}.service.active{border-color:var(--gold);background:#fbf7ef;box-shadow:inset 0 0 0 1px var(--gold)}
+.helper{font-size:10px;line-height:1.5;color:#85898d;margin:13px 0}.primary{width:100%;border:0;border-radius:13px;height:51px;background:var(--obsidian);color:#fff;font-size:13px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:10px}.primary:hover{background:#30363c}.primary .arrow{color:var(--gold);font-size:18px}
+.ai-entry{margin-top:13px;width:100%;border:1px solid #e5dccb;background:#fffaf1;color:#725d3a;border-radius:13px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;text-align:left}.ai-entry strong{font-size:12px;display:block}.ai-entry small{font-size:10px;color:#8c806b;display:block;margin-top:3px}.spark{font-size:20px;color:#b18a4c}
+.bottom-nav{display:none}.booking-view{display:none}.booking-view.show{display:block}.home-view.hide{display:none}
+.booking-summary{border:1px solid var(--line);border-radius:15px;padding:15px;margin:15px 0;background:#fff}.route-row{display:flex;gap:11px;align-items:center;padding:7px 0;font-size:13px}.route-row+.route-row{border-top:1px solid #f0ede7}.route-dots{display:flex;flex-direction:column;align-items:center;gap:3px}.route-dots i{width:7px;height:7px;background:var(--green);border-radius:50%}.route-dots i:last-child{background:var(--gold);border-radius:2px}.route-dots b{height:16px;border-left:1px dashed #c7c0b3}
+.choice{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--gold);background:#fbf7ef;padding:14px;border-radius:13px;margin:10px 0}.choice strong{font-size:13px}.choice small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.choice em{font-size:11px;font-style:normal;color:#7b633d}
+.notice{background:#f5f3ef;border-radius:12px;padding:12px;font-size:11px;line-height:1.5;color:#6e7378;margin:13px 0}.back{border:0;background:none;color:#81683f;font-size:12px;font-weight:700;padding:0;margin-bottom:16px}
+.ai-modal{display:none;position:fixed;inset:0;background:#11182080;z-index:5;align-items:center;justify-content:center;padding:18px}.ai-modal.open{display:flex}.ai-box{width:min(440px,100%);background:var(--ivory);border-radius:22px;padding:22px;box-shadow:0 24px 90px #0005}.ai-box h3{margin:0 0 7px;font-size:21px}.ai-box p{color:var(--muted);font-size:12px;line-height:1.5}.chat-bubble{background:#fff;border:1px solid var(--line);padding:13px;border-radius:14px;font-size:12px;line-height:1.5;margin:14px 0}.ai-box input{width:100%;border:1px solid var(--line);border-radius:11px;padding:13px;margin-bottom:10px}
+footer{padding:0 34px 23px;color:#8b8c89;font-size:10px;display:flex;justify-content:space-between;gap:12px}
+@media(max-width:820px){.shell{width:100%;border-radius:0;margin:0;min-height:100vh;border:0}.preview-note{margin:12px auto}.topbar{height:64px;padding:0 18px}.top-actions .city{display:none}main{padding:24px 18px 90px}.intro{align-items:start;flex-direction:column}.layout{grid-template-columns:1fr;gap:14px}.map-card{height:260px;order:0}.panel{order:1;padding:18px}.bottom-nav{position:fixed;display:flex;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:9px 10px calc(9px + env(safe-area-inset-bottom));justify-content:space-around;z-index:3}.bottom-nav button{border:0;background:none;color:#81868b;font-size:10px;display:grid;gap:4px;justify-items:center}.bottom-nav button.active{color:#866b3f;font-weight:800}.bottom-nav b{font-size:17px;font-weight:500}.map-foot{font-size:10px}footer{padding:0 18px 18px}}
+@media(max-width:390px){.services{grid-template-columns:repeat(2,1fr)}.map-card{height:225px}.brand{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="preview-note"><span>PRODUCT DESIGN PREVIEW · NOT CONNECTED TO LIVE BOOKINGS</span><span>Draft visual direction · palette not yet final</span></div>
+<div class="shell">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">T</div><div>TIMOVO<small>EVERY MOVE, ELEVATED</small></div></div>
+  <div class="top-actions"><span class="city">⌖ &nbsp; Akure, Nigeria</span><span>Help</span><div class="avatar">T</div></div>
+</header>
+<main>
+<section class="home-view" id="homeView">
+  <div class="intro"><div><div class="eyebrow">Move with confidence</div><h1>Where are we<br>taking you?</h1><p>One place for every journey and delivery.</p></div><div class="status-pill">● &nbsp; Service preview</div></div>
+  <div class="layout">
+    <div class="map-card" aria-label="Illustrative map preview, not live navigation">
+      <svg class="map-art" viewBox="0 0 700 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="700" height="500" fill="#e6e9e3"/>
+        <path d="M-20 80 L160 130 260 70 390 125 510 65 730 110 M-30 260 L150 230 280 300 410 245 560 300 730 245 M20 430 L170 370 300 440 450 370 700 430" fill="none" stroke="#fff" stroke-width="24"/>
+        <path d="M90 -20 L145 520 M300 -20 L340 520 M530 -20 L480 520 M-20 170 L720 190 M-20 350 L720 325" fill="none" stroke="#d0d8cf" stroke-width="10"/>
+        <path d="M-10 110 Q140 180 250 150 T480 180 T720 130 M-20 390 Q160 330 270 390 T520 370 T730 400" fill="none" stroke="#d4e1dc" stroke-width="17"/>
+        <path d="M30 20 L220 100 330 65 500 140 680 90 M30 470 L180 400 340 450 530 390 690 450" fill="none" stroke="#d2d7ce" stroke-width="2"/>
+        <g fill="#d5ddcf"><rect x="185" y="180" width="65" height="38" rx="7"/><rect x="390" y="190" width="80" height="44" rx="7"/><rect x="545" y="235" width="70" height="42" rx="7"/><rect x="105" y="300" width="76" height="44" rx="7"/></g>
+        <g fill="#c3d0bf"><circle cx="90" cy="210" r="19"/><circle cx="590" cy="140" r="24"/><circle cx="260" cy="350" r="21"/><circle cx="455" cy="420" r="23"/></g>
+      </svg>
+      <div class="map-top"><span class="map-tag">⌖ &nbsp; Pickup area · Akure</span><button class="locate" aria-label="Location preview">◎</button></div>
+      <span class="map-label a">Alagbaka</span><span class="map-label b">FUTA Road</span><span class="map-label c">Igbatoro Road</span>
+      <div class="route-line"></div><div class="map-pin"></div>
+      <div class="map-foot"><strong>Your city. Your journey.</strong>Illustrative map · live coverage not connected</div>
+    </div>
+    <aside class="panel">
+      <div class="panel-head"><h2>Plan a journey</h2><span class="step">01 / 03</span></div>
+      <label class="field"><span>PICKUP LOCATION</span><div class="input-wrap"><i class="dot"></i><input id="pickup" value="My current location" aria-label="Pickup location"></div></label>
+      <div class="swap"><button id="swapBtn" type="button">⇅ Swap locations</button></div>
+      <label class="field"><span>WHERE TO?</span><div class="input-wrap"><i class="dot end"></i><input id="destination" placeholder="Enter destination" aria-label="Destination"></div></label>
+      <div class="service-title">CHOOSE A SERVICE</div>
+      <div class="services" id="services">
+        <button class="service active" data-service="Ride"><span class="ico">⌁</span><strong>Ride</strong><small>Everyday trips</small></button>
+        <button class="service" data-service="Express"><span class="ico">↗</span><strong>Express</strong><small>Small deliveries</small></button>
+        <button class="service" data-service="Logistics"><span class="ico">▰</span><strong>Logistics</strong><small>Cargo & freight</small></button>
+        <button class="service" data-service="Executive"><span class="ico">◇</span><strong>Executive</strong><small>Premium travel</small></button>
+        <button class="service" data-service="Business"><span class="ico">▦</span><strong>Business</strong><small>Company travel</small></button>
+      </div>
+      <p class="helper">Service options shown for design review. Availability and pricing are not connected in this prototype.</p>
+      <button class="primary" id="continueBtn">Continue to details <span class="arrow">→</span></button>
+      <button class="ai-entry" id="aiOpen"><span><strong>✦ Ask TIMOVO</strong><small>Tell us what you need in your own words</small></span><span class="spark">✧</span></button>
+    </aside>
+  </div>
+</section>
+<section class="booking-view" id="bookingView">
+  <button class="back" id="backBtn">← Back to home</button>
+  <div class="intro"><div><div class="eyebrow">Your journey, made simple</div><h1>Review your<br>booking details.</h1><p>Check the details before moving to the next step.</p></div><div class="status-pill">Draft only · Not submitted</div></div>
+  <div class="layout">
+    <div class="map-card" style="height:390px"><svg class="map-art" viewBox="0 0 700 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="700" height="500" fill="#e6e9e3"/><path d="M-20 80 L160 130 260 70 390 125 510 65 730 110 M-30 260 L150 230 280 300 410 245 560 300 730 245 M20 430 L170 370 300 440 450 370 700 430" fill="none" stroke="#fff" stroke-width="24"/><path d="M90 -20 L145 520 M300 -20 L340 520 M530 -20 L480 520 M-20 170 L720 190 M-20 350 L720 325" fill="none" stroke="#d0d8cf" stroke-width="10"/><path d="M180 120 Q300 200 360 250 T550 360" fill="none" stroke="#c9a66b" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 1"/><circle cx="180" cy="120" r="10" fill="#21865b" stroke="#fff" stroke-width="5"/><circle cx="550" cy="360" r="10" fill="#c9a66b" stroke="#fff" stroke-width="5"/></svg><div class="map-top"><span class="map-tag">Route preview · illustrative</span></div><div class="map-foot"><strong>Route preview</strong>No live route or ETA is calculated.</div></div>
+    <aside class="panel">
+      <div class="panel-head"><h2>Booking summary</h2><span class="step">02 / 03</span></div>
+      <div class="booking-summary"><div class="route-row"><div class="route-dots"><i></i><b></b><i></i></div><div id="summaryRoute">Pickup → Destination</div></div></div>
+      <div class="service-title">SELECTED SERVICE</div>
+      <div class="choice"><div><strong id="summaryService">Ride</strong><small id="serviceDescription">Everyday passenger trip</small></div><em>Selected</em></div>
+      <div class="notice"><strong>How TIMOVO fare offers work</strong><br>For rides, eligible drivers propose their fare. You review the available offers and choose whether to accept one. This preview does not request real offers.</div>
+      <button class="primary" id="editBtn">Edit booking details</button>
+      <p class="helper">The next real step will check service coverage and collect any service-specific details. No booking has been created.</p>
+    </aside>
+  </div>
+</section>
+</main>
+<footer><span>TIMOVO · EVERY MOVE, ELEVATED</span><span>Concept preview · Sample interface only</span></footer>
+</div>
+<nav class="bottom-nav" aria-label="Main navigation"><button class="active"><b>⌂</b>Home</button><button><b>◷</b>Activity</button><button><b>▦</b>Services</button><button><b>◉</b>Account</button></nav>
+<div class="ai-modal" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle"><div class="ai-box"><div class="eyebrow">Your travel companion</div><h3 id="aiTitle">Ask TIMOVO</h3><p>Describe the journey or delivery you need. This is a conversation mockup only; it does not contact a live AI service or create a booking.</p><div class="chat-bubble">Hello! I can help organise a ride or delivery. Where would you like to go, or what do you need to send?</div><input id="aiPrompt" placeholder="e.g. I need a ride to FUTA..." aria-label="Message TIMOVO assistant"><button class="primary" id="aiSend">Preview my request</button><button class="back" id="aiClose" style="margin:14px 0 0">Close assistant</button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let selectedService="Ride";
+const descriptions={Ride:"Everyday passenger trip",Express:"Small parcel and express delivery",Logistics:"Cargo, freight and larger loads",Executive:"Premium passenger travel",Business:"Organisational travel"};
+document.querySelectorAll(".service").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".service").forEach(x=>x.classList.remove("active"));btn.classList.add("active");selectedService=btn.dataset.service;}));
+$("swapBtn").addEventListener("click",()=>{const a=$("pickup").value;$("pickup").value=$("destination").value;$("destination").value=a;});
+function showBooking(){const pickup=$("pickup").value.trim();const dest=$("destination").value.trim();if(!dest){$("destination").focus();$("destination").placeholder="Please enter a destination";return;}$("summaryRoute").textContent=(pickup||"Pickup not entered")+"  →  "+dest;$("summaryService").textContent=selectedService;$("serviceDescription").textContent=descriptions[selectedService];$("homeView").classList.add("hide");$("bookingView").classList.add("show");window.scrollTo({top:0,behavior:"smooth"});}
+function showHome(){$("bookingView").classList.remove("show");$("homeView").classList.remove("hide");window.scrollTo({top:0,behavior:"smooth"});}
+$("continueBtn").addEventListener("click",showBooking);$("backBtn").addEventListener("click",showHome);$("editBtn").addEventListener("click",showHome);
+$("aiOpen").addEventListener("click",()=>$("aiModal").classList.add("open"));$("aiClose").addEventListener("click",()=>$("aiModal").classList.remove("open"));
+$("aiSend").addEventListener("click",()=>{const v=$("aiPrompt").value.trim();if(!v){$("aiPrompt").focus();return;}const bubble=document.querySelector(".chat-bubble");bubble.textContent="Thanks. In the live TIMOVO experience, I would identify the service and ask for any missing details, then show you a booking summary to approve. Your sample request: “"+v+"”";$("aiPrompt").value="";});
+document.querySelectorAll(".bottom-nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");}));
+</script>
+</body>
+</html>

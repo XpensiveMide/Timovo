@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#101b2a">
 <meta name="description" content="TIMOVO — Every Move, Elevated.">
 <link rel="manifest" href="manifests.webmanifest">
+<link rel="icon" href="timovo-icon.svg" type="image/svg+xml">
 <title>TIMOVO — Every Move, Elevated.</title>
 <style>
 :root{--navy:#101b2a;--gold:#d9b76b;--cream:#f5f5f2;--muted:#718096;--line:#e7eaf0}
@@ -76,7 +77,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 </div>
 <div class="field">
 <label>PASSWORD</label>
-<input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+<input id="password" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password">
 </div>
 <div class="authbuttons">
 <button class="primary" onclick="register()">Create account</button>
@@ -128,7 +129,8 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 
 <section class="panel">
 <h2 id="formTitle">Book your ride</h2>
-<p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
+<p class="muted" id="bookingGuidance">Enter your pickup and destination clearly. The driver will propose the fare; you decide whether to accept it.</p>
+<div class="status" id="serviceScopeNote" role="status">This request currently records your route, service area, vehicle category and contact number. Service-specific cargo or business instructions are not yet saved in the booking.</div>
 
 <form id="bookingForm">
 <div class="field">
@@ -259,9 +261,13 @@ async function sendPasswordReset(){
  const email=document.getElementById("email").value.trim();
  if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
  message("authMessage","Requesting a secure password-reset link...");
- const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
- if(error){message("authMessage","Password reset could not be requested: "+error.message);return;}
- message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+  if(error){message("authMessage","Password reset could not be requested. Please try again shortly.");return;}
+  message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
+ }
 }
 async function updatePassword(){
  const password=document.getElementById("newPassword").value;
@@ -269,12 +275,17 @@ async function updatePassword(){
  const button=document.getElementById("updatePasswordButton");
  if(password.length<8){status.textContent="Choose a password with at least 8 characters.";return;}
  button.disabled=true;status.textContent="Updating password...";
- const {error}=await db.auth.updateUser({password});
- button.disabled=false;
- if(error){status.textContent="Password could not be updated: "+error.message;return;}
- document.getElementById("newPassword").value="";
- document.getElementById("passwordResetPanel").classList.add("hidden");
- message("authMessage","Your password has been changed successfully.");
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error){status.textContent="Password could not be updated. Check the password requirements and try again.";return;}
+  document.getElementById("newPassword").value="";
+  document.getElementById("passwordResetPanel").classList.add("hidden");
+  message("authMessage","Your password has been changed successfully.");
+ }catch(error){
+  status.textContent="We could not reach the sign-in service. Check your connection and try again.";
+ }finally{
+  button.disabled=false;
+ }
 }
 async function register(){
  const email=document.getElementById("email").value.trim();
@@ -282,34 +293,33 @@ async function register(){
  const resend=document.getElementById("resendConfirmation");
  resend.classList.add("hidden");
 
- if(!email || password.length<6){
-  message("authMessage","Enter a valid email and a password of at least 6 characters.");
+ if(!email || password.length<8){
+  message("authMessage","Enter a valid email and a password of at least 8 characters.");
   return;
  }
 
  message("authMessage","Creating your TIMOVO account...");
-
- const {data,error}=await db.auth.signUp({email,password});
-
- if(error){
-  message("authMessage",error.message);
-  return;
- }
-
- if(data.session){
-  currentUser=data.user;
-  await refreshAccount();
-  return;
- }
-
- if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+ try{
+  const {data,error}=await db.auth.signUp({email,password});
+  if(error){
+   message("authMessage","Account creation failed. Check your details and password requirements, then try again.");
+   return;
+  }
+  if(data.session){
+   currentUser=data.user;
+   await refreshAccount();
+   return;
+  }
+  if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+   resend.classList.remove("hidden");
+   message("authMessage","This email may already have a TIMOVO account. Try signing in, or request a confirmation email if needed.");
+   return;
+  }
   resend.classList.remove("hidden");
-  message("authMessage","This email already has a TIMOVO account. Use Sign in. If it is not confirmed yet, tap Resend confirmation email.");
-  return;
+  message("authMessage","Your account request was received. If confirmation is required, check your email Inbox, Spam and Promotions. You can request another confirmation email below.");
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
  }
-
- resend.classList.remove("hidden");
- message("authMessage","Your account has been created. We asked Supabase to email a confirmation link to "+email+". Check Gmail Inbox, Spam and Promotions. If it is missing, tap Resend confirmation email.");
 }
 
 async function resendConfirmation(){
@@ -319,12 +329,16 @@ async function resendConfirmation(){
   return;
  }
  message("authMessage","Requesting a new confirmation email...");
- const {error}=await db.auth.resend({type:"signup",email});
- if(error){
-  message("authMessage","We could not resend the email: "+error.message);
-  return;
+ try{
+  const {error}=await db.auth.resend({type:"signup",email});
+  if(error){
+   message("authMessage","We could not resend the email. Please wait before trying again.");
+   return;
+  }
+  message("authMessage","If this address has an unconfirmed TIMOVO account, a new confirmation email has been requested. Check Inbox, Spam and Promotions.");
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
  }
- message("authMessage","If this address has an unconfirmed TIMOVO account, a new confirmation email has been requested. Check Inbox, Spam and Promotions.");
 }
 
 async function login(){
@@ -338,31 +352,42 @@ async function login(){
  }
 
  message("authMessage","Signing in...");
-
- const {data,error}=await db.auth.signInWithPassword({email,password});
-
- if(error){
-  if(/not confirmed/i.test(error.message)){
-   resend.classList.remove("hidden");
-   message("authMessage","Your email address is not confirmed yet. Check Gmail Inbox, Spam and Promotions, or tap Resend confirmation email.");
-  }else if(/invalid login credentials/i.test(error.message)){
-   message("authMessage","Email or password is incorrect. If you already created this account, check your password and try again.");
-  }else{
-   message("authMessage",error.message);
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){
+   if(/not confirmed/i.test(error.message)){
+    resend.classList.remove("hidden");
+    message("authMessage","Your email address is not confirmed yet. Check Gmail Inbox, Spam and Promotions, or tap Resend confirmation email.");
+   }else{
+    message("authMessage","Email or password is incorrect, or the password does not meet the current security requirements. Please check and try again.");
+   }
+   return;
   }
-  return;
+  resend.classList.add("hidden");
+  currentUser=data.user;
+  await refreshAccount();
+ }catch(error){
+  message("authMessage","We could not reach the sign-in service. Check your connection and try again.");
  }
-
- resend.classList.add("hidden");
- currentUser=data.user;
- await refreshAccount();
 }
 
 async function logout(){
- await db.auth.signOut();
- currentUser=null;
- await refreshAccount();
- message("authMessage","You have signed out.");
+ const button=document.querySelector("#loggedIn button");
+ if(button)button.disabled=true;
+ try{
+  const {error}=await db.auth.signOut();
+  if(error){
+   message("authMessage","Sign-out could not be confirmed. Check your connection and try again.");
+   return;
+  }
+  currentUser=null;
+  await refreshAccount();
+  message("authMessage","You have signed out.");
+ }catch(error){
+  message("authMessage","We could not confirm sign-out. Check your connection and try again.");
+ }finally{
+  if(button)button.disabled=false;
+ }
 }
 
 async function refreshAccount(){
@@ -435,11 +460,29 @@ document.querySelectorAll(".service").forEach(button=>{
   button.classList.add("active");
   selectedService=button.dataset.service;
   document.getElementById("formTitle").textContent=messages[selectedService];
+  const guidance={
+   ride:"Enter the exact pickup and destination. The driver proposes the fare; review the amount and vehicle details before accepting. Passenger count and special assistance are not currently collected here.",
+   express:"Enter the collection and delivery points. Before accepting a driver, agree the parcel contents, size, weight, recipient contact and handling instructions directly with the driver. This form does not yet save those parcel details.",
+   logistics:"Enter the collection and delivery points. Before accepting, agree the cargo description, dimensions, weight, loading equipment, access conditions and delivery arrangements. This form does not yet save cargo specifications.",
+   executive:"Enter the exact pickup and destination. Confirm the requested executive vehicle standard, availability and full fare with the driver before accepting. Executive-class vehicle verification is not yet enforced by this form.",
+   business:"Enter the collection and delivery points. Confirm recipient contact, collection window, cargo handling, proof of delivery and any business-specific requirements before accepting. These instructions are not yet stored with the booking."
+  };
+  const scope={
+   ride:"This request saves the route, selected area, vehicle category and contact number. Passenger count and accessibility requirements are not yet captured.",
+   express:"This request saves the route, selected area, vehicle category and contact number only. Parcel contents, dimensions, weight and recipient details are not yet saved.",
+   logistics:"This request saves the route, selected area, vehicle category and contact number only. Cargo specifications, loading needs and delivery instructions are not yet saved.",
+   executive:"This request saves the route, selected area, vehicle category and contact number only. Executive service level and vehicle-specific requirements are not yet saved or verified here.",
+   business:"This request saves the route, selected area, vehicle category and contact number only. Recipient, timing, proof-of-delivery and business instructions are not yet saved."
+  };
+  document.getElementById("bookingGuidance").textContent=guidance[selectedService];
+  document.getElementById("serviceScopeNote").textContent=scope[selectedService];
  });
 });
 
+let bookingSubmissionInProgress=false;
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
+ if(bookingSubmissionInProgress)return;
 
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
@@ -447,40 +490,80 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   return;
  }
 
- message("bookingMessage","Submitting your request...");
+ const pickup=document.getElementById("pickup").value.trim();
+ const destination=document.getElementById("destination").value.trim();
+ const state=document.getElementById("state").value;
+ const city=document.getElementById("city").value;
+ const phone=document.getElementById("phone").value.trim();
+ const normalizedPhone=phone.replace(/[\s()-]/g,"");
+ const phoneDigits=normalizedPhone.replace(/^\+/,"");
 
- const {error:profileError}=await db.from("profiles")
-  .update({phone:document.getElementById("phone").value.trim()})
-  .eq("id",currentUser.id);
-
- if(profileError){
-  message("bookingMessage","Could not save your phone number: "+profileError.message);
+ if(pickup.length<3||destination.length<3){
+  message("bookingMessage","Enter a more complete pickup location and destination (at least 3 characters each).");
+  return;
+ }
+ if(pickup.toLocaleLowerCase()===destination.toLocaleLowerCase()){
+  message("bookingMessage","Pickup and destination cannot be the same. Please check both locations.");
+  return;
+ }
+ if(!state||!city||!nationalLocations.some(item=>item.state===state&&item.city===city)){
+  message("bookingMessage","Choose a valid state and city from the TIMOVO location lists.");
+  return;
+ }
+ if(!/^\+?[0-9]{7,15}$/.test(normalizedPhone)||phoneDigits.length<7||phoneDigits.length>15){
+  message("bookingMessage","Enter a valid phone number with 7–15 digits. You may include your country code.");
   return;
  }
 
- const booking={
-  customer_id:currentUser.id,
-  service_type:selectedService,
-  pickup:document.getElementById("pickup").value.trim(),
-  destination:document.getElementById("destination").value.trim(),
-  city:document.getElementById("city").value,
-  state:document.getElementById("state").value,
-  vehicle_type:document.getElementById("vehicle").value,
-  customer_offer:null,
-  currency:"NGN"
- };
+ const form=document.getElementById("bookingForm");
+ const submitButton=form.querySelector('button[type="submit"]');
+ const originalButtonText=submitButton.textContent;
+ bookingSubmissionInProgress=true;
+ submitButton.disabled=true;
+ submitButton.textContent="Submitting securely...";
+ message("bookingMessage","Checking your details and submitting your request...");
 
- const {error}=await db.from("bookings").insert(booking);
+ try{
+  const {error:profileError}=await db.from("profiles")
+   .update({phone})
+   .eq("id",currentUser.id);
 
- if(error){
-  message("bookingMessage","Booking not submitted: "+error.message);
-  return;
+  if(profileError){
+   message("bookingMessage","Booking not submitted because your contact number could not be saved. Please try again.");
+   return;
+  }
+
+  const booking={
+   customer_id:currentUser.id,
+   service_type:selectedService,
+   pickup,
+   destination,
+   city,
+   state,
+   vehicle_type:document.getElementById("vehicle").value,
+   customer_offer:null,
+   currency:"NGN"
+  };
+
+  const {error}=await db.from("bookings").insert(booking);
+  if(error){
+   message("bookingMessage","Booking not submitted: "+error.message);
+   return;
+  }
+
+  const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
+  message("bookingMessage",chosenLocation?.is_active
+   ?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet."
+   :"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
+  form.reset();
+  await loadBookings();
+ }catch(error){
+  message("bookingMessage","We could not confirm that your booking was submitted. Check your bookings before trying again to avoid a duplicate request.");
+ }finally{
+  bookingSubmissionInProgress=false;
+  submitButton.disabled=false;
+  submitButton.textContent=originalButtonText;
  }
-
- const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
- message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
- document.getElementById("bookingForm").reset();
- await loadBookings();
 });
 
 
@@ -830,17 +913,29 @@ async function loadBookings(){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
-  if(item.status==="accepted" && item.driver_id){
+  if(item.driver_id && ["accepted","arrived","in_progress"].includes(item.status)){
    const assigned=document.createElement("p");
    assigned.className="muted";
    const liveLocation=locationsByBooking.get(item.id);
    if(liveLocation){
-    assigned.textContent="Your driver is sharing live location · Updated "+new Date(liveLocation.updated_at).toLocaleTimeString();
+    const updatedAt=new Date(liveLocation.updated_at);
+    const ageSeconds=Math.max(0,Math.floor((Date.now()-updatedAt.getTime())/1000));
+    assigned.textContent="Your driver is sharing live location · Updated "+updatedAt.toLocaleTimeString()+(ageSeconds>30?" · Location may be delayed":" · Recent update");
+    const mapFrame=document.createElement("iframe");
+    const lat=Number(liveLocation.latitude),lon=Number(liveLocation.longitude),delta=0.008;
+    const bounds=[lon-delta,lat-delta,lon+delta,lat+delta].map(value=>value.toFixed(6)).join(",");
+    mapFrame.src="https://www.openstreetmap.org/export/embed.html?bbox="+encodeURIComponent(bounds)+"&layer=mapnik&marker="+encodeURIComponent(lat+","+lon);
+    mapFrame.title="Live location of your assigned TIMOVO driver";
+    mapFrame.loading="lazy";
+    mapFrame.referrerPolicy="strict-origin-when-cross-origin";
+    mapFrame.style.width="100%";mapFrame.style.height="240px";
+    mapFrame.style.border="1px solid #dce2e9";mapFrame.style.borderRadius="12px";
+    mapFrame.style.marginTop="8px";
     const mapLink=document.createElement("a");
-    mapLink.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(liveLocation.latitude)+"&mlon="+encodeURIComponent(liveLocation.longitude)+"#map=16/"+encodeURIComponent(liveLocation.latitude)+"/"+encodeURIComponent(liveLocation.longitude);
-    mapLink.target="_blank";mapLink.rel="noopener noreferrer";mapLink.textContent="View driver's live location";
+    mapLink.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(lat)+"&mlon="+encodeURIComponent(lon)+"#map=16/"+encodeURIComponent(lat)+"/"+encodeURIComponent(lon);
+    mapLink.target="_blank";mapLink.rel="noopener noreferrer";mapLink.textContent="Open larger map";
     mapLink.style.display="inline-block";mapLink.style.marginTop="6px";
-    div.append(assigned,mapLink);
+    div.append(assigned,mapFrame,mapLink);
    }else{
     assigned.textContent="Your driver is assigned. Live location will appear here when the driver chooses to share it.";
     div.appendChild(assigned);
@@ -1271,14 +1366,42 @@ function startTripLocationSharing(bookingId) {
     const results = await Promise.all(updates.map(row =>
       db.from("driver_locations").upsert(row,{onConflict:"booking_id"})
     ));
-    const failed = results.find(result => result.error);
-    if (failed) statusMessage("Location could not be shared: " + failed.error.message);
-    else statusMessage("Live location is being shared securely with your assigned passenger(s).");
-  }, error => {
+    const failedIndexes = results.map((result,index) => result.error ? index : -1).filter(index => index >= 0);
+    if (failedIndexes.length) {
+      // Fail closed for trips whose latest position could not be saved.
+      const failedBookingIds = failedIndexes.map(index => updates[index].booking_id);
+      failedBookingIds.forEach(id => sharedLocationBookingIds.delete(id));
+      const {error:cleanupError} = await db.from("driver_locations").delete()
+        .eq("driver_id",currentUser.id).in("booking_id",failedBookingIds);
+      if (!sharedLocationBookingIds.size && driverLocationWatchId !== null) {
+        navigator.geolocation.clearWatch(driverLocationWatchId);
+        driverLocationWatchId = null;
+      }
+      const firstFailure = results[failedIndexes[0]].error;
+      statusMessage(cleanupError
+        ? "Location sharing stopped for a trip, but its last saved point could not be cleared: " + cleanupError.message
+        : "Location sharing stopped for a trip because its latest position could not be saved: " + firstFailure.message);
+      void loadDriverActiveTrips();
+    } else {
+      statusMessage("Live location is being shared securely with your assigned passenger(s).");
+    }
+  }, async error => {
     if (driverLocationWatchId !== null) navigator.geolocation.clearWatch(driverLocationWatchId);
     driverLocationWatchId = null;
-    sharedLocationBookingIds.delete(bookingId);
-    statusMessage("Location sharing stopped: " + error.message);
+    // One browser watch can serve several active trips. If it fails, stop
+    // every in-memory share so the UI cannot imply that any trip is still live.
+    sharedLocationBookingIds.clear();
+    if (currentUser) {
+      const {error:cleanupError} = await db.from("driver_locations")
+        .delete().eq("driver_id",currentUser.id);
+      if (cleanupError) {
+        statusMessage("Location sharing stopped, but an old location could not be cleared: " + cleanupError.message);
+      } else {
+        statusMessage("Location sharing stopped: " + error.message);
+      }
+    } else {
+      statusMessage("Location sharing stopped: " + error.message);
+    }
     void loadDriverActiveTrips();
   }, {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   void loadDriverActiveTrips();
@@ -1312,6 +1435,21 @@ async function loadDriverActiveTrips() {
     .order("created_at", { ascending: true });
   if (error) { area.textContent = "Could not load active trips: " + error.message; return; }
   const activeTripIds=new Set((data||[]).map(trip=>trip.id));
+  // Remove persisted coordinates for trips that are no longer active.
+  // RLS limits this delete to the signed-in driver's own location rows.
+  const {data:ownLocationRows,error:ownLocationError}=await db.from("driver_locations")
+    .select("booking_id").eq("driver_id",currentUser.id);
+  if (ownLocationError) {
+    statusMessage("Could not check old location records: " + ownLocationError.message);
+  } else {
+    const staleLocationIds=[...new Set((ownLocationRows||[])
+      .map(row=>row.booking_id).filter(id=>!activeTripIds.has(id)))];
+    if (staleLocationIds.length) {
+      const {error:staleDeleteError}=await db.from("driver_locations").delete()
+        .eq("driver_id",currentUser.id).in("booking_id",staleLocationIds);
+      if (staleDeleteError) statusMessage("Old trip locations need cleanup: " + staleDeleteError.message);
+    }
+  }
   for (const id of [...sharedLocationBookingIds]) {
     if (!activeTripIds.has(id)) sharedLocationBookingIds.delete(id);
   }
@@ -1627,7 +1765,7 @@ refreshAccount = async function () {
 };
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
-<section class="panel" id="adminDashboard">
+<section class="panel hidden" id="adminDashboard">
   <h2>🔐 TIMOVO Admin Dashboard</h2>
   <p class="muted">Manage driver applications and verification.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
@@ -1801,8 +1939,10 @@ async function loadAdminSafetyReports(messageBox){
 }
 
 async function loadAdminDashboard() {
+  const dashboard = document.getElementById("adminDashboard");
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
+  dashboard.classList.add("hidden");
 
   if (!currentUser) {
     messageBox.textContent = "Please sign in as an administrator.";
@@ -1822,6 +1962,7 @@ async function loadAdminDashboard() {
     return;
   }
 
+  dashboard.classList.remove("hidden");
   messageBox.textContent = "Administrator access confirmed.";
   await loadAdminDriverDocuments(messageBox);
   await loadAdminSafetyReports(messageBox);
@@ -1895,6 +2036,14 @@ async function loadAdminDashboard() {
   });
 }
 start();
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.warn("TIMOVO offline support could not be enabled:", error);
+    });
+  }, { once: true });
+}
 </script>
 </body>
 </html>
