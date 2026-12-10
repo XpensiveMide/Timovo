@@ -104,3 +104,73 @@ end $$;
 commit;
 
 select 'vehicle edit RPC fixture tests passed' as result;
+
+
+-- Authentication and null-argument failures must be explicit and fail closed.
+do $auth_and_null_tests$
+begin
+  begin
+    perform public.driver_update_vehicle_details(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Green','Toyota','Corolla','ABC-123'
+    );
+    raise exception 'unauthenticated vehicle edit unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'unauthenticated vehicle edit unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'You must be signed in%' then raise; end if;
+  end;
+end
+$auth_and_null_tests$;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $null_arguments$
+begin
+  begin
+    perform public.driver_update_vehicle_details(
+      null,'Green','Toyota','Corolla','ABC-123'
+    );
+    raise exception 'NULL vehicle id unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'NULL vehicle id unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'Complete the vehicle colour%' then raise; end if;
+  end;
+
+  begin
+    perform public.driver_update_vehicle_details(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Green','Toyota','Corolla',null
+    );
+    raise exception 'NULL plate number unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'NULL plate number unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'Complete the vehicle colour%' then raise; end if;
+  end;
+end
+$null_arguments$;
+commit;
+
+-- Every active-trip state blocks vehicle identity edits, not only in_progress.
+insert into public.bookings(id,vehicle_id,status) values
+ ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted'),
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','arrived');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $active_status_tests$
+declare
+  v_status text;
+begin
+  foreach v_status in array array['accepted','arrived','in_progress'] loop
+    begin
+      perform public.driver_update_vehicle_details(
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Silver','Toyota','Corolla','ABC-123'
+      );
+      raise exception 'vehicle edit unexpectedly succeeded for active status %', v_status;
+    exception when others then
+      if sqlerrm like 'vehicle edit unexpectedly succeeded%' then raise; end if;
+      if sqlerrm not like 'Vehicle details cannot be changed during an active trip%' then raise; end if;
+    end;
+  end loop;
+end
+$active_status_tests$;
+commit;
