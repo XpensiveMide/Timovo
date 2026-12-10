@@ -1487,7 +1487,8 @@ async function loadDriverDashboard() {
       submit.disabled=false;
     }
   };
-  await loadDriverVerificationDocuments();
+  const driverDocuments=await loadDriverVerificationDocuments();
+  const hasCurrentLicense=!!driverDocuments?.some(d=>d.document_type==="drivers_license"&&d.review_status==="approved"&&d.valid_until&&d.valid_until>localDateString());
   const approvedVehicleCount=await loadDriverVehicles();
   await loadDriverVehicleDocuments();
 
@@ -1495,10 +1496,17 @@ async function loadDriverDashboard() {
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
     const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
-    const canGoOnline = hasEligibleArrangement && approvedVehicleCount > 0;
+    const canGoOnline = hasEligibleArrangement && approvedVehicleCount > 0 && hasCurrentLicense;
+    if(driver.is_available&&!canGoOnline){
+      const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
+      if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required licence or vehicle document is missing, expired or awaiting approval.");}
+      else{statusMessage("Your document status needs attention. New offers are blocked until valid documents are confirmed.");}
+    }
     const readinessMessage = !hasEligibleArrangement
       ? "Choose a vehicle arrangement before going online."
-      : "At least one vehicle must be approved by TIMOVO before you can go online.";
+      : !hasCurrentLicense
+        ? "Upload a current driver's licence and wait for approval before going online."
+        : "At least one vehicle must have current, approved documents before you can go online.";
     availability.innerHTML = `
       <h3>Driver availability</h3>
       <p class="muted">${canGoOnline ? "Go online to receive customer booking requests." : readinessMessage}</p>
@@ -1882,9 +1890,9 @@ async function loadDriverVerificationDocuments(){
  const {data,error}=await db.from("driver_verification_documents")
   .select("document_type,review_status,review_note,submitted_at,valid_until")
   .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
- if(error){area.textContent="Could not load verification documents: "+error.message;return;}
+ if(error){area.textContent="Could not load verification documents: "+error.message;return null;}
  area.innerHTML="<h4>Your submitted documents</h4>";
- if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return;}
+ if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return [];}
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
   const name=document.createElement("strong");name.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
@@ -1894,6 +1902,7 @@ async function loadDriverVerificationDocuments(){
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
  });
+ return data;
 }
 
 async function loadDriverVehicles() {
