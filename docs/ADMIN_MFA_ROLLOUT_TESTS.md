@@ -58,6 +58,14 @@ Do not apply this migration to the current live database before the application 
 
 Exercise all admin RPCs: recruitment contact, driver approval, service-area activation, safety-report review, vehicle approval, and vehicle-document review. Confirm invalid/expired evidence rules still work.
 
+Driver/vehicle separation and active-trip regression tests:
+- With approved identity and a current approved driver's licence, approve a driver who has no registered vehicle. The RPC must succeed, leave the driver offline, and must not approve any vehicle.
+- Attempt to set that driver online without an approved vehicle and current vehicle documents. The availability RPC must reject the request.
+- Register a vehicle and complete its independent document review; only then may the driver pass the vehicle readiness gate.
+- Assign a driver to an accepted, arrived, or in-progress trip and attempt to reject the driver. The admin RPC must reject the decision and leave the driver unchanged.
+- Confirm the same rejection is permitted after the active trip has ended, subject to the other admin checks.
+
+
 Exercise storage: a driver can read their own permitted private files; another driver cannot; an aal1 admin cannot; an aal2 admin can.
 
 Exercise RLS: test each policy listed in the migration with aal1 and aal2 tokens, including both SELECT and UPDATE/INSERT paths where applicable.
