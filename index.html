@@ -915,6 +915,20 @@ async function loadBookings(){
    const pickupTime=document.createElement("p");pickupTime.className="muted";
    pickupTime.textContent="Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(pickupTime);
+   if(item.status==="pending"){
+    const dispatchHint=document.createElement("p");dispatchHint.className="muted";
+    const untilPickup=new Date(item.scheduled_at).getTime()-Date.now();
+    if(untilPickup>30*60*1000){
+     const minutes=Math.ceil((untilPickup-30*60*1000)/60000);
+     const hours=Math.floor(minutes/60),remainder=minutes%60;
+     dispatchHint.textContent="Driver offers open in about "+(hours?hours+"h ":"")+remainder+"m. Refresh bookings near pickup.";
+    }else if(untilPickup>=0){
+     dispatchHint.textContent="The driver offer window is open. Refresh bookings to check for offers.";
+    }else{
+     dispatchHint.textContent="The scheduled pickup time has passed and this booking is still pending. Cancel it if you no longer need it.";
+    }
+    div.appendChild(dispatchHint);
+   }
   }
   if(item.agreed_fare!==null && item.agreed_fare!==undefined){
    const fareSummary=document.createElement("p");
