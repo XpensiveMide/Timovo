@@ -21,7 +21,7 @@ create index if not exists driver_recruitment_followups_next_follow_up_idx
 alter table public.driver_recruitment_followups enable row level security;
 
 revoke all on public.driver_recruitment_followups from anon, authenticated;
-grant select, insert, update on public.driver_recruitment_followups to authenticated;
+grant select, insert on public.driver_recruitment_followups to authenticated;
 
 drop policy if exists "Admins view recruitment followups" on public.driver_recruitment_followups;
 create policy "Admins view recruitment followups"
@@ -41,18 +41,6 @@ create policy "Admins add recruitment followups"
       where a.user_id = (select auth.uid())
     )
   );
-
-drop policy if exists "Admins update recruitment followups" on public.driver_recruitment_followups;
-create policy "Admins update recruitment followups"
-  on public.driver_recruitment_followups for update to authenticated
-  using (exists (
-    select 1 from public.admin_users a
-    where a.user_id = (select auth.uid())
-  ))
-  with check (exists (
-    select 1 from public.admin_users a
-    where a.user_id = (select auth.uid())
-  ));
 
 create or replace function public.admin_get_driver_recruitment_contact(p_driver_id uuid)
 returns jsonb
