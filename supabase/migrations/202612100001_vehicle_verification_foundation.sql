@@ -92,7 +92,7 @@ with check (
 -- Authenticated clients may read and submit documents, but cannot update review metadata directly.
 drop policy if exists "Admins review vehicle documents" on public.vehicle_verification_documents;
 grant select, insert on public.vehicle_verification_documents to authenticated;
-revoke update on public.vehicle_verification_documents from authenticated;
+revoke update on public.vehicle_verification_documents from public, anon, authenticated;
 
 -- Private storage bucket. Paths must be: <driver_uuid>/<vehicle_uuid>/<filename>.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
