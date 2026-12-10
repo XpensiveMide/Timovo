@@ -70,11 +70,11 @@ with open(out, encoding="utf-8", errors="replace") as handle:
     sql = handle.read()
 # The disposable Supabase stack creates public before baseline restore.
 # Keep its existing schema and restore only the objects inside it.
-sql, removed_public_schema = re.subn(r"(?m)^CREATE SCHEMA public;\\r?\\n", "", sql, count=1)
+sql, removed_public_schema = re.subn(r"(?m)^CREATE SCHEMA public;\r?\n", "", sql, count=1)
 if removed_public_schema != 1:
     raise SystemExit("Expected exactly one CREATE SCHEMA public statement in pg_dump output.")
 with open(out, "w", encoding="utf-8") as handle:
     handle.write(sql)
-if re.search(r"(?im)^\\s*(CREATE|ALTER)\\s+ROLE\\b", sql):
+if re.search(r"(?im)^\s*(CREATE|ALTER)\s+ROLE\b", sql):
     raise SystemExit("Unexpected role statement found in schema dump.")
 print("Public schema-only dump created; pg_dump schema-only mode excludes table rows and custom roles.")
