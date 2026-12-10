@@ -42,7 +42,8 @@ begin
     raise exception 'Document ownership, type, file and expiry cannot be edited. Upload a replacement.';
   end if;
 
-  if new.review_status not in ('approved','rejected')
+  if new.review_status is null
+    or new.review_status not in ('approved','rejected')
     or new.reviewed_by is distinct from auth.uid()
     or new.reviewed_at is null then
     raise exception 'A valid administrator review decision is required';
