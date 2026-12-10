@@ -66,7 +66,12 @@ as $$ select coalesce((select v.documents_current from public.vehicles v where v
 alter table public.bookings enable row level security;
 grant select, insert, update on public.bookings to authenticated;
 grant insert, select on public.driver_offers to authenticated;
-grant select on public.drivers, public.vehicles, public.service_cities to authenticated;
+grant select, update on public.drivers, public.vehicles to authenticated;
+grant select on public.service_cities to authenticated;
+
+create policy fixture_customer_insert_booking
+on public.bookings for insert to authenticated
+with check (customer_id = (select auth.uid()));
 
 insert into public.service_cities(id,city,state,country,is_active) values
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Igbara-Odo','Ekiti','Nigeria',true),
