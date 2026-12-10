@@ -134,7 +134,10 @@ Deno.serve(async (req) => {
     }
 
     if (allRefunds.length === 0 || !allRefunds.some((refund) =>
-      Number(refund?.amount) === eventAmount && refund?.currency === "NGN"
+      Number(refund?.transaction) === Number(tx.id) &&
+      Number(refund?.amount) === eventAmount &&
+      refund?.currency === "NGN" &&
+      refund?.status === refundEventStatuses[event.event]
     )) {
       // Paystack may deliver the webhook before the refund appears in the list endpoint.
       // Return a retryable response rather than acknowledge and lose the reconciliation.
