@@ -52,7 +52,13 @@ insert into public.vehicle_verification_documents values
   (now() at time zone 'Africa/Lagos')::date+30,'pending',null,null,null),
  ('ffffffff-ffff-4fff-8fff-ffffffffffff','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   '11111111-1111-4111-8111-111111111111','vehicle_registration','11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/registration.pdf',
-  null,'pending',null,null,null);
+  null,'pending',null,null,null),
+ ('abababab-abab-4bab-8bab-abababababab','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  '11111111-1111-4111-8111-111111111111','insurance','11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/insurance-missing-expiry.pdf',
+  null,'pending',null,null,null),
+ ('bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  '11111111-1111-4111-8111-111111111111','vehicle_registration','11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/registration-expired.pdf',
+  (now() at time zone 'Africa/Lagos')::date-1,'pending',null,null,null);
 
 create or replace function public.guard_vehicle_document_review_fields()
 returns trigger
