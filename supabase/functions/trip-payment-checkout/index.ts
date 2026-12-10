@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
       if (closeError) {
         return reply({ error: "The previous payment outcome is confirmed, but the record needs a retry. Please try again shortly." }, 503, origin);
       }
-    } else {
+    } else if (["ongoing", "pending", "processing"].includes(prior.status)) {
       if (existingPending.checkout_url) {
         return reply({
           authorization_url: existingPending.checkout_url,
@@ -193,7 +193,12 @@ Deno.serve(async (req) => {
         }, 200, origin);
       }
       return reply({
-        error: "A previous payment is still open. Please continue that checkout if you have its link, or contact TIMOVO support before trying again.",
+        error: "A previous payment is still processing. Please wait for confirmation before trying again.",
+      }, 409, origin);
+    } else {
+      // Reversed or unknown provider states must never be treated as a payable checkout.
+      return reply({
+        error: "The previous payment has an unusual status and needs support review. Do not make another payment yet.",
       }, 409, origin);
     }
   }
