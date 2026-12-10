@@ -67,11 +67,14 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <section class="panel" id="driverRecruitment">
  <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
  <h2>Earn with TIMOVO in your town</h2>
- <p class="muted">We are welcoming driver applications as we expand across Nigeria. We are currently seeking drivers in these locations:</p>
- <div class="servicegrid" style="margin:14px 0">
-  <div class="offeritem"><strong>EKITI STATE</strong><p>Igbara-Odo<br>Oye-Ekiti</p></div>
-  <div class="offeritem"><strong>ONDO STATE</strong><p>Okitipupa<br>Odigbo</p></div>
-  <div class="offeritem"><strong>OSUN STATE</strong><p>Ikirun<br>Ile-Ife</p></div>
+ <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
+ <div class="offeritem" style="margin:14px 0">
+  <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
+  <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
+  <details>
+   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Browse towns and cities by state</summary>
+   <div id="universityTownDirectory" class="muted" style="max-height:420px;overflow:auto;margin-top:10px"></div>
+  </details>
  </div>
  <p class="muted">Car, motorcycle, van and truck drivers are welcome. You can apply even if you need to arrange access to a vehicle. Driver identity, licence and vehicle documents must pass review before you can accept trips.</p>
  <button class="primary" type="button" id="driverRecruitmentApply">Apply to drive with TIMOVO</button>
@@ -427,6 +430,29 @@ async function refreshAccount(){
 
 let nationalLocations=[];
 
+function renderUniversityTownDirectory(){
+ const target=document.getElementById("universityTownDirectory");
+ if(!target)return;
+ const groups=new Map();
+ nationalLocations.forEach(item=>{
+  if(!groups.has(item.state))groups.set(item.state,[]);
+  groups.get(item.state).push(item.city+(item.is_active?"":" · recruitment / coming soon"));
+ });
+ target.innerHTML="";
+ [...groups.keys()].sort((a,b)=>a.localeCompare(b)).forEach(state=>{
+  const block=document.createElement("div");
+  block.style.padding="7px 0";
+  block.style.borderBottom="1px solid #e7eaf0";
+  const heading=document.createElement("strong");
+  heading.textContent=state;
+  const towns=document.createElement("p");
+  towns.style.margin="4px 0 0";
+  towns.textContent=groups.get(state).sort((a,b)=>a.localeCompare(b)).join(", ");
+  block.append(heading,towns);
+  target.appendChild(block);
+ });
+}
+
 async function loadCities(){
  const stateSelect=document.getElementById("state");
  const citySelect=document.getElementById("city");
@@ -441,6 +467,7 @@ async function loadCities(){
   return;
  }
  nationalLocations=data||[];
+ renderUniversityTownDirectory();
  const states=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
  stateSelect.innerHTML='<option value="">Choose state / FCT</option>';
  states.forEach(state=>{
@@ -1188,7 +1215,7 @@ document.getElementById("driverRecruitmentApply").addEventListener("click",()=>{
 });
 
 document.getElementById("shareDriverOpportunity").addEventListener("click",async()=>{
- const shareText="TIMOVO is welcoming car, motorcycle, van and truck drivers. Opportunities are open in Igbara-Odo and Oye-Ekiti (Ekiti), Okitipupa and Odigbo (Ondo), and Ikirun and Ile-Ife (Osun). Driver identity, licence and vehicle documents are checked before approval. Apply or learn more: https://timovo.netlify.app";
+ const shareText="TIMOVO is welcoming car, motorcycle, van and truck drivers across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose your actual operating town. Driver identity, licence and vehicle documents are checked before approval. New areas remain coming soon until local operations are activated. Apply or learn more: https://timovo.netlify.app";
  const status=document.getElementById("driverShareStatus");
  const button=document.getElementById("shareDriverOpportunity");
  button.disabled=true;
@@ -1260,7 +1287,7 @@ async function loadDriverDashboard() {
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
       <h3>Drive with TIMOVO</h3>
-      <p class="muted">We are recruiting drivers across Nigeria, including Ikirun and Ile-Ife (Osun), Igbara-Odo and Oye-Ekiti (Ekiti), and Okitipupa and Odigbo (Ondo). Choose the town where you will actually operate. Applications are reviewed before a driver can go online; registration does not guarantee immediate trips.</p>
+      <p class="muted">We are recruiting drivers nationwide, including university towns and cities across all 36 states and the FCT. Choose your actual operating town. Applications are reviewed before a driver can go online; registration does not guarantee immediate trips.</p>
       <div class="field"><label>YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
       <div class="field"><label>YOUR OPERATING TOWN</label><select id="newDriverCity" required><option value="">Choose state first</option></select></div>
       <button class="primary" id="applyDriver" type="button">Apply to become a TIMOVO driver</button>
@@ -1274,7 +1301,7 @@ async function loadDriverDashboard() {
     driverStates.forEach(state=>{const option=document.createElement("option");option.value=state;option.textContent=state;newDriverState.appendChild(option);});
     const fillNewDriverCities=()=>{
       newDriverCity.innerHTML='<option value="">Choose operating town</option>';
-      nationalLocations.filter(x=>x.state===newDriverState.value&&x.is_active).forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city;newDriverCity.appendChild(option);});
+      nationalLocations.filter(x=>x.state===newDriverState.value).forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city+(item.is_active?"":" · recruitment / coming soon");newDriverCity.appendChild(option);});
     };
     newDriverState.onchange=fillNewDriverCities;
 
@@ -1283,9 +1310,9 @@ async function loadDriverDashboard() {
         status.textContent="Choose your actual operating state and town before applying.";
         return;
       }
-      const selectedArea=nationalLocations.find(x=>x.state===newDriverState.value&&x.city===newDriverCity.value&&x.is_active);
+      const selectedArea=nationalLocations.find(x=>x.state===newDriverState.value&&x.city===newDriverCity.value);
       if(!selectedArea){
-        status.textContent="That town is not currently open for driver applications.";
+        status.textContent="Choose a town from the TIMOVO nationwide location directory.";
         return;
       }
       const button=document.getElementById("applyDriver");
@@ -1304,7 +1331,9 @@ async function loadDriverDashboard() {
           button.disabled=false;
           return;
         }
-        status.textContent = "Your driver application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". Complete your vehicle and document checks while TIMOVO reviews your application.";
+        status.textContent = selectedArea.is_active
+          ? "Your driver application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". You remain pending and offline until verification is complete."
+          : "Your nationwide driver-interest application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". This area is not yet open for rides; you remain pending and offline until TIMOVO activates local operations and completes verification.";
         await loadDriverDashboard();
       }catch(error){
         status.textContent="We could not confirm the application result. Refresh this page before trying again.";
