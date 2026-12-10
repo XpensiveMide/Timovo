@@ -119,13 +119,13 @@ begin
 
   if new.review_status = 'approved'
     and new.valid_until is not null
-    and new.valid_until <= ((now() at time zone 'Africa/Lagos')::date) then
+    and new.valid_until < ((now() at time zone 'Africa/Lagos')::date) then
     raise exception 'An expired document cannot be approved';
   end if;
 
   if new.review_status = 'approved'
     and new.document_type = 'drivers_license'
-    and (new.valid_until is null or new.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
+    and (new.valid_until is null or new.valid_until < ((now() at time zone 'Africa/Lagos')::date)) then
     raise exception 'A current driver licence with a valid expiry date is required';
   end if;
 
@@ -181,13 +181,13 @@ begin
 
   if new.review_status = 'approved'
     and new.valid_until is not null
-    and new.valid_until <= ((now() at time zone 'Africa/Lagos')::date) then
+    and new.valid_until < ((now() at time zone 'Africa/Lagos')::date) then
     raise exception 'An expired vehicle document cannot be approved';
   end if;
 
   if new.review_status = 'approved'
     and new.document_type in ('insurance','roadworthiness')
-    and (new.valid_until is null or new.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
+    and (new.valid_until is null or new.valid_until < ((now() at time zone 'Africa/Lagos')::date)) then
     raise exception 'A current expiry date is required before approval';
   end if;
 
