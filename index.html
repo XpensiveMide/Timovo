@@ -617,9 +617,11 @@ async function renderAssignedDriverIdentity(container,bookingId){
  const title=document.createElement("strong");
  title.textContent=data.verified?"✓ Verified TIMOVO driver":"Driver details";
  const name=document.createElement("p");name.className="muted";name.textContent=data.driver_name||"TIMOVO driver";
+ const vehicleStatus=document.createElement("p");vehicleStatus.className="muted";
+ vehicleStatus.textContent=data.vehicle_verified?"✓ Vehicle verified":data.legacy_vehicle_record?"Legacy trip: vehicle details have not been verified by TIMOVO.":"Vehicle verification is not confirmed.";
  const vehicle=document.createElement("p");vehicle.className="muted";
  vehicle.textContent=[data.vehicle_color,data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
- card.append(title,name,vehicle);
+ card.append(title,name,vehicleStatus,vehicle);
  if(data.driver_phone){
   const phone=document.createElement("a");phone.href="tel:"+data.driver_phone;phone.textContent="Call driver";
   phone.style.display="inline-block";phone.style.marginTop="6px";card.appendChild(phone);
