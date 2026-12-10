@@ -347,6 +347,14 @@ begin
 
   if not found then raise exception 'Vehicle not found'; end if;
 
+  if p_status <> 'approved' and exists (
+    select 1 from public.bookings b
+    where b.vehicle_id = p_vehicle_id
+      and b.status in ('accepted','arrived','in_progress')
+  ) then
+    raise exception 'A vehicle assigned to an active trip cannot be rejected until the trip is finished';
+  end if;
+
   if p_status = 'approved' and (
     nullif(btrim(v_vehicle.color),'') is null
     or nullif(btrim(v_vehicle.make),'') is null
@@ -391,6 +399,62 @@ $function$;
 
 alter table public.driver_offers
   add column if not exists vehicle_id uuid references public.vehicles(id) on delete set null;
+
+create or replace function public.validate_driver_offer()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_booking public.bookings%rowtype;
+  v_driver public.drivers%rowtype;
+begin
+  if v_user is null or new.driver_id is distinct from v_user then
+    raise exception 'You can only submit offers as yourself';
+  end if;
+  if new.offered_fare is null or new.offered_fare < 100 then
+    raise exception 'Offer fare must be at least 100';
+  end if;
+
+  select * into v_booking
+  from public.bookings
+  where id = new.booking_id
+  for update;
+  if not found then raise exception 'Booking not found'; end if;
+
+  select * into v_driver
+  from public.drivers
+  where id = v_user
+  for update;
+  if not found
+    or v_driver.verification_status <> 'approved'
+    or v_driver.is_available is distinct from true
+    or lower(v_driver.operating_state) is distinct from lower(v_booking.state)
+    or lower(v_driver.operating_city) is distinct from lower(v_booking.city)
+  then
+    raise exception 'You are not eligible to offer on this booking or are outside its active operating area';
+  end if;
+
+  if v_booking.status <> 'pending' or v_booking.customer_id = v_user then
+    raise exception 'This booking is no longer available for offers';
+  end if;
+
+  if not exists (
+    select 1 from public.service_cities s
+    where lower(s.state) = lower(v_booking.state)
+      and lower(s.city) = lower(v_booking.city)
+      and s.country = 'Nigeria'
+      and s.is_active = true
+  ) then
+    raise exception 'This booking location is not currently active';
+  end if;
+
+  new.status := 'pending';
+  return new;
+end;
+$function$;
 
 create or replace function public.validate_driver_offer_vehicle()
 returns trigger
@@ -503,6 +567,7 @@ declare
   v_offer public.driver_offers%rowtype;
   v_booking public.bookings%rowtype;
   v_driver public.drivers%rowtype;
+  v_vehicle public.vehicles%rowtype;
 begin
   if v_customer_id is null then
     raise exception 'You must be signed in to accept a driver offer';
@@ -541,22 +606,29 @@ begin
   end if;
 
   v_vehicle_id := v_offer.vehicle_id;
-  if v_vehicle_id is null or not exists (
-    select 1 from public.vehicles v
-    where v.id = v_vehicle_id
-      and v.driver_id = v_driver_id
-      and v.verification_status = 'approved'
-      and v.vehicle_type = case lower(btrim(v_booking.vehicle_type))
-        when 'motorcycle' then 'motorcycle'
-        when 'van' then 'van'
-        when 'truck' then 'truck'
-        when 'car' then 'car'
-        when 'economy car' then 'car'
-        when 'comfort car' then 'car'
-        when 'executive car' then 'car'
-        else null
-      end
-  ) then
+  if v_vehicle_id is null then
+    raise exception 'The offer has no assigned vehicle';
+  end if;
+
+  -- Lock the exact vehicle so an administrator cannot reject it concurrently with acceptance.
+  select * into v_vehicle
+  from public.vehicles v
+  where v.id = v_vehicle_id
+    and v.driver_id = v_driver_id
+    and v.verification_status = 'approved'
+    and v.vehicle_type = case lower(btrim(v_booking.vehicle_type))
+      when 'motorcycle' then 'motorcycle'
+      when 'van' then 'van'
+      when 'truck' then 'truck'
+      when 'car' then 'car'
+      when 'economy car' then 'car'
+      when 'comfort car' then 'car'
+      when 'executive car' then 'car'
+      else null
+    end
+  for share;
+
+  if not found then
     raise exception 'The vehicle selected for this offer is no longer approved or does not match the booking';
   end if;
 
