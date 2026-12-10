@@ -1586,6 +1586,7 @@ async function loadDriverOpenBookings() {
     .eq("driver_id",currentUser.id).eq("verification_status","approved");
   if(vehicleError){area.textContent="Could not load approved vehicles: "+vehicleError.message;return;}
   if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
+  const dispatchNow=new Date().toISOString();
   const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
   const { data: jobs, error } = await db.from("bookings")
     .select("id,service_type,vehicle_type,pickup,destination,city,state,status,scheduled_at,created_at")
@@ -1593,7 +1594,7 @@ async function loadDriverOpenBookings() {
     .eq("state", driverArea.operating_state)
     .eq("city", driverArea.operating_city)
     .neq("customer_id", currentUser.id)
-    .or("scheduled_at.is.null,scheduled_at.lte."+dispatchCutoff)
+    .or("scheduled_at.is.null,and(scheduled_at.gte."+dispatchNow+",scheduled_at.lte."+dispatchCutoff+")")
     .order("scheduled_at", { ascending: true, nullsFirst: true })
     .order("created_at", { ascending: true });
   if (error) {
@@ -1601,7 +1602,12 @@ async function loadDriverOpenBookings() {
     return;
   }
   if (!jobs || !jobs.length) {
-    area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>No pending requests at the moment.</p>";
+    area.innerHTML = "<h3>Available booking requests</h3>";
+    const refresh=document.createElement("button");
+    refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
+    refresh.onclick=()=>void loadDriverOpenBookings();
+    const empty=document.createElement("p");empty.className="muted";empty.textContent="No requests are ready for offers. Scheduled reservations appear here within 30 minutes of pickup.";
+    area.append(refresh,empty);
     return;
   }
   const ids = jobs.map(job => job.id);
@@ -1615,6 +1621,10 @@ async function loadDriverOpenBookings() {
   }
   const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
   area.innerHTML = "<h3>Available booking requests</h3>";
+  const refresh=document.createElement("button");
+  refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
+  refresh.onclick=()=>void loadDriverOpenBookings();
+  area.appendChild(refresh);
   jobs.forEach(job => {
     const existing = byBooking.get(job.id);
     const requestedCategory = bookingVehicleCategory(job.vehicle_type);
