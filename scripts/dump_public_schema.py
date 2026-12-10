@@ -48,7 +48,8 @@ safe_url = urlunsplit(
 
 env = os.environ.copy()
 env["PGPASSWORD"] = password
-env.setdefault("PGSSLMODE", "require")
+env["PGSSLMODE"] = "require"
+env["PGCONNECT_TIMEOUT"] = "15"
 out = "/tmp/timovo-public-schema.sql"
 command = [
     "pg_dump",
@@ -57,12 +58,19 @@ command = [
     "--schema=public",
     "--no-owner",
     "--no-acl",
+    "--lock-wait-timeout=30s",
     "--file", out,
 ]
 # pg_dump's --schema-only mode is the authoritative exclusion of table rows.
 # Do not scan for INSERT/COPY text: legitimate stored function bodies can
 # contain those tokens even though no table data is present in a schema dump.
-subprocess.run(command, check=True, env=env)
+try:
+    subprocess.run(command, check=True, env=env, timeout=180)
+except subprocess.TimeoutExpired:
+    raise SystemExit(
+        "pg_dump exceeded the 180-second safety limit. Check the Session Pooler "
+        "host/port and GitHub Actions secret; no database changes were made."
+    )
 
 if not os.path.isfile(out) or os.path.getsize(out) == 0:
     raise SystemExit("Schema dump was empty.")
