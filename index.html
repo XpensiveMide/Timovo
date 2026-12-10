@@ -174,7 +174,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <input id="phone" type="tel" required placeholder="08012345678">
 </div>
 <div class="field">
-<label>Pickup date and time (optional)</label>
+<label>Pickup date and time (Nigeria time · WAT · optional)</label>
 <input id="scheduledAt" type="datetime-local">
 <p class="muted">Leave this blank for an immediate request. Reservations can be made 1 hour to 30 days ahead. Drivers receive scheduled requests within 30 minutes of pickup.</p>
 </div>
@@ -481,13 +481,13 @@ function interpretSmartBooking(){
  const promptText=document.getElementById("smartBookingPrompt").value.trim();
  const status=document.getElementById("smartBookingStatus");
  if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
+ const lower=promptText.toLowerCase();
+ smartBookingFutureIntent=/\b(today|tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|in\s+\d+\s+(?:hours?|days?|weeks?)|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b)/i.test(promptText);
  const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s|at\s|by\s|in\s+\d+\s+(?:hours?|days?|weeks?))|[,.!?]|$)/i);
  if(!route){status.textContent="I couldn't identify both locations. Try “from Akure to Lagos” and then check the details below.";return;}
  const pickup=route[1].trim(),destination=route[2].trim();
  document.getElementById("pickup").value=pickup;
  document.getElementById("destination").value=destination;
- const lower=promptText.toLowerCase();
- smartBookingFutureIntent=/\b(today|tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|in\s+\d+\s+(?:hours?|days?|weeks?)|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b)/i.test(promptText);
  let service="ride",vehicle="Economy car";
  if(/\b(parcel|package|dispatch|send|deliver|delivery)\b/.test(lower)){service="express";vehicle="Motorcycle";}
  else if(/\b(truck|haulage|freight|heavy goods|logistics)\b/.test(lower)){service="logistics";vehicle="Truck";}
