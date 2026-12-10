@@ -139,3 +139,11 @@ All 18 functions were inspected in the live database. Every function has a fixed
 - For TIMOVO app administrators, project Auth must support factor enrollment and challenge/verification, and admin authorization must require JWT assurance level `aal2` on privileged actions. Merely enrolling a factor or showing a dashboard checklist does not enforce MFA. No project-level MFA enforcement was changed during this audit.
 - Organization-wide MFA enforcement is a separate Supabase organization feature and may require a paid plan; enabling it without checking all organization members could lock out administrators. No organization setting was changed.
 - Official references: [Supabase password security](https://supabase.com/docs/guides/auth/password-security), [Supabase project MFA](https://supabase.com/docs/guides/auth/auth-mfa), [Supabase account MFA](https://supabase.com/docs/guides/platform/multi-factor-authentication).
+
+
+### Confirmed subscription eligibility and account MFA
+- The connected Supabase organization reports plan `free`. Supabase's current documentation says leaked-password protection is available on Pro and above, so the current organization plan does not meet the documented eligibility. No upgrade was requested or made.
+- Supabase account-level TOTP MFA can be enabled separately in the account's Security settings. This protects access to the Supabase dashboard; it does not automatically enforce MFA for TIMOVO customers or admins.
+- Organization-wide MFA enforcement is not available on the current Free plan according to Supabase documentation.
+- A dedicated phone-friendly operator guide was added at `docs/ADMIN_MFA_SETUP.md`.
+- TIMOVO project-level admin MFA remains a development task: add TOTP enrollment/challenge/verification and enforce `aal2` in all admin RPCs and admin-only RLS policies. Do not mark it enabled until negative tests prove an `aal1` admin session is denied.
