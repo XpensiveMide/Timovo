@@ -127,3 +127,10 @@ This plan is for an isolated Supabase staging project only. Do not run these tes
   - Simulate device time zones ahead of and behind Nigeria, including around midnight; confirm upload minimums, expiry warnings and eligibility use the Africa/Lagos calendar date.
   - Confirm an approved current document remains usable through its printed expiry date and becomes expired only on the next Nigeria calendar date.
 - Static source checks only; no isolated Supabase staging environment is available. Do not apply migrations, approve test documents or deploy production functions as a substitute.
+
+
+## Requested Ekiti and Ondo service areas (10 Dec 2026)
+- Add Igbara-Odo and Oye-Ekiti under Ekiti State; add Okitipupa and Odigbo under Ondo State.
+- Seed these four rows with `is_active = false` so they appear in passenger and driver location selectors as coming soon, while booking submission and driver dispatch remain blocked until local operations are ready.
+- Verify each town appears under the correct state, is not duplicated on repeat migration, and cannot accept bookings or driver dispatch while inactive.
+- Verify an admin can activate an area only after confirming local driver, safety and support readiness.
