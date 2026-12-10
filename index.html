@@ -1463,6 +1463,11 @@ async function loadDriverOpenBookings() {
     area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Save your operating state and city to see local requests.</p>";
     return;
   }
+  const {data:approvedVehicles, error:vehicleError}=await db.from("vehicles")
+    .select("id,vehicle_type,make,model,color,plate_number")
+    .eq("driver_id",currentUser.id).eq("verification_status","approved");
+  if(vehicleError){area.textContent="Could not load approved vehicles: "+vehicleError.message;return;}
+  if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
   const { data: jobs, error } = await db.from("bookings")
     .select("id,service_type,pickup,destination,city,state,status,created_at")
     .eq("status", "pending")
@@ -1480,7 +1485,7 @@ async function loadDriverOpenBookings() {
   }
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status")
+    .select("id,booking_id,offered_fare,status,vehicle_id")
     .eq("driver_id", currentUser.id)
     .in("booking_id", ids);
   if (offerError) {
@@ -1504,9 +1509,15 @@ async function loadDriverOpenBookings() {
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
-      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase();
+      const offeredVehicle=approvedVehicles.find(v=>v.id===existing.vehicle_id);
+      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
+        (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
     } else {
+      const vehicleSelect=document.createElement("select");
+      vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
+      const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose your approved vehicle";vehicleSelect.appendChild(placeholder);
+      approvedVehicles.forEach(v=>{const option=document.createElement("option");option.value=v.id;option.textContent=[v.color,v.make,v.model,v.vehicle_type,v.plate_number].filter(Boolean).join(" · ");vehicleSelect.appendChild(option);});
       const fare = document.createElement("input");
       fare.type = "number";
       fare.min = "100";
@@ -1518,6 +1529,7 @@ async function loadDriverOpenBookings() {
       send.textContent = "Send fare to passenger";
       send.onclick = async () => {
         const amount = Number(fare.value);
+        if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
         if (!Number.isFinite(amount) || amount < 100) {
           statusMessage("Enter a valid fare of at least ₦100.");
           return;
@@ -1526,7 +1538,8 @@ async function loadDriverOpenBookings() {
         const { error: insertError } = await db.from("driver_offers").insert({
           booking_id: job.id,
           driver_id: currentUser.id,
-          offered_fare: amount
+          offered_fare: amount,
+          vehicle_id: vehicleSelect.value
         });
         send.disabled = false;
         if (insertError) {
@@ -1536,7 +1549,7 @@ async function loadDriverOpenBookings() {
         statusMessage("Your fare quote has been sent to the passenger.");
         await loadDriverOpenBookings();
       };
-      card.append(fare, send);
+      card.append(vehicleSelect, fare, send);
     }
     area.appendChild(card);
   });
