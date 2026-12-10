@@ -2175,6 +2175,26 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h2>🔐 TIMOVO Admin Dashboard</h2>
   <p class="muted">Manage driver applications and verification.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
+  <section class="bookingitem" id="adminMfaPanel" style="margin:14px 0;border:1px solid var(--gold);display:none">
+    <h3>Administrator two-step verification</h3>
+    <p class="muted" id="adminMfaStatus">Checking your administrator security level...</p>
+    <div id="adminMfaEnrollArea" style="display:none">
+      <p class="muted">Set up an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Scan this QR code, or enter the setup key manually. Never share the key or one-time codes.</p>
+      <img id="adminMfaQr" alt="TIMOVO administrator authenticator setup QR code" style="display:block;width:190px;height:190px;max-width:100%;margin:12px auto;background:white">
+      <p class="muted">Manual setup key</p>
+      <p id="adminMfaSecret" style="font-weight:bold;overflow-wrap:anywhere"></p>
+      <label for="adminMfaEnrollCode">AUTHENTICATOR CODE</label>
+      <input id="adminMfaEnrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+      <button class="primary" id="adminMfaVerifyEnroll" type="button" style="margin-top:10px">Verify and secure admin account</button>
+    </div>
+    <div id="adminMfaChallengeArea" style="display:none">
+      <p class="muted">Enter the current six-digit code from your enrolled authenticator app to unlock administrator tools.</p>
+      <label for="adminMfaChallengeCode">AUTHENTICATOR CODE</label>
+      <input id="adminMfaChallengeCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+      <button class="primary" id="adminMfaVerifyChallenge" type="button" style="margin-top:10px">Verify and continue</button>
+    </div>
+    <p class="muted" id="adminMfaError" aria-live="polite"></p>
+  </section>
   <section class="bookingitem" id="timovoSecurityCentre" style="margin:18px 0;border:1px solid var(--border,#d8d8d8)">
     <h3>🛡️ TIMOVO Security Command Centre</h3>
     <p class="muted">Administrator-only security overview. This first version is read-only and does not make automatic account, payment, driver or database changes.</p>
@@ -2433,6 +2453,146 @@ async function loadAdminSafetyReports(messageBox){
  });
 }
 
+
+let pendingAdminMfaFactorId = null;
+let pendingAdminMfaChallengeId = null;
+
+async function prepareAdminMfa(adminMessage) {
+  const panel = document.getElementById("adminMfaPanel");
+  const status = document.getElementById("adminMfaStatus");
+  const enrollArea = document.getElementById("adminMfaEnrollArea");
+  const challengeArea = document.getElementById("adminMfaChallengeArea");
+  const error = document.getElementById("adminMfaError");
+  panel.style.display = "block";
+  enrollArea.style.display = "none";
+  challengeArea.style.display = "none";
+  error.textContent = "";
+  status.textContent = "Checking administrator MFA...";
+  const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError) {
+    status.textContent = "Could not check MFA assurance. Administrator tools remain locked.";
+    error.textContent = assuranceError.message;
+    return false;
+  }
+  if (assurance.currentLevel === "aal2") {
+    panel.style.display = "none";
+    return true;
+  }
+  const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+  if (factorsError) {
+    status.textContent = "Could not list authenticator factors. Administrator tools remain locked.";
+    error.textContent = factorsError.message;
+    return false;
+  }
+  const verifiedTotp = (factors.totp || []).find(f => f.status === "verified");
+  if (verifiedTotp) {
+    status.textContent = "Your authenticator is enrolled. Verify one code to unlock administrator tools.";
+    challengeArea.style.display = "block";
+    document.getElementById("adminMfaChallengeCode").focus();
+    return false;
+  }
+  const unverifiedTotp = (factors.totp || []).find(f => f.status !== "verified");
+  if (unverifiedTotp) {
+    status.textContent = "An unfinished authenticator setup already exists. Complete or remove that pending factor in your Supabase account security settings, then return here.";
+    return false;
+  }
+  status.textContent = "Administrator MFA is required. Enrol an authenticator app to continue.";
+  enrollArea.style.display = "block";
+  const enrollButton = document.getElementById("adminMfaVerifyEnroll");
+  enrollButton.disabled = true;
+  const { data: enrolled, error: enrollError } = await db.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: "TIMOVO Administrator"
+  });
+  enrollButton.disabled = false;
+  if (enrollError) {
+    status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
+    error.textContent = enrollError.message;
+    enrollArea.style.display = "none";
+    return false;
+  }
+  pendingAdminMfaFactorId = enrolled.id;
+  document.getElementById("adminMfaQr").src = enrolled.totp.qr_code;
+  document.getElementById("adminMfaSecret").textContent = enrolled.totp.secret;
+  return false;
+}
+
+document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
+  const code = document.getElementById("adminMfaEnrollCode").value.trim();
+  const status = document.getElementById("adminMfaStatus");
+  const error = document.getElementById("adminMfaError");
+  if (!pendingAdminMfaFactorId || !/^\\d{6}$/.test(code)) {
+    error.textContent = "Enter the six-digit code from your authenticator app.";
+    return;
+  }
+  const button = document.getElementById("adminMfaVerifyEnroll");
+  button.disabled = true;
+  error.textContent = "";
+  status.textContent = "Verifying authenticator...";
+  const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: pendingAdminMfaFactorId });
+  if (challengeError) {
+    button.disabled = false;
+    status.textContent = "Authenticator verification could not start.";
+    error.textContent = challengeError.message;
+    return;
+  }
+  const { error: verifyError } = await db.auth.mfa.verify({
+    factorId: pendingAdminMfaFactorId,
+    challengeId: challenge.id,
+    code
+  });
+  button.disabled = false;
+  if (verifyError) {
+    status.textContent = "The code was not accepted. Check your phone's time and try the current code.";
+    error.textContent = verifyError.message;
+    return;
+  }
+  document.getElementById("adminMfaEnrollArea").style.display = "none";
+  document.getElementById("adminMfaSecret").textContent = "";
+  document.getElementById("adminMfaQr").removeAttribute("src");
+  document.getElementById("adminMfaEnrollCode").value = "";
+  pendingAdminMfaFactorId = null;
+  status.textContent = "Authenticator verified. Checking administrator access...";
+  await loadAdminDashboard();
+});
+
+document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", async () => {
+  const code = document.getElementById("adminMfaChallengeCode").value.trim();
+  const status = document.getElementById("adminMfaStatus");
+  const error = document.getElementById("adminMfaError");
+  if (!/^\\d{6}$/.test(code)) {
+    error.textContent = "Enter the six-digit code from your authenticator app.";
+    return;
+  }
+  const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+  const factor = (factors?.totp || []).find(f => f.status === "verified");
+  if (factorsError || !factor) {
+    error.textContent = factorsError?.message || "No verified authenticator was found.";
+    return;
+  }
+  const button = document.getElementById("adminMfaVerifyChallenge");
+  button.disabled = true;
+  const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: factor.id });
+  if (challengeError) {
+    button.disabled = false;
+    error.textContent = challengeError.message;
+    return;
+  }
+  const { error: verifyError } = await db.auth.mfa.verify({
+    factorId: factor.id,
+    challengeId: challenge.id,
+    code
+  });
+  button.disabled = false;
+  if (verifyError) {
+    status.textContent = "The code was not accepted. Administrator tools remain locked.";
+    error.textContent = verifyError.message;
+    return;
+  }
+  document.getElementById("adminMfaChallengeCode").value = "";
+  await loadAdminDashboard();
+});
+
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
@@ -2455,7 +2615,18 @@ async function loadAdminDashboard() {
     return;
   }
 
-  messageBox.textContent = "Administrator access confirmed.";
+  const mfaReady = await prepareAdminMfa(messageBox);
+  if (!mfaReady) {
+    messageBox.textContent = "Administrator tools locked until this account completes two-step verification.";
+    area.innerHTML = "";
+    document.getElementById("adminDriverDocuments").innerHTML = "";
+    document.getElementById("adminVehicleReviews").innerHTML = "";
+    document.getElementById("adminSafetyReports").innerHTML = "";
+    document.getElementById("adminServiceAreas").innerHTML = "";
+    return;
+  }
+
+  messageBox.textContent = "Administrator access confirmed · MFA verified.";
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
