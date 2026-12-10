@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Disposable local Supabase Auth, TOTP MFA, and private Storage integration test.
+
+Creates only synthetic users and one fake PDF in the local CI Supabase stack.
+Never points at the hosted TIMOVO project.
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+
+
+def fail(message):
+    raise SystemExit(f"FAIL: {message}")
+
+
+def request(method, url, headers=None, body=None, expected=None):
+    data = body
+    if isinstance(body, (dict, list)):
+        data = json.dumps(body).encode()
+        headers = {**(headers or {}), "Content-Type": "application/json"}
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            status, payload = response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        status, payload = exc.code, exc.read()
+    if expected is not None and status not in expected:
+        fail(f"{method} {urllib.parse.urlparse(url).path} returned HTTP {status}; expected {sorted(expected)}; body={payload[:400]!r}")
+    try:
+        parsed = json.loads(payload) if payload else {}
+    except Exception:
+        parsed = payload
+    return status, parsed, payload
+
+
+def totp(secret):
+    key = base64.b32decode(secret.upper() + "=" * ((8 - len(secret) % 8) % 8))
+    counter = int(time.time()) // 30
+    digest = hmac.new(key, counter.to_bytes(8, "big"), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    number = (int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff) % 1_000_000
+    return f"{number:06d}"
+
+
+def main():
+    status = subprocess.run(
+        ["supabase", "status", "-o", "env"],
+        check=True, capture_output=True, text=True, timeout=30
+    ).stdout
+    values = {}
+    for line in status.splitlines():
+        match = re.match(r'^\s*(API_URL|ANON_KEY|SERVICE_ROLE_KEY)\s*=\s*["\']?(.*?)["\']?\s*$', line)
+        if match:
+            values[match.group(1)] = match.group(2)
+    api = values.get("API_URL")
+    anon = values.get("ANON_KEY")
+    service = values.get("SERVICE_ROLE_KEY")
+    if not all((api, anon, service)):
+        fail("Supabase CLI did not expose local API URL and local keys")
+    api = api.rstrip("/")
+    anon_headers = {"apikey": anon}
+    service_headers = {"apikey": service, "Authorization": f"Bearer {service}"}
+
+    run_tag = uuid.uuid4().hex[:12]
+    password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
+    users = {}
+    for role in ("admin", "driver", "other"):
+        email = f"{role}-{run_tag}@timovo.invalid"
+        _, created, _ = request(
+            "POST", f"{api}/auth/v1/admin/users",
+            {**service_headers}, {"email": email, "password": password, "email_confirm": True},
+            expected={200, 201}
+        )
+        user_id = (created.get("user") or created).get("id")
+        if not user_id:
+            fail(f"Auth did not return the synthetic {role} user ID")
+        _, session, _ = request(
+            "POST", f"{api}/auth/v1/token?grant_type=password",
+            anon_headers, {"email": email, "password": password}, expected={200}
+        )
+        if not session.get("access_token"):
+            fail(f"Password sign-in did not return a token for {role}")
+        users[role] = {"id": user_id, "token": session["access_token"]}
+    print("PASS: local GoTrue created three synthetic users and password sign-in succeeded")
+
+    # Add only the synthetic admin to the allow-list; no production identities/data exist here.
+    admin_id = str(uuid.UUID(users["admin"]["id"]))
+    db_url = os.environ.get("LOCAL_DB_URL")
+    if not db_url:
+        fail("LOCAL_DB_URL is missing")
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"INSERT INTO public.admin_users (user_id) VALUES ('{admin_id}')"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    # An allow-listed admin at AAL1 must still fail the actual SECURITY DEFINER check.
+    rpc_headers = {
+        "apikey": anon,
+        "Authorization": f"Bearer {users['admin']['token']}",
+    }
+    _, aal1_result, _ = request(
+        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
+        rpc_headers, {}, expected={200}
+    )
+    if aal1_result is not False:
+        fail(f"Admin at AAL1 unexpectedly passed is_admin_aal2: {aal1_result!r}")
+    print("PASS: real AAL1 admin session is not treated as MFA-verified")
+
+    # Enrol and verify a real local TOTP factor, then inspect the signed JWT assurance claim.
+    _, enrolled, _ = request(
+        "POST", f"{api}/auth/v1/factors",
+        {**anon_headers, "Authorization": f"Bearer {users['admin']['token']}"},
+        {"factor_type": "totp", "friendly_name": "TIMOVO disposable CI"},
+        expected={200, 201}
+    )
+    factor_id = enrolled.get("id")
+    secret = (enrolled.get("totp") or {}).get("secret")
+    if not factor_id or not secret:
+        fail("GoTrue TOTP enrollment did not return factor ID and secret")
+    _, challenge, _ = request(
+        "POST", f"{api}/auth/v1/factors/{factor_id}/challenge",
+        {**anon_headers, "Authorization": f"Bearer {users['admin']['token']}"},
+        {}, expected={200, 201}
+    )
+    challenge_id = challenge.get("id")
+    if not challenge_id:
+        fail("GoTrue TOTP challenge did not return challenge ID")
+    _, verified, _ = request(
+        "POST", f"{api}/auth/v1/factors/{factor_id}/verify",
+        {**anon_headers, "Authorization": f"Bearer {users['admin']['token']}"},
+        {"challenge_id": challenge_id, "code": totp(secret)},
+        expected={200}
+    )
+    aal2_token = verified.get("access_token")
+    if not aal2_token:
+        fail("GoTrue TOTP verification did not return an elevated session")
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(aal2_token.split(".")[1] + "==="))
+    except Exception:
+        fail("Could not decode the local MFA JWT claims")
+    if claims.get("aal") != "aal2":
+        fail(f"TOTP verification did not elevate JWT to aal2: {claims.get('aal')!r}")
+    _, aal2_result, _ = request(
+        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
+        {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
+        {}, expected={200}
+    )
+    if aal2_result is not True:
+        fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
+    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
+
+    # Verify private-bucket metadata, then seed one fake object with the local service key.
+    bucket_query = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT CASE WHEN public = false THEN 'private' ELSE 'public' END "
+         "FROM storage.buckets WHERE id='driver-documents'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if bucket_query != "private":
+        fail("driver-documents bucket is missing or not private in the disposable stack")
+
+    object_path = f"{users['driver']['id']}/{run_tag}-proof.pdf"
+    upload_url = f"{api}/storage/v1/object/driver-documents/{object_path}"
+    fake_pdf = b"%PDF-1.4\n% TIMOVO disposable CI evidence\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
+    request(
+        "POST", upload_url,
+        {**service_headers, "Content-Type": "application/pdf", "x-upsert": "false"},
+        fake_pdf, expected={200}
+    )
+
+    def storage_read(token, expected_success, label):
+        headers = {"apikey": anon}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        code, _, _ = request("GET", upload_url, headers, expected=None)
+        if expected_success and not (200 <= code < 300):
+            fail(f"{label} could not read its permitted private object (HTTP {code})")
+        if not expected_success and 200 <= code < 300:
+            fail(f"{label} unexpectedly read another user's private object")
+
+    storage_read(users["driver"]["token"], True, "Document owner")
+    storage_read(users["other"]["token"], False, "Unrelated authenticated user")
+    storage_read(users["admin"]["token"], False, "AAL1 administrator")
+    storage_read(aal2_token, True, "AAL2 administrator")
+    storage_read(None, False, "Anonymous user")
+    print("PASS: private Storage object is readable by its owner and AAL2 admin only")
+
+    # Remove the synthetic object and users from the local disposable stack.
+    request(
+        "DELETE", f"{api}/storage/v1/object/driver-documents",
+        {**service_headers}, {"prefixes": [object_path]}, expected={200}
+    )
+    for role in ("admin", "driver", "other"):
+        request(
+            "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
+            service_headers, expected={200, 204}
+        )
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PASS: synthetic users and private test object cleaned up")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as exc:
+        # Never print captured stdout/stderr: local Supabase CLI output may contain keys.
+        fail(f"local integration command failed with exit code {exc.returncode}")
