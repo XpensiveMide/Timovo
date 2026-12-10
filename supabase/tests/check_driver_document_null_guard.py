@@ -10,8 +10,8 @@ checks = {
         "public.guard_driver_document_expiry",
 }
 pattern = re.compile(
-    r"create\\s+or\\s+replace\\s+function\\s+"
-    r"public\\.guard_driver_document_expiry\\s*\\(.*?\\$function\\$(.*?)\\$function\\$\\s*;",
+    r"create\s+or\s+replace\s+function\s+"
+    r"public\.guard_driver_document_expiry\s*\(.*?\$function\$(.*?)\$function\$\s*;",
     re.IGNORECASE | re.DOTALL,
 )
 for filename, function_name in checks.items():
@@ -19,9 +19,9 @@ for filename, function_name in checks.items():
     matches = list(pattern.finditer(source))
     if not matches:
         raise SystemExit(f"Missing {function_name} in {filename}")
-    body = re.sub(r"\\s+", " ", matches[-1].group(1)).lower()
+    body = re.sub(r"\s+", " ", matches[-1].group(1)).lower()
     if not re.search(
-        r"new\\.review_status\\s+is\\s+null\\s+or\\s+new\\.review_status\\s+not\\s+in\\s*\\(\\s*'approved'\\s*,\\s*'rejected'\\s*\\)",
+        r"new\.review_status\s+is\s+null\s+or\s+new\.review_status\s+not\s+in\s*\(\s*'approved'\s*,\s*'rejected'\s*\)",
         body,
     ):
         raise SystemExit(f"{filename}: NULL review_status is not explicitly rejected")
