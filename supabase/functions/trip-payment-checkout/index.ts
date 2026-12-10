@@ -1,0 +1,191 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "https://timovo.pages.dev",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+
+function reply(body: unknown, status = 200, origin = "") {
+  const headers = { ...cors, "Content-Type": "application/json" };
+  if (
+    origin === "https://timovo.pages.dev" ||
+    /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin)
+  ) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") ?? "";
+  if (req.method === "OPTIONS") {
+    return new Response("ok", {
+      headers: { ...cors, "Access-Control-Allow-Origin": origin, "Vary": "Origin" },
+    });
+  }
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, origin);
+
+  const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!paystackSecret || !supabaseUrl || !anonKey || !serviceKey) {
+    return reply({ error: "Online payments are not configured yet. No charge has been made." }, 503, origin);
+  }
+
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  if (!token || token === authHeader) return reply({ error: "Sign in required." }, 401, origin);
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: userData, error: userError } = await userClient.auth.getUser(token);
+  if (userError || !userData.user?.id || !userData.user.email) {
+    return reply({ error: "Your session could not be verified." }, 401, origin);
+  }
+
+  let body: { booking_id?: string; idempotency_key?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return reply({ error: "Invalid request." }, 400, origin);
+  }
+  if (!body.booking_id || !body.idempotency_key || body.idempotency_key.length > 120) {
+    return reply({ error: "Booking and idempotency key are required." }, 400, origin);
+  }
+
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: booking, error: bookingError } = await admin.from("bookings")
+    .select("id,customer_id,status,agreed_fare,currency,driver_id")
+    .eq("id", body.booking_id).maybeSingle();
+  if (bookingError || !booking || booking.customer_id !== userData.user.id) {
+    return reply({ error: "Booking not found." }, 404, origin);
+  }
+  if (
+    booking.status !== "accepted" || !booking.driver_id || !booking.agreed_fare ||
+    booking.currency !== "NGN"
+  ) {
+    return reply({
+      error: "This trip is not ready for payment. Payment is available after a driver accepts the fare and before pickup.",
+    }, 409, origin);
+  }
+
+  // Reuse any open attempt. The database partial unique index is the final
+  // concurrency guard when two checkout requests pass this read together.
+  const { data: existingPending } = await admin.from("trip_payment_attempts")
+    .select("id,status,provider_reference,checkout_url,created_at")
+    .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
+    .in("status", ["created", "pending"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+
+  if (existingPending?.checkout_url) {
+    return reply({
+      authorization_url: existingPending.checkout_url,
+      reference: existingPending.provider_reference,
+      amount: Number(booking.agreed_fare),
+      currency: "NGN",
+      resumed: true,
+    }, 200, origin);
+  }
+  if (existingPending) {
+    const age = Date.now() - new Date(existingPending.created_at).getTime();
+    if (age < 30 * 60 * 1000) {
+      return reply({
+        error: "A payment attempt is already being prepared. Please refresh your bookings shortly.",
+      }, 409, origin);
+    }
+    await admin.from("trip_payment_attempts").update({
+      status: "failed",
+      failure_code: "checkout_expired",
+    }).eq("id", existingPending.id).in("status", ["created", "pending"]);
+  }
+
+  const amountNaira = Number(booking.agreed_fare);
+  const amountKobo = Math.round(amountNaira * 100);
+  if (!Number.isSafeInteger(amountKobo) || amountKobo < 10000) {
+    return reply({ error: "Invalid trip fare." }, 400, origin);
+  }
+
+  const reference = `TIMOVO_${crypto.randomUUID().replaceAll("-", "")}`;
+  const { data: attempt, error: insertError } = await admin.from("trip_payment_attempts").insert({
+    booking_id: booking.id,
+    payer_id: userData.user.id,
+    provider: "paystack",
+    provider_reference: reference,
+    idempotency_key: body.idempotency_key,
+    amount: amountNaira,
+    currency: "NGN",
+    status: "pending",
+  }).select("id").single();
+
+  if (insertError || !attempt) {
+    // SQLSTATE 23505 is expected when another request wins the open-attempt
+    // race. Re-read that attempt and resume it if Paystack has supplied a URL.
+    if (insertError?.code === "23505") {
+      const { data: concurrentAttempt } = await admin.from("trip_payment_attempts")
+        .select("provider_reference,checkout_url")
+        .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
+        .in("status", ["created", "pending"])
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+
+      if (concurrentAttempt?.checkout_url) {
+        return reply({
+          authorization_url: concurrentAttempt.checkout_url,
+          reference: concurrentAttempt.provider_reference,
+          amount: amountNaira,
+          currency: "NGN",
+          resumed: true,
+        }, 200, origin);
+      }
+      return reply({
+        error: "A payment attempt is already being prepared. Please refresh your bookings shortly.",
+      }, 409, origin);
+    }
+    return reply({ error: "Could not create payment record." }, 500, origin);
+  }
+
+  const allowedOrigin = origin === "https://timovo.pages.dev" ||
+    /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
+  const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
+  const response = await fetch("https://api.paystack.co/transaction/initialize", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${paystackSecret}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": body.idempotency_key,
+    },
+    body: JSON.stringify({
+      email: userData.user.email,
+      amount: amountKobo,
+      currency: "NGN",
+      reference,
+      callback_url: callbackUrl,
+      metadata: { booking_id: booking.id, timovo_payment_reference: reference },
+    }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.status || !result.data?.authorization_url) {
+    await admin.from("trip_payment_attempts").update({
+      status: "failed",
+      failure_code: "provider_initialization_failed",
+    }).eq("id", attempt.id).eq("status", "pending");
+    return reply({ error: "Payment provider could not start checkout. No charge was made." }, 502, origin);
+  }
+
+  await admin.from("trip_payment_attempts").update({
+    checkout_url: result.data.authorization_url,
+  }).eq("id", attempt.id);
+  return reply({
+    authorization_url: result.data.authorization_url,
+    reference,
+    amount: amountNaira,
+    currency: "NGN",
+    message: "Continue to Paystack to complete payment.",
+  }, 200, origin);
+});
