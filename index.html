@@ -481,8 +481,8 @@ function interpretSmartBooking(){
  const status=document.getElementById("smartBookingStatus");
  if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
  const lower=promptText.toLowerCase();
- smartBookingFutureIntent=/\b(today|tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|in\s+\d+\s+(?:hours?|days?|weeks?)|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b)/i.test(promptText);
- const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s|at\s|by\s|in\s+\d+\s+(?:hours?|days?|weeks?))|[,.!?]|$)/i);
+ smartBookingFutureIntent=/\b(today|tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}|in\s+\d+\s+(?:hours?|days?|weeks?)|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b)/i.test(promptText);
+ const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s|at\s|by\s|in\s+\d+\s+(?:hours?|days?|weeks?)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|[,.!?]|$)/i);
  if(!route){status.textContent="I couldn't identify both locations. Try “from Akure to Lagos” and then check the details below.";return;}
  const pickup=route[1].trim(),destination=route[2].trim();
  document.getElementById("pickup").value=pickup;
