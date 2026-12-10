@@ -2407,6 +2407,65 @@ async function loadAdminDashboard() {
   }
 
   area.innerHTML = "";
+
+  // Admin-only recruitment follow-up queue. It displays operational reminders,
+  // not applicant phone numbers or private notes.
+  const { data: followupRecords, error: followupQueueError } = await db
+    .from("driver_recruitment_followups")
+    .select("driver_id,outcome,next_follow_up_at,created_at")
+    .not("next_follow_up_at", "is", null)
+    .order("next_follow_up_at", { ascending: true })
+    .limit(200);
+
+  const queuePanel = document.createElement("section");
+  queuePanel.className = "panel";
+  queuePanel.style.margin = "12px 0";
+  const queueTitle = document.createElement("h3");
+  queueTitle.textContent = "Recruitment follow-up queue";
+  queuePanel.appendChild(queueTitle);
+
+  if (followupQueueError) {
+    const queueNote = document.createElement("p");
+    queueNote.className = "muted";
+    queueNote.textContent = "Follow-up reminders could not be loaded: " + followupQueueError.message;
+    queuePanel.appendChild(queueNote);
+  } else {
+    const now = Date.now();
+    const queueItems = (followupRecords || []).map(record => ({
+      ...record,
+      driver: drivers.find(item => item.id === record.driver_id)
+    })).filter(item => item.driver);
+    const overdue = queueItems.filter(item => new Date(item.next_follow_up_at).getTime() < now);
+    const upcoming = queueItems.filter(item => new Date(item.next_follow_up_at).getTime() >= now);
+    const queueSummary = document.createElement("p");
+    queueSummary.className = "muted";
+    queueSummary.textContent = overdue.length + " overdue · " + upcoming.length + " upcoming";
+    queuePanel.appendChild(queueSummary);
+
+    if (!queueItems.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No scheduled follow-ups yet. Save a next follow-up date from an applicant's secure contact workspace.";
+      queuePanel.appendChild(empty);
+    } else {
+      [...overdue, ...upcoming].forEach(item => {
+        const reminder = document.createElement("div");
+        reminder.className = "bookingitem";
+        const location = item.driver.operating_state && item.driver.operating_city
+          ? item.driver.operating_city + ", " + item.driver.operating_state
+          : "Location not provided";
+        const dateText = new Date(item.next_follow_up_at).toLocaleString("en-NG", {
+          dateStyle: "medium", timeStyle: "short"
+        });
+        reminder.textContent = (new Date(item.next_follow_up_at).getTime() < now ? "OVERDUE · " : "UPCOMING · ") +
+          "Driver " + item.driver_id + " · " + location + " · " +
+          item.outcome.replaceAll("_", " ") + " · " + dateText;
+        queuePanel.appendChild(reminder);
+      });
+    }
+  }
+  area.appendChild(queuePanel);
+
   const filters = document.createElement("div");
   filters.className = "servicegrid";
   filters.style.margin = "12px 0";
