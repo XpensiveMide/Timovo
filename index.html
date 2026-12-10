@@ -1216,26 +1216,57 @@ async function loadDriverDashboard() {
     document.getElementById("driverOpenBookings").innerHTML = "";
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
-      <button class="primary" id="applyDriver">Apply to become a driver</button>
+      <h3>Drive with TIMOVO</h3>
+      <p class="muted">We are recruiting drivers across Nigeria, including Ikire and Ile-Ife (Osun), Igbara-Odo and Oye-Ekiti (Ekiti), and Okitipupa and Odigbo (Ondo). Choose the town where you will actually operate. Applications are reviewed before a driver can go online; registration does not guarantee immediate trips.</p>
+      <div class="field"><label>YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
+      <div class="field"><label>YOUR OPERATING TOWN</label><select id="newDriverCity" required><option value="">Choose state first</option></select></div>
+      <button class="primary" id="applyDriver" type="button">Apply to become a TIMOVO driver</button>
+      <p class="muted">You will then complete your driver profile, vehicle details and private document verification.</p>
     `;
     vehicles.innerHTML = "";
 
+    const newDriverState=document.getElementById("newDriverState");
+    const newDriverCity=document.getElementById("newDriverCity");
+    const driverStates=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
+    driverStates.forEach(state=>{const option=document.createElement("option");option.value=state;option.textContent=state;newDriverState.appendChild(option);});
+    const fillNewDriverCities=()=>{
+      newDriverCity.innerHTML='<option value="">Choose operating town</option>';
+      nationalLocations.filter(x=>x.state===newDriverState.value&&x.is_active).forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city;newDriverCity.appendChild(option);});
+    };
+    newDriverState.onchange=fillNewDriverCities;
+
     document.getElementById("applyDriver").onclick = async () => {
-      status.textContent = "Submitting driver application...";
-
-      const { error } = await db.from("drivers").insert({
-        id: currentUser.id,
-        verification_status: "pending",
-        is_available: false
-      });
-
-      if (error) {
-        status.textContent = "Application failed: " + error.message;
+      if(!newDriverState.value||!newDriverCity.value){
+        status.textContent="Choose your actual operating state and town before applying.";
         return;
       }
-
-      status.textContent = "Your driver application has been submitted. Verification is pending.";
-      await loadDriverDashboard();
+      const selectedArea=nationalLocations.find(x=>x.state===newDriverState.value&&x.city===newDriverCity.value&&x.is_active);
+      if(!selectedArea){
+        status.textContent="That town is not currently open for driver applications.";
+        return;
+      }
+      const button=document.getElementById("applyDriver");
+      button.disabled=true;
+      status.textContent = "Submitting driver application...";
+      try{
+        const { error } = await db.from("drivers").insert({
+          id: currentUser.id,
+          verification_status: "pending",
+          is_available: false,
+          operating_state: newDriverState.value,
+          operating_city: newDriverCity.value
+        });
+        if (error) {
+          status.textContent = "Application failed: " + error.message;
+          button.disabled=false;
+          return;
+        }
+        status.textContent = "Your driver application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". Complete your vehicle and document checks while TIMOVO reviews your application.";
+        await loadDriverDashboard();
+      }catch(error){
+        status.textContent="We could not confirm the application result. Refresh this page before trying again.";
+        button.disabled=false;
+      }
     };
     return;
   }
