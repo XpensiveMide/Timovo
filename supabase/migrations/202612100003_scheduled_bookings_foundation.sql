@@ -93,6 +93,9 @@ begin
     raise exception 'This booking is no longer available for offers';
   end if;
 
+  if v_booking.scheduled_at is not null and v_booking.scheduled_at < now() then
+    raise exception 'The scheduled pickup time has passed';
+  end if;
   if v_booking.scheduled_at is not null
     and v_booking.scheduled_at > now() + interval '30 minutes' then
     raise exception 'Scheduled requests become available to drivers 30 minutes before pickup';
@@ -146,6 +149,9 @@ begin
     raise exception 'You cannot accept an offer for this booking, or the booking is no longer available';
   end if;
 
+  if v_booking.scheduled_at is not null and v_booking.scheduled_at < now() then
+    raise exception 'The scheduled pickup time has passed';
+  end if;
   if v_booking.scheduled_at is not null
     and v_booking.scheduled_at > now() + interval '30 minutes' then
     raise exception 'This scheduled booking is not yet in its driver dispatch window';
