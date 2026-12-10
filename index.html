@@ -753,12 +753,24 @@ function addTripSafetyReport(container,bookingId){
   const details=description.value.trim();
   if(details.length<10||details.length>2000){status.textContent="Please describe the issue in at least 10 characters.";return;}
   if(!confirm("Send this confidential report to TIMOVO's safety team?"))return;
-  submit.disabled=true;status.textContent="Submitting report...";
-  const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details});
-  submit.disabled=false;
-  if(error){status.textContent="Report could not be submitted: "+error.message;return;}
-  status.textContent="Report received. Reference: "+data.report_id+". TIMOVO's team has been notified.";
-  description.value="";
+  submit.disabled=true;status.textContent="Submitting confidential report...";
+  try{
+   const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details});
+   if(error){
+    status.textContent="The report was not confirmed: "+error.message+". If your connection dropped, check with TIMOVO support before submitting again.";
+    return;
+   }
+   if(!data?.report_id){
+    status.textContent="TIMOVO did not return a report reference. Check with support before submitting again.";
+    return;
+   }
+   status.textContent="Report received. Reference: "+data.report_id+". Keep this reference when contacting TIMOVO support.";
+   description.value="";
+  }catch(error){
+   status.textContent="We couldn't confirm whether the report was received. Keep your description and contact TIMOVO support before submitting again, to avoid duplicate reports.";
+  }finally{
+   submit.disabled=false;
+  }
  };
  panel.append(heading,note,category,description,submit,status);
  container.appendChild(panel);
