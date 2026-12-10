@@ -1,0 +1,54 @@
+# TIMOVO staging release test plan
+
+This plan is for an isolated Supabase staging project only. Do not run these tests against the live TIMOVO project, the production Paystack account, or real customer/driver accounts.
+
+## Preconditions
+- Create or obtain a separate Supabase staging project with no production customer data.
+- Configure staging-only Supabase Auth, Storage buckets, Edge Functions, and Paystack test keys.
+- Apply migrations to staging in dependency order and verify the resulting schema.
+- Use two test users (one passenger, one driver) plus a separate administrator account.
+- Use clearly fake vehicle documents and test phone numbers.
+- Confirm webhook URL points only to the staging project.
+
+## Vehicle verification
+
+1. Register a vehicle with complete type, make, model, colour and plate. Confirm it starts as pending.
+2. Try to go online with no approved vehicle. The database must reject the request.
+3. Upload registration and insurance documents. Confirm files are private and the driver can see only their own documents.
+4. Attempt to read another driver's document metadata and storage object. Both must be denied.
+5. As a non-admin driver, attempt to change document review status, reviewer, review note or vehicle verification status. The database must reject each attempt.
+6. As an admin, approve registration and insurance, then approve the vehicle. Confirm the driver can now go online.
+7. Reject a mandatory document on an approved vehicle while no trip is active. Confirm the vehicle returns to pending and the driver goes offline.
+8. Attempt to reject a mandatory document or vehicle while it is assigned to an active trip. Confirm the database blocks the review.
+9. Submit an offer using an unapproved vehicle or a vehicle of the wrong category. Confirm the database rejects it.
+10. Submit an offer with an approved matching vehicle, accept it as the passenger, and confirm the booking stores that exact vehicle.
+11. Confirm the passenger sees the exact vehicle colour, make, model, type and plate, and sees vehicle verification separately from driver verification.
+12. Confirm legacy trips without a bound vehicle remain explicitly marked unverified until completion.
+
+## Payment reliability (Paystack test mode only)
+
+1. Attempt checkout while signed out, for another user's booking, for a pending booking, and for a completed/cancelled booking. All must be rejected without initializing a transaction.
+2. Attempt checkout for an accepted booking with a valid agreed NGN fare. Confirm the server creates one payment attempt and returns a Paystack test checkout URL.
+3. Repeat checkout for the same booking. Confirm the existing checkout URL is reused and no second provider transaction is initialized.
+4. Send two checkout requests concurrently. Confirm the partial unique index permits at most one open attempt.
+5. Simulate an initialization timeout or provider 5xx after the request may have reached Paystack. Confirm the attempt stays open and a second checkout is blocked pending verification.
+6. Verify a successful provider transaction with the wrong reference, amount or currency. Confirm it is not recorded as paid.
+7. Deliver the same valid signed webhook more than once. Confirm the payment is recorded once and duplicate deliveries are safely acknowledged.
+8. Deliver an invalid-signature webhook. Confirm it is rejected.
+9. Verify a provider transaction in failed or abandoned state. Confirm it can be closed before a new attempt is allowed.
+10. Confirm a successful payment is shown to the passenger and a second charge cannot be initialized for that booking.
+11. Confirm cash bookings and trip progression continue to work without Paystack.
+
+## Release gates
+- All tests above pass on staging, including concurrency and authorization cases.
+- Supabase security advisors are reviewed; leaked-password protection is enabled before public launch.
+- Paystack webhook delivery and signature configuration are confirmed using test mode.
+- A manual recovery procedure exists for an ambiguous payment whose checkout URL was not saved.
+- Driver support, document review, customer support and incident escalation are staffed before activating each service area.
+- The owner explicitly approves production migrations and Edge Function deployment after reviewing the staging results.
+
+## Current status
+- This is a test plan only. No staging project is currently confirmed.
+- The vehicle-verification migration and payment-index migration remain unapplied.
+- The updated checkout and webhook sources remain undeployed.
+- No real payment or end-to-end staging test has been performed.
