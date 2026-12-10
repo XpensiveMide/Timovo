@@ -62,6 +62,11 @@ Deno.serve(async (req) => {
     if (refundAttemptError) return new Response("Could not find payment attempt", { status: 500 });
     if (!refundAttempt) return new Response("Unknown payment reference", { status: 404 });
     if (!["succeeded", "partially_refunded", "refunded"].includes(refundAttempt.status)) {
+      // Provider events can arrive out of order. A charge-success webhook may
+      // still be in flight when a refund event arrives; ask Paystack to retry.
+      if (["created", "pending"].includes(refundAttempt.status)) {
+        return new Response("Payment confirmation is still pending; retry refund reconciliation", { status: 503 });
+      }
       return new Response("Payment is not in a refundable recorded state", { status: 409 });
     }
 
