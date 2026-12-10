@@ -2181,7 +2181,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
       <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Not connected · server-side API setup required</p></div>
       <div class="bookingitem"><strong>Administrator access</strong><p class="muted">Existing admin_users allow-list check remains required.</p></div>
-      <div class="bookingitem"><strong>Database protection</strong><p class="muted">RLS is enabled on public tables; privileged functions still require individual review.</p></div>
+      <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password protection</strong><p class="muted">Live Supabase audit: compromised-password protection is disabled and needs enabling in Auth settings.</p></div>
       <div class="bookingitem"><strong>Threat monitoring</strong><p class="muted">Live failed-login and suspicious-session monitoring is not configured yet.</p></div>
     </div>
     <h4>Security priorities</h4>
@@ -2192,7 +2192,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
       <li>Configure authentication alerts, rate limits and incident logging before public launch.</li>
       <li>Test backup restoration and account-recovery procedures.</li>
     </ol>
-    <p class="muted" id="securityAiNotice">AI connection is intentionally disabled until a protected server endpoint and private API secret are configured. No fake AI responses are shown.</p>
+    <p class="muted" id="securityAiNotice">AI connection is intentionally disabled until a protected server endpoint and private API secret are configured. No fake AI responses are shown. Live security audit on 10 Dec 2026 also found compromised-password protection disabled; enable it before launch.</p>
     <button type="button" class="secondary" id="securityChecklistButton">Show security review checklist</button>
     <div id="securityChecklistDetails" hidden>
       <p><strong>Pre-launch checks</strong></p>
