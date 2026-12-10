@@ -16,6 +16,8 @@ on:
       - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - 'supabase/tests/vehicle_edit_rpc_setup.sql'
       - 'supabase/tests/vehicle_edit_rpc_test.sql'
+      - 'supabase/tests/vehicle_edit_concurrency_setup.sql'
+      - 'supabase/tests/run_vehicle_edit_concurrency.sh'
       - '.github/workflows/vehicle-edit-rpc.yml'
 
 jobs:
