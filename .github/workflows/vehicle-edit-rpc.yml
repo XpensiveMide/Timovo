@@ -1,0 +1,49 @@
+name: Vehicle edit RPC fixture tests
+
+on:
+  push:
+    branches: [feat/vehicle-verification-foundation]
+    paths:
+      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
+      - 'supabase/tests/vehicle_edit_rpc_setup.sql'
+      - 'supabase/tests/vehicle_edit_rpc_test.sql'
+      - '.github/workflows/vehicle-edit-rpc.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
+      - 'supabase/tests/vehicle_edit_rpc_setup.sql'
+      - 'supabase/tests/vehicle_edit_rpc_test.sql'
+      - '.github/workflows/vehicle-edit-rpc.yml'
+
+jobs:
+  postgres-fixture:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply minimal auth and vehicle fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/vehicle_edit_rpc_setup.sql
+      - name: Apply vehicle edit RPC migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql
+      - name: Run owner, privilege, validation and active-trip tests
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/vehicle_edit_rpc_test.sql
