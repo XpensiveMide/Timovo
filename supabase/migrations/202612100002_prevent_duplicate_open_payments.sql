@@ -4,6 +4,10 @@
 
 begin;
 
+-- Supports payer-scoped payment history reads and the payer foreign-key lookup.
+create index if not exists trip_payment_attempts_payer_id_idx
+  on public.trip_payment_attempts (payer_id);
+
 create unique index if not exists trip_payment_attempts_one_open_paystack_per_booking
   on public.trip_payment_attempts (booking_id, provider)
   where provider = 'paystack'
