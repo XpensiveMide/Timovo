@@ -68,14 +68,6 @@ grant select, insert, update on public.bookings to authenticated;
 grant insert, select on public.driver_offers to authenticated;
 grant select on public.drivers, public.vehicles, public.service_cities to authenticated;
 
--- Existing trigger bindings in the live schema are represented explicitly.
-create trigger fixture_validate_new_booking
-before insert on public.bookings
-for each row execute function public.validate_new_booking();
-create trigger fixture_validate_driver_offer
-before insert on public.driver_offers
-for each row execute function public.validate_driver_offer();
-
 insert into public.service_cities(id,city,state,country,is_active) values
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Igbara-Odo','Ekiti','Nigeria',true),
  ('ffffffff-ffff-4fff-8fff-ffffffffffff','Inactive Town','Ekiti','Nigeria',false);
