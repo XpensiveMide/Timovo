@@ -11,6 +11,8 @@ on:
       - 'supabase/tests/run_scheduled_booking_concurrency.sh'
       - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
       - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
+      - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
       - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
       - 'supabase/tests/scheduled_booking_bind_triggers.sql'
       - '.github/workflows/scheduled-bookings.yml'
@@ -66,3 +68,5 @@ jobs:
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql
       - name: Run acceptance versus vehicle edit race
         run: bash supabase/tests/run_acceptance_vehicle_edit_race.sh
+      - name: Run admin vehicle review versus driver edit race
+        run: bash supabase/tests/run_admin_review_vehicle_edit_race.sh
