@@ -1,0 +1,61 @@
+# TIMOVO production security audit — 10 December 2026
+
+This report records a read-only inspection of the live Supabase project. It does not change production.
+
+## Confirmed finding: leaked-password protection disabled
+
+Supabase Auth's security advisor reports `auth_leaked_password_protection` as a warning. Supabase Auth is not currently blocking passwords found in known breach datasets. Enable this in the Supabase Auth password/security settings after checking the current project setting and testing the signup/password-change flows.
+
+Documentation: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+## Confirmed finding: SECURITY DEFINER RPC review
+
+The security advisor reports 18 functions in the exposed `public` schema that are executable by the `authenticated` role and use `SECURITY DEFINER`. This is not proof that all 18 are exploitable: these functions exist to perform privileged operations and many contain explicit `auth.uid()`, ownership, participant or administrator checks. Anonymous execution was denied for all reviewed SECURITY DEFINER functions.
+
+All reviewed SECURITY DEFINER functions had an empty or `pg_catalog` search_path. Each must nevertheless be reviewed for authorization and data minimization. Do not blanket-revoke authenticated execution: that would break legitimate booking, trip, safety, and admin flows. Keep each function callable only by the roles and users its contract requires.
+
+The 18 flagged functions:
+- admin_get_driver_recruitment_contact
+- admin_review_trip_safety_report
+- admin_set_driver_verification
+- admin_set_service_city_active
+- customer_accept_driver_offer
+- customer_cancel_assigned_booking
+- customer_cancel_pending_booking
+- customer_get_assigned_driver_details
+- driver_cancel_assigned_booking
+- driver_set_availability
+- driver_set_service_area
+- driver_set_vehicle_arrangement
+- driver_update_trip_status
+- get_my_trip_rating_summary
+- get_trip_counterpart_profile
+- get_trip_counterpart_reputation
+- submit_trip_review
+- submit_trip_safety_report
+
+## Important production/branch mismatch: driver approval
+
+The live `public.admin_set_driver_verification` currently requires four driver-level documents (identity, driver's licence, vehicle registration and insurance) and at least one vehicle. The development branch contains a newer separation of driver identity/licence approval from per-vehicle registration/insurance review. That branch migration has not been applied to production. Do not apply it as part of this read-only audit; it needs its own reviewed rollout and regression test.
+
+## Other security controls not verified by this read-only SQL audit
+
+- MFA enforcement for every administrator.
+- Authentication rate limits and suspicious-login alerting.
+- Full RLS coverage and correctness for every exposed table/view.
+- Storage bucket policies and signed-URL lifecycle tests.
+- Recovery, backup restoration, and incident response.
+- Netlify site's actual environment secrets (the connected project lookup did not identify the TIMOVO site).
+
+## Next safe steps
+
+1. Enable leaked-password protection in Supabase Auth and test password signup/change/reset flows.
+2. Enforce MFA for administrator accounts and verify recovery methods.
+3. Review the 18 RPCs individually; preserve authenticated grants where the function is designed for signed-in customers/drivers/admins and keep the internal authorization checks.
+4. Audit every public table, view and storage bucket for RLS/least privilege.
+5. Configure security event alerting and rate limits.
+6. Set up an isolated staging project before any production schema/function rollout or AI backend deployment.
+
+## AI security assistant
+
+The AI assistant remains disabled until a protected server endpoint is deployed and a server-side `OPENAI_API_KEY` is configured. The key must never be included in frontend source, public build variables, browser storage, or client-visible logs. The assistant must remain read-only and must not execute SQL or administrative actions.
