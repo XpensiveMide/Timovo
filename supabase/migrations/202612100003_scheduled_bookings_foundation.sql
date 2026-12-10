@@ -43,6 +43,24 @@ using (
       where d.id = (select auth.uid())
         and d.verification_status = 'approved'
         and d.is_available = true
+        and public.driver_has_current_license(d.id)
+        and exists (
+          select 1
+          from public.vehicles v
+          where v.driver_id = d.id
+            and v.verification_status = 'approved'
+            and public.vehicle_has_current_documents(v.id)
+            and v.vehicle_type = case lower(btrim(bookings.vehicle_type))
+              when 'motorcycle' then 'motorcycle'
+              when 'van' then 'van'
+              when 'truck' then 'truck'
+              when 'car' then 'car'
+              when 'economy car' then 'car'
+              when 'comfort car' then 'car'
+              when 'executive car' then 'car'
+              else null
+            end
+        )
         and lower(d.operating_state) = lower(bookings.state)
         and lower(d.operating_city) = lower(bookings.city)
     )
@@ -123,6 +141,7 @@ begin
   if not found
     or v_driver.verification_status <> 'approved'
     or v_driver.is_available is distinct from true
+    or not public.driver_has_current_license(v_user)
     or v_driver.operating_state is distinct from v_booking.state
     or v_driver.operating_city is distinct from v_booking.city
   then
@@ -228,6 +247,8 @@ begin
   where v.id = v_vehicle_id
     and v.driver_id = v_driver_id
     and v.verification_status = 'approved'
+    and public.vehicle_has_current_documents(v.id)
+    and public.driver_has_current_license(v_driver_id)
     and v.vehicle_type = case lower(btrim(v_booking.vehicle_type))
       when 'motorcycle' then 'motorcycle'
       when 'van' then 'van'
