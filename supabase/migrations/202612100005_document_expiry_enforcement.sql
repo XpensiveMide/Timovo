@@ -239,6 +239,19 @@ begin
     raise exception 'An expired document cannot be approved';
   end if;
 
+  -- Serialize document review with offer acceptance and vehicle review:
+  -- lock driver, then the exact vehicle, and only then check active-trip state.
+  perform 1 from public.drivers
+  where id = v_document.driver_id
+  for update;
+  if not found then raise exception 'The document owner is no longer a registered driver'; end if;
+
+  perform 1 from public.vehicles
+  where id = v_document.vehicle_id
+    and driver_id = v_document.driver_id
+  for update;
+  if not found then raise exception 'The document is not attached to a vehicle owned by this driver'; end if;
+
   if p_status = 'rejected'
     and v_document.document_type in ('vehicle_registration','insurance','roadworthiness')
     and exists (
@@ -259,7 +272,6 @@ begin
 
   if p_status = 'rejected'
     and v_document.document_type in ('vehicle_registration','insurance','roadworthiness') then
-    perform 1 from public.drivers where id = v_document.driver_id for update;
     update public.vehicles
     set verification_status = 'pending',
         review_note = 'A required vehicle document was rejected. Upload a valid replacement for review.',
