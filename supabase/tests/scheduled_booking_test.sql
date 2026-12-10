@@ -74,8 +74,8 @@ insert into public.bookings(id,customer_id,state,city,vehicle_type,scheduled_at)
  ('30000000-0000-4000-8000-000000000003','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-000000000004','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
  ('30000000-0000-4000-8000-000000000005','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
- ('30000000-0000-4000-8000-999999999999','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
- ('30000000-0000-4000-8000-999999999998','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
+ ('30000000-0000-4000-8000-000000000006','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes'),
+ ('30000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999999','Ekiti','Igbara-Odo','car',now()+interval '30 minutes');
 alter table public.bookings enable trigger fixture_validate_new_booking;
 
 begin;
