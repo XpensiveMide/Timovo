@@ -49,3 +49,37 @@ Still outstanding before any release:
 4. Production rollout review and explicit approval.
 
 Do not use the live TIMOVO Supabase project or EquipMarket as staging. No migration, Edge Function, PR merge or production deployment was performed by these tests.
+
+
+## Passenger acceptance versus driver vehicle edit
+
+A third race fixture was added:
+- `supabase/tests/acceptance_vehicle_edit_race_setup.sql`
+- `supabase/tests/run_acceptance_vehicle_edit_race.sh`
+
+It runs the branch migration's real `customer_accept_driver_offer(uuid)` and `driver_update_vehicle_details(uuid,text,text,text,text)` RPCs in two independent sessions against the same driver/vehicle. The fixture deliberately overlaps the edit while the RPC holds its driver/vehicle locks.
+
+Safe outcomes asserted:
+- Acceptance wins: the booking is assigned to the approved vehicle; the attempted edit is blocked by active-trip protection; original vehicle identity remains approved.
+- Edit wins: vehicle identity changes, verification resets to pending, driver goes offline, and acceptance fails its post-lock readiness recheck.
+- Exactly one operation succeeds; no unsafe accepted-trip / changed-vehicle combination is possible.
+
+## Admin vehicle review versus driver edit
+
+A fourth race fixture was added:
+- `supabase/tests/admin_review_vehicle_edit_race_setup.sql`
+- `supabase/tests/run_admin_review_vehicle_edit_race.sh`
+
+It executes the branch `driver_update_vehicle_details` RPC against the exact `admin_review_vehicle` function body from migration `202612100013_admin_mfa_aal2_enforcement.sql`, with an isolated test `is_admin_aal2()` helper and allow-listed admin identity. Two independent authenticated sessions overlap on the same driver and vehicle.
+
+Assertions:
+- Both valid operations serialize and complete without deadlock.
+- Final vehicle identity is complete and matches the driver's edit, never a mixed set.
+- Final verification state is consistent with lock order: either pending with review metadata cleared, or approved with the admin review attribution preserved.
+- Driver remains offline after identity change.
+
+CI:
+- Push run `48619585909`: passed, including all four two-session race suites.
+- Pull-request run `48619600087`: in progress at the time of this documentation update.
+
+Important scope note: the admin race uses the exact review RPC body but a focused minimal schema and test MFA helper; it does not apply the entire admin/MFA migration chain or real Supabase Auth. Full isolated Supabase staging remains required before production rollout.
