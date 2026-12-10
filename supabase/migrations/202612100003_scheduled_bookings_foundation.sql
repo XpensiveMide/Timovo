@@ -8,7 +8,7 @@ alter table public.bookings
   add column if not exists scheduled_at timestamptz;
 
 create index if not exists bookings_scheduled_pending_dispatch_idx
-  on public.bookings (scheduled_at, state, city)
+  on public.bookings (state, city, scheduled_at)
   where status = 'pending' and scheduled_at is not null;
 
 -- Keep immediate bookings unchanged. Scheduled bookings must be at least one hour
