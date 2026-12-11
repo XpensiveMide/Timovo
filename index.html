@@ -127,6 +127,39 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
 .drive-opportunities-wrap #driverRecruitment{margin:0 20px 20px;padding:18px;border-radius:15px;border-top:1px solid #dce8d7}
 .drive-opportunities-wrap #driverRecruitment>small{display:block}
 @media(prefers-reduced-motion:reduce){.drive-opportunities-toggle{transition:none}}
+.drive-opportunities-wrap{border:1px solid rgba(213,178,103,.48);border-radius:23px;background:#071521;box-shadow:0 22px 60px rgba(5,18,29,.18);overflow:hidden}
+.drive-opportunities-summary{position:relative;min-height:92px;padding:21px 24px;background:radial-gradient(ellipse at 90% 10%,rgba(198,243,106,.14),transparent 34%),linear-gradient(120deg,#071521,#102a35 70%,#18363a);color:#f8f5ec}
+.drive-opportunities-summary strong{color:#f4e5bd;font-size:13px;letter-spacing:2.5px}
+.drive-opportunities-summary small{color:#b9c6c5;font-size:12px}
+.drive-opportunities-toggle{background:rgba(198,243,106,.13);border:1px solid rgba(198,243,106,.35);color:#d7f58c}
+.drive-opportunities-wrap #driverRecruitment{margin:0;padding:clamp(17px,3vw,30px);border:0;border-radius:0;background:linear-gradient(180deg,#f7f8f3,#fff)}
+.drive-opportunities-wrap #driverRecruitment>small{color:#a17b36!important;font-size:10px;letter-spacing:2.2px!important}
+.drive-opportunities-wrap #driverRecruitment>h2{font-size:clamp(25px,4vw,36px);letter-spacing:-1.1px;color:#10232d;margin:9px 0}
+.drive-opportunities-wrap #driverRecruitment>.muted{line-height:1.7}
+.driver-public-ai{position:relative;isolation:isolate;overflow:hidden;margin:22px 0;padding:clamp(17px,3vw,25px);border-radius:22px;border:1px solid rgba(215,181,105,.38);background:radial-gradient(ellipse at 95% 0%,rgba(198,243,106,.17),transparent 38%),linear-gradient(145deg,#071521,#0d2936 62%,#12363a);box-shadow:0 18px 42px rgba(8,26,37,.16);color:#f6f7f0}
+.driver-public-ai:after{content:"T";position:absolute;z-index:-1;right:15px;top:-40px;font-size:190px;font-weight:900;line-height:1;color:rgba(255,255,255,.025);pointer-events:none}
+.driver-public-ai-top{display:flex;gap:14px;align-items:flex-start}
+.driver-public-ai-orb{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:15px;background:linear-gradient(145deg,#d9f58f,#a9d34c);color:#10232d;font-size:23px;box-shadow:0 8px 25px rgba(198,243,106,.2)}
+.driver-public-ai-top small{color:#d7bd80;font-size:9px;font-weight:800;letter-spacing:2px}
+.driver-public-ai-top h3{margin:5px 0;color:#fff;font-size:clamp(20px,3vw,26px);letter-spacing:-.5px}
+.driver-public-ai-top p{margin:0;color:#c1d0cf;font-size:13px;line-height:1.65;max-width:650px}
+.driver-public-ai-prompts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 13px}
+.driver-public-ai-prompts button{border:1px solid rgba(230,211,166,.25);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,.07);color:#f0e5c9;font-size:11px;font-weight:700}
+.driver-public-ai-prompts button:active{transform:translateY(1px)}
+.driver-public-ai-chat{display:grid;gap:8px;max-height:230px;overflow:auto;padding:11px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.09)}
+.driver-public-ai-message{padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.07)}
+.driver-public-ai-message strong{font-size:9px;letter-spacing:1.3px;color:#d8ed9e}
+.driver-public-ai-message p{margin:5px 0 0;color:#e3eae4;font-size:12px;line-height:1.65;white-space:pre-wrap}
+.driver-public-ai label{display:block;margin:14px 0 7px;color:#d9c28e;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.driver-public-ai textarea{width:100%;min-height:66px;resize:vertical;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px;background:rgba(255,255,255,.97);color:#10232d;font:inherit;font-size:13px}
+.driver-public-ai-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.driver-public-ai-actions>span{color:#b8c7c4;font-size:10px}
+.driver-public-ai-actions button{border:0;border-radius:11px;padding:12px 16px;background:linear-gradient(110deg,#d9f58f,#abd64e);color:#10232d;font-weight:800;font-size:12px}
+.driver-public-ai-actions button:disabled{opacity:.6}
+.driver-public-ai-note{margin:12px 0 0;color:#aebfbc;font-size:10px;line-height:1.55}
+@media(max-width:560px){.drive-opportunities-summary{padding:17px}.driver-public-ai-actions{align-items:stretch;flex-direction:column}.driver-public-ai-actions button{width:100%}.driver-public-ai-prompts button{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.driver-public-ai-prompts button{transition:none}}
+
 
 #smartBookingPanel{background:linear-gradient(135deg,#f5f8f4,#edf4ed);border:1px solid #dce8d7;border-radius:17px}
 #adminDashboard{position:relative;isolation:isolate;overflow:hidden;margin-top:34px;padding:clamp(18px,3vw,34px);border-radius:28px;background:radial-gradient(ellipse at 95% 0%,rgba(198,243,106,.13),transparent 34%),linear-gradient(145deg,#07131f,#0b2331 58%,#102c32);border:1px solid rgba(228,189,105,.34);box-shadow:0 28px 75px rgba(4,16,26,.24);color:#f4f7f4}
@@ -559,6 +592,19 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
  <h2>Earn with TIMOVO in your town</h2>
  <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
+ <section class="driver-public-ai" aria-labelledby="driverPublicAiTitle">
+  <div class="driver-public-ai-top"><span class="driver-public-ai-orb" aria-hidden="true">✦</span><div><small>YOUR DRIVER JOURNEY, GUIDED</small><h3 id="driverPublicAiTitle">Meet TIMOVO Driver AI</h3><p>Get clear answers about joining, vehicle arrangements, documents, operating towns and getting ready to drive.</p></div></div>
+  <div class="driver-public-ai-prompts" aria-label="Popular driver questions">
+   <button type="button" data-driver-question="How do I apply to become a TIMOVO driver?">How do I apply?</button>
+   <button type="button" data-driver-question="Can I apply if I do not own a vehicle yet?">No vehicle yet?</button>
+   <button type="button" data-driver-question="Which documents and checks should I prepare?">Documents and checks</button>
+  </div>
+  <div class="driver-public-ai-chat" id="driverPublicAiThread" aria-live="polite"><div class="driver-public-ai-message"><strong>TIMOVO AI GUIDE</strong><p>Welcome. Ask me anything about becoming a TIMOVO driver or courier. I can guide you through the steps, but only TIMOVO's review team can approve an application.</p></div></div>
+  <label for="driverPublicAiPrompt">ASK YOUR DRIVER QUESTION</label>
+  <textarea id="driverPublicAiPrompt" rows="2" maxlength="1200" placeholder="For example: I live in Akure and want to drive a car. What should I do?"></textarea>
+  <div class="driver-public-ai-actions"><span id="driverPublicAiStatus" aria-live="polite">Free guidance · No account needed</span><button type="button" id="driverPublicAiSend">Ask TIMOVO AI <span aria-hidden="true">↗</span></button></div>
+  <p class="driver-public-ai-note">AI guidance only. It cannot submit or approve applications, confirm live trips, or guarantee earnings or activation dates. Never share passwords, OTPs or sensitive identity details here.</p>
+ </section>
  <div class="offeritem" style="margin:14px 0">
   <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
   <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
@@ -1278,25 +1324,28 @@ async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonI
   const prompt=input?.value.trim();
   if(!prompt){status.textContent="Enter a question first.";return;}
   button.disabled=true;
-  status.textContent="Checking your secure TIMOVO session...";
+  let accessToken=null;
   try{
-    let {data:sessionData,error:sessionError}=await db.auth.getSession();
-    if(sessionError)throw sessionError;
-    let session=sessionData?.session;
-    if(!session || (session.expires_at && session.expires_at*1000 < Date.now()+60000)){
-      const refreshed=await db.auth.refreshSession();
-      if(refreshed.error)throw refreshed.error;
-      session=refreshed.data?.session;
-    }
-    const accessToken=session?.access_token;
-    if(!accessToken){
-      status.textContent="Your sign-in has expired. Sign in again, then reopen the Control Tower.";
-      return;
+    if(mode!=="driver_public"){
+      status.textContent="Checking your secure TIMOVO session...";
+      let {data:sessionData,error:sessionError}=await db.auth.getSession();
+      if(sessionError)throw sessionError;
+      let session=sessionData?.session;
+      if(!session || (session.expires_at && session.expires_at*1000 < Date.now()+60000)){
+        const refreshed=await db.auth.refreshSession();
+        if(refreshed.error)throw refreshed.error;
+        session=refreshed.data?.session;
+      }
+      accessToken=session?.access_token;
+      if(!accessToken){
+        status.textContent="Your sign-in has expired. Sign in again, then reopen your workspace.";
+        return;
+      }
     }
     appendAiMessage(threadId,"You",prompt);
     input.value="";
-    status.textContent="TIMOVO AI is preparing a response...";
-    const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({mode,prompt})});
+    status.textContent=mode==="driver_public"?"TIMOVO AI is preparing driver guidance...":"TIMOVO AI is preparing a response...";
+    const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({mode,prompt})});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok||!payload.ok||typeof payload.answer!=="string"){
       const reason=payload.error||("TIMOVO AI returned an error ("+response.status+").");
@@ -1316,6 +1365,9 @@ document.addEventListener("click",event=>{
  const id=event.target?.closest?.("button")?.id || event.target?.id;
  if(id==="passengerAiSend")sendTimovoAssistantMessage("passenger","passengerAiPrompt","passengerAiThread","passengerAiStatus","passengerAiSend");
  if(id==="driverAiSend")sendTimovoAssistantMessage("driver","driverAiPrompt","driverAiThread","driverAiStatus","driverAiSend");
+ if(id==="driverPublicAiSend")sendTimovoAssistantMessage("driver_public","driverPublicAiPrompt","driverPublicAiThread","driverPublicAiStatus","driverPublicAiSend");
+ const question=event.target?.closest?.("[data-driver-question]");
+ if(question){const prompt=document.getElementById("driverPublicAiPrompt");prompt.value=question.dataset.driverQuestion;sendTimovoAssistantMessage("driver_public","driverPublicAiPrompt","driverPublicAiThread","driverPublicAiStatus","driverPublicAiSend");}
  if(id==="adminAiSend")sendTimovoAssistantMessage("admin","adminAiPrompt","adminAiThread","adminAiStatus","adminAiSend");
 });
 
