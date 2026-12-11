@@ -2267,10 +2267,17 @@ async function loadDriverDashboard() {
   document.getElementById("saveDriverArea").onclick=async()=>{
     if(!driverState.value||!driverCity.value){status.textContent="Choose your state and city.";return;}
     const b=document.getElementById("saveDriverArea");b.disabled=true;
-    const {data,error}=await db.rpc("driver_set_service_area",{p_state:driverState.value,p_city:driverCity.value});b.disabled=false;
-    if(error){status.textContent="Could not save operating location: "+error.message;return;}
-    status.textContent="Operating location saved: "+data.operating_city+", "+data.operating_state+". Area activation and driver approval are required before going online.";
-    await loadDriverDashboard();
+    status.textContent="Saving your operating location...";
+    try{
+      const {data,error}=await db.rpc("driver_set_service_area",{p_state:driverState.value,p_city:driverCity.value});
+      if(error||!data){status.textContent="Your operating location could not be saved. Check your connection and try again.";return;}
+      status.textContent="Operating location saved: "+data.operating_city+", "+data.operating_state+". Area activation and driver approval are required before going online.";
+      await loadDriverDashboard();
+    }catch(error){
+      status.textContent="We could not confirm the location update. Refresh your driver workspace before trying again.";
+    }finally{
+      b.disabled=false;
+    }
   };
   const vehicleArrangement=document.getElementById("vehicleArrangement");
   const vehicleArrangementGuidance=document.getElementById("vehicleArrangementGuidance");
@@ -2327,6 +2334,10 @@ async function loadDriverDashboard() {
     event.preventDefault();
     const form=document.getElementById("vehicleForm");
     const submit=form.querySelector('button[type="submit"]');
+    if(!driver.vehicle_arrangement||driver.vehicle_arrangement==="no_vehicle"){
+      status.textContent="Save an own, partner, or rented/leased vehicle arrangement before registering a vehicle. If you do not have access to one yet, keep your no-vehicle choice and return later.";
+      return;
+    }
     const make=document.getElementById("driverMake").value.trim().replace(/\s+/g," ");
     const model=document.getElementById("driverModel").value.trim().replace(/\s+/g," ");
     const color=document.getElementById("driverVehicleColor").value.trim().replace(/\s+/g," ");
