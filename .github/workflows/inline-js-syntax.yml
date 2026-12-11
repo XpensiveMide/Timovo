@@ -2,7 +2,7 @@ name: TIMOVO inline JavaScript syntax
 
 on:
   push:
-    branches: [feat/vehicle-verification-foundation]
+    branches: [main, feat/vehicle-verification-foundation]
     paths:
       - 'index.html'
       - 'scripts/check_inline_js.py'
