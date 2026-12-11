@@ -4017,6 +4017,26 @@ function enhanceTimovoControlTower(){
     });
     card.appendChild(view);
    }
+   if(recordType.value==="timovo_privacy_requests"){
+    const tools=document.createElement("div");tools.style.display="grid";tools.style.gap="8px";tools.style.marginTop="10px";
+    const state=document.createElement("select");state.setAttribute("aria-label","Update privacy request status");
+    [["pending","Pending"],["under_review","Under review"],["completed","Completed"],["rejected","Rejected"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.appendChild(option);});
+    state.value=row.status||"pending";
+    const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Internal administrator note (optional)";note.value=row.admin_note||"";
+    const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save review";
+    const feedback=document.createElement("small");feedback.className="muted";
+    save.addEventListener("click",async()=>{
+     if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){feedback.textContent="Administrator MFA verification is required.";return;}
+     save.disabled=true;feedback.textContent="Saving review...";
+     const nextStatus=state.value;
+     const {error}=await db.from("timovo_privacy_requests").update({status:nextStatus,admin_note:note.value.trim()||null,reviewed_at:nextStatus==="completed"||nextStatus==="rejected"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",row.id);
+     save.disabled=false;
+     if(error){feedback.textContent="Review could not be saved. Confirm administrator MFA and try again.";return;}
+     feedback.textContent="Review saved.";row.status=nextStatus;row.admin_note=note.value.trim()||null;
+     title.textContent="PRIVACY REQUEST · "+nextStatus.replaceAll("_"," ").toUpperCase();
+    });
+    tools.append(state,note,save,feedback);card.appendChild(tools);
+   }
    recordResults.appendChild(card);
   });
  }
