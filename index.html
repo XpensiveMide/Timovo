@@ -1313,22 +1313,22 @@ document.getElementById("driverRecruitmentApply").addEventListener("click",()=>{
 });
 
 document.getElementById("shareDriverOpportunity").addEventListener("click",async()=>{
- const shareText="TIMOVO is welcoming car, motorcycle, van and truck drivers across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose your actual operating town. Driver identity, licence and vehicle documents are checked before approval. New areas remain coming soon until local operations are activated. Apply or learn more: https://timovo.netlify.app";
+ const shareText="TIMOVO is welcoming car, motorcycle, van and truck drivers across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose your actual operating town. Driver identity, licence and vehicle documents are checked before approval. New areas remain coming soon until local operations are activated. Apply or learn more: https://timovo.pages.dev";
  const status=document.getElementById("driverShareStatus");
  const button=document.getElementById("shareDriverOpportunity");
  button.disabled=true;
  try{
   if(navigator.share){
-   await navigator.share({title:"Drive with TIMOVO",text:shareText,url:"https://timovo.netlify.app"});
+   await navigator.share({title:"Drive with TIMOVO",text:shareText,url:"https://timovo.pages.dev"});
    status.textContent="Share sheet opened. Choose WhatsApp or another app to send the opportunity.";
   }else if(navigator.clipboard?.writeText){
    await navigator.clipboard.writeText(shareText);
    status.textContent="Recruitment message copied. Paste it into WhatsApp or another app.";
   }else{
-   status.textContent="Copy the TIMOVO website link and share it with interested drivers: https://timovo.netlify.app";
+   status.textContent="Copy the TIMOVO website link and share it with interested drivers: https://timovo.pages.dev";
   }
  }catch(error){
-  if(error?.name!=="AbortError")status.textContent="Sharing did not complete. You can still share the website link: https://timovo.netlify.app";
+  if(error?.name!=="AbortError")status.textContent="Sharing did not complete. You can still share the website link: https://timovo.pages.dev";
  }
  finally{button.disabled=false;}
 });
