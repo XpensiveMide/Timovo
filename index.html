@@ -2869,12 +2869,20 @@ async function loadAdminDashboard() {
     })
   }));
 
-  if (!drivers.length) {
-    area.textContent = "No driver applications yet.";
-    return;
-  }
-
   area.innerHTML = "";
+
+  if (!drivers.length) {
+    const emptyPanel = document.createElement("section");
+    emptyPanel.className = "panel";
+    emptyPanel.style.margin = "12px 0";
+    const heading = document.createElement("h3");
+    heading.textContent = "Driver recruitment is ready for its first application";
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = "No driver accounts are needed for administration. When a driver registers and submits an application, it will appear here for your review. Check the required documents before approving any applicant.";
+    emptyPanel.append(heading, note);
+    area.appendChild(emptyPanel);
+  }
 
   // Admin-only recruitment follow-up queue. It displays operational reminders,
   // not applicant phone numbers or private notes.
@@ -3029,7 +3037,9 @@ async function loadAdminDashboard() {
 
     results.innerHTML = "";
     if (!selected.length) {
-      results.textContent = "No applications match these filters.";
+      results.textContent = drivers.length
+        ? "No applications match these filters."
+        : "No driver applications have been submitted yet. New applications will appear here automatically.";
       return;
     }
 
