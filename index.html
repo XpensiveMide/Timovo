@@ -812,6 +812,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="muted">You can ask TIMOVO to help you access your personal information, correct profile information, or close your account. These are requests for review—not instant data exports or automatic deletion.</p>
  <div class="field"><label for="privacyRequestType">WHAT WOULD YOU LIKE TO REQUEST?</label><select id="privacyRequestType"><option value="data_access">Request access to my personal data</option><option value="profile_correction">Request correction of my information</option><option value="account_deletion">Request account deletion</option></select></div>
  <div class="field"><label for="privacyRequestDetails">DETAILS (OPTIONAL)</label><textarea id="privacyRequestDetails" maxlength="2000" rows="3" placeholder="Tell us what information or correction you are requesting. Do not include passwords or verification codes."></textarea></div>
+ <button class="secondary" id="downloadMyData" type="button" onclick="downloadMyData()" style="margin:8px 0">Download a copy of my TIMOVO data</button>
+ <p id="dataExportMessage" class="muted" aria-live="polite">Your export is assembled securely from your signed-in account and the records your account is permitted to access.</p>
  <button class="primary" id="submitPrivacyRequest" type="button" onclick="submitPrivacyRequest()">Submit privacy request</button>
  <p id="privacyRequestMessage" class="muted" aria-live="polite"></p>
  <div style="margin-top:18px"><strong>My privacy requests</strong><div id="privacyRequestHistory" class="muted" style="margin-top:8px">Your submitted requests will appear here.</div></div>
@@ -1006,6 +1008,63 @@ async function loadCommunicationPreferences(){
   document.getElementById("marketingPush").checked=!!prefs.marketing_push;
   if(status)status.textContent="Your saved choices are shown below. All are off unless you selected them.";
  }catch(error){if(status)status.textContent="Your settings could not be loaded. Please refresh and try again.";}
+}
+
+async function downloadMyData(){
+ if(IS_DEPLOY_PREVIEW){message("dataExportMessage","Data export is disabled in development preview.");return;}
+ if(!currentUser){message("dataExportMessage","Sign in to download your account data.");return;}
+ const button=document.getElementById("downloadMyData");
+ const status=document.getElementById("dataExportMessage");
+ button.disabled=true;status.textContent="Preparing your personal data export...";
+ try{
+  const uid=currentUser.id;
+  const [
+   profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports
+  ]=await Promise.all([
+   db.from("profiles").select("full_name,phone,role,created_at,avatar_url,updated_at").eq("id",uid).maybeSingle(),
+   db.from("bookings").select("id,service_type,pickup,destination,city,state,vehicle_type,customer_offer,currency,status,created_at,driver_arrived_at,trip_started_at,trip_completed_at,cancelled_at,cancelled_by,cancellation_reason,agreed_fare,scheduled_at").eq("customer_id",uid).order("created_at",{ascending:false}).limit(1000),
+   db.from("notifications").select("booking_id,notification_type,title,body,read_at,created_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(2000),
+   db.from("timovo_account_consents").select("terms_version,privacy_version,age_confirmed,marketing_opt_in,accepted_at,marketing_updated_at").eq("user_id",uid).maybeSingle(),
+   db.from("timovo_communication_preferences").select("marketing_email,marketing_sms,marketing_push,updated_at").eq("user_id",uid).maybeSingle(),
+   db.from("timovo_privacy_requests").select("id,request_type,details,status,created_at,updated_at,reviewed_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(100),
+   db.from("trip_reviews").select("booking_id,reviewer_id,reviewee_id,rating,comment,created_at").or("reviewer_id.eq."+uid+",reviewee_id.eq."+uid).order("created_at",{ascending:false}).limit(1000),
+   db.from("trip_safety_reports").select("booking_id,category,description,status,created_at,reviewed_at").eq("reporter_id",uid).order("created_at",{ascending:false}).limit(500)
+  ]);
+  const results=[profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports];
+  const failed=results.find(r=>r.error);
+  if(failed){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
+  const bookingIds=(bookings.data||[]).map(x=>x.id);
+  let offers=[];
+  if(bookingIds.length){
+   const offerResult=await db.from("driver_offers").select("booking_id,offered_fare,status,created_at").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(3000);
+   if(offerResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
+   offers=offerResult.data||[];
+  }
+  const exportData={
+   export_name:"TIMOVO personal data export",
+   generated_at:new Date().toISOString(),
+   account:{id:uid,email:currentUser.email||null,created_at:currentUser.created_at||null},
+   notice:"This file contains personal data available to this signed-in account at export time. Some operational, security, payment, legal-retention or third-party records may not be included. Keep this file private.",
+   profile:profile.data||null,
+   bookings:bookings.data||[],
+   driver_offers_for_my_bookings:offers,
+   notifications:notifications.data||[],
+   account_consents:consents.data||null,
+   communication_preferences:preferences.data||null,
+   privacy_requests:privacyRequests.data||[],
+   trip_reviews_involving_my_account:reviews.data||[],
+   safety_reports_submitted_by_me:safetyReports.data||[]
+  };
+  const blob=new Blob([JSON.stringify(exportData,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="timovo-my-data-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  status.textContent="Your data export is ready. Keep the downloaded JSON file private. The export includes up to 1,000 bookings, 2,000 notifications and the recent records listed in the file.";
+ }catch(error){status.textContent="We could not prepare the export. Please check your connection and try again.";}
+ finally{button.disabled=false;}
 }
 
 async function loadPrivacyRequests(){
