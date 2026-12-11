@@ -99,6 +99,18 @@ export async function onRequest({ request, env }) {
     if (!Array.isArray(admins) || !admins.some(row => row.user_id === user.id)) return json({ error: "Administrator access only." }, 403, url.origin);
   }
 
+
+  if (mode === "driver") {
+    const driverCheck = await fetch(SUPABASE_URL + "/rest/v1/drivers?select=id&id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+    });
+    if (!driverCheck.ok) return json({ error: "Driver account access could not be verified." }, 403, url.origin);
+    const driverRows = await driverCheck.json();
+    if (!Array.isArray(driverRows) || !driverRows.some(row => row.id === user.id)) {
+      return json({ error: "The driver assistant is available only to registered TIMOVO drivers." }, 403, url.origin);
+    }
+  }
+
   const now = Date.now();
   const bucket = requestWindow.get(user.id) || { start: now, count: 0 };
   if (now - bucket.start >= WINDOW_MS) { bucket.start = now; bucket.count = 0; }
