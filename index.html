@@ -116,6 +116,18 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .muted{color:#6d7c83}
 footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter-spacing:.05em}
 #driverRecruitment{background:linear-gradient(130deg,#f7f9f3,#fff);border-top:3px solid var(--lime)}
+.drive-opportunities-wrap{padding:0;overflow:hidden;background:linear-gradient(130deg,#f7faf2,#fff);border:1px solid rgba(132,177,59,.22)}
+.drive-opportunities-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:19px 22px;cursor:pointer;list-style:none}
+.drive-opportunities-summary::-webkit-details-marker{display:none}
+.drive-opportunities-summary>span:first-child{display:grid;gap:5px}
+.drive-opportunities-summary strong{font-size:13px;letter-spacing:1.8px;color:#10202c}
+.drive-opportunities-summary small{font-size:12px;color:#6d7c83;letter-spacing:0}
+.drive-opportunities-toggle{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#eaf5d9;color:#34551b;font-size:22px;transition:transform .2s}
+.drive-opportunities-wrap[open] .drive-opportunities-toggle{transform:rotate(45deg)}
+.drive-opportunities-wrap #driverRecruitment{margin:0 20px 20px;padding:18px;border-radius:15px;border-top:1px solid #dce8d7}
+.drive-opportunities-wrap #driverRecruitment>small{display:block}
+@media(prefers-reduced-motion:reduce){.drive-opportunities-toggle{transition:none}}
+
 #smartBookingPanel{background:linear-gradient(135deg,#f5f8f4,#edf4ed);border:1px solid #dce8d7;border-radius:17px}
 #adminDashboard{position:relative;isolation:isolate;overflow:hidden;margin-top:34px;padding:clamp(18px,3vw,34px);border-radius:28px;background:radial-gradient(ellipse at 95% 0%,rgba(198,243,106,.13),transparent 34%),linear-gradient(145deg,#07131f,#0b2331 58%,#102c32);border:1px solid rgba(228,189,105,.34);box-shadow:0 28px 75px rgba(4,16,26,.24);color:#f4f7f4}
 #adminDashboard:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.18;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(135deg,#000,transparent 80%)}
@@ -541,7 +553,9 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div class="hero-scene" aria-hidden="true"><div class="hero-glow"></div><div class="hero-road"></div><div class="hero-car c1"></div><div class="hero-car c2"></div><div class="hero-car c3"></div><div class="hero-car c4"></div></div>
 </section>
 <section class="timovo-ai-launch" id="publicSmartBookingPanel" aria-label="Public TIMOVO AI booking assistant"><div class="timovo-ai-launch-copy"><span class="ai-eyebrow">PUBLIC JOURNEY ASSISTANT</span><h3>Plan your journey with TIMOVO AI</h3><p>Tell us where you want to go. Our assistant can prepare your journey before you create an account. An account is required before a ride request can be submitted.</p></div><button class="timovo-ai-launch-btn" id="publicOpenTimovoAi" type="button"><span class="ai-launch-orb" aria-hidden="true">✦</span><span><b>Talk to TIMOVO AI</b><small>Ask by voice or chat · No account needed to plan</small></span><span class="ai-launch-arrow">↗</span></button></section>
-<section class="panel" id="driverRecruitment">
+<details class="panel drive-opportunities-wrap" id="driveSection">
+ <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
+ <section id="driverRecruitment">
  <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
  <h2>Earn with TIMOVO in your town</h2>
  <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
@@ -559,6 +573,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="muted" id="driverShareStatus" aria-live="polite" style="margin-top:8px">Share this opportunity with drivers in your town. The link opens the TIMOVO website.</p>
  <p class="muted" style="margin-top:10px">Already have an account? Sign in, then complete the driver application in the Driver Dashboard. Applications do not guarantee immediate trips; service depends on approved drivers and local demand.</p>
 </section>
+</details>
 
 <section class="panel" id="account">
 <h2>Your TIMOVO account</h2>
@@ -591,7 +606,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">03</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">04</span><strong>Notifications</strong><small>Updates on your account</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">05</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
-  <a class="timovo-account-tile" href="#driverRecruitment"><span class="timovo-account-symbol">06</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
+  <a class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">06</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">09</span><strong>Preferences</strong><small>Language, privacy and notifications</small><em>COMING SOON</em></div>
