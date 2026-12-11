@@ -338,6 +338,50 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminOverviewCards>*{padding:8px!important}
 }
 
+
+/* Phone-first Control Tower override: compact, collapsible and readable */
+#adminDashboard .ct-menu-toggle{display:none}
+#adminDashboard .ct-brand b{font-size:25px!important;letter-spacing:3px!important;line-height:1.1}
+#adminDashboard .ct-brand small{font-size:8px!important;letter-spacing:1.4px!important}
+#adminDashboard .ct-nav{display:flex;flex-direction:column}
+@media(max-width:760px){
+ #adminDashboard{overflow:hidden!important;width:100%;max-width:100%;padding:10px 8px!important}
+ #adminDashboard .controltower-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;width:100%;min-width:0}
+ #adminDashboard .ct-sidebar{width:100%;min-width:0;padding:10px!important;border-radius:13px!important}
+ #adminDashboard .ct-brand{padding:3px 4px 9px!important;margin:0!important}
+ #adminDashboard .ct-brand b{font-size:27px!important;letter-spacing:3px!important}
+ #adminDashboard .ct-brand small{font-size:8px!important}
+ #adminDashboard .ct-menu-toggle{display:flex!important;align-items:center;justify-content:center;gap:9px;width:100%;min-height:42px;margin-top:8px;padding:10px 12px!important;border:1px solid rgba(198,243,106,.38)!important;border-radius:10px!important;background:rgba(198,243,106,.12)!important;color:#eaf5d9!important;font-size:12px!important;letter-spacing:.7px}
+ #adminDashboard .ct-nav{display:none!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;margin-top:8px}
+ #adminDashboard .ct-nav.is-open{display:grid!important}
+ #adminDashboard .ct-nav button{min-width:0;width:100%;min-height:38px;padding:8px 7px!important;text-align:left;font-size:11px!important;white-space:normal;overflow-wrap:anywhere}
+ #adminDashboard .ct-nav button:before{width:17px!important;font-size:12px!important}
+ #adminDashboard .ct-help{display:none!important}
+ #adminDashboard .ct-main{width:100%;min-width:0;padding:12px 2px 8px!important;overflow:hidden}
+ #adminDashboard .ct-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px!important}
+ #adminDashboard .ct-topline small{font-size:9px!important;letter-spacing:1.4px!important}
+ #adminDashboard .ct-topline h2{font-size:21px!important;line-height:1.2!important}
+ #adminDashboard .ct-topline p{font-size:11px!important}
+ #adminDashboard .ct-live{font-size:9px!important;padding:6px 8px!important}
+ #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #adminDashboard #adminOverviewCards>*{min-width:0!important;padding:9px!important}
+ #adminDashboard .ct-main .panel,
+ #adminDashboard .ct-main .bookingitem{min-width:0!important;max-width:100%;overflow-wrap:anywhere}
+ #adminDashboard .ct-main p,
+ #adminDashboard .ct-main label{font-size:12px!important;line-height:1.45}
+ #adminDashboard .ct-main input,
+ #adminDashboard .ct-main select,
+ #adminDashboard .ct-main textarea{width:100%;max-width:100%;font-size:14px!important;min-height:42px}
+ #adminDashboard .ct-main button{font-size:12px!important;min-height:38px;padding:9px 11px!important}
+ #adminDashboard .ct-main table{display:block;max-width:100%;overflow-x:auto}
+ #adminDashboard .ct-main *{min-width:0}
+}
+@media(max-width:380px){
+ #adminDashboard .ct-brand b{font-size:25px!important}
+ #adminDashboard .ct-topline h2{font-size:19px!important}
+ #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
