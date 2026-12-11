@@ -2191,7 +2191,11 @@ async function loadDriverDashboard() {
       <button class="primary" type="submit">Submit vehicle details</button>
     </form>
     <h3>Vehicle documents</h3>
-    <p class="muted">Upload registration and insurance for each vehicle. Both must be approved before the vehicle can be used for TIMOVO trips.</p>
+    <div class="bookingitem">
+      <strong>Before submitting vehicle documents</strong>
+      <p class="muted">Choose the correct registered vehicle, then upload each document separately. Vehicle registration and insurance must both be approved before that vehicle can be used for TIMOVO trips. If you submit a roadworthiness certificate, it must also be approved and current.</p>
+      <p class="muted">Use a clear, complete image or PDF where the document text and dates can be read. Accepted files: PDF, JPG or PNG, up to 10 MB each.</p>
+    </div>
     <form id="vehicleDocumentForm">
       <div class="field"><label>REGISTERED VEHICLE</label><select id="vehicleDocumentVehicle" required><option value="">Register a vehicle first</option></select></div>
       <div class="field"><label>DOCUMENT TYPE</label><select id="vehicleDocumentType" required>
@@ -2199,13 +2203,17 @@ async function loadDriverDashboard() {
         <option value="insurance">Vehicle insurance</option>
         <option value="roadworthiness">Roadworthiness certificate</option>
       </select></div>
-      <div class="field"><label>DOCUMENT EXPIRY DATE (REQUIRED FOR INSURANCE AND ROADWORTHINESS)</label><input id="vehicleDocumentValidUntil" type="date"><small class="muted">Use the expiry date printed on the certificate. Registration expiry is optional.</small></div>
+      <div class="field"><label id="vehicleDocumentExpiryLabel">DOCUMENT EXPIRY DATE (REQUIRED FOR INSURANCE AND ROADWORTHINESS)</label><input id="vehicleDocumentValidUntil" type="date" aria-describedby="vehicleDocumentExpiryHelp"><small class="muted" id="vehicleDocumentExpiryHelp">Enter the printed expiry date for insurance and roadworthiness. Registration expiry is optional. Dates must be in the future.</small></div>
       <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></div>
       <button class="primary" type="submit">Upload vehicle document</button>
     </form>
     <div id="driverVehicleDocumentList"></div>
     <h3>Identity and safety documents</h3>
-    <p class="muted">Upload your identity document and driver's licence here. Vehicle registration, insurance and roadworthiness documents are uploaded separately for each registered vehicle, so every vehicle is checked against its own records.</p>
+    <div class="bookingitem">
+      <strong>Before submitting identity documents</strong>
+      <p class="muted">Upload your own identity document and driver's licence. Make sure the name, photograph, document number and relevant dates are visible and readable. Submit one document at a time; each submission is reviewed before it can be approved.</p>
+      <p class="muted">Accepted files: PDF, JPG or PNG, up to 10 MB each. Vehicle documents must be uploaded separately against the correct registered vehicle.</p>
+    </div>
     <form id="driverDocumentForm">
       <div class="field"><label>DOCUMENT TYPE</label>
         <select id="driverDocumentType" required>
@@ -2213,9 +2221,9 @@ async function loadDriverDashboard() {
           <option value="drivers_license">Driver's licence</option>
         </select>
       </div>
-      <div class="field"><label>DOCUMENT EXPIRY DATE (REQUIRED FOR DRIVER'S LICENCE)</label>
-        <input id="driverDocumentValidUntil" type="date">
-        <small class="muted">Enter the expiry date printed on the document. Upload a replacement when it expires.</small>
+      <div class="field"><label id="driverDocumentExpiryLabel">DOCUMENT EXPIRY DATE (REQUIRED FOR DRIVER'S LICENCE)</label>
+        <input id="driverDocumentValidUntil" type="date" aria-describedby="driverDocumentExpiryHelp">
+        <small class="muted" id="driverDocumentExpiryHelp">A future expiry date is required for a driver's licence. Identity-document expiry is optional when no expiry is printed.</small>
       </div>
       <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label>
         <input id="driverDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
@@ -2323,7 +2331,15 @@ async function loadDriverDashboard() {
   const localDateString=()=>nigeriaDateString();
   const futureExpiryMinimum=()=>new Date(Date.parse(localDateString()+"T00:00:00Z")+86400000).toISOString().slice(0,10);
   driverDocumentValidUntil.min=futureExpiryMinimum();
-  const updateDriverExpiryRequirement=()=>{driverDocumentValidUntil.required=driverDocumentType.value==="drivers_license";};
+  const updateDriverExpiryRequirement=()=>{
+    const required=driverDocumentType.value==="drivers_license";
+    driverDocumentValidUntil.required=required;
+    document.getElementById("driverDocumentExpiryLabel").textContent=required
+      ?"DOCUMENT EXPIRY DATE (REQUIRED)":"DOCUMENT EXPIRY DATE (OPTIONAL)";
+    document.getElementById("driverDocumentExpiryHelp").textContent=required
+      ?"Enter the future expiry date printed on your driver's licence. Upload a replacement before it expires."
+      :"Enter the expiry date if one is printed on your identity document. Leave blank if the document has no expiry date.";
+  };
   driverDocumentType.addEventListener("change",updateDriverExpiryRequirement);
   updateDriverExpiryRequirement();
   documentForm.onsubmit=async event=>{
@@ -2377,7 +2393,15 @@ async function loadDriverDashboard() {
   const vehicleDocumentType=document.getElementById("vehicleDocumentType");
   const vehicleDocumentValidUntil=document.getElementById("vehicleDocumentValidUntil");
   vehicleDocumentValidUntil.min=futureExpiryMinimum();
-  const updateVehicleExpiryRequirement=()=>{vehicleDocumentValidUntil.required=["insurance","roadworthiness"].includes(vehicleDocumentType.value);};
+  const updateVehicleExpiryRequirement=()=>{
+    const required=["insurance","roadworthiness"].includes(vehicleDocumentType.value);
+    vehicleDocumentValidUntil.required=required;
+    document.getElementById("vehicleDocumentExpiryLabel").textContent=required
+      ?"DOCUMENT EXPIRY DATE (REQUIRED)":"DOCUMENT EXPIRY DATE (OPTIONAL)";
+    document.getElementById("vehicleDocumentExpiryHelp").textContent=required
+      ?"Enter the future expiry date printed on this certificate. A current approved document is required for vehicle use."
+      :"Enter the expiry date if one is printed on the registration document. Leave blank if no expiry date is shown.";
+  };
   vehicleDocumentType.addEventListener("change",updateVehicleExpiryRequirement);
   updateVehicleExpiryRequirement();
   vehicleDocumentForm.onsubmit=async event=>{
