@@ -681,6 +681,12 @@ end;
 $function$;
 
 -- Previously approved drivers without a current dated licence must be re-reviewed.
+-- These are controlled release-time backfills. Existing row-protection triggers
+-- correctly reject client-side status changes, so pause only those guards while
+-- the migration transaction holds the table locks, then restore them immediately.
+alter table public.drivers disable trigger protect_driver_status_trigger;
+alter table public.vehicles disable trigger guard_vehicle_review_fields_trigger;
+
 update public.drivers d
 set verification_status='pending',is_available=false
 where d.verification_status='approved'
@@ -706,5 +712,8 @@ where d.is_available=true
         and public.vehicle_has_current_documents(v.id)
     )
   );
+
+alter table public.vehicles enable trigger guard_vehicle_review_fields_trigger;
+alter table public.drivers enable trigger protect_driver_status_trigger;
 
 commit;
