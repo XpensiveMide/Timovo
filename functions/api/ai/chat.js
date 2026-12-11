@@ -4,6 +4,8 @@ const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";
 const requestWindow = new Map();
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 6;
+const MAX_RATE_KEYS = 10_000;
+let rateChecks = 0;
 
 const json = (body, status = 200, origin = null) => new Response(JSON.stringify(body), {
   status,
@@ -124,6 +126,17 @@ export async function onRequest({ request, env }) {
   }
 
   const now = Date.now();
+  // Opportunistically remove expired keys so rotating public clients cannot grow
+  // this isolate-local map without bound. This remains best-effort per isolate.
+  if (++rateChecks % 128 === 0) {
+    for (const [key, entry] of requestWindow) {
+      if (now - entry.start >= WINDOW_MS) requestWindow.delete(key);
+    }
+  }
+  if (!requestWindow.has(rateKey) && requestWindow.size >= MAX_RATE_KEYS) {
+    const oldestKey = requestWindow.keys().next().value;
+    if (oldestKey !== undefined) requestWindow.delete(oldestKey);
+  }
   const bucket = requestWindow.get(rateKey) || { start: now, count: 0 };
   if (now - bucket.start >= WINDOW_MS) { bucket.start = now; bucket.count = 0; }
   const requestLimit = user ? MAX_REQUESTS_PER_WINDOW : 4;
