@@ -641,44 +641,45 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <p class="muted">Create an account or sign in to request a ride or delivery.</p>
 
 <div id="authForm">
-<div class="auth-provider-grid" aria-label="Sign in options">
- <button class="auth-provider-btn" type="button" onclick="signInWithProvider('google')"><span class="auth-provider-mark google-mark" aria-hidden="true">G</span><span>Continue with Google (Gmail)</span></button>
- <button class="auth-provider-btn" type="button" onclick="signInWithProvider('facebook')"><span class="auth-provider-mark facebook-mark" aria-hidden="true">f</span><span>Continue with Facebook</span></button>
- <button class="auth-provider-btn" type="button" onclick="signInWithProvider('custom:tiktok')"><span class="auth-provider-mark tiktok-mark" aria-hidden="true">♪</span><span>Continue with TikTok</span></button>
- <button class="auth-provider-btn" type="button" onclick="signInWithProvider('x')"><span class="auth-provider-mark x-mark" aria-hidden="true">X</span><span>Continue with X</span></button>
-</div>
-<p class="auth-method-note">Google (Gmail), Facebook and X need their provider credentials enabled. TikTok needs its own custom OAuth Login Kit configuration.</p>
-<div class="auth-divider"><span>OR USE EMAIL AND PASSWORD</span></div>
-<div class="field">
-<label>EMAIL ADDRESS</label>
-<input id="email" type="email" placeholder="you@example.com" autocomplete="email">
-</div>
-<div class="field">
-<label>PASSWORD</label>
-<input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
-</div>
-<div class="authbuttons">
-<button class="primary" onclick="register()">Create account</button>
-<button class="secondary" onclick="login()">Sign in</button>
-</div>
-<button class="secondary" type="button" onclick="sendPasswordReset()" style="width:100%;margin-top:10px">Forgot password?</button>
-<button id="resendConfirmation" class="secondary hidden" style="width:100%;margin-top:10px" onclick="resendConfirmation()">Resend confirmation email</button>
-<div class="auth-divider"><span>OR USE YOUR PHONE</span></div>
-<div class="field">
-<label>PHONE NUMBER WITH COUNTRY CODE</label>
-<input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+2348012345678" aria-describedby="phoneAuthHelp">
-<small id="phoneAuthHelp" class="muted">Enter the full international number, for example +2348012345678.</small>
-</div>
-<div class="authbuttons">
-<button class="secondary" type="button" id="sendPhoneOtpButton" onclick="sendPhoneOtp()">Send SMS code</button>
-</div>
-<div class="field" style="margin-top:10px">
-<label>SMS VERIFICATION CODE</label>
-<input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter the code">
-</div>
-<button class="primary" type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" style="width:100%">Verify phone and continue</button>
-<p class="auth-method-note">Phone sign-in becomes available after TIMOVO’s SMS provider is configured. Use the same sign-in method you originally registered with to avoid creating a separate account.</p>
-<p class="auth-method-note">TikTok sign-in requires TIMOVO to be registered in TikTok for Developers with Login Kit enabled and its HTTPS callback configured. Never enter your TikTok password on TIMOVO.</p>
+ <div class="auth-intro">
+  <span class="auth-eyebrow">WELCOME TO TIMOVO</span>
+  <h3>Choose how to continue</h3>
+  <p>One account for every TIMOVO journey.</p>
+ </div>
+ <div class="auth-provider-grid" aria-label="Sign in options">
+  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('google')"><span class="auth-provider-mark google-mark" aria-hidden="true">G</span><span>Continue with Google</span></button>
+  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('facebook')"><span class="auth-provider-mark facebook-mark" aria-hidden="true">f</span><span>Continue with Facebook</span></button>
+  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('custom:tiktok')"><span class="auth-provider-mark tiktok-mark" aria-hidden="true">♪</span><span>Continue with TikTok</span></button>
+  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('x')"><span class="auth-provider-mark x-mark" aria-hidden="true">X</span><span>Continue with X</span></button>
+ </div>
+ <div class="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>
+ <div class="field">
+  <label>EMAIL ADDRESS</label>
+  <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+ </div>
+ <div class="field">
+  <label>PASSWORD</label>
+  <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+ </div>
+ <div class="authbuttons">
+  <button class="primary" onclick="register()">Create account</button>
+  <button class="secondary" onclick="login()">Sign in</button>
+ </div>
+ <button class="secondary" type="button" onclick="sendPasswordReset()" style="width:100%;margin-top:9px">Forgot password?</button>
+ <button id="resendConfirmation" class="secondary hidden" style="width:100%;margin-top:9px" onclick="resendConfirmation()">Resend confirmation email</button>
+ <div class="auth-divider"><span>OR CONTINUE WITH PHONE</span></div>
+ <div class="field">
+  <label>PHONE NUMBER</label>
+  <input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+2348012345678" aria-describedby="phoneAuthHelp">
+  <small id="phoneAuthHelp" class="muted">Include your country code.</small>
+ </div>
+ <button class="secondary" type="button" id="sendPhoneOtpButton" onclick="sendPhoneOtp()" style="width:100%">Send SMS code</button>
+ <div class="field" style="margin-top:11px">
+  <label>VERIFICATION CODE</label>
+  <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS code">
+ </div>
+ <button class="primary" type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" style="width:100%">Verify phone and continue</button>
+ <p class="auth-method-note">Some sign-in methods require provider setup before they can be used. Phone sign-in also requires an SMS provider. Never share your password or verification code.</p>
 </div>
 
 <div id="loggedIn" class="hidden">
@@ -5417,6 +5418,27 @@ footer{color:#d4dfe0}
 
 /* Private Control Tower: vendor onboarding readiness */
 .ct-module-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}.ct-module-heading h3{margin:0 0 6px}.ct-status-pill{display:inline-flex;align-items:center;border:1px solid rgba(190,165,108,.42);border-radius:999px;padding:7px 11px;color:#c6ad77;font-size:10px;font-weight:800;letter-spacing:.09em}.ct-vendor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.ct-vendor-card{padding:17px;border:1px solid rgba(190,165,108,.2);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));min-width:0}.ct-vendor-symbol{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:9px;background:rgba(190,165,108,.12);color:#d5bd88;font-size:11px;font-weight:800}.ct-vendor-card h4{margin:12px 0 7px;color:var(--text,#f6f2e9);font-size:15px}.ct-vendor-card p{margin:0 0 12px;color:var(--muted,#a9a59b);font-size:13px;line-height:1.55}.ct-vendor-card small{display:block;color:#c7b17e;font-size:11px;line-height:1.45}.ct-vendor-process{margin-top:20px;padding:18px;border:1px solid rgba(190,165,108,.2);border-radius:14px}.ct-vendor-process h4{margin:0 0 14px}.ct-vendor-process ol{margin:0;padding-left:21px;display:grid;gap:13px}.ct-vendor-process li{padding-left:4px;color:#d4bd87}.ct-vendor-process li b,.ct-vendor-process li span{display:block}.ct-vendor-process li b{color:var(--text,#f6f2e9);font-size:13px}.ct-vendor-process li span{margin-top:4px;color:var(--muted,#a9a59b);font-size:12px;line-height:1.5}.ct-vendor-footnote{margin-top:14px;font-size:12px;line-height:1.55}@media(max-width:760px){.ct-vendor-grid{grid-template-columns:1fr}.ct-vendor-card{padding:15px}.ct-vendor-process{padding:15px}}
+<style>
+/* Simple, stacked sign-in choices */
+#authForm{max-width:560px;margin:0 auto}
+.auth-intro{margin:4px 0 19px}
+.auth-eyebrow{display:block;color:#8aa94e;font-size:9px;font-weight:900;letter-spacing:2px}
+.auth-intro h3{margin:6px 0 4px;font-size:23px;letter-spacing:-.7px;color:inherit}
+.auth-intro p{margin:0;color:var(--muted,#718096);font-size:12px}
+.auth-provider-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 13px}
+.auth-provider-btn{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:48px;padding:10px 13px;border:1px solid rgba(110,130,135,.22);border-radius:12px;background:#fff;color:#10202c;text-align:left;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(7,19,31,.035)}
+.auth-provider-btn:hover{border-color:#a8c779;background:#fbfff5}
+.auth-provider-btn:active{transform:translateY(1px)}
+.auth-provider-mark{width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;border-radius:8px;background:#f0f2f3;color:#172333;font-weight:850;font-size:16px}
+.google-mark{color:#4285f4}
+.facebook-mark{background:#1877f2;color:#fff;font-family:Arial,sans-serif}
+.tiktok-mark{background:#080b10;color:#fff;text-shadow:1px 1px #25f4ee,-1px -1px #fe2c55}
+.x-mark{background:#080b10;color:#fff}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:17px 0 13px;color:#718096;font-size:9px;font-weight:850;letter-spacing:1.4px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#e3e9e5}
+.auth-method-note{font-size:11px;line-height:1.55;color:#64736d;margin:13px 0 0}
+#authForm input[type=tel],#authForm input[inputmode=numeric]{width:100%}
+@media(max-width:430px){.auth-intro h3{font-size:21px}.auth-provider-btn{min-height:46px}}
 </style>
 </body>
 </html>
