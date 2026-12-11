@@ -431,6 +431,7 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 
 \n/* Control Tower navigation accessibility and scroll orientation */\n#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}\n#adminDashboard .ct-nav button{transition:background .18s ease,border-color .18s ease,transform .18s ease}\n#adminDashboard .ct-nav button:focus-visible,#adminDashboard .ct-menu-toggle:focus-visible{outline:3px solid #c6f36a;outline-offset:3px}\n@media(max-width:760px){#adminDashboard .ct-menu-toggle{touch-action:manipulation}#adminDashboard .ct-nav button{min-height:42px}#adminDashboard .ct-nav button.active{border-color:rgba(198,243,106,.72)!important;background:rgba(198,243,106,.18)!important}}\n
 #adminDashboard{display:none!important}
+#adminDashboard[hidden]{display:none!important}
 #adminDashboard.admin-authorized,#adminDashboard.admin-mfa-gate{display:block!important}
 #adminDashboard.admin-mfa-gate .ct-sidebar{display:none!important}
 #adminDashboard.admin-mfa-gate .ct-main{display:block!important}
@@ -922,7 +923,7 @@ async function logout(){
  clearAdminMfaSetup();
  await db.auth.signOut();
  currentUser=null;
- document.getElementById("adminDashboard")?.classList.remove("admin-authorized","admin-mfa-gate");
+ const adminDashboard=document.getElementById("adminDashboard");if(adminDashboard){adminDashboard.hidden=true;adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");}
  const adminIdentity=document.getElementById("adminIdentity");if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
  await refreshAccount();
  message("authMessage","You have signed out.");
@@ -3219,7 +3220,7 @@ refreshAccount = async function () {
 };
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
-<section class="panel" id="adminDashboard">
+<section class="panel" id="adminDashboard" hidden>
   <h2>Operations Command Centre</h2>
   <p class="muted">A live operations workspace for driver approvals, vehicle integrity, safety and nationwide service readiness.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div><p id="adminIdentity" class="muted" hidden></p>
@@ -4478,6 +4479,7 @@ async function loadAdminDashboard() {
   if (!dashboard) return;
   // Keep the Control Tower completely hidden unless this signed-in account is allow-listed.
   const wasAdminWorkspaceVisible = dashboard.classList.contains("admin-authorized");
+  dashboard.hidden = true;
   dashboard.classList.remove("admin-authorized","admin-mfa-gate");
   const messageBox = document.getElementById("adminMessage");
   const identityBox = document.getElementById("adminIdentity");
@@ -4502,6 +4504,7 @@ async function loadAdminDashboard() {
     return;
   }
 
+  dashboard.hidden = false;
   dashboard.classList.add("admin-mfa-gate");
 
   const mfaReady = await prepareAdminMfa(messageBox);
