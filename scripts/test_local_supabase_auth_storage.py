@@ -74,7 +74,7 @@ def main():
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
     users = {}
-    for role in ("admin", "driver", "other"):
+    for role in ("admin", "driver", "other", "observer"):
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
@@ -187,6 +187,65 @@ def main():
     )
     print("PASS: vehicle registration is owner-only, starts pending, and is hidden from unrelated users")
 
+    # Exercise passenger booking creation, visibility, and offer restrictions locally.
+    # Seed one synthetic active service locality in the disposable database only.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "INSERT INTO public.service_cities (city,state,country,is_active) "
+         "VALUES ('Igbara-Odo','Ekiti','Nigeria',true) "
+         "ON CONFLICT (city,state,country) DO UPDATE SET is_active=true"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    passenger_id = users["other"]["id"]
+    booking_payload = {
+        "customer_id": passenger_id, "service_type": "ride",
+        "pickup": "TIMOVO CI pickup", "destination": "TIMOVO CI destination",
+        "city": "Igbara-Odo", "state": "Ekiti", "vehicle_type": "car",
+        "customer_offer": 1500, "status": "pending"
+    }
+    _, booking_insert, _ = rest(
+        "POST", "bookings", users["other"]["token"], booking_payload,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(booking_insert, list) or len(booking_insert) != 1:
+        fail("Passenger could not create its own pending booking")
+    booking_id = booking_insert[0].get("id")
+    if not booking_id or booking_insert[0].get("status") != "pending" or booking_insert[0].get("driver_id") is not None:
+        fail("New passenger booking did not remain pending and unassigned")
+    _, passenger_booking, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=f"id=eq.{booking_id}&select=id,customer_id,status,driver_id", expected={200}
+    )
+    if not isinstance(passenger_booking, list) or len(passenger_booking) != 1:
+        fail("Passenger could not read its own booking")
+    for role in ("driver", "observer"):
+        _, hidden_booking, _ = rest(
+            "GET", "bookings", users[role]["token"],
+            query=f"id=eq.{booking_id}&select=id", expected={200}
+        )
+        if hidden_booking != []:
+            fail(f"Unapproved/nonparticipant {role} could read the pending booking")
+    _, unauthorized_booking_update, _ = rest(
+        "PATCH", "bookings", users["observer"]["token"],
+        {"status": "cancelled"},
+        query=f"id=eq.{booking_id}&select=id", expected={200},
+        prefer="return=representation"
+    )
+    if unauthorized_booking_update != []:
+        fail("Unrelated user changed another passenger's booking")
+    _, forged_booking, _ = rest(
+        "POST", "bookings", users["observer"]["token"],
+        {**booking_payload, "customer_id": passenger_id},
+        expected={400, 401, 403}
+    )
+    _, ineligible_offer, _ = rest(
+        "POST", "driver_offers", users["driver"]["token"],
+        {"booking_id": booking_id, "driver_id": users["driver"]["id"],
+         "offered_fare": 1500},
+        expected={400, 401, 403}
+    )
+    print("PASS: passenger booking ownership, nonparticipant privacy, immutable assignment, and unapproved-driver offer denial")
+
     # Add only the synthetic admin to the allow-list; no production identities/data exist here.
     admin_id = str(uuid.UUID(users["admin"]["id"]))
     db_url = os.environ.get("LOCAL_DB_URL")
@@ -295,7 +354,7 @@ def main():
         "DELETE", f"{api}/storage/v1/object/driver-documents",
         {**service_headers}, {"prefixes": [object_path]}, expected={200}
     )
-    for role in ("admin", "driver", "other"):
+    for role in ("admin", "driver", "other", "observer"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
             service_headers, expected={200, 204}
