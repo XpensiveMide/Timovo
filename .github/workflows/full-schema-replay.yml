@@ -104,6 +104,7 @@ jobs:
             202612100013_admin_mfa_aal2_enforcement.sql \
             202612100014_paystack_refund_reconciliation.sql \
             202612100015_serialize_vehicle_detail_edits.sql
+            202612100016_index_foreign_key_lookups.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
