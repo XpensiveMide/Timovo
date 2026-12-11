@@ -1776,13 +1776,13 @@ async function loadBookings(){
   if(item.status==="arrived" && item.driver_arrived_at){
    const arrived=document.createElement("small");
    arrived.className="muted";
-   arrived.textContent="Arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString();
+   arrived.textContent="Arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(arrived);
   }
   if(item.status==="in_progress" && item.trip_started_at){
    const started=document.createElement("small");
    started.className="muted";
-   started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString();
+   started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(started);
   }
   if(item.status==="cancelled" && item.cancellation_reason){
@@ -1794,7 +1794,7 @@ async function loadBookings(){
   if(item.status==="completed" && item.trip_completed_at){
    const completed=document.createElement("small");
    completed.className="muted";
-   completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString();
+   completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(completed);
   }
   if(item.status==="completed" && item.driver_id){
@@ -2614,7 +2614,7 @@ async function loadDriverActiveTrips() {
     if(locationByTrip.has(trip.id)){
       const updated=document.createElement("p");
       updated.className="muted";
-      updated.textContent="Last location update: "+new Date(locationByTrip.get(trip.id).updated_at).toLocaleTimeString();
+      updated.textContent="Last location update: "+new Date(locationByTrip.get(trip.id).updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
       card.appendChild(updated);
     }
     if(["accepted","arrived"].includes(trip.status)){
