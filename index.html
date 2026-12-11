@@ -585,15 +585,16 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Account centre</h3><p>Manage your TIMOVO experience from one place.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
  <div class="timovo-account-grid">
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('profilePanel')"><span class="timovo-account-symbol">01</span><strong>Profile</strong><small>Personal details and photo</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('bookingHistory')"><span class="timovo-account-symbol">02</span><strong>My trips</strong><small>Bookings and trip activity</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">03</span><strong>Notifications</strong><small>Updates on your account</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">04</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
-  <a class="timovo-account-tile" href="#driverRecruitment"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">06</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Preferences</strong><small>Language, privacy and notifications</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">09</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">10</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
+  <button type="button" class="timovo-account-tile" onclick="openPassengerBooking()"><span class="timovo-account-symbol">02</span><strong>Book a ride</strong><small>Choose a service and enter your journey</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('bookingHistory')"><span class="timovo-account-symbol">03</span><strong>My trips</strong><small>Bookings and trip activity</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">04</span><strong>Notifications</strong><small>Updates on your account</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">05</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
+  <a class="timovo-account-tile" href="#driverRecruitment"><span class="timovo-account-symbol">06</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">09</span><strong>Preferences</strong><small>Language, privacy and notifications</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">10</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">11</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
  </div>
  <p class="timovo-account-note">Features marked “Coming soon” are not active yet. TIMOVO will only show payment, membership or shared-account options when they are ready to use.</p>
 </div>
@@ -937,6 +938,16 @@ function openAccountSection(id){
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
 
+function openPassengerBooking(){
+ if(!currentUser||window.timovoAccountRole!=="passenger")return;
+ const serviceSection=document.getElementById("services")?.parentElement;
+ const bookingSection=document.getElementById("bookingForm")?.parentElement;
+ if(serviceSection)serviceSection.classList.remove("hidden");
+ if(bookingSection)bookingSection.classList.remove("hidden");
+ const target=serviceSection||bookingSection;
+ target?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+}
+
 async function refreshAccount(){
  const {data}=await db.auth.getUser();
  currentUser=data.user;
@@ -980,8 +991,8 @@ async function refreshAccount(){
  const driver=driverResult.data;
  const role=admin?"admin":driver?"driver":"passenger";
  window.timovoAccountRole=role;
- setHidden(bookingSection,role!=="passenger");
- setHidden(serviceSection,role!=="passenger");
+ setHidden(bookingSection,true);
+ setHidden(serviceSection,true);
  setHidden(accountSection,false);
  setHidden(document.querySelector(".timovo-account-hub"),role!=="passenger");
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
