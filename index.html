@@ -1025,7 +1025,7 @@ async function loadBookings(){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
-  if(item.status==="accepted" && item.driver_id){
+  if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
    const liveLocation=locationsByBooking.get(item.id);
