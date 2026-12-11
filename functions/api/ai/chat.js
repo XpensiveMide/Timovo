@@ -1,0 +1,153 @@
+const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
+const requestWindow = new Map();
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 6;
+
+const json = (body, status = 200, origin = null) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    ...(origin ? { "access-control-allow-origin": origin, "vary": "Origin" } : {})
+  }
+});
+
+function tokenClaims(token) {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "=")));
+  } catch {
+    return {};
+  }
+}
+
+function systemPrompt(mode) {
+  if (mode === "booking") {
+    return [
+      "You are TIMOVO's journey-intent interpreter for a Nigerian mobility and delivery platform.",
+      "Extract only details the user explicitly stated. Never invent a pickup, destination, city, state, date, time, fare, driver, vehicle availability, or booking confirmation.",
+      "Return ONLY one valid JSON object with exactly these keys: pickup, destination, service, vehicle, scheduled, date_phrase, clarification.",
+      "pickup and destination are strings or null. service must be one of ride, express, logistics, executive, business, or null.",
+      "vehicle must be one of Economy car, Motorcycle, Truck, Executive car, Van, or null.",
+      "scheduled is true only if the user clearly asks for a future/scheduled journey. date_phrase is the exact date/time phrase they used or null.",
+      "clarification is a short string if an essential detail is missing, otherwise an empty string.",
+      "Map parcel/package/courier delivery to express; freight/haulage/truck delivery to logistics; luxury/premium chauffeur journey to executive; business shipment to business; ordinary transport to ride.",
+      "Do not output markdown fences or extra commentary."
+    ].join(" ");
+  }
+  const shared = "You are TIMOVO's helpful assistant. TIMOVO is a Nigerian mobility and delivery platform. Be concise, respectful, practical, and clear. Never claim you checked live drivers, tracked a trip, changed a booking, sent a message, processed a payment, or accessed account records. Do not ask for passwords, OTPs, payment card details, or identity-document numbers. For emergencies, direct the person to local emergency services and TIMOVO human support.";
+  if (mode === "driver") return shared + " Help drivers with safe driving, professional conduct, trip preparation, and general app guidance. Do not encourage phone use while driving.";
+  if (mode === "admin") return shared + " You are an administrator operations aide. Give guidance only; do not claim to execute admin actions or reveal private user information.";
+  return shared + " Help passengers understand booking steps, service choices, safety, and how to contact support.";
+}
+
+export async function onRequest({ request, env }) {
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin");
+  if (url.hostname !== "timovo.pages.dev") return json({ error: "This AI service is available only on TIMOVO production." }, 403);
+  if (origin && origin !== url.origin) return json({ error: "Origin not allowed." }, 403);
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: {
+      "access-control-allow-origin": url.origin,
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-headers": "authorization, content-type",
+      "access-control-max-age": "86400",
+      "vary": "Origin"
+    }});
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, url.origin);
+  if (!env.AI || typeof env.AI.run !== "function") return json({ error: "TIMOVO AI is not configured yet." }, 503, url.origin);
+
+  const authorization = request.headers.get("Authorization") || "";
+  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!accessToken) return json({ error: "Sign in to use TIMOVO AI." }, 401, url.origin);
+
+  let userResponse;
+  try {
+    userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+    });
+  } catch {
+    return json({ error: "Could not verify your TIMOVO session. Please try again." }, 503, url.origin);
+  }
+  if (!userResponse.ok) return json({ error: "Your session has expired. Sign in again." }, 401, url.origin);
+  const user = await userResponse.json();
+  const claims = tokenClaims(accessToken);
+  if (!user?.id || claims.sub !== user.id) return json({ error: "Your session could not be verified." }, 401, url.origin);
+
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 6000) return json({ error: "Please shorten your message and try again." }, 413, url.origin);
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "A valid JSON request is required." }, 400, url.origin);
+  }
+  const mode = ["booking", "passenger", "driver", "admin"].includes(body.mode) ? body.mode : "passenger";
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1600) : "";
+  if (!prompt) return json({ error: "Enter a message first." }, 400, url.origin);
+
+  if (mode === "admin") {
+    if (claims.aal !== "aal2") return json({ error: "Administrator AI requires a verified two-step sign-in." }, 403, url.origin);
+    const adminCheck = await fetch(SUPABASE_URL + "/rest/v1/admin_users?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+    });
+    if (!adminCheck.ok) return json({ error: "Administrator access could not be verified." }, 403, url.origin);
+    const admins = await adminCheck.json();
+    if (!Array.isArray(admins) || !admins.some(row => row.user_id === user.id)) return json({ error: "Administrator access only." }, 403, url.origin);
+  }
+
+  const now = Date.now();
+  const bucket = requestWindow.get(user.id) || { start: now, count: 0 };
+  if (now - bucket.start >= WINDOW_MS) { bucket.start = now; bucket.count = 0; }
+  if (bucket.count >= MAX_REQUESTS_PER_WINDOW) return json({ error: "TIMOVO AI is receiving requests too quickly. Please wait a minute." }, 429, url.origin);
+  bucket.count += 1;
+  requestWindow.set(user.id, bucket);
+
+  try {
+    const result = await env.AI.run(MODEL, {
+      messages: [
+        { role: "system", content: systemPrompt(mode) },
+        { role: "user", content: prompt }
+      ],
+      max_tokens: mode === "booking" ? 350 : 420,
+      temperature: mode === "booking" ? 0.1 : 0.45
+    });
+    const answer = typeof result?.response === "string"
+      ? result.response
+      : typeof result?.result?.response === "string"
+        ? result.result.response
+        : typeof result?.choices?.[0]?.message?.content === "string"
+          ? result.choices[0].message.content
+          : "";
+    if (!answer) return json({ error: "TIMOVO AI could not produce a response. Please try again." }, 502, url.origin);
+
+    if (mode === "booking") {
+      const start = answer.indexOf("{");
+      const end = answer.lastIndexOf("}");
+      if (start < 0 || end <= start) return json({ error: "I couldn't safely interpret that journey. Please add your pickup and destination." }, 422, url.origin);
+      let parsed;
+      try { parsed = JSON.parse(answer.slice(start, end + 1)); } catch {
+        return json({ error: "I couldn't safely interpret that journey. Please add your pickup and destination." }, 422, url.origin);
+      }
+      const allowedServices = ["ride", "express", "logistics", "executive", "business"];
+      const allowedVehicles = ["Economy car", "Motorcycle", "Truck", "Executive car", "Van"];
+      const cleanText = value => typeof value === "string" ? value.trim().slice(0, 120) : null;
+      const booking = {
+        pickup: cleanText(parsed.pickup),
+        destination: cleanText(parsed.destination),
+        service: allowedServices.includes(parsed.service) ? parsed.service : null,
+        vehicle: allowedVehicles.includes(parsed.vehicle) ? parsed.vehicle : null,
+        scheduled: parsed.scheduled === true,
+        date_phrase: cleanText(parsed.date_phrase),
+        clarification: cleanText(parsed.clarification) || ""
+      };
+      return json({ ok: true, mode, booking }, 200, url.origin);
+    }
+    return json({ ok: true, mode, answer: answer.slice(0, 4000) }, 200, url.origin);
+  } catch (error) {
+    return json({ error: "TIMOVO AI is temporarily unavailable. Please try again shortly." }, 502, url.origin);
+  }
+}
