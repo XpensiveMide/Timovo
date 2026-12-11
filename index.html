@@ -881,6 +881,7 @@ async function login(){
 async function logout(){
  await db.auth.signOut();
  currentUser=null;
+ document.getElementById("adminDashboard")?.classList.remove("admin-authorized");
  await refreshAccount();
  message("authMessage","You have signed out.");
 }
@@ -3849,6 +3850,7 @@ async function loadAdminPassengerSupport(){
 async function loadAdminDashboard() {
   const dashboard = document.getElementById("adminDashboard");
   if (!dashboard) return;
+  // Keep the Control Tower completely hidden unless this signed-in account is allow-listed.
   dashboard.classList.remove("admin-authorized");
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
