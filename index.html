@@ -2415,8 +2415,35 @@ async function loadDriverDashboard() {
     await loadDriverActiveTrips();
     await loadDriverCompletedTrips();
   } else {
-    availability.innerHTML = "<p class='muted'>Online availability is enabled after driver approval.</p>";
-    openJobs.innerHTML = "";
+    const pendingItems = [
+      { label: "Driver identity and profile review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Current status: " + String(driver.verification_status || "pending").replace(/_/g," ") + " · awaiting administrator review" },
+      { label: "Current driver's licence", ready: hasCurrentLicense, detail: hasCurrentLicense ? "Current and approved" : "Upload a current licence and wait for administrator review" },
+      { label: "Vehicle access arrangement", ready: ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement), detail: ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement) ? "Arrangement recorded" : "Choose own, partner, or rented/leased vehicle" },
+      { label: "Approved vehicle and documents", ready: approvedVehicleCount > 0, detail: approvedVehicleCount > 0 ? approvedVehicleCount + " approved vehicle(s) available" : "Register a vehicle and submit its required documents for approval" },
+      { label: "Operating location", ready: !!(driver.operating_state && driver.operating_city), detail: driver.operating_state && driver.operating_city ? driver.operating_city + ", " + driver.operating_state : "Save your actual operating state and town" }
+    ];
+    availability.innerHTML = `
+      <h3>Driver application progress</h3>
+      <p class="muted">Your account is not yet cleared for online trips. Complete the items below; administrator approval and an activated operating area are still required before you can receive requests.</p>
+      <div class="bookingitem" id="driverPendingChecklist" style="margin:10px 0">
+        <strong>What you need before going online</strong>
+        <ul style="padding-left:20px;margin-bottom:0"></ul>
+      </div>
+      <p class="muted">Online availability remains locked while your driver verification is pending.</p>
+    `;
+    const checklist = document.querySelector("#driverPendingChecklist ul");
+    pendingItems.forEach(item => {
+      const entry = document.createElement("li");
+      entry.style.margin = "7px 0";
+      const title = document.createElement("strong");
+      title.textContent = (item.ready ? "READY · " : "ACTION REQUIRED · ") + item.label;
+      const detail = document.createElement("span");
+      detail.className = "muted";
+      detail.textContent = item.detail;
+      entry.append(title, document.createElement("br"), detail);
+      checklist.appendChild(entry);
+    });
+    openJobs.innerHTML = "<p class='muted'>Trip requests will appear here only after approval and when your account is eligible to go online.</p>";
   }
 }
 
