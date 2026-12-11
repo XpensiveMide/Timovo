@@ -790,13 +790,14 @@ async function loadProfile(){
  const panel=document.getElementById("profilePanel");
  if(!currentUser){panel.classList.add("hidden");return;}
  panel.classList.remove("hidden");
- const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",currentUser.id).maybeSingle();
- if(error){message("profileMessage","Could not load profile: "+error.message);return;}
- const profile=data||{};
+ try{
+  const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",currentUser.id).maybeSingle();
+  if(error){message("profileMessage","Your profile is temporarily unavailable. Check your connection and refresh.");return;}
+  const profile=data||{};
  document.getElementById("profileFullName").value=profile.full_name||"";
  document.getElementById("profilePhone").value=profile.phone||"";
  currentProfileAvatarUrl=profile.avatar_url||"";
- document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
+  document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E }catch(error){message("profileMessage","Your profile could not be loaded. Please refresh and try again.");}
 }
 document.getElementById("profilePhoto").addEventListener("change",async event=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile uploads are disabled here.");event.target.value="";return;}
@@ -807,12 +808,14 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  status.textContent="Uploading profile photo...";
  const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
  const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
- const {error}=await db.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:false});
- if(error){status.textContent="Photo upload failed: "+error.message;return;}
- const {data}=db.storage.from("profile-photos").getPublicUrl(path);
- currentProfileAvatarUrl=data.publicUrl;
- document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl;
- status.textContent="Photo uploaded. Save your profile to finish.";
+ try{
+  const {error}=await db.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:false});
+  if(error){status.textContent="We could not upload that photo. Check your connection and try again.";return;}
+  const {data}=db.storage.from("profile-photos").getPublicUrl(path);
+  currentProfileAvatarUrl=data.publicUrl;
+  document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl;
+  status.textContent="Photo uploaded. Save your profile to finish.";
+ }catch(error){status.textContent="The photo upload could not be confirmed. Please try again.";}
 });
 document.getElementById("saveProfile").addEventListener("click",async()=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
@@ -823,10 +826,13 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  if(full_name.length<2||full_name.length>100){status.textContent="Enter your full name (2–100 characters).";return;}
  if(phone.length>30){status.textContent="Phone number is too long.";return;}
  const button=document.getElementById("saveProfile");button.disabled=true;status.textContent="Saving profile...";
- const {error}=await db.from("profiles").update({full_name,phone,avatar_url:currentProfileAvatarUrl}).eq("id",currentUser.id);
- button.disabled=false;
- status.textContent=error?"Profile could not be saved: "+error.message:"Your TIMOVO profile has been saved.";
- if(!error)document.getElementById("welcome").textContent="Welcome, "+full_name;
+ try{
+  const {error}=await db.from("profiles").update({full_name,phone,avatar_url:currentProfileAvatarUrl}).eq("id",currentUser.id);
+  if(error){status.textContent="Your profile could not be saved. Check your connection and try again.";return;}
+  status.textContent="Your TIMOVO profile has been saved.";
+  document.getElementById("welcome").textContent="Welcome, "+full_name;
+ }catch(error){status.textContent="The save response was interrupted. Refresh your profile to verify the saved details before retrying.";}
+ finally{button.disabled=false;}
 });
 
 async function sendPasswordReset(){
@@ -1631,7 +1637,7 @@ async function renderTripChat(container,bookingId){
   list.textContent="Loading messages...";
   const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
    .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
-  if(error){list.textContent="Chat unavailable: "+error.message;return;}
+  if(error){list.textContent="Trip chat is temporarily unavailable. Refresh and try again.";return;}
   list.innerHTML="";
   if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
   data.forEach(item=>{
@@ -1652,10 +1658,12 @@ async function renderTripChat(container,bookingId){
  send.onclick=async()=>{
   const body=input.value.trim();if(!body)return;
   send.disabled=true;
-  const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:currentUser.id,body});
-  send.disabled=false;
-  if(error){statusMessage("Message could not be sent: "+error.message);return;}
-  input.value="";await load();
+  try{
+   const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:currentUser.id,body});
+   if(error){statusMessage("Your message could not be confirmed. Refresh the chat before sending it again.");return;}
+   input.value="";await load();
+  }catch(error){statusMessage("The message response was interrupted. Refresh the chat to check whether it was sent before retrying.");}
+  finally{send.disabled=false;}
  };
  await load();
  const previous=tripChatChannels.get(bookingId);
