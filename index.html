@@ -885,6 +885,7 @@ async function login(){
 }
 
 async function logout(){
+ clearAdminMfaSetup();
  await db.auth.signOut();
  currentUser=null;
  document.getElementById("adminDashboard")?.classList.remove("admin-authorized","admin-mfa-gate");
@@ -3356,6 +3357,53 @@ let pendingAdminMfaFactorId = null;
 let pendingAdminMfaChallengeId = null;
 let adminMfaSetupBusy = false;
 
+// Keep an unfinished TOTP seed only in this browser tab's session storage.
+// iOS Safari may reload a page when the user switches to an authenticator app;
+// this lets the same pending setup be restored instead of creating a new seed.
+function adminMfaSessionStorageKey() {
+  return currentUser?.id ? "timovo_admin_mfa_setup_" + currentUser.id : null;
+}
+function saveAdminMfaSetup(factorId, totp) {
+  const key = adminMfaSessionStorageKey();
+  if (!key) return false;
+  try {
+    sessionStorage.setItem(key, JSON.stringify({
+      factorId,
+      secret: totp.secret,
+      qrCode: totp.qr_code
+    }));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+function restoreAdminMfaSetup(factorId) {
+  const key = adminMfaSessionStorageKey();
+  if (!key) return false;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (!saved || saved.factorId !== factorId || !saved.secret || !saved.qrCode) return false;
+    pendingAdminMfaFactorId = factorId;
+    document.getElementById("adminMfaQr").src = saved.qrCode;
+    document.getElementById("adminMfaSecret").textContent = saved.secret;
+    document.getElementById("adminMfaCopySecret").style.display = "inline-flex";
+    document.getElementById("adminMfaQr").style.display = "block";
+    document.getElementById("adminMfaSecret").parentElement.style.display = "block";
+    document.getElementById("adminMfaVerifyEnroll").disabled = !/^\\d{6}$/.test(document.getElementById("adminMfaEnrollCode").value.trim());
+    document.getElementById("adminMfaEnrollArea").style.display = "block";
+    document.getElementById("adminMfaPendingArea").style.display = "none";
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+function clearAdminMfaSetup() {
+  const key = adminMfaSessionStorageKey();
+  if (key) {
+    try { sessionStorage.removeItem(key); } catch (_) {}
+  }
+}
+
 async function startAdminMfaEnrollment() {
   if (adminMfaSetupBusy) return false;
   adminMfaSetupBusy = true;
@@ -3382,9 +3430,13 @@ async function startAdminMfaEnrollment() {
     const unfinished = (factors?.totp || []).find(f => f.status !== "verified" && f.id);
     if (unfinished) {
       pendingAdminMfaFactorId = unfinished.id;
-      enrollArea.style.display = "none";
-      pendingArea.style.display = "block";
-      status.textContent = "An unfinished authenticator setup already exists. Restart it before creating another.";
+      if (restoreAdminMfaSetup(unfinished.id)) {
+        status.textContent = "Your existing authenticator setup has been restored. Continue with the same QR code or setup key; do not start again.";
+      } else {
+        enrollArea.style.display = "none";
+        pendingArea.style.display = "block";
+        status.textContent = "An unfinished authenticator setup exists, but its original setup key is not available in this browser tab. Do not create another setup until you choose Restart.";
+      }
       return false;
     }
     const { data: enrolled, error: enrollError } = await db.auth.mfa.enroll({
@@ -3393,6 +3445,7 @@ async function startAdminMfaEnrollment() {
     });
     if (enrollError) throw enrollError;
     pendingAdminMfaFactorId = enrolled.id;
+    const setupSavedForThisTab = saveAdminMfaSetup(enrolled.id, enrolled.totp);
     document.getElementById("adminMfaQr").src = enrolled.totp.qr_code;
     document.getElementById("adminMfaSecret").textContent = enrolled.totp.secret;
     document.getElementById("adminMfaEnrollCode").value = "";
@@ -3402,7 +3455,9 @@ async function startAdminMfaEnrollment() {
     pendingArea.style.display = "none";
     document.getElementById("adminMfaQr").style.display = "block";
     document.getElementById("adminMfaSecret").parentElement.style.display = "block";
-    status.textContent = "Authenticator setup is ready. On this phone, copy the setup key and add it manually in your authenticator app, then enter the current six-digit code.";
+    status.textContent = setupSavedForThisTab
+      ? "Authenticator setup is ready and safely retained for this browser tab. Copy the setup key, switch to your authenticator app, then return here and enter the current six-digit code. Do not restart the setup."
+      : "Authenticator setup is ready. Keep this page open while switching apps; this browser could not retain the setup across a reload. Copy the key and enter the current six-digit code.";
     return false;
   } catch (e) {
     status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
@@ -3453,7 +3508,11 @@ async function prepareAdminMfa(adminMessage) {
   const unverifiedTotp = (factors?.totp || []).find(f => f.status !== "verified" && f.id);
   if (unverifiedTotp) {
     pendingAdminMfaFactorId = unverifiedTotp.id;
-    status.textContent = "An earlier authenticator setup was not completed. Restart it here to continue safely.";
+    if (restoreAdminMfaSetup(unverifiedTotp.id)) {
+      status.textContent = "Your unfinished authenticator setup has been restored. Continue with the same QR code or setup key; it will not create a new one.";
+      return false;
+    }
+    status.textContent = "An earlier authenticator setup exists, but its setup key is not available in this browser tab. Restart only if you no longer have that original key.";
     pendingArea.style.display = "block";
     return false;
   }
@@ -3529,6 +3588,7 @@ document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", asyn
       const { error: removeError } = await db.auth.mfa.unenroll({ factorId: factor.id });
       if (removeError) throw removeError;
     }
+    clearAdminMfaSetup();
     pendingAdminMfaFactorId = null;
     document.getElementById("adminMfaPendingArea").style.display = "none";
     document.getElementById("adminMfaEnrollArea").style.display = "block";
@@ -3573,6 +3633,7 @@ document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async
       code
     });
     if (verifyError) throw verifyError;
+    clearAdminMfaSetup();
     document.getElementById("adminMfaEnrollArea").style.display = "none";
     document.getElementById("adminMfaSecret").textContent = "";
     document.getElementById("adminMfaCopySecret").style.display = "none";
