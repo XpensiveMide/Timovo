@@ -1089,6 +1089,18 @@ async function refreshAccount(){
   message("authMessage","Administrator account recognised. Complete administrator MFA to open the private Control Tower.");
   await loadAdminDashboard();
  }
+ let resumeDriverApplication=false;
+ try{
+  resumeDriverApplication=role==="passenger"&&sessionStorage.getItem("timovo_driver_application_intent")==="1";
+  if(role!=="passenger")sessionStorage.removeItem("timovo_driver_application_intent");
+  else if(resumeDriverApplication)sessionStorage.removeItem("timovo_driver_application_intent");
+ }catch(_){}
+ if(resumeDriverApplication){
+  driverDashboard.classList.remove("hidden");
+  driverDashboard.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  message("authMessage","Your passenger account is ready. Continue with the separate TIMOVO driver application below; your account will remain a passenger account until the application is submitted and reviewed.");
+  await loadDriverDashboard();
+ }
  if(role==="passenger")resumePendingAiJourney();
 }
 
@@ -2133,6 +2145,7 @@ async function start(){
 
 document.getElementById("driverRecruitmentApply").addEventListener("click",async()=>{
  if(!currentUser){
+  try{sessionStorage.setItem("timovo_driver_application_intent","1");}catch(_){}
   const account=document.getElementById("account");
   account.scrollIntoView({behavior:"smooth",block:"start"});
   const email=document.getElementById("email");
