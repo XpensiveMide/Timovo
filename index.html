@@ -2174,19 +2174,19 @@ async function loadDriverDashboard() {
       </div>
       <div class="field">
         <label>VEHICLE MAKE</label>
-        <input id="driverMake" required placeholder="e.g. Toyota">
+        <input id="driverMake" required minlength="2" maxlength="50" autocomplete="off" placeholder="e.g. Toyota">
       </div>
       <div class="field">
         <label>VEHICLE MODEL</label>
-        <input id="driverModel" required placeholder="e.g. Corolla">
+        <input id="driverModel" required minlength="1" maxlength="50" autocomplete="off" placeholder="e.g. Corolla">
       </div>
       <div class="field">
         <label>VEHICLE COLOUR</label>
-        <input id="driverVehicleColor" required maxlength="40" placeholder="e.g. Black, Silver, White">
+        <input id="driverVehicleColor" required minlength="2" maxlength="40" autocomplete="off" placeholder="e.g. Black, Silver, White">
       </div>
       <div class="field">
         <label>PLATE NUMBER</label>
-        <input id="driverPlate" required placeholder="e.g. ABC-123-XY">
+        <input id="driverPlate" required minlength="4" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. ABC-123-XY">
       </div>
       <button class="primary" type="submit">Submit vehicle details</button>
     </form>
@@ -2274,24 +2274,47 @@ async function loadDriverDashboard() {
   };
    document.getElementById("vehicleForm").onsubmit = async (event) => {
     event.preventDefault();
-
-    const { error } = await db.from("vehicles").insert({
-      driver_id: currentUser.id,
-      vehicle_type: document.getElementById("driverVehicleType").value,
-      make: document.getElementById("driverMake").value.trim(),
-      model: document.getElementById("driverModel").value.trim(),
-      plate_number: document.getElementById("driverPlate").value.trim(),
-      color: document.getElementById("driverVehicleColor").value.trim()
-    });
-
-    if (error) {
-      status.textContent = "Vehicle registration failed: " + error.message;
+    const form=document.getElementById("vehicleForm");
+    const submit=form.querySelector('button[type="submit"]');
+    const make=document.getElementById("driverMake").value.trim().replace(/\\s+/g," ");
+    const model=document.getElementById("driverModel").value.trim().replace(/\\s+/g," ");
+    const color=document.getElementById("driverVehicleColor").value.trim().replace(/\\s+/g," ");
+    const plate=document.getElementById("driverPlate").value.trim().toUpperCase().replace(/\\s+/g," ");
+    if(make.length<2||make.length>50||model.length<1||model.length>50||color.length<2||color.length>40){
+      status.textContent="Check the vehicle make, model and colour. Please enter complete details within the field limits.";
       return;
     }
-
-    status.textContent = "Vehicle details saved. This vehicle is pending individual TIMOVO verification. Upload its registration and insurance next.";
-    document.getElementById("vehicleForm").reset();
-    await loadDriverDashboard();
+    if(plate.length<4||plate.length>20||!/^[A-Z0-9 -]+$/.test(plate)){
+      status.textContent="Enter a valid plate number using letters, numbers, spaces or hyphens.";
+      return;
+    }
+    submit.disabled=true;
+    status.textContent="Saving vehicle details...";
+    try{
+      const { error } = await db.from("vehicles").insert({
+        driver_id: currentUser.id,
+        vehicle_type: document.getElementById("driverVehicleType").value,
+        make,
+        model,
+        plate_number:plate,
+        color
+      });
+      if (error) {
+        if(error.code==="23505"){
+          status.textContent="This vehicle may already be registered to your TIMOVO account. Refresh your vehicle list before trying again.";
+        }else{
+          status.textContent="Vehicle details could not be saved. Check the information and your connection, then try again.";
+        }
+        return;
+      }
+      status.textContent="Vehicle details saved. This vehicle is pending individual TIMOVO verification. Upload its registration and insurance next.";
+      form.reset();
+      await loadDriverDashboard();
+    }catch(error){
+      status.textContent="Vehicle registration could not be confirmed. Refresh your vehicle list before trying again.";
+    }finally{
+      submit.disabled=false;
+    }
   };
 
   const documentForm=document.getElementById("driverDocumentForm");
