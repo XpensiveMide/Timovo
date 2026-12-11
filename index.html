@@ -2919,7 +2919,7 @@ function enhanceTimovoControlTower(){
  ];
  const targets={};
  modules.forEach(([label,symbol,target],idx)=>{
-  const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.dataset.symbol=symbol;
+  const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.dataset.symbol=symbol;btn.dataset.targetId=target;
   btn.addEventListener("click",()=>{
    let el=document.getElementById(target);
    if(target==="adminAiPanel" && el && getComputedStyle(el).display==="none"){
