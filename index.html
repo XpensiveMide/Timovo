@@ -2835,7 +2835,13 @@ function enhanceTimovoControlTower(){
  modules.forEach(([label,symbol,target],idx)=>{
   const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.dataset.symbol=symbol;
   btn.addEventListener("click",()=>{
-   const el=document.getElementById(target);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+   let el=document.getElementById(target);
+   if(target==="adminAiPanel" && el && getComputedStyle(el).display==="none"){
+    el=document.getElementById("adminMfaPanel");
+    const mfaStatus=document.getElementById("adminMfaStatus");
+    if(mfaStatus)mfaStatus.textContent="Complete administrator two-step verification here to unlock AI Operations.";
+   }
+   if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
    nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
   });
   nav.appendChild(btn);targets[target]=btn;if(idx===0)btn.classList.add("active");
