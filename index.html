@@ -2097,12 +2097,9 @@ async function loadDriverDashboard() {
     return;
   }
 
-  status.textContent = "Driver verification: " +  document.getElementById("driverAiPanel").classList.remove("hidden");
+  status.textContent = "Driver verification: " + driver.verification_status.toUpperCase() + ". Availability: " + (driver.is_available ? "Available" : "Unavailable");
+  document.getElementById("driverAiPanel").classList.remove("hidden");
   document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
-
-    driver.verification_status.toUpperCase() +
-    ". Availability: " +
-    (driver.is_available ? "Available" : "Unavailable");
 
   application.innerHTML = `
     <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Your operating location</h3>
