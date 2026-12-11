@@ -590,18 +590,19 @@ function populateCities(state){
 function updateCoverageNote(){
  const state=document.getElementById("state").value,city=document.getElementById("city").value;
  const item=nationalLocations.find(x=>x.state===state&&x.city===city);
- document.getElementById("coverageNote").textContent=!item
-  ?"Select your location. Service availability depends on local driver coverage."
-  :item.is_active?"This area is enabled. Driver availability may vary."
-  :"TIMOVO is coming soon in this area. Booking requests are not open yet; choose an active city to book.";
+ const note=document.getElementById("coverageNote");
+ if(!item){note.textContent="Choose your actual pickup town. TIMOVO checks area activation before accepting a request.";return;}
+ if(!item.is_active){note.textContent="COMING SOON · "+city+", "+state+". Booking requests are not open in this area yet. Choose another active town to continue.";return;}
+ const serviceName=messages[selectedService]||"Your service";
+ note.textContent="AREA ENABLED · "+city+", "+state+". "+serviceName+" requests can be submitted here. This does not guarantee a driver is online; your request remains pending until an eligible driver responds.";
 }
-
 document.querySelectorAll(".service").forEach(button=>{
  button.addEventListener("click",()=>{
   document.querySelectorAll(".service").forEach(b=>b.classList.remove("active"));
   button.classList.add("active");
   selectedService=button.dataset.service;
   document.getElementById("formTitle").textContent=messages[selectedService];
+  updateCoverageNote();
  });
 });
 
@@ -645,6 +646,7 @@ function interpretSmartBooking(){
  });
  document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
  document.getElementById("vehicle").value=vehicle;
+ updateCoverageNote();
  const pickupMatches=nationalLocations
   .filter(item=>pickup.toLowerCase().includes(item.city.toLowerCase()))
   .sort((a,b)=>b.city.length-a.city.length);
