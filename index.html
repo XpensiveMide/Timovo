@@ -203,6 +203,7 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
 @media(max-height:700px){.timovo-ai-stage{padding-top:6px}.ai-orb-wrap{height:75px;width:75px}.ai-orb{width:54px;height:54px}.ai-suggestion{padding:6px 8px}.timovo-ai-stage h2{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.ai-orb,.ai-orb-ring{animation:none!important}}
 
+.ai-voice-toggle{font-size:8px;letter-spacing:1px;padding:7px 9px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#ddd5ec}.ai-voice-toggle.active{background:rgba(198,243,106,.16);border-color:rgba(198,243,106,.55);color:#d8f6a1}
 </style>
 </head>
 <body>
@@ -317,6 +318,7 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
    <button class="ai-close" id="closeTimovoAi" type="button" aria-label="Close assistant">×</button>
    <div class="ai-brand-mark">T</div>
    <div><strong id="timovoAiTitle">TIMOVO AI</strong><small>YOUR JOURNEY ASSISTANT</small></div>
+   <button type="button" class="ai-voice-toggle" id="timovoAiVoice" aria-pressed="false" title="Turn spoken replies on or off">VOICE OFF</button>
    <span class="ai-live-dot">READY</span>
   </header>
   <div class="timovo-ai-stage">
@@ -710,11 +712,19 @@ document.getElementById("scheduledAt").addEventListener("focus",refreshScheduled
 
 function openTimovoAi(){document.getElementById("timovoAiExperience").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>document.getElementById("timovoAiInput").focus(),180);}
 function closeTimovoAi(){document.getElementById("timovoAiExperience").classList.add("hidden");document.body.style.overflow="";}
+let timovoAiVoiceEnabled=false;
+function speakTimovoAi(message){
+ if(!timovoAiVoiceEnabled||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(message);
+ utterance.lang="en-NG";utterance.rate=1;utterance.pitch=1;
+ window.speechSynthesis.speak(utterance);
+}
 function addTimovoAiMessage(message,who){
  const log=document.getElementById("timovoAiConversation"),bubble=document.createElement("div");
  bubble.className="ai-message "+(who==="user"?"ai-message-user":"ai-message-bot");
  if(who!=="user"){const avatar=document.createElement("span");avatar.className="ai-avatar";avatar.textContent="T";bubble.appendChild(avatar);}
- const p=document.createElement("p");p.textContent=message;bubble.appendChild(p);log.appendChild(bubble);log.scrollTop=log.scrollHeight;
+ const p=document.createElement("p");p.textContent=message;bubble.appendChild(p);log.appendChild(bubble);log.scrollTop=log.scrollHeight;if(who!=="user")speakTimovoAi(message);
 }
 function showTimovoAiTripCard(booking){
  const log=document.getElementById("timovoAiConversation"),card=document.createElement("div");card.className="ai-result-card";
@@ -761,6 +771,15 @@ async function interpretSmartBooking(overridePrompt){
 }
 document.getElementById("openTimovoAi").addEventListener("click",openTimovoAi);
 document.getElementById("closeTimovoAi").addEventListener("click",closeTimovoAi);
+document.getElementById("timovoAiVoice").addEventListener("click",()=>{
+ timovoAiVoiceEnabled=!timovoAiVoiceEnabled;
+ const control=document.getElementById("timovoAiVoice");
+ control.classList.toggle("active",timovoAiVoiceEnabled);
+ control.setAttribute("aria-pressed",String(timovoAiVoiceEnabled));
+ control.textContent=timovoAiVoiceEnabled?"VOICE ON":"VOICE OFF";
+ if(!timovoAiVoiceEnabled&&window.speechSynthesis)window.speechSynthesis.cancel();
+ else speakTimovoAi("Voice replies are on.");
+});
 document.getElementById("interpretBooking").addEventListener("click",()=>interpretSmartBooking());
 document.getElementById("timovoAiInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();interpretSmartBooking();}});
 document.querySelectorAll(".ai-suggestion").forEach(button=>button.addEventListener("click",()=>interpretSmartBooking(button.dataset.aiPrompt)));
