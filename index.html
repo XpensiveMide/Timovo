@@ -1291,6 +1291,14 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   document.getElementById("account").scrollIntoView({behavior:"smooth"});
   return;
  }
+ if(window.timovoAccountRole!=="passenger"){
+  message("bookingMessage",window.timovoAccountRole==="admin"
+   ?"Administrator accounts cannot submit passenger bookings. Sign in with a passenger account to book a journey."
+   :window.timovoAccountRole==="driver"
+    ?"Driver accounts use the driver workspace and cannot submit passenger bookings."
+    :"Your account role is still being confirmed. Refresh the page and try again once your passenger workspace is ready.");
+  return;
+ }
  bookingSubmissionInProgress=true;
  const submitButton=event.currentTarget.querySelector('button[type="submit"]');
  const originalButtonText=submitButton?.textContent||"Submit booking request →";
