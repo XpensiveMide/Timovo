@@ -365,7 +365,21 @@ def main():
         "DELETE", f"{api}/storage/v1/object/driver-documents",
         {**service_headers}, {"prefixes": [object_path]}, expected={200}
     )
-    for role in ("admin", "driver", "other", "observer"):
+    # Remove synthetic booking dependants before deleting Auth users.
+    # The profiles.customer_id foreign key intentionally protects booking history.
+    synthetic_ids = ", ".join(
+        f"'{users[role]['id']}'" for role in ("passenger", "driver", "other", "observer", "admin")
+    )
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.driver_offers WHERE booking_id IN "
+         f"(SELECT id FROM public.bookings WHERE customer_id IN ({synthetic_ids}) "
+         f"OR driver_id IN ({synthetic_ids})); "
+         f"DELETE FROM public.bookings WHERE customer_id IN ({synthetic_ids}) "
+         f"OR driver_id IN ({synthetic_ids});"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    for role in ("admin", "driver", "other", "observer", "passenger"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
             service_headers, expected={200, 204}
