@@ -694,6 +694,7 @@ const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const IS_ADMIN_PAGE = /\/admin(?:\.html)?$/i.test(window.location.pathname);
 const PREVIEW_HOST = window.location.hostname;
 const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
 if(IS_DEPLOY_PREVIEW){
@@ -2804,7 +2805,8 @@ refreshAccount = async function () {
     })
     .subscribe((status) => {
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        message("bookingMessage", "Live updates are unavailable. Use Refresh bookings to check manually.");
+        message("bookingMessage", "Live updates arif (IS_ADMIN_PAGE) {
+e unavailable. Use Refresh bookings to check manually.");
       }
     });
 };
@@ -2917,7 +2919,9 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
   <div id="adminSafetyReports"></div>
   <h3 style="margin-top:24px">Nationwide service areas</h3>
-  <p class="muted">Activate an area only when local drivers and support are ready. Deactivating an area takes its registered drivers offline.</p>
+  <p class="muted">Activate an area only when local drivers and support are ready. Deactivating an area takes its regist
+}
+ered drivers offline.</p>
   <div id="adminServiceAreas"></div>
 </section>
 `);
@@ -3842,6 +3846,7 @@ async function loadAdminPassengerSupport(){
 }
 
 async function loadAdminDashboard() {
+  if (!IS_ADMIN_PAGE || !document.getElementById("adminDashboard")) return;
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
 
