@@ -1598,13 +1598,19 @@ async function loadBookings(){
    const assigned=document.createElement("p");
    assigned.className="muted";
    const liveLocation=locationsByBooking.get(item.id);
-   if(liveLocation){
-    assigned.textContent="Your driver is sharing live location · Updated "+new Date(liveLocation.updated_at).toLocaleTimeString();
+   const locationAgeMs=liveLocation?Date.now()-new Date(liveLocation.updated_at).getTime():Infinity;
+   const coordinatesValid=liveLocation&&Number.isFinite(Number(liveLocation.latitude))&&Number.isFinite(Number(liveLocation.longitude))&&
+    Number(liveLocation.latitude)>=-90&&Number(liveLocation.latitude)<=90&&Number(liveLocation.longitude)>=-180&&Number(liveLocation.longitude)<=180;
+   if(liveLocation&&coordinatesValid&&locationAgeMs>=0&&locationAgeMs<=90000){
+    assigned.textContent="Your driver is sharing live location · Updated "+new Date(liveLocation.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
     const mapLink=document.createElement("a");
     mapLink.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(liveLocation.latitude)+"&mlon="+encodeURIComponent(liveLocation.longitude)+"#map=16/"+encodeURIComponent(liveLocation.latitude)+"/"+encodeURIComponent(liveLocation.longitude);
     mapLink.target="_blank";mapLink.rel="noopener noreferrer";mapLink.textContent="View driver's live location";
     mapLink.style.display="inline-block";mapLink.style.marginTop="6px";
     div.append(assigned,mapLink);
+   }else if(liveLocation){
+    assigned.textContent="Your driver's last location update is no longer current. The map link is hidden until a fresh location is shared.";
+    div.appendChild(assigned);
    }else{
     assigned.textContent="Your driver is assigned. Live location will appear here when the driver chooses to share it.";
     div.appendChild(assigned);
