@@ -409,7 +409,7 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminAiStatus{font-size:12px!important}
 }
 
-</style>
+\n/* Control Tower navigation accessibility and scroll orientation */\n#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}\n#adminDashboard .ct-nav button{transition:background .18s ease,border-color .18s ease,transform .18s ease}\n#adminDashboard .ct-nav button:focus-visible,#adminDashboard .ct-menu-toggle:focus-visible{outline:3px solid #c6f36a;outline-offset:3px}\n@media(max-width:760px){#adminDashboard .ct-menu-toggle{touch-action:manipulation}#adminDashboard .ct-nav button{min-height:42px}#adminDashboard .ct-nav button.active{border-color:rgba(198,243,106,.72)!important;background:rgba(198,243,106,.18)!important}}\n</style>
 <style>
 /* TIMOVO Control Tower — operations console */
 #adminDashboard{padding:0!important;border-radius:28px!important}
@@ -2895,12 +2895,15 @@ function enhanceTimovoControlTower(){
  sidebar.innerHTML='<div class="ct-brand"><b>TIMOVO</b><small>OPERATIONS CONTROL TOWER</small></div><button type="button" class="ct-menu-toggle" aria-expanded="false">☰ <span>MENU & SECTIONS</span></button><nav class="ct-nav" aria-label="Administrator sections"></nav><div class="ct-help"><b>Need help?</b><br>Operations support workspace<br><span>Secure administrator access</span></div>';
  const menuToggle=sidebar.querySelector(".ct-menu-toggle");
  const main=document.createElement("div");main.className="ct-main";
+ menuToggle.setAttribute("aria-controls","ctControlTowerNav");
+ const closeMobileNav=()=>{nav.classList.remove("is-open");menuToggle.setAttribute("aria-expanded","false");menuToggle.innerHTML='☰ <span>MENU & SECTIONS</span>';};
  menuToggle.addEventListener("click",()=>{const open=nav.classList.toggle("is-open");menuToggle.setAttribute("aria-expanded",String(open));menuToggle.innerHTML=(open?"×":"☰")+' <span>'+(open?"CLOSE SECTIONS":"MENU & SECTIONS")+'</span>';});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMobileNav();});
 
  const top=document.createElement("header");top.className="ct-topline";
  top.innerHTML='<div><small>EVERY MOVE, ELEVATED.</small><h2>Live Operations</h2><p>National mobility command · Nigeria</p></div><span class="ct-live">● ADMIN CONSOLE</span>';
  main.appendChild(top);
- const nav=sidebar.querySelector(".ct-nav");
+ const nav=sidebar.querySelector(".ct-nav");nav.id="ctControlTowerNav";
  const modules=[
   ["Overview","◫","adminOperationsOverview"],
   ["Live Tracking","⌖","ctTracking"],
@@ -2926,7 +2929,7 @@ function enhanceTimovoControlTower(){
    }
    if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
    nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
-   if(window.matchMedia("(max-width:760px)").matches){nav.classList.remove("is-open");menuToggle.setAttribute("aria-expanded","false");menuToggle.innerHTML='☰ <span>MENU & SECTIONS</span>';}
+   if(window.matchMedia("(max-width:760px)").matches)closeMobileNav();
   });
   nav.appendChild(btn);targets[target]=btn;if(idx===0)btn.classList.add("active");
  });
@@ -2948,6 +2951,16 @@ function enhanceTimovoControlTower(){
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
  main.insertBefore(vendors,document.getElementById("adminServiceAreas")||null);
  layout.append(sidebar,main);root.appendChild(layout);
+ // Keep the section highlight synchronized with the content currently on screen.
+ if("IntersectionObserver" in window){
+  const sectionObserver=new IntersectionObserver(entries=>{
+   const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+   if(!visible)return;
+   const active=nav.querySelector('button[data-target-id="'+visible.target.id+'"]');
+   if(active){nav.querySelectorAll("button").forEach(button=>button.classList.toggle("active",button===active));}
+  },{rootMargin:"-12% 0px -68% 0px",threshold:[0,.1,.25,.5]});
+  modules.forEach(([, ,target])=>{const section=document.getElementById(target);if(section){nav.querySelector('button[data-target-id="'+target+'"]')?.setAttribute("data-target-id",target);sectionObserver.observe(section);}});
+ }
 }
 enhanceTimovoControlTower();
 
