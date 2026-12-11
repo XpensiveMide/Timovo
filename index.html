@@ -2276,10 +2276,10 @@ async function loadDriverDashboard() {
     event.preventDefault();
     const form=document.getElementById("vehicleForm");
     const submit=form.querySelector('button[type="submit"]');
-    const make=document.getElementById("driverMake").value.trim().replace(/\\s+/g," ");
-    const model=document.getElementById("driverModel").value.trim().replace(/\\s+/g," ");
-    const color=document.getElementById("driverVehicleColor").value.trim().replace(/\\s+/g," ");
-    const plate=document.getElementById("driverPlate").value.trim().toUpperCase().replace(/\\s+/g," ");
+    const make=document.getElementById("driverMake").value.trim().replace(/\s+/g," ");
+    const model=document.getElementById("driverModel").value.trim().replace(/\s+/g," ");
+    const color=document.getElementById("driverVehicleColor").value.trim().replace(/\s+/g," ");
+    const plate=document.getElementById("driverPlate").value.trim().toUpperCase().replace(/\s+/g," ");
     if(make.length<2||make.length>50||model.length<1||model.length>50||color.length<2||color.length>40){
       status.textContent="Check the vehicle make, model and colour. Please enter complete details within the field limits.";
       return;
