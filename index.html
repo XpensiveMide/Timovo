@@ -2378,7 +2378,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <h3><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5l15 6v11c0 10-6 17-15 21C15 39 9 32 9 22V11z"/><path d="M17 24l5 5 10-11"/></svg></span>TIMOVO Security Command Centre</h3>
     <p class="muted">Administrator-only security overview. This first version is read-only and does not make automatic account, payment, driver or database changes.</p>
     <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
-      <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Not connected · server-side API setup required</p></div>
+      <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Connected to Cloudflare Workers AI · authenticated booking assistant active; administrator access requires verified MFA.</p></div>
       <div class="bookingitem"><strong>Administrator access</strong><p class="muted">Existing admin_users allow-list check remains required.</p></div>
       <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password and admin MFA</strong><p class="muted">Live audit: organization is on Free; leaked-password protection requires Pro or above. Supabase dashboard-account TOTP MFA can be enabled separately. TIMOVO admin TOTP enrolment, challenge and aal2 database enforcement are prepared on the development branch only. Not active in production; isolated staging tests are still required.</p></div>
       <div class="bookingitem"><strong>Private document uploads</strong><p class="muted">Driver documents are private and owner/admin scoped. A branch migration prepares 10 MiB PDF/JPEG/PNG server-side limits for both private document buckets; it is not active in production.</p></div>
@@ -2391,7 +2391,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
       <li>Configure authentication alerts, rate limits and incident logging before public launch.</li>
       <li>Test backup restoration and account-recovery procedures.</li>
     </ol>
-    <p class="muted" id="securityAiNotice">AI connection is intentionally disabled until a protected server endpoint and private API secret are configured. No fake AI responses are shown. Live security audit on 10 Dec 2026 also found compromised-password protection disabled; enable it before launch.</p>
+    <p class="muted" id="securityAiNotice">TIMOVO AI is connected through a protected Cloudflare Pages Function and Cloudflare Workers AI. Requests require a valid signed-in Supabase session; administrator AI additionally requires an allow-listed administrator and verified MFA. AI provides guidance and booking interpretation only; it cannot execute payments, dispatch trips, change accounts or modify database records. Live security audit on 10 Dec 2026 also found compromised-password protection disabled; enable it before launch.</p>
     <button type="button" class="secondary" id="securityChecklistButton">Show security review checklist</button>
     <div id="securityChecklistDetails" hidden>
       <p><strong>Pre-launch checks</strong></p>
