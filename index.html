@@ -1947,7 +1947,16 @@ async function loadBookingsInternal(){
     div.appendChild(card);
   });
   if(!bookingOffers.length && item.status==="pending"){
-    const none=document.createElement("p");none.className="muted";none.textContent="No driver offers yet. Refresh later to check.";div.appendChild(none);
+    const none=document.createElement("p");none.className="muted";
+    const scheduledWait=item.scheduled_at?new Date(item.scheduled_at).getTime()-Date.now():null;
+    if(scheduledWait!==null&&scheduledWait>30*60*1000){
+      none.textContent="No driver offers yet. This reservation is saved; the offer window opens 30 minutes before pickup. Check back when the countdown above reaches zero. No driver has been assigned.";
+    }else if(scheduledWait!==null&&scheduledWait<0){
+      none.textContent="No driver offers were received before the scheduled pickup time. This booking is still pending; no driver has been assigned. Cancel it if you no longer need it.";
+    }else{
+      none.textContent="No driver offers yet. Your booking remains pending while eligible local drivers may respond. Refresh bookings to check again. No driver is assigned until you accept an offer.";
+    }
+    div.appendChild(none);
   }
   if(item.driver_id && ["accepted","arrived"].includes(item.status)){
     const cancelAssigned=document.createElement("button");
