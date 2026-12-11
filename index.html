@@ -1030,7 +1030,7 @@ function renderUniversityTownDirectory(){
  });
 }
 
-async function loadCities(){
+async function loadCitiesInternal(){
  const stateSelect=document.getElementById("state");
  const citySelect=document.getElementById("city");
  stateSelect.disabled=true;
@@ -1063,6 +1063,26 @@ async function loadCities(){
  populateCities(stateSelect.value);
  stateSelect.addEventListener("change",()=>populateCities(stateSelect.value));
  citySelect.addEventListener("change",updateCoverageNote);
+}
+
+async function loadCities(){
+ try{
+  await loadCitiesInternal();
+ }catch(error){
+  nationalLocations=[];
+  const stateSelect=document.getElementById("state");
+  const citySelect=document.getElementById("city");
+  if(stateSelect){
+   stateSelect.innerHTML='<option value="">Locations unavailable · refresh to retry</option>';
+   stateSelect.disabled=true;
+  }
+  if(citySelect){
+   citySelect.innerHTML='<option value="">Locations unavailable</option>';
+   citySelect.disabled=true;
+  }
+  const note=document.getElementById("coverageNote");
+  if(note)note.textContent="TIMOVO could not load the service-area directory. Check your connection and refresh before booking.";
+ }
 }
 
 function populateCities(state){
