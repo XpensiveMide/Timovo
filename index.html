@@ -3183,13 +3183,18 @@ async function loadAdminOperationsOverview() {
   if (!status || !cards) return;
   status.textContent = "Refreshing platform totals...";
   const checks = [
+    ["Registered passengers", () => db.from("profiles").select("id", { count: "exact", head: true })],
     ["Registered drivers", () => db.from("drivers").select("id", { count: "exact", head: true })],
+    ["Approved drivers", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "approved")],
+    ["Pending driver reviews", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "pending")],
     ["Registered vehicles", () => db.from("vehicles").select("id", { count: "exact", head: true })],
+    ["Approved vehicles", () => db.from("vehicles").select("id", { count: "exact", head: true }).eq("verification_status", "approved")],
     ["All bookings", () => db.from("bookings").select("id", { count: "exact", head: true })],
     ["Pending bookings", () => db.from("bookings").select("id", { count: "exact", head: true }).eq("status", "pending")],
     ["Active trips", () => db.from("bookings").select("id", { count: "exact", head: true }).in("status", ["accepted", "arrived", "in_progress"])],
+    ["Completed trips", () => db.from("bookings").select("id", { count: "exact", head: true }).eq("status", "completed")],
     ["Driver fare offers", () => db.from("driver_offers").select("id", { count: "exact", head: true })],
-    ["Safety reports", () => db.from("trip_safety_reports").select("id", { count: "exact", head: true })],
+    ["Open safety reports", () => db.from("trip_safety_reports").select("id", { count: "exact", head: true }).not("status", "in", '("resolved","dismissed")')],
     ["Active service towns", () => db.from("service_cities").select("id", { count: "exact", head: true }).eq("country", "Nigeria").eq("is_active", true)]
   ];
   const results = await Promise.all(checks.map(async ([label, run]) => {
