@@ -2812,8 +2812,11 @@ function enhanceTimovoControlTower(){
  const original=[...root.children];
  const layout=document.createElement("div");layout.className="controltower-layout";
  const sidebar=document.createElement("aside");sidebar.className="ct-sidebar";
- sidebar.innerHTML='<div class="ct-brand"><b>TIMOVO</b><small>OPERATIONS CONTROL TOWER</small></div><nav class="ct-nav" aria-label="Administrator sections"></nav><div class="ct-help"><b>Need help?</b><br>Operations support workspace<br><span>Secure administrator access</span></div>';
+ sidebar.innerHTML='<div class="ct-brand"><b>TIMOVO</b><small>OPERATIONS CONTROL TOWER</small></div><button type="button" class="ct-menu-toggle" aria-expanded="false">☰ <span>MENU & SECTIONS</span></button><nav class="ct-nav" aria-label="Administrator sections"></nav><div class="ct-help"><b>Need help?</b><br>Operations support workspace<br><span>Secure administrator access</span></div>';
+ const menuToggle=sidebar.querySelector(".ct-menu-toggle");
  const main=document.createElement("div");main.className="ct-main";
+ menuToggle.addEventListener("click",()=>{const open=nav.classList.toggle("is-open");menuToggle.setAttribute("aria-expanded",String(open));menuToggle.innerHTML=(open?"×":"☰")+' <span>'+(open?"CLOSE SECTIONS":"MENU & SECTIONS")+'</span>';});
+
  const top=document.createElement("header");top.className="ct-topline";
  top.innerHTML='<div><small>EVERY MOVE, ELEVATED.</small><h2>Live Operations</h2><p>National mobility command · Nigeria</p></div><span class="ct-live">● ADMIN CONSOLE</span>';
  main.appendChild(top);
@@ -2843,6 +2846,7 @@ function enhanceTimovoControlTower(){
    }
    if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
    nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+   if(window.matchMedia("(max-width:760px)").matches){nav.classList.remove("is-open");menuToggle.setAttribute("aria-expanded","false");menuToggle.innerHTML='☰ <span>MENU & SECTIONS</span>';}
   });
   nav.appendChild(btn);targets[target]=btn;if(idx===0)btn.classList.add("active");
  });
@@ -4093,5 +4097,66 @@ async function loadAdminDashboard() {
 }
 start();
 </script>
+<style>
+/* Phone-first Control Tower: compact header, one-column workspace, tap-to-open navigation. */
+#adminDashboard,
+#adminDashboard .controltower-layout,
+#adminDashboard .ct-main{min-width:0;max-width:100%;width:100%}
+#adminDashboard .controltower-layout{min-height:0!important}
+#adminDashboard .ct-menu-toggle{display:none}
+#adminDashboard .ct-brand b{font-size:29px!important;letter-spacing:3px!important;line-height:1.1!important}
+#adminDashboard .ct-brand small{font-size:9px!important;letter-spacing:1.2px!important;line-height:1.4!important}
+#adminDashboard .ct-topline h2{font-size:26px!important;line-height:1.2!important}
+#adminDashboard .ct-topline small{font-size:9px!important}
+#adminDashboard .ct-topline p{font-size:12px!important}
+#adminDashboard .ct-live{font-size:9px!important}
+#adminDashboard .ct-main h3{font-size:15px!important;line-height:1.35!important}
+#adminDashboard .ct-main p,#adminDashboard .ct-main label{font-size:12px!important;line-height:1.5!important}
+#adminDashboard .ct-main button{font-size:12px!important;padding:10px 12px!important}
+#adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#adminDashboard #adminAiPanel textarea{width:100%;min-height:76px;display:block}
+@media(max-width:760px){
+ #adminDashboard{padding:0!important;border-radius:16px!important;overflow:hidden}
+ #adminDashboard .controltower-layout{display:block!important;min-height:0!important;overflow:hidden}
+ #adminDashboard .ct-sidebar{display:block;width:100%;padding:12px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12);border-radius:0!important}
+ #adminDashboard .ct-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px!important;margin:0 0 9px!important}
+ #adminDashboard .ct-brand b{font-size:29px!important;letter-spacing:2.5px!important}
+ #adminDashboard .ct-brand small{font-size:8px!important;max-width:125px;text-align:right}
+ #adminDashboard .ct-menu-toggle{display:flex!important;align-items:center;justify-content:center;gap:9px;width:100%;min-height:42px;padding:9px 12px!important;border:1px solid rgba(198,243,106,.28);border-radius:10px;background:rgba(198,243,106,.1);color:#e9f5d9;font-size:12px!important;letter-spacing:1px}
+ #adminDashboard .ct-nav{display:none!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;margin-top:8px}
+ #adminDashboard .ct-nav.is-open{display:grid!important}
+ #adminDashboard .ct-nav button{min-width:0;width:100%;min-height:39px;padding:8px 7px!important;font-size:11px!important;text-align:left;white-space:normal;border-radius:9px}
+ #adminDashboard .ct-nav button:before{width:19px!important;font-size:12px!important}
+ #adminDashboard .ct-help{display:none}
+ #adminDashboard .ct-main{display:block;width:100%;min-width:0;padding:12px 10px 18px!important;overflow:hidden}
+ #adminDashboard .ct-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:7px;margin:0 0 10px!important}
+ #adminDashboard .ct-topline>div{min-width:0}
+ #adminDashboard .ct-topline h2{font-size:22px!important;margin:3px 0!important}
+ #adminDashboard .ct-topline p{font-size:10px!important;line-height:1.4}
+ #adminDashboard .ct-live{flex:none;font-size:8px!important;padding:6px 7px!important}
+ #adminDashboard .ct-main .panel,
+ #adminDashboard .ct-main .bookingitem{width:100%;max-width:100%;min-width:0;padding:12px!important;margin:9px 0!important;overflow-wrap:anywhere}
+ #adminDashboard .ct-main input,
+ #adminDashboard .ct-main select,
+ #adminDashboard .ct-main textarea{width:100%;max-width:100%;min-width:0;font-size:14px!important}
+ #adminDashboard .ct-main button{max-width:100%;font-size:12px!important;padding:10px!important;white-space:normal}
+ #adminDashboard #adminOverviewCards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #adminDashboard #adminOverviewCards>*{min-width:0!important;padding:10px!important}
+ #adminDashboard #adminOverviewCards h3,
+ #adminDashboard #adminOverviewCards strong,
+ #adminDashboard #adminOverviewCards b{font-size:14px!important}
+ #adminDashboard #adminOverviewCards small,
+ #adminDashboard #adminOverviewCards p{font-size:10px!important}
+ #adminDashboard .ct-main .servicegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ #adminDashboard #adminAiPanel{width:100%;min-width:0}
+ #adminDashboard #adminAiThread{max-width:100%;overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+ #adminDashboard .ct-brand b{font-size:25px!important}
+ #adminDashboard .ct-brand small{font-size:7px!important}
+ #adminDashboard .ct-nav{grid-template-columns:1fr}
+ #adminDashboard .ct-topline h2{font-size:20px!important}
+}
+</style>
 </body>
 </html>
