@@ -2769,7 +2769,7 @@ async function loadDriverOpenBookings() {
     }
     const fareNote = document.createElement("p");
     fareNote.className = "muted";
-    fareNote.textContent = "Set the fare for this trip based on the route and your operating costs.";
+    fareNote.textContent = "You choose your own fare based on the route and your operating costs. The passenger compares driver offers and decides. Sending a quote does not assign the trip; wait until the passenger accepts.";
     card.append(title, route, fareNote);
     if (existing) {
       const state = document.createElement("p");
