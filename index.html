@@ -3018,7 +3018,7 @@ async function loadDriverVehicles() {
   if(!area||!currentUser)return 0;
   area.innerHTML="<h3>Your registered vehicles</h3>";
   const {data,error}=await db.from("vehicles")
-    .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(document_type,review_status,valid_until)")
+    .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(document_type,review_status,submitted_at,valid_until)")
     .eq("driver_id",currentUser.id).order("created_at",{ascending:false});
   if(error){area.textContent="Your registered vehicles could not be loaded. Check your connection and refresh.";return 0;}
   const selector=document.getElementById("vehicleDocumentVehicle");
