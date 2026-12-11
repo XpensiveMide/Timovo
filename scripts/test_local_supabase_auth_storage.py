@@ -198,7 +198,7 @@ def main():
 
     # Remove the synthetic object and users from the local disposable stack.
     request(
-        "POST", f"{api}/storage/v1/object/driver-documents/remove",
+        "POST", f"{api}/storage/v1/object/driver-documents",
         {**service_headers}, {"prefixes": [object_path]}, expected={200}
     )
     for role in ("admin", "driver", "other"):
