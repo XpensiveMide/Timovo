@@ -2813,7 +2813,14 @@ async function loadDriverOpenBookings() {
             vehicle_id: vehicleSelect.value
           });
           if (insertError) {
-            statusMessage("Could not send offer: " + insertError.message);
+            if(insertError.code==="23505"){
+              statusMessage("You have already submitted an offer for this booking. Refresh your requests to see its current status.");
+              await loadDriverOpenBookings();
+            }else if(insertError.code==="42501"){
+              statusMessage("Your driver account or vehicle is not currently eligible to offer on this request. Refresh your driver status and documents.");
+            }else{
+              statusMessage("Your fare offer could not be submitted. Please refresh your requests and try again.");
+            }
             return;
           }
           statusMessage("Your fare quote has been sent to the passenger.");
