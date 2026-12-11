@@ -3554,7 +3554,7 @@ async function loadAdminDriverDocuments(messageBox){
   db.from("driver_verification_documents").select(fields).order("submitted_at",{ascending:false}).limit(50)
  ]);
  if(pendingResult.error||recentResult.error){
-  area.textContent="Could not load driver documents: "+(pendingResult.error||recentResult.error).message;
+  area.textContent="The private driver-document queue could not be loaded. Refresh and try again.";
   return;
  }
  const pending=pendingResult.data||[];
@@ -3588,7 +3588,7 @@ async function loadAdminDriverDocuments(messageBox){
    view.disabled=true;
    const {data,error}=await db.storage.from("driver-documents").createSignedUrl(doc.object_path,300);
    view.disabled=false;
-   if(error){messageBox.textContent="Could not open document: "+error.message;return;}
+   if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}
    const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open document (5-minute link)";
    card.appendChild(link);
   };
@@ -3606,7 +3606,7 @@ async function loadAdminDriverDocuments(messageBox){
       review_status:decision,review_note:decision==="rejected"?note.trim():null,
       reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id
      }).eq("id",doc.id).eq("review_status","pending");
-     if(updateError){button.disabled=false;messageBox.textContent="Document review failed: "+updateError.message;return;}
+     if(updateError){button.disabled=false;messageBox.textContent="Document review could not be saved. Refresh the queue before trying again.";return;}
      messageBox.textContent="Driver document "+decision+". Refreshing the review queue.";
      await loadAdminDriverDocuments(messageBox);
     };
@@ -3622,7 +3622,7 @@ async function loadAdminVehicleReviews(messageBox){
  const {data:vehicles,error}=await db.from("vehicles")
   .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
   .order("created_at",{ascending:false}).limit(100);
- if(error){area.textContent="Could not load vehicles: "+error.message;return;}
+ if(error){area.textContent="The vehicle review queue could not be loaded. Refresh and try again.";return;}
  area.innerHTML="";
  if(!vehicles||!vehicles.length){area.textContent="No registered vehicles.";return;}
  for(const vehicle of vehicles){
@@ -3636,24 +3636,24 @@ async function loadAdminVehicleReviews(messageBox){
   for(const doc of docs){
    const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs)+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
-   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error){messageBox.textContent="Could not open document: "+error.message;return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
+   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
    if(doc.review_status==="pending"){
     for(const decision of ["approved","rejected"]){
      const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";
-     button.onclick=async()=>{const note=decision==="rejected"?prompt("Explain what needs correction (at least 5 characters):"):null;if(decision==="rejected"&&(!note||note.trim().length<5))return;if(!confirm("Mark this document "+decision+"?"))return;button.disabled=true;const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:decision,p_admin_note:note});if(error){button.disabled=false;messageBox.textContent="Document review failed: "+error.message;return;}messageBox.textContent="Vehicle document "+decision+".";await loadAdminVehicleReviews(messageBox);};
+     button.onclick=async()=>{const note=decision==="rejected"?prompt("Explain what needs correction (at least 5 characters):"):null;if(decision==="rejected"&&(!note||note.trim().length<5))return;if(!confirm("Mark this document "+decision+"?"))return;button.disabled=true;const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:decision,p_admin_note:note});if(error){button.disabled=false;messageBox.textContent="Document review could not be saved. Refresh the queue before trying again.";return;}messageBox.textContent="Vehicle document "+decision+".";await loadAdminVehicleReviews(messageBox);};
      card.appendChild(button);
     }
    }
   }
   if(vehicle.verification_status!=="approved"){
    const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Approve vehicle";
-   approve.onclick=async()=>{if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(error){approve.disabled=false;messageBox.textContent="Vehicle approval failed: "+error.message;return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);};
+   approve.onclick=async()=>{if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(error){approve.disabled=false;messageBox.textContent="Vehicle approval could not be saved. Refresh the review queue before trying again.";return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);};
    card.appendChild(approve);
   }
   if(vehicle.verification_status!=="rejected"){
    const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Reject vehicle";
-   reject.onclick=async()=>{const note=prompt("Explain what needs correction (at least 5 characters):");if(!note||note.trim().length<5)return;if(!confirm("Reject this vehicle and take its driver offline?"))return;reject.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:note.trim()});if(error){reject.disabled=false;messageBox.textContent="Vehicle rejection failed: "+error.message;return;}messageBox.textContent="Vehicle rejected; driver taken offline.";await loadAdminVehicleReviews(messageBox);};
+   reject.onclick=async()=>{const note=prompt("Explain what needs correction (at least 5 characters):");if(!note||note.trim().length<5)return;if(!confirm("Reject this vehicle and take its driver offline?"))return;reject.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:note.trim()});if(error){reject.disabled=false;messageBox.textContent="Vehicle rejection could not be saved. Refresh the review queue before trying again.";return;}messageBox.textContent="Vehicle rejected; driver taken offline.";await loadAdminVehicleReviews(messageBox);};
    card.appendChild(reject);
   }
   area.appendChild(card);
