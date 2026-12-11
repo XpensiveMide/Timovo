@@ -2341,7 +2341,7 @@ async function loadDriverDashboard() {
       status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";
       return;
     }
-    const extension=file.name.split(".").pop().toLowerCase();
+    const extension=file.type==="application/pdf"?"pdf":file.type==="image/jpeg"?"jpg":"png";
     const path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
     const submit=document.querySelector("#driverDocumentForm button[type=submit]");
     submit.disabled=true;
@@ -2393,7 +2393,7 @@ async function loadDriverDashboard() {
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
     if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";return;}
-    const extension=file.name.split(".").pop().toLowerCase();
+    const extension=file.type==="application/pdf"?"pdf":file.type==="image/jpeg"?"jpg":"png";
     const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
     const submit=vehicleDocumentForm.querySelector("button[type=submit]");
     submit.disabled=true;status.textContent="Uploading private vehicle document...";
@@ -2917,7 +2917,7 @@ async function loadDriverVerificationDocuments(){
  const {data,error}=await db.from("driver_verification_documents")
   .select("document_type,review_status,review_note,submitted_at,valid_until")
   .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
- if(error){area.textContent="Could not load verification documents: "+error.message;return null;}
+ if(error){area.textContent="Your verification documents could not be loaded. Check your connection and refresh.";return null;}
  area.innerHTML="<h4>Your submitted documents</h4>";
  if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return [];}
  data.forEach(doc=>{
@@ -2999,7 +2999,7 @@ async function loadDriverVehicleDocuments(){
  const {data,error}=await db.from("vehicle_verification_documents")
   .select("vehicle_id,document_type,review_status,review_note,submitted_at,valid_until")
   .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
- if(error){area.textContent="Could not load vehicle documents: "+error.message;return;}
+ if(error){area.textContent="Your vehicle documents could not be loaded. Check your connection and refresh.";return;}
  area.innerHTML="<h4>Vehicle document status</h4>";
  if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet.</p>";return;}
  data.forEach(doc=>{
