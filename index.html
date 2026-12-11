@@ -2337,7 +2337,19 @@ async function loadDriverActiveTrips() {
     navigator.geolocation.clearWatch(driverLocationWatchId);
     driverLocationWatchId=null;
   }
-  area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Live location is optional. When enabled, it is shared only with the passenger on that active trip. Keep this page open while sharing.</p>";
+  // Precise driver coordinates are temporary trip data. Remove this driver's
+  // saved location rows once their associated trips are no longer active.
+  const {data:allLocationRows,error:locationCleanupReadError}=await db.from("driver_locations")
+    .select("booking_id,updated_at").eq("driver_id",currentUser.id).limit(200);
+  if(!locationCleanupReadError&&allLocationRows?.length){
+    const staleLocationIds=allLocationRows.filter(row=>!activeTripIds.has(row.booking_id)).map(row=>row.booking_id);
+    if(staleLocationIds.length){
+      const {error:locationCleanupError}=await db.from("driver_locations").delete()
+        .eq("driver_id",currentUser.id).in("booking_id",staleLocationIds);
+      if(locationCleanupError)statusMessage("A completed trip's last location could not yet be cleared. It will be retried on refresh.");
+    }
+  }
+  area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Live location is optional. When enabled, it is shared only with the passenger on that active trip. Location records are cleared after a trip leaves active status.</p>";
   if (!data || !data.length) {
     area.innerHTML += "<p class='muted'>No active trips assigned to you.</p>";
     return;
