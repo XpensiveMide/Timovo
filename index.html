@@ -510,6 +510,12 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 .timovo-auth-trust{margin-top:12px!important;padding:9px 10px!important;font-size:9px;line-height:1.4}
 @media(max-width:560px){#account{padding:11px!important;border-radius:18px!important}.timovo-auth-shell{padding:16px 14px 13px!important;border-radius:15px!important}.timovo-auth-intro{margin:11px 0 12px!important}.timovo-auth-intro h3{font-size:27px!important}}
 
+
+/* Keep unavailable phone access clear without expanding the account card */
+.timovo-phone-coming-soon{padding:13px 14px;border:1px solid #e3e8dc;border-radius:12px;background:#f0f3eb;color:#52605f}
+.timovo-phone-coming-soon strong{display:block;color:#102838;font-size:12px;margin-bottom:4px}
+.timovo-phone-coming-soon p{margin:0;font-size:11px;line-height:1.45}
+
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
@@ -716,18 +722,16 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <p id="authEmailSwitch" class="timovo-auth-switch">Already have an account? <button type="button" onclick="setAuthMode('login')">Sign in</button></p>
  </div>
  <div id="authPhonePanel" class="timovo-auth-fields hidden">
-  <div class="field">
-   <label for="authPhone">PHONE NUMBER</label>
-   <input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+234 801 234 5678" aria-describedby="phoneAuthHelp">
-   <small id="phoneAuthHelp" class="muted">Use your full number with country code.</small>
+  <div class="timovo-phone-coming-soon">
+   <strong>Phone sign-in is coming soon.</strong>
+   <p>We’re preparing secure SMS verification. You can create or access your TIMOVO account with email in the meantime.</p>
   </div>
-  <button class="secondary timovo-auth-submit" type="button" id="sendPhoneOtpButton" onclick="sendPhoneOtp()" disabled>Phone sign-in unavailable</button>
-  <div class="field" style="margin-top:13px">
-   <label for="phoneOtp">VERIFICATION CODE</label>
-   <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS code">
+  <div class="hidden" aria-hidden="true">
+   <input id="authPhone" type="tel" autocomplete="tel">
+   <button type="button" id="sendPhoneOtpButton" onclick="sendPhoneOtp()" disabled>Unavailable</button>
+   <input id="phoneOtp" type="text" autocomplete="one-time-code">
+   <button type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" disabled>Continue</button>
   </div>
-  <button class="primary timovo-auth-submit" type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" disabled>Continue</button>
-  <p class="timovo-auth-footnote">Phone access will be available when SMS delivery is configured.</p>
  </div>
  <p class="timovo-auth-trust"><span aria-hidden="true">✦</span><span>After creating your account, you can connect a social account in Settings. It will only open the TIMOVO account it was linked to.</span></p>
 </div>
