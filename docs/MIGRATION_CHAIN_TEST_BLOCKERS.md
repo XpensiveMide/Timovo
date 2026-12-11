@@ -157,3 +157,16 @@ The workflow file is intentionally kept off `main` to avoid any production-branc
 ### Password handling hardening
 
 The public-schema dump is now performed by `scripts/dump_public_schema.py`. It removes the password from the URI passed to the Supabase CLI and supplies the password through the libpq `PGPASSWORD` environment variable. The Storage metadata helper follows the same environment-variable approach. The workflow no longer advertises a manual trigger that GitHub would not expose for a workflow file absent from the default branch.
+
+
+## Full-schema replay and real local Auth/MFA/Storage validation — 11 Dec 2026
+
+The previously missing disposable integration check has now passed on feature-branch commit `8c2fafcc23421e82e640c277923594d8e574b824`: https://github.com/XpensiveMide/Timovo/actions/runs/48713390243.
+
+- The runner exported the live `public` schema only, captured two Storage bucket definitions and seven Storage policies without reading Storage objects or file contents, and restored the baseline into a disposable local Supabase stack.
+- All ten pending feature migrations (001–005 and 011–015) applied successfully after the baseline; expected objects were verified.
+- Real local GoTrue/Auth tests passed with four synthetic users, including password sign-in, profile RLS, driver application and vehicle ownership, booking privacy/assignment checks, and denial of offers from unapproved drivers.
+- A real AAL1 admin session was denied MFA-protected access. Local TOTP enrollment/challenge/verification produced AAL2 and the admin RPC accepted it.
+- Private Storage access passed for the owner and AAL2 admin; unrelated access was denied. Synthetic users and the fake object were cleaned up, and the local stack shut down.
+
+**Updated blocker status:** The clean schema replay plus local Auth/TOTP/Storage integration gap is closed for this tested commit. The overall release blocker remains open: focused concurrency suites have passed separately, but they have not yet been run as two-session races against this integrated replay schema; a hosted isolated staging project, authenticated end-to-end passenger/driver journeys, deployed staging Edge Functions, Paystack test-mode webhook/checkout, device/browser validation, security-advisor review and operational readiness are still outstanding. No production migration, merge, Edge Function deployment or website deployment is implied by this CI success.
