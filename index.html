@@ -3389,7 +3389,7 @@ function restoreAdminMfaSetup(factorId) {
     document.getElementById("adminMfaCopySecret").style.display = "inline-flex";
     document.getElementById("adminMfaQr").style.display = "block";
     document.getElementById("adminMfaSecret").parentElement.style.display = "block";
-    document.getElementById("adminMfaVerifyEnroll").disabled = !/^\\d{6}$/.test(document.getElementById("adminMfaEnrollCode").value.trim());
+    document.getElementById("adminMfaVerifyEnroll").disabled = !/^[0-9]{6}$/.test(document.getElementById("adminMfaEnrollCode").value.trim());
     document.getElementById("adminMfaEnrollArea").style.display = "block";
     document.getElementById("adminMfaPendingArea").style.display = "none";
     return true;
