@@ -60,23 +60,6 @@ export async function onRequest({ request, env }) {
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, url.origin);
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "TIMOVO AI is not configured yet." }, 503, url.origin);
 
-  const authorization = request.headers.get("Authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!accessToken) return json({ error: "Sign in to use TIMOVO AI." }, 401, url.origin);
-
-  let userResponse;
-  try {
-    userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
-      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
-    });
-  } catch {
-    return json({ error: "Could not verify your TIMOVO session. Please try again." }, 503, url.origin);
-  }
-  if (!userResponse.ok) return json({ error: "Your session has expired. Sign in again." }, 401, url.origin);
-  const user = await userResponse.json();
-  const claims = tokenClaims(accessToken);
-  if (!user?.id || claims.sub !== user.id) return json({ error: "Your session could not be verified." }, 401, url.origin);
-
   let body;
   try {
     const raw = await request.text();
@@ -89,8 +72,35 @@ export async function onRequest({ request, env }) {
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1600) : "";
   if (!prompt) return json({ error: "Enter a message first." }, 400, url.origin);
 
+  const authorization = request.headers.get("Authorization") || "";
+  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  let user = null;
+  let claims = {};
+  let rateKey = "";
+  if (!accessToken && mode !== "booking") return json({ error: "Sign in to use this TIMOVO assistant." }, 401, url.origin);
+  if (accessToken) {
+    let userResponse;
+    try {
+      userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+      });
+    } catch {
+      return json({ error: "Could not verify your TIMOVO session. Please try again." }, 503, url.origin);
+    }
+    if (!userResponse.ok) return json({ error: "Your session has expired. Sign in again." }, 401, url.origin);
+    user = await userResponse.json();
+    claims = tokenClaims(accessToken);
+    if (!user?.id || claims.sub !== user.id) return json({ error: "Your session could not be verified." }, 401, url.origin);
+    rateKey = "user:" + user.id;
+  } else {
+    // Public journey interpretation is read-only: it cannot create a booking or access account data.
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown-client";
+    rateKey = "public-booking:" + clientIp;
+  }
+
+
   if (mode === "admin") {
-    if (claims.aal !== "aal2") return json({ error: "Administrator AI requires a verified two-step sign-in." }, 403, url.origin);
+    if (!user || claims.aal !== "aal2") return json({ error: "Administrator AI requires a verified two-step sign-in." }, 403, url.origin);
     const adminCheck = await fetch(SUPABASE_URL + "/rest/v1/admin_users?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
     });
@@ -101,6 +111,7 @@ export async function onRequest({ request, env }) {
 
 
   if (mode === "driver") {
+    if (!user) return json({ error: "Sign in with your driver account first." }, 401, url.origin);
     const driverCheck = await fetch(SUPABASE_URL + "/rest/v1/drivers?select=id&id=eq." + encodeURIComponent(user.id) + "&limit=1", {
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
     });
@@ -112,11 +123,12 @@ export async function onRequest({ request, env }) {
   }
 
   const now = Date.now();
-  const bucket = requestWindow.get(user.id) || { start: now, count: 0 };
+  const bucket = requestWindow.get(rateKey) || { start: now, count: 0 };
   if (now - bucket.start >= WINDOW_MS) { bucket.start = now; bucket.count = 0; }
-  if (bucket.count >= MAX_REQUESTS_PER_WINDOW) return json({ error: "TIMOVO AI is receiving requests too quickly. Please wait a minute." }, 429, url.origin);
+  const requestLimit = user ? MAX_REQUESTS_PER_WINDOW : 4;
+  if (bucket.count >= requestLimit) return json({ error: "TIMOVO AI is receiving requests too quickly. Please wait a minute." }, 429, url.origin);
   bucket.count += 1;
-  requestWindow.set(user.id, bucket);
+  requestWindow.set(rateKey, bucket);
 
   try {
     const result = await env.AI.run(MODEL, {
