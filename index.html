@@ -693,11 +693,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <form id="bookingForm">
 <div class="field">
 <label>PICKUP LOCATION</label>
-<input id="pickup" required placeholder="e.g. FUTA South Gate">
+<input id="pickup" required maxlength="180" autocomplete="street-address" placeholder="e.g. FUTA South Gate">
 </div>
 <div class="field">
 <label>DESTINATION</label>
-<input id="destination" required placeholder="Where are you going?">
+<input id="destination" required maxlength="180" placeholder="Where are you going?">
 </div>
 <div class="row">
 <div class="field">
@@ -723,7 +723,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </div>
 <div class="field">
 <label>PHONE NUMBER</label>
-<input id="phone" type="tel" required placeholder="08012345678">
+<input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" required placeholder="08012345678">
 </div>
 <div class="field">
 <label>Pickup date and time (Nigeria time · WAT · optional)</label>
@@ -1280,6 +1280,32 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    return;
   }
   scheduledAt=parsedSchedule.toISOString();
+ }
+ const pickupValue=document.getElementById("pickup").value.trim();
+ const destinationValue=document.getElementById("destination").value.trim();
+ const phoneValue=document.getElementById("phone").value.trim();
+ const normalizedPhone=phoneValue.replace(/[\\s().-]/g,"");
+ const normalizedPickup=pickupValue.toLocaleLowerCase().replace(/\\s+/g," ");
+ const normalizedDestination=destinationValue.toLocaleLowerCase().replace(/\\s+/g," ");
+ if(pickupValue.length<3||pickupValue.length>180){
+  message("bookingMessage","Enter a pickup point between 3 and 180 characters.");
+  document.getElementById("pickup").focus();
+  return;
+ }
+ if(destinationValue.length<3||destinationValue.length>180){
+  message("bookingMessage","Enter a destination between 3 and 180 characters.");
+  document.getElementById("destination").focus();
+  return;
+ }
+ if(normalizedPickup===normalizedDestination){
+  message("bookingMessage","Pickup and destination cannot be the same. Enter the correct destination.");
+  document.getElementById("destination").focus();
+  return;
+ }
+ if(!/^(?:\\+?234|0)[789]\\d{9}$/.test(normalizedPhone)){
+  message("bookingMessage","Enter a valid Nigerian mobile number, for example 08012345678 or +2348012345678.");
+  document.getElementById("phone").focus();
+  return;
  }
  const selectedArea=nationalLocations.find(item=>item.state===document.getElementById("state").value&&item.city===document.getElementById("city").value);
  if(!selectedArea||!selectedArea.is_active){
