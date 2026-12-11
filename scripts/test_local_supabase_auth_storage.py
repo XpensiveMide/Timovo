@@ -93,6 +93,100 @@ def main():
         users[role] = {"id": user_id, "token": session["access_token"]}
     print("PASS: local GoTrue created three synthetic users and password sign-in succeeded")
 
+    # Exercise actual profile and driver/vehicle ownership policies with local sessions.
+    def rest(method, table, token, body=None, query="", expected=None, prefer=None):
+        headers = {"apikey": anon, "Authorization": f"Bearer {token}"}
+        if prefer:
+            headers["Prefer"] = prefer
+        url = f"{api}/rest/v1/{table}" + (f"?{query}" if query else "")
+        return request(method, url, headers, body, expected=expected)
+
+    driver_id = users["driver"]["id"]
+    other_id = users["other"]["id"]
+    own_profile_code, own_profile, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,full_name,role", expected={200}
+    )
+    if not isinstance(own_profile, list) or len(own_profile) != 1:
+        fail("Driver could not read the profile created for its own Auth account")
+    _, other_profile, _ = rest(
+        "GET", "profiles", users["other"]["token"],
+        query=f"id=eq.{driver_id}&select=id", expected={200}
+    )
+    if other_profile != []:
+        fail("Unrelated user could read another user's profile")
+    _, updated_profile, _ = rest(
+        "PATCH", "profiles", users["driver"]["token"],
+        {"full_name": "TIMOVO Synthetic Driver"},
+        query=f"id=eq.{driver_id}&select=id,full_name",
+        expected={200}, prefer="return=representation"
+    )
+    if not isinstance(updated_profile, list) or len(updated_profile) != 1:
+        fail("Driver could not update its own profile")
+    _, cross_profile_update, _ = rest(
+        "PATCH", "profiles", users["other"]["token"],
+        {"full_name": "Unauthorized Change"},
+        query=f"id=eq.{driver_id}&select=id",
+        expected={200}, prefer="return=representation"
+    )
+    if cross_profile_update != []:
+        fail("Unrelated user modified another user's profile")
+    print("PASS: profile RLS permits owner read/update and blocks cross-user access")
+
+    _, driver_insert, _ = rest(
+        "POST", "drivers", users["driver"]["token"],
+        {"id": driver_id, "verification_status": "pending", "is_available": False,
+         "vehicle_arrangement": "no_vehicle", "operating_state": "Ekiti",
+         "operating_city": "Igbara-Odo"},
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(driver_insert, list) or len(driver_insert) != 1:
+        fail("Driver could not create its own pending driver application")
+    _, own_driver, _ = rest(
+        "GET", "drivers", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,verification_status,is_available", expected={200}
+    )
+    if not isinstance(own_driver, list) or len(own_driver) != 1:
+        fail("Driver could not read its own driver record")
+    _, hidden_driver, _ = rest(
+        "GET", "drivers", users["other"]["token"],
+        query=f"id=eq.{driver_id}&select=id", expected={200}
+    )
+    if hidden_driver != []:
+        fail("Unrelated user could read another driver's private record")
+    _, forged_driver, _ = rest(
+        "POST", "drivers", users["other"]["token"],
+        {"id": driver_id, "verification_status": "pending", "is_available": False},
+        expected={401, 403}
+    )
+    print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
+
+    vehicle_payload = {
+        "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
+        "model": "Corolla", "color": "Silver",
+        "plate_number": f"CI-{run_tag[:8].upper()}"
+    }
+    _, vehicle_insert, _ = rest(
+        "POST", "vehicles", users["driver"]["token"], vehicle_payload,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(vehicle_insert, list) or len(vehicle_insert) != 1:
+        fail("Driver could not register its own synthetic vehicle")
+    vehicle_id = vehicle_insert[0].get("id")
+    if not vehicle_id or vehicle_insert[0].get("verification_status") != "pending":
+        fail("New vehicle did not remain pending verification")
+    _, hidden_vehicle, _ = rest(
+        "GET", "vehicles", users["other"]["token"],
+        query=f"id=eq.{vehicle_id}&select=id", expected={200}
+    )
+    if hidden_vehicle != []:
+        fail("Unrelated user could read another driver's vehicle")
+    _, forged_vehicle, _ = rest(
+        "POST", "vehicles", users["other"]["token"],
+        vehicle_payload, expected={401, 403}
+    )
+    print("PASS: vehicle registration is owner-only, starts pending, and is hidden from unrelated users")
+
     # Add only the synthetic admin to the allow-list; no production identities/data exist here.
     admin_id = str(uuid.UUID(users["admin"]["id"]))
     db_url = os.environ.get("LOCAL_DB_URL")
