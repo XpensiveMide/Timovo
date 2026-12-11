@@ -586,7 +586,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('profilePanel')"><span class="timovo-account-symbol">01</span><strong>Profile</strong><small>Personal details and photo</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('bookingHistory')"><span class="timovo-account-symbol">02</span><strong>My trips</strong><small>Bookings and trip activity</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">03</span><strong>Notifications</strong><small>Updates on your account</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('bookingHistory')"><span class="timovo-account-symbol">04</span><strong>Safety & support</strong><small>Trip reports and help information</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">04</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
   <a class="timovo-account-tile" href="#driverRecruitment"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">06</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
@@ -596,6 +596,18 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <p class="timovo-account-note">Features marked “Coming soon” are not active yet. TIMOVO will only show payment, membership or shared-account options when they are ready to use.</p>
 </div>
+<section id="safetySupportPanel" class="offeritem hidden" style="margin:14px 0;border:1px solid #e5b7a9;background:#fffaf7">
+ <h3 style="margin-top:0">TIMOVO Safety & Support</h3>
+ <p class="muted">Your safety comes first. If you have an issue with a completed or active booking, open My trips and use the report option on that trip. Reports are sent into TIMOVO's restricted safety review workflow.</p>
+ <div style="padding:13px;border-radius:12px;background:#fff0eb;border:1px solid #f0c6b8;margin:12px 0">
+  <strong>Immediate danger or medical emergency?</strong>
+  <p style="margin:6px 0 10px">Call Nigeria's emergency number 112. TIMOVO does not dispatch emergency responders.</p>
+  <a href="tel:112" role="button" style="display:inline-block;padding:11px 16px;border-radius:9px;background:#9f2d20;color:#fff;font-weight:800;text-decoration:none" onclick="return confirm('Call Nigeria emergency number 112 now?')">Call 112</a>
+ </div>
+ <p class="muted">For trip-related concerns such as unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes or property damage, submit a report from the relevant booking so the safety team can identify the trip.</p>
+ <button type="button" class="primary" onclick="openAccountSection('bookingHistory')">Open my trips and reports</button>
+ <p class="muted" style="font-size:11px;margin-bottom:0">Never share your password or one-time verification code with anyone claiming to be TIMOVO support.</p>
+</section>
 <button class="secondary" onclick="logout()">Sign out</button>
 </div>
 <section id="profilePanel" class="offeritem hidden" style="margin-top:14px">
