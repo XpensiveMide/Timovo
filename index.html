@@ -382,6 +382,33 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+
+/* Administrator AI: dedicated compact conversation workspace */
+#adminDashboard #adminAiPanel{display:none;position:relative;min-width:0;overflow:hidden;padding:16px!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(17,39,53,.98),rgba(8,22,34,.98))!important;border:1px solid rgba(198,243,106,.3)!important}
+#adminDashboard #adminAiPanel h3{font-size:18px!important;line-height:1.25;margin:0 0 7px;color:#f7faef}
+#adminDashboard #adminAiPanel>p:first-of-type{font-size:12px;line-height:1.5;margin:0 0 12px}
+#adminDashboard #adminAiThread{display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:390px;overflow-y:auto;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(2,11,19,.45);scroll-behavior:smooth}
+#adminDashboard #adminAiThread:empty:before{content:"Your secure operations conversation will appear here. Ask about launch readiness, recruitment, safety procedures or service planning.";display:block;color:#bdc9c6;font-size:12px;line-height:1.55;padding:8px}
+#adminDashboard #adminAiThread .bookingitem{width:fit-content;max-width:94%;margin:0!important;padding:10px 12px!important;border-radius:13px!important;background:rgba(255,255,255,.08)!important}
+#adminDashboard #adminAiThread .bookingitem strong{font-size:11px;color:#c6f36a}
+#adminDashboard #adminAiThread .bookingitem p{font-size:13px;line-height:1.55;color:#f1f5ee;margin:5px 0 0}
+#adminDashboard #adminAiPanel label{display:block;margin:13px 0 6px;font-size:9px;letter-spacing:1.3px;color:#d8f2ad}
+#adminDashboard #adminAiPrompt{width:100%;min-height:82px;max-height:150px;resize:vertical;border-radius:13px;padding:12px;background:#f7faf6;color:#152632;font-size:14px;line-height:1.45}
+#adminDashboard #adminAiSend{width:100%;min-height:44px;margin-top:9px!important;border-radius:12px;background:linear-gradient(110deg,#d8f68d,#a8d84d);color:#10202c;font-size:13px;font-weight:800}
+#adminDashboard #adminAiSend:disabled{opacity:.55}
+#adminDashboard #adminAiStatus{font-size:11px;line-height:1.45;margin:9px 0 0;color:#c5d2ce}
+@media(max-width:760px){
+ #adminDashboard #adminAiPanel{padding:12px!important;margin:10px 0!important;border-radius:14px!important}
+ #adminDashboard #adminAiPanel h3{font-size:17px!important}
+ #adminDashboard #adminAiPanel>p:first-of-type{font-size:12px!important}
+ #adminDashboard #adminAiThread{min-height:130px;max-height:42vh;padding:8px}
+ #adminDashboard #adminAiThread .bookingitem{max-width:100%;padding:10px!important}
+ #adminDashboard #adminAiThread .bookingitem p{font-size:13px!important}
+ #adminDashboard #adminAiPrompt{min-height:88px;font-size:16px!important}
+ #adminDashboard #adminAiSend{min-height:46px;font-size:14px!important}
+ #adminDashboard #adminAiStatus{font-size:12px!important}
+}
+
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
