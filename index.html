@@ -2383,50 +2383,114 @@ async function loadAdminServiceAreas(messageBox) {
     return;
   }
 
-  cities.forEach(city => {
-    const card = document.createElement("div");
-    card.className = "bookingitem";
-    card.style.display = "flex";
-    card.style.alignItems = "center";
-    card.style.justifyContent = "space-between";
-    card.style.gap = "12px";
-    card.style.flexWrap = "wrap";
+  const activeCount = cities.filter(city => city.is_active).length;
+  const summary = document.createElement("p");
+  summary.className = "muted";
+  summary.setAttribute("aria-live", "polite");
+  summary.textContent = activeCount + " active · " + (cities.length - activeCount) +
+    " coming soon · " + cities.length + " listed nationwide";
 
-    const details = document.createElement("div");
-    const heading = document.createElement("strong");
-    heading.textContent = city.city + ", " + city.state;
-    const status = document.createElement("p");
-    status.className = "muted";
-    status.style.margin = "5px 0 0";
-    status.textContent = city.is_active ? "Service active" : "Coming soon · Not accepting dispatch";
-    details.append(heading, status);
-
-    const button = document.createElement("button");
-    button.className = city.is_active ? "secondary" : "primary";
-    button.textContent = city.is_active ? "Deactivate" : "Activate";
-    button.onclick = async () => {
-      const next = !city.is_active;
-      const warning = next
-        ? "Activate " + city.city + ", " + city.state + "? Confirm local drivers, safety checks and support are ready."
-        : "Deactivate " + city.city + ", " + city.state + "? Drivers in this area will be taken offline.";
-      if (!confirm(warning)) return;
-      button.disabled = true;
-      const { error: updateError } = await db.rpc("admin_set_service_city_active", {
-        p_city_id: city.id,
-        p_active: next
-      });
-      if (updateError) {
-        messageBox.textContent = "Service area update failed: " + updateError.message;
-        button.disabled = false;
-        return;
-      }
-      messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
-      await loadAdminServiceAreas(messageBox);
-    };
-
-    card.append(details, button);
-    area.appendChild(card);
+  const controls = document.createElement("div");
+  controls.className = "servicegrid";
+  controls.style.margin = "12px 0";
+  const searchField = document.createElement("div");
+  searchField.className = "field";
+  const searchLabel = document.createElement("label");
+  searchLabel.textContent = "FIND A CITY OR STATE";
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Search Nigerian service areas";
+  search.setAttribute("aria-label", "Search Nigerian service areas");
+  searchField.append(searchLabel, search);
+  const filterField = document.createElement("div");
+  filterField.className = "field";
+  const filterLabel = document.createElement("label");
+  filterLabel.textContent = "SERVICE STATUS";
+  const filter = document.createElement("select");
+  filter.setAttribute("aria-label", "Filter service areas by status");
+  [["all","All areas"],["active","Active only"],["inactive","Coming soon only"]].forEach(([value,label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    filter.appendChild(option);
   });
+  filterField.append(filterLabel, filter);
+  controls.append(searchField, filterField);
+
+  const results = document.createElement("div");
+  results.setAttribute("aria-live", "polite");
+  area.append(summary, controls, results);
+
+  function renderAreas() {
+    const query = search.value.trim().toLocaleLowerCase();
+    const mode = filter.value;
+    const visible = cities.filter(city => {
+      const matchesText = !query ||
+        (city.city + " " + city.state).toLocaleLowerCase().includes(query);
+      const matchesStatus = mode === "all" ||
+        (mode === "active" && city.is_active) ||
+        (mode === "inactive" && !city.is_active);
+      return matchesText && matchesStatus;
+    });
+    results.innerHTML = "";
+    summary.textContent = activeCount + " active · " + (cities.length - activeCount) +
+      " coming soon · " + cities.length + " listed nationwide · Showing " + visible.length;
+
+    if (!visible.length) {
+      results.textContent = "No service areas match your search.";
+      return;
+    }
+
+    visible.forEach(city => {
+      const card = document.createElement("div");
+      card.className = "bookingitem";
+      card.style.display = "flex";
+      card.style.alignItems = "center";
+      card.style.justifyContent = "space-between";
+      card.style.gap = "12px";
+      card.style.flexWrap = "wrap";
+
+      const details = document.createElement("div");
+      const heading = document.createElement("strong");
+      heading.textContent = city.city + ", " + city.state;
+      const status = document.createElement("p");
+      status.className = "muted";
+      status.style.margin = "5px 0 0";
+      status.textContent = city.is_active ? "Service active" : "Coming soon · Not accepting dispatch";
+      details.append(heading, status);
+
+      const button = document.createElement("button");
+      button.className = city.is_active ? "secondary" : "primary";
+      button.type = "button";
+      button.textContent = city.is_active ? "Deactivate" : "Activate";
+      button.onclick = async () => {
+        const next = !city.is_active;
+        const warning = next
+          ? "Activate " + city.city + ", " + city.state + "? Confirm local drivers, safety checks and support are ready."
+          : "Deactivate " + city.city + ", " + city.state + "? Drivers in this area will be taken offline.";
+        if (!confirm(warning)) return;
+        button.disabled = true;
+        const { error: updateError } = await db.rpc("admin_set_service_city_active", {
+          p_city_id: city.id,
+          p_active: next
+        });
+        if (updateError) {
+          messageBox.textContent = "Service area update failed: " + updateError.message;
+          button.disabled = false;
+          return;
+        }
+        messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
+        await loadAdminServiceAreas(messageBox);
+      };
+
+      card.append(details, button);
+      results.appendChild(card);
+    });
+  }
+
+  search.addEventListener("input", renderAreas);
+  filter.addEventListener("change", renderAreas);
+  renderAreas();
 }
 
 async function loadAdminDriverDocuments(messageBox){
