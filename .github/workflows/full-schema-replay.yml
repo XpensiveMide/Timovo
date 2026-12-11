@@ -128,6 +128,12 @@ jobs:
               IF to_regclass('public.driver_recruitment_followups') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.driver_recruitment_followups';
               END IF;
+              IF to_regclass('public.driver_recruitment_followups_admin_user_id_idx') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver recruitment admin-user index';
+              END IF;
+              IF to_regclass('public.trip_payment_attempts_payer_id_idx') IS NULL THEN
+                RAISE EXCEPTION 'Missing trip payment payer index';
+              END IF;
               IF to_regprocedure('public.driver_update_vehicle_details(uuid,text,text,text,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing driver_update_vehicle_details RPC';
               END IF;
