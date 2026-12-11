@@ -143,7 +143,7 @@ jobs:
             END
             \$\$;
           "
-          echo "Baseline restore and all ten pending feature migrations succeeded."
+          echo "Baseline restore and all eleven pending feature migrations succeeded."
 
       - name: Test real local Auth, TOTP MFA and private Storage access
         if: steps.source.outputs.available == 'true'
