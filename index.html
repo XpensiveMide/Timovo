@@ -2684,13 +2684,13 @@ function startTripLocationSharing(bookingId) {
       db.from("driver_locations").upsert(row,{onConflict:"booking_id"})
     ));
     const failed = results.find(result => result.error);
-    if (failed) statusMessage("Location could not be shared: " + failed.error.message);
+    if (failed) statusMessage("Live location could not be shared. Check your connection and location permission, then refresh the active trip.");
     else statusMessage("Live location is being shared securely with your assigned passenger(s).");
   }, error => {
     if (driverLocationWatchId !== null) navigator.geolocation.clearWatch(driverLocationWatchId);
     driverLocationWatchId = null;
     sharedLocationBookingIds.delete(bookingId);
-    statusMessage("Location sharing stopped: " + error.message);
+    statusMessage("Location sharing stopped because your device could not provide a reliable location. Check location permission and try again when safe.");
     void loadDriverActiveTrips();
   }, {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   void loadDriverActiveTrips();
@@ -2702,7 +2702,7 @@ async function stopTripLocationSharing(bookingId) {
     .eq("booking_id",bookingId).eq("driver_id",currentUser.id);
   if (error) {
     sharedLocationBookingIds.add(bookingId);
-    statusMessage("Could not stop location sharing: " + error.message);
+    statusMessage("Location sharing could not be confirmed as stopped. Refresh active trips and check the trip status.");
     return;
   }
   if (!sharedLocationBookingIds.size && driverLocationWatchId !== null) {
@@ -2796,7 +2796,7 @@ async function loadDriverActiveTrips() {
         try{
           const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
           if(cancelError){
-            statusMessage("Cancellation was not confirmed: "+cancelError.message+". Refresh active trips before trying again.");
+            statusMessage("Cancellation could not be confirmed. Refresh active trips and check the booking status before trying again.");
             await loadDriverActiveTrips();
             return;
           }
@@ -2831,7 +2831,7 @@ async function loadDriverActiveTrips() {
             p_booking_id: trip.id, p_next_status: next
           });
           if (updateError) {
-            statusMessage("Trip update was not confirmed: " + updateError.message + ". Refresh active trips before trying again.");
+            statusMessage("The trip update could not be confirmed. Refresh active trips and check the current trip status before trying again.");
             await loadDriverActiveTrips();
             return;
           }
