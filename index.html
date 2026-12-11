@@ -429,7 +429,10 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminAiStatus{font-size:12px!important}
 }
 
-\n/* Control Tower navigation accessibility and scroll orientation */\n#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}\n#adminDashboard .ct-nav button{transition:background .18s ease,border-color .18s ease,transform .18s ease}\n#adminDashboard .ct-nav button:focus-visible,#adminDashboard .ct-menu-toggle:focus-visible{outline:3px solid #c6f36a;outline-offset:3px}\n@media(max-width:760px){#adminDashboard .ct-menu-toggle{touch-action:manipulation}#adminDashboard .ct-nav button{min-height:42px}#adminDashboard .ct-nav button.active{border-color:rgba(198,243,106,.72)!important;background:rgba(198,243,106,.18)!important}}\n</style>
+\n/* Control Tower navigation accessibility and scroll orientation */\n#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}\n#adminDashboard .ct-nav button{transition:background .18s ease,border-color .18s ease,transform .18s ease}\n#adminDashboard .ct-nav button:focus-visible,#adminDashboard .ct-menu-toggle:focus-visible{outline:3px solid #c6f36a;outline-offset:3px}\n@media(max-width:760px){#adminDashboard .ct-menu-toggle{touch-action:manipulation}#adminDashboard .ct-nav button{min-height:42px}#adminDashboard .ct-nav button.active{border-color:rgba(198,243,106,.72)!important;background:rgba(198,243,106,.18)!important}}\n
+#adminDashboard{display:none!important}
+#adminDashboard.admin-authorized{display:block!important}
+</style>
 <style>
 /* TIMOVO Control Tower — operations console */
 #adminDashboard{padding:0!important;border-radius:28px!important}
@@ -694,7 +697,6 @@ const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const IS_ADMIN_PAGE = /\/admin(?:\.html)?$/i.test(window.location.pathname);
 const PREVIEW_HOST = window.location.hostname;
 const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
 if(IS_DEPLOY_PREVIEW){
@@ -2805,8 +2807,7 @@ refreshAccount = async function () {
     })
     .subscribe((status) => {
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        message("bookingMessage", "Live updates arif (IS_ADMIN_PAGE) {
-e unavailable. Use Refresh bookings to check manually.");
+        message("bookingMessage", "Live updates are unavailable. Use Refresh bookings to check manually.");
       }
     });
 };
@@ -3846,7 +3847,9 @@ async function loadAdminPassengerSupport(){
 }
 
 async function loadAdminDashboard() {
-  if (!IS_ADMIN_PAGE || !document.getElementById("adminDashboard")) return;
+  const dashboard = document.getElementById("adminDashboard");
+  if (!dashboard) return;
+  dashboard.classList.remove("admin-authorized");
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
 
@@ -3867,6 +3870,8 @@ async function loadAdminDashboard() {
     clearAdminPrivatePanels();
     return;
   }
+
+  dashboard.classList.add("admin-authorized");
 
   const mfaReady = await prepareAdminMfa(messageBox);
   if (!mfaReady) {
