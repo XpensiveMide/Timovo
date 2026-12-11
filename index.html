@@ -1314,6 +1314,7 @@ async function refreshAccount(){
   setHidden(document.getElementById("passengerBookingsPanel"),true);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);setHidden(document.getElementById("driverApplicationEntry"),true);
   document.getElementById("profilePanel").classList.add("hidden");
+  setHidden(document.getElementById("communicationSettingsPanel"),true);
   document.getElementById("bookingHistory").textContent="Sign in to view your bookings.";
   await loadAdminDashboard();
   return;
@@ -1329,6 +1330,7 @@ async function refreshAccount(){
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,true);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);setHidden(document.getElementById("driverApplicationEntry"),true);
   setHidden(document.getElementById("profilePanel"),true);
+  setHidden(document.getElementById("communicationSettingsPanel"),true);
   setHidden(document.getElementById("bookingHistory"),true);
   setHidden(document.getElementById("safetySupportPanel"),true);
   setHidden(document.querySelector(".timovo-account-hub"),true);
@@ -1347,6 +1349,7 @@ async function refreshAccount(){
  setHidden(document.querySelector(".timovo-account-hub"),role!=="passenger");
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
  setHidden(document.getElementById("profilePanel"),role!=="passenger");
+ setHidden(document.getElementById("communicationSettingsPanel"),role!=="passenger");
  setHidden(document.getElementById("safetySupportPanel"),role!=="passenger");
  setHidden(notificationSection,role!=="passenger");
  setHidden(driverDashboard,role!=="driver");
