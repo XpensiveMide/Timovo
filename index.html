@@ -375,7 +375,7 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 </style>
 <style>
 /* Final Control Tower overrides: readable on phones, after all earlier dashboard styles. */
-#adminDashboard .ct-brand b{font-size:22px!important;letter-spacing:2.4px!important;line-height:1.1!important}
+#adminDashboard .ct-brand b{font-size:29px!important;letter-spacing:3px!important;line-height:1.1!important}
 #adminDashboard .ct-brand small{font-size:9px!important;letter-spacing:1.2px!important;line-height:1.4!important}
 #adminDashboard .ct-topline h2{font-size:26px!important;line-height:1.2!important}
 #adminDashboard .ct-topline small{font-size:9px!important}
@@ -391,7 +391,7 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 #adminDashboard #adminAiThread .bookingitem{padding:10px 12px!important}
 #adminDashboard #adminMfaPanel button{min-height:42px}
 @media(max-width:760px){
- #adminDashboard .ct-brand b{font-size:22px!important}
+ #adminDashboard .ct-brand b{font-size:29px!important}
  #adminDashboard .ct-brand small{font-size:9px!important}
  #adminDashboard .ct-topline h2{font-size:24px!important}
  #adminDashboard .ct-nav button{font-size:11px!important;padding:9px 10px!important}
@@ -2766,7 +2766,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     </div>
     <h4>Security priorities</h4>
     <ol>
-      <li>Enable leaked-password protection if the Supabase plan supports it; complete isolated staging tests for the prepared TOTP MFA (aal2) admin controls before production rollout.</li>
+      <li>Complete administrator TOTP enrolment and verify the six-digit challenge before relying on privileged Control Tower tools. Leaked-password protection requires a Supabase plan that supports it.</li>
       <li>Review all SECURITY DEFINER functions for explicit role checks, safe search paths and least privilege.</li>
       <li>Keep AI credentials server-side only; never put API keys in this page or browser storage.</li>
       <li>Configure authentication alerts, rate limits and incident logging before public launch.</li>
@@ -3569,11 +3569,12 @@ function clearAdminPrivatePanels() {
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
   if (bookingStatus) bookingStatus.textContent = "Administrator verification required.";
-  const mfaPanel = document.getElementById("adminMfaPanel");
+  // Keep the MFA panel visible when tools are locked: this is the recovery/enrolment path.
+  // Only the privileged operational and AI data panels are cleared while AAL2 is missing.
   const adminAiPanel = document.getElementById("adminAiPanel");
   if (adminAiPanel) adminAiPanel.style.display = "none";
-
-  if (mfaPanel) mfaPanel.style.display = "none";
+  const mfaPanel = document.getElementById("adminMfaPanel");
+  if (mfaPanel) mfaPanel.style.display = "block";
 }
 
 async function loadAdminDashboard() {
