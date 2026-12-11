@@ -708,7 +708,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <div id="authEmailPanel" class="timovo-auth-fields">
   <div class="field">
    <label for="email">EMAIL ADDRESS</label>
-   <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+   <input id="email" type="email" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false">
   </div>
   <div class="field">
    <label for="password">PASSWORD</label>
@@ -1007,7 +1007,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
 
 async function sendPasswordReset(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Password-reset emails are disabled here.");return;}
- const email=document.getElementById("email").value.trim();
+ const email=document.getElementById("email").value.trim().toLowerCase();
  if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
  message("authMessage","Requesting a secure password-reset link...");
  try{
@@ -1036,7 +1036,7 @@ async function updatePassword(){
 
 async function register(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}
- const email=document.getElementById("email").value.trim();
+ const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
  resend.classList.add("hidden");
@@ -1058,7 +1058,7 @@ async function register(){
 
 async function resendConfirmation(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Email actions are disabled here.");return;}
- const email=document.getElementById("email").value.trim();
+ const email=document.getElementById("email").value.trim().toLowerCase();
  if(!email){message("authMessage","Enter the email address you used to create your account.");return;}
  message("authMessage","Requesting a new confirmation email...");
  try{
@@ -1194,7 +1194,7 @@ async function verifyPhoneOtp(){
 
 async function login(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here; please do not enter account details.");return;}
- const email=document.getElementById("email").value.trim();
+ const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
  if(!email||!password){message("authMessage","Enter your email and password to sign in.");return;}
