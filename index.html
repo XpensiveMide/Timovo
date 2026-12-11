@@ -1848,11 +1848,11 @@ async function loadDriverDashboard() {
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
       <h3>Drive with TIMOVO</h3>
-      <p class="muted">We are recruiting drivers nationwide, including university towns and cities across all 36 states and the FCT. Choose your actual operating town. Applications are reviewed before a driver can go online; registration does not guarantee immediate trips.</p>
+      <p class="muted">Driver recruitment is open for interest across Nigeria. Ride operations are activated town by town as verified drivers and local support become ready. Choose the town where you genuinely intend to work.</p>
       <div class="field"><label>YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
-      <div class="field"><label>YOUR OPERATING TOWN</label><select id="newDriverCity" required><option value="">Choose state first</option></select></div>
+      <div class="field"><label>YOUR OPERATING TOWN</label><select id="newDriverCity" required><option value="">Choose state first</option></select><p class="muted" id="driverAreaReadiness">Select your intended operating town to see its current readiness.</p></div>
       <button class="primary" id="applyDriver" type="button">Apply to become a TIMOVO driver</button>
-      <p class="muted">You will then complete your driver profile, vehicle details and private document verification.</p>
+      <p class="muted">An application is not approval or a promise of trips. You must complete your driver profile, vehicle details and private document verification before you can go online.</p>
     `;
     vehicles.innerHTML = "";
 
@@ -1864,7 +1864,16 @@ async function loadDriverDashboard() {
       newDriverCity.innerHTML='<option value="">Choose operating town</option>';
       nationalLocations.filter(x=>x.state===newDriverState.value).forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city+(item.is_active?"":" · recruitment / coming soon");newDriverCity.appendChild(option);});
     };
-    newDriverState.onchange=fillNewDriverCities;
+    const updateDriverAreaReadiness=()=>{
+      const note=document.getElementById("driverAreaReadiness");
+      const selectedArea=nationalLocations.find(x=>x.state===newDriverState.value&&x.city===newDriverCity.value);
+      if(!selectedArea){note.textContent="Select your intended operating town to see its current readiness.";return;}
+      note.textContent=selectedArea.is_active
+        ? "AREA ENABLED · "+selectedArea.city+", "+selectedArea.state+". Recruitment applications are accepted; approval, documents and a verified vehicle are still required before going online."
+        : "RECRUITMENT INTEREST ONLY · "+selectedArea.city+", "+selectedArea.state+". Ride operations are not open here yet. You can register interest, but cannot receive trips until the area launches.";
+    };
+    newDriverState.onchange=()=>{fillNewDriverCities();updateDriverAreaReadiness();};
+    newDriverCity.onchange=updateDriverAreaReadiness;
 
     document.getElementById("applyDriver").onclick = async () => {
       if(!newDriverState.value||!newDriverCity.value){
