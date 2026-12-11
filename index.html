@@ -2914,13 +2914,24 @@ async function loadAdminOperationsOverview() {
 
 document.getElementById("refreshAdminOverview")?.addEventListener("click", () => void loadAdminOperationsOverview());
 
+function clearAdminPrivatePanels() {
+  ["adminApplications","adminOverviewCards","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
+    const element = document.getElementById(id);
+    if (element) element.innerHTML = "";
+  });
+  const overviewStatus = document.getElementById("adminOverviewStatus");
+  if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
+  const mfaPanel = document.getElementById("adminMfaPanel");
+  if (mfaPanel) mfaPanel.style.display = "none";
+}
+
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
 
   if (!currentUser) {
     messageBox.textContent = "Please sign in as an administrator.";
-    area.innerHTML = "";
+    clearAdminPrivatePanels();
     return;
   }
 
@@ -2932,18 +2943,14 @@ async function loadAdminDashboard() {
 
   if (adminError || !admin) {
     messageBox.textContent = "Administrator access only.";
-    area.innerHTML = "";
+    clearAdminPrivatePanels();
     return;
   }
 
   const mfaReady = await prepareAdminMfa(messageBox);
   if (!mfaReady) {
     messageBox.textContent = "Administrator tools locked until this account completes two-step verification.";
-    area.innerHTML = "";
-    document.getElementById("adminDriverDocuments").innerHTML = "";
-    document.getElementById("adminVehicleReviews").innerHTML = "";
-    document.getElementById("adminSafetyReports").innerHTML = "";
-    document.getElementById("adminServiceAreas").innerHTML = "";
+    clearAdminPrivatePanels();
     return;
   }
 
