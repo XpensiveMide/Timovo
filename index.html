@@ -2174,9 +2174,15 @@ async function loadDriverDashboard() {
         <option value="rented_leased">I will rent or lease a vehicle</option>
         <option value="no_vehicle">I don't have a vehicle yet</option>
       </select>
+      <small class="muted" id="vehicleArrangementHelp">You can apply before you own a vehicle. Choose the option that honestly describes how you expect to access one.</small>
     </div>
+    <div class="bookingitem" id="vehicleArrangementGuidance" aria-live="polite">Choose an arrangement to see what you need to do next.</div>
     <button class="secondary" type="button" id="saveArrangement">Save vehicle arrangement</button>
     <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Register your vehicle</h3>
+    <div class="bookingitem">
+      <strong>Only register a real vehicle you can identify and use.</strong>
+      <p class="muted">Enter the vehicle's actual make, model, colour and plate number exactly as shown on its documents. Do not use sample details or register a vehicle you have not arranged access to. A submitted vehicle remains unavailable for trips until TIMOVO completes its checks and the required documents are approved.</p>
+    </div>
     <form id="vehicleForm">
       <div class="field">
         <label>VEHICLE TYPE</label>
@@ -2266,34 +2272,56 @@ async function loadDriverDashboard() {
     status.textContent="Operating location saved: "+data.operating_city+", "+data.operating_state+". Area activation and driver approval are required before going online.";
     await loadDriverDashboard();
   };
-  document.getElementById("vehicleArrangement").value =
-    driver.vehicle_arrangement || "";
+  const vehicleArrangement=document.getElementById("vehicleArrangement");
+  const vehicleArrangementGuidance=document.getElementById("vehicleArrangementGuidance");
+  const vehicleArrangementHelp=document.getElementById("vehicleArrangementHelp");
+  const updateVehicleArrangementGuidance=()=>{
+    const guidance={
+      own_vehicle:{
+        help:"Use this option only if the vehicle belongs to you.",
+        html:"<strong>Your own vehicle</strong><p class=\"muted\">When the vehicle is available, register its real details and upload the required vehicle documents. The details must match the documents. Approval is still required before you can receive trips.</p>"
+      },
+      partner_vehicle:{
+        help:"Choose this if you will drive a vehicle belonging to another person or business.",
+        html:"<strong>Partner's vehicle</strong><p class=\"muted\">Arrange permission and reliable access with the owner before registering it. Enter the actual vehicle details and submit the required documents. TIMOVO may need to confirm that the vehicle can be used for your driver account.</p>"
+      },
+      rented_leased:{
+        help:"Choose this if you plan to rent or lease the vehicle you will drive.",
+        html:"<strong>Rented or leased vehicle</strong><p class=\"muted\">You can save this plan now and register the vehicle after you have access to it. Use its real details and documents; approval is required before trips can be accepted.</p>"
+      },
+      no_vehicle:{
+        help:"You can continue your application without a vehicle and return to this step later.",
+        html:"<strong>No vehicle yet</strong><p class=\"muted\">Save this choice and arrange a vehicle later. Do not enter placeholder details or upload someone else's documents. Your account will remain offline and cannot receive trips until a vehicle is registered, checked and approved.</p>"
+      }
+    };
+    const selected=guidance[vehicleArrangement.value];
+    vehicleArrangementHelp.textContent=selected?selected.help:"You can apply before you own a vehicle. Choose the option that honestly describes how you expect to access one.";
+    vehicleArrangementGuidance.innerHTML=selected?selected.html:"Choose an arrangement to see what you need to do next.";
+  };
+  vehicleArrangement.value=driver.vehicle_arrangement||"";
+  vehicleArrangement.addEventListener("change",updateVehicleArrangementGuidance);
+  updateVehicleArrangementGuidance();
 
-  document.getElementById("saveArrangement").onclick = async () => {
-    const arrangement = document.getElementById("vehicleArrangement").value;
-
-    if (!arrangement) {
-      status.textContent = "Please choose a vehicle arrangement first.";
-      return;
+  document.getElementById("saveArrangement").onclick=async()=>{
+    const arrangement=vehicleArrangement.value;
+    const button=document.getElementById("saveArrangement");
+    if(!arrangement){status.textContent="Please choose a vehicle arrangement first.";return;}
+    button.disabled=true;
+    status.textContent="Saving your vehicle arrangement...";
+    try{
+      const {data,error}=await db.rpc("driver_set_vehicle_arrangement",{p_arrangement:arrangement});
+      if(error){status.textContent="Your vehicle arrangement could not be saved. Check your connection and try again.";return;}
+      driver.vehicle_arrangement=data.vehicle_arrangement;
+      driver.is_available=data.is_available;
+      status.textContent=arrangement==="no_vehicle"
+        ?"Saved. You can return when you have arranged a vehicle. You will remain offline until a real vehicle is registered and approved."
+        :"Vehicle arrangement saved. Next, register the actual vehicle and submit its required documents when it is available.";
+      await loadDriverDashboard();
+    }catch(error){
+      status.textContent="We could not confirm the save. Refresh your driver workspace before trying again.";
+    }finally{
+      button.disabled=false;
     }
-
-    status.textContent = "Saving your vehicle arrangement...";
-
-    const { data, error } = await db.rpc("driver_set_vehicle_arrangement", {
-      p_arrangement: arrangement
-    });
-
-    if (error) {
-      status.textContent = "Could not save arrangement: " + error.message;
-      return;
-    }
-
-    driver.vehicle_arrangement = data.vehicle_arrangement;
-    driver.is_available = data.is_available;
-    status.textContent = arrangement === "no_vehicle"
-      ? "Saved. You will remain offline until you have a vehicle arrangement and register a vehicle."
-      : "Vehicle arrangement saved successfully.";
-    await loadDriverDashboard();
   };
    document.getElementById("vehicleForm").onsubmit = async (event) => {
     event.preventDefault();
