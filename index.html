@@ -2510,11 +2510,11 @@ async function loadDriverDashboard() {
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
     const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
-    const hasOperatingLocation = !!(driver.operating_state && driver.operating_city);
+    const hasOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
     const canGoOnline = hasEligibleArrangement && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
-      if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required licence or vehicle document is missing, expired or awaiting approval.");}
+      if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required driver check, approved vehicle document or active operating area is not ready.");}
       else{statusMessage("Your document status needs attention. New offers are blocked until valid documents are confirmed.");}
     }
     const readinessMessage = !hasEligibleArrangement
@@ -2532,7 +2532,7 @@ async function loadDriverDashboard() {
       { label: "Current driver's licence", ready: hasCurrentLicense, detail: hasCurrentLicense ? "Current and approved" : "Upload a current licence and await approval" },
       { label: "Vehicle access arrangement", ready: hasEligibleArrangement, detail: hasEligibleArrangement ? "Arrangement recorded" : "Select own, partner, or rented/leased vehicle" },
       { label: "Approved vehicle and documents", ready: approvedVehicleCount > 0, detail: approvedVehicleCount > 0 ? approvedVehicleCount + " approved vehicle(s) available" : "Vehicle registration and insurance must be approved" },
-      { label: "Operating location", ready: !!(driver.operating_state && driver.operating_city), detail: driver.operating_state && driver.operating_city ? driver.operating_city + ", " + driver.operating_state : "Save your actual operating state and town" }
+      { label: "Operating location", ready: !!(driver.operating_state && driver.operating_city), detail: hasOperatingLocation ? driver.operating_city + ", " + driver.operating_state + " · rides enabled" : driver.operating_state && driver.operating_city ? driver.operating_city + ", " + driver.operating_state + " · area not active; choose an enabled town" : "Save your actual operating state and town" }
     ];
     availability.innerHTML = `
       <h3>Driver readiness and availability</h3>
