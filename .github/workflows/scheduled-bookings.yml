@@ -1,0 +1,91 @@
+name: Scheduled booking and vehicle concurrency fixtures
+
+on:
+  push:
+    branches: [feat/vehicle-verification-foundation]
+    paths:
+      - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
+      - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
+      - 'supabase/tests/check_driver_document_null_guard.py'
+      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
+      - 'supabase/tests/scheduled_booking_setup.sql'
+      - 'supabase/tests/scheduled_booking_bind_triggers.sql'
+      - 'supabase/tests/scheduled_booking_test.sql'
+      - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
+      - 'supabase/tests/run_scheduled_booking_concurrency.sh'
+      - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
+      - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
+      - 'supabase/tests/check_admin_review_fixture_parity.py'
+      - '.github/workflows/scheduled-bookings.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
+      - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
+      - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
+      - 'supabase/tests/check_driver_document_null_guard.py'
+      - 'supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql'
+      - 'supabase/tests/scheduled_booking_setup.sql'
+      - 'supabase/tests/scheduled_booking_bind_triggers.sql'
+      - 'supabase/tests/scheduled_booking_test.sql'
+      - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
+      - 'supabase/tests/run_scheduled_booking_concurrency.sh'
+      - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_acceptance_vehicle_edit_race.sh'
+      - 'supabase/tests/admin_review_vehicle_edit_race_setup.sql'
+      - 'supabase/tests/run_admin_review_vehicle_edit_race.sh'
+      - 'supabase/tests/check_admin_review_fixture_parity.py'
+      - '.github/workflows/scheduled-bookings.yml'
+
+jobs:
+  scheduled-booking-fixture:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create minimal auth, driver, vehicle and booking fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_setup.sql
+      - name: Apply scheduled-booking migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100003_scheduled_bookings_foundation.sql
+      - name: Bind existing validation trigger hooks
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_bind_triggers.sql
+      - name: Run scheduled booking and acceptance tests
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_test.sql
+      - name: Run two-session competing passenger acceptance race
+        run: bash supabase/tests/run_scheduled_booking_concurrency.sh
+      - name: Apply vehicle edit serialization RPC
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100015_serialize_vehicle_detail_edits.sql
+      - name: Run passenger acceptance versus driver vehicle edit race
+        run: bash supabase/tests/run_acceptance_vehicle_edit_race.sh
+      - name: Verify driver-document review triggers reject NULL decisions
+        run: python3 supabase/tests/check_driver_document_null_guard.py
+      - name: Verify admin review race fixture matches migration RPC
+        run: python3 supabase/tests/check_admin_review_fixture_parity.py
+      - name: Run admin review versus driver edit fixture race
+        run: bash supabase/tests/run_admin_review_vehicle_edit_race.sh

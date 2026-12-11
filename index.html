@@ -64,6 +64,24 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <h1>Your city. Your journey.<br><span style="color:#d9b76b">One better way to move.</span></h1>
 <p>Book a ride, send a package or arrange a business delivery — all from one simple platform.</p>
 </section>
+<section class="panel" id="driverRecruitment">
+ <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
+ <h2>Earn with TIMOVO in your town</h2>
+ <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
+ <div class="offeritem" style="margin:14px 0">
+  <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
+  <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
+  <details>
+   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Browse towns and cities by state</summary>
+   <div id="universityTownDirectory" class="muted" style="max-height:420px;overflow:auto;margin-top:10px"></div>
+  </details>
+ </div>
+ <p class="muted">Car, motorcycle, van and truck drivers are welcome. You can apply even if you need to arrange access to a vehicle. Driver identity, licence and vehicle documents must pass review before you can accept trips.</p>
+ <button class="primary" type="button" id="driverRecruitmentApply">Apply to drive with TIMOVO</button>
+ <button class="secondary" type="button" id="shareDriverOpportunity" style="width:100%;margin-top:9px">Share driver opportunity</button>
+ <p class="muted" id="driverShareStatus" aria-live="polite" style="margin-top:8px">Share this opportunity with drivers in your town. The link opens the TIMOVO website.</p>
+ <p class="muted" style="margin-top:10px">Already have an account? Sign in, then complete the driver application in the Driver Dashboard. Applications do not guarantee immediate trips; service depends on approved drivers and local demand.</p>
+</section>
 
 <section class="panel" id="account">
 <h2>Your TIMOVO account</h2>
@@ -130,6 +148,14 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <h2 id="formTitle">Book your ride</h2>
 <p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
 
+<div class="offeritem" id="smartBookingPanel" style="margin:14px 0">
+ <strong>Describe your journey</strong>
+ <p class="muted">Try: “I need a ride from Akure to Lagos.” This early on-device helper can fill in simple route details. It does not check live drivers, reserve a trip, or dispatch anyone.</p>
+ <label for="smartBookingPrompt">YOUR TRIP IN YOUR OWN WORDS</label>
+ <textarea id="smartBookingPrompt" rows="3" maxlength="500" placeholder="I need a ride from my location to..."></textarea>
+ <button class="secondary" id="interpretBooking" type="button" style="margin-top:8px">Fill booking details</button>
+ <p class="muted" id="smartBookingStatus" aria-live="polite">You can still complete the booking form normally.</p>
+</div>
 <form id="bookingForm">
 <div class="field">
 <label>PICKUP LOCATION</label>
@@ -165,6 +191,10 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <label>PHONE NUMBER</label>
 <input id="phone" type="tel" required placeholder="08012345678">
 </div>
+<div class="field">
+<label>Pickup date and time (Nigeria time · WAT · optional)</label>
+<input id="scheduledAt" type="datetime-local">
+<p class="muted">Leave this blank for an immediate request. Reservations can be made 1 hour to 30 days ahead. Drivers receive scheduled requests within 30 minutes of pickup.</p>
 </div>
 <button class="primary" type="submit">Submit booking request →</button>
 <p class="muted">Submitting requires a signed-in customer account. This does not automatically dispatch a driver.</p>
@@ -192,9 +222,17 @@ const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const PREVIEW_HOST = window.location.hostname;
+const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
+if(IS_DEPLOY_PREVIEW){
+  document.querySelector("main.wrap")?.insertAdjacentHTML("afterbegin",
+    '<section class="panel" style="border:2px solid #d9b76b"><strong>Development preview only</strong><p class="muted">This preview currently points to the live TIMOVO database. Sign-in, registration and document submission are disabled here. Do not enter account details. This page is for visual review only.</p></section>');
+}
 
 let currentUser = null;
 let selectedService = "ride";
+let bookingSubmissionInProgress = false;
+let smartBookingFutureIntent = false;
 let liveChannel = null;
 const tripChatChannels = new Map();
 let driverLocationWatchId = null;
@@ -227,6 +265,7 @@ async function loadProfile(){
  document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
 }
 document.getElementById("profilePhoto").addEventListener("change",async event=>{
+ if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile uploads are disabled here.");event.target.value="";return;}
  const file=event.target.files?.[0];if(!file)return;
  const status=document.getElementById("profileMessage");
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){status.textContent="Choose a JPG, PNG or WEBP image under 5MB.";event.target.value="";return;}
@@ -242,6 +281,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  status.textContent="Photo uploaded. Save your profile to finish.";
 });
 document.getElementById("saveProfile").addEventListener("click",async()=>{
+ if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
  if(!currentUser)return;
  const full_name=document.getElementById("profileFullName").value.trim();
  const phone=document.getElementById("profilePhone").value.trim();
@@ -256,6 +296,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
 });
 
 async function sendPasswordReset(){
+ if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Password-reset emails are disabled here.");return;}
  const email=document.getElementById("email").value.trim();
  if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
  message("authMessage","Requesting a secure password-reset link...");
@@ -264,6 +305,7 @@ async function sendPasswordReset(){
  message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
 }
 async function updatePassword(){
+ if(IS_DEPLOY_PREVIEW){message("passwordResetMessage","Development preview only. Password changes are disabled here.");return;}
  const password=document.getElementById("newPassword").value;
  const status=document.getElementById("passwordResetMessage");
  const button=document.getElementById("updatePasswordButton");
@@ -277,6 +319,7 @@ async function updatePassword(){
  message("authMessage","Your password has been changed successfully.");
 }
 async function register(){
+ if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
@@ -313,6 +356,7 @@ async function register(){
 }
 
 async function resendConfirmation(){
+ if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Email actions are disabled here.");return;}
  const email=document.getElementById("email").value.trim();
  if(!email){
   message("authMessage","Enter the email address you used to create your account.");
@@ -328,6 +372,7 @@ async function resendConfirmation(){
 }
 
 async function login(){
+ if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here; please do not enter account details.");return;}
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
@@ -385,6 +430,29 @@ async function refreshAccount(){
 
 let nationalLocations=[];
 
+function renderUniversityTownDirectory(){
+ const target=document.getElementById("universityTownDirectory");
+ if(!target)return;
+ const groups=new Map();
+ nationalLocations.forEach(item=>{
+  if(!groups.has(item.state))groups.set(item.state,[]);
+  groups.get(item.state).push(item.city+(item.is_active?"":" · recruitment / coming soon"));
+ });
+ target.innerHTML="";
+ [...groups.keys()].sort((a,b)=>a.localeCompare(b)).forEach(state=>{
+  const block=document.createElement("div");
+  block.style.padding="7px 0";
+  block.style.borderBottom="1px solid #e7eaf0";
+  const heading=document.createElement("strong");
+  heading.textContent=state;
+  const towns=document.createElement("p");
+  towns.style.margin="4px 0 0";
+  towns.textContent=groups.get(state).sort((a,b)=>a.localeCompare(b)).join(", ");
+  block.append(heading,towns);
+  target.appendChild(block);
+ });
+}
+
 async function loadCities(){
  const stateSelect=document.getElementById("state");
  const citySelect=document.getElementById("city");
@@ -399,6 +467,7 @@ async function loadCities(){
   return;
  }
  nationalLocations=data||[];
+ renderUniversityTownDirectory();
  const states=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
  stateSelect.innerHTML='<option value="">Choose state / FCT</option>';
  states.forEach(state=>{
@@ -426,7 +495,7 @@ function updateCoverageNote(){
  document.getElementById("coverageNote").textContent=!item
   ?"Select your location. Service availability depends on local driver coverage."
   :item.is_active?"This area is enabled. Driver availability may vary."
-  :"TIMOVO is preparing this area. You can submit a request, but a driver may not yet be available.";
+  :"TIMOVO is coming soon in this area. Booking requests are not open yet; choose an active city to book.";
 }
 
 document.querySelectorAll(".service").forEach(button=>{
@@ -438,49 +507,142 @@ document.querySelectorAll(".service").forEach(button=>{
  });
 });
 
+function formatNigeriaDateTimeInput(date){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ const part=type=>parts.find(item=>item.type===type)?.value||"";
+ return part("year")+"-"+part("month")+"-"+part("day")+"T"+part("hour")+":"+part("minute");
+}
+function refreshScheduledBookingLimits(){
+ const field=document.getElementById("scheduledAt");
+ if(!field)return;
+ const now=new Date();
+ field.min=formatNigeriaDateTimeInput(new Date(now.getTime()+60*60*1000));
+ field.max=formatNigeriaDateTimeInput(new Date(now.getTime()+30*24*60*60*1000));
+}
+refreshScheduledBookingLimits();
+document.getElementById("scheduledAt").addEventListener("focus",refreshScheduledBookingLimits);
+
+function interpretSmartBooking(){
+ const promptText=document.getElementById("smartBookingPrompt").value.trim();
+ const status=document.getElementById("smartBookingStatus");
+ if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
+ const lower=promptText.toLowerCase();
+ smartBookingFutureIntent=/\b(today|tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}|in\s+\d+\s+(?:hours?|days?|weeks?)|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b)/i.test(promptText);
+ const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s|at\s|by\s|in\s+\d+\s+(?:hours?|days?|weeks?)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|[,.!?]|$)/i);
+ if(!route){status.textContent="I couldn't identify both locations. Try “from Akure to Lagos” and then check the details below.";return;}
+ const pickup=route[1].trim(),destination=route[2].trim();
+ document.getElementById("pickup").value=pickup;
+ document.getElementById("destination").value=destination;
+ let service="ride",vehicle="Economy car";
+ if(/\b(parcel|package|dispatch|send|deliver|delivery)\b/.test(lower)){service="express";vehicle="Motorcycle";}
+ else if(/\b(truck|haulage|freight|heavy goods|logistics)\b/.test(lower)){service="logistics";vehicle="Truck";}
+ else if(/\b(executive|luxury|premium)\b/.test(lower)){service="executive";vehicle="Executive car";}
+ else if(/\b(van)\b/.test(lower)){vehicle="Van";}
+ else if(/\b(bike|motorcycle)\b/.test(lower)){vehicle="Motorcycle";}
+ selectedService=service;
+ document.querySelectorAll(".service").forEach(button=>{
+  const active=button.dataset.service===service;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ });
+ document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
+ document.getElementById("vehicle").value=vehicle;
+ const pickupMatches=nationalLocations
+  .filter(item=>pickup.toLowerCase().includes(item.city.toLowerCase()))
+  .sort((a,b)=>b.city.length-a.city.length);
+ const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
+ if(pickupCity){
+  document.getElementById("state").value=pickupCity.state;
+  populateCities(pickupCity.state);
+  document.getElementById("city").value=pickupCity.city;
+  updateCoverageNote();
+ }
+ if(smartBookingFutureIntent){
+  status.textContent="I found the route and service. Choose the exact pickup date and time below to create a reservation. The date is not guessed from your message.";
+  document.getElementById("scheduledAt").focus();
+ }else if(pickupCity){
+  status.textContent="Route and service filled in. Pickup city matched to "+pickupCity.city+", "+pickupCity.state+". Check every field, add your phone number, and submit only when correct.";
+ }else{
+  status.textContent="Route and service filled in. I couldn't confidently match the pickup to one TIMOVO city, so select the correct state and city yourself.";
+ }
+ document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("interpretBooking").addEventListener("click",interpretSmartBooking);
+
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
-
+ if(bookingSubmissionInProgress)return;
+ refreshScheduledBookingLimits();
+ const scheduleInput=document.getElementById("scheduledAt").value;
+ let scheduledAt=null;
+ if(smartBookingFutureIntent&&!scheduleInput){
+  message("bookingMessage","You mentioned a future trip. Select its pickup date and time before submitting; no immediate booking has been created.");
+  document.getElementById("scheduledAt").focus();
+  return;
+ }
+ if(scheduleInput){
+  const parsedSchedule=new Date(scheduleInput+":00+01:00");
+  const now=Date.now();
+  if(!Number.isFinite(parsedSchedule.getTime())||parsedSchedule.getTime()<now+60*60*1000||parsedSchedule.getTime()>now+30*24*60*60*1000){
+   message("bookingMessage","Choose a pickup time at least one hour and no more than 30 days from now.");
+   return;
+  }
+  scheduledAt=parsedSchedule.toISOString();
+ }
+ const selectedArea=nationalLocations.find(item=>item.state===document.getElementById("state").value&&item.city===document.getElementById("city").value);
+ if(!selectedArea||!selectedArea.is_active){
+  message("bookingMessage","TIMOVO is not accepting bookings in this area yet. Choose an active city to continue.");
+  return;
+ }
  if(!currentUser){
   message("bookingMessage","Please create an account or sign in before booking.");
   document.getElementById("account").scrollIntoView({behavior:"smooth"});
   return;
  }
-
+ bookingSubmissionInProgress=true;
+ const submitButton=event.currentTarget.querySelector('button[type="submit"]');
+ const originalButtonText=submitButton?.textContent||"Submit booking request →";
+ if(submitButton){submitButton.disabled=true;submitButton.textContent="Submitting…";}
  message("bookingMessage","Submitting your request...");
-
- const {error:profileError}=await db.from("profiles")
-  .update({phone:document.getElementById("phone").value.trim()})
-  .eq("id",currentUser.id);
-
- if(profileError){
-  message("bookingMessage","Could not save your phone number: "+profileError.message);
-  return;
+ try{
+  const {error:profileError}=await db.from("profiles")
+   .update({phone:document.getElementById("phone").value.trim()})
+   .eq("id",currentUser.id);
+  if(profileError){
+   message("bookingMessage","Could not save your phone number: "+profileError.message);
+   return;
+  }
+  const booking={
+   customer_id:currentUser.id,
+   service_type:selectedService,
+   pickup:document.getElementById("pickup").value.trim(),
+   destination:document.getElementById("destination").value.trim(),
+   city:document.getElementById("city").value,
+   state:document.getElementById("state").value,
+   vehicle_type:document.getElementById("vehicle").value,
+   customer_offer:null,
+   currency:"NGN",
+   scheduled_at:scheduledAt
+  };
+  const {error}=await db.from("bookings").insert(booking);
+  if(error){
+   message("bookingMessage","Booking not submitted: "+error.message);
+   return;
+  }
+  const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
+  message("bookingMessage",scheduledAt
+   ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
+   :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
+  document.getElementById("bookingForm").reset();
+  smartBookingFutureIntent=false;
+  refreshScheduledBookingLimits();
+  await loadBookings();
+ }catch(error){
+  message("bookingMessage","We couldn't confirm the booking response. Refresh My bookings before trying again, so you don't accidentally submit a duplicate request.");
+ }finally{
+  bookingSubmissionInProgress=false;
+  if(submitButton){submitButton.disabled=false;submitButton.textContent=originalButtonText;}
  }
-
- const booking={
-  customer_id:currentUser.id,
-  service_type:selectedService,
-  pickup:document.getElementById("pickup").value.trim(),
-  destination:document.getElementById("destination").value.trim(),
-  city:document.getElementById("city").value,
-  state:document.getElementById("state").value,
-  vehicle_type:document.getElementById("vehicle").value,
-  customer_offer:null,
-  currency:"NGN"
- };
-
- const {error}=await db.from("bookings").insert(booking);
-
- if(error){
-  message("bookingMessage","Booking not submitted: "+error.message);
-  return;
- }
-
- const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
- message("bookingMessage",chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch.");
- document.getElementById("bookingForm").reset();
- await loadBookings();
 });
 
 
@@ -608,9 +770,11 @@ async function renderAssignedDriverIdentity(container,bookingId){
  const title=document.createElement("strong");
  title.textContent=data.verified?"✓ Verified TIMOVO driver":"Driver details";
  const name=document.createElement("p");name.className="muted";name.textContent=data.driver_name||"TIMOVO driver";
+ const vehicleStatus=document.createElement("p");vehicleStatus.className="muted";
+ vehicleStatus.textContent=data.vehicle_verified?"✓ Vehicle verified":data.legacy_vehicle_record?"Legacy trip: vehicle details have not been verified by TIMOVO.":"Vehicle verification is not confirmed.";
  const vehicle=document.createElement("p");vehicle.className="muted";
- vehicle.textContent=[data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
- card.append(title,name,vehicle);
+ vehicle.textContent=[data.vehicle_color,data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
+ card.append(title,name,vehicleStatus,vehicle);
  if(data.driver_phone){
   const phone=document.createElement("a");phone.href="tel:"+data.driver_phone;phone.textContent="Call driver";
   phone.style.display="inline-block";phone.style.marginTop="6px";card.appendChild(phone);
@@ -631,12 +795,24 @@ function addTripSafetyReport(container,bookingId){
   const details=description.value.trim();
   if(details.length<10||details.length>2000){status.textContent="Please describe the issue in at least 10 characters.";return;}
   if(!confirm("Send this confidential report to TIMOVO's safety team?"))return;
-  submit.disabled=true;status.textContent="Submitting report...";
-  const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details});
-  submit.disabled=false;
-  if(error){status.textContent="Report could not be submitted: "+error.message;return;}
-  status.textContent="Report received. Reference: "+data.report_id+". TIMOVO's team has been notified.";
-  description.value="";
+  submit.disabled=true;status.textContent="Submitting confidential report...";
+  try{
+   const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details});
+   if(error){
+    status.textContent="The report was not confirmed: "+error.message+". If your connection dropped, check with TIMOVO support before submitting again.";
+    return;
+   }
+   if(!data?.report_id){
+    status.textContent="TIMOVO did not return a report reference. Check with support before submitting again.";
+    return;
+   }
+   status.textContent="Report received. Reference: "+data.report_id+". Keep this reference when contacting TIMOVO support.";
+   description.value="";
+  }catch(error){
+   status.textContent="We couldn't confirm whether the report was received. Keep your description and contact TIMOVO support before submitting again, to avoid duplicate reports.";
+  }finally{
+   submit.disabled=false;
+  }
  };
  panel.append(heading,note,category,description,submit,status);
  container.appendChild(panel);
@@ -762,7 +938,7 @@ async function startTripPayment(bookingId,button){
 async function loadBookings(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
+  .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  const history=document.getElementById("bookingHistory");
@@ -770,7 +946,7 @@ async function loadBookings(){
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
-  .select("id,booking_id,driver_id,offered_fare,status,created_at")
+  .select("id,booking_id,driver_id,offered_fare,status,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Bookings loaded, but offers could not be checked: "+offersError.message;return;}
@@ -798,6 +974,25 @@ async function loadBookings(){
   const details=document.createElement("div");
   details.textContent=item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
+  if(item.scheduled_at){
+   const pickupTime=document.createElement("p");pickupTime.className="muted";
+   pickupTime.textContent="Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+   div.appendChild(pickupTime);
+   if(item.status==="pending"){
+    const dispatchHint=document.createElement("p");dispatchHint.className="muted";
+    const untilPickup=new Date(item.scheduled_at).getTime()-Date.now();
+    if(untilPickup>30*60*1000){
+     const minutes=Math.ceil((untilPickup-30*60*1000)/60000);
+     const hours=Math.floor(minutes/60),remainder=minutes%60;
+     dispatchHint.textContent="Driver offers open in about "+(hours?hours+"h ":"")+remainder+"m. Refresh bookings near pickup.";
+    }else if(untilPickup>=0){
+     dispatchHint.textContent="The driver offer window is open. Refresh bookings to check for offers.";
+    }else{
+     dispatchHint.textContent="The scheduled pickup time has passed and this booking is still pending. Cancel it if you no longer need it.";
+    }
+    div.appendChild(dispatchHint);
+   }
+  }
   if(item.agreed_fare!==null && item.agreed_fare!==undefined){
    const fareSummary=document.createElement("p");
    fareSummary.className="muted";
@@ -821,7 +1016,7 @@ async function loadBookings(){
   const progress=document.createElement("p");
   progress.className="muted";
   const progressLabels={
-   pending:"Waiting for a driver to send a fare.",
+   pending:item.scheduled_at?"Reservation saved · Driver offers open within 30 minutes of pickup.":"Waiting for a driver to send a fare.",
    accepted:"Driver assigned · Waiting for pickup arrival.",
    arrived:"Driver has arrived at your pickup point.",
    in_progress:"Your trip is in progress.",
@@ -830,7 +1025,7 @@ async function loadBookings(){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
-  if(item.status==="accepted" && item.driver_id){
+  if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
    const liveLocation=locationsByBooking.get(item.id);
@@ -885,18 +1080,69 @@ async function loadBookings(){
   const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
-    const info=document.createElement("div");
-    info.textContent="Driver fare: ₦"+Number(offer.offered_fare).toLocaleString()+" · "+offer.status.toUpperCase();
-    card.appendChild(info);
+    const fare=document.createElement("strong");
+    fare.textContent="Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
+    offerStatus.textContent=offer.status.toUpperCase();
+    card.append(fare,offerStatus);
+    const driverPanel=document.createElement("div");driverPanel.style.display="flex";driverPanel.style.alignItems="center";driverPanel.style.gap="10px";driverPanel.style.marginTop="10px";
+    const driverAvatar=document.createElement("img");driverAvatar.alt="Driver profile photo";
+    driverAvatar.style.cssText="width:44px;height:44px;border-radius:50%;object-fit:cover;background:#eceff3;flex-shrink:0";
+    driverAvatar.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
+    const driverMeta=document.createElement("div");driverMeta.style.minWidth="0";
+    const driverName=document.createElement("strong");driverName.textContent="Checking driver profile...";
+    const driverRating=document.createElement("p");driverRating.className="muted";driverRating.style.margin="3px 0 0";
+    driverMeta.append(driverName,driverRating);driverPanel.append(driverAvatar,driverMeta);card.appendChild(driverPanel);
+    void (async()=>{
+      try{
+        const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
+        if(summaryError||!summary){driverName.textContent="Driver profile unavailable";driverRating.textContent="Identity and rating summary could not be loaded.";return;}
+        driverName.textContent=summary.full_name||"TIMOVO driver";
+        driverRating.textContent=(summary.verified_driver?"✓ Verified driver":"Driver verification not confirmed")+" · "+
+          (Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet");
+        if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
+      }catch(_){
+        driverName.textContent="Driver profile unavailable";
+        driverRating.textContent="Refresh bookings to try again.";
+      }
+    })();
+    const vehicle=offer.vehicle;
+    const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
+    if(vehicle){
+      const identity=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ");
+      vehicleDetails.textContent="Offered vehicle: "+(identity||"Vehicle details not supplied")+
+        (vehicle.plate_number?" · Plate: "+vehicle.plate_number:"");
+      card.appendChild(vehicleDetails);
+      const verification=document.createElement("p");verification.className="muted";
+      verification.textContent=vehicle.verification_status==="approved"?"TIMOVO vehicle verification: Approved":"TIMOVO vehicle verification: Not confirmed";
+      card.appendChild(verification);
+    }else{
+      vehicleDetails.textContent="Vehicle details are unavailable for this offer. Do not accept until the details can be confirmed.";
+      card.appendChild(vehicleDetails);
+    }
     if(item.status==="pending" && offer.status==="pending"){
       const accept=document.createElement("button");
-      accept.className="primary";accept.type="button";accept.textContent="Accept driver's fare";
+      accept.className="primary";accept.type="button";
+      accept.textContent=vehicle?.verification_status==="approved"?"Accept this driver and fare":"Vehicle details need confirmation";
+      accept.disabled=!vehicle||vehicle.verification_status!=="approved";
       accept.onclick=async()=>{
-        accept.disabled=true;
-        const {data:result,error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
-        if(acceptError){accept.disabled=false;message("bookingMessage","Could not accept offer: "+acceptError.message);return;}
-        message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
-        await loadBookings();
+        if(accept.disabled)return;
+        accept.disabled=true;accept.textContent="Confirming...";
+        try{
+          const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
+          if(acceptError){
+            message("bookingMessage","Could not confirm acceptance: "+acceptError.message+" Refresh bookings to check whether the offer was accepted before trying again.");
+            await loadBookings();
+            return;
+          }
+          message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
+          await loadBookings();
+        }catch(error){
+          message("bookingMessage","We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
+          try{await loadBookings();}catch{}
+        }finally{
+          accept.disabled=false;accept.textContent="Accept this driver and fare";
+        }
       };
       card.appendChild(accept);
     }
@@ -961,6 +1207,34 @@ async function start(){
  await refreshAccount();
 }
 
+document.getElementById("driverRecruitmentApply").addEventListener("click",()=>{
+ const account=document.getElementById("account");
+ account.scrollIntoView({behavior:"smooth",block:"start"});
+ const email=document.getElementById("email");
+ if(email) setTimeout(()=>email.focus({preventScroll:true}),450);
+});
+
+document.getElementById("shareDriverOpportunity").addEventListener("click",async()=>{
+ const shareText="TIMOVO is welcoming car, motorcycle, van and truck drivers across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose your actual operating town. Driver identity, licence and vehicle documents are checked before approval. New areas remain coming soon until local operations are activated. Apply or learn more: https://timovo.netlify.app";
+ const status=document.getElementById("driverShareStatus");
+ const button=document.getElementById("shareDriverOpportunity");
+ button.disabled=true;
+ try{
+  if(navigator.share){
+   await navigator.share({title:"Drive with TIMOVO",text:shareText,url:"https://timovo.netlify.app"});
+   status.textContent="Share sheet opened. Choose WhatsApp or another app to send the opportunity.";
+  }else if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(shareText);
+   status.textContent="Recruitment message copied. Paste it into WhatsApp or another app.";
+  }else{
+   status.textContent="Copy the TIMOVO website link and share it with interested drivers: https://timovo.netlify.app";
+  }
+ }catch(error){
+  if(error?.name!=="AbortError")status.textContent="Sharing did not complete. You can still share the website link: https://timovo.netlify.app";
+ }
+ finally{button.disabled=false;}
+});
+
 // TIMOVO DRIVER DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 <section class="panel" id="driverDashboard">
@@ -1012,26 +1286,59 @@ async function loadDriverDashboard() {
     document.getElementById("driverOpenBookings").innerHTML = "";
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
-      <button class="primary" id="applyDriver">Apply to become a driver</button>
+      <h3>Drive with TIMOVO</h3>
+      <p class="muted">We are recruiting drivers nationwide, including university towns and cities across all 36 states and the FCT. Choose your actual operating town. Applications are reviewed before a driver can go online; registration does not guarantee immediate trips.</p>
+      <div class="field"><label>YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
+      <div class="field"><label>YOUR OPERATING TOWN</label><select id="newDriverCity" required><option value="">Choose state first</option></select></div>
+      <button class="primary" id="applyDriver" type="button">Apply to become a TIMOVO driver</button>
+      <p class="muted">You will then complete your driver profile, vehicle details and private document verification.</p>
     `;
     vehicles.innerHTML = "";
 
+    const newDriverState=document.getElementById("newDriverState");
+    const newDriverCity=document.getElementById("newDriverCity");
+    const driverStates=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
+    driverStates.forEach(state=>{const option=document.createElement("option");option.value=state;option.textContent=state;newDriverState.appendChild(option);});
+    const fillNewDriverCities=()=>{
+      newDriverCity.innerHTML='<option value="">Choose operating town</option>';
+      nationalLocations.filter(x=>x.state===newDriverState.value).forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city+(item.is_active?"":" · recruitment / coming soon");newDriverCity.appendChild(option);});
+    };
+    newDriverState.onchange=fillNewDriverCities;
+
     document.getElementById("applyDriver").onclick = async () => {
-      status.textContent = "Submitting driver application...";
-
-      const { error } = await db.from("drivers").insert({
-        id: currentUser.id,
-        verification_status: "pending",
-        is_available: false
-      });
-
-      if (error) {
-        status.textContent = "Application failed: " + error.message;
+      if(!newDriverState.value||!newDriverCity.value){
+        status.textContent="Choose your actual operating state and town before applying.";
         return;
       }
-
-      status.textContent = "Your driver application has been submitted. Verification is pending.";
-      await loadDriverDashboard();
+      const selectedArea=nationalLocations.find(x=>x.state===newDriverState.value&&x.city===newDriverCity.value);
+      if(!selectedArea){
+        status.textContent="Choose a town from the TIMOVO nationwide location directory.";
+        return;
+      }
+      const button=document.getElementById("applyDriver");
+      button.disabled=true;
+      status.textContent = "Submitting driver application...";
+      try{
+        const { error } = await db.from("drivers").insert({
+          id: currentUser.id,
+          verification_status: "pending",
+          is_available: false,
+          operating_state: newDriverState.value,
+          operating_city: newDriverCity.value
+        });
+        if (error) {
+          status.textContent = "Application failed: " + error.message;
+          button.disabled=false;
+          return;
+        }
+        status.textContent = selectedArea.is_active
+          ? "Your driver application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". You remain pending and offline until verification is complete."
+          : "Your nationwide driver-interest application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". This area is not yet open for rides; you remain pending and offline until TIMOVO activates local operations and completes verification.";
+        await loadDriverDashboard();
+      }catch(error){
+        status.textContent="We could not confirm the application result. Refresh this page before trying again.";
+        button.disabled=false;
+      }
     };
     return;
   }
@@ -1079,21 +1386,41 @@ async function loadDriverDashboard() {
         <input id="driverModel" required placeholder="e.g. Corolla">
       </div>
       <div class="field">
+        <label>VEHICLE COLOUR</label>
+        <input id="driverVehicleColor" required maxlength="40" placeholder="e.g. Black, Silver, White">
+      </div>
+      <div class="field">
         <label>PLATE NUMBER</label>
         <input id="driverPlate" required placeholder="e.g. ABC-123-XY">
       </div>
       <button class="primary" type="submit">Submit vehicle details</button>
     </form>
+    <h3>Vehicle documents</h3>
+    <p class="muted">Upload registration and insurance for each vehicle. Both must be approved before the vehicle can be used for TIMOVO trips.</p>
+    <form id="vehicleDocumentForm">
+      <div class="field"><label>REGISTERED VEHICLE</label><select id="vehicleDocumentVehicle" required><option value="">Register a vehicle first</option></select></div>
+      <div class="field"><label>DOCUMENT TYPE</label><select id="vehicleDocumentType" required>
+        <option value="vehicle_registration">Vehicle registration</option>
+        <option value="insurance">Vehicle insurance</option>
+        <option value="roadworthiness">Roadworthiness certificate</option>
+      </select></div>
+      <div class="field"><label>DOCUMENT EXPIRY DATE (REQUIRED FOR INSURANCE AND ROADWORTHINESS)</label><input id="vehicleDocumentValidUntil" type="date"><small class="muted">Use the expiry date printed on the certificate. Registration expiry is optional.</small></div>
+      <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></div>
+      <button class="primary" type="submit">Upload vehicle document</button>
+    </form>
+    <div id="driverVehicleDocumentList"></div>
     <h3>Identity and safety documents</h3>
-    <p class="muted">Upload clear, valid copies of your identity document, driver's licence, vehicle registration and insurance. Documents are stored privately and reviewed by TIMOVO administrators.</p>
+    <p class="muted">Upload your identity document and driver's licence here. Vehicle registration, insurance and roadworthiness documents are uploaded separately for each registered vehicle, so every vehicle is checked against its own records.</p>
     <form id="driverDocumentForm">
       <div class="field"><label>DOCUMENT TYPE</label>
         <select id="driverDocumentType" required>
           <option value="identity">Identity document</option>
           <option value="drivers_license">Driver's licence</option>
-          <option value="vehicle_registration">Vehicle registration</option>
-          <option value="insurance">Vehicle insurance</option>
         </select>
+      </div>
+      <div class="field"><label>DOCUMENT EXPIRY DATE (REQUIRED FOR DRIVER'S LICENCE)</label>
+        <input id="driverDocumentValidUntil" type="date">
+        <small class="muted">Enter the expiry date printed on the document. Upload a replacement when it expires.</small>
       </div>
       <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label>
         <input id="driverDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
@@ -1158,7 +1485,8 @@ async function loadDriverDashboard() {
       vehicle_type: document.getElementById("driverVehicleType").value,
       make: document.getElementById("driverMake").value.trim(),
       model: document.getElementById("driverModel").value.trim(),
-      plate_number: document.getElementById("driverPlate").value.trim()
+      plate_number: document.getElementById("driverPlate").value.trim(),
+      color: document.getElementById("driverVehicleColor").value.trim()
     });
 
     if (error) {
@@ -1166,18 +1494,31 @@ async function loadDriverDashboard() {
       return;
     }
 
-    status.textContent = "Vehicle details saved successfully. Your verification is still " +
-      driver.verification_status + ".";
+    status.textContent = "Vehicle details saved. This vehicle is pending individual TIMOVO verification. Upload its registration and insurance next.";
     document.getElementById("vehicleForm").reset();
     await loadDriverDashboard();
   };
 
   const documentForm=document.getElementById("driverDocumentForm");
+  const driverDocumentType=document.getElementById("driverDocumentType");
+  const driverDocumentValidUntil=document.getElementById("driverDocumentValidUntil");
+  const localDateString=()=>nigeriaDateString();
+  const futureExpiryMinimum=()=>new Date(Date.parse(localDateString()+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+  driverDocumentValidUntil.min=futureExpiryMinimum();
+  const updateDriverExpiryRequirement=()=>{driverDocumentValidUntil.required=driverDocumentType.value==="drivers_license";};
+  driverDocumentType.addEventListener("change",updateDriverExpiryRequirement);
+  updateDriverExpiryRequirement();
   documentForm.onsubmit=async event=>{
     event.preventDefault();
     const file=document.getElementById("driverDocumentFile").files[0];
-    const type=document.getElementById("driverDocumentType").value;
+    const type=driverDocumentType.value;
+    const validUntil=driverDocumentValidUntil.value||null;
     const allowed=["application/pdf","image/jpeg","image/png"];
+    if(type==="drivers_license"&&(!validUntil||validUntil<=localDateString())){
+      status.textContent="Enter a future expiry date for your driver's licence.";
+      return;
+    }
+    if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
     if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){
       status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";
       return;
@@ -1187,31 +1528,87 @@ async function loadDriverDashboard() {
     const submit=document.querySelector("#driverDocumentForm button[type=submit]");
     submit.disabled=true;
     status.textContent="Uploading your private verification document...";
-    const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError){submit.disabled=false;status.textContent="Document upload failed: "+uploadError.message;return;}
-    const {error:recordError}=await db.from("driver_verification_documents").insert({
-      driver_id:currentUser.id,document_type:type,object_path:path
-    });
-    if(recordError){
-      await db.storage.from("driver-documents").remove([path]);
-      submit.disabled=false;status.textContent="Could not save document record: "+recordError.message;return;
+    try{
+      const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError){status.textContent="Document upload failed: "+uploadError.message;return;}
+      const {error:recordError}=await db.from("driver_verification_documents").insert({
+        driver_id:currentUser.id,document_type:type,object_path:path,valid_until:validUntil
+      });
+      if(recordError){
+        await db.storage.from("driver-documents").remove([path]);
+        status.textContent="Could not save document record: "+recordError.message;return;
+      }
+      documentForm.reset();
+      driverDocumentValidUntil.min=futureExpiryMinimum();
+      updateDriverExpiryRequirement();
+      status.textContent="Document uploaded securely. It is awaiting administrator review.";
+      await loadDriverVerificationDocuments();
+    }catch(error){
+      status.textContent="Upload could not be confirmed. Check your document list before retrying.";
+    }finally{
+      submit.disabled=false;
     }
-    documentForm.reset();submit.disabled=false;
-    status.textContent="Document uploaded securely. It is awaiting administrator review.";
-    await loadDriverVerificationDocuments();
   };
-  await loadDriverVerificationDocuments();
-
-  const registeredVehicleCount = await loadDriverVehicles();
+  const vehicleDocumentForm=document.getElementById("vehicleDocumentForm");
+  const vehicleDocumentType=document.getElementById("vehicleDocumentType");
+  const vehicleDocumentValidUntil=document.getElementById("vehicleDocumentValidUntil");
+  vehicleDocumentValidUntil.min=futureExpiryMinimum();
+  const updateVehicleExpiryRequirement=()=>{vehicleDocumentValidUntil.required=["insurance","roadworthiness"].includes(vehicleDocumentType.value);};
+  vehicleDocumentType.addEventListener("change",updateVehicleExpiryRequirement);
+  updateVehicleExpiryRequirement();
+  vehicleDocumentForm.onsubmit=async event=>{
+    event.preventDefault();
+    const vehicleId=document.getElementById("vehicleDocumentVehicle").value;
+    const file=document.getElementById("vehicleDocumentFile").files[0];
+    const type=vehicleDocumentType.value;
+    const validUntil=vehicleDocumentValidUntil.value||null;
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
+    if(["insurance","roadworthiness"].includes(type)&&(!validUntil||validUntil<=localDateString())){
+      status.textContent="Enter a future expiry date for this document.";return;
+    }
+    if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
+    if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";return;}
+    const extension=file.name.split(".").pop().toLowerCase();
+    const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
+    const submit=vehicleDocumentForm.querySelector("button[type=submit]");
+    submit.disabled=true;status.textContent="Uploading private vehicle document...";
+    try{
+      const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError){status.textContent="Upload failed: "+uploadError.message;return;}
+      const {error:recordError}=await db.from("vehicle_verification_documents").insert({vehicle_id:vehicleId,driver_id:currentUser.id,document_type:type,object_path:path,valid_until:validUntil});
+      if(recordError){await db.storage.from("vehicle-documents").remove([path]);status.textContent="Could not save document record: "+recordError.message;return;}
+      vehicleDocumentForm.reset();
+      vehicleDocumentValidUntil.min=futureExpiryMinimum();
+      updateVehicleExpiryRequirement();
+      status.textContent="Vehicle document uploaded securely and is awaiting review.";
+      await loadDriverVehicleDocuments();
+    }catch(error){
+      status.textContent="Upload could not be confirmed. Check your vehicle document list before retrying.";
+    }finally{
+      submit.disabled=false;
+    }
+  };
+  const driverDocuments=await loadDriverVerificationDocuments();
+  const hasCurrentLicense=!!driverDocuments?.some(d=>d.document_type==="drivers_license"&&d.review_status==="approved"&&d.valid_until&&d.valid_until>=localDateString());
+  const approvedVehicleCount=await loadDriverVehicles();
+  await loadDriverVehicleDocuments();
 
   const availability = document.getElementById("driverAvailability");
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
     const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
-    const canGoOnline = hasEligibleArrangement && registeredVehicleCount > 0;
+    const canGoOnline = hasEligibleArrangement && approvedVehicleCount > 0 && hasCurrentLicense;
+    if(driver.is_available&&!canGoOnline){
+      const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
+      if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required licence or vehicle document is missing, expired or awaiting approval.");}
+      else{statusMessage("Your document status needs attention. New offers are blocked until valid documents are confirmed.");}
+    }
     const readinessMessage = !hasEligibleArrangement
       ? "Choose a vehicle arrangement before going online."
-      : "Register at least one vehicle before going online.";
+      : !hasCurrentLicense
+        ? "Upload a current driver's licence and wait for approval before going online."
+        : "At least one vehicle must have current, approved documents before you can go online.";
     availability.innerHTML = `
       <h3>Driver availability</h3>
       <p class="muted">${canGoOnline ? "Go online to receive customer booking requests." : readinessMessage}</p>
@@ -1219,17 +1616,23 @@ async function loadDriverDashboard() {
     `;
     document.getElementById("toggleDriverAvailability").onclick = async () => {
       const button = document.getElementById("toggleDriverAvailability");
+      if(!button || button.disabled)return;
       button.disabled = true;
-      const { data, error } = await db.rpc("driver_set_availability", {
-        p_available: !driver.is_available
-      });
-      button.disabled = false;
-      if (error) {
-        status.textContent = "Could not update availability: " + error.message;
-        return;
+      try {
+        const { data, error } = await db.rpc("driver_set_availability", {
+          p_available: !driver.is_available
+        });
+        if (error) {
+          status.textContent = "Could not update availability: " + error.message;
+          return;
+        }
+        status.textContent = "You are now " + (data?.is_available ? "online and available." : "offline.");
+        await loadDriverDashboard();
+      } catch (error) {
+        status.textContent = "Availability could not be confirmed. Refresh your driver dashboard before trying again.";
+      } finally {
+        button.disabled = false;
       }
-      status.textContent = "You are now " + (data.is_available ? "online and available." : "offline.");
-      await loadDriverDashboard();
     };
     if (driver.is_available) await loadDriverOpenBookings();
     else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
@@ -1369,11 +1772,22 @@ async function loadDriverActiveTrips() {
         if(!reason)return;
         if(!confirm("Cancel this trip and notify the passenger?"))return;
         cancelTrip.disabled=true;
-        const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
-        if(cancelError){cancelTrip.disabled=false;statusMessage("Could not cancel trip: "+cancelError.message);return;}
-        statusMessage("Trip cancelled. The passenger has been notified.");
-        await loadDriverActiveTrips();
-        await loadBookings();
+        try{
+          const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
+          if(cancelError){
+            statusMessage("Cancellation was not confirmed: "+cancelError.message+". Refresh active trips before trying again.");
+            await loadDriverActiveTrips();
+            return;
+          }
+          statusMessage("Trip cancelled. The passenger has been notified.");
+          await loadDriverActiveTrips();
+          await loadBookings();
+        }catch(error){
+          statusMessage("We couldn't confirm cancellation. Refresh active trips before trying again.");
+          try{await loadDriverActiveTrips();}catch{}
+        }finally{
+          cancelTrip.disabled=false;
+        }
       };
       card.appendChild(cancelTrip);
     }
@@ -1388,17 +1802,26 @@ async function loadDriverActiveTrips() {
       button.textContent = label;
       button.onclick = async () => {
         button.disabled = true;
-        const { error: updateError } = await db.rpc("driver_update_trip_status", {
-          p_booking_id: trip.id, p_next_status: next
-        });
-        if (updateError) {
+        button.textContent = "Updating...";
+        try{
+          const { error: updateError } = await db.rpc("driver_update_trip_status", {
+            p_booking_id: trip.id, p_next_status: next
+          });
+          if (updateError) {
+            statusMessage("Trip update was not confirmed: " + updateError.message + ". Refresh active trips before trying again.");
+            await loadDriverActiveTrips();
+            return;
+          }
+          statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
+          await loadDriverActiveTrips();
+          await loadBookings();
+        }catch(error){
+          statusMessage("We couldn't confirm the trip update. Refresh active trips before trying again.");
+          try{await loadDriverActiveTrips();}catch{}
+        }finally{
           button.disabled = false;
-          statusMessage("Trip update failed: " + updateError.message);
-          return;
+          button.textContent = label;
         }
-        statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
-        await loadDriverActiveTrips();
-        await loadBookings();
       };
       card.appendChild(button);
     }
@@ -1407,6 +1830,15 @@ async function loadDriverActiveTrips() {
     void renderTripChat(card,trip.id);
     area.appendChild(card);
   });
+}
+
+function bookingVehicleCategory(requestedType) {
+  const value=String(requestedType||"").trim().toLowerCase();
+  if(value==="motorcycle")return "motorcycle";
+  if(value==="van")return "van";
+  if(value==="truck")return "truck";
+  if(["car","economy car","comfort car","executive car"].includes(value))return "car";
+  return null;
 }
 
 async function loadDriverOpenBookings() {
@@ -1418,24 +1850,38 @@ async function loadDriverOpenBookings() {
     area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Save your operating state and city to see local requests.</p>";
     return;
   }
+  const {data:approvedVehicles, error:vehicleError}=await db.from("vehicles")
+    .select("id,vehicle_type,make,model,color,plate_number")
+    .eq("driver_id",currentUser.id).eq("verification_status","approved");
+  if(vehicleError){area.textContent="Could not load approved vehicles: "+vehicleError.message;return;}
+  if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
+  const dispatchNow=new Date().toISOString();
+  const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
   const { data: jobs, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,status,created_at")
+    .select("id,service_type,vehicle_type,pickup,destination,city,state,status,scheduled_at,created_at")
     .eq("status", "pending")
     .eq("state", driverArea.operating_state)
     .eq("city", driverArea.operating_city)
     .neq("customer_id", currentUser.id)
+    .or("scheduled_at.is.null,and(scheduled_at.gte."+dispatchNow+",scheduled_at.lte."+dispatchCutoff+")")
+    .order("scheduled_at", { ascending: true, nullsFirst: true })
     .order("created_at", { ascending: true });
   if (error) {
     area.textContent = "Could not load requests: " + error.message;
     return;
   }
   if (!jobs || !jobs.length) {
-    area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>No pending requests at the moment.</p>";
+    area.innerHTML = "<h3>Available booking requests</h3>";
+    const refresh=document.createElement("button");
+    refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
+    refresh.onclick=()=>void loadDriverOpenBookings();
+    const empty=document.createElement("p");empty.className="muted";empty.textContent="No requests are ready for offers. Scheduled reservations appear here within 30 minutes of pickup.";
+    area.append(refresh,empty);
     return;
   }
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status")
+    .select("id,booking_id,offered_fare,status,vehicle_id")
     .eq("driver_id", currentUser.id)
     .in("booking_id", ids);
   if (offerError) {
@@ -1444,14 +1890,25 @@ async function loadDriverOpenBookings() {
   }
   const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
   area.innerHTML = "<h3>Available booking requests</h3>";
+  const refresh=document.createElement("button");
+  refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
+  refresh.onclick=()=>void loadDriverOpenBookings();
+  area.appendChild(refresh);
   jobs.forEach(job => {
     const existing = byBooking.get(job.id);
+    const requestedCategory = bookingVehicleCategory(job.vehicle_type);
+    const compatibleVehicles = approvedVehicles.filter(v => v.vehicle_type === requestedCategory);
     const card = document.createElement("div");
     card.className = "driverjob";
     const title = document.createElement("strong");
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
     route.textContent = job.pickup + " → " + job.destination;
+    if(job.scheduled_at){
+      const pickupTime=document.createElement("p");pickupTime.className="muted";
+      pickupTime.textContent="Reserved pickup: "+new Date(job.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+      card.appendChild(pickupTime);
+    }
     const fareNote = document.createElement("p");
     fareNote.className = "muted";
     fareNote.textContent = "Set the fare for this trip based on the route and your operating costs.";
@@ -1459,9 +1916,20 @@ async function loadDriverOpenBookings() {
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
-      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase();
+      const offeredVehicle=approvedVehicles.find(v=>v.id===existing.vehicle_id);
+      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
+        (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
     } else {
+      const vehicleSelect=document.createElement("select");
+      vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
+      const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose your approved vehicle";vehicleSelect.appendChild(placeholder);
+      compatibleVehicles.forEach(v=>{const option=document.createElement("option");option.value=v.id;option.textContent=[v.color,v.make,v.model,v.vehicle_type,v.plate_number].filter(Boolean).join(" · ");vehicleSelect.appendChild(option);});
+      if(!compatibleVehicles.length){
+        const note=document.createElement("p");note.className="muted";
+        note.textContent="No approved vehicle matches the passenger's requested vehicle type ("+job.vehicle_type+").";
+        card.appendChild(note);
+      }
       const fare = document.createElement("input");
       fare.type = "number";
       fare.min = "100";
@@ -1472,26 +1940,35 @@ async function loadDriverOpenBookings() {
       send.type = "button";
       send.textContent = "Send fare to passenger";
       send.onclick = async () => {
+        if(!compatibleVehicles.length){statusMessage("You need an approved "+requestedCategory+" vehicle for this request.");return;}
         const amount = Number(fare.value);
+        if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
         if (!Number.isFinite(amount) || amount < 100) {
           statusMessage("Enter a valid fare of at least ₦100.");
           return;
         }
+        if(send.disabled)return;
         send.disabled = true;
-        const { error: insertError } = await db.from("driver_offers").insert({
-          booking_id: job.id,
-          driver_id: currentUser.id,
-          offered_fare: amount
-        });
-        send.disabled = false;
-        if (insertError) {
-          statusMessage("Could not send offer: " + insertError.message);
-          return;
+        try {
+          const { error: insertError } = await db.from("driver_offers").insert({
+            booking_id: job.id,
+            driver_id: currentUser.id,
+            offered_fare: amount,
+            vehicle_id: vehicleSelect.value
+          });
+          if (insertError) {
+            statusMessage("Could not send offer: " + insertError.message);
+            return;
+          }
+          statusMessage("Your fare quote has been sent to the passenger.");
+          await loadDriverOpenBookings();
+        } catch (error) {
+          statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
+        } finally {
+          send.disabled = false;
         }
-        statusMessage("Your fare quote has been sent to the passenger.");
-        await loadDriverOpenBookings();
       };
-      card.append(fare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
     }
     area.appendChild(card);
   });
@@ -1501,56 +1978,129 @@ function statusMessage(text) {
   if (box) box.textContent = text;
 }
 
+function nigeriaDateString(date=new Date()){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+ const part=type=>parts.find(item=>item.type===type)?.value||"";
+ return part("year")+"-"+part("month")+"-"+part("day");
+}
+function documentExpiryLabel(validUntil){
+ if(!validUntil)return "Expiry: not recorded";
+ const today=nigeriaDateString();
+ const expiryMs=Date.parse(validUntil+"T00:00:00");
+ const todayMs=Date.parse(today+"T00:00:00");
+ const daysRemaining=Math.floor((expiryMs-todayMs)/86400000);
+ const state=daysRemaining<0?" · EXPIRED":daysRemaining<=30?" · EXPIRING SOON":" · Current";
+ return "Expires: "+new Date(validUntil+"T00:00:00Z").toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+state;
+}
+function documentReplacementLabel(doc,allDocs,ownerField){
+ const hasEarlier=allDocs.some(other=>other.document_type===doc.document_type
+  &&(!ownerField||other[ownerField]===doc[ownerField])
+  &&other.submitted_at<doc.submitted_at);
+ if(!hasEarlier)return "";
+ const state=doc.review_status==="pending"?"AWAITING REVIEW":doc.review_status==="rejected"?"REJECTED":"APPROVED";
+ return " · REPLACEMENT "+state;
+}
+
 async function loadDriverVerificationDocuments(){
  const area=document.getElementById("driverDocumentList");
  if(!area||!currentUser)return;
  area.innerHTML="<p class='muted'>Loading your submitted documents...</p>";
  const {data,error}=await db.from("driver_verification_documents")
-  .select("document_type,review_status,review_note,submitted_at")
+  .select("document_type,review_status,review_note,submitted_at,valid_until")
   .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
- if(error){area.textContent="Could not load verification documents: "+error.message;return;}
+ if(error){area.textContent="Could not load verification documents: "+error.message;return null;}
  area.innerHTML="<h4>Your submitted documents</h4>";
- if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return;}
+ if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return [];}
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
   const name=document.createElement("strong");name.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
   const status=document.createElement("p");status.className="muted";
-  status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString();
+  status.textContent="Review status: "+doc.review_status.toUpperCase()+" · Submitted "+new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data);
   row.append(name,status);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
  });
+ return data;
 }
 
 async function loadDriverVehicles() {
-  const area = document.getElementById("driverVehicles");
-  area.innerHTML = "<h3>Your registered vehicles</h3>";
-
-  if (!currentUser) return 0;
-
-  const { data, error } = await db.from("vehicles")
-    .select("vehicle_type,make,model,plate_number")
-    .eq("driver_id", currentUser.id);
-
-  if (error) {
-    area.textContent = "Could not load vehicles: " + error.message;
-    return 0;
+  const area=document.getElementById("driverVehicles");
+  area.innerHTML="<h3>Your registered vehicles</h3>";
+  if(!currentUser)return 0;
+  const {data,error}=await db.from("vehicles")
+    .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(document_type,review_status,valid_until)")
+    .eq("driver_id",currentUser.id).order("created_at",{ascending:false});
+  if(error){area.textContent="Could not load vehicles: "+error.message;return 0;}
+  if(!data||!data.length){area.textContent="No vehicles registered yet.";return 0;}
+  const selector=document.getElementById("vehicleDocumentVehicle");
+  if(selector){
+    selector.innerHTML='<option value="">Choose a registered vehicle</option>';
+    data.forEach(v=>{const o=document.createElement("option");o.value=v.id;o.textContent=[v.make,v.model,v.plate_number].filter(Boolean).join(" · ");selector.appendChild(o);});
   }
-
-  if (!data || !data.length) {
-    area.textContent = "No vehicles registered yet.";
-    return 0;
-  }
-
-  data.forEach(vehicle => {
-    const item = document.createElement("div");
-    item.className = "bookingitem";
-    item.textContent =
-      vehicle.make + " " + vehicle.model + " · " +
-      vehicle.vehicle_type + " · " + vehicle.plate_number;
+  data.forEach(v=>{
+    const item=document.createElement("div");item.className="bookingitem";
+    const title=document.createElement("strong");title.textContent=[v.color,v.make,v.model,v.vehicle_type].filter(Boolean).join(" ");
+    const detail=document.createElement("p");detail.className="muted";detail.textContent="Plate: "+(v.plate_number||"Not provided")+" · Review: "+v.verification_status.toUpperCase();
+    item.append(title,detail);
+    const edit=document.createElement("details");
+    const summary=document.createElement("summary");summary.textContent="Edit vehicle details";edit.appendChild(summary);
+    const fields={color:"Vehicle colour",make:"Make",model:"Model",plate_number:"Plate number"};
+    const controls={};
+    Object.entries(fields).forEach(([key,label])=>{
+      const wrap=document.createElement("label");wrap.className="field";wrap.textContent=label;
+      const input=document.createElement("input");input.value=v[key]||"";input.maxLength=key==="color"?40:100;input.required=true;
+      wrap.appendChild(input);edit.appendChild(wrap);controls[key]=input;
+    });
+    const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save vehicle details";
+    save.onclick=async()=>{
+      const patch=Object.fromEntries(Object.entries(controls).map(([key,input])=>[key,input.value.trim()]));
+      if(Object.values(patch).some(value=>!value)){statusMessage("Complete the colour, make, model and plate number.");return;}
+      save.disabled=true;
+      const {error:updateError}=await db.rpc("driver_update_vehicle_details",{
+        p_vehicle_id:v.id,
+        p_color:patch.color,
+        p_make:patch.make,
+        p_model:patch.model,
+        p_plate_number:patch.plate_number
+      });
+      save.disabled=false;
+      if(updateError){statusMessage("Could not update vehicle: "+updateError.message);return;}
+      statusMessage("Vehicle details updated. This vehicle has returned to pending verification.");
+      await loadDriverDashboard();
+    };
+    edit.appendChild(save);item.appendChild(edit);
+    if(v.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+v.review_note;item.appendChild(note);}
     area.appendChild(item);
   });
-  return data.length;
+  const today=nigeriaDateString();
+  const vehicleDocsCurrent=v=>{
+    const docs=v.vehicle_verification_documents||[];
+    const approvedCurrent=(type,expiryRequired)=>docs.some(d=>d.document_type===type&&d.review_status==="approved"&&(expiryRequired?!!d.valid_until&&d.valid_until>=today:(!d.valid_until||d.valid_until>=today)));
+    const road=docs.filter(d=>d.document_type==="roadworthiness");
+    return approvedCurrent("vehicle_registration",false)
+      && approvedCurrent("insurance",true)
+      && (!road.length||approvedCurrent("roadworthiness",true));
+  };
+  return data.filter(v=>v.verification_status==="approved"&&vehicleDocsCurrent(v)).length;
+}
+
+async function loadDriverVehicleDocuments(){
+ const area=document.getElementById("driverVehicleDocumentList");
+ if(!area||!currentUser)return;
+ const {data,error}=await db.from("vehicle_verification_documents")
+  .select("vehicle_id,document_type,review_status,review_note,submitted_at,valid_until")
+  .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
+ if(error){area.textContent="Could not load vehicle documents: "+error.message;return;}
+ area.innerHTML="<h4>Vehicle document status</h4>";
+ if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet.</p>";return;}
+ data.forEach(doc=>{
+  const row=document.createElement("div");row.className="bookingitem";
+  const title=document.createElement("strong");title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
+  const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data,"vehicle_id");
+  row.append(title,status);
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=doc.review_note;row.appendChild(note);}
+  area.appendChild(row);
+ });
 }
 
 // Refresh driver information whenever the account refreshes.
@@ -1631,10 +2181,70 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h2>🔐 TIMOVO Admin Dashboard</h2>
   <p class="muted">Manage driver applications and verification.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
+  <section class="bookingitem" id="adminMfaPanel" style="margin:14px 0;border:1px solid var(--gold);display:none">
+    <h3>Administrator two-step verification</h3>
+    <p class="muted" id="adminMfaStatus">Checking your administrator security level...</p>
+    <div id="adminMfaEnrollArea" style="display:none">
+      <p class="muted">Set up an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Scan this QR code, or enter the setup key manually. Never share the key or one-time codes.</p>
+      <img id="adminMfaQr" alt="TIMOVO administrator authenticator setup QR code" style="display:block;width:190px;height:190px;max-width:100%;margin:12px auto;background:white">
+      <p class="muted">Manual setup key</p>
+      <p id="adminMfaSecret" style="font-weight:bold;overflow-wrap:anywhere"></p>
+      <label for="adminMfaEnrollCode">AUTHENTICATOR CODE</label>
+      <input id="adminMfaEnrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+      <button class="primary" id="adminMfaVerifyEnroll" type="button" style="margin-top:10px">Verify and secure admin account</button>
+    </div>
+    <div id="adminMfaPendingArea" style="display:none">
+      <p class="muted">An earlier authenticator setup was started but not verified. You can safely discard that unfinished setup and start again.</p>
+      <button class="secondary" id="adminMfaRestartEnroll" type="button">Restart authenticator setup</button>
+    </div>
+    <div id="adminMfaChallengeArea" style="display:none">
+      <p class="muted">Enter the current six-digit code from your enrolled authenticator app to unlock administrator tools.</p>
+      <label for="adminMfaChallengeCode">AUTHENTICATOR CODE</label>
+      <input id="adminMfaChallengeCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+      <button class="primary" id="adminMfaVerifyChallenge" type="button" style="margin-top:10px">Verify and continue</button>
+    </div>
+    <p class="muted" id="adminMfaError" aria-live="polite"></p>
+  </section>
+  <section class="bookingitem" id="timovoSecurityCentre" style="margin:18px 0;border:1px solid var(--border,#d8d8d8)">
+    <h3>🛡️ TIMOVO Security Command Centre</h3>
+    <p class="muted">Administrator-only security overview. This first version is read-only and does not make automatic account, payment, driver or database changes.</p>
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+      <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Not connected · server-side API setup required</p></div>
+      <div class="bookingitem"><strong>Administrator access</strong><p class="muted">Existing admin_users allow-list check remains required.</p></div>
+      <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password and admin MFA</strong><p class="muted">Live audit: organization is on Free; leaked-password protection requires Pro or above. Supabase dashboard-account TOTP MFA can be enabled separately. TIMOVO admin TOTP enrolment, challenge and aal2 database enforcement are prepared on the development branch only. Not active in production; isolated staging tests are still required.</p></div>
+      <div class="bookingitem"><strong>Private document uploads</strong><p class="muted">Driver documents are private and owner/admin scoped. A branch migration prepares 10 MiB PDF/JPEG/PNG server-side limits for both private document buckets; it is not active in production.</p></div>
+    </div>
+    <h4>Security priorities</h4>
+    <ol>
+      <li>Enable leaked-password protection if the Supabase plan supports it; complete isolated staging tests for the prepared TOTP MFA (aal2) admin controls before production rollout.</li>
+      <li>Review all SECURITY DEFINER functions for explicit role checks, safe search paths and least privilege.</li>
+      <li>Keep AI credentials server-side only; never put API keys in this page or browser storage.</li>
+      <li>Configure authentication alerts, rate limits and incident logging before public launch.</li>
+      <li>Test backup restoration and account-recovery procedures.</li>
+    </ol>
+    <p class="muted" id="securityAiNotice">AI connection is intentionally disabled until a protected server endpoint and private API secret are configured. No fake AI responses are shown. Live security audit on 10 Dec 2026 also found compromised-password protection disabled; enable it before launch.</p>
+    <button type="button" class="secondary" id="securityChecklistButton">Show security review checklist</button>
+    <div id="securityChecklistDetails" hidden>
+      <p><strong>Pre-launch checks</strong></p>
+      <ul>
+        <li>Admin MFA verified using a real admin account.</li>
+        <li>Compromised-password protection enabled in Supabase Auth.</li>
+        <li>Security advisor findings reviewed and documented.</li>
+        <li>Anon and authenticated permissions checked for every privileged RPC.</li>
+        <li>Private storage buckets and signed URL expiry tested.</li>
+        <li>Rate limiting and abuse controls tested on authentication and booking endpoints.</li>
+        <li>Incident contact, key rotation and restore runbook documented.</li>
+      </ul>
+      <p class="muted">Do not mark a check complete until it has been tested against the correct environment.</p>
+    </div>
+  </section>
   <div id="adminApplications"></div>
   <h3 style="margin-top:24px">Driver document review</h3>
-  <p class="muted">Open each private file and approve or reject it. Driver approval is blocked until all four document types are approved.</p>
+  <p class="muted">Open each private file and approve or reject it. Driver approval requires approved identity evidence and a current approved driver's licence. Vehicle registration, insurance and roadworthiness are reviewed separately for each vehicle.</p>
   <div id="adminDriverDocuments"></div>
+  <h3 style="margin-top:24px">Individual vehicle verification</h3>
+  <p class="muted">Review vehicle details and private registration/insurance documents. A vehicle can only be approved after both required documents are approved.</p>
+  <div id="adminVehicleReviews"></div>
   <h3 style="margin-top:24px">Passenger and driver safety reports</h3>
   <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
   <div id="adminSafetyReports"></div>
@@ -1643,6 +2253,15 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="adminServiceAreas"></div>
 </section>
 `);
+
+// Security Centre controls: informational only; no privileged action is performed here.
+document.getElementById("securityChecklistButton")?.addEventListener("click", () => {
+  const details = document.getElementById("securityChecklistDetails");
+  if (!details) return;
+  details.hidden = !details.hidden;
+  document.getElementById("securityChecklistButton").textContent =
+    details.hidden ? "Show security review checklist" : "Hide security review checklist";
+});
 
 async function loadAdminServiceAreas(messageBox) {
   const area = document.getElementById("adminServiceAreas");
@@ -1715,7 +2334,7 @@ async function loadAdminDriverDocuments(messageBox){
  const area=document.getElementById("adminDriverDocuments");
  area.textContent="Loading submitted driver documents...";
  const {data:docs,error}=await db.from("driver_verification_documents")
-  .select("id,driver_id,document_type,object_path,review_status,submitted_at,review_note")
+  .select("id,driver_id,document_type,object_path,review_status,submitted_at,review_note,valid_until")
   .order("submitted_at",{ascending:false}).limit(100);
  if(error){area.textContent="Could not load driver documents: "+error.message;return;}
  area.innerHTML="";
@@ -1723,9 +2342,9 @@ async function loadAdminDriverDocuments(messageBox){
  docs.forEach(doc=>{
   const card=document.createElement("div");card.className="bookingitem";
   const title=document.createElement("strong");
-  title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase();
+  title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"driver_id");
   const driver=document.createElement("p");driver.className="muted";
-  driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString();
+  driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString()+" · "+documentExpiryLabel(doc.valid_until);
   const view=document.createElement("button");view.className="secondary";view.type="button";view.textContent="View private document";
   view.onclick=async()=>{
    view.disabled=true;
@@ -1758,6 +2377,50 @@ async function loadAdminDriverDocuments(messageBox){
   }
   area.appendChild(card);
  });
+}
+
+async function loadAdminVehicleReviews(messageBox){
+ const area=document.getElementById("adminVehicleReviews");
+ area.textContent="Loading registered vehicles...";
+ const {data:vehicles,error}=await db.from("vehicles")
+  .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
+  .order("created_at",{ascending:false}).limit(100);
+ if(error){area.textContent="Could not load vehicles: "+error.message;return;}
+ area.innerHTML="";
+ if(!vehicles||!vehicles.length){area.textContent="No registered vehicles.";return;}
+ for(const vehicle of vehicles){
+  const card=document.createElement("div");card.className="bookingitem";
+  const heading=document.createElement("strong");heading.textContent=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ")+" · "+vehicle.verification_status.toUpperCase();
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="Driver: "+vehicle.driver_id+" · Plate: "+(vehicle.plate_number||"Not provided");
+  card.append(heading,meta);
+  if(vehicle.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Vehicle note: "+vehicle.review_note;card.appendChild(note);}
+  const docs=vehicle.vehicle_verification_documents||[];
+  if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
+  for(const doc of docs){
+   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs)+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
+   const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
+   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error){messageBox.textContent="Could not open document: "+error.message;return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
+   card.appendChild(view);
+   if(doc.review_status==="pending"){
+    for(const decision of ["approved","rejected"]){
+     const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";
+     button.onclick=async()=>{const note=decision==="rejected"?prompt("Explain what needs correction (at least 5 characters):"):null;if(decision==="rejected"&&(!note||note.trim().length<5))return;if(!confirm("Mark this document "+decision+"?"))return;button.disabled=true;const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:decision,p_admin_note:note});if(error){button.disabled=false;messageBox.textContent="Document review failed: "+error.message;return;}messageBox.textContent="Vehicle document "+decision+".";await loadAdminVehicleReviews(messageBox);};
+     card.appendChild(button);
+    }
+   }
+  }
+  if(vehicle.verification_status!=="approved"){
+   const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Approve vehicle";
+   approve.onclick=async()=>{if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(error){approve.disabled=false;messageBox.textContent="Vehicle approval failed: "+error.message;return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);};
+   card.appendChild(approve);
+  }
+  if(vehicle.verification_status!=="rejected"){
+   const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Reject vehicle";
+   reject.onclick=async()=>{const note=prompt("Explain what needs correction (at least 5 characters):");if(!note||note.trim().length<5)return;if(!confirm("Reject this vehicle and take its driver offline?"))return;reject.disabled=true;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:note.trim()});if(error){reject.disabled=false;messageBox.textContent="Vehicle rejection failed: "+error.message;return;}messageBox.textContent="Vehicle rejected; driver taken offline.";await loadAdminVehicleReviews(messageBox);};
+   card.appendChild(reject);
+  }
+  area.appendChild(card);
+ }
 }
 
 async function loadAdminSafetyReports(messageBox){
@@ -1800,6 +2463,174 @@ async function loadAdminSafetyReports(messageBox){
  });
 }
 
+
+let pendingAdminMfaFactorId = null;
+let pendingAdminMfaChallengeId = null;
+
+async function prepareAdminMfa(adminMessage) {
+  const panel = document.getElementById("adminMfaPanel");
+  const status = document.getElementById("adminMfaStatus");
+  const enrollArea = document.getElementById("adminMfaEnrollArea");
+  const challengeArea = document.getElementById("adminMfaChallengeArea");
+  const pendingArea = document.getElementById("adminMfaPendingArea");
+  const error = document.getElementById("adminMfaError");
+  panel.style.display = "block";
+  enrollArea.style.display = "none";
+  challengeArea.style.display = "none";
+  pendingArea.style.display = "none";
+  error.textContent = "";
+  status.textContent = "Checking administrator MFA...";
+  const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError) {
+    status.textContent = "Could not check MFA assurance. Administrator tools remain locked.";
+    error.textContent = assuranceError.message;
+    return false;
+  }
+  if (assurance.currentLevel === "aal2") {
+    panel.style.display = "none";
+    return true;
+  }
+  const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+  if (factorsError) {
+    status.textContent = "Could not list authenticator factors. Administrator tools remain locked.";
+    error.textContent = factorsError.message;
+    return false;
+  }
+  const verifiedTotp = (factors.totp || []).find(f => f.status === "verified");
+  if (verifiedTotp) {
+    status.textContent = "Your authenticator is enrolled. Verify one code to unlock administrator tools.";
+    challengeArea.style.display = "block";
+    document.getElementById("adminMfaChallengeCode").focus();
+    return false;
+  }
+  const unverifiedTotp = (factors.totp || []).find(f => f.status !== "verified");
+  if (unverifiedTotp) {
+    pendingAdminMfaFactorId = unverifiedTotp.id;
+    status.textContent = "An earlier authenticator setup was not completed. Restart it here to continue safely.";
+    pendingArea.style.display = "block";
+    return false;
+  }
+  status.textContent = "Administrator MFA is required. Enrol an authenticator app to continue.";
+  enrollArea.style.display = "block";
+  const enrollButton = document.getElementById("adminMfaVerifyEnroll");
+  enrollButton.disabled = true;
+  const { data: enrolled, error: enrollError } = await db.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: "TIMOVO Administrator"
+  });
+  enrollButton.disabled = false;
+  if (enrollError) {
+    status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
+    error.textContent = enrollError.message;
+    enrollArea.style.display = "none";
+    return false;
+  }
+  pendingAdminMfaFactorId = enrolled.id;
+  document.getElementById("adminMfaQr").src = enrolled.totp.qr_code;
+  document.getElementById("adminMfaSecret").textContent = enrolled.totp.secret;
+  return false;
+}
+
+document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", async () => {
+  const button = document.getElementById("adminMfaRestartEnroll");
+  const status = document.getElementById("adminMfaStatus");
+  const error = document.getElementById("adminMfaError");
+  if (!pendingAdminMfaFactorId) {
+    error.textContent = "No unfinished authenticator setup was found. Reload the Admin Dashboard and try again.";
+    return;
+  }
+  button.disabled = true;
+  error.textContent = "";
+  status.textContent = "Removing the unfinished authenticator setup...";
+  const { error: removeError } = await db.auth.mfa.unenroll({ factorId: pendingAdminMfaFactorId });
+  button.disabled = false;
+  if (removeError) {
+    status.textContent = "The unfinished setup could not be removed. Administrator tools remain locked.";
+    error.textContent = removeError.message;
+    return;
+  }
+  pendingAdminMfaFactorId = null;
+  document.getElementById("adminMfaPendingArea").style.display = "none";
+  status.textContent = "Starting a fresh authenticator setup...";
+  await prepareAdminMfa();
+});
+
+document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
+  const code = document.getElementById("adminMfaEnrollCode").value.trim();
+  const status = document.getElementById("adminMfaStatus");
+  const error = document.getElementById("adminMfaError");
+  if (!pendingAdminMfaFactorId || !/^\d{6}$/.test(code)) {
+    error.textContent = "Enter the six-digit code from your authenticator app.";
+    return;
+  }
+  const button = document.getElementById("adminMfaVerifyEnroll");
+  button.disabled = true;
+  error.textContent = "";
+  status.textContent = "Verifying authenticator...";
+  const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: pendingAdminMfaFactorId });
+  if (challengeError) {
+    button.disabled = false;
+    status.textContent = "Authenticator verification could not start.";
+    error.textContent = challengeError.message;
+    return;
+  }
+  const { error: verifyError } = await db.auth.mfa.verify({
+    factorId: pendingAdminMfaFactorId,
+    challengeId: challenge.id,
+    code
+  });
+  button.disabled = false;
+  if (verifyError) {
+    status.textContent = "The code was not accepted. Check your phone's time and try the current code.";
+    error.textContent = verifyError.message;
+    return;
+  }
+  document.getElementById("adminMfaEnrollArea").style.display = "none";
+  document.getElementById("adminMfaSecret").textContent = "";
+  document.getElementById("adminMfaQr").removeAttribute("src");
+  document.getElementById("adminMfaEnrollCode").value = "";
+  pendingAdminMfaFactorId = null;
+  status.textContent = "Authenticator verified. Checking administrator access...";
+  await loadAdminDashboard();
+});
+
+document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", async () => {
+  const code = document.getElementById("adminMfaChallengeCode").value.trim();
+  const status = document.getElementById("adminMfaStatus");
+  const error = document.getElementById("adminMfaError");
+  if (!/^\d{6}$/.test(code)) {
+    error.textContent = "Enter the six-digit code from your authenticator app.";
+    return;
+  }
+  const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+  const factor = (factors?.totp || []).find(f => f.status === "verified");
+  if (factorsError || !factor) {
+    error.textContent = factorsError?.message || "No verified authenticator was found.";
+    return;
+  }
+  const button = document.getElementById("adminMfaVerifyChallenge");
+  button.disabled = true;
+  const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: factor.id });
+  if (challengeError) {
+    button.disabled = false;
+    error.textContent = challengeError.message;
+    return;
+  }
+  const { error: verifyError } = await db.auth.mfa.verify({
+    factorId: factor.id,
+    challengeId: challenge.id,
+    code
+  });
+  button.disabled = false;
+  if (verifyError) {
+    status.textContent = "The code was not accepted. Administrator tools remain locked.";
+    error.textContent = verifyError.message;
+    return;
+  }
+  document.getElementById("adminMfaChallengeCode").value = "";
+  await loadAdminDashboard();
+});
+
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
@@ -1822,20 +2653,62 @@ async function loadAdminDashboard() {
     return;
   }
 
-  messageBox.textContent = "Administrator access confirmed.";
+  const mfaReady = await prepareAdminMfa(messageBox);
+  if (!mfaReady) {
+    messageBox.textContent = "Administrator tools locked until this account completes two-step verification.";
+    area.innerHTML = "";
+    document.getElementById("adminDriverDocuments").innerHTML = "";
+    document.getElementById("adminVehicleReviews").innerHTML = "";
+    document.getElementById("adminSafetyReports").innerHTML = "";
+    document.getElementById("adminServiceAreas").innerHTML = "";
+    return;
+  }
+
+  messageBox.textContent = "Administrator access confirmed · MFA verified.";
   await loadAdminDriverDocuments(messageBox);
+  await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
   await loadAdminServiceAreas(messageBox);
 
   const { data: drivers, error } = await db
     .from("drivers")
-    .select("id,verification_status,is_available,vehicle_arrangement")
-    .order("id");
+    .select("id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city,created_at")
+    .order("created_at", { ascending: false });
 
   if (error) {
     area.textContent = "Could not load applications: " + error.message;
     return;
   }
+
+  // Build an administrator-side readiness snapshot from submitted documents.
+  // This is an informational checklist; approval RPCs remain authoritative.
+  const today = nigeriaDateString();
+  const [{ data: licenceDocs, error: licenceError }, { data: vehicleRows, error: vehicleRowsError }] = await Promise.all([
+    db.from("driver_verification_documents")
+      .select("driver_id,document_type,review_status,valid_until")
+      .limit(1000),
+    db.from("vehicles")
+      .select("id,driver_id,verification_status,vehicle_verification_documents(document_type,review_status,valid_until)")
+      .limit(1000)
+  ]);
+  const readinessByDriver = new Map();
+  drivers.forEach(driver => readinessByDriver.set(driver.id, {
+    licence: !licenceError && (licenceDocs || []).some(doc =>
+      doc.driver_id === driver.id && doc.document_type === "drivers_license" &&
+      doc.review_status === "approved" && !!doc.valid_until && doc.valid_until >= today
+    ),
+    vehicle: !vehicleRowsError && (vehicleRows || []).some(vehicle => {
+      if (vehicle.driver_id !== driver.id || vehicle.verification_status !== "approved") return false;
+      const docs = vehicle.vehicle_verification_documents || [];
+      const approved = (type, expiryRequired) => docs.some(doc =>
+        doc.document_type === type && doc.review_status === "approved" &&
+        (expiryRequired ? !!doc.valid_until && doc.valid_until >= today : (!doc.valid_until || doc.valid_until >= today))
+      );
+      const road = docs.filter(doc => doc.document_type === "roadworthiness");
+      return approved("vehicle_registration", false) && approved("insurance", true) &&
+        (!road.length || approved("roadworthiness", true));
+    })
+  }));
 
   if (!drivers.length) {
     area.textContent = "No driver applications yet.";
@@ -1844,55 +2717,423 @@ async function loadAdminDashboard() {
 
   area.innerHTML = "";
 
-  drivers.forEach(driver => {
-    const card = document.createElement("div");
-    card.className = "bookingitem";
+  // Admin-only recruitment follow-up queue. It displays operational reminders,
+  // not applicant phone numbers or private notes.
+  const { data: followupRecords, error: followupQueueError } = await db
+    .from("driver_recruitment_followups")
+    .select("driver_id,outcome,next_follow_up_at,created_at")
+    .not("next_follow_up_at", "is", null)
+    .order("next_follow_up_at", { ascending: true })
+    .limit(200);
 
-    const heading = document.createElement("strong");
-    heading.textContent =
-      "Driver: " + driver.id + " · " +
-      driver.verification_status.toUpperCase();
+  const queuePanel = document.createElement("section");
+  queuePanel.className = "panel";
+  queuePanel.style.margin = "12px 0";
+  const queueTitle = document.createElement("h3");
+  queueTitle.textContent = "Recruitment follow-up queue";
+  queuePanel.appendChild(queueTitle);
 
-    const details = document.createElement("p");
-    details.textContent =
-      "Vehicle arrangement: " +
-      (driver.vehicle_arrangement || "Not selected");
+  if (followupQueueError) {
+    const queueNote = document.createElement("p");
+    queueNote.className = "muted";
+    queueNote.textContent = "Follow-up reminders could not be loaded: " + followupQueueError.message;
+    queuePanel.appendChild(queueNote);
+  } else {
+    const now = Date.now();
+    const queueItems = (followupRecords || []).map(record => ({
+      ...record,
+      driver: drivers.find(item => item.id === record.driver_id)
+    })).filter(item => item.driver);
+    const overdue = queueItems.filter(item => new Date(item.next_follow_up_at).getTime() < now);
+    const upcoming = queueItems.filter(item => new Date(item.next_follow_up_at).getTime() >= now);
+    const queueSummary = document.createElement("p");
+    queueSummary.className = "muted";
+    queueSummary.textContent = overdue.length + " overdue · " + upcoming.length + " upcoming";
+    queuePanel.appendChild(queueSummary);
 
-    card.append(heading, details);
+    if (!queueItems.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No scheduled follow-ups yet. Save a next follow-up date from an applicant's secure contact workspace.";
+      queuePanel.appendChild(empty);
+    } else {
+      [...overdue, ...upcoming].forEach(item => {
+        const reminder = document.createElement("div");
+        reminder.className = "bookingitem";
+        const location = item.driver.operating_state && item.driver.operating_city
+          ? item.driver.operating_city + ", " + item.driver.operating_state
+          : "Location not provided";
+        const dateText = new Date(item.next_follow_up_at).toLocaleString("en-NG", {
+          dateStyle: "medium", timeStyle: "short"
+        });
+        const reminderText = document.createElement("p");
+        reminderText.textContent = (new Date(item.next_follow_up_at).getTime() < now ? "OVERDUE · " : "UPCOMING · ") +
+          "Driver " + item.driver_id + " · " + location + " · " +
+          item.outcome.replaceAll("_", " ") + " · " + dateText;
+        const openApplicant = document.createElement("button");
+        openApplicant.type = "button";
+        openApplicant.className = "secondary";
+        openApplicant.textContent = "Open applicant follow-up";
+        openApplicant.style.marginTop = "6px";
+        openApplicant.onclick = () => {
+          stateSelect.value = item.driver.operating_state || "";
+          refreshTownOptions();
+          townSelect.value = item.driver.operating_city || "";
+          statusSelect.value = "";
+          searchInput.value = item.driver_id;
+          renderDriverApplications();
+          const target = [...results.querySelectorAll("[data-driver-id]")].find(node => node.dataset.driverId === item.driver_id);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.querySelector(".inlineactions button")?.focus();
+            target.querySelector(".followupPanelButton")?.click();
+          }
+        };
+        reminder.append(reminderText, openApplicant);
+        queuePanel.appendChild(reminder);
+      });
+    }
+  }
+  area.appendChild(queuePanel);
 
-    if (driver.verification_status === "pending") {
-      ["approved", "rejected"].forEach(decision => {
-        const button = document.createElement("button");
-        button.className = decision === "approved"
-          ? "primary"
-          : "secondary";
-        button.style.margin = "5px";
-        button.textContent =
-          decision === "approved" ? "Approve driver" : "Reject driver";
+  const filters = document.createElement("div");
+  filters.className = "servicegrid";
+  filters.style.margin = "12px 0";
+  filters.innerHTML = `
+    <div class="field"><label>FILTER BY STATE</label><select id="adminDriverStateFilter"><option value="">All states</option></select></div>
+    <div class="field"><label>FILTER BY TOWN</label><select id="adminDriverTownFilter"><option value="">All towns</option></select></div>
+    <div class="field"><label>APPLICATION STATUS</label><select id="adminDriverStatusFilter"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+    <div class="field"><label>FIND DRIVER</label><input id="adminDriverSearch" type="search" placeholder="Search driver ID"></div>
+  `;
+  const exportButton = document.createElement("button");
+  exportButton.type = "button";
+  exportButton.className = "secondary";
+  exportButton.textContent = "Download filtered recruitment list (CSV)";
+  exportButton.style.margin = "8px 0";
+  const summary = document.createElement("div");
+  summary.className = "status";
+  summary.setAttribute("aria-live", "polite");
+  const results = document.createElement("div");
+  area.append(filters, exportButton, summary, results);
 
-        button.onclick = async () => {
-          if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
+  const stateSelect = filters.querySelector("#adminDriverStateFilter");
+  const townSelect = filters.querySelector("#adminDriverTownFilter");
+  const statusSelect = filters.querySelector("#adminDriverStatusFilter");
+  const searchInput = filters.querySelector("#adminDriverSearch");
 
-          const { error } = await db.rpc("admin_set_driver_verification", {
-            p_driver_id: driver.id,
-            p_status: decision
+  const states = [...new Set(drivers.map(d => d.operating_state).filter(Boolean))].sort();
+  states.forEach(state => {
+    const option = document.createElement("option");
+    option.value = state;
+    option.textContent = state;
+    stateSelect.appendChild(option);
+  });
+
+  function refreshTownOptions() {
+    const previous = townSelect.value;
+    townSelect.innerHTML = '<option value="">All towns</option>';
+    const towns = [...new Set(drivers
+      .filter(d => !stateSelect.value || d.operating_state === stateSelect.value)
+      .map(d => d.operating_city).filter(Boolean))].sort();
+    towns.forEach(town => {
+      const option = document.createElement("option");
+      option.value = town;
+      option.textContent = town;
+      townSelect.appendChild(option);
+    });
+    if (towns.includes(previous)) townSelect.value = previous;
+  }
+
+  function renderDriverApplications() {
+    const search = searchInput.value.trim().toLowerCase();
+    const selected = drivers.filter(driver => {
+      const stateMatch = !stateSelect.value || driver.operating_state === stateSelect.value;
+      const townMatch = !townSelect.value || driver.operating_city === townSelect.value;
+      const statusMatch = !statusSelect.value || driver.verification_status === statusSelect.value;
+      const searchMatch = !search || driver.id.toLowerCase().includes(search);
+      return stateMatch && townMatch && statusMatch && searchMatch;
+    });
+
+    const counts = {
+      total: drivers.length,
+      pending: drivers.filter(d => d.verification_status === "pending").length,
+      approved: drivers.filter(d => d.verification_status === "approved").length,
+      rejected: drivers.filter(d => d.verification_status === "rejected").length,
+      missingTown: drivers.filter(d => !d.operating_city || !d.operating_state).length
+    };
+    summary.textContent = "All applications: " + counts.total +
+      " · Pending: " + counts.pending +
+      " · Approved: " + counts.approved +
+      " · Rejected: " + counts.rejected +
+      " · Missing town: " + counts.missingTown +
+      " · Showing: " + selected.length;
+
+    results.innerHTML = "";
+    if (!selected.length) {
+      results.textContent = "No applications match these filters.";
+      return;
+    }
+
+    const groups = new Map();
+    selected.forEach(driver => {
+      const label = driver.operating_state && driver.operating_city
+        ? driver.operating_state + " — " + driver.operating_city
+        : "Location not provided";
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(driver);
+    });
+
+    [...groups.keys()].sort((a,b) => a.localeCompare(b)).forEach(location => {
+      const group = document.createElement("section");
+      group.className = "panel";
+      group.style.margin = "12px 0";
+      const heading = document.createElement("h3");
+      heading.textContent = location + " (" + groups.get(location).length + ")";
+      group.appendChild(heading);
+
+      groups.get(location).forEach(driver => {
+        const card = document.createElement("div");
+        card.className = "bookingitem";
+        card.dataset.driverId = driver.id;
+        const title = document.createElement("strong");
+        title.textContent = "Driver " + driver.id + " · " + String(driver.verification_status || "unknown").toUpperCase();
+
+        const details = document.createElement("p");
+        const applied = driver.created_at
+          ? new Date(driver.created_at).toLocaleDateString("en-NG", { day:"numeric", month:"short", year:"numeric" })
+          : "Date not recorded";
+        details.textContent = "Operating area: " +
+          (driver.operating_state && driver.operating_city ? location : "Not provided") +
+          " · Vehicle arrangement: " + (driver.vehicle_arrangement || "Not selected") +
+          " · Applied: " + applied +
+          " · Availability: " + (driver.is_available ? "Online" : "Offline");
+        card.append(title, details);
+
+        const readiness = readinessByDriver.get(driver.id) || { licence: false, vehicle: false };
+        const checks = document.createElement("p");
+        checks.className = "muted";
+        checks.textContent = "Readiness checklist: Driver's licence " +
+          (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
+          " · Approved vehicle with required documents " +
+          (vehicleRowsError ? "not checked (load error)" : readiness.vehicle ? "ready" : "missing, pending or expired");
+        card.appendChild(checks);
+
+        const followupPanel = document.createElement("div");
+        followupPanel.style.marginTop = "10px";
+        const contactButton = document.createElement("button");
+        contactButton.type = "button";
+        contactButton.className = "secondary followupPanelButton";
+        contactButton.textContent = "Open secure contact & follow-up";
+        const followupStatus = document.createElement("p");
+        followupStatus.className = "muted";
+        followupStatus.setAttribute("aria-live", "polite");
+        followupPanel.append(contactButton, followupStatus);
+        card.appendChild(followupPanel);
+
+        contactButton.onclick = async () => {
+          contactButton.disabled = true;
+          followupStatus.textContent = "Checking administrator permission and loading contact...";
+          const { data: contact, error: contactError } = await db.rpc("admin_get_driver_recruitment_contact", {
+            p_driver_id: driver.id
           });
-
-          if (error) {
-            messageBox.textContent = "Update failed: " + error.message;
+          if (contactError) {
+            followupStatus.textContent = "Secure contact feature is not active yet. The database setup needs owner approval before applicant phone details can be shown.";
+            contactButton.disabled = false;
             return;
           }
 
-          messageBox.textContent = "Driver " + decision + " successfully.";
-          await loadAdminDashboard();
+          followupPanel.querySelector(".followupWorkspace")?.remove();
+          const workspace = document.createElement("div");
+          workspace.className = "followupWorkspace";
+          workspace.style.marginTop = "10px";
+          const contactHeading = document.createElement("p");
+          contactHeading.textContent = "Applicant: " + (contact.full_name || "Name not provided") +
+            " · Phone: " + (contact.phone || "Not provided");
+          workspace.appendChild(contactHeading);
+
+          if (contact.phone) {
+            const callLink = document.createElement("a");
+            callLink.href = "tel:" + contact.phone.replace(/[^+0-9]/g, "");
+            callLink.textContent = "Call applicant";
+            callLink.style.marginRight = "12px";
+            workspace.appendChild(callLink);
+            const digits = contact.phone.replace(/\D/g, "");
+            if (digits.startsWith("234")) {
+              const whatsappLink = document.createElement("a");
+              whatsappLink.href = "https://wa.me/" + digits;
+              whatsappLink.target = "_blank";
+              whatsappLink.rel = "noopener noreferrer";
+              whatsappLink.textContent = "WhatsApp applicant";
+              workspace.appendChild(whatsappLink);
+            }
+          }
+
+          const form = document.createElement("form");
+          form.className = "panel";
+          form.style.marginTop = "10px";
+          const methodLabel = document.createElement("label");
+          methodLabel.textContent = "CONTACT METHOD";
+          const method = document.createElement("select");
+          method.required = true;
+          [["phone","Phone call"],["whatsapp","WhatsApp"],["sms","SMS"],["email","Email"],["in_person","In person"],["other","Other"]].forEach(([value,label]) => {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; method.appendChild(option);
+          });
+          methodLabel.appendChild(method);
+          const outcomeLabel = document.createElement("label");
+          outcomeLabel.textContent = "CONTACT RESULT";
+          const outcome = document.createElement("select");
+          outcome.required = true;
+          [["reached","Reached applicant"],["no_answer","No answer"],["interested","Interested"],["callback_requested","Asked for callback"],["not_interested","Not interested"],["invalid_contact","Invalid contact"],["shortlisted","Shortlisted"]].forEach(([value,label]) => {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; outcome.appendChild(option);
+          });
+          outcomeLabel.appendChild(outcome);
+          const notesLabel = document.createElement("label");
+          notesLabel.textContent = "PRIVATE ADMIN NOTES (MAX 1,000 CHARACTERS)";
+          const notes = document.createElement("textarea");
+          notes.maxLength = 1000;
+          notes.rows = 3;
+          notes.placeholder = "Record the conversation or next action...";
+          notesLabel.appendChild(notes);
+          const nextLabel = document.createElement("label");
+          nextLabel.textContent = "NEXT FOLLOW-UP DATE (OPTIONAL)";
+          const nextDate = document.createElement("input");
+          nextDate.type = "date";
+          nextLabel.appendChild(nextDate);
+          const save = document.createElement("button");
+          save.type = "submit";
+          save.className = "primary";
+          save.textContent = "Save contact record";
+          form.append(methodLabel, outcomeLabel, notesLabel, nextLabel, save);
+          const historyHeading = document.createElement("h4");
+          historyHeading.textContent = "Contact history";
+          const history = document.createElement("div");
+          form.onsubmit = async event => {
+            event.preventDefault();
+            save.disabled = true;
+            const nextAt = nextDate.value ? new Date(nextDate.value + "T09:00:00+01:00").toISOString() : null;
+            const { error: saveError } = await db.from("driver_recruitment_followups").insert({
+              driver_id: driver.id,
+              admin_user_id: currentUser.id,
+              contact_method: method.value,
+              outcome: outcome.value,
+              notes: notes.value.trim(),
+              next_follow_up_at: nextAt
+            });
+            if (saveError) {
+              followupStatus.textContent = "Could not save contact record: " + saveError.message;
+              save.disabled = false;
+              return;
+            }
+            followupStatus.textContent = "Contact attempt saved securely.";
+            notes.value = "";
+            nextDate.value = "";
+            await renderFollowupHistory();
+            save.disabled = false;
+          };
+          async function renderFollowupHistory() {
+            history.innerHTML = "";
+            const { data: records, error: historyError } = await db
+              .from("driver_recruitment_followups")
+              .select("contact_method,outcome,notes,next_follow_up_at,created_at")
+              .eq("driver_id", driver.id)
+              .order("created_at", { ascending: false });
+            if (historyError) {
+              history.textContent = "Contact history is unavailable until the secure database setup is approved.";
+              return;
+            }
+            if (!records?.length) {
+              history.textContent = "No contact attempts recorded yet.";
+              return;
+            }
+            records.forEach(record => {
+              const item = document.createElement("div");
+              item.className = "bookingitem";
+              const when = new Date(record.created_at).toLocaleString("en-NG");
+              const followDate = record.next_follow_up_at
+                ? " · Next follow-up: " + new Date(record.next_follow_up_at).toLocaleDateString("en-NG")
+                : "";
+              item.textContent = when + " · " + record.contact_method + " · " +
+                record.outcome.replaceAll("_", " ") + followDate +
+                (record.notes ? " · " + record.notes : "");
+              history.appendChild(item);
+            });
+          }
+          workspace.append(form, historyHeading, history);
+          followupPanel.appendChild(workspace);
+          await renderFollowupHistory();
+          followupStatus.textContent = "Contact details are visible to authorised administrators only.";
+          contactButton.textContent = "Refresh secure contact & history";
+          contactButton.disabled = false;
         };
 
-        card.appendChild(button);
+        if (driver.verification_status === "pending") {
+          ["approved", "rejected"].forEach(decision => {
+            const button = document.createElement("button");
+            button.className = decision === "approved" ? "primary" : "secondary";
+            button.style.margin = "5px";
+            button.textContent = decision === "approved" ? "Approve driver" : "Reject driver";
+            button.onclick = async () => {
+              if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
+              button.disabled = true;
+              const { error: updateError } = await db.rpc("admin_set_driver_verification", {
+                p_driver_id: driver.id,
+                p_status: decision
+              });
+              if (updateError) {
+                messageBox.textContent = "Update failed: " + updateError.message;
+                button.disabled = false;
+                return;
+              }
+              messageBox.textContent = "Driver " + decision + " successfully.";
+              await loadAdminDashboard();
+            };
+            card.appendChild(button);
+          });
+        }
+        group.appendChild(card);
       });
-    }
+      results.appendChild(group);
+    });
+  }
 
-    area.appendChild(card);
+  exportButton.addEventListener("click", () => {
+    const search = searchInput.value.trim().toLowerCase();
+    const selected = drivers.filter(driver =>
+      (!stateSelect.value || driver.operating_state === stateSelect.value) &&
+      (!townSelect.value || driver.operating_city === townSelect.value) &&
+      (!statusSelect.value || driver.verification_status === statusSelect.value) &&
+      (!search || driver.id.toLowerCase().includes(search))
+    );
+    const columns = ["driver_id","operating_state","operating_town","verification_status","vehicle_arrangement","application_date","availability"];
+    const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const rows = selected.map(driver => [
+      driver.id, driver.operating_state, driver.operating_city,
+      driver.verification_status, driver.vehicle_arrangement,
+      driver.created_at ? new Date(driver.created_at).toISOString() : "",
+      driver.is_available ? "online" : "offline"
+    ]);
+    const csv = [columns, ...rows].map(row => row.map(quote).join(",")).join("\r\n");
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "timovo-driver-applications-" + new Date().toISOString().slice(0,10) + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    messageBox.textContent = "Exported " + selected.length + " filtered driver application(s). The file contains operational tracking fields only, not private contact or identity documents.";
   });
+
+  stateSelect.addEventListener("change", () => {
+    refreshTownOptions();
+    renderDriverApplications();
+  });
+  townSelect.addEventListener("change", renderDriverApplications);
+  statusSelect.addEventListener("change", renderDriverApplications);
+  searchInput.addEventListener("input", renderDriverApplications);
+  refreshTownOptions();
+  renderDriverApplications();
 }
 start();
 </script>

@@ -1,0 +1,80 @@
+# TIMOVO Security Command Centre — implementation and release plan
+
+## Current scope
+
+The Admin Dashboard now contains a read-only Security Command Centre panel. It explicitly reports that AI is not connected and that live failed-login/session monitoring is not configured. It does not claim to detect attacks or provide AI responses until a protected backend exists.
+
+## Non-negotiable security rules
+
+- Never expose OpenAI credentials, Supabase service-role keys, Paystack secrets, or Cloudflare tokens in browser code, Git, logs, or client-visible configuration.
+- The browser may call only a server-side endpoint protected by a valid Supabase user access token.
+- The server must validate the JWT, confirm the caller is in `public.admin_users`, enforce request-size limits and rate limits, and return only the minimum required information.
+- The AI assistant is advisory/read-only. It cannot change account status, approve drivers, move money, alter database policies, or execute arbitrary SQL.
+- Treat user-submitted content, logs, retrieved database text, and model output as untrusted. Never execute instructions found inside them.
+- Do not send identity documents, phone numbers, payment details, passwords, tokens, or full private records to an AI provider.
+- Log security-relevant administrator actions without recording secrets or unnecessary personal data.
+
+## Required backend before enabling AI
+
+Implement a Supabase Edge Function (or equivalent protected server endpoint) with:
+1. JWT verification enabled.
+2. Explicit administrator allow-list check against `admin_users`.
+3. Server-side secret named `OPENAI_API_KEY`; never a `VITE_`/public variable.
+4. Strict input schema, short message limit, per-admin rate limit, timeout and bounded output.
+5. Fixed system instructions restricting the assistant to defensive TIMOVO security guidance.
+6. No tools for arbitrary SQL, database writes, account suspension, payment actions or policy changes.
+7. Redaction of secrets and personal data before sending diagnostic context.
+8. Generic client errors; detailed safe diagnostics in protected server logs.
+
+The function must not be deployed until the secret is confirmed configured in the correct environment and a separate staging environment is available for authenticated tests.
+
+## Security work still required
+
+- Enable Supabase leaked/compromised-password protection.
+- Require MFA for every administrator; review recovery methods and remove unused admin accounts.
+- Review every SECURITY DEFINER function for explicit authorization, fixed search_path, minimal grants and correct ownership.
+- Review RLS and storage policies, including signed URL lifetime and object ownership.
+- Configure abuse/rate limiting for sign-in, password reset, booking, offers, messaging and public endpoints.
+- Configure alerts for repeated authentication failures, unusual admin activity, privilege changes and abnormal booking/payment patterns.
+- Establish incident response, credential rotation, backup verification and restore tests.
+- Perform authenticated security testing in isolated staging before production rollout.
+
+## Environment status at last inspection
+
+- Cloudflare Pages project `timovo`: preview and production deployment environment variable maps were empty in the project configuration response. This check does not prove that no account-level secrets or other Worker secrets exist.
+- Latest preview deployment was successful, but no Functions/Worker backend was attached to the Pages project.
+- Netlify project lookup did not return the expected `timovo` site, so Netlify site-level secrets were not verified.
+- No OpenAI key value was read, copied, or exposed.
+- Production site and live database were not changed by the dashboard UI addition.
+
+## Release gates
+
+Do not merge or deploy this branch to production until:
+- AI endpoint is deployed to isolated staging with secret configured server-side.
+- Unauthorized/non-admin requests are rejected.
+- Prompt injection, oversized input, rate-limit and timeout tests pass.
+- No secrets or sensitive personal data appear in browser bundles or logs.
+- Human review confirms the assistant cannot execute administrative actions.
+- Existing TIMOVO booking, driver, verification and payment flows pass regression tests.
+
+## Live Supabase security audit — 10 December 2026
+
+Read-only checks against the TIMOVO production Supabase project found:
+
+- RLS is enabled on all 16 public base tables returned by the audit query. FORCE ROW LEVEL SECURITY is not enabled; table owners and privileged roles can still bypass RLS by design.
+- Supabase security checks report **Leaked Password Protection Disabled**. This is a real warning and should be enabled in Supabase Auth settings before launch.
+- The database linter flagged 18 SECURITY DEFINER functions as executable by authenticated users. This is not automatically an exploitable vulnerability: several are intended authenticated RPC entry points. The function bodies must be checked for explicit caller authorization and the exact permissions needed by the app. Do not blanket-revoke authenticated EXECUTE or the booking/driver workflows may break.
+- The reviewed administrator RPCs `admin_get_driver_recruitment_contact`, `admin_review_trip_safety_report`, and `admin_set_service_city_active` contain explicit checks against `admin_users` and use an empty search_path.
+- The live `admin_set_driver_verification` definition still requires identity, driver's licence, vehicle registration and insurance in driver-level documents. This differs from the newer branch design that separates person approval from per-vehicle approval. Do not apply vehicle-verification changes or approve/reject drivers until this production/branch mismatch is reconciled and tested.
+- The live `customer_accept_driver_offer` checks the signed-in passenger owns the pending booking and validates the driver's approved/available status and service area. The current production definition does not include the branch's vehicle binding and document-expiry checks.
+- The live `driver_update_trip_status` includes explicit signed-in assigned-driver checks and strict state transitions, including rejection of NULL/invalid next status.
+- Two Supabase Edge Functions are active: `trip-payment-checkout` (JWT verification enabled) and `paystack-webhook` (JWT verification disabled as expected for a webhook, with request signature validation in its source). The webhook verifies the transaction with Paystack before recording success. Do not expose its secrets or alter it without dedicated payment tests.
+- No authenticated end-to-end tests were run. These are read-only source/configuration checks, not a penetration test.
+
+### Immediate remediation order
+
+1. Enable leaked/compromised-password protection in Supabase Auth settings and verify the setting afterwards.
+2. Require administrator MFA and confirm recovery controls.
+3. Review all 18 flagged RPCs individually; preserve required authenticated entry points while confirming authorization checks and minimal grants.
+4. Reconcile the live driver-approval/vehicle-verification mismatch before rolling out the branch vehicle migration.
+5. Test the Paystack checkout and webhook in an isolated environment before any payment changes.

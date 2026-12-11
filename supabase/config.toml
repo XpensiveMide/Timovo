@@ -1,0 +1,13 @@
+project_id = "timovo"
+
+[functions.trip-payment-checkout]
+verify_jwt = true
+
+[functions.paystack-webhook]
+verify_jwt = false
+
+# Enable TOTP only in the disposable local Supabase stack so CI can
+# exercise the same AAL2 policy checks without changing hosted auth settings.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

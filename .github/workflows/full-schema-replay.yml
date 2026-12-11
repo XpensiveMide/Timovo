@@ -1,0 +1,156 @@
+name: TIMOVO custom schema replay (feature branch only)
+
+on:
+  push:
+    branches:
+      - feat/vehicle-verification-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: timovo-schema-replay-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client python3
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+
+      - name: Check whether the read-only source secret is configured
+        id: source
+        env:
+          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
+        shell: bash
+        run: |
+          if [ -n "$TIMOVO_SCHEMA_SOURCE_DB_URL" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Schema replay safely skipped: add TIMOVO_SCHEMA_SOURCE_DB_URL to Actions secrets."
+          fi
+
+      - name: Dump public schema only from live TIMOVO
+        timeout-minutes: 5
+        if: steps.source.outputs.available == 'true'
+        env:
+          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
+        run: python3 scripts/dump_public_schema.py
+
+      - name: Capture Storage bucket settings and policies only
+        timeout-minutes: 5
+        if: steps.source.outputs.available == 'true'
+        env:
+          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
+        run: python3 scripts/prepare_storage_schema_baseline.py
+
+      - name: Start disposable local Supabase stack
+        timeout-minutes: 15
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Supabase CLI applies local migrations during startup. Keep the
+          # feature migrations out of its startup scan; restore them before
+          # the explicit baseline restore and ordered replay below.
+          mv supabase/migrations /tmp/timovo-feature-migrations
+          mkdir -p supabase/migrations
+          restore_migrations() {
+            rmdir supabase/migrations
+            mv /tmp/timovo-feature-migrations supabase/migrations
+          }
+          trap restore_migrations EXIT
+          supabase start
+          restore_migrations
+          trap - EXIT
+
+      - name: Restore the schema-only baseline
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-public-schema.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
+
+      - name: Replay only feature migrations not present in live schema
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in \
+            202612100001_vehicle_verification_foundation.sql \
+            202612100002_prevent_duplicate_open_payments.sql \
+            202612100003_scheduled_bookings_foundation.sql \
+            202612100004_driver_offer_public_summary.sql \
+            202612100005_document_expiry_enforcement.sql \
+            202612100011_serialize_driver_document_review.sql \
+            202612100012_storage_upload_restrictions.sql \
+            202612100013_admin_mfa_aal2_enforcement.sql \
+            202612100014_paystack_refund_reconciliation.sql \
+            202612100015_serialize_vehicle_detail_edits.sql \
+            202612100016_index_foreign_key_lookups.sql
+          do
+            echo "Applying $migration to disposable local database"
+            psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
+              -f "supabase/migrations/$migration"
+          done
+
+      - name: Verify expected feature objects exist
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "
+            DO \$\$
+            BEGIN
+              IF to_regclass('public.vehicles') IS NULL THEN
+                RAISE EXCEPTION 'Missing public.vehicles';
+              END IF;
+              IF to_regclass('public.vehicle_verification_documents') IS NULL THEN
+                RAISE EXCEPTION 'Missing public.vehicle_verification_documents';
+              END IF;
+              IF to_regclass('public.driver_recruitment_followups') IS NULL THEN
+                RAISE EXCEPTION 'Missing public.driver_recruitment_followups';
+              END IF;
+              IF to_regclass('public.driver_recruitment_followups_admin_user_id_idx') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver recruitment admin-user index';
+              END IF;
+              IF to_regclass('public.trip_payment_attempts_payer_id_idx') IS NULL THEN
+                RAISE EXCEPTION 'Missing trip payment payer index';
+              END IF;
+              IF to_regprocedure('public.driver_update_vehicle_details(uuid,text,text,text,text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver_update_vehicle_details RPC';
+              END IF;
+              IF to_regprocedure('public.driver_update_trip_status(uuid,text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver_update_trip_status RPC';
+              END IF;
+            END
+            \$\$;
+          "
+          echo "Baseline restore and all eleven pending feature migrations succeeded."
+
+      - name: Test real local Auth, TOTP MFA and private Storage access
+        if: steps.source.outputs.available == 'true'
+        env:
+          LOCAL_DB_URL: ${{ env.LOCAL_DB_URL }}
+        run: python3 scripts/test_local_supabase_auth_storage.py
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        run: supabase stop || true

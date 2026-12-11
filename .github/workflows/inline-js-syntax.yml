@@ -1,0 +1,34 @@
+name: TIMOVO inline JavaScript syntax
+
+on:
+  push:
+    branches: [feat/vehicle-verification-foundation]
+    paths:
+      - 'index.html'
+      - 'scripts/check_inline_js.py'
+      - '.github/workflows/inline-js-syntax.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'scripts/check_inline_js.py'
+      - '.github/workflows/inline-js-syntax.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check inline JavaScript
+        run: python scripts/check_inline_js.py index.html
