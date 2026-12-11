@@ -71,6 +71,20 @@ def main():
     anon_headers = {"apikey": anon}
     service_headers = {"apikey": service, "Authorization": f"Bearer {service}"}
 
+    # The hosted TIMOVO auth.users trigger is outside the public-schema dump.
+    # Recreate that exact integration hook in this disposable local stack so
+    # Auth-created synthetic users receive the same customer profile as live.
+    db_url = os.environ.get("LOCAL_DB_URL")
+    if not db_url:
+        fail("LOCAL_DB_URL is missing")
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users; "
+         "CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users "
+         "FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
     users = {}
@@ -91,7 +105,7 @@ def main():
         if not session.get("access_token"):
             fail(f"Password sign-in did not return a token for {role}")
         users[role] = {"id": user_id, "token": session["access_token"]}
-    print("PASS: local GoTrue created three synthetic users and password sign-in succeeded")
+    print("PASS: local GoTrue created four synthetic users, matching profiles, and password sign-in succeeded")
 
     # Exercise actual profile and driver/vehicle ownership policies with local sessions.
     def rest(method, table, token, body=None, query="", expected=None, prefer=None):
@@ -188,9 +202,6 @@ def main():
     print("PASS: vehicle registration is owner-only, starts pending, and is hidden from unrelated users")
 
     # Exercise passenger booking creation, visibility, and offer restrictions locally.
-    db_url = os.environ.get("LOCAL_DB_URL")
-    if not db_url:
-        fail("LOCAL_DB_URL is missing")
     # Seed one synthetic active service locality in the disposable database only.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
