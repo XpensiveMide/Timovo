@@ -2715,6 +2715,17 @@ async function stopTripLocationSharing(bookingId) {
 
 async function loadDriverActiveTrips() {
   const area = document.getElementById("driverActiveTrips");
+  if (!area) return;
+  try {
+    await loadDriverActiveTripsInternal();
+  } catch (_) {
+    area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Active trips could not be confirmed. Check your connection, refresh the driver workspace and verify each trip's current status before taking action.</p>";
+  }
+}
+
+async function loadDriverActiveTripsInternal() {
+  const area = document.getElementById("driverActiveTrips");
+  if (!area) return;
   if (!currentUser) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
@@ -3054,6 +3065,13 @@ async function loadDriverVerificationDocuments(){
 }
 
 async function loadDriverVehicles() {
+  const area=document.getElementById("driverVehicles");
+  if(!area||!currentUser)return 0;
+  try { return await loadDriverVehiclesInternal(); }
+  catch (_) { area.innerHTML="<h3>Your registered vehicles</h3><p class='muted'>Vehicle information could not be confirmed. Check your connection and refresh your driver workspace.</p>"; return 0; }
+}
+
+async function loadDriverVehiclesInternal() {
   const area=document.getElementById("driverVehicles");
   if(!area||!currentUser)return 0;
   area.innerHTML="<h3>Your registered vehicles</h3>";
