@@ -383,6 +383,15 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 }
 
 
+/* Passenger support workspace */
+#ctPassengers .ct-passenger-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+#ctPassengers .ct-passenger-summary .bookingitem{margin:0;min-width:0}
+#ctPassengers input[type=search]{box-sizing:border-box;min-height:46px;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 12px;background:#101923;color:#fff;font-size:16px}
+#ctPassengers details{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
+#ctPassengers summary{cursor:pointer;color:#c6f36a;font-weight:600}
+#ctPassengers #ctPassengerResults>.bookingitem{margin:10px 0}
+@media(max-width:760px){#ctPassengers .ct-passenger-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* Control Tower navigation: consistent animated line icons */
 #adminDashboard .ct-nav button:before{content:none!important;display:none!important}
 #adminDashboard .ct-nav button{display:flex;align-items:center;gap:10px}
@@ -2960,7 +2969,7 @@ function enhanceTimovoControlTower(){
  const tracking=document.createElement("section");tracking.id="ctTracking";tracking.className="bookingitem ct-section";
  tracking.innerHTML='<h3>Live vehicle tracking</h3><div class="ct-module-note"><b>No live driver locations yet</b>Live map positions will appear here when recruited drivers are approved, online and sharing an active trip location. TIMOVO will not display simulated vehicles or invented locations.</div>';
  const passengers=document.createElement("section");passengers.id="ctPassengers";passengers.className="bookingitem ct-section";
- passengers.innerHTML='<h3>Passenger accounts & support</h3><div class="ct-module-note"><b>Passenger support workspace</b>Passenger booking oversight is available under Trips & Routes. A dedicated account-case and complaint workspace will be connected when its secure review workflow is ready.</div>';
+ passengers.innerHTML='<h3>Passenger accounts & support</h3><p class="muted">Secure passenger activity lookup.</p>';
  const vendors=document.createElement("section");vendors.id="ctVendors";vendors.className="bookingitem ct-section";
  vendors.innerHTML='<h3>Vehicle partners & vendors</h3><div class="ct-module-note"><b>Partner management not yet enabled</b>No vendor records or partner performance are being fabricated. This module will connect to verified partner records when vendor onboarding is introduced.</div>';
  original.forEach(node=>main.appendChild(node));
@@ -3698,6 +3707,73 @@ function clearAdminPrivatePanels() {
   if (mfaPanel) mfaPanel.style.display = "block";
 }
 
+async function loadAdminPassengerSupport(){
+ const root=document.getElementById("ctPassengers");
+ if(!root)return;
+ root.innerHTML="<h3>Passenger accounts & support</h3><p class='muted'>Loading privacy-limited passenger activity...</p>";
+ const {data:bookings,error}=await db.from("bookings")
+  .select("id,customer_id,service_type,pickup,destination,city,state,status,created_at")
+  .order("created_at",{ascending:false}).limit(500);
+ if(error){
+  root.innerHTML="";
+  const title=document.createElement("h3");title.textContent="Passenger accounts & support";
+  const note=document.createElement("p");note.className="muted";note.textContent="Passenger activity could not be loaded: "+error.message;
+  root.append(title,note);return;
+ }
+ const rows=bookings||[];
+ const byPassenger=new Map();
+ rows.forEach(item=>{
+  if(!item.customer_id)return;
+  if(!byPassenger.has(item.customer_id))byPassenger.set(item.customer_id,[]);
+  byPassenger.get(item.customer_id).push(item);
+ });
+ const summary=document.createElement("div");summary.className="ct-passenger-summary";
+ const metrics=[
+  ["Passengers in recent activity",byPassenger.size],
+  ["Bookings reviewed",rows.length],
+  ["Pending requests",rows.filter(x=>x.status==="pending").length],
+  ["Trips in progress",rows.filter(x=>["accepted","arrived","in_progress"].includes(x.status)).length]
+ ];
+ metrics.forEach(([label,value])=>{
+  const card=document.createElement("div");card.className="bookingitem";
+  const number=document.createElement("strong");number.textContent=Number(value).toLocaleString("en-NG");number.style.display="block";number.style.fontSize="1.35rem";
+  const caption=document.createElement("span");caption.className="muted";caption.textContent=label;
+  card.append(number,caption);summary.appendChild(card);
+ });
+ const note=document.createElement("p");note.className="muted";
+ note.textContent="Read-only support view · last 500 bookings · passenger names, phone numbers and private profile fields are intentionally not displayed here.";
+ const search=document.createElement("input");search.type="search";search.placeholder="Find by passenger reference or booking reference";search.setAttribute("aria-label","Search passenger or booking reference");search.style.width="100%";search.style.margin="10px 0";
+ const results=document.createElement("div");results.id="ctPassengerResults";
+ const render=()=>{
+  const q=search.value.trim().toLowerCase();results.innerHTML="";
+  const matches=[...byPassenger.entries()].filter(([customerId,items])=>{
+   const idMatch=customerId.toLowerCase().includes(q);
+   const bookingMatch=items.some(item=>String(item.id).toLowerCase().includes(q));
+   return !q||idMatch||bookingMatch;
+  });
+  matches.sort((a,b)=>new Date(b[1][0]?.created_at||0)-new Date(a[1][0]?.created_at||0));
+  if(!matches.length){const empty=document.createElement("p");empty.className="muted";empty.textContent=q?"No passenger or booking reference matched.":"No passenger booking activity is recorded yet.";results.appendChild(empty);return;}
+  matches.slice(0,100).forEach(([customerId,items])=>{
+   const latest=items[0];const card=document.createElement("article");card.className="bookingitem";
+   const heading=document.createElement("strong");heading.textContent="Passenger · "+customerId.slice(0,8).toUpperCase();
+   const meta=document.createElement("p");meta.className="muted";meta.textContent=items.length+" booking(s) in recent records · Latest "+new Date(latest.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
+   const route=document.createElement("p");route.textContent=(latest.pickup||"Pickup not supplied")+" → "+(latest.destination||"Destination not supplied");
+   const state=document.createElement("p");state.className="muted";state.textContent=[latest.city,latest.state,latest.service_type,String(latest.status||"unknown").replaceAll("_"," ")].filter(Boolean).join(" · ");
+   const ref=document.createElement("small");ref.className="muted";ref.textContent="Latest booking reference · "+latest.id;
+   card.append(heading,meta,route,state,ref);
+   const history=document.createElement("details");const summary=document.createElement("summary");summary.textContent="View recent booking history ("+items.length+")";history.appendChild(summary);
+   items.slice(0,20).forEach(item=>{const line=document.createElement("p");line.className="muted";line.textContent=new Date(item.created_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+" · "+(item.pickup||"—")+" → "+(item.destination||"—")+" · "+String(item.status||"unknown").replaceAll("_"," ")+" · Ref "+String(item.id).slice(0,8);history.appendChild(line);});
+   card.appendChild(history);results.appendChild(card);
+  });
+  if(matches.length>100){const more=document.createElement("p");more.className="muted";more.textContent="Showing the first 100 matches. Narrow your search to find a specific passenger.";results.appendChild(more);}
+ };
+ search.addEventListener("input",render);
+ root.innerHTML="";
+ const title=document.createElement("h3");title.textContent="Passenger accounts & support";
+ const status=document.createElement("p");status.className="muted";status.textContent="Support lookup is read-only. Account restrictions and profile edits are not available in this workspace.";
+ root.append(title,status,summary,note,search,results);render();
+}
+
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
@@ -3732,6 +3808,7 @@ async function loadAdminDashboard() {
 
   await loadAdminOperationsOverview();
   await loadAdminBookingMonitor();
+  await loadAdminPassengerSupport();
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
