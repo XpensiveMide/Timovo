@@ -1430,6 +1430,7 @@ async function loadDriverDashboard() {
   const vehicles = document.getElementById("driverVehicles");
 
   if (!currentUser) {
+    document.getElementById("driverAiPanel").classList.add("hidden");
     status.textContent = "Please sign in to apply as a driver.";
     application.innerHTML = "";
     vehicles.innerHTML = "";
@@ -1447,6 +1448,7 @@ async function loadDriverDashboard() {
     .maybeSingle();
 
   if (error) {
+    document.getElementById("driverAiPanel").classList.add("hidden");
     status.textContent = "Could not check driver status: " + error.message;
     application.innerHTML = "";
     vehicles.innerHTML = "";
@@ -3137,7 +3139,8 @@ function clearAdminPrivatePanels() {
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
   if (bookingStatus) bookingStatus.textContent = "Administrator verification required.";
-  const mfaPanel = document.getElementById("adminMfaPanel");  const adminAiPanel = document.getElementById("adminAiPanel");
+  const mfaPanel = document.getElementById("adminMfaPanel");
+  const adminAiPanel = document.getElementById("adminAiPanel");
   if (adminAiPanel) adminAiPanel.style.display = "none";
 
   if (mfaPanel) mfaPanel.style.display = "none";
