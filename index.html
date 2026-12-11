@@ -3257,36 +3257,73 @@ async function loadAdminSafetyReports(messageBox){
   .order("created_at",{ascending:false}).limit(100);
  if(error){area.textContent="Could not load safety reports: "+error.message;return;}
  area.innerHTML="";
- if(!reports||!reports.length){area.textContent="No safety reports have been submitted.";return;}
- reports.forEach(report=>{
-  const card=document.createElement("div");card.className="bookingitem";
-  const title=document.createElement("strong");title.textContent=report.category.replaceAll("_"," ").toUpperCase()+" · "+report.status.replaceAll("_"," ").toUpperCase();
-  const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString();
-  const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
-  const body=document.createElement("p");body.textContent=report.description;
-  card.append(title,meta,parties,body);
-  if(report.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+report.admin_note;card.appendChild(note);}
-  if(!["resolved","dismissed"].includes(report.status)){
-   const actions=document.createElement("div");actions.className="inlineactions";
-   [["under_review","Mark under review"],["resolved","Resolve report"],["dismissed","Dismiss report"]].forEach(([status,label])=>{
-    const button=document.createElement("button");button.className=status==="resolved"?"primary":"secondary";button.type="button";button.textContent=label;
-    button.onclick=async()=>{
-     const note=prompt("Add an internal review note (optional):");
-     if(note===null)return;
-     if(note.length>2000){messageBox.textContent="Review note must be no longer than 2,000 characters.";return;}
-     if(!confirm("Update this report to "+status.replaceAll("_"," ")+"?"))return;
-     button.disabled=true;
-     const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:status,p_admin_note:note});
-     if(updateError){button.disabled=false;messageBox.textContent="Safety report update failed: "+updateError.message;return;}
-     messageBox.textContent="Safety report updated.";
-     await loadAdminSafetyReports(messageBox);
-    };
-    actions.appendChild(button);
-   });
-   card.appendChild(actions);
-  }
-  area.appendChild(card);
+ if(!reports||!reports.length){
+  const empty=document.createElement("div");empty.className="ct-module-note";
+  empty.innerHTML="<b>No safety reports yet</b>New passenger or driver reports will appear here for confidential review.";
+  area.appendChild(empty);return;
+ }
+ const openCount=reports.filter(r=>!["resolved","dismissed"].includes(r.status)).length;
+ const reviewCount=reports.filter(r=>r.status==="under_review").length;
+ const resolvedCount=reports.filter(r=>r.status==="resolved").length;
+ const summary=document.createElement("div");summary.className="ct-metrics-grid";
+ [[ "Open reports",openCount ],[ "Under review",reviewCount ],[ "Resolved",resolvedCount ],[ "Loaded",reports.length ]].forEach(([label,value])=>{
+  const tile=document.createElement("div");tile.className="ct-metric-card";
+  const number=document.createElement("strong");number.textContent=String(value);
+  const caption=document.createElement("span");caption.textContent=label;
+  tile.append(number,caption);summary.appendChild(tile);
  });
+ area.appendChild(summary);
+ const toolbar=document.createElement("div");toolbar.className="ct-filterbar";
+ toolbar.style.display="grid";toolbar.style.gridTemplateColumns="minmax(0,2fr) minmax(150px,1fr) auto";toolbar.style.gap="10px";toolbar.style.margin="16px 0";
+ const search=document.createElement("input");search.type="search";search.placeholder="Search report, booking, account or description";search.setAttribute("aria-label","Search safety reports");
+ const filter=document.createElement("select");filter.setAttribute("aria-label","Filter safety reports");
+ [["open","Open reports"],["all","All loaded reports"],["under_review","Under review"],["resolved","Resolved"],["dismissed","Dismissed"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;filter.appendChild(option);});
+ filter.value="open";
+ const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh reports";refresh.onclick=()=>void loadAdminSafetyReports(messageBox);
+ toolbar.append(search,filter,refresh);area.appendChild(toolbar);
+ const results=document.createElement("div");area.appendChild(results);
+ const render=()=>{
+  results.innerHTML="";
+  const query=search.value.trim().toLowerCase();
+  const selected=filter.value;
+  const visible=reports.filter(report=>{
+   const statusMatch=selected==="all"||(selected==="open"?!["resolved","dismissed"].includes(report.status):report.status===selected);
+   const haystack=[report.id,report.booking_id,report.reporter_id,report.reported_user_id,report.category,report.description,report.admin_note].join(" ").toLowerCase();
+   return statusMatch&&(!query||haystack.includes(query));
+  });
+  const count=document.createElement("p");count.className="muted";count.textContent="Showing "+visible.length+" of "+reports.length+" reports in the latest 100 loaded.";results.appendChild(count);
+  if(!visible.length){const empty=document.createElement("div");empty.className="ct-module-note";empty.textContent="No reports match this filter or search.";results.appendChild(empty);return;}
+  visible.forEach(report=>{
+   const card=document.createElement("div");card.className="bookingitem";
+   const title=document.createElement("strong");title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase();
+   const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString();
+   const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
+   const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
+   card.append(title,meta,parties,body);
+   if(report.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="Internal review note: "+report.admin_note;card.appendChild(note);}
+   if(!["resolved","dismissed"].includes(report.status)){
+    const actions=document.createElement("div");actions.className="inlineactions";
+    [["under_review","Mark under review"],["resolved","Resolve report"],["dismissed","Dismiss report"]].forEach(([status,label])=>{
+     const button=document.createElement("button");button.className=status==="resolved"?"primary":"secondary";button.type="button";button.textContent=label;
+     button.onclick=async()=>{
+      const note=prompt("Add an internal review note (optional):");
+      if(note===null)return;
+      if(note.length>2000){if(messageBox)messageBox.textContent="Review note must be no longer than 2,000 characters.";return;}
+      if(!confirm("Update this report to "+status.replaceAll("_"," ")+"?"))return;
+      button.disabled=true;
+      const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:status,p_admin_note:note});
+      if(updateError){button.disabled=false;if(messageBox)messageBox.textContent="Safety report update failed: "+updateError.message;return;}
+      if(messageBox)messageBox.textContent="Safety report updated.";
+      await loadAdminSafetyReports(messageBox);
+     };
+     actions.appendChild(button);
+    });
+    card.appendChild(actions);
+   }
+   results.appendChild(card);
+  });
+ };
+ search.addEventListener("input",render);filter.addEventListener("change",render);render();
 }
 
 
