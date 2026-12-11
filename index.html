@@ -499,6 +499,31 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 </style>
+
+<style>
+/* Original TIMOVO Account Centre — inspired by customer needs, not competitor layouts. */
+.timovo-account-hub{margin:16px 0;padding:clamp(15px,3vw,22px);border:1px solid rgba(173,195,181,.55);border-radius:20px;background:linear-gradient(145deg,#f8fbf4,#edf3ec);box-shadow:0 12px 30px rgba(9,31,39,.07)}
+.timovo-account-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.timovo-account-heading small{color:#577b36;font-size:9px;font-weight:900;letter-spacing:1.8px}
+.timovo-account-heading h3{margin:6px 0 4px;color:#102b35;font-size:22px;letter-spacing:-.04em}
+.timovo-account-heading p{margin:0;color:#586c6b;font-size:12px;line-height:1.5}
+.timovo-account-mark{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:#0a1b29;color:#c6f36a;font-size:23px;font-weight:900;box-shadow:0 7px 17px rgba(5,20,30,.18)}
+.timovo-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.timovo-account-tile{position:relative;display:flex;min-width:0;min-height:112px;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding:13px;text-align:left;text-decoration:none;color:#112b35;background:#fff;border:1px solid #dce6dc;border-radius:14px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+button.timovo-account-tile{width:100%;cursor:pointer}
+.timovo-account-tile:focus-visible{outline:3px solid #8dbb45;outline-offset:2px}
+.timovo-account-tile:hover{transform:translateY(-2px);border-color:#9cbd75;box-shadow:0 8px 18px rgba(12,40,37,.08)}
+.timovo-account-symbol{display:grid;place-items:center;width:27px;height:24px;border-radius:7px;background:#edf5df;color:#527b2e;font-size:9px;font-weight:900;letter-spacing:.4px}
+.timovo-account-tile strong{font-size:13px;line-height:1.25}
+.timovo-account-tile small{color:#637572;font-size:10px;line-height:1.4}
+.timovo-account-tile em{margin-top:auto;color:#708b45;font-size:8px;font-style:normal;font-weight:900;letter-spacing:1px}
+.timovo-account-soon{background:#f7f8f5;border-style:dashed}
+.timovo-account-soon:hover{transform:none;box-shadow:none;border-color:#dce6dc}
+.timovo-account-note{margin:13px 2px 0;color:#64736d;font-size:10px;line-height:1.55}
+@media(min-width:700px){.timovo-account-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.timovo-account-tile{min-height:122px;padding:15px}}
+@media(prefers-reduced-motion:reduce){.timovo-account-tile{transition:none}.timovo-account-tile:hover{transform:none}}
+</style>
+
 </head>
 <body>
 <header class="top">
@@ -555,6 +580,22 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 
 <div id="loggedIn" class="hidden">
 <p id="welcome"></p>
+<div class="timovo-account-hub" aria-label="Your TIMOVO account services">
+ <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Account centre</h3><p>Manage your TIMOVO experience from one place.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
+ <div class="timovo-account-grid">
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('profilePanel')"><span class="timovo-account-symbol">01</span><strong>Profile</strong><small>Personal details and photo</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('bookingHistory')"><span class="timovo-account-symbol">02</span><strong>My trips</strong><small>Bookings and trip activity</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">03</span><strong>Notifications</strong><small>Updates on your account</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('bookingHistory')"><span class="timovo-account-symbol">04</span><strong>Safety & support</strong><small>Trip reports and help information</small></button>
+  <a class="timovo-account-tile" href="#driverRecruitment"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">06</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Preferences</strong><small>Language, privacy and notifications</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">09</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">10</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
+ </div>
+ <p class="timovo-account-note">Features marked “Coming soon” are not active yet. TIMOVO will only show payment, membership or shared-account options when they are ready to use.</p>
+</div>
 <button class="secondary" onclick="logout()">Sign out</button>
 </div>
 <section id="profilePanel" class="offeritem hidden" style="margin-top:14px">
@@ -892,6 +933,14 @@ async function logout(){
  const adminIdentity=document.getElementById("adminIdentity");if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
  await refreshAccount();
  message("authMessage","You have signed out.");
+}
+
+
+function openAccountSection(id){
+ const target=document.getElementById(id);
+ if(!target){message("authMessage","That account section is not available yet.");return;}
+ target.classList.remove("hidden");
+ target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
 
 async function refreshAccount(){
