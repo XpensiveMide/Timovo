@@ -3141,12 +3141,13 @@ function enhanceTimovoControlTower(){
   ["driver_recruitment_followups","Driver recruitment follow-ups"]
  ];
  recordOptions.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;recordType.appendChild(option);});
- const recordRefresh=document.createElement("button");recordRefresh.type="button";recordRefresh.className="secondary";recordRefresh.textContent="Load records";
+ const recordRefresh=document.createElement("button");recordRefresh.type="button";recordRefresh.className="secondary";recordRefresh.textContent="Refresh records";
  recordToolbar.append(recordType,recordRefresh);
  const recordSearch=document.createElement("input");recordSearch.type="search";recordSearch.placeholder="Search loaded records";recordSearch.setAttribute("aria-label","Search platform records");
- const recordStatus=document.createElement("p");recordStatus.className="muted";recordStatus.setAttribute("aria-live","polite");recordStatus.textContent="Choose a category and load its latest records.";
+ const recordStatus=document.createElement("p");recordStatus.className="muted";recordStatus.setAttribute("aria-live","polite");recordStatus.textContent="Choose a category and load its records.";
  const recordResults=document.createElement("div");recordResults.id="ctRecordResults";
- records.append(recordToolbar,recordSearch,recordStatus,recordResults);
+ const recordMore=document.createElement("button");recordMore.type="button";recordMore.className="secondary";recordMore.textContent="Load more records";recordMore.style.display="none";recordMore.style.width="100%";
+ records.append(recordToolbar,recordSearch,recordStatus,recordResults,recordMore);
  const recordSchemas={
   profiles:{fields:"id,full_name,phone,role,created_at,updated_at",order:"created_at"},
   drivers:{fields:"id,verification_status,is_available,operating_state,operating_city,vehicle_arrangement,created_at",order:"created_at"},
@@ -3165,25 +3166,30 @@ function enhanceTimovoControlTower(){
   service_cities:{fields:"id,state,city,country,is_active,created_at",order:"created_at"},
   driver_recruitment_followups:{fields:"id,driver_id,admin_user_id,contact_method,outcome,notes,next_follow_up_at,created_at",order:"created_at"}
  };
- let loadedRecordRows=[];
- async function loadPlatformRecords(){
+ let loadedRecordRows=[],recordOffset=0,recordHasMore=false,recordLoading=false;
+ async function loadPlatformRecords(reset=true){
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){
    recordStatus.textContent="Administrator verification is required to view platform records.";return;
   }
+  if(recordLoading)return;
   const config=recordSchemas[recordType.value];if(!config)return;
-  recordRefresh.disabled=true;recordStatus.textContent="Loading latest records…";recordResults.innerHTML="";
-  const {data,error}=await db.from(recordType.value).select(config.fields).order(config.order,{ascending:false}).limit(100);
-  recordRefresh.disabled=false;
-  if(error){loadedRecordRows=[];recordStatus.textContent="Records could not be loaded: "+error.message;return;}
-  loadedRecordRows=data||[];
+  recordLoading=true;recordRefresh.disabled=true;recordMore.disabled=true;
+  if(reset){recordOffset=0;loadedRecordRows=[];recordResults.innerHTML="";}
+  recordStatus.textContent=reset?"Loading platform records…":"Loading more records…";
+  const {data,error}=await db.from(recordType.value).select(config.fields).order(config.order,{ascending:false}).range(recordOffset,recordOffset+99);
+  recordLoading=false;recordRefresh.disabled=false;recordMore.disabled=false;
+  if(error){recordStatus.textContent="Records could not be loaded: "+error.message;recordMore.style.display="none";return;}
+  const page=data||[];loadedRecordRows=reset?page:loadedRecordRows.concat(page);
+  recordOffset+=page.length;recordHasMore=page.length===100;
   renderPlatformRecords();
  }
  function renderPlatformRecords(){
   const term=recordSearch.value.trim().toLowerCase();
   const rows=loadedRecordRows.filter(row=>!term||JSON.stringify(row).toLowerCase().includes(term));
   recordResults.innerHTML="";
-  recordStatus.textContent="Showing "+rows.length+" of "+loadedRecordRows.length+" latest records for "+recordType.options[recordType.selectedIndex].text+". Maximum 100 loaded; refresh for the latest data.";
-  if(!rows.length){const empty=document.createElement("div");empty.className="ct-module-note";empty.textContent="No records found in this category, or no records match the search.";recordResults.appendChild(empty);return;}
+  recordStatus.textContent="Showing "+rows.length+" matching records from "+loadedRecordRows.length+" loaded for "+recordType.options[recordType.selectedIndex].text+". "+(recordHasMore?"More records are available below.":"All available records in this category have been loaded.");
+  recordMore.style.display=recordHasMore?"block":"none";
+  if(!rows.length){const empty=document.createElement("div");empty.className="ct-module-note";empty.textContent=loadedRecordRows.length?"No loaded records match this search. Load more records to search older entries.":"No records exist in this category yet.";recordResults.appendChild(empty);return;}
   rows.forEach((row,index)=>{
    const card=document.createElement("article");card.className="bookingitem";card.style.margin="9px 0";card.style.padding="12px";
    const title=document.createElement("strong");title.textContent=(recordType.options[recordType.selectedIndex].text)+" · "+(row.status||row.verification_status||row.outcome||row.role||("Record "+(index+1))).toString().replaceAll("_"," ").toUpperCase();card.appendChild(title);
@@ -3197,8 +3203,9 @@ function enhanceTimovoControlTower(){
    recordResults.appendChild(card);
   });
  }
- recordRefresh.addEventListener("click",()=>void loadPlatformRecords());
- recordType.addEventListener("change",()=>{loadedRecordRows=[];recordResults.innerHTML="";recordStatus.textContent="Tap Load records to retrieve this category.";});
+ recordRefresh.addEventListener("click",()=>void loadPlatformRecords(true));
+ recordMore.addEventListener("click",()=>void loadPlatformRecords(false));
+ recordType.addEventListener("change",()=>{loadedRecordRows=[];recordOffset=0;recordHasMore=false;recordMore.style.display="none";recordResults.innerHTML="";recordStatus.textContent="Tap Refresh records to retrieve this category.";});
  recordSearch.addEventListener("input",renderPlatformRecords);
  const vendors=document.createElement("section");vendors.id="ctVendors";vendors.className="bookingitem ct-section";
  vendors.innerHTML='<div class="ct-module-heading"><div><h3>Partner network & vendor readiness</h3><p class="muted">A controlled onboarding workspace for the organisations that will support safe, reliable journeys across Nigeria.</p></div><span class="ct-status-pill">ONBOARDING NOT OPEN</span></div>'+
