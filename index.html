@@ -3012,23 +3012,37 @@ async function loadDriverVerificationDocuments(){
 
 async function loadDriverVehicles() {
   const area=document.getElementById("driverVehicles");
+  if(!area||!currentUser)return 0;
   area.innerHTML="<h3>Your registered vehicles</h3>";
-  if(!currentUser)return 0;
   const {data,error}=await db.from("vehicles")
     .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(document_type,review_status,valid_until)")
     .eq("driver_id",currentUser.id).order("created_at",{ascending:false});
-  if(error){area.textContent="Could not load vehicles: "+error.message;return 0;}
-  if(!data||!data.length){area.textContent="No vehicles registered yet.";return 0;}
+  if(error){area.textContent="Your registered vehicles could not be loaded. Check your connection and refresh.";return 0;}
   const selector=document.getElementById("vehicleDocumentVehicle");
+  const previousVehicleId=selector?.value||"";
+  if(selector)selector.innerHTML='<option value="">Choose a registered vehicle</option>';
+  if(!data||!data.length){
+    area.innerHTML="<h3>Your registered vehicles</h3><p class='muted'>No vehicles registered yet. Once you have access to a real vehicle, register it here before submitting vehicle documents.</p>";
+    if(selector)selector.innerHTML='<option value="">Register a vehicle first</option>';
+    return 0;
+  }
   if(selector){
-    selector.innerHTML='<option value="">Choose a registered vehicle</option>';
     data.forEach(v=>{const o=document.createElement("option");o.value=v.id;o.textContent=[v.make,v.model,v.plate_number].filter(Boolean).join(" · ");selector.appendChild(o);});
+    if(data.some(v=>v.id===previousVehicleId))selector.value=previousVehicleId;
   }
   data.forEach(v=>{
     const item=document.createElement("div");item.className="bookingitem";
     const title=document.createElement("strong");title.textContent=[v.color,v.make,v.model,v.vehicle_type].filter(Boolean).join(" ");
-    const detail=document.createElement("p");detail.className="muted";detail.textContent="Plate: "+(v.plate_number||"Not provided")+" · Review: "+v.verification_status.toUpperCase();
+    const detail=document.createElement("p");detail.className="muted";detail.textContent="Plate: "+(v.plate_number||"Not provided")+" · Vehicle review: "+v.verification_status.toUpperCase();
     item.append(title,detail);
+    const docs=v.vehicle_verification_documents||[];
+    const latest=type=>docs.filter(d=>d.document_type===type).sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0))[0];
+    const documentLine=document.createElement("p");documentLine.className="muted";
+    documentLine.textContent=["vehicle_registration","insurance","roadworthiness"].map(type=>{
+      const doc=latest(type);
+      return type.replaceAll("_"," ")+": "+(doc?doc.review_status.toUpperCase():"NOT SUBMITTED")+(doc?.valid_until?" · "+documentExpiryLabel(doc.valid_until):"");
+    }).join("  |  ");
+    item.appendChild(documentLine);
     const edit=document.createElement("details");
     const summary=document.createElement("summary");summary.textContent="Edit vehicle details";edit.appendChild(summary);
     const fields={color:"Vehicle colour",make:"Make",model:"Model",plate_number:"Plate number"};
@@ -3079,13 +3093,18 @@ async function loadDriverVehicleDocuments(){
   .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
  if(error){area.textContent="Your vehicle documents could not be loaded. Check your connection and refresh.";return;}
  area.innerHTML="<h4>Vehicle document status</h4>";
- if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet.</p>";return;}
+ if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet. Each upload must be linked to the correct registered vehicle.</p>";return;}
+ const vehicleIds=[...new Set(data.map(doc=>doc.vehicle_id).filter(Boolean))];
+ const {data:vehicles,error:vehicleError}=await db.from("vehicles")
+  .select("id,make,model,plate_number").eq("driver_id",currentUser.id).in("id",vehicleIds);
+ const vehicleNames=new Map((!vehicleError&&vehicles?vehicles:[]).map(v=>[v.id,[v.make,v.model,v.plate_number].filter(Boolean).join(" · ")]));
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
   const title=document.createElement("strong");title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase();
+  const vehicle=document.createElement("p");vehicle.className="muted";vehicle.textContent="Vehicle: "+(vehicleNames.get(doc.vehicle_id)||"Registered vehicle");
   const status=document.createElement("p");status.className="muted";status.textContent="Review: "+doc.review_status.toUpperCase()+" · "+new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data,"vehicle_id");
-  row.append(title,status);
-  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=doc.review_note;row.appendChild(note);}
+  row.append(title,vehicle,status);
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
  });
 }
