@@ -1418,8 +1418,12 @@ async function renderTripReview(container,bookingId){
  const heading=document.createElement("strong");heading.textContent="Rate your completed trip";
  const status=document.createElement("p");status.className="muted";status.textContent="Checking review status...";
  panel.append(heading,status);container.appendChild(panel);
- const {data:existing,error:checkError}=await db.from("trip_reviews").select("rating,comment,created_at").eq("booking_id",bookingId).eq("reviewer_id",currentUser.id).maybeSingle();
- if(checkError){status.textContent="Review status could not be checked. Refresh to try again.";return;}
+ let existing;
+ try{
+  const result=await db.from("trip_reviews").select("rating,comment,created_at").eq("booking_id",bookingId).eq("reviewer_id",currentUser.id).maybeSingle();
+  if(result.error){status.textContent="Review status could not be checked. Refresh to try again.";return;}
+  existing=result.data;
+ }catch(error){status.textContent="Review status could not be checked. Check your connection and refresh.";return;}
  if(existing){status.textContent="You rated this trip "+existing.rating+"/5. Thank you for your feedback.";return;}
  status.textContent="Your rating is private to the trip participants and helps improve TIMOVO.";
  const rating=document.createElement("select");rating.setAttribute("aria-label","Trip rating");
@@ -1429,12 +1433,14 @@ async function renderTripReview(container,bookingId){
  submit.onclick=async()=>{
   if(comment.value.length>1000){status.textContent="Feedback must be no longer than 1,000 characters.";return;}
   if(!confirm("Submit your "+rating.value+"-star trip rating? Ratings cannot be edited after submission."))return;
-  submit.disabled=true;
-  const {data,error}=await db.rpc("submit_trip_review",{p_booking_id:bookingId,p_rating:Number(rating.value),p_comment:comment.value.trim()||null});
-  submit.disabled=false;
-  if(error){status.textContent="Rating was not submitted: "+error.message;return;}
-  status.textContent="Thank you. Your verified trip rating has been submitted.";
-  rating.disabled=true;comment.disabled=true;submit.remove();
+  submit.disabled=true;status.textContent="Submitting your rating...";
+  try{
+   const {error}=await db.rpc("submit_trip_review",{p_booking_id:bookingId,p_rating:Number(rating.value),p_comment:comment.value.trim()||null});
+   if(error){status.textContent="Your rating could not be confirmed. Refresh the trip history before trying again.";return;}
+   status.textContent="Thank you. Your verified trip rating has been submitted.";
+   rating.disabled=true;comment.disabled=true;submit.remove();
+  }catch(error){status.textContent="The rating response was interrupted. Refresh the trip history to check whether it was submitted before retrying.";}
+  finally{if(submit.isConnected)submit.disabled=false;}
  };
  panel.append(rating,comment,submit);
 }
@@ -1652,16 +1658,13 @@ async function renderTripChat(container,bookingId){
 async function startTripPayment(bookingId,button){
  if(!currentUser){message("bookingMessage","Sign in before paying for a trip.");return;}
  const original=button.textContent;button.disabled=true;button.textContent="Preparing secure checkout...";
- const {data,error}=await db.functions.invoke("trip-payment-checkout",{body:{booking_id:bookingId,idempotency_key:crypto.randomUUID()}});
- button.disabled=false;button.textContent=original;
- if(error){
-  let detail=error.message||"Could not start payment.";
-  try{const response=error.context;if(response){const payload=await response.json();if(payload?.error)detail=payload.error;}}catch{}
-  message("bookingMessage",detail+" No charge has been made unless Paystack checkout was completed.");
-  return;
- }
- if(!data?.authorization_url){message("bookingMessage",data?.error||"Payment checkout could not be opened.");return;}
- window.location.assign(data.authorization_url);
+ try{
+  const {data,error}=await db.functions.invoke("trip-payment-checkout",{body:{booking_id:bookingId,idempotency_key:crypto.randomUUID()}});
+  if(error){message("bookingMessage","Secure checkout could not be confirmed. Refresh your bookings before trying again. No payment is confirmed by this message.");return;}
+  if(!data?.authorization_url){message("bookingMessage","Payment checkout could not be opened. Refresh your bookings and try again.");return;}
+  window.location.assign(data.authorization_url);
+ }catch(error){message("bookingMessage","The checkout request was interrupted. Refresh your bookings and check payment status before retrying.");}
+ finally{button.disabled=false;button.textContent=original;}
 }
 
 async function loadBookings(){
