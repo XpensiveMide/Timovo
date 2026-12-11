@@ -1049,7 +1049,9 @@ function setAuthMode(mode){
  const switchLine=document.getElementById("authEmailSwitch");
  if(signupTab){signupTab.classList.toggle("is-active",signup);signupTab.setAttribute("aria-selected",String(signup));}
  if(loginTab){loginTab.classList.toggle("is-active",!signup);loginTab.setAttribute("aria-selected",String(!signup));}
- if(heading)heading.textContent=signup?"Move with TIMOVO.":"Welcome back.";\n const passwordField=document.getElementById("password");\n if(passwordField)passwordField.autocomplete=signup?"new-password":"current-password";
+ if(heading)heading.textContent=signup?"Move with TIMOVO.":"Welcome back.";
+ const passwordField=document.getElementById("password");
+ if(passwordField)passwordField.autocomplete=signup?"new-password":"current-password";
  if(subheading)subheading.textContent=signup?"One account for every ride, delivery and journey.":"Sign in to continue your journey.";
  if(primary){primary.textContent=signup?"Create account":"Sign in";primary.onclick=signup?register:login;}
  if(switchLine)switchLine.innerHTML=signup?'Already have a TIMOVO account? <button type="button" onclick="setAuthMode(\'login\')">Sign in</button>':'New to TIMOVO? <button type="button" onclick="setAuthMode(\'signup\')">Create an account</button>';
