@@ -712,7 +712,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   </div>
   <div class="field">
    <label for="password">PASSWORD</label>
-   <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+   <input id="password" type="password" minlength="12" maxlength="72" placeholder="Create a strong password" autocomplete="new-password">
+   <p id="authPasswordHint" class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
   </div>
   <div class="timovo-auth-links">
    <button type="button" onclick="sendPasswordReset()">Forgot password?</button>
@@ -824,9 +825,9 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
 <div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Choose a new password</h3>
- <p class="muted">Use at least 8 characters. Enter it twice to avoid typing mistakes.</p>
- <div class="field"><label for="newPassword">NEW PASSWORD</label><input id="newPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters"></div>
- <div class="field"><label for="confirmNewPassword">CONFIRM NEW PASSWORD</label><input id="confirmNewPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Enter the same password again"></div>
+ <p class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol. Enter it twice.</p>
+ <div class="field"><label for="newPassword">NEW PASSWORD</label><input id="newPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="12+ characters, mixed types"></div>
+ <div class="field"><label for="confirmNewPassword">CONFIRM NEW PASSWORD</label><input id="confirmNewPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Enter the same password again"></div>
  <button class="primary" id="updatePasswordButton" type="button" onclick="updatePassword()">Update password</button>
  <p id="passwordResetMessage" class="muted" aria-live="polite"></p>
 </div>
@@ -1200,7 +1201,8 @@ async function updatePassword(){
  const confirmation=document.getElementById("confirmNewPassword").value;
  const status=document.getElementById("passwordResetMessage");
  const button=document.getElementById("updatePasswordButton");
- if(password.length<8){status.textContent="Choose a password with at least 8 characters.";return;}
+ const passwordIssue=timovoPasswordIssue(password);
+ if(passwordIssue){status.textContent=passwordIssue;return;}
  if(password!==confirmation){status.textContent="The two passwords do not match. Check them and try again.";return;}
  button.disabled=true;status.textContent="Updating password...";
  try{
@@ -1214,13 +1216,23 @@ async function updatePassword(){
  finally{button.disabled=false;}
 }
 
+function timovoPasswordIssue(password){
+ if(password.length<12)return "Use at least 12 characters.";
+ if(!/[A-Z]/.test(password))return "Add at least one uppercase letter.";
+ if(!/[a-z]/.test(password))return "Add at least one lowercase letter.";
+ if(!/[0-9]/.test(password))return "Add at least one number.";
+ if(!/[^A-Za-z0-9]/.test(password))return "Add at least one symbol.";
+ return "";
+}
+
 async function register(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}
  const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
  resend.classList.add("hidden");
- if(!email||password.length<6){message("authMessage","Enter a valid email and a password of at least 6 characters.");return;}
+ const passwordIssue=timovoPasswordIssue(password);
+ if(!email||passwordIssue){message("authMessage",!email?"Enter a valid email address.":passwordIssue);return;}
  message("authMessage","Creating your TIMOVO account...");
  try{
   const {data,error}=await db.auth.signUp({email,password});
@@ -1260,7 +1272,9 @@ function setAuthMode(mode){
  if(loginTab){loginTab.classList.toggle("is-active",!signup);loginTab.setAttribute("aria-selected",String(!signup));}
  if(heading)heading.textContent=signup?"Move with TIMOVO.":"Welcome back.";
  const passwordField=document.getElementById("password");
- if(passwordField)passwordField.autocomplete=signup?"new-password":"current-password";
+ if(passwordField){passwordField.autocomplete=signup?"new-password":"current-password";passwordField.minLength=signup?12:0;passwordField.placeholder=signup?"Create a strong password":"Enter your password";}
+ const passwordHint=document.getElementById("authPasswordHint");
+ if(passwordHint)passwordHint.classList.toggle("hidden",!signup);
  if(subheading)subheading.textContent=signup?"One account for every ride, delivery and journey.":"Sign in to continue your journey.";
  if(primary){primary.textContent=signup?"Create account":"Sign in";primary.onclick=signup?register:login;}
  if(switchLine)switchLine.innerHTML=signup?'Already have a TIMOVO account? <button type="button" onclick="setAuthMode(\'login\')">Sign in</button>':'New to TIMOVO? <button type="button" onclick="setAuthMode(\'signup\')">Create an account</button>';
