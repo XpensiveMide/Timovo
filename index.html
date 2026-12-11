@@ -3453,15 +3453,38 @@ async function loadAdminServiceAreas(messageBox) {
   renderAreas();
 }
 
-async function loadAdminDriverDocuments(messageBox){
+async async function loadAdminDriverDocuments(messageBox){
  const area=document.getElementById("adminDriverDocuments");
- area.textContent="Loading submitted driver documents...";
- const {data:docs,error}=await db.from("driver_verification_documents")
-  .select("id,driver_id,document_type,object_path,review_status,submitted_at,review_note,valid_until")
-  .order("submitted_at",{ascending:false}).limit(100);
- if(error){area.textContent="Could not load driver documents: "+error.message;return;}
+ area.textContent="Loading the driver document review queue...";
+ const fields="id,driver_id,document_type,object_path,review_status,submitted_at,review_note,valid_until";
+ const [pendingResult,recentResult]=await Promise.all([
+  db.from("driver_verification_documents").select(fields,{count:"exact"}).eq("review_status","pending").order("submitted_at",{ascending:true}).limit(100),
+  db.from("driver_verification_documents").select(fields).order("submitted_at",{ascending:false}).limit(50)
+ ]);
+ if(pendingResult.error||recentResult.error){
+  area.textContent="Could not load driver documents: "+(pendingResult.error||recentResult.error).message;
+  return;
+ }
+ const pending=pendingResult.data||[];
+ const seen=new Set(pending.map(doc=>doc.id));
+ const docs=[...pending,...(recentResult.data||[]).filter(doc=>!seen.has(doc.id))];
  area.innerHTML="";
- if(!docs||!docs.length){area.textContent="No driver documents submitted yet.";return;}
+ const summary=document.createElement("div");summary.className="ct-metrics-grid";
+ [[ "Awaiting review",pendingResult.count??pending.length ],[ "Pending loaded",pending.length ],[ "Recent records loaded",docs.length ]].forEach(([label,value])=>{
+  const tile=document.createElement("div");tile.className="ct-metric-card";
+  const number=document.createElement("strong");number.textContent=String(value);
+  const caption=document.createElement("span");caption.textContent=label;
+  tile.append(number,caption);summary.appendChild(tile);
+ });
+ area.appendChild(summary);
+ if(!docs.length){
+  const empty=document.createElement("p");empty.className="muted";empty.textContent="No driver documents have been submitted yet.";area.appendChild(empty);return;
+ }
+ if((pendingResult.count??pending.length)>pending.length){
+  const notice=document.createElement("p");notice.className="muted";
+  notice.textContent="More pending documents exist than this page can display. Review the oldest items first; refresh after each batch.";
+  area.appendChild(notice);
+ }
  docs.forEach(doc=>{
   const card=document.createElement("div");card.className="bookingitem";
   const title=document.createElement("strong");
@@ -3490,9 +3513,9 @@ async function loadAdminDriverDocuments(messageBox){
      const {error:updateError}=await db.from("driver_verification_documents").update({
       review_status:decision,review_note:decision==="rejected"?note.trim():null,
       reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id
-     }).eq("id",doc.id);
+     }).eq("id",doc.id).eq("review_status","pending");
      if(updateError){button.disabled=false;messageBox.textContent="Document review failed: "+updateError.message;return;}
-     messageBox.textContent="Driver document "+decision+". The driver has been notified.";
+     messageBox.textContent="Driver document "+decision+". Refreshing the review queue.";
      await loadAdminDriverDocuments(messageBox);
     };
     card.appendChild(button);
@@ -3501,7 +3524,6 @@ async function loadAdminDriverDocuments(messageBox){
   area.appendChild(card);
  });
 }
-
 async function loadAdminVehicleReviews(messageBox){
  const area=document.getElementById("adminVehicleReviews");
  area.textContent="Loading registered vehicles...";
