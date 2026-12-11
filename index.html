@@ -2663,29 +2663,38 @@ document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", asyn
   const button = document.getElementById("adminMfaRestartEnroll");
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
-  if (adminMfaSetupBusy) return;
+  if (adminMfaSetupBusy) {
+    status.textContent = "An authenticator operation is already running. Please wait.";
+    return;
+  }
   if (!pendingAdminMfaFactorId) {
-    error.textContent = "No unfinished authenticator setup was found. Reload the Admin Dashboard and try again.";
+    error.textContent = "No unfinished authenticator setup was found. Refresh the Admin Dashboard and try again.";
+    status.textContent = "No setup was restarted.";
     return;
   }
   button.disabled = true;
   error.textContent = "";
-  status.textContent = "Removing the unfinished authenticator setup...";
+  status.textContent = "Restarting authenticator setup: safely removing the unfinished setup...";
   const factorToRemove = pendingAdminMfaFactorId;
-  const { error: removeError } = await db.auth.mfa.unenroll({ factorId: factorToRemove });
-  if (removeError) {
+  try {
+    const { error: removeError } = await db.auth.mfa.unenroll({ factorId: factorToRemove });
+    if (removeError) throw removeError;
+    pendingAdminMfaFactorId = null;
+    document.getElementById("adminMfaPendingArea").style.display = "none";
+    document.getElementById("adminMfaEnrollArea").style.display = "block";
+    document.getElementById("adminMfaQr").removeAttribute("src");
+    document.getElementById("adminMfaQr").style.display = "none";
+    document.getElementById("adminMfaSecret").textContent = "";
+    document.getElementById("adminMfaEnrollCode").value = "";
+    document.getElementById("adminMfaVerifyEnroll").disabled = true;
+    status.textContent = "Old setup removed. Creating your fresh authenticator QR code...";
+    await startAdminMfaEnrollment();
+  } catch (restartError) {
+    status.textContent = "Authenticator setup could not be restarted. Administrator tools remain locked.";
+    error.textContent = restartError?.message || "An unexpected error occurred. Please refresh and try again.";
+  } finally {
     button.disabled = false;
-    status.textContent = "The unfinished setup could not be removed. Administrator tools remain locked.";
-    error.textContent = removeError.message;
-    return;
   }
-  pendingAdminMfaFactorId = null;
-  document.getElementById("adminMfaPendingArea").style.display = "none";
-  document.getElementById("adminMfaEnrollArea").style.display = "block";
-  document.getElementById("adminMfaQr").removeAttribute("src");
-  document.getElementById("adminMfaSecret").textContent = "";
-  status.textContent = "The old unfinished setup was removed. Tap Start authenticator setup to create exactly one fresh setup.";
-  button.disabled = false;
 });
 document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
   const code = document.getElementById("adminMfaEnrollCode").value.trim();
