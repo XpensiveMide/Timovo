@@ -147,6 +147,62 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
  #adminDashboard .panel{padding:15px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
+
+/* TIMOVO conversational AI experience */
+.timovo-ai-launch{margin:18px 0;padding:20px;border-radius:22px;background:linear-gradient(125deg,#091625,#152b40 65%,#273b48);color:#f7faf8;box-shadow:0 16px 36px rgba(7,19,31,.16);overflow:hidden;position:relative}
+.timovo-ai-launch:after{content:"";position:absolute;width:180px;height:180px;right:-50px;top:-70px;border-radius:50%;background:radial-gradient(circle,rgba(198,243,106,.18),transparent 70%);pointer-events:none}
+.ai-eyebrow{font-size:9px;letter-spacing:2px;color:var(--lime);font-weight:900}
+.timovo-ai-launch h3{font-size:24px;letter-spacing:-.04em;margin:9px 0 5px;color:white}
+.timovo-ai-launch p{color:#c1ccd0;margin:0 0 14px;font-size:12px;line-height:1.6}
+.timovo-ai-launch-btn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.15);color:#fff;border-radius:16px;position:relative;z-index:1}
+.ai-launch-orb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#0b1d2a;background:radial-gradient(circle at 35% 25%,#fff,#c6f36a 50%,#79a83d);font-size:22px;box-shadow:0 0 22px rgba(198,243,106,.3)}
+.timovo-ai-launch-btn b,.timovo-ai-launch-btn small{display:block}.timovo-ai-launch-btn b{font-size:13px}.timovo-ai-launch-btn small{font-size:10px;color:#bdc9ca;margin-top:3px;font-weight:400}.ai-launch-arrow{margin-left:auto;font-size:22px;color:var(--lime)}
+.timovo-ai-overlay{position:fixed;inset:0;z-index:1000;background:rgba(3,9,17,.82);backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;padding:0}
+.timovo-ai-overlay.hidden{display:none!important}
+.timovo-ai-shell{width:min(100%,560px);height:min(900px,100dvh);background:radial-gradient(ellipse at 50% 10%,#45326d 0%,#1b1835 34%,#090e1b 76%);color:#fff;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.timovo-ai-top{height:66px;flex:none;display:flex;align-items:center;gap:11px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(5,9,20,.18)}
+.ai-close{order:3;margin-left:auto;width:38px;height:38px;padding:0;border-radius:50%;font-size:25px;background:rgba(255,255,255,.12);color:#fff}
+.ai-brand-mark{width:34px;height:34px;border:1px solid rgba(198,243,106,.7);border-radius:12px;display:grid;place-items:center;color:var(--lime);font-weight:900}
+.timovo-ai-top strong,.timovo-ai-top small{display:block}.timovo-ai-top strong{font-size:12px;letter-spacing:2px}.timovo-ai-top small{font-size:8px;letter-spacing:1.5px;color:#b8b4c9;margin-top:3px}
+.ai-live-dot{font-size:8px;letter-spacing:1px;color:#c6f36a;margin-left:auto}
+.timovo-ai-stage{text-align:center;padding:16px 22px 8px;flex:none}
+.ai-orb-wrap{height:112px;width:112px;margin:0 auto 4px;position:relative;display:grid;place-items:center}
+.ai-orb{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fff 0%,#c9a7ff 14%,#8e4df2 38%,#31205c 72%);box-shadow:0 0 25px rgba(157,93,255,.65),inset 0 0 20px rgba(255,255,255,.4);animation:ai-breathe 3s ease-in-out infinite}
+.ai-orb span{font-size:27px;color:white;text-shadow:0 0 15px #fff}
+.ai-orb-ring{position:absolute;border:1px solid rgba(190,151,255,.35);border-radius:50%;inset:7px;animation:ai-ring 5s linear infinite}
+.ai-orb-ring.ring-two{inset:-2px;border-color:rgba(198,243,106,.2);animation-direction:reverse;animation-duration:8s}
+@keyframes ai-breathe{0%,100%{transform:scale(.96);filter:brightness(.95)}50%{transform:scale(1.06);filter:brightness(1.2)}}
+@keyframes ai-ring{to{transform:rotate(360deg)}}
+.ai-greeting{font-size:8px;letter-spacing:2.5px;color:#c6f36a;font-weight:800;margin:0 0 7px}
+.timovo-ai-stage h2{font-size:clamp(22px,5vw,29px);margin:0 0 7px;color:#fff;letter-spacing:-.04em}
+.ai-subtitle{font-size:11px;color:#c2bed0;margin:0 auto 12px;max-width:310px;line-height:1.5}
+.ai-suggestions{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.ai-suggestion{padding:8px 10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);border-radius:30px;color:#e8e3f1;font-size:9px}
+.ai-suggestion span{color:#c6f36a;margin-right:4px}
+.timovo-ai-conversation{flex:1;min-height:70px;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.ai-message{display:flex;align-items:flex-start;gap:8px;max-width:94%}
+.ai-message p{margin:0;padding:11px 13px;border-radius:15px;background:rgba(255,255,255,.1);color:#f1edf7;font-size:12px;line-height:1.55;white-space:pre-wrap}
+.ai-message-user{align-self:flex-end;flex-direction:row-reverse}
+.ai-message-user p{background:linear-gradient(120deg,#c6f36a,#9bcf4c);color:#12202a}
+.ai-avatar{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#a66bff,#5436a4);font-size:10px;font-weight:900}
+.ai-result-card{margin:4px 0 4px 34px;padding:15px;border:1px solid rgba(198,243,106,.34);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.055));}
+.ai-result-card .ai-result-label{font-size:8px;letter-spacing:2px;color:#c6f36a;font-weight:900}
+.ai-result-route{font-size:18px;font-weight:800;margin:9px 0 5px;line-height:1.35}
+.ai-result-meta{font-size:10px;color:#c9c3d6;line-height:1.7}
+.ai-result-card button{margin-top:12px;background:#c6f36a;color:#10202c;width:100%;font-size:11px}
+.timovo-ai-compose{flex:none;display:flex;align-items:center;gap:8px;padding:11px 13px;background:rgba(5,8,17,.6);border-top:1px solid rgba(255,255,255,.1)}
+.timovo-ai-compose textarea{flex:1;min-width:0;max-height:100px;resize:none;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13);color:#fff;border-radius:24px;padding:12px 14px;font-size:12px;line-height:1.4}
+.timovo-ai-compose textarea::placeholder{color:#aaa5b7}
+.ai-mic,.ai-send{width:42px;height:42px;flex:none;border-radius:50%;padding:0;display:grid;place-items:center}
+.ai-mic{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#e9e4f4}
+.ai-mic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.ai-mic.recording{background:#d94c70;box-shadow:0 0 0 5px rgba(217,76,112,.2)}
+.ai-send{background:#c6f36a;color:#10202c;font-size:19px}
+.ai-footnote{flex:none;text-align:center;padding:0 14px 10px;margin:0;background:rgba(5,8,17,.6);font-size:8px;color:#a9a3b7;line-height:1.5}
+@media(min-width:700px){.timovo-ai-shell{height:min(850px,92dvh);border:1px solid rgba(198,243,106,.2);border-radius:26px;box-shadow:0 30px 100px rgba(0,0,0,.45)}.timovo-ai-overlay{padding:20px}}
+@media(max-height:700px){.timovo-ai-stage{padding-top:6px}.ai-orb-wrap{height:75px;width:75px}.ai-orb{width:54px;height:54px}.ai-suggestion{padding:6px 8px}.timovo-ai-stage h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.ai-orb,.ai-orb-ring{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -246,23 +302,44 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
 <h2 id="formTitle">Book your ride</h2>
 <p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
 
-<div class="offeritem" id="smartBookingPanel" style="margin:14px 0">
- <strong>Describe your journey</strong>
- <p class="muted">Describe your journey naturally. TIMOVO AI will interpret your request and prepare the booking form. It never guesses a date, fare, driver or live availability.</p>
- <label for="smartBookingPrompt">YOUR TRIP IN YOUR OWN WORDS</label>
- <textarea id="smartBookingPrompt" rows="3" maxlength="500" placeholder="I need a ride from my location to..."></textarea>
- <button class="secondary" id="interpretBooking" type="button" style="margin-top:8px">Ask TIMOVO AI</button>
- <p class="muted" id="smartBookingStatus" aria-live="polite">You can still complete the booking form normally.</p>
-<section class="offeritem" id="passengerAiPanel" style="margin:14px 0">
- <strong>Passenger travel assistant</strong>
- <p class="muted">Ask about service choices, booking steps, safety or support. Guidance only; it cannot confirm a driver or change a trip.</p>
- <div id="passengerAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
- <label for="passengerAiPrompt">YOUR QUESTION</label>
- <textarea id="passengerAiPrompt" rows="2" maxlength="1000" placeholder="What should I check before accepting a ride?"></textarea>
- <button class="secondary" id="passengerAiSend" type="button" style="margin-top:8px">Ask passenger assistant</button>
- <p class="muted" id="passengerAiStatus" aria-live="polite">Sign in to start an assistant session.</p>
-</section>
-
+<div class="timovo-ai-launch" id="smartBookingPanel">
+ <div class="timovo-ai-launch-copy">
+  <span class="ai-eyebrow">YOUR PERSONAL MOBILITY ASSISTANT</span>
+  <h3>Where would you like to go?</h3>
+  <p>Talk or type naturally. TIMOVO AI will understand your journey and prepare your booking.</p>
+ </div>
+ <button class="timovo-ai-launch-btn" id="openTimovoAi" type="button"><span class="ai-launch-orb" aria-hidden="true">✦</span><span><b>Plan with TIMOVO AI</b><small>Voice or chat · Your journey, made simple</small></span><span class="ai-launch-arrow">↗</span></button>
+ <p class="muted" id="smartBookingStatus" aria-live="polite">You can also complete the booking form below.</p>
+</div>
+<div class="timovo-ai-overlay hidden" id="timovoAiExperience" role="dialog" aria-modal="true" aria-labelledby="timovoAiTitle">
+ <div class="timovo-ai-shell">
+  <header class="timovo-ai-top">
+   <button class="ai-close" id="closeTimovoAi" type="button" aria-label="Close assistant">×</button>
+   <div class="ai-brand-mark">T</div>
+   <div><strong id="timovoAiTitle">TIMOVO AI</strong><small>YOUR JOURNEY ASSISTANT</small></div>
+   <span class="ai-live-dot">READY</span>
+  </header>
+  <div class="timovo-ai-stage">
+   <div class="ai-orb-wrap" aria-hidden="true"><div class="ai-orb"><span>✦</span></div><div class="ai-orb-ring ring-one"></div><div class="ai-orb-ring ring-two"></div></div>
+   <p class="ai-greeting">LET'S GET YOU MOVING</p>
+   <h2>How can I help you today?</h2>
+   <p class="ai-subtitle">Tell me where you're going. You can speak or type your request.</p>
+   <div class="ai-suggestions">
+    <button type="button" class="ai-suggestion" data-ai-prompt="I need a ride from Akure to Lagos"> <span>↗</span> Book a ride</button>
+    <button type="button" class="ai-suggestion" data-ai-prompt="I need to send a package across town"> <span>◇</span> Send a package</button>
+    <button type="button" class="ai-suggestion" data-ai-prompt="I need an executive car"> <span>✧</span> Executive travel</button>
+   </div>
+  </div>
+  <div class="timovo-ai-conversation" id="timovoAiConversation" aria-live="polite">
+   <div class="ai-message ai-message-bot"><span class="ai-avatar">T</span><p>Hello. I'm your TIMOVO travel assistant. Tell me your pickup and destination, and I'll prepare your journey.</p></div>
+  </div>
+  <div class="timovo-ai-compose">
+   <button type="button" class="ai-mic" id="timovoAiMic" aria-label="Speak your journey"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path></svg></button>
+   <textarea id="timovoAiInput" rows="1" maxlength="1000" placeholder="Tell me where you want to go..." aria-label="Describe your journey"></textarea>
+   <button type="button" class="ai-send" id="interpretBooking" aria-label="Send message">➤</button>
+  </div>
+  <p class="ai-footnote" id="timovoAiStatus" aria-live="polite">TIMOVO AI will never invent a driver, fare or availability.</p>
+ </div>
 </div>
 <form id="bookingForm">
 <div class="field">
@@ -631,75 +708,75 @@ function refreshScheduledBookingLimits(){
 refreshScheduledBookingLimits();
 document.getElementById("scheduledAt").addEventListener("focus",refreshScheduledBookingLimits);
 
-async function interpretSmartBooking(){
-  const promptText=document.getElementById("smartBookingPrompt").value.trim();
-  const status=document.getElementById("smartBookingStatus");
-  const button=document.getElementById("interpretBooking");
-  if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
-  const {data:sessionData}=await db.auth.getSession();
-  const accessToken=sessionData?.session?.access_token;
-  if(!accessToken){status.textContent="Sign in to use TIMOVO AI. You can still complete the booking form manually.";return;}
-  button.disabled=true;
-  button.textContent="TIMOVO AI is thinking…";
-  status.textContent="Understanding your journey. Please check the details before submitting.";
-  try{
-    const response=await fetch("/api/ai/chat",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},
-      body:JSON.stringify({mode:"booking",prompt:promptText})
-    });
-    const payload=await response.json().catch(()=>({}));
-    if(!response.ok||!payload.ok||!payload.booking){
-      status.textContent=payload.error||"TIMOVO AI is temporarily unavailable. You can still fill in the booking form manually.";
-      return;
-    }
-    const booking=payload.booking;
-    if(booking.pickup)document.getElementById("pickup").value=booking.pickup;
-    if(booking.destination)document.getElementById("destination").value=booking.destination;
-    if(!booking.pickup||!booking.destination){
-      status.textContent=booking.clarification||"Please tell TIMOVO both your pickup and destination. No journey details have been guessed.";
-      return;
-    }
-    smartBookingFutureIntent=booking.scheduled===true;
-    const service=booking.service||"ride";
-    selectedService=service;
-    document.querySelectorAll(".service").forEach(serviceButton=>{
-      const active=serviceButton.dataset.service===service;
-      serviceButton.classList.toggle("active",active);
-      serviceButton.setAttribute("aria-pressed",String(active));
-    });
-    document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
-    if(booking.vehicle)document.getElementById("vehicle").value=booking.vehicle;
-    updateCoverageNote();
-    const pickup=booking.pickup;
-    const pickupMatches=nationalLocations
-      .filter(item=>pickup.toLowerCase().includes(item.city.toLowerCase()))
-      .sort((a,b)=>b.city.length-a.city.length);
-    const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
-    if(pickupCity){
-      document.getElementById("state").value=pickupCity.state;
-      populateCities(pickupCity.state);
-      document.getElementById("city").value=pickupCity.city;
-      updateCoverageNote();
-    }
-    if(smartBookingFutureIntent){
-      status.textContent="TIMOVO AI identified a scheduled journey ("+(booking.date_phrase||"future trip")+"). Choose the exact pickup date and time below; TIMOVO will not guess it.";
-      document.getElementById("scheduledAt").focus();
-    }else if(pickupCity){
-      status.textContent="TIMOVO AI prepared your "+service+" request and matched "+pickupCity.city+", "+pickupCity.state+". Review every field before submitting.";
-    }else{
-      status.textContent="TIMOVO AI prepared your "+service+" request. Please select the correct pickup state and city, then review every field.";
-    }
-    if(booking.clarification)status.textContent+=" "+booking.clarification;
-    document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(error){
-    status.textContent="TIMOVO AI could not connect. Please try again or complete the form manually.";
-  }finally{
-    button.disabled=false;
-    button.textContent="Ask TIMOVO AI";
-  }
+function openTimovoAi(){document.getElementById("timovoAiExperience").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>document.getElementById("timovoAiInput").focus(),180);}
+function closeTimovoAi(){document.getElementById("timovoAiExperience").classList.add("hidden");document.body.style.overflow="";}
+function addTimovoAiMessage(message,who){
+ const log=document.getElementById("timovoAiConversation"),bubble=document.createElement("div");
+ bubble.className="ai-message "+(who==="user"?"ai-message-user":"ai-message-bot");
+ if(who!=="user"){const avatar=document.createElement("span");avatar.className="ai-avatar";avatar.textContent="T";bubble.appendChild(avatar);}
+ const p=document.createElement("p");p.textContent=message;bubble.appendChild(p);log.appendChild(bubble);log.scrollTop=log.scrollHeight;
 }
-document.getElementById("interpretBooking").addEventListener("click",interpretSmartBooking);
+function showTimovoAiTripCard(booking){
+ const log=document.getElementById("timovoAiConversation"),card=document.createElement("div");card.className="ai-result-card";
+ const label=document.createElement("div");label.className="ai-result-label";label.textContent="YOUR JOURNEY SUMMARY";
+ const route=document.createElement("div");route.className="ai-result-route";route.textContent=booking.pickup+"  →  "+booking.destination;
+ const meta=document.createElement("div");meta.className="ai-result-meta";
+ meta.textContent=(booking.service||"ride").toUpperCase()+" · "+(booking.vehicle||"Vehicle to be selected")+" · "+(booking.scheduled?(booking.date_phrase||"Scheduled journey"):"As soon as possible");
+ const note=document.createElement("div");note.className="ai-result-meta";note.style.marginTop="8px";note.textContent="No driver has been assigned. Available driver offers, if any, are shown only after a real booking request is submitted.";
+ const review=document.createElement("button");review.type="button";review.textContent="Review journey details";
+ review.addEventListener("click",()=>{closeTimovoAi();document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});});
+ card.append(label,route,meta,note,review);log.appendChild(card);log.scrollTop=log.scrollHeight;
+}
+async function interpretSmartBooking(overridePrompt){
+ const input=document.getElementById("timovoAiInput"),status=document.getElementById("timovoAiStatus"),button=document.getElementById("interpretBooking");
+ const promptText=(overridePrompt||input.value).trim();
+ if(!promptText){status.textContent="Tell me your pickup and destination first.";return;}
+ const {data:sessionData}=await db.auth.getSession(),accessToken=sessionData?.session?.access_token;
+ if(!accessToken){status.textContent="Please sign in to use your private TIMOVO AI assistant.";addTimovoAiMessage("Please sign in first. Your booking form is still available on the page.","bot");return;}
+ addTimovoAiMessage(promptText,"user");input.value="";button.disabled=true;status.textContent="TIMOVO AI is understanding your journey…";
+ try{
+  const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({mode:"booking",prompt:promptText})});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok||!payload.ok||!payload.booking){const message=payload.error||"I couldn't prepare that journey just now. Please try again.";addTimovoAiMessage(message,"bot");status.textContent=message;return;}
+  const booking=payload.booking;
+  if(booking.pickup)document.getElementById("pickup").value=booking.pickup;
+  if(booking.destination)document.getElementById("destination").value=booking.destination;
+  if(!booking.pickup||!booking.destination){const clarification=booking.clarification||"Please tell me both your pickup and destination.";addTimovoAiMessage(clarification,"bot");status.textContent="One more detail needed.";return;}
+  smartBookingFutureIntent=booking.scheduled===true;
+  const service=booking.service||"ride";selectedService=service;
+  document.querySelectorAll(".service").forEach(serviceButton=>{const active=serviceButton.dataset.service===service;serviceButton.classList.toggle("active",active);serviceButton.setAttribute("aria-pressed",String(active));});
+  document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
+  if(booking.vehicle)document.getElementById("vehicle").value=booking.vehicle;
+  updateCoverageNote();
+  const pickupMatches=nationalLocations.filter(item=>booking.pickup.toLowerCase().includes(item.city.toLowerCase())).sort((a,b)=>b.city.length-a.city.length);
+  const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
+  if(pickupCity){document.getElementById("state").value=pickupCity.state;populateCities(pickupCity.state);document.getElementById("city").value=pickupCity.city;updateCoverageNote();}
+  if(smartBookingFutureIntent){document.getElementById("scheduledAt").focus();addTimovoAiMessage("I've understood that this is a scheduled journey. Please choose the exact date and pickup time in the booking form; I won't guess it.","bot");}
+  else addTimovoAiMessage("I've prepared your journey. Please review the summary and confirm the details below before submitting.","bot");
+  showTimovoAiTripCard(booking);
+  document.getElementById("smartBookingStatus").textContent="TIMOVO AI prepared your journey. Review all details before submitting.";
+  status.textContent="Journey prepared · no driver or fare has been invented.";
+ }catch(error){const message="I couldn't connect just now. Please try again or use the booking form.";addTimovoAiMessage(message,"bot");status.textContent=message;}
+ finally{button.disabled=false;}
+}
+document.getElementById("openTimovoAi").addEventListener("click",openTimovoAi);
+document.getElementById("closeTimovoAi").addEventListener("click",closeTimovoAi);
+document.getElementById("interpretBooking").addEventListener("click",()=>interpretSmartBooking());
+document.getElementById("timovoAiInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();interpretSmartBooking();}});
+document.querySelectorAll(".ai-suggestion").forEach(button=>button.addEventListener("click",()=>interpretSmartBooking(button.dataset.aiPrompt)));
+document.getElementById("timovoAiMic").addEventListener("click",()=>{
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const mic=document.getElementById("timovoAiMic"),status=document.getElementById("timovoAiStatus");
+ if(!SpeechRecognition){status.textContent="Voice input isn't supported by this browser. You can type your journey below.";return;}
+ const recognition=new SpeechRecognition();recognition.lang="en-NG";recognition.interimResults=false;recognition.maxAlternatives=1;
+ mic.classList.add("recording");status.textContent="Listening… tell me your journey.";
+ recognition.onresult=event=>{const spoken=event.results?.[0]?.[0]?.transcript||"";document.getElementById("timovoAiInput").value=spoken;status.textContent=spoken?"I heard: "+spoken:"I didn't catch that. Please try again.";};
+ recognition.onerror=()=>{status.textContent="Voice input stopped. You can type your journey instead.";};
+ recognition.onend=()=>mic.classList.remove("recording");
+ try{recognition.start();}catch(error){mic.classList.remove("recording");status.textContent="Microphone could not start. Please type your journey.";}
+});
+document.getElementById("timovoAiExperience").addEventListener("click",event=>{if(event.target.id==="timovoAiExperience")closeTimovoAi();});
+
 
 function appendAiMessage(threadId,speaker,message){
  const thread=document.getElementById(threadId);if(!thread)return;
