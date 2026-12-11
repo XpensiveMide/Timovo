@@ -585,6 +585,28 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #authForm input[type=tel],#authForm input[inputmode=numeric]{width:100%}
 @media(max-width:430px){.auth-provider-grid{grid-template-columns:1fr}.auth-provider-btn{min-height:45px}}
 </style>
+<style>
+/* TIMOVO phone/email registration and linked social access */
+#authForm{max-width:560px;margin:0 auto}
+.auth-social-signin{margin:18px 0 0;padding:13px 14px;border:1px solid #e0e7e1;border-radius:13px;background:#f8faf7}
+.auth-social-signin summary{cursor:pointer;color:#203b39;font-size:12px;font-weight:800}
+.auth-social-signin p{font-size:11px;line-height:1.5;color:#687a75}
+.auth-social-signin .auth-provider-btn:disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
+.timovo-linked-auth{margin:14px 0 17px;padding:16px;border:1px solid #dce6dc;border-radius:18px;background:linear-gradient(145deg,#f8fbf4,#eef4ed)}
+.linked-auth-heading small{color:#577b36;font-size:9px;font-weight:900;letter-spacing:1.7px}
+.linked-auth-heading h3{margin:5px 0 4px;color:#102b35;font-size:19px}
+.linked-auth-heading p{margin:0 0 13px;color:#64736d;font-size:11px;line-height:1.5}
+.linked-auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.linked-auth-option{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #dce6dc;border-radius:12px;background:#fff;color:#102b35;text-align:left}
+.linked-auth-option>span:nth-child(2){display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}
+.linked-auth-option strong{font-size:11px}
+.linked-auth-option small{color:#6d7c75;font-size:9px;line-height:1.35}
+.linked-auth-option>b{color:#668b39;font-size:9px}
+.linked-auth-option:disabled{background:#f3f7ef;cursor:default}
+.linked-auth-option:disabled>b{color:#4d7c35}
+.linked-auth-note{margin:11px 1px 0;color:#64736d;font-size:10px;line-height:1.55}
+@media(max-width:430px){.linked-auth-grid{grid-template-columns:1fr}.timovo-linked-auth{padding:13px}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -643,23 +665,17 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div id="authForm">
  <div class="auth-intro">
   <span class="auth-eyebrow">WELCOME TO TIMOVO</span>
-  <h3>Choose how to continue</h3>
-  <p>One account for every TIMOVO journey.</p>
+  <h3>Create your account</h3>
+  <p>Start with your email address or phone number. You can connect social accounts later in your settings.</p>
  </div>
- <div class="auth-provider-grid" aria-label="Sign in options">
-  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('google')"><span class="auth-provider-mark google-mark" aria-hidden="true">G</span><span>Continue with Google</span></button>
-  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('facebook')"><span class="auth-provider-mark facebook-mark" aria-hidden="true">f</span><span>Continue with Facebook</span></button>
-  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('custom:tiktok')"><span class="auth-provider-mark tiktok-mark" aria-hidden="true">♪</span><span>Continue with TikTok</span></button>
-  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('x')"><span class="auth-provider-mark x-mark" aria-hidden="true">X</span><span>Continue with X</span></button>
- </div>
- <div class="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>
+ <div class="auth-divider"><span>EMAIL ADDRESS</span></div>
  <div class="field">
-  <label>EMAIL ADDRESS</label>
-  <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+  <label>GMAIL OR EMAIL ADDRESS</label>
+  <input id="email" type="email" placeholder="you@gmail.com" autocomplete="email">
  </div>
  <div class="field">
   <label>PASSWORD</label>
-  <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+  <input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
  </div>
  <div class="authbuttons">
   <button class="primary" onclick="register()">Create account</button>
@@ -667,23 +683,43 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <button class="secondary" type="button" onclick="sendPasswordReset()" style="width:100%;margin-top:9px">Forgot password?</button>
  <button id="resendConfirmation" class="secondary hidden" style="width:100%;margin-top:9px" onclick="resendConfirmation()">Resend confirmation email</button>
- <div class="auth-divider"><span>OR CONTINUE WITH PHONE</span></div>
+ <div class="auth-divider"><span>PHONE NUMBER</span></div>
  <div class="field">
-  <label>PHONE NUMBER</label>
+  <label>PHONE WITH COUNTRY CODE</label>
   <input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+2348012345678" aria-describedby="phoneAuthHelp">
-  <small id="phoneAuthHelp" class="muted">Include your country code.</small>
+  <small id="phoneAuthHelp" class="muted">Enter your full international number.</small>
  </div>
  <button class="secondary" type="button" id="sendPhoneOtpButton" onclick="sendPhoneOtp()" style="width:100%">Send SMS code</button>
  <div class="field" style="margin-top:11px">
-  <label>VERIFICATION CODE</label>
+  <label>SMS VERIFICATION CODE</label>
   <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS code">
  </div>
  <button class="primary" type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" style="width:100%">Verify phone and continue</button>
- <p class="auth-method-note">Some sign-in methods require provider setup before they can be used. Phone sign-in also requires an SMS provider. Never share your password or verification code.</p>
+ <details class="auth-social-signin">
+  <summary>Already linked a social account? Sign in</summary>
+  <p>Use a social account only after it has been connected to your existing TIMOVO account.</p>
+  <div class="auth-provider-grid">
+   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark google-mark">G</span><span>Google · Sign-in setup pending</span></button>
+   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark facebook-mark">f</span><span>Facebook · Sign-in setup pending</span></button>
+   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark tiktok-mark">♪</span><span>TikTok · Sign-in setup pending</span></button>
+   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark x-mark">X</span><span>X · Sign-in setup pending</span></button>
+  </div>
+ </details>
+ <p class="auth-method-note">Phone accounts require SMS delivery to be configured. Social sign-in will be enabled after secure account linking is activated. Never share your password or verification code.</p>
 </div>
 
 <div id="loggedIn" class="hidden">
 <p id="welcome"></p>
+<section class="timovo-linked-auth" id="linkedAuthMethods" aria-label="Connected sign-in methods">
+ <div class="linked-auth-heading"><div><small>ACCOUNT SECURITY</small><h3>Connected sign-in methods</h3><p>Keep one TIMOVO account and connect extra ways to access it.</p></div></div>
+ <div class="linked-auth-grid">
+  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('google')"><span class="auth-provider-mark google-mark">G</span><span><strong>Google</strong><small id="linkedStatusGoogle">Not connected</small></span><b>Connect</b></button>
+  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('facebook')"><span class="auth-provider-mark facebook-mark">f</span><span><strong>Facebook</strong><small id="linkedStatusFacebook">Not connected</small></span><b>Connect</b></button>
+  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('custom:tiktok')"><span class="auth-provider-mark tiktok-mark">♪</span><span><strong>TikTok</strong><small id="linkedStatusTiktok">Not connected</small></span><b>Connect</b></button>
+  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('x')"><span class="auth-provider-mark x-mark">X</span><span><strong>X</strong><small id="linkedStatusX">Not connected</small></span><b>Connect</b></button>
+ </div>
+ <p class="linked-auth-note" id="linkedAuthMessage" aria-live="polite">Connect a social account here after signing in with your phone number or email.</p>
+</section>
 <div class="timovo-account-hub" aria-label="Your TIMOVO account services">
  <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Account centre</h3><p>Manage your TIMOVO experience from one place.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
  <div class="timovo-account-grid">
@@ -1007,15 +1043,51 @@ async function resendConfirmation(){
 
 async function signInWithProvider(provider){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here.");return;}
- const labels={google:"Google (Gmail)",facebook:"Facebook",x:"X","custom:tiktok":"TikTok"};
- message("authMessage","Connecting to "+(labels[provider]||"your provider")+"…");
+ message("authMessage","Social sign-in is temporarily locked while TIMOVO enables protection against creating duplicate accounts. Sign in with your original email or phone method for now.");
+}
+
+async function loadLinkedAuthMethods(){
+ const box=document.getElementById("linkedAuthMethods");
+ if(!box||!currentUser)return;
+ const statusIds={google:"linkedStatusGoogle",facebook:"linkedStatusFacebook","custom:tiktok":"linkedStatusTiktok",x:"linkedStatusX"};
  try{
-  const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin,scopes:provider==="facebook"?"email,public_profile":undefined}});
-  if(error){
-   const name=labels[provider]||"This provider";
-   message("authMessage",name+" sign-in is not enabled yet. Its provider credentials and callback settings must be completed in Supabase before users can continue.");
+  const {data,error}=await db.auth.getUserIdentities();
+  if(error)throw error;
+  const identities=data?.identities||[];
+  for(const [provider,id] of Object.entries(statusIds)){
+   const linked=identities.some(identity=>identity.provider===provider||(provider==="custom:tiktok"&&identity.provider==="tiktok"));
+   const el=document.getElementById(id);
+   if(el)el.textContent=linked?"Connected to this TIMOVO account":"Not connected";
+   const button=el?.closest("button");
+   const action=button?.querySelector("b");
+   if(action)action.textContent=linked?"Connected":"Connect";
+   if(button)button.disabled=linked;
   }
- }catch(_){message("authMessage","The sign-in provider could not be reached. Check its setup and try again.");}
+ }catch(_){
+  const note=document.getElementById("linkedAuthMessage");
+  if(note)note.textContent="We could not load your linked sign-in methods. Refresh your account and try again.";
+ }
+}
+
+async function linkSocialIdentity(provider){
+ if(IS_DEPLOY_PREVIEW){message("linkedAuthMessage","Social account linking is disabled in development preview.");return;}
+ if(!currentUser){message("authMessage","Sign in with your TIMOVO email or phone first.");return;}
+ const labels={google:"Google",facebook:"Facebook",x:"X","custom:tiktok":"TikTok"};
+ const note=document.getElementById("linkedAuthMessage");
+ if(note)note.textContent="Connecting "+(labels[provider]||"social account")+" to your TIMOVO account…";
+ try{
+  const {error}=await db.auth.linkIdentity({provider,options:{redirectTo:window.location.origin}});
+  if(error){
+   const detail=String(error.message||"");
+   if(/manual linking|identity.*link|not enabled|unsupported/i.test(detail)){
+    if(note)note.textContent="Secure social linking is not enabled in TIMOVO’s Supabase Auth settings yet. The account remains unchanged. Enable Manual Linking, then try again.";
+   }else if(note)note.textContent=(labels[provider]||"This provider")+" could not be connected. Check that its OAuth provider credentials and callback are configured, then try again.";
+   return;
+  }
+  if(note)note.textContent="Finish the provider confirmation. TIMOVO will return here when the account is connected.";
+ }catch(_){
+  if(note)note.textContent="The connection could not be confirmed. Your TIMOVO account has not been changed.";
+ }
 }
 
 function normalizeAuthPhone(value){
@@ -1133,6 +1205,7 @@ async function refreshAccount(){
   return;
  }
 
+ await loadLinkedAuthMethods();
  const [adminResult,driverResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",currentUser.id).maybeSingle(),
   db.from("drivers").select("id").eq("id",currentUser.id).maybeSingle()
