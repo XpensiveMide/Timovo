@@ -1051,14 +1051,22 @@ function renderUniversityTownDirectory(){
 async function loadCities(){
  const stateSelect=document.getElementById("state");
  const citySelect=document.getElementById("city");
+ stateSelect.disabled=true;
+ citySelect.disabled=true;
+ stateSelect.innerHTML='<option value="">Loading states...</option>';
+ citySelect.innerHTML='<option value="">Loading towns...</option>';
  const {data,error}=await db.from("service_cities")
   .select("city,state,is_active")
   .eq("country","Nigeria")
   .order("state")
   .order("city");
  if(error){
-  stateSelect.innerHTML='<option value="">Locations unavailable</option>';
-  citySelect.innerHTML='<option value="">Please refresh</option>';
+  nationalLocations=[];
+  stateSelect.innerHTML='<option value="">Locations unavailable · refresh to retry</option>';
+  citySelect.innerHTML='<option value="">Locations unavailable</option>';
+  stateSelect.disabled=true;
+  citySelect.disabled=true;
+  document.getElementById("coverageNote").textContent="TIMOVO could not load the service-area directory. Please refresh before booking.";
   return;
  }
  nationalLocations=data||[];
@@ -1068,6 +1076,7 @@ async function loadCities(){
  states.forEach(state=>{
   const option=document.createElement("option");option.value=state;option.textContent=state;stateSelect.appendChild(option);
  });
+ stateSelect.disabled=states.length===0;
  stateSelect.value=states.includes("Ekiti")?"Ekiti":"";
  populateCities(stateSelect.value);
  stateSelect.addEventListener("change",()=>populateCities(stateSelect.value));
@@ -1077,11 +1086,13 @@ async function loadCities(){
 function populateCities(state){
  const citySelect=document.getElementById("city");
  citySelect.innerHTML='<option value="">Choose city / town</option>';
- nationalLocations.filter(x=>x.state===state).forEach(item=>{
+ const towns=nationalLocations.filter(x=>x.state===state);
+ towns.forEach(item=>{
   const option=document.createElement("option");option.value=item.city;
   option.textContent=item.city+(item.is_active?"":" · Coming soon");
   citySelect.appendChild(option);
  });
+ citySelect.disabled=towns.length===0;
  updateCoverageNote();
 }
 function updateCoverageNote(){
