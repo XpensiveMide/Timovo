@@ -1783,16 +1783,26 @@ async function loadBookings(){
    }
    addTripSafetyReport(div,item.id);
   }
-  const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id)
-    .slice().sort((a,b)=>Number(a.offered_fare)-Number(b.offered_fare));
+  const allBookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
+  // Only offers that can still be acted on are compared while a booking is pending.
+  // Once assigned, show only the accepted offer; withdrawn/declined quotes must not
+  // be presented as current choices or incorrectly receive the lowest-fare label.
+  const bookingOffers=allBookingOffers.filter(offer=>
+    item.status==="pending" ? offer.status==="pending" :
+    ["accepted","arrived","in_progress","completed"].includes(item.status) ? offer.status==="accepted" : false
+  ).slice().sort((a,b)=>Number(a.offered_fare)-Number(b.offered_fare));
   if(bookingOffers.length){
     const compareHeading=document.createElement("div");compareHeading.style.margin="14px 0 8px";
-    const compareTitle=document.createElement("strong");compareTitle.textContent="Compare driver offers ("+bookingOffers.length+")";
+    const compareTitle=document.createElement("strong");
+    compareTitle.textContent=item.status==="pending"?"Compare available driver offers ("+bookingOffers.length+")":"Selected driver offer";
     const compareNote=document.createElement("p");compareNote.className="muted";compareNote.style.margin="4px 0 0";
-    compareNote.textContent="Drivers set their own route fares. Compare the price, driver history and verified vehicle before you choose.";
+    compareNote.textContent=item.status==="pending"
+      ?"Drivers set their own route fares. Compare the price, driver history and verified vehicle before you choose. The lowest fare is not automatically the best choice."
+      :"This is the fare from the driver selected for this trip.";
     compareHeading.append(compareTitle,compareNote);div.appendChild(compareHeading);
   }
-  const lowestFare=bookingOffers.length?Math.min(...bookingOffers.map(offer=>Number(offer.offered_fare)).filter(Number.isFinite)):null;
+  const validOfferFares=bookingOffers.map(offer=>Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
+  const lowestFare=item.status==="pending"&&validOfferFares.length?Math.min(...validOfferFares):null;
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
     if(Number(offer.offered_fare)===lowestFare){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
@@ -1802,7 +1812,7 @@ async function loadBookings(){
     offerStatus.textContent=offer.status.toUpperCase();
     card.append(fare,offerStatus);
     if(Number(offer.offered_fare)===lowestFare){
-      const lowLabel=document.createElement("span");lowLabel.className="pill";lowLabel.style.marginLeft="6px";lowLabel.textContent="LOWEST FARE";
+      const lowLabel=document.createElement("span");lowLabel.className="pill";lowLabel.style.marginLeft="6px";lowLabel.textContent="LOWEST AVAILABLE FARE";
       card.appendChild(lowLabel);
     }
     const driverPanel=document.createElement("div");driverPanel.style.display="flex";driverPanel.style.alignItems="center";driverPanel.style.gap="10px";driverPanel.style.marginTop="10px";
