@@ -1335,7 +1335,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    .update({phone:document.getElementById("phone").value.trim()})
    .eq("id",currentUser.id);
   if(profileError){
-   message("bookingMessage","Could not save your phone number: "+profileError.message);
+   message("bookingMessage","Your phone number could not be saved. Check the number and your connection, then try again.");
    return;
   }
   const booking={
@@ -1352,7 +1352,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   };
   const {error}=await db.from("bookings").insert(booking);
   if(error){
-   message("bookingMessage","Booking not submitted: "+error.message);
+   message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
    return;
   }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
