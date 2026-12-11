@@ -2287,6 +2287,21 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <div id="adminOverviewStatus" class="muted" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</div>
     <div id="adminOverviewCards" class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
   </section>
+  <section class="bookingitem" id="adminBookingMonitor" style="margin:14px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">Passenger booking control</h3><p class="muted" style="margin:5px 0">Recent booking requests across TIMOVO. Read-only oversight; trip changes remain with the authorised passenger and driver workflows.</p></div>
+      <button class="secondary" id="refreshAdminBookings" type="button">Refresh bookings</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0" id="adminBookingStatusTotals"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+      <input id="adminBookingSearch" type="search" placeholder="Search route, city or booking ID" aria-label="Search bookings">
+      <select id="adminBookingStatusFilter" aria-label="Filter bookings by status">
+        <option value="all">All booking statuses</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="arrived">Driver arrived</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <p class="muted" id="adminBookingMonitorStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
+    <div id="adminBookingMonitorList"></div>
+  </section>
   <section class="bookingitem" id="adminMfaPanel" style="margin:14px 0;border:1px solid var(--gold);display:none">
     <h3>Administrator two-step verification</h3>
     <p class="muted" id="adminMfaStatus">Checking your administrator security level...</p>
@@ -2914,13 +2929,104 @@ async function loadAdminOperationsOverview() {
 
 document.getElementById("refreshAdminOverview")?.addEventListener("click", () => void loadAdminOperationsOverview());
 
+async function loadAdminBookingMonitor() {
+  const status = document.getElementById("adminBookingMonitorStatus");
+  const list = document.getElementById("adminBookingMonitorList");
+  const totals = document.getElementById("adminBookingStatusTotals");
+  if (!status || !list || !totals) return;
+  status.textContent = "Loading recent passenger bookings...";
+  list.innerHTML = "";
+  const { data: bookings, error } = await db.from("bookings")
+    .select("id,service_type,pickup,destination,city,state,status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) {
+    status.textContent = "Booking monitor unavailable: " + error.message;
+    totals.innerHTML = "";
+    return;
+  }
+  const rows = bookings || [];
+  const statuses = ["pending","accepted","arrived","in_progress","completed","cancelled"];
+  totals.innerHTML = "";
+  statuses.forEach(key => {
+    const card = document.createElement("div");
+    card.className = "bookingitem";
+    card.style.margin = "0";
+    const number = document.createElement("strong");
+    number.style.display = "block";
+    number.style.fontSize = "1.2rem";
+    number.textContent = String(rows.filter(item => item.status === key).length);
+    const label = document.createElement("span");
+    label.className = "muted";
+    label.textContent = key.replaceAll("_"," ");
+    card.append(number,label);
+    totals.appendChild(card);
+  });
+  const search = document.getElementById("adminBookingSearch");
+  const filter = document.getElementById("adminBookingStatusFilter");
+  const render = () => {
+    const term = (search?.value || "").trim().toLowerCase();
+    const selected = filter?.value || "all";
+    const filtered = rows.filter(item => {
+      const haystack = [item.id,item.pickup,item.destination,item.city,item.state,item.service_type,item.status].filter(Boolean).join(" ").toLowerCase();
+      return (selected === "all" || item.status === selected) && (!term || haystack.includes(term));
+    });
+    list.innerHTML = "";
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = rows.length ? "No bookings match this search or status filter." : "No passenger bookings have been submitted yet. New requests will appear here after a passenger books.";
+      list.appendChild(empty);
+      return;
+    }
+    filtered.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "bookingitem";
+      card.style.margin = "10px 0";
+      const heading = document.createElement("strong");
+      heading.textContent = (item.service_type || "SERVICE").toUpperCase() + " · " + String(item.status || "unknown").replaceAll("_"," ").toUpperCase();
+      const route = document.createElement("p");
+      route.textContent = (item.pickup || "Pickup not supplied") + " → " + (item.destination || "Destination not supplied");
+      const meta = document.createElement("p");
+      meta.className = "muted";
+      meta.textContent = [item.city,item.state,item.vehicle_type].filter(Boolean).join(" · ") + " · " + new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
+      const assignment = document.createElement("p");
+      assignment.className = "muted";
+      assignment.textContent = item.driver_id ? "Driver assigned" : "No driver assigned";
+      if (item.agreed_fare !== null && item.agreed_fare !== undefined) {
+        assignment.textContent += " · Agreed fare ₦" + Number(item.agreed_fare).toLocaleString("en-NG");
+      }
+      if (item.scheduled_at) {
+        const scheduled = document.createElement("p");
+        scheduled.className = "muted";
+        scheduled.textContent = "Scheduled pickup · " + new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
+        card.appendChild(scheduled);
+      }
+      const ref = document.createElement("small");
+      ref.className = "muted";
+      ref.textContent = "Booking " + String(item.id).slice(0,8);
+      card.append(heading,route,meta,assignment,ref);
+      list.appendChild(card);
+    });
+  };
+  if (search && !search.dataset.bound) { search.addEventListener("input",render); search.dataset.bound = "1"; }
+  if (filter && !filter.dataset.bound) { filter.addEventListener("change",render); filter.dataset.bound = "1"; }
+  render();
+  status.textContent = "Showing " + rows.length + " most recent booking(s) · read-only administrator view · Updated " + new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+}
+
+document.getElementById("refreshAdminBookings")?.addEventListener("click", () => void loadAdminBookingMonitor());
+
+
 function clearAdminPrivatePanels() {
-  ["adminApplications","adminOverviewCards","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
+  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.innerHTML = "";
   });
   const overviewStatus = document.getElementById("adminOverviewStatus");
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
+  const bookingStatus = document.getElementById("adminBookingMonitorStatus");
+  if (bookingStatus) bookingStatus.textContent = "Administrator verification required.";
   const mfaPanel = document.getElementById("adminMfaPanel");
   if (mfaPanel) mfaPanel.style.display = "none";
 }
@@ -2956,6 +3062,7 @@ async function loadAdminDashboard() {
 
   messageBox.textContent = "Administrator access confirmed · MFA verified.";
   await loadAdminOperationsOverview();
+  await loadAdminBookingMonitor();
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
