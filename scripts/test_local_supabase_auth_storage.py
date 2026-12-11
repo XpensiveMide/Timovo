@@ -188,6 +188,9 @@ def main():
     print("PASS: vehicle registration is owner-only, starts pending, and is hidden from unrelated users")
 
     # Exercise passenger booking creation, visibility, and offer restrictions locally.
+    db_url = os.environ.get("LOCAL_DB_URL")
+    if not db_url:
+        fail("LOCAL_DB_URL is missing")
     # Seed one synthetic active service locality in the disposable database only.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
@@ -248,9 +251,6 @@ def main():
 
     # Add only the synthetic admin to the allow-list; no production identities/data exist here.
     admin_id = str(uuid.UUID(users["admin"]["id"]))
-    db_url = os.environ.get("LOCAL_DB_URL")
-    if not db_url:
-        fail("LOCAL_DB_URL is missing")
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          f"INSERT INTO public.admin_users (user_id) VALUES ('{admin_id}')"],
