@@ -50,6 +50,85 @@ button{border:0;border-radius:10px;padding:13px 17px;font-weight:bold;cursor:poi
 .hidden{display:none!important}
 footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 @media(max-width:650px){.servicegrid{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.hero{padding:23px}}
+ 
+/* TIMOVO premium mobility redesign */
+:root{--navy:#07131f;--navy2:#0c2030;--gold:#e4bd69;--cream:#f5f4ee;--muted:#758292;--line:#e3e8ec;--lime:#c6f36a;--ink:#10202c}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(198,243,106,.10),transparent 32%),linear-gradient(180deg,#eef1ef 0%,#f8f8f5 38%,#edf0ee 100%);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.01em}
+.top{position:sticky;top:0;z-index:50;padding:16px clamp(18px,5vw,76px);background:rgba(5,16,26,.94);backdrop-filter:blur(18px);border-bottom:1px solid rgba(228,189,105,.22);box-shadow:0 12px 35px rgba(3,12,20,.18)}
+.brand{font-size:25px;letter-spacing:4px;color:#fff;text-shadow:0 0 22px rgba(198,243,106,.16)}
+.brand small{color:var(--lime);font-size:9px;letter-spacing:2.5px}
+.top>div:last-child{font-size:10px!important;letter-spacing:2px;color:var(--gold)!important;font-weight:800}
+.wrap{max-width:1240px;padding:30px clamp(14px,3vw,34px) 56px}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:390px;padding:clamp(28px,5vw,64px);border-radius:30px;background:linear-gradient(112deg,#06121e 0%,#102a3a 56%,#193d42 100%);border:1px solid rgba(228,189,105,.28);box-shadow:0 28px 70px rgba(5,18,29,.22)}
+.hero:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 78% 28%,rgba(198,243,106,.23),transparent 26%),linear-gradient(90deg,rgba(5,16,26,.94) 0%,rgba(5,16,26,.66) 48%,rgba(5,16,26,.08) 100%)}
+.hero:after{content:"";position:absolute;z-index:-1;right:-5%;bottom:-1px;width:75%;height:58%;opacity:.95;background:linear-gradient(180deg,transparent 0 42%,#15232b 43% 100%);clip-path:polygon(0 42%,7% 42%,7% 18%,13% 18%,13% 35%,20% 35%,20% 7%,27% 7%,27% 37%,34% 37%,34% 22%,42% 22%,42% 42%,50% 42%,50% 0,58% 0,58% 40%,66% 40%,66% 14%,73% 14%,73% 39%,81% 39%,81% 20%,89% 20%,89% 42%,100% 42%,100% 100%,0 100%)}
+.hero small{color:var(--lime);font-size:10px;font-weight:900;letter-spacing:3px}
+.hero h1{max-width:690px;font-size:clamp(36px,6.5vw,72px);line-height:.99;letter-spacing:-.055em;margin:22px 0 18px;font-weight:900}
+.hero h1 span{color:var(--lime)!important}
+.hero p{max-width:540px;color:#d1dbe0;font-size:15px;line-height:1.75}
+.hero-scene{position:absolute;right:2%;bottom:0;width:53%;height:66%;pointer-events:none;z-index:-1}
+.hero-road{position:absolute;right:-12%;bottom:-28%;width:112%;height:66%;transform:rotate(-8deg);border-radius:50% 50% 0 0;background:repeating-linear-gradient(90deg,transparent 0 8%,rgba(255,255,255,.68) 8.3% 8.7%,transparent 9% 17%),linear-gradient(180deg,#33444a,#111d25);border:10px solid rgba(255,255,255,.08);box-shadow:0 -12px 40px rgba(0,0,0,.2)}
+.hero-car{position:absolute;width:76px;height:34px;border-radius:12px 15px 8px 8px;background:linear-gradient(180deg,#e8edf0,#8798a0);box-shadow:0 12px 18px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.45)}
+.hero-car:before{content:"";position:absolute;left:17px;top:-11px;width:40px;height:15px;border-radius:10px 10px 2px 2px;background:#9eb4bc;border:1px solid rgba(255,255,255,.35)}
+.hero-car:after{content:"";position:absolute;right:5px;top:10px;width:7px;height:7px;border-radius:50%;background:#fff1b7;box-shadow:-58px 0 0 #fff1b7}
+.hero-car.c1{right:10%;bottom:30%;transform:scale(1.12)}
+.hero-car.c2{right:30%;bottom:18%;transform:scale(.9);background:linear-gradient(180deg,#d6b36c,#8b6738)}
+.hero-car.c3{right:52%;bottom:7%;transform:scale(.75)}
+.hero-car.c4{right:2%;bottom:4%;transform:scale(.82);background:linear-gradient(180deg,#b5d8c8,#547a6d)}
+.hero-glow{position:absolute;right:7%;bottom:47%;width:160px;height:110px;background:radial-gradient(ellipse,rgba(198,243,106,.26),transparent 68%);filter:blur(8px)}
+.panel{background:rgba(255,255,255,.92);border:1px solid rgba(16,32,44,.08);border-radius:21px;padding:clamp(17px,2.5vw,26px);margin-top:19px;box-shadow:0 12px 32px rgba(14,34,46,.055)}
+.panel h2{font-size:clamp(19px,2vw,25px);letter-spacing:-.035em;font-weight:850;color:#10202c}
+.panel h3{font-weight:800;letter-spacing:-.025em}
+.offeritem,.driverjob{border:1px solid #e4e9e7;border-radius:16px;background:#f8faf8}
+input,select,textarea{border:1px solid #d5dfdc;border-radius:12px;background:#fff;padding:14px;color:#10202c;outline:none;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{border-color:#8bb84b;box-shadow:0 0 0 4px rgba(198,243,106,.2)}
+label{color:#41535e;letter-spacing:.09em;font-size:10px}
+button{border-radius:12px;transition:transform .18s,box-shadow .18s,filter .18s}
+button:hover{transform:translateY(-1px);filter:brightness(1.04)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.primary{background:linear-gradient(110deg,#d7f68c,#a9dc4f);color:#10202c;box-shadow:0 8px 20px rgba(132,177,59,.2);font-weight:850}
+.secondary{background:#0b1d2a;color:#f8faf9;border:1px solid rgba(228,189,105,.25)}
+.servicegrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.service{border:1px solid #dce5e1;background:linear-gradient(180deg,#fff,#f7faf7);border-radius:16px;min-height:108px;padding:18px 14px;box-shadow:0 6px 16px rgba(13,34,43,.04)}
+.service span{font-size:25px}
+.service b{font-size:12px;color:#172b36}
+.service.active{border:1.5px solid #a6d45a;background:linear-gradient(145deg,#f8ffe9,#fff);box-shadow:0 0 0 3px rgba(198,243,106,.2)}
+.status{background:#f0f5ef;border:1px solid #e1e9dc;border-radius:12px}
+.muted{color:#6d7c83}
+footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter-spacing:.05em}
+#driverRecruitment{background:linear-gradient(130deg,#f7f9f3,#fff);border-top:3px solid var(--lime)}
+#smartBookingPanel{background:linear-gradient(135deg,#f5f8f4,#edf4ed);border:1px solid #dce8d7;border-radius:17px}
+#adminDashboard{position:relative;isolation:isolate;overflow:hidden;margin-top:34px;padding:clamp(18px,3vw,34px);border-radius:28px;background:radial-gradient(ellipse at 95% 0%,rgba(198,243,106,.13),transparent 34%),linear-gradient(145deg,#07131f,#0b2331 58%,#102c32);border:1px solid rgba(228,189,105,.34);box-shadow:0 28px 75px rgba(4,16,26,.24);color:#f4f7f4}
+#adminDashboard:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.18;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(135deg,#000,transparent 80%)}
+#adminDashboard>h2{font-size:clamp(27px,4vw,42px);letter-spacing:-.05em;color:#fff;margin:0 0 7px}
+#adminDashboard>h2:before{content:"TIMOVO CONTROL TOWER";display:block;margin-bottom:12px;color:var(--lime);font-size:10px;letter-spacing:3px;font-weight:900}
+#adminDashboard>p.muted{color:#b7c6ca;font-size:13px}
+#adminDashboard #adminMessage{background:rgba(198,243,106,.09);border:1px solid rgba(198,243,106,.23);color:#e7f3d8;border-radius:13px}
+#adminDashboard .panel,#adminDashboard .bookingitem,#adminDashboard #adminMfaPanel{background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.12);border-radius:17px;color:#edf4f1;box-shadow:none}
+#adminDashboard .panel{padding:20px}
+#adminDashboard h2,#adminDashboard h3,#adminDashboard h4,#adminDashboard strong{color:#f5f8f5}
+#adminDashboard .muted{color:#b6c4c7}
+#adminDashboard label{color:#d5e0d9}
+#adminDashboard input,#adminDashboard select,#adminDashboard textarea{background:#f9fbf8;color:#132530;border-color:#cdd8d1}
+#adminDashboard .status{background:rgba(198,243,106,.1);border-color:rgba(198,243,106,.22);color:#edf5e7}
+#adminDashboard button.secondary{background:#193343;border-color:rgba(228,189,105,.3)}
+#adminDashboard button.primary{background:linear-gradient(110deg,#d8f68d,#a8d84d);color:#10202c}
+#adminDashboard .offeritem,#adminDashboard .driverjob{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#f2f6f2}
+#adminDashboard .pill{background:rgba(198,243,106,.15);color:#d9f7a5}
+#adminMfaPanel{padding:20px}
+#adminMfaPanel h3{font-size:19px}
+#adminMfaQr{border-radius:12px;padding:8px}
+#adminDashboard #timovoSecurityCentre{border-color:rgba(198,243,106,.22)!important}
+@media(max-width:760px){
+ .top{padding:14px 17px}.brand{font-size:21px}.top>div:last-child{max-width:120px;text-align:right;line-height:1.5}
+ .wrap{padding:17px 12px 38px}.hero{min-height:430px;padding:28px 22px;border-radius:23px}.hero h1{font-size:clamp(37px,10vw,56px)}.hero p{max-width:92%;font-size:14px}
+ .hero-scene{width:100%;height:48%;right:-8%;opacity:.82}.hero:before{background:linear-gradient(180deg,rgba(5,16,26,.18),rgba(5,16,26,.72) 55%,rgba(5,16,26,.12))}
+ .servicegrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminDashboard{border-radius:22px;padding:17px 13px}
+ #adminDashboard .panel{padding:15px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
 </style>
 </head>
 <body>
@@ -60,9 +139,10 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 
 <main class="wrap">
 <section class="hero">
-<small>MOVE SMARTER. ARRIVE BETTER.</small>
-<h1>Your city. Your journey.<br><span style="color:#d9b76b">One better way to move.</span></h1>
-<p>Book a ride, send a package or arrange a business delivery — all from one simple platform.</p>
+<small>THE NEXT MOVEMENT STARTS HERE</small>
+<h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
+<p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
+<div class="hero-scene" aria-hidden="true"><div class="hero-glow"></div><div class="hero-road"></div><div class="hero-car c1"></div><div class="hero-car c2"></div><div class="hero-car c3"></div><div class="hero-car c4"></div></div>
 </section>
 <section class="panel" id="driverRecruitment">
  <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
@@ -2178,8 +2258,8 @@ refreshAccount = async function () {
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 <section class="panel" id="adminDashboard">
-  <h2>🔐 TIMOVO Admin Dashboard</h2>
-  <p class="muted">Manage driver applications and verification.</p>
+  <h2>Operations Command Centre</h2>
+  <p class="muted">A live operations workspace for driver approvals, vehicle integrity, safety and nationwide service readiness.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
   <section class="bookingitem" id="adminMfaPanel" style="margin:14px 0;border:1px solid var(--gold);display:none">
     <h3>Administrator two-step verification</h3>
