@@ -13,7 +13,7 @@ Review method: read-only Supabase project issues/advisor scan. No production set
 
 ### Performance
 
-1. **Two uncovered foreign-key indexes (info).** Added feature-branch migration `202612100016_index_foreign_key_lookups.sql` for `driver_recruitment_followups.admin_user_id` and `trip_payment_attempts.payer_id`. It must pass the full-schema replay before any deployment is considered.
+1. **Two uncovered foreign-key indexes (info).** Migration `202612100002_prevent_duplicate_open_payments.sql` already adds `trip_payment_attempts.payer_id`. Added feature-branch migration `202612100016_index_foreign_key_lookups.sql` for the remaining `driver_recruitment_followups.admin_user_id` index. Both must pass the full-schema replay before any deployment is considered.
 2. **18 unused indexes (info).** Do not remove them before representative production traffic exists. The project is new and the advisor's usage counters are not enough evidence that indexes are unnecessary.
 
 ## Release actions still required
