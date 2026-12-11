@@ -9,6 +9,24 @@
 <link rel="manifest" href="manifests.webmanifest">
 <title>TIMOVO — Every Move, Elevated.</title>
 <style>
+/* TIMOVO motion icon system: lightweight inline SVG, no external assets */
+.timovo-icon{width:34px;height:34px;display:inline-block;vertical-align:middle;overflow:visible;color:#8fbf45}
+.timovo-icon svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.service .timovo-icon{width:38px;height:38px;color:#739e38;filter:drop-shadow(0 4px 7px rgba(83,122,40,.16))}
+.service[data-service="ride"] .timovo-icon svg{animation:icon-glide 3.8s ease-in-out infinite}
+.service[data-service="express"] .timovo-icon svg{animation:icon-bob 2.8s ease-in-out infinite}
+.service[data-service="logistics"] .timovo-icon svg{animation:icon-glide 4.4s ease-in-out infinite reverse}
+.service[data-service="executive"] .timovo-icon svg{animation:icon-float 3.2s ease-in-out infinite}
+.service[data-service="business"] .timovo-icon svg{animation:icon-pulse 3s ease-in-out infinite}
+.service.active .timovo-icon{color:#527e24}
+.service b{display:block}
+.section-icon{width:25px;height:25px;vertical-align:-5px;margin-right:7px;color:#8dbb45}
+.section-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@keyframes icon-glide{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+@keyframes icon-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes icon-float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes icon-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.timovo-icon svg{animation:none!important}}
 :root{--navy:#101b2a;--gold:#d9b76b;--cream:#f5f5f2;--muted:#718096;--line:#e7eaf0}
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6f8;color:#172235;font-family:Arial,sans-serif}
@@ -216,11 +234,11 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
 <section class="panel">
 <h2>Choose your service</h2>
 <div class="servicegrid" id="services">
-<button class="service active" data-service="ride"><span>🚗</span><b>TIMOVO Ride</b></button>
-<button class="service" data-service="express"><span>📦</span><b>TIMOVO Express</b></button>
-<button class="service" data-service="logistics"><span>🚚</span><b>TIMOVO Logistics</b></button>
-<button class="service" data-service="executive"><span>✦</span><b>TIMOVO Executive</b></button>
-<button class="service" data-service="business"><span>🏪</span><b>TIMOVO Business</b></button>
+<button class="service active" data-service="ride" aria-label="TIMOVO Ride"><span class="timovo-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27l3-10a4 4 0 0 1 4-3h18a4 4 0 0 1 4 3l3 10v9H8z"/><path d="M11 26h26M15 14l-3 12m21-12 3 12M8 31h5m22 0h5"/><circle cx="15" cy="36" r="3"/><circle cx="33" cy="36" r="3"/></svg></span><b>TIMOVO Ride</b></button>
+<button class="service" data-service="express" aria-label="TIMOVO Express"><span class="timovo-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 16h30v24H9zM7 16l4-7h26l4 7M18 16v8h12v-8"/><path d="M17 32h14m-7-5v10"/></svg></span><b>TIMOVO Express</b></button>
+<button class="service" data-service="logistics" aria-label="TIMOVO Logistics"><span class="timovo-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M5 12h24v22H5zM29 20h8l6 7v7H29z"/><path d="M33 21v7h10"/><circle cx="14" cy="36" r="4"/><circle cx="36" cy="36" r="4"/></svg></span><b>TIMOVO Logistics</b></button>
+<button class="service" data-service="executive" aria-label="TIMOVO Executive"><span class="timovo-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5l4.7 13.3L42 23l-13.3 4.7L24 41l-4.7-13.3L6 23l13.3-4.7z"/><path d="M37 5l1.5 4.5L43 11l-4.5 1.5L37 17l-1.5-4.5L31 11l4.5-1.5z"/></svg></span><b>TIMOVO Executive</b></button>
+<button class="service" data-service="business" aria-label="TIMOVO Business"><span class="timovo-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 19h32v23H8zM6 19l4-11h28l4 11"/><path d="M6 19a5 5 0 0 0 10 0 5 5 0 0 0 10 0 5 5 0 0 0 10 0 5 5 0 0 0 10 0M18 42V29h12v13"/></svg></span><b>TIMOVO Business</b></button>
 </div>
 </section>
 
@@ -1318,7 +1336,7 @@ document.getElementById("shareDriverOpportunity").addEventListener("click",async
 // TIMOVO DRIVER DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 <section class="panel" id="driverDashboard">
-  <h2>🚘 TIMOVO Driver Dashboard</h2>
+  <h2><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27l3-10a4 4 0 0 1 4-3h18a4 4 0 0 1 4 3l3 10v9H8z"/><path d="M11 26h26"/><circle cx="15" cy="36" r="3"/><circle cx="33" cy="36" r="3"/></svg></span>TIMOVO Driver Dashboard</h2>
   <p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
@@ -2287,7 +2305,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="adminMfaError" aria-live="polite"></p>
   </section>
   <section class="bookingitem" id="timovoSecurityCentre" style="margin:18px 0;border:1px solid var(--border,#d8d8d8)">
-    <h3>🛡️ TIMOVO Security Command Centre</h3>
+    <h3><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5l15 6v11c0 10-6 17-15 21C15 39 9 32 9 22V11z"/><path d="M17 24l5 5 10-11"/></svg></span>TIMOVO Security Command Centre</h3>
     <p class="muted">Administrator-only security overview. This first version is read-only and does not make automatic account, payment, driver or database changes.</p>
     <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
       <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Not connected · server-side API setup required</p></div>
