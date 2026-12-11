@@ -2067,11 +2067,21 @@ async function loadDriverDashboard() {
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
       <h3 class="driver-section-title"><img src="https://tb-static.uber.com/prod/udam-assets/fc82c8e5-ffa4-5cd9-92c2-e67698c39636.jpg" alt="" loading="lazy">Drive with TIMOVO</h3>
-      <p class="muted">Driver recruitment is open for interest across Nigeria. Ride operations are activated town by town as verified drivers and local support become ready. Choose the town where you genuinely intend to work.</p>
-      <div class="field"><label>YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
-      <div class="field"><label>YOUR OPERATING TOWN</label><select id="newDriverCity" required><option value="">Choose state first</option></select><p class="muted" id="driverAreaReadiness">Select your intended operating town to see its current readiness.</p></div>
-      <button class="primary" id="applyDriver" type="button">Apply to become a TIMOVO driver</button>
-      <p class="muted">An application is not approval or a promise of trips. You must complete your driver profile, vehicle details and private document verification before you can go online.</p>
+      <p class="muted">Start with the state and town where you genuinely intend to work. Recruitment interest is accepted nationwide, while ride operations open town by town as verified drivers and local support become ready.</p>
+      <div class="bookingitem" aria-label="Driver onboarding steps">
+        <strong>Your driver onboarding journey</strong>
+        <ol class="muted" style="padding-left:20px;line-height:1.8">
+          <li>Choose your real operating town and submit your application.</li>
+          <li>Complete your driver details and tell us how you will access a vehicle.</li>
+          <li>Register the vehicle and submit the required private documents.</li>
+          <li>Wait for TIMOVO review and local-area activation before accepting trips.</li>
+        </ol>
+        <p class="muted">You can apply even if you do not own or currently have a vehicle. You can record a partner, rental/lease or future vehicle arrangement later in your Driver Dashboard.</p>
+      </div>
+      <div class="field"><label for="newDriverState">YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
+      <div class="field"><label for="newDriverCity">YOUR OPERATING TOWN</label><select id="newDriverCity" required disabled><option value="">Choose state first</option></select><p class="muted" id="driverAreaReadiness" aria-live="polite">Select your intended operating town to see whether rides are active there or recruitment interest only.</p></div>
+      <button class="primary" id="applyDriver" type="button" disabled>Choose your operating town to continue</button>
+      <p class="muted">Submitting this application does not approve you or guarantee trips. Your account stays offline until the required checks are approved and TIMOVO activates service in your area.</p>
     `;
     vehicles.innerHTML = "";
 
@@ -2079,17 +2089,22 @@ async function loadDriverDashboard() {
     const newDriverCity=document.getElementById("newDriverCity");
     const driverStates=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
     driverStates.forEach(state=>{const option=document.createElement("option");option.value=state;option.textContent=state;newDriverState.appendChild(option);});
+    const applyButton=document.getElementById("applyDriver");
     const fillNewDriverCities=()=>{
       newDriverCity.innerHTML='<option value="">Choose operating town</option>';
-      nationalLocations.filter(x=>x.state===newDriverState.value).forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city+(item.is_active?"":" · recruitment / coming soon");newDriverCity.appendChild(option);});
+      nationalLocations.filter(x=>x.state===newDriverState.value).forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city+(item.is_active?" · rides enabled":" · recruitment interest");newDriverCity.appendChild(option);});
+      newDriverCity.disabled=!newDriverState.value;
+      newDriverCity.value="";
     };
     const updateDriverAreaReadiness=()=>{
       const note=document.getElementById("driverAreaReadiness");
       const selectedArea=nationalLocations.find(x=>x.state===newDriverState.value&&x.city===newDriverCity.value);
-      if(!selectedArea){note.textContent="Select your intended operating town to see its current readiness.";return;}
+      applyButton.disabled=!selectedArea;
+      applyButton.textContent=selectedArea?"Submit driver application":"Choose your operating town to continue";
+      if(!selectedArea){note.textContent=newDriverState.value?"Now choose the town where you actually plan to work.":"Select your intended operating town to see whether rides are active there or recruitment interest only.";return;}
       note.textContent=selectedArea.is_active
-        ? "AREA ENABLED · "+selectedArea.city+", "+selectedArea.state+". Recruitment applications are accepted; approval, documents and a verified vehicle are still required before going online."
-        : "RECRUITMENT INTEREST ONLY · "+selectedArea.city+", "+selectedArea.state+". Ride operations are not open here yet. You can register interest, but cannot receive trips until the area launches.";
+        ? "RIDES ENABLED · "+selectedArea.city+", "+selectedArea.state+". You may apply, but driver approval, required documents and a verified vehicle are still needed before going online."
+        : "RECRUITMENT INTEREST ONLY · "+selectedArea.city+", "+selectedArea.state+". You may register interest now; rides cannot be accepted here until TIMOVO activates local operations.";
     };
     newDriverState.onchange=()=>{fillNewDriverCities();updateDriverAreaReadiness();};
     newDriverCity.onchange=updateDriverAreaReadiness;
