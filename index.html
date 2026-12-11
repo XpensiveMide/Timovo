@@ -2348,13 +2348,19 @@ async function loadDriverDashboard() {
     status.textContent="Uploading your private verification document...";
     try{
       const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType:file.type,upsert:false});
-      if(uploadError){status.textContent="Document upload failed: "+uploadError.message;return;}
+      if(uploadError){
+        status.textContent="Your document could not be uploaded. Check your connection and file, then try again.";
+        return;
+      }
       const {error:recordError}=await db.from("driver_verification_documents").insert({
         driver_id:currentUser.id,document_type:type,object_path:path,valid_until:validUntil
       });
       if(recordError){
         await db.storage.from("driver-documents").remove([path]);
-        status.textContent="Could not save document record: "+recordError.message;return;
+        status.textContent=recordError.code==="23505"
+          ?"This document file has already been submitted. Choose the current file again only if you are submitting a new copy."
+          :"The document upload could not be completed. Please refresh your document list before retrying.";
+        return;
       }
       documentForm.reset();
       driverDocumentValidUntil.min=futureExpiryMinimum();
@@ -2393,9 +2399,18 @@ async function loadDriverDashboard() {
     submit.disabled=true;status.textContent="Uploading private vehicle document...";
     try{
       const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType:file.type,upsert:false});
-      if(uploadError){status.textContent="Upload failed: "+uploadError.message;return;}
+      if(uploadError){
+        status.textContent="The vehicle document could not be uploaded. Check your connection and file, then try again.";
+        return;
+      }
       const {error:recordError}=await db.from("vehicle_verification_documents").insert({vehicle_id:vehicleId,driver_id:currentUser.id,document_type:type,object_path:path,valid_until:validUntil});
-      if(recordError){await db.storage.from("vehicle-documents").remove([path]);status.textContent="Could not save document record: "+recordError.message;return;}
+      if(recordError){
+        await db.storage.from("vehicle-documents").remove([path]);
+        status.textContent=recordError.code==="23505"
+          ?"This document file has already been submitted. Refresh the vehicle document list before retrying."
+          :"The vehicle document could not be recorded. Refresh the document list before retrying.";
+        return;
+      }
       vehicleDocumentForm.reset();
       vehicleDocumentValidUntil.min=futureExpiryMinimum();
       updateVehicleExpiryRequirement();
