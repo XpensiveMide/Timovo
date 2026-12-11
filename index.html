@@ -985,7 +985,11 @@ async function refreshAccount(){
  window.timovoAccountRole=role;
  setHidden(bookingSection,role!=="passenger");
  setHidden(serviceSection,role!=="passenger");
- setHidden(accountSection,role!=="passenger");
+ setHidden(accountSection,false);
+ setHidden(document.querySelector(".timovo-account-hub"),role!=="passenger");
+ setHidden(document.getElementById("bookingHistory"),role!=="passenger");
+ setHidden(document.getElementById("profilePanel"),role!=="passenger");
+ setHidden(document.getElementById("safetySupportPanel"),role!=="passenger");
  setHidden(notificationSection,role!=="passenger");
  setHidden(driverDashboard,role!=="driver");
  document.getElementById("welcome").textContent="Signed in as "+(currentUser.email||"your TIMOVO account")+" · "+role.toUpperCase()+" ACCOUNT";
