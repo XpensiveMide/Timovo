@@ -969,6 +969,7 @@ async function refreshAccount(){
  setHidden(document.getElementById("loggedIn"),!currentUser);
 
  if(!currentUser){
+  window.timovoAccountRole=null;
   setHidden(bookingSection,false);setHidden(serviceSection,false);setHidden(accountSection,false);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);
   document.getElementById("profilePanel").classList.add("hidden");
@@ -977,10 +978,24 @@ async function refreshAccount(){
   return;
  }
 
- const [{data:admin},{data:driver}] = await Promise.all([
+ const [adminResult,driverResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",currentUser.id).maybeSingle(),
   db.from("drivers").select("id").eq("id",currentUser.id).maybeSingle()
  ]);
+ if(adminResult.error || (!adminResult.data && driverResult.error)){
+  window.timovoAccountRole=null;
+  setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,true);
+  setHidden(notificationSection,true);setHidden(driverDashboard,true);
+  setHidden(document.getElementById("profilePanel"),true);
+  setHidden(document.getElementById("bookingHistory"),true);
+  setHidden(document.getElementById("safetySupportPanel"),true);
+  setHidden(document.querySelector(".timovo-account-hub"),true);
+  message("authMessage","We couldn't confirm your account permissions. Your private workspace is temporarily locked. Please refresh and try again.");
+  await loadAdminDashboard();
+  return;
+ }
+ const admin=adminResult.data;
+ const driver=driverResult.data;
  const role=admin?"admin":driver?"driver":"passenger";
  window.timovoAccountRole=role;
  setHidden(bookingSection,role!=="passenger");
