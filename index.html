@@ -3456,7 +3456,7 @@ async function loadAdminServiceAreas(messageBox) {
   renderAreas();
 }
 
-async async function loadAdminDriverDocuments(messageBox){
+async function loadAdminDriverDocuments(messageBox){
  const area=document.getElementById("adminDriverDocuments");
  area.textContent="Loading the driver document review queue...";
  const fields="id,driver_id,document_type,object_path,review_status,submitted_at,review_note,valid_until";
@@ -4331,6 +4331,10 @@ async function loadAdminDashboard() {
   ]);
   const readinessByDriver = new Map();
   drivers.forEach(driver => readinessByDriver.set(driver.id, {
+    identity: !licenceError && (licenceDocs || []).some(doc =>
+      doc.driver_id === driver.id && doc.document_type === "identity" &&
+      doc.review_status === "approved"
+    ),
     licence: !licenceError && (licenceDocs || []).some(doc =>
       doc.driver_id === driver.id && doc.document_type === "drivers_license" &&
       doc.review_status === "approved" && !!doc.valid_until && doc.valid_until >= today
@@ -4557,10 +4561,12 @@ async function loadAdminDashboard() {
           " · Availability: " + (driver.is_available ? "Online" : "Offline");
         card.append(title, details);
 
-        const readiness = readinessByDriver.get(driver.id) || { licence: false, vehicle: false };
+        const readiness = readinessByDriver.get(driver.id) || { identity: false, licence: false, vehicle: false };
         const checks = document.createElement("p");
         checks.className = "muted";
-        checks.textContent = "Readiness checklist: Driver's licence " +
+        checks.textContent = "Readiness checklist: Identity " +
+          (licenceError ? "not checked (load error)" : readiness.identity ? "approved" : "missing or awaiting approval") +
+          " · Driver's licence " +
           (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
           " · Approved vehicle with required documents " +
           (vehicleRowsError ? "not checked (load error)" : readiness.vehicle ? "ready" : "missing, pending or expired");
