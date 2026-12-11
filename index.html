@@ -3851,6 +3851,7 @@ async function loadAdminDashboard() {
   const dashboard = document.getElementById("adminDashboard");
   if (!dashboard) return;
   // Keep the Control Tower completely hidden unless this signed-in account is allow-listed.
+  const wasAdminWorkspaceVisible = dashboard.classList.contains("admin-authorized");
   dashboard.classList.remove("admin-authorized");
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
@@ -3882,7 +3883,9 @@ async function loadAdminDashboard() {
     return;
   }
 
-  messageBox.textContent = "Administrator access confirmed · MFA verified.";  document.getElementById("adminAiPanel").style.display = "block";
+  messageBox.textContent = "Administrator access confirmed · MFA verified.";
+  if (!wasAdminWorkspaceVisible) dashboard.scrollIntoView({behavior:"smooth",block:"start"});
+  document.getElementById("adminAiPanel").style.display = "block";
   document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
 
   await loadAdminOperationsOverview();
