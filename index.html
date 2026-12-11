@@ -787,6 +787,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </div>
 <section id="profilePanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Your TIMOVO profile</h3>
+ <p class="muted">This profile belongs to your signed-in TIMOVO account. Your phone number here is a contact detail only; saving it does not verify the number or change how you sign in.</p>
  <div style="display:flex;align-items:center;gap:14px;margin:12px 0">
   <img id="profileAvatarPreview" alt="Profile photo preview" src="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eceff3;border:2px solid #d9b76b">
   <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
@@ -1166,7 +1167,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   const {error}=await db.from("profiles").update({full_name,phone,avatar_url:currentProfileAvatarUrl}).eq("id",currentUser.id);
   if(error){status.textContent="Your profile could not be saved. Check your connection and try again.";return;}
   status.textContent="Your TIMOVO profile has been saved.";
-  document.getElementById("welcome").textContent="Welcome, "+full_name;
+  document.getElementById("welcome").textContent="Signed in as "+full_name+" · "+String(window.timovoAccountRole||"account").toUpperCase()+" ACCOUNT";
  }catch(error){status.textContent="The save response was interrupted. Refresh your profile to verify the saved details before retrying.";}
  finally{button.disabled=false;}
 });
@@ -1469,7 +1470,7 @@ async function refreshAccount(){
  setHidden(accountSection,false);
  setHidden(document.querySelector(".timovo-account-hub"),role!=="passenger");
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
- setHidden(document.getElementById("profilePanel"),role!=="passenger");
+ setHidden(document.getElementById("profilePanel"),false);
  setHidden(document.getElementById("communicationSettingsPanel"),role!=="passenger");
  setHidden(document.getElementById("privacyControlsPanel"),false);
  setHidden(document.getElementById("openUniversalPrivacyControls"),role==="passenger");
@@ -1478,9 +1479,9 @@ async function refreshAccount(){
  setHidden(driverDashboard,role!=="driver");
  setHidden(document.getElementById("driverApplicationEntry"),true);
  document.getElementById("welcome").textContent="Signed in as "+(currentUser.email||"your TIMOVO account")+" · "+role.toUpperCase()+" ACCOUNT";
+ await loadProfile();
  if(role==="passenger"){
   message("authMessage","Passenger access confirmed. Your passenger services are ready.");
-  await loadProfile();
   await loadCommunicationPreferences();
   await loadBookings();
   await loadAdminDashboard();
