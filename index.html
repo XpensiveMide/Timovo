@@ -373,6 +373,32 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard .ct-main{padding:14px 12px 22px}
 }
 </style>
+<style>
+/* Final Control Tower overrides: readable on phones, after all earlier dashboard styles. */
+#adminDashboard .ct-brand b{font-size:22px!important;letter-spacing:2.4px!important;line-height:1.1!important}
+#adminDashboard .ct-brand small{font-size:9px!important;letter-spacing:1.2px!important;line-height:1.4!important}
+#adminDashboard .ct-topline h2{font-size:26px!important;line-height:1.2!important}
+#adminDashboard .ct-topline small{font-size:9px!important}
+#adminDashboard .ct-topline p{font-size:12px!important}
+#adminDashboard .ct-live{font-size:9px!important}
+#adminDashboard .ct-nav button{font-size:11px!important}
+#adminDashboard .ct-main h3{font-size:15px!important;line-height:1.35!important}
+#adminDashboard .ct-main p,#adminDashboard .ct-main label{font-size:12px!important;line-height:1.5!important}
+#adminDashboard .ct-main button{font-size:12px!important;padding:10px 12px!important}
+#adminDashboard #adminOverviewCards h3,#adminDashboard #adminOverviewCards strong,#adminDashboard #adminOverviewCards b{font-size:14px!important}
+#adminDashboard #adminOverviewCards small,#adminDashboard #adminOverviewCards p{font-size:11px!important}
+#adminDashboard #adminAiPanel textarea{width:100%;min-height:76px;display:block}
+#adminDashboard #adminAiThread .bookingitem{padding:10px 12px!important}
+#adminDashboard #adminMfaPanel button{min-height:42px}
+@media(max-width:760px){
+ #adminDashboard .ct-brand b{font-size:22px!important}
+ #adminDashboard .ct-brand small{font-size:9px!important}
+ #adminDashboard .ct-topline h2{font-size:24px!important}
+ #adminDashboard .ct-nav button{font-size:11px!important;padding:9px 10px!important}
+ #adminDashboard .ct-main{padding:14px 10px 20px!important}
+ #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -975,22 +1001,46 @@ function appendAiMessage(threadId,speaker,message){
  thread.scrollTop=thread.scrollHeight;
 }
 async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonId){
- const input=document.getElementById(inputId),status=document.getElementById(statusId),button=document.getElementById(buttonId);
- const prompt=input?.value.trim();if(!prompt){status.textContent="Enter a question first.";return;}
- const {data:sessionData}=await db.auth.getSession(),accessToken=sessionData?.session?.access_token;
- if(!accessToken){status.textContent="Sign in to use TIMOVO AI.";return;}
- appendAiMessage(threadId,"You",prompt);input.value="";button.disabled=true;status.textContent="TIMOVO AI is preparing a response…";
- try{
-  const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({mode,prompt})});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok||!payload.ok||typeof payload.answer!=="string"){status.textContent=payload.error||"TIMOVO AI is unavailable. Please try again later.";return;}
-  appendAiMessage(threadId,"TIMOVO AI",payload.answer);
-  status.textContent="Guidance only · no booking, payment, dispatch or account action was performed.";
- }catch(error){status.textContent="Could not connect to TIMOVO AI. Please try again.";}
- finally{button.disabled=false;}
+  const input=document.getElementById(inputId),status=document.getElementById(statusId),button=document.getElementById(buttonId);
+  const prompt=input?.value.trim();
+  if(!prompt){status.textContent="Enter a question first.";return;}
+  button.disabled=true;
+  status.textContent="Checking your secure TIMOVO session...";
+  try{
+    let {data:sessionData,error:sessionError}=await db.auth.getSession();
+    if(sessionError)throw sessionError;
+    let session=sessionData?.session;
+    if(!session || (session.expires_at && session.expires_at*1000 < Date.now()+60000)){
+      const refreshed=await db.auth.refreshSession();
+      if(refreshed.error)throw refreshed.error;
+      session=refreshed.data?.session;
+    }
+    const accessToken=session?.access_token;
+    if(!accessToken){
+      status.textContent="Your sign-in has expired. Sign in again, then reopen the Control Tower.";
+      return;
+    }
+    appendAiMessage(threadId,"You",prompt);
+    input.value="";
+    status.textContent="TIMOVO AI is preparing a response...";
+    const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({mode,prompt})});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok||!payload.ok||typeof payload.answer!=="string"){
+      const reason=payload.error||("TIMOVO AI returned an error ("+response.status+").");
+      status.textContent=reason;
+      appendAiMessage(threadId,"TIMOVO AI",reason);
+      return;
+    }
+    appendAiMessage(threadId,"TIMOVO AI",payload.answer);
+    status.textContent="Guidance only · no booking, payment, dispatch or account action was performed.";
+  }catch(error){
+    status.textContent=error?.message||"Could not connect to TIMOVO AI. Please try again.";
+  }finally{
+    button.disabled=false;
+  }
 }
 document.addEventListener("click",event=>{
- const id=event.target?.id;
+ const id=event.target?.closest?.("button")?.id || event.target?.id;
  if(id==="passengerAiSend")sendTimovoAssistantMessage("passenger","passengerAiPrompt","passengerAiThread","passengerAiStatus","passengerAiSend");
  if(id==="driverAiSend")sendTimovoAssistantMessage("driver","driverAiPrompt","driverAiThread","driverAiStatus","driverAiSend");
  if(id==="adminAiSend")sendTimovoAssistantMessage("admin","adminAiPrompt","adminAiThread","adminAiStatus","adminAiSend");
@@ -2686,7 +2736,9 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
       <button class="primary" id="adminMfaStartEnroll" type="button">Start authenticator setup</button>
       <img id="adminMfaQr" alt="TIMOVO administrator authenticator setup QR code" style="display:none;width:190px;height:190px;max-width:100%;margin:12px auto;background:white">
       <p class="muted">Manual setup key</p>
-      <p id="adminMfaSecret" style="font-weight:bold;overflow-wrap:anywhere"></p>
+      <p id="adminMfaSecret" style="font-weight:bold;overflow-wrap:anywhere;user-select:all"></p>
+       <button class="secondary" id="adminMfaCopySecret" type="button" style="display:none;margin:6px 0">Copy setup key</button>
+       <p class="muted">Using this same phone? Tap Copy setup key, open your authenticator app, choose manual setup, and enter the copied key as a time-based code. You do not need a second phone to scan the QR.</p>
       <label for="adminMfaEnrollCode">AUTHENTICATOR CODE</label>
       <input id="adminMfaEnrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
       <button class="primary" id="adminMfaVerifyEnroll" type="button" style="margin-top:10px" disabled>Verify and secure admin account</button>
@@ -2709,7 +2761,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
       <div class="bookingitem"><strong>AI security assistant</strong><p class="muted" id="securityAiStatus">Connected to Cloudflare Workers AI · authenticated booking assistant active; administrator access requires verified MFA.</p></div>
       <div class="bookingitem"><strong>Administrator access</strong><p class="muted">Existing admin_users allow-list check remains required.</p></div>
-      <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password and admin MFA</strong><p class="muted">Live audit: organization is on Free; leaked-password protection requires Pro or above. Supabase dashboard-account TOTP MFA can be enabled separately. TIMOVO admin TOTP enrolment, challenge and aal2 database enforcement are prepared on the development branch only. Not active in production; isolated staging tests are still required.</p></div>
+      <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password and admin MFA</strong><p class="muted">Live audit: organization is on Free; leaked-password protection requires Pro or above. TIMOVO administrator TOTP enrolment and challenge are available in production. The separate database aal2 enforcement migration remains intentionally unapplied until the administrator completes enrolment and the flow is verified, to avoid locking the account out.</p></div>
       <div class="bookingitem"><strong>Private document uploads</strong><p class="muted">Driver documents are private and owner/admin scoped. A branch migration prepares 10 MiB PDF/JPEG/PNG server-side limits for both private document buckets; it is not active in production.</p></div>
     </div>
     <h4>Security priorities</h4>
@@ -3128,9 +3180,13 @@ async function startAdminMfaEnrollment() {
     document.getElementById("adminMfaQr").src = enrolled.totp.qr_code;
     document.getElementById("adminMfaSecret").textContent = enrolled.totp.secret;
     document.getElementById("adminMfaEnrollCode").value = "";
+    document.getElementById("adminMfaVerifyEnroll").disabled = true;
+    document.getElementById("adminMfaCopySecret").style.display = "inline-flex";
+    enrollArea.style.display = "block";
+    pendingArea.style.display = "none";
     document.getElementById("adminMfaQr").style.display = "block";
     document.getElementById("adminMfaSecret").parentElement.style.display = "block";
-    status.textContent = "Scan this QR code in your authenticator app, then return here and enter its current six-digit code.";
+    status.textContent = "Authenticator setup is ready. On this phone, copy the setup key and add it manually in your authenticator app, then enter the current six-digit code.";
     return false;
   } catch (e) {
     status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
@@ -3197,83 +3253,124 @@ async function prepareAdminMfa(adminMessage) {
 }
 
 document.getElementById("adminMfaStartEnroll")?.addEventListener("click", startAdminMfaEnrollment);
+document.getElementById("adminMfaEnrollCode")?.addEventListener("input", event => {
+  const field = event.currentTarget;
+  field.value = field.value.replace(/\D/g, "").slice(0, 6);
+  document.getElementById("adminMfaVerifyEnroll").disabled = !/^\d{6}$/.test(field.value);
+});
+document.getElementById("adminMfaCopySecret")?.addEventListener("click", async () => {
+  const secret = document.getElementById("adminMfaSecret").textContent.trim();
+  const status = document.getElementById("adminMfaStatus");
+  const error = document.getElementById("adminMfaError");
+  if (!secret) { status.textContent = "Start authenticator setup first."; return; }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(secret);
+    } else {
+      const helper = document.createElement("textarea");
+      helper.value = secret;
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      const copied = document.execCommand("copy");
+      helper.remove();
+      if (!copied) throw new Error("Clipboard is unavailable. Select the setup key and copy it manually.");
+    }
+    error.textContent = "";
+    status.textContent = "Setup key copied. Add it manually in your authenticator app as a time-based code.";
+  } catch (copyError) {
+    error.textContent = copyError?.message || "Could not copy the setup key. Select the key above and copy it manually.";
+  }
+});
 
 document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", async () => {
   const button = document.getElementById("adminMfaRestartEnroll");
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
-  if (adminMfaSetupBusy) {
+  if (adminMfaSetupBusy || button.disabled) {
     status.textContent = "An authenticator operation is already running. Please wait.";
-    return;
-  }
-  if (!pendingAdminMfaFactorId) {
-    error.textContent = "No unfinished authenticator setup was found. Refresh the Admin Dashboard and try again.";
-    status.textContent = "No setup was restarted.";
     return;
   }
   button.disabled = true;
   error.textContent = "";
-  status.textContent = "Restarting authenticator setup: safely removing the unfinished setup...";
-  const factorToRemove = pendingAdminMfaFactorId;
+  status.textContent = "Checking unfinished authenticator setups...";
   try {
-    const { error: removeError } = await db.auth.mfa.unenroll({ factorId: factorToRemove });
-    if (removeError) throw removeError;
+    const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+    if (factorsError) throw factorsError;
+    const totp = factors?.totp || [];
+    const verified = totp.find(f => f.status === "verified");
+    if (verified) {
+      pendingAdminMfaFactorId = verified.id;
+      document.getElementById("adminMfaPendingArea").style.display = "none";
+      document.getElementById("adminMfaEnrollArea").style.display = "none";
+      document.getElementById("adminMfaChallengeArea").style.display = "block";
+      status.textContent = "A verified authenticator already exists. Nothing was removed. Enter its current six-digit code.";
+      return;
+    }
+    const unfinished = totp.filter(f => f.status !== "verified" && f.id);
+    for (const factor of unfinished) {
+      const { error: removeError } = await db.auth.mfa.unenroll({ factorId: factor.id });
+      if (removeError) throw removeError;
+    }
     pendingAdminMfaFactorId = null;
     document.getElementById("adminMfaPendingArea").style.display = "none";
     document.getElementById("adminMfaEnrollArea").style.display = "block";
     document.getElementById("adminMfaQr").removeAttribute("src");
     document.getElementById("adminMfaQr").style.display = "none";
     document.getElementById("adminMfaSecret").textContent = "";
+    document.getElementById("adminMfaCopySecret").style.display = "none";
     document.getElementById("adminMfaEnrollCode").value = "";
     document.getElementById("adminMfaVerifyEnroll").disabled = true;
-    status.textContent = "Old setup removed. Creating your fresh authenticator QR code...";
-    await startAdminMfaEnrollment();
+    status.textContent = unfinished.length
+      ? "Unfinished setups cleared. Creating one fresh authenticator setup..."
+      : "No unfinished setup found. Creating one fresh authenticator setup...";
   } catch (restartError) {
     status.textContent = "Authenticator setup could not be restarted. Administrator tools remain locked.";
     error.textContent = restartError?.message || "An unexpected error occurred. Please refresh and try again.";
+    return;
   } finally {
     button.disabled = false;
   }
+  await startAdminMfaEnrollment();
 });
 document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
-  const code = document.getElementById("adminMfaEnrollCode").value.trim();
+  const codeField = document.getElementById("adminMfaEnrollCode");
+  const code = codeField.value.trim();
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
+  const button = document.getElementById("adminMfaVerifyEnroll");
   if (!pendingAdminMfaFactorId || !/^\d{6}$/.test(code)) {
     error.textContent = "Enter the six-digit code from your authenticator app.";
+    button.disabled = true;
     return;
   }
-  const button = document.getElementById("adminMfaVerifyEnroll");
   button.disabled = true;
   error.textContent = "";
-  status.textContent = "Verifying authenticator...";
-  const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: pendingAdminMfaFactorId });
-  if (challengeError) {
+  status.textContent = "Verifying authenticator code...";
+  try {
+    const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: pendingAdminMfaFactorId });
+    if (challengeError) throw challengeError;
+    const { error: verifyError } = await db.auth.mfa.verify({
+      factorId: pendingAdminMfaFactorId,
+      challengeId: challenge.id,
+      code
+    });
+    if (verifyError) throw verifyError;
+    document.getElementById("adminMfaEnrollArea").style.display = "none";
+    document.getElementById("adminMfaSecret").textContent = "";
+    document.getElementById("adminMfaCopySecret").style.display = "none";
+    document.getElementById("adminMfaQr").removeAttribute("src");
+    codeField.value = "";
+    pendingAdminMfaFactorId = null;
+    status.textContent = "Authenticator verified. Unlocking administrator tools...";
+    await loadAdminDashboard();
+  } catch (verifyError) {
+    status.textContent = "The code was not accepted or verification could not complete. Check the current code and try again.";
+    error.textContent = verifyError?.message || "Please try again.";
     button.disabled = false;
-    status.textContent = "Authenticator verification could not start.";
-    error.textContent = challengeError.message;
-    return;
   }
-  const { error: verifyError } = await db.auth.mfa.verify({
-    factorId: pendingAdminMfaFactorId,
-    challengeId: challenge.id,
-    code
-  });
-  button.disabled = false;
-  if (verifyError) {
-    status.textContent = "The code was not accepted. Check your phone's time and try the current code.";
-    error.textContent = verifyError.message;
-    return;
-  }
-  document.getElementById("adminMfaEnrollArea").style.display = "none";
-  document.getElementById("adminMfaSecret").textContent = "";
-  document.getElementById("adminMfaQr").removeAttribute("src");
-  document.getElementById("adminMfaEnrollCode").value = "";
-  pendingAdminMfaFactorId = null;
-  status.textContent = "Authenticator verified. Checking administrator access...";
-  await loadAdminDashboard();
 });
-
 document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", async () => {
   const code = document.getElementById("adminMfaChallengeCode").value.trim();
   const status = document.getElementById("adminMfaStatus");
