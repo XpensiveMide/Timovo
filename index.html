@@ -1725,14 +1725,28 @@ async function loadBookings(){
    }
    addTripSafetyReport(div,item.id);
   }
-  const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
+  const bookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id)
+    .slice().sort((a,b)=>Number(a.offered_fare)-Number(b.offered_fare));
+  if(bookingOffers.length){
+    const compareHeading=document.createElement("div");compareHeading.style.margin="14px 0 8px";
+    const compareTitle=document.createElement("strong");compareTitle.textContent="Compare driver offers ("+bookingOffers.length+")";
+    const compareNote=document.createElement("p");compareNote.className="muted";compareNote.style.margin="4px 0 0";
+    compareNote.textContent="Drivers set their own route fares. Compare the price, driver history and verified vehicle before you choose.";
+    compareHeading.append(compareTitle,compareNote);div.appendChild(compareHeading);
+  }
+  const lowestFare=bookingOffers.length?Math.min(...bookingOffers.map(offer=>Number(offer.offered_fare)).filter(Number.isFinite)):null;
   bookingOffers.forEach(offer=>{
     const card=document.createElement("div");card.className="offeritem";
+    if(Number(offer.offered_fare)===lowestFare){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
     const fare=document.createElement("strong");
     fare.textContent="Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
     card.append(fare,offerStatus);
+    if(Number(offer.offered_fare)===lowestFare){
+      const lowLabel=document.createElement("span");lowLabel.className="pill";lowLabel.style.marginLeft="6px";lowLabel.textContent="LOWEST FARE";
+      card.appendChild(lowLabel);
+    }
     const driverPanel=document.createElement("div");driverPanel.style.display="flex";driverPanel.style.alignItems="center";driverPanel.style.gap="10px";driverPanel.style.marginTop="10px";
     const driverAvatar=document.createElement("img");driverAvatar.alt="Driver profile photo";
     driverAvatar.style.cssText="width:44px;height:44px;border-radius:50%;object-fit:cover;background:#eceff3;flex-shrink:0";
