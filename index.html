@@ -1296,8 +1296,10 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
  const destinationValue=document.getElementById("destination").value.trim();
  const phoneValue=document.getElementById("phone").value.trim();
  const normalizedPhone=phoneValue.replace(/[\s().-]/g,"");
- const normalizedPickup=pickupValue.toLocaleLowerCase().replace(/\s+/g," ");
- const normalizedDestination=destinationValue.toLocaleLowerCase().replace(/\s+/g," ");
+ const cleanedPickup=pickupValue.replace(/\s+/g," ");
+ const cleanedDestination=destinationValue.replace(/\s+/g," ");
+ const normalizedPickup=cleanedPickup.toLocaleLowerCase();
+ const normalizedDestination=cleanedDestination.toLocaleLowerCase();
  if(pickupValue.length<3||pickupValue.length>180){
   message("bookingMessage","Enter a pickup point between 3 and 180 characters.");
   document.getElementById("pickup").focus();
@@ -1349,11 +1351,13 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    message("bookingMessage","Your phone number could not be saved. Check the number and your connection, then try again.");
    return;
   }
+  document.getElementById("pickup").value=cleanedPickup;
+  document.getElementById("destination").value=cleanedDestination;
   const booking={
    customer_id:currentUser.id,
    service_type:selectedService,
-   pickup:document.getElementById("pickup").value.trim(),
-   destination:document.getElementById("destination").value.trim(),
+   pickup:cleanedPickup,
+   destination:cleanedDestination,
    city:document.getElementById("city").value,
    state:document.getElementById("state").value,
    vehicle_type:document.getElementById("vehicle").value,
