@@ -2289,7 +2289,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   </section>
   <section class="bookingitem" id="adminBookingMonitor" style="margin:14px 0">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><h3 style="margin:0">Passenger booking control</h3><p class="muted" style="margin:5px 0">Recent booking requests across TIMOVO. Read-only oversight; trip changes remain with the authorised passenger and driver workflows.</p></div>
+      <div><h3 style="margin:0">Passenger booking control</h3><p class="muted" style="margin:5px 0">Latest 100 passenger booking requests across TIMOVO. Read-only oversight; trip changes remain with the authorised passenger and driver workflows.</p></div>
       <button class="secondary" id="refreshAdminBookings" type="button">Refresh bookings</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0" id="adminBookingStatusTotals"></div>
@@ -3012,7 +3012,7 @@ async function loadAdminBookingMonitor() {
   if (search && !search.dataset.bound) { search.addEventListener("input",render); search.dataset.bound = "1"; }
   if (filter && !filter.dataset.bound) { filter.addEventListener("change",render); filter.dataset.bound = "1"; }
   render();
-  status.textContent = "Showing " + rows.length + " most recent booking(s) · read-only administrator view · Updated " + new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+  status.textContent = "Showing " + rows.length + " most recent booking(s); status counts cover this list · read-only administrator view · Updated " + new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
 }
 
 document.getElementById("refreshAdminBookings")?.addEventListener("click", () => void loadAdminBookingMonitor());
