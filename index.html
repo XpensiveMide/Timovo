@@ -737,6 +737,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </div>
 <div id="loggedIn" class="hidden">
 <p id="welcome"></p>
+<button class="secondary hidden" id="openUniversalPrivacyControls" type="button" onclick="openAccountSection('privacyControlsPanel')" style="margin:8px 0">Privacy & account controls</button>
 <section class="timovo-linked-auth" id="linkedAuthMethods" aria-label="Connected sign-in methods">
  <div class="linked-auth-heading"><div><small>ACCOUNT SECURITY</small><h3>Connected sign-in methods</h3><p>Keep one TIMOVO account and connect extra ways to access it.</p></div></div>
  <div class="linked-auth-grid">
@@ -1019,27 +1020,30 @@ async function downloadMyData(){
  try{
   const uid=currentUser.id;
   const [
-   profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports
+   profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports,driverProfile,vehicles,driverDocuments,vehicleDocuments,adminMembership
   ]=await Promise.all([
    db.from("profiles").select("full_name,phone,role,created_at,avatar_url,updated_at").eq("id",uid).maybeSingle(),
-   db.from("bookings").select("id,service_type,pickup,destination,city,state,vehicle_type,customer_offer,currency,status,created_at,driver_arrived_at,trip_started_at,trip_completed_at,cancelled_at,cancelled_by,cancellation_reason,agreed_fare,scheduled_at").eq("customer_id",uid).order("created_at",{ascending:false}).limit(1000),
+   db.from("bookings").select("id,service_type,pickup,destination,city,state,vehicle_type,customer_offer,currency,status,driver_id,created_at,driver_arrived_at,trip_started_at,trip_completed_at,cancelled_at,cancelled_by,cancellation_reason,agreed_fare,scheduled_at").or("customer_id.eq."+uid+",driver_id.eq."+uid).order("created_at",{ascending:false}).limit(1000),
    db.from("notifications").select("booking_id,notification_type,title,body,read_at,created_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(2000),
    db.from("timovo_account_consents").select("terms_version,privacy_version,age_confirmed,marketing_opt_in,accepted_at,marketing_updated_at").eq("user_id",uid).maybeSingle(),
    db.from("timovo_communication_preferences").select("marketing_email,marketing_sms,marketing_push,updated_at").eq("user_id",uid).maybeSingle(),
    db.from("timovo_privacy_requests").select("id,request_type,details,status,created_at,updated_at,reviewed_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(100),
    db.from("trip_reviews").select("booking_id,reviewer_id,reviewee_id,rating,comment,created_at").or("reviewer_id.eq."+uid+",reviewee_id.eq."+uid).order("created_at",{ascending:false}).limit(1000),
-   db.from("trip_safety_reports").select("booking_id,category,description,status,created_at,reviewed_at").eq("reporter_id",uid).order("created_at",{ascending:false}).limit(500)
+   db.from("trip_safety_reports").select("booking_id,category,description,status,created_at,reviewed_at").eq("reporter_id",uid).order("created_at",{ascending:false}).limit(500),
+   db.from("drivers").select("verification_status,is_available,created_at,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city").eq("id",uid).maybeSingle(),
+   db.from("vehicles").select("id,vehicle_type,make,model,plate_number,created_at,color,verification_status,review_note,reviewed_at,verified_at").eq("driver_id",uid).limit(100),
+   db.from("driver_verification_documents").select("id,document_type,review_status,submitted_at,reviewed_at,valid_until").eq("driver_id",uid).limit(100),
+   db.from("vehicle_verification_documents").select("id,vehicle_id,document_type,review_status,submitted_at,reviewed_at,valid_until").eq("driver_id",uid).limit(100),
+   db.from("admin_users").select("created_at").eq("user_id",uid).maybeSingle()
   ]);
-  const results=[profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports];
+  const results=[profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports,driverProfile,vehicles,driverDocuments,vehicleDocuments,adminMembership];
   const failed=results.find(r=>r.error);
   if(failed){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
   const bookingIds=(bookings.data||[]).map(x=>x.id);
-  let offers=[];
-  if(bookingIds.length){
-   const offerResult=await db.from("driver_offers").select("booking_id,offered_fare,status,created_at").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(3000);
-   if(offerResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
-   offers=offerResult.data||[];
-  }
+  const offerQuery=db.from("driver_offers").select("booking_id,offered_fare,status,created_at").order("created_at",{ascending:false}).limit(3000);
+  const offerResult=bookingIds.length?await offerQuery.or("driver_id.eq."+uid+",booking_id.in.("+bookingIds.join(",")+")"):await offerQuery.eq("driver_id",uid);
+  if(offerResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
+  const offers=offerResult.data||[];
   const exportData={
    export_name:"TIMOVO personal data export",
    generated_at:new Date().toISOString(),
@@ -1053,7 +1057,12 @@ async function downloadMyData(){
    communication_preferences:preferences.data||null,
    privacy_requests:privacyRequests.data||[],
    trip_reviews_involving_my_account:reviews.data||[],
-   safety_reports_submitted_by_me:safetyReports.data||[]
+   safety_reports_submitted_by_me:safetyReports.data||[],
+   driver_profile:driverProfile.data||null,
+   vehicles:vehicles.data||[],
+   driver_verification_document_records:driverDocuments.data||[],
+   vehicle_verification_document_records:vehicleDocuments.data||[],
+   administrator_membership:adminMembership.data||null
   };
   const blob=new Blob([JSON.stringify(exportData,null,2)],{type:"application/json;charset=utf-8"});
   const url=URL.createObjectURL(blob);
@@ -1425,6 +1434,7 @@ async function refreshAccount(){
   document.getElementById("profilePanel").classList.add("hidden");
   setHidden(document.getElementById("communicationSettingsPanel"),true);
   setHidden(document.getElementById("privacyControlsPanel"),true);
+  setHidden(document.getElementById("openUniversalPrivacyControls"),true);
   document.getElementById("bookingHistory").textContent="Sign in to view your bookings.";
   await loadAdminDashboard();
   return;
@@ -1452,6 +1462,7 @@ async function refreshAccount(){
  const driver=driverResult.data;
  const role=admin?"admin":driver?"driver":"passenger";
  window.timovoAccountRole=role;
+ await loadPrivacyRequests();
  setHidden(bookingSection,true);
  setHidden(serviceSection,true);
  setHidden(document.getElementById("passengerBookingsPanel"),true);
@@ -1460,7 +1471,8 @@ async function refreshAccount(){
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
  setHidden(document.getElementById("profilePanel"),role!=="passenger");
  setHidden(document.getElementById("communicationSettingsPanel"),role!=="passenger");
- setHidden(document.getElementById("privacyControlsPanel"),role!=="passenger");
+ setHidden(document.getElementById("privacyControlsPanel"),false);
+ setHidden(document.getElementById("openUniversalPrivacyControls"),role==="passenger");
  setHidden(document.getElementById("safetySupportPanel"),role!=="passenger");
  setHidden(notificationSection,role!=="passenger");
  setHidden(driverDashboard,role!=="driver");
@@ -1470,7 +1482,6 @@ async function refreshAccount(){
   message("authMessage","Passenger access confirmed. Your passenger services are ready.");
   await loadProfile();
   await loadCommunicationPreferences();
-  await loadPrivacyRequests();
   await loadBookings();
   await loadAdminDashboard();
  }else if(role==="driver"){
