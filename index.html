@@ -824,9 +824,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
 <div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Choose a new password</h3>
- <div class="field"><label>NEW PASSWORD</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+ <p class="muted">Use at least 8 characters. Enter it twice to avoid typing mistakes.</p>
+ <div class="field"><label for="newPassword">NEW PASSWORD</label><input id="newPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters"></div>
+ <div class="field"><label for="confirmNewPassword">CONFIRM NEW PASSWORD</label><input id="confirmNewPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Enter the same password again"></div>
  <button class="primary" id="updatePasswordButton" type="button" onclick="updatePassword()">Update password</button>
- <p id="passwordResetMessage" class="muted"></p>
+ <p id="passwordResetMessage" class="muted" aria-live="polite"></p>
 </div>
 <div id="authMessage" class="status">Please sign in or create an account.</div>
 </section>
@@ -1186,7 +1188,7 @@ async function sendPasswordReset(){
  if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
  message("authMessage","Requesting a secure password-reset link...");
  try{
-  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:"https://timovo.pages.dev"});
   if(error){message("authMessage","Password reset could not be requested. Check the email address and try again.");return;}
   message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
  }catch(error){message("authMessage","The password-reset request could not be confirmed. Check your connection before trying again.");}
@@ -1195,14 +1197,17 @@ async function sendPasswordReset(){
 async function updatePassword(){
  if(IS_DEPLOY_PREVIEW){message("passwordResetMessage","Development preview only. Password changes are disabled here.");return;}
  const password=document.getElementById("newPassword").value;
+ const confirmation=document.getElementById("confirmNewPassword").value;
  const status=document.getElementById("passwordResetMessage");
  const button=document.getElementById("updatePasswordButton");
  if(password.length<8){status.textContent="Choose a password with at least 8 characters.";return;}
+ if(password!==confirmation){status.textContent="The two passwords do not match. Check them and try again.";return;}
  button.disabled=true;status.textContent="Updating password...";
  try{
   const {error}=await db.auth.updateUser({password});
   if(error){status.textContent="Password could not be updated. Check that your reset link is still valid, then request a new one if needed.";return;}
   document.getElementById("newPassword").value="";
+  document.getElementById("confirmNewPassword").value="";
   document.getElementById("passwordResetPanel").classList.add("hidden");
   message("authMessage","Your password has been changed successfully.");
  }catch(error){status.textContent="The password update could not be confirmed. Check your connection and sign in again before retrying.";}
