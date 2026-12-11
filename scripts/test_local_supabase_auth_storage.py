@@ -368,7 +368,7 @@ def main():
     # Remove synthetic booking dependants before deleting Auth users.
     # The profiles.customer_id foreign key intentionally protects booking history.
     synthetic_ids = ", ".join(
-        f"'{users[role]['id']}'" for role in ("passenger", "driver", "other", "observer", "admin")
+        f"'{users[role]['id']}'" for role in ("admin", "driver", "other", "observer")
     )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
@@ -379,7 +379,7 @@ def main():
          f"OR driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    for role in ("admin", "driver", "other", "observer", "passenger"):
+    for role in ("admin", "driver", "other", "observer"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
             service_headers, expected={200, 204}
