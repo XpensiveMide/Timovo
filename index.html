@@ -725,9 +725,12 @@ async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonI
  }catch(error){status.textContent="Could not connect to TIMOVO AI. Please try again.";}
  finally{button.disabled=false;}
 }
-document.getElementById("passengerAiSend").addEventListener("click",()=>sendTimovoAssistantMessage("passenger","passengerAiPrompt","passengerAiThread","passengerAiStatus","passengerAiSend"));
-document.getElementById("driverAiSend").addEventListener("click",()=>sendTimovoAssistantMessage("driver","driverAiPrompt","driverAiThread","driverAiStatus","driverAiSend"));
-document.getElementById("adminAiSend").addEventListener("click",()=>sendTimovoAssistantMessage("admin","adminAiPrompt","adminAiThread","adminAiStatus","adminAiSend"));
+document.addEventListener("click",event=>{
+ const id=event.target?.id;
+ if(id==="passengerAiSend")sendTimovoAssistantMessage("passenger","passengerAiPrompt","passengerAiThread","passengerAiStatus","passengerAiSend");
+ if(id==="driverAiSend")sendTimovoAssistantMessage("driver","driverAiPrompt","driverAiThread","driverAiStatus","driverAiSend");
+ if(id==="adminAiSend")sendTimovoAssistantMessage("admin","adminAiPrompt","adminAiThread","adminAiStatus","adminAiSend");
+});
 
 
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
@@ -2400,17 +2403,16 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="adminBookingMonitorStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
     <div id="adminBookingMonitorList"></div>
   </section>
-  <section class="bookingitem" id="adminMfaPanel"
-<section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
- <h3>Administrator AI operations aide</h3>
- <p class="muted">MFA-protected guidance for recruitment, service readiness, safety procedures and operations planning. It cannot access private records or execute admin actions.</p>
- <div id="adminAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
- <label for="adminAiPrompt">ASK THE ADMIN OPERATIONS AIDE</label>
- <textarea id="adminAiPrompt" rows="2" maxlength="1000" placeholder="Help me plan a safe launch in a new town."></textarea>
- <button class="secondary" id="adminAiSend" type="button" style="margin-top:8px">Ask admin assistant</button>
- <p class="muted" id="adminAiStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
-</section>
- style="margin:14px 0;border:1px solid var(--gold);display:none">
+  <section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
+    <h3>Administrator AI operations aide</h3>
+    <p class="muted">MFA-protected guidance for recruitment, service readiness, safety procedures and operations planning. It cannot access private records or execute admin actions.</p>
+    <div id="adminAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
+    <label for="adminAiPrompt">ASK THE ADMIN OPERATIONS AIDE</label>
+    <textarea id="adminAiPrompt" rows="2" maxlength="1000" placeholder="Help me plan a safe launch in a new town."></textarea>
+    <button class="secondary" id="adminAiSend" type="button" style="margin-top:8px">Ask admin assistant</button>
+    <p class="muted" id="adminAiStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
+  </section>
+  <section class="bookingitem" id="adminMfaPanel" style="margin:14px 0;border:1px solid var(--gold);display:none">
     <h3>Administrator two-step verification</h3>
     <p class="muted" id="adminMfaStatus">Checking your administrator security level...</p>
     <div id="adminMfaEnrollArea" style="display:none">
