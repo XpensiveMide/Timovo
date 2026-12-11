@@ -248,10 +248,10 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
 
 <div class="offeritem" id="smartBookingPanel" style="margin:14px 0">
  <strong>Describe your journey</strong>
- <p class="muted">Try: “I need a ride from Akure to Lagos.” This early on-device helper can fill in simple route details. It does not check live drivers, reserve a trip, or dispatch anyone.</p>
+ <p class="muted">Describe your journey naturally. TIMOVO AI will interpret your request and prepare the booking form. It never guesses a date, fare, driver or live availability.</p>
  <label for="smartBookingPrompt">YOUR TRIP IN YOUR OWN WORDS</label>
  <textarea id="smartBookingPrompt" rows="3" maxlength="500" placeholder="I need a ride from my location to..."></textarea>
- <button class="secondary" id="interpretBooking" type="button" style="margin-top:8px">Fill booking details</button>
+ <button class="secondary" id="interpretBooking" type="button" style="margin-top:8px">Ask TIMOVO AI</button>
  <p class="muted" id="smartBookingStatus" aria-live="polite">You can still complete the booking form normally.</p>
 </div>
 <form id="bookingForm">
@@ -621,51 +621,73 @@ function refreshScheduledBookingLimits(){
 refreshScheduledBookingLimits();
 document.getElementById("scheduledAt").addEventListener("focus",refreshScheduledBookingLimits);
 
-function interpretSmartBooking(){
- const promptText=document.getElementById("smartBookingPrompt").value.trim();
- const status=document.getElementById("smartBookingStatus");
- if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
- const lower=promptText.toLowerCase();
- smartBookingFutureIntent=/\b(today|tomorrow|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}|in\s+\d+\s+(?:hours?|days?|weeks?)|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b)/i.test(promptText);
- const route=promptText.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on\s|at\s|by\s|in\s+\d+\s+(?:hours?|days?|weeks?)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})|[,.!?]|$)/i);
- if(!route){status.textContent="I couldn't identify both locations. Try “from Akure to Lagos” and then check the details below.";return;}
- const pickup=route[1].trim(),destination=route[2].trim();
- document.getElementById("pickup").value=pickup;
- document.getElementById("destination").value=destination;
- let service="ride",vehicle="Economy car";
- if(/\b(parcel|package|dispatch|send|deliver|delivery)\b/.test(lower)){service="express";vehicle="Motorcycle";}
- else if(/\b(truck|haulage|freight|heavy goods|logistics)\b/.test(lower)){service="logistics";vehicle="Truck";}
- else if(/\b(executive|luxury|premium)\b/.test(lower)){service="executive";vehicle="Executive car";}
- else if(/\b(van)\b/.test(lower)){vehicle="Van";}
- else if(/\b(bike|motorcycle)\b/.test(lower)){vehicle="Motorcycle";}
- selectedService=service;
- document.querySelectorAll(".service").forEach(button=>{
-  const active=button.dataset.service===service;
-  button.classList.toggle("active",active);
-  button.setAttribute("aria-pressed",String(active));
- });
- document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
- document.getElementById("vehicle").value=vehicle;
- updateCoverageNote();
- const pickupMatches=nationalLocations
-  .filter(item=>pickup.toLowerCase().includes(item.city.toLowerCase()))
-  .sort((a,b)=>b.city.length-a.city.length);
- const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
- if(pickupCity){
-  document.getElementById("state").value=pickupCity.state;
-  populateCities(pickupCity.state);
-  document.getElementById("city").value=pickupCity.city;
-  updateCoverageNote();
- }
- if(smartBookingFutureIntent){
-  status.textContent="I found the route and service. Choose the exact pickup date and time below to create a reservation. The date is not guessed from your message.";
-  document.getElementById("scheduledAt").focus();
- }else if(pickupCity){
-  status.textContent="Route and service filled in. Pickup city matched to "+pickupCity.city+", "+pickupCity.state+". Check every field, add your phone number, and submit only when correct.";
- }else{
-  status.textContent="Route and service filled in. I couldn't confidently match the pickup to one TIMOVO city, so select the correct state and city yourself.";
- }
- document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});
+async function interpretSmartBooking(){
+  const promptText=document.getElementById("smartBookingPrompt").value.trim();
+  const status=document.getElementById("smartBookingStatus");
+  const button=document.getElementById("interpretBooking");
+  if(!promptText){status.textContent="Describe your pickup and destination first.";return;}
+  const {data:sessionData}=await db.auth.getSession();
+  const accessToken=sessionData?.session?.access_token;
+  if(!accessToken){status.textContent="Sign in to use TIMOVO AI. You can still complete the booking form manually.";return;}
+  button.disabled=true;
+  button.textContent="TIMOVO AI is thinking…";
+  status.textContent="Understanding your journey. Please check the details before submitting.";
+  try{
+    const response=await fetch("/api/ai/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},
+      body:JSON.stringify({mode:"booking",prompt:promptText})
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok||!payload.ok||!payload.booking){
+      status.textContent=payload.error||"TIMOVO AI is temporarily unavailable. You can still fill in the booking form manually.";
+      return;
+    }
+    const booking=payload.booking;
+    if(booking.pickup)document.getElementById("pickup").value=booking.pickup;
+    if(booking.destination)document.getElementById("destination").value=booking.destination;
+    if(!booking.pickup||!booking.destination){
+      status.textContent=booking.clarification||"Please tell TIMOVO both your pickup and destination. No journey details have been guessed.";
+      return;
+    }
+    smartBookingFutureIntent=booking.scheduled===true;
+    const service=booking.service||"ride";
+    selectedService=service;
+    document.querySelectorAll(".service").forEach(serviceButton=>{
+      const active=serviceButton.dataset.service===service;
+      serviceButton.classList.toggle("active",active);
+      serviceButton.setAttribute("aria-pressed",String(active));
+    });
+    document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
+    if(booking.vehicle)document.getElementById("vehicle").value=booking.vehicle;
+    updateCoverageNote();
+    const pickup=booking.pickup;
+    const pickupMatches=nationalLocations
+      .filter(item=>pickup.toLowerCase().includes(item.city.toLowerCase()))
+      .sort((a,b)=>b.city.length-a.city.length);
+    const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
+    if(pickupCity){
+      document.getElementById("state").value=pickupCity.state;
+      populateCities(pickupCity.state);
+      document.getElementById("city").value=pickupCity.city;
+      updateCoverageNote();
+    }
+    if(smartBookingFutureIntent){
+      status.textContent="TIMOVO AI identified a scheduled journey ("+(booking.date_phrase||"future trip")+"). Choose the exact pickup date and time below; TIMOVO will not guess it.";
+      document.getElementById("scheduledAt").focus();
+    }else if(pickupCity){
+      status.textContent="TIMOVO AI prepared your "+service+" request and matched "+pickupCity.city+", "+pickupCity.state+". Review every field before submitting.";
+    }else{
+      status.textContent="TIMOVO AI prepared your "+service+" request. Please select the correct pickup state and city, then review every field.";
+    }
+    if(booking.clarification)status.textContent+=" "+booking.clarification;
+    document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){
+    status.textContent="TIMOVO AI could not connect. Please try again or complete the form manually.";
+  }finally{
+    button.disabled=false;
+    button.textContent="Ask TIMOVO AI";
+  }
 }
 document.getElementById("interpretBooking").addEventListener("click",interpretSmartBooking);
 
