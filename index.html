@@ -648,7 +648,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('x')"><span class="auth-provider-mark x-mark" aria-hidden="true">X</span><span>Continue with X</span></button>
 </div>
 <p class="auth-method-note">Google (Gmail), Facebook and X need their provider credentials enabled. TikTok needs its own custom OAuth Login Kit configuration.</p>
-<div class="auth-divider"><span>OR USE EMAIL</span></div>
+<div class="auth-divider"><span>OR USE EMAIL AND PASSWORD</span></div>
 <div class="field">
 <label>EMAIL ADDRESS</label>
 <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
@@ -678,7 +678,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </div>
 <button class="primary" type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" style="width:100%">Verify phone and continue</button>
 <p class="auth-method-note">Phone sign-in becomes available after TIMOVO’s SMS provider is configured. Use the same sign-in method you originally registered with to avoid creating a separate account.</p>
-<p class="auth-method-note">Instagram does not provide a general-purpose consumer sign-in flow for TIMOVO. We can support Instagram business/creator connections separately, but it should not be shown as a normal account login.</p>
+<p class="auth-method-note">TikTok sign-in requires TIMOVO to be registered in TikTok for Developers with Login Kit enabled and its HTTPS callback configured. Never enter your TikTok password on TIMOVO.</p>
 </div>
 
 <div id="loggedIn" class="hidden">
