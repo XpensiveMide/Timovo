@@ -2352,7 +2352,7 @@ async function loadDriverDashboard() {
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
     const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
-    const canGoOnline = hasEligibleArrangement && approvedVehicleCount > 0 && hasCurrentLicense;
+    const canGoOnline = hasEligibleArrangement && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
       if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required licence or vehicle document is missing, expired or awaiting approval.");}
@@ -2360,11 +2360,14 @@ async function loadDriverDashboard() {
     }
     const readinessMessage = !hasEligibleArrangement
       ? "Choose a vehicle arrangement before going online."
-      : !hasCurrentLicense
-        ? "Upload a current driver's licence and wait for approval before going online."
-        : "At least one vehicle must have current, approved documents before you can go online.";
+      : !hasApprovedIdentity
+        ? "Upload an identity document and wait for approval before going online."
+        : !hasCurrentLicense
+          ? "Upload a current driver's licence and wait for approval before going online."
+          : "At least one vehicle must have current, approved documents before you can go online.";
     const readinessItems = [
-      { label: "Driver identity and profile review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Awaiting administrator approval" },
+      { label: "Driver application review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Awaiting administrator approval" },
+      { label: "Identity document", ready: hasApprovedIdentity, detail: hasApprovedIdentity ? "Approved" : "Upload an identity document and await approval" },
       { label: "Current driver's licence", ready: hasCurrentLicense, detail: hasCurrentLicense ? "Current and approved" : "Upload a current licence and await approval" },
       { label: "Vehicle access arrangement", ready: hasEligibleArrangement, detail: hasEligibleArrangement ? "Arrangement recorded" : "Select own, partner, or rented/leased vehicle" },
       { label: "Approved vehicle and documents", ready: approvedVehicleCount > 0, detail: approvedVehicleCount > 0 ? approvedVehicleCount + " approved vehicle(s) available" : "Vehicle registration and insurance must be approved" },
