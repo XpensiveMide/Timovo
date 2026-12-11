@@ -1683,19 +1683,19 @@ async function loadBookings(){
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  const history=document.getElementById("bookingHistory");
- if(error){history.textContent="Unable to load bookings: "+error.message;return;}
+ if(error){history.textContent="Unable to load your bookings right now. Check your connection and refresh.";return;}
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
   .select("id,booking_id,driver_id,offered_fare,status,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
- if(offersError){history.textContent="Bookings loaded, but offers could not be checked: "+offersError.message;return;}
+ if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
  const {data:paymentAttempts,error:paymentError}=await db.from("trip_payment_attempts")
   .select("booking_id,status,provider_reference,created_at")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
- if(paymentError){history.textContent="Bookings loaded, but payment status could not be checked: "+paymentError.message;return;}
+ if(paymentError){history.textContent="Your bookings loaded, but payment status could not be checked. Refresh to try again.";return;}
  const paymentByBooking=new Map();
  (paymentAttempts||[]).forEach(attempt=>{if(!paymentByBooking.has(attempt.booking_id))paymentByBooking.set(attempt.booking_id,attempt);});
  const activeBookingIds=data.filter(item=>item.driver_id&&["accepted","arrived","in_progress"].includes(item.status)).map(item=>item.id);
@@ -1902,7 +1902,7 @@ async function loadBookings(){
         try{
           const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(acceptError){
-            message("bookingMessage","Could not confirm acceptance: "+acceptError.message+" Refresh bookings to check whether the offer was accepted before trying again.");
+            message("bookingMessage","We could not confirm the driver offer. Refresh My bookings to check its current status before trying again.");
             await loadBookings();
             return;
           }
@@ -1932,7 +1932,7 @@ async function loadBookings(){
       if(!confirm("Cancel this assigned trip and notify the driver?"))return;
       cancelAssigned.disabled=true;
       const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
-      if(cancelError){cancelAssigned.disabled=false;message("bookingMessage","Could not cancel trip: "+cancelError.message);return;}
+      if(cancelError){cancelAssigned.disabled=false;message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status.");return;}
       message("bookingMessage","Trip cancelled. The driver has been notified.");
       await loadBookings();
     };
