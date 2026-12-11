@@ -260,6 +260,95 @@ def main():
     )
     print("PASS: passenger booking ownership, nonparticipant privacy, immutable assignment, and unapproved-driver offer denial")
 
+    # Exercise the real live-location write trigger and passenger/driver RLS in the
+    # disposable local stack. Bypass only the booking/driver lifecycle triggers while
+    # seeding an already-approved synthetic driver and an accepted assigned trip.
+    location_seed_sql = f"""
+    BEGIN;
+    ALTER TABLE public.drivers DISABLE TRIGGER USER;
+    UPDATE public.drivers SET verification_status='approved' WHERE id='{driver_id}';
+    ALTER TABLE public.drivers ENABLE TRIGGER USER;
+    ALTER TABLE public.bookings DISABLE TRIGGER USER;
+    UPDATE public.bookings SET driver_id='{driver_id}', status='accepted' WHERE id='{booking_id}';
+    ALTER TABLE public.bookings ENABLE TRIGGER USER;
+    COMMIT;
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", location_seed_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    location_payload = {
+        "booking_id": booking_id, "driver_id": driver_id,
+        "latitude": 7.5, "longitude": 5.0, "accuracy_m": 12.0,
+        "heading_deg": 90.0, "speed_mps": 4.0
+    }
+    _, location_insert, _ = rest(
+        "POST", "driver_locations", users["driver"]["token"], location_payload,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(location_insert, list) or len(location_insert) != 1:
+        fail("Approved assigned driver could not publish its active-trip location")
+    _, passenger_location, _ = rest(
+        "GET", "driver_locations", users["other"]["token"],
+        query=f"booking_id=eq.{booking_id}&select=booking_id,latitude,longitude",
+        expected={200}
+    )
+    if not isinstance(passenger_location, list) or len(passenger_location) != 1:
+        fail("Passenger could not read the assigned driver's live location")
+    _, private_location, _ = rest(
+        "GET", "driver_locations", users["observer"]["token"],
+        query=f"booking_id=eq.{booking_id}&select=booking_id",
+        expected={200}
+    )
+    if private_location != []:
+        fail("Unrelated user could read an assigned driver's live location")
+    _, forged_location, _ = rest(
+        "POST", "driver_locations", users["observer"]["token"],
+        location_payload, expected={400, 401, 403}
+    )
+    _, updated_location, _ = rest(
+        "PATCH", "driver_locations", users["driver"]["token"],
+        {"latitude": 7.51},
+        query=f"booking_id=eq.{booking_id}&select=booking_id,latitude",
+        expected={200}, prefer="return=representation"
+    )
+    if not isinstance(updated_location, list) or len(updated_location) != 1:
+        fail("Driver could not update its own active-trip location")
+    for trip_status in ("accepted", "arrived", "in_progress"):
+        subprocess.run(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+             "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+             f"UPDATE public.bookings SET status='{trip_status}' WHERE id='{booking_id}'; "
+             "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
+            check=True, capture_output=True, text=True, timeout=20
+        )
+        _, visible_location, _ = rest(
+            "GET", "driver_locations", users["other"]["token"],
+            query=f"booking_id=eq.{booking_id}&select=booking_id",
+            expected={200}
+        )
+        if not isinstance(visible_location, list) or len(visible_location) != 1:
+            fail(f"Passenger lost access to the driver's live location during {trip_status}")
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+         f"UPDATE public.bookings SET status='completed' WHERE id='{booking_id}'; "
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    _, completed_location, _ = rest(
+        "GET", "driver_locations", users["other"]["token"],
+        query=f"booking_id=eq.{booking_id}&select=booking_id",
+        expected={200}
+    )
+    if completed_location != []:
+        fail("Passenger could still read live location after the trip completed")
+    rest(
+        "DELETE", "driver_locations", users["driver"]["token"],
+        query=f"booking_id=eq.{booking_id}", expected={200, 204}
+    )
+    print("PASS: approved driver location sharing, assigned-passenger privacy, active-trip visibility and stop-sharing RLS")
+
     # Add only the synthetic admin to the allow-list; no production identities/data exist here.
     admin_id = str(uuid.UUID(users["admin"]["id"]))
     subprocess.run(
