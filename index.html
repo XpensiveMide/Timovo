@@ -1332,7 +1332,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
  message("bookingMessage","Submitting your request...");
  try{
   const {error:profileError}=await db.from("profiles")
-   .update({phone:document.getElementById("phone").value.trim()})
+   .update({phone:normalizedPhone})
    .eq("id",currentUser.id);
   if(profileError){
    message("bookingMessage","Your phone number could not be saved. Check the number and your connection, then try again.");
