@@ -537,6 +537,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <small>THE NEXT MOVEMENT STARTS HERE</small>
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
+<button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
 <div class="hero-scene" aria-hidden="true"><div class="hero-glow"></div><div class="hero-road"></div><div class="hero-car c1"></div><div class="hero-car c2"></div><div class="hero-car c3"></div><div class="hero-car c4"></div></div>
 </section>
 <section class="panel" id="driverRecruitment">
@@ -586,7 +587,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <div class="timovo-account-grid">
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('profilePanel')"><span class="timovo-account-symbol">01</span><strong>Profile</strong><small>Personal details and photo</small></button>
   <button type="button" class="timovo-account-tile" onclick="openPassengerBooking()"><span class="timovo-account-symbol">02</span><strong>Book a ride</strong><small>Choose a service and enter your journey</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('bookingHistory')"><span class="timovo-account-symbol">03</span><strong>My trips</strong><small>Bookings and trip activity</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">03</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">04</span><strong>Notifications</strong><small>Updates on your account</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">05</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
   <a class="timovo-account-tile" href="#driverRecruitment"><span class="timovo-account-symbol">06</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
@@ -598,6 +599,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <p class="timovo-account-note">Features marked “Coming soon” are not active yet. TIMOVO will only show payment, membership or shared-account options when they are ready to use.</p>
 </div>
+<section class="panel hidden" id="passengerBookingsPanel">
+ <h2>My bookings</h2>
+ <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
+ <div id="bookingHistory" class="muted" style="margin-top:12px">Your booking history will appear here.</div>
+</section>
 <section id="safetySupportPanel" class="offeritem hidden" style="margin:14px 0;border:1px solid #e5b7a9;background:#fffaf7">
  <h3 style="margin-top:0">TIMOVO Safety & Support</h3>
  <p class="muted">Your safety comes first. If you have an issue with a completed or active booking, open My trips and use the report option on that trip. Reports are sent into TIMOVO's restricted safety review workflow.</p>
@@ -637,7 +643,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <div id="notificationList"><p class="muted">Your updates will appear here.</p></div>
 </section>
 
-<section class="panel">
+<section class="panel hidden">
 <h2>Choose your service</h2>
 <div class="servicegrid" id="services">
 <button class="service active" data-service="ride" aria-label="TIMOVO Ride"><span class="service-photo"><img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=82" alt="Passenger travelling in a modern ride-hailing car" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ><span class="timovo-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27l3-10a4 4 0 0 1 4-3h18a4 4 0 0 1 4 3l3 10v9H8z"/><path d="M11 26h26M15 14l-3 12m21-12 3 12M8 31h5m22 0h5"/><circle cx="15" cy="36" r="3"/><circle cx="33" cy="36" r="3"/></svg></span></span><b>TIMOVO Ride</b></button>
@@ -648,7 +654,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </div>
 </section>
 
-<section class="panel">
+<section class="panel hidden">
 <h2 id="formTitle">Book your ride</h2>
 <p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
 
@@ -738,11 +744,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div id="bookingMessage" class="status">Your booking updates will appear here.</div>
 </section>
 
-<section class="panel">
-<h2>My bookings</h2>
-<button class="secondary" onclick="loadBookings()">Refresh bookings</button>
-<div id="bookingHistory" class="muted" style="margin-top:12px">Sign in to view your booking history.</div>
-</section>
+
 
 <section class="panel">
 <h3>The TIMOVO promise</h3>
@@ -938,6 +940,14 @@ function openAccountSection(id){
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
 
+function openPublicBooking(){
+ if(currentUser&&window.timovoAccountRole==="passenger"){openPassengerBooking();return;}
+ const account=document.getElementById("account");
+ account?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ message("authMessage",currentUser?"Please use a passenger account to book a ride.":"Please sign in or create a passenger account to continue booking.");
+ document.getElementById("email")?.focus({preventScroll:true});
+}
+
 function openPassengerBooking(){
  if(!currentUser||window.timovoAccountRole!=="passenger")return;
  const serviceSection=document.getElementById("services")?.parentElement;
@@ -963,7 +973,8 @@ async function refreshAccount(){
 
  if(!currentUser){
   window.timovoAccountRole=null;
-  setHidden(bookingSection,false);setHidden(serviceSection,false);setHidden(accountSection,false);
+  setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,false);
+  setHidden(document.getElementById("passengerBookingsPanel"),true);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);
   document.getElementById("profilePanel").classList.add("hidden");
   document.getElementById("bookingHistory").textContent="Sign in to view your bookings.";
@@ -993,6 +1004,7 @@ async function refreshAccount(){
  window.timovoAccountRole=role;
  setHidden(bookingSection,true);
  setHidden(serviceSection,true);
+ setHidden(document.getElementById("passengerBookingsPanel"),true);
  setHidden(accountSection,false);
  setHidden(document.querySelector(".timovo-account-hub"),role!=="passenger");
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
