@@ -1284,9 +1284,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
  const pickupValue=document.getElementById("pickup").value.trim();
  const destinationValue=document.getElementById("destination").value.trim();
  const phoneValue=document.getElementById("phone").value.trim();
- const normalizedPhone=phoneValue.replace(/[\\s().-]/g,"");
- const normalizedPickup=pickupValue.toLocaleLowerCase().replace(/\\s+/g," ");
- const normalizedDestination=destinationValue.toLocaleLowerCase().replace(/\\s+/g," ");
+ const normalizedPhone=phoneValue.replace(/[\s().-]/g,"");
+ const normalizedPickup=pickupValue.toLocaleLowerCase().replace(/\s+/g," ");
+ const normalizedDestination=destinationValue.toLocaleLowerCase().replace(/\s+/g," ");
  if(pickupValue.length<3||pickupValue.length>180){
   message("bookingMessage","Enter a pickup point between 3 and 180 characters.");
   document.getElementById("pickup").focus();
@@ -1302,7 +1302,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   document.getElementById("destination").focus();
   return;
  }
- if(!/^(?:\\+?234|0)[789]\\d{9}$/.test(normalizedPhone)){
+ if(!/^(?:\+?234|0)[789]\d{9}$/.test(normalizedPhone)){
   message("bookingMessage","Enter a valid Nigerian mobile number, for example 08012345678 or +2348012345678.");
   document.getElementById("phone").focus();
   return;
