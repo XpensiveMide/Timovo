@@ -253,6 +253,16 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
  <textarea id="smartBookingPrompt" rows="3" maxlength="500" placeholder="I need a ride from my location to..."></textarea>
  <button class="secondary" id="interpretBooking" type="button" style="margin-top:8px">Ask TIMOVO AI</button>
  <p class="muted" id="smartBookingStatus" aria-live="polite">You can still complete the booking form normally.</p>
+<section class="offeritem" id="passengerAiPanel" style="margin:14px 0">
+ <strong>Passenger travel assistant</strong>
+ <p class="muted">Ask about service choices, booking steps, safety or support. Guidance only; it cannot confirm a driver or change a trip.</p>
+ <div id="passengerAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
+ <label for="passengerAiPrompt">YOUR QUESTION</label>
+ <textarea id="passengerAiPrompt" rows="2" maxlength="1000" placeholder="What should I check before accepting a ride?"></textarea>
+ <button class="secondary" id="passengerAiSend" type="button" style="margin-top:8px">Ask passenger assistant</button>
+ <p class="muted" id="passengerAiStatus" aria-live="polite">Sign in to start an assistant session.</p>
+</section>
+
 </div>
 <form id="bookingForm">
 <div class="field">
@@ -690,6 +700,35 @@ async function interpretSmartBooking(){
   }
 }
 document.getElementById("interpretBooking").addEventListener("click",interpretSmartBooking);
+
+function appendAiMessage(threadId,speaker,message){
+ const thread=document.getElementById(threadId);if(!thread)return;
+ const item=document.createElement("div");item.className="bookingitem";item.style.margin="7px 0";
+ const heading=document.createElement("strong");heading.textContent=speaker;
+ const body=document.createElement("p");body.className="muted";body.style.whiteSpace="pre-wrap";body.textContent=message;
+ item.append(heading,body);thread.appendChild(item);
+ while(thread.children.length>12)thread.removeChild(thread.firstChild);
+ thread.scrollTop=thread.scrollHeight;
+}
+async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonId){
+ const input=document.getElementById(inputId),status=document.getElementById(statusId),button=document.getElementById(buttonId);
+ const prompt=input?.value.trim();if(!prompt){status.textContent="Enter a question first.";return;}
+ const {data:sessionData}=await db.auth.getSession(),accessToken=sessionData?.session?.access_token;
+ if(!accessToken){status.textContent="Sign in to use TIMOVO AI.";return;}
+ appendAiMessage(threadId,"You",prompt);input.value="";button.disabled=true;status.textContent="TIMOVO AI is preparing a response…";
+ try{
+  const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({mode,prompt})});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok||!payload.ok||typeof payload.answer!=="string"){status.textContent=payload.error||"TIMOVO AI is unavailable. Please try again later.";return;}
+  appendAiMessage(threadId,"TIMOVO AI",payload.answer);
+  status.textContent="Guidance only · no booking, payment, dispatch or account action was performed.";
+ }catch(error){status.textContent="Could not connect to TIMOVO AI. Please try again.";}
+ finally{button.disabled=false;}
+}
+document.getElementById("passengerAiSend").addEventListener("click",()=>sendTimovoAssistantMessage("passenger","passengerAiPrompt","passengerAiThread","passengerAiStatus","passengerAiSend"));
+document.getElementById("driverAiSend").addEventListener("click",()=>sendTimovoAssistantMessage("driver","driverAiPrompt","driverAiThread","driverAiStatus","driverAiSend"));
+document.getElementById("adminAiSend").addEventListener("click",()=>sendTimovoAssistantMessage("admin","adminAiPrompt","adminAiThread","adminAiStatus","adminAiSend"));
+
 
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
@@ -1369,6 +1408,16 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverOpenBookings"></div>
   <div id="driverActiveTrips"></div>
   <div id="driverCompletedTrips"></div>
+<section class="bookingitem hidden" id="driverAiPanel" style="margin-top:14px">
+ <h3>Driver AI co-pilot</h3>
+ <p class="muted">Guidance on trip preparation, safe driving, professional conduct and using TIMOVO. Never use the phone while driving. This assistant cannot accept trips or change driver status.</p>
+ <div id="driverAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
+ <label for="driverAiPrompt">ASK THE DRIVER ASSISTANT</label>
+ <textarea id="driverAiPrompt" rows="2" maxlength="1000" placeholder="How should I prepare before going online?"></textarea>
+ <button class="secondary" id="driverAiSend" type="button" style="margin-top:8px">Ask driver assistant</button>
+ <p class="muted" id="driverAiStatus" aria-live="polite"></p>
+</section>
+
 </section>
 `);
 
@@ -1465,7 +1514,9 @@ async function loadDriverDashboard() {
     return;
   }
 
-  status.textContent = "Driver verification: " +
+  status.textContent = "Driver verification: " +  document.getElementById("driverAiPanel").classList.remove("hidden");
+  document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
+
     driver.verification_status.toUpperCase() +
     ". Availability: " +
     (driver.is_available ? "Available" : "Unavailable");
@@ -2349,7 +2400,17 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="adminBookingMonitorStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
     <div id="adminBookingMonitorList"></div>
   </section>
-  <section class="bookingitem" id="adminMfaPanel" style="margin:14px 0;border:1px solid var(--gold);display:none">
+  <section class="bookingitem" id="adminMfaPanel"
+<section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
+ <h3>Administrator AI operations aide</h3>
+ <p class="muted">MFA-protected guidance for recruitment, service readiness, safety procedures and operations planning. It cannot access private records or execute admin actions.</p>
+ <div id="adminAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
+ <label for="adminAiPrompt">ASK THE ADMIN OPERATIONS AIDE</label>
+ <textarea id="adminAiPrompt" rows="2" maxlength="1000" placeholder="Help me plan a safe launch in a new town."></textarea>
+ <button class="secondary" id="adminAiSend" type="button" style="margin-top:8px">Ask admin assistant</button>
+ <p class="muted" id="adminAiStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
+</section>
+ style="margin:14px 0;border:1px solid var(--gold);display:none">
     <h3>Administrator two-step verification</h3>
     <p class="muted" id="adminMfaStatus">Checking your administrator security level...</p>
     <div id="adminMfaEnrollArea" style="display:none">
@@ -3074,7 +3135,9 @@ function clearAdminPrivatePanels() {
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
   if (bookingStatus) bookingStatus.textContent = "Administrator verification required.";
-  const mfaPanel = document.getElementById("adminMfaPanel");
+  const mfaPanel = document.getElementById("adminMfaPanel");  const adminAiPanel = document.getElementById("adminAiPanel");
+  if (adminAiPanel) adminAiPanel.style.display = "none";
+
   if (mfaPanel) mfaPanel.style.display = "none";
 }
 
@@ -3107,7 +3170,9 @@ async function loadAdminDashboard() {
     return;
   }
 
-  messageBox.textContent = "Administrator access confirmed · MFA verified.";
+  messageBox.textContent = "Administrator access confirmed · MFA verified.";  document.getElementById("adminAiPanel").style.display = "block";
+  document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
+
   await loadAdminOperationsOverview();
   await loadAdminBookingMonitor();
   await loadAdminDriverDocuments(messageBox);
