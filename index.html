@@ -3717,17 +3717,24 @@ async function loadAdminServiceAreas(messageBox) {
           : "Deactivate " + city.city + ", " + city.state + "? Drivers in this area will be taken offline.";
         if (!confirm(warning)) return;
         button.disabled = true;
-        const { error: updateError } = await db.rpc("admin_set_service_city_active", {
-          p_city_id: city.id,
-          p_active: next
-        });
-        if (updateError) {
-          messageBox.textContent = "Service area update failed: " + updateError.message;
+        button.textContent = "Updating...";
+        try {
+          const { error: updateError } = await db.rpc("admin_set_service_city_active", {
+            p_city_id: city.id,
+            p_active: next
+          });
+          if (updateError) {
+            messageBox.textContent = "The service-area change could not be confirmed. Refresh the area list and verify its status before trying again.";
+            return;
+          }
+          messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
+          await loadAdminServiceAreas(messageBox);
+        } catch (_) {
+          messageBox.textContent = "The connection was interrupted. Refresh the area list and verify its status before retrying.";
+        } finally {
           button.disabled = false;
-          return;
+          button.textContent = city.is_active ? "Deactivate" : "Activate";
         }
-        messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
-        await loadAdminServiceAreas(messageBox);
       };
 
       card.append(details, button);
@@ -3929,10 +3936,19 @@ async function loadAdminSafetyReports(messageBox){
       if(note.length>2000){if(messageBox)messageBox.textContent="Review note must be no longer than 2,000 characters.";return;}
       if(!confirm("Update this report to "+status.replaceAll("_"," ")+"?"))return;
       button.disabled=true;
-      const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:status,p_admin_note:note});
-      if(updateError){button.disabled=false;if(messageBox)messageBox.textContent="Safety report update failed: "+updateError.message;return;}
-      if(messageBox)messageBox.textContent="Safety report updated.";
-      await loadAdminSafetyReports(messageBox);
+      const originalLabel=button.textContent;
+      button.textContent="Saving...";
+      try {
+       const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:status,p_admin_note:note});
+       if(updateError){if(messageBox)messageBox.textContent="The safety-report review could not be confirmed. Refresh the report queue and verify its status before retrying.";return;}
+       if(messageBox)messageBox.textContent="Safety report updated.";
+       await loadAdminSafetyReports(messageBox);
+      } catch (_) {
+       if(messageBox)messageBox.textContent="The connection was interrupted. Refresh the report queue and verify the report status before retrying.";
+      } finally {
+       button.disabled=false;
+       button.textContent=originalLabel;
+      }
      };
      actions.appendChild(button);
     });
