@@ -759,6 +759,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">09</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">10</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">10</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">11</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
  </div>
@@ -805,6 +806,16 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <button class="primary" id="saveCommunicationPreferences" type="button" onclick="saveCommunicationPreferences()">Save my choices</button>
  <p id="communicationPreferencesMessage" class="muted" aria-live="polite"></p>
  <small class="muted">All options start off. You can withdraw your choice here at any time. Promotional campaigns are not active yet; saving a preference does not mean messages will be sent. Essential service and security notices are managed separately.</small>
+</section>
+<section id="privacyControlsPanel" class="offeritem hidden" style="margin-top:14px">
+ <h3 style="margin-top:0">Privacy & account controls</h3>
+ <p class="muted">You can ask TIMOVO to help you access your personal information, correct profile information, or close your account. These are requests for review—not instant data exports or automatic deletion.</p>
+ <div class="field"><label for="privacyRequestType">WHAT WOULD YOU LIKE TO REQUEST?</label><select id="privacyRequestType"><option value="data_access">Request access to my personal data</option><option value="profile_correction">Request correction of my information</option><option value="account_deletion">Request account deletion</option></select></div>
+ <div class="field"><label for="privacyRequestDetails">DETAILS (OPTIONAL)</label><textarea id="privacyRequestDetails" maxlength="2000" rows="3" placeholder="Tell us what information or correction you are requesting. Do not include passwords or verification codes."></textarea></div>
+ <button class="primary" id="submitPrivacyRequest" type="button" onclick="submitPrivacyRequest()">Submit privacy request</button>
+ <p id="privacyRequestMessage" class="muted" aria-live="polite"></p>
+ <div style="margin-top:18px"><strong>My privacy requests</strong><div id="privacyRequestHistory" class="muted" style="margin-top:8px">Your submitted requests will appear here.</div></div>
+ <small class="muted">A deletion request is reviewed before action. Some records may need to be retained where law or unresolved safety, payment or dispute obligations require it. TIMOVO does not delete your account automatically from this form.</small>
 </section>
 <div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Choose a new password</h3>
@@ -995,6 +1006,45 @@ async function loadCommunicationPreferences(){
   document.getElementById("marketingPush").checked=!!prefs.marketing_push;
   if(status)status.textContent="Your saved choices are shown below. All are off unless you selected them.";
  }catch(error){if(status)status.textContent="Your settings could not be loaded. Please refresh and try again.";}
+}
+
+async function loadPrivacyRequests(){
+ const history=document.getElementById("privacyRequestHistory");
+ if(!currentUser){if(history)history.textContent="Sign in to view your requests.";return;}
+ if(history)history.textContent="Loading your requests...";
+ try{
+  const {data,error}=await db.from("timovo_privacy_requests").select("id,request_type,status,created_at,updated_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+  if(error){if(history)history.textContent="Your requests could not be loaded. Please refresh and try again.";return;}
+  history.innerHTML="";
+  if(!data?.length){history.textContent="You have not submitted a privacy request yet.";return;}
+  data.forEach(item=>{
+   const card=document.createElement("article");card.className="offeritem";card.style.margin="8px 0";
+   const title=document.createElement("strong");title.textContent=({data_access:"Personal data access",profile_correction:"Profile correction",account_deletion:"Account deletion"}[item.request_type]||"Privacy request");
+   const state=document.createElement("p");state.className="muted";state.textContent="Status: "+String(item.status||"pending").replaceAll("_"," ")+" · Submitted "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
+   const ref=document.createElement("small");ref.className="muted";ref.textContent="Reference: "+item.id;
+   card.append(title,state,ref);history.appendChild(card);
+  });
+ }catch(error){if(history)history.textContent="Your requests could not be loaded. Please refresh and try again.";}
+}
+async function submitPrivacyRequest(){
+ if(IS_DEPLOY_PREVIEW){message("privacyRequestMessage","Development preview only. Privacy requests are disabled here.");return;}
+ if(!currentUser){message("privacyRequestMessage","Sign in to submit a privacy request.");return;}
+ const type=document.getElementById("privacyRequestType").value;
+ const details=document.getElementById("privacyRequestDetails").value.trim();
+ const status=document.getElementById("privacyRequestMessage");
+ const button=document.getElementById("submitPrivacyRequest");
+ if(!["data_access","profile_correction","account_deletion"].includes(type)){status.textContent="Choose a valid request type.";return;}
+ if(details.length>2000){status.textContent="Please shorten your details to 2,000 characters.";return;}
+ if(type==="account_deletion"&&!confirm("Submit an account deletion request for review? Your account will not be deleted immediately."))return;
+ button.disabled=true;status.textContent="Submitting your request...";
+ try{
+  const {data,error}=await db.from("timovo_privacy_requests").insert({user_id:currentUser.id,request_type:type,details}).select("id").single();
+  if(error){status.textContent="Your request could not be submitted. Please try again.";return;}
+  status.textContent="Your request has been recorded. Reference: "+data.id+". It is pending review; no account or data has been deleted.";
+  document.getElementById("privacyRequestDetails").value="";
+  await loadPrivacyRequests();
+ }catch(error){status.textContent="We could not confirm submission. Refresh your request history before trying again.";}
+ finally{button.disabled=false;}
 }
 
 async function saveCommunicationPreferences(){
@@ -1315,6 +1365,7 @@ async function refreshAccount(){
   setHidden(notificationSection,true);setHidden(driverDashboard,true);setHidden(document.getElementById("driverApplicationEntry"),true);
   document.getElementById("profilePanel").classList.add("hidden");
   setHidden(document.getElementById("communicationSettingsPanel"),true);
+  setHidden(document.getElementById("privacyControlsPanel"),true);
   document.getElementById("bookingHistory").textContent="Sign in to view your bookings.";
   await loadAdminDashboard();
   return;
@@ -1350,6 +1401,7 @@ async function refreshAccount(){
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
  setHidden(document.getElementById("profilePanel"),role!=="passenger");
  setHidden(document.getElementById("communicationSettingsPanel"),role!=="passenger");
+ setHidden(document.getElementById("privacyControlsPanel"),role!=="passenger");
  setHidden(document.getElementById("safetySupportPanel"),role!=="passenger");
  setHidden(notificationSection,role!=="passenger");
  setHidden(driverDashboard,role!=="driver");
@@ -1359,6 +1411,7 @@ async function refreshAccount(){
   message("authMessage","Passenger access confirmed. Your passenger services are ready.");
   await loadProfile();
   await loadCommunicationPreferences();
+  await loadPrivacyRequests();
   await loadBookings();
   await loadAdminDashboard();
  }else if(role==="driver"){
@@ -3882,7 +3935,8 @@ function enhanceTimovoControlTower(){
   ["trip_safety_reports","Safety reports"],["trip_payment_attempts","Payment attempts"],
   ["notifications","Platform notifications"],["driver_verification_documents","Driver verification records"],
   ["vehicle_verification_documents","Vehicle verification records"],["service_cities","Service areas"],
-  ["driver_recruitment_followups","Driver recruitment follow-ups"]
+  ["driver_recruitment_followups","Driver recruitment follow-ups"],
+  ["timovo_privacy_requests","Privacy & account requests"]
  ];
  recordOptions.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;recordType.appendChild(option);});
  const recordRefresh=document.createElement("button");recordRefresh.type="button";recordRefresh.className="secondary";recordRefresh.textContent="Refresh records";
@@ -3908,7 +3962,8 @@ function enhanceTimovoControlTower(){
   driver_verification_documents:{fields:"id,driver_id,document_type,object_path,review_status,review_note,reviewed_by,reviewed_at,valid_until,submitted_at",order:"submitted_at"},
   vehicle_verification_documents:{fields:"id,driver_id,vehicle_id,document_type,object_path,review_status,review_note,reviewed_by,reviewed_at,valid_until,submitted_at",order:"submitted_at"},
   service_cities:{fields:"id,state,city,country,is_active,created_at",order:"created_at"},
-  driver_recruitment_followups:{fields:"id,driver_id,admin_user_id,contact_method,outcome,notes,next_follow_up_at,created_at",order:"created_at"}
+  driver_recruitment_followups:{fields:"id,driver_id,admin_user_id,contact_method,outcome,notes,next_follow_up_at,created_at",order:"created_at"},
+  timovo_privacy_requests:{fields:"id,user_id,request_type,details,status,admin_note,created_at,updated_at,reviewed_at",order:"created_at"}
  };
  let loadedRecordRows=[],recordOffset=0,recordHasMore=false,recordLoading=false;
  async function loadPlatformRecords(reset=true){
