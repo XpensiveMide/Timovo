@@ -2083,7 +2083,7 @@ async function loadDriverDashboard() {
 
   if (error) {
     document.getElementById("driverAiPanel").classList.add("hidden");
-    status.textContent = "Could not check driver status: " + error.message;
+    status.textContent = "We could not check your driver status. Check your connection and refresh your driver workspace.";
     application.innerHTML = "";
     vehicles.innerHTML = "";
     document.getElementById("driverAvailability").innerHTML = "";
@@ -2712,7 +2712,7 @@ async function loadDriverActiveTrips() {
     .eq("driver_id", currentUser.id)
     .in("status", ["accepted","arrived","in_progress"])
     .order("created_at", { ascending: true });
-  if (error) { area.textContent = "Could not load active trips: " + error.message; return; }
+  if (error) { area.textContent = "Your active trips are temporarily unavailable. Check your connection and refresh."; return; }
   const activeTripIds=new Set((data||[]).map(trip=>trip.id));
   for (const id of [...sharedLocationBookingIds]) {
     if (!activeTripIds.has(id)) sharedLocationBookingIds.delete(id);
@@ -2866,7 +2866,7 @@ async function loadDriverOpenBookings() {
   const {data:approvedVehicles, error:vehicleError}=await db.from("vehicles")
     .select("id,vehicle_type,make,model,color,plate_number")
     .eq("driver_id",currentUser.id).eq("verification_status","approved");
-  if(vehicleError){area.textContent="Could not load approved vehicles: "+vehicleError.message;return;}
+  if(vehicleError){area.textContent="We could not check your approved vehicles. Refresh your driver workspace and try again.";return;}
   if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
   const dispatchNow=new Date().toISOString();
   const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
@@ -2880,7 +2880,7 @@ async function loadDriverOpenBookings() {
     .order("scheduled_at", { ascending: true, nullsFirst: true })
     .order("created_at", { ascending: true });
   if (error) {
-    area.textContent = "Could not load requests: " + error.message;
+    area.textContent = "Booking requests are temporarily unavailable. Check your connection and refresh.";
     return;
   }
   if (!jobs || !jobs.length) {
@@ -2898,7 +2898,7 @@ async function loadDriverOpenBookings() {
     .eq("driver_id", currentUser.id)
     .in("booking_id", ids);
   if (offerError) {
-    area.textContent = "Could not load your offers: " + offerError.message;
+    area.textContent = "Your submitted fare offers could not be checked. Refresh requests before sending another offer.";
     return;
   }
   const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
@@ -3813,7 +3813,7 @@ async function loadAdminSafetyReports(messageBox){
  const {data:reports,error}=await db.from("trip_safety_reports")
   .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,created_at")
   .order("created_at",{ascending:false}).limit(100);
- if(error){area.textContent="Could not load safety reports: "+error.message;return;}
+ if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
  // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
  reports.sort((a,b)=>{
   const aOpen=!["resolved","dismissed"].includes(a.status),bOpen=!["resolved","dismissed"].includes(b.status);
@@ -4314,7 +4314,7 @@ async function loadAdminBookingMonitor() {
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) {
-    status.textContent = "Booking monitor unavailable: " + error.message;
+    status.textContent = "The booking monitor is temporarily unavailable. Refresh the Control Tower and try again.";
     totals.innerHTML = "";
     return;
   }
@@ -4550,7 +4550,7 @@ async function loadAdminDashboard() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    area.textContent = "Could not load applications: " + error.message;
+    area.textContent = "Driver applications are temporarily unavailable. Refresh the Control Tower and try again.";
     return;
   }
 
