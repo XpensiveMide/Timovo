@@ -3085,6 +3085,7 @@ function enhanceTimovoControlTower(){
   ["Trips & Routes","routes","adminBookingMonitor"],
   ["Drivers","driver","adminApplications"],
   ["Passengers","passengers","ctPassengers"],
+  ["Platform Records","records","ctRecords"],
   ["Alerts & SOS","alert","adminSafetyReports"],
   ["Compliance","shield","adminDriverDocuments"],
   ["Vendors","vendor","ctVendors"],
@@ -3098,6 +3099,7 @@ function enhanceTimovoControlTower(){
   routes:"M4 7h12m0 0-3-3m3 3-3 3M20 17H8m0 0 3-3m-3 3 3 3",
   driver:"M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20 M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M17 8h4m-2-2v4",
   passengers:"M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1 M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M17 11a3.5 3.5 0 1 0 0-7 M17 15h1a3 3 0 0 1 3 3v2",
+  records:"M5 4h14v16H5z M8 8h8M8 12h8M8 16h5",
   alert:"M12 3 22 20H2L12 3z M12 9v5m0 3h.01",
   shield:"M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M8.5 12l2.2 2.2 4.8-5",
   vendor:"M3 7l9-4 9 4-9 4-9-4z M3 7v10l9 4 9-4V7 M12 11v10",
@@ -3125,6 +3127,79 @@ function enhanceTimovoControlTower(){
  tracking.innerHTML='<h3>Live vehicle tracking</h3><div class="ct-module-note"><b>No live driver locations yet</b>Live map positions will appear here when recruited drivers are approved, online and sharing an active trip location. TIMOVO will not display simulated vehicles or invented locations.</div>';
  const passengers=document.createElement("section");passengers.id="ctPassengers";passengers.className="bookingitem ct-section";
  passengers.innerHTML='<h3>Passenger accounts & support</h3><p class="muted">Secure passenger activity lookup.</p>';
+ const records=document.createElement("section");records.id="ctRecords";records.className="bookingitem ct-section";
+ records.innerHTML='<h3>Complete platform records</h3><p class="muted">Administrator-only, read-only access to operational records across TIMOVO. Sensitive identity and payment references are shown only inside this protected console.</p>';
+ const recordToolbar=document.createElement("div");recordToolbar.style.display="grid";recordToolbar.style.gridTemplateColumns="minmax(0,1fr) auto";recordToolbar.style.gap="9px";recordToolbar.style.margin="12px 0";
+ const recordType=document.createElement("select");recordType.setAttribute("aria-label","Choose platform record category");
+ const recordOptions=[
+  ["profiles","Passenger & user profiles"],["drivers","Driver registrations"],["vehicles","Registered vehicles"],
+  ["bookings","All trip bookings"],["driver_offers","Driver fare offers"],["driver_locations","Driver location records"],
+  ["trip_messages","Trip messages"],["trip_updates","Trip status updates"],["trip_reviews","Trip reviews"],
+  ["trip_safety_reports","Safety reports"],["trip_payment_attempts","Payment attempts"],
+  ["notifications","Platform notifications"],["driver_verification_documents","Driver verification records"],
+  ["vehicle_verification_documents","Vehicle verification records"],["service_cities","Service areas"],
+  ["driver_recruitment_followups","Driver recruitment follow-ups"]
+ ];
+ recordOptions.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;recordType.appendChild(option);});
+ const recordRefresh=document.createElement("button");recordRefresh.type="button";recordRefresh.className="secondary";recordRefresh.textContent="Load records";
+ recordToolbar.append(recordType,recordRefresh);
+ const recordSearch=document.createElement("input");recordSearch.type="search";recordSearch.placeholder="Search loaded records";recordSearch.setAttribute("aria-label","Search platform records");
+ const recordStatus=document.createElement("p");recordStatus.className="muted";recordStatus.setAttribute("aria-live","polite");recordStatus.textContent="Choose a category and load its latest records.";
+ const recordResults=document.createElement("div");recordResults.id="ctRecordResults";
+ records.append(recordToolbar,recordSearch,recordStatus,recordResults);
+ const recordSchemas={
+  profiles:{fields:"id,full_name,phone,role,created_at,updated_at",order:"created_at"},
+  drivers:{fields:"id,verification_status,is_available,operating_state,operating_city,vehicle_arrangement,created_at",order:"created_at"},
+  vehicles:{fields:"id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,created_at",order:"created_at"},
+  bookings:{fields:"id,customer_id,driver_id,service_type,pickup,destination,city,state,status,vehicle_type,agreed_fare,scheduled_at,created_at",order:"created_at"},
+  driver_offers:{fields:"id,booking_id,driver_id,vehicle_id,offered_fare,status,created_at",order:"created_at"},
+  driver_locations:{fields:"booking_id,driver_id,latitude,longitude,accuracy_m,speed_mps,updated_at",order:"updated_at"},
+  trip_messages:{fields:"id,booking_id,sender_id,body,created_at",order:"created_at"},
+  trip_updates:{fields:"id,booking_id,status,note,created_at",order:"created_at"},
+  trip_reviews:{fields:"id,booking_id,reviewer_id,reviewee_id,rating,comment,created_at",order:"created_at"},
+  trip_safety_reports:{fields:"id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,reviewed_by,reviewed_at,created_at",order:"created_at"},
+  trip_payment_attempts:{fields:"id,booking_id,payer_id,provider,provider_reference,amount,currency,status,amount_refunded,paid_at,refunded_at,created_at,updated_at",order:"created_at"},
+  notifications:{fields:"id,user_id,booking_id,notification_type,title,body,read_at,created_at",order:"created_at"},
+  driver_verification_documents:{fields:"id,driver_id,document_type,object_path,review_status,review_note,reviewed_by,reviewed_at,valid_until,submitted_at",order:"submitted_at"},
+  vehicle_verification_documents:{fields:"id,driver_id,vehicle_id,document_type,object_path,review_status,review_note,reviewed_by,reviewed_at,valid_until,submitted_at",order:"submitted_at"},
+  service_cities:{fields:"id,state,city,country,is_active,created_at",order:"created_at"},
+  driver_recruitment_followups:{fields:"id,driver_id,admin_user_id,contact_method,outcome,notes,next_follow_up_at,created_at",order:"created_at"}
+ };
+ let loadedRecordRows=[];
+ async function loadPlatformRecords(){
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){
+   recordStatus.textContent="Administrator verification is required to view platform records.";return;
+  }
+  const config=recordSchemas[recordType.value];if(!config)return;
+  recordRefresh.disabled=true;recordStatus.textContent="Loading latest records…";recordResults.innerHTML="";
+  const {data,error}=await db.from(recordType.value).select(config.fields).order(config.order,{ascending:false}).limit(100);
+  recordRefresh.disabled=false;
+  if(error){loadedRecordRows=[];recordStatus.textContent="Records could not be loaded: "+error.message;return;}
+  loadedRecordRows=data||[];
+  renderPlatformRecords();
+ }
+ function renderPlatformRecords(){
+  const term=recordSearch.value.trim().toLowerCase();
+  const rows=loadedRecordRows.filter(row=>!term||JSON.stringify(row).toLowerCase().includes(term));
+  recordResults.innerHTML="";
+  recordStatus.textContent="Showing "+rows.length+" of "+loadedRecordRows.length+" latest records for "+recordType.options[recordType.selectedIndex].text+". Maximum 100 loaded; refresh for the latest data.";
+  if(!rows.length){const empty=document.createElement("div");empty.className="ct-module-note";empty.textContent="No records found in this category, or no records match the search.";recordResults.appendChild(empty);return;}
+  rows.forEach((row,index)=>{
+   const card=document.createElement("article");card.className="bookingitem";card.style.margin="9px 0";card.style.padding="12px";
+   const title=document.createElement("strong");title.textContent=(recordType.options[recordType.selectedIndex].text)+" · "+(row.status||row.verification_status||row.outcome||row.role||("Record "+(index+1))).toString().replaceAll("_"," ").toUpperCase();card.appendChild(title);
+   Object.entries(row).forEach(([key,value])=>{
+    if(value===null||value===undefined||value==="")return;
+    const line=document.createElement("p");line.className="muted";line.style.margin="5px 0";line.style.overflowWrap="anywhere";
+    const label=document.createElement("b");label.textContent=key.replaceAll("_"," ")+": ";
+    const content=document.createElement("span");content.textContent=typeof value==="object"?JSON.stringify(value):String(value);
+    line.append(label,content);card.appendChild(line);
+   });
+   recordResults.appendChild(card);
+  });
+ }
+ recordRefresh.addEventListener("click",()=>void loadPlatformRecords());
+ recordType.addEventListener("change",()=>{loadedRecordRows=[];recordResults.innerHTML="";recordStatus.textContent="Tap Load records to retrieve this category.";});
+ recordSearch.addEventListener("input",renderPlatformRecords);
  const vendors=document.createElement("section");vendors.id="ctVendors";vendors.className="bookingitem ct-section";
  vendors.innerHTML='<div class="ct-module-heading"><div><h3>Partner network & vendor readiness</h3><p class="muted">A controlled onboarding workspace for the organisations that will support safe, reliable journeys across Nigeria.</p></div><span class="ct-status-pill">ONBOARDING NOT OPEN</span></div>'+
  '<div class="ct-module-note"><b>No vendor partners are registered yet</b>This is an honest readiness view, not a list of active partners. No company names, service coverage, contracts, prices or performance figures are being invented.</div>'+
@@ -3147,6 +3222,7 @@ function enhanceTimovoControlTower(){
  const settings=document.getElementById("timovoSecurityCentre");if(settings)settings.classList.add("ct-section");
  main.insertBefore(tracking,document.getElementById("adminBookingMonitor")||null);
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
+ main.insertBefore(records,document.getElementById("adminServiceAreas")||null);
  main.insertBefore(vendors,document.getElementById("adminServiceAreas")||null);
  layout.append(sidebar,main);root.appendChild(layout);
  // Keep the section highlight synchronized with the content currently on screen.
