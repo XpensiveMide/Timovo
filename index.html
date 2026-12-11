@@ -1717,12 +1717,24 @@ async function loadDriverDashboard() {
     availability.innerHTML = `
       <h3>Driver readiness and availability</h3>
       <p class="muted">${canGoOnline ? "Your core driver and vehicle checks are complete. You can go online when ready." : readinessMessage}</p>
-      <div class="bookingitem" style="margin:10px 0">
+      <div class="bookingitem" id="driverReadinessChecklist" style="margin:10px 0">
         <strong>Before accepting your first trip</strong>
-        <ul style="padding-left:20px;margin-bottom:0">${readinessItems.map(item => `<li style="margin:7px 0"><strong>${item.ready ? "READY" : "ACTION REQUIRED"} · ${item.label}</strong><br><span class="muted">${item.detail}</span></li>`).join("")}</ul>
+        <ul style="padding-left:20px;margin-bottom:0"></ul>
       </div>
       <button class="secondary" type="button" id="toggleDriverAvailability" ${!driver.is_available && !canGoOnline ? "disabled" : ""}>${driver.is_available ? "Go offline" : "Go online"}</button>
     `;
+    const checklist = document.querySelector("#driverReadinessChecklist ul");
+    readinessItems.forEach(item => {
+      const entry = document.createElement("li");
+      entry.style.margin = "7px 0";
+      const title = document.createElement("strong");
+      title.textContent = (item.ready ? "READY · " : "ACTION REQUIRED · ") + item.label;
+      const detail = document.createElement("span");
+      detail.className = "muted";
+      detail.textContent = item.detail;
+      entry.append(title, document.createElement("br"), detail);
+      checklist.appendChild(entry);
+    });
     document.getElementById("toggleDriverAvailability").onclick = async () => {
       const button = document.getElementById("toggleDriverAvailability");
       if(!button || button.disabled)return;
