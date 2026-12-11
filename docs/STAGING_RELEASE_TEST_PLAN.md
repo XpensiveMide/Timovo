@@ -222,3 +222,19 @@ The owner has previously approved only the separate driver-recruitment-follow-up
 - Rejecting an identity document or driver's licence is blocked while the driver has an accepted, arrived or in-progress trip. Once no trip is active, rejection immediately moves the driver to pending/offline; the driver must submit a replacement and be re-approved.
 - Staging tests: race licence rejection against passenger offer acceptance in both lock orders; verify only one safe outcome occurs. Verify identity/licence rejection during an active trip is blocked. Verify a rejection outside an active trip sets the driver pending/offline. Verify admin cannot change document owner, type, file path or expiry date. Verify replacement uploads retain old history and require fresh review.
 - This is static-reviewed branch SQL only. It has not been applied to the live database and has not been run against an isolated staging database.
+
+
+## Disposable full-schema integration replay — 11 Dec 2026
+
+<badge>
+
+Status: **PASS** on feature-branch CI commit `8c2fafcc23421e82e640c277923594d8e574b824`. Workflow: https://github.com/XpensiveMide/Timovo/actions/runs/48713390243.
+
+- The workflow exported the live public schema only (no customer rows), captured Storage bucket configuration and RLS policies only (2 buckets, 7 policies; no Storage objects or file contents), and restored those structures into a disposable local Supabase stack.
+- All ten feature migrations absent from the live schema replayed successfully in the disposable database. Expected feature objects were verified.
+- Real local GoTrue/Auth tests passed for four synthetic users, password sign-in, profile RLS, driver-application ownership, vehicle-registration ownership, booking ownership/privacy, immutable assignment, and rejection of offers from unapproved drivers.
+- A real local AAL1 administrator session was rejected for MFA-protected operations. TOTP enrollment, challenge and verification produced AAL2, which the admin RPC accepted.
+- Private Storage access passed: the document was readable by its owner and an AAL2 administrator only. Synthetic users and the fake test object were cleaned up successfully.
+- The disposable local Supabase stack was shut down successfully.
+
+**Scope limitation:** This is a full-schema replay and Auth/MFA/Storage integration test in disposable CI, not a separately provisioned hosted staging project and not a complete passenger/driver app journey. It does not validate live Paystack, deployed Edge Functions, real device/browser behavior, production migration effects, or operational readiness. The branch migrations remain unapplied to production; PR #2 remains unmerged. Continue with the hosted isolated-staging test plan above before any release decision.
