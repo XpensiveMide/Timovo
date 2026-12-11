@@ -3367,32 +3367,42 @@ let pendingAdminMfaFactorId = null;
 let pendingAdminMfaChallengeId = null;
 let adminMfaSetupBusy = false;
 
-// Keep an unfinished TOTP seed only in this browser tab's session storage.
-// iOS Safari may reload a page when the user switches to an authenticator app;
-// this lets the same pending setup be restored instead of creating a new seed.
+// Preserve one unfinished TOTP seed across iOS Safari reloads/app switches.
+// The short-lived browser copy is removed immediately after successful verification or logout.
 function adminMfaSessionStorageKey() {
   return currentUser?.id ? "timovo_admin_mfa_setup_" + currentUser.id : null;
 }
 function saveAdminMfaSetup(factorId, totp) {
   const key = adminMfaSessionStorageKey();
-  if (!key) return false;
-  try {
-    sessionStorage.setItem(key, JSON.stringify({
-      factorId,
-      secret: totp.secret,
-      qrCode: totp.qr_code
-    }));
-    return true;
-  } catch (_) {
-    return false;
-  }
+  if (!key || !totp?.secret || !totp?.qr_code) return false;
+  const payload = JSON.stringify({
+    factorId,
+    secret: totp.secret,
+    qrCode: totp.qr_code,
+    savedAt: Date.now()
+  });
+  let saved = false;
+  try { sessionStorage.setItem(key, payload); saved = true; } catch (_) {}
+  try { localStorage.setItem(key, payload); saved = true; } catch (_) {}
+  return saved;
 }
 function restoreAdminMfaSetup(factorId) {
   const key = adminMfaSessionStorageKey();
   if (!key) return false;
   try {
-    const saved = JSON.parse(sessionStorage.getItem(key) || "null");
-    if (!saved || saved.factorId !== factorId || !saved.secret || !saved.qrCode) return false;
+    let raw = null;
+    try { raw = sessionStorage.getItem(key); } catch (_) {}
+    if (!raw) {
+      try { raw = localStorage.getItem(key); } catch (_) {}
+    }
+    const saved = JSON.parse(raw || "null");
+    const age = saved?.savedAt ? Date.now() - saved.savedAt : Infinity;
+    if (!saved || saved.factorId !== factorId || !saved.secret || !saved.qrCode || age < 0 || age > 24 * 60 * 60 * 1000) {
+      if (age > 24 * 60 * 60 * 1000) clearAdminMfaSetup();
+      return false;
+    }
+    // Refresh both stores so the same seed survives a later page reload.
+    saveAdminMfaSetup(factorId, {secret:saved.secret, qr_code:saved.qrCode});
     pendingAdminMfaFactorId = factorId;
     document.getElementById("adminMfaQr").src = saved.qrCode;
     document.getElementById("adminMfaSecret").textContent = saved.secret;
@@ -3411,6 +3421,7 @@ function clearAdminMfaSetup() {
   const key = adminMfaSessionStorageKey();
   if (key) {
     try { sessionStorage.removeItem(key); } catch (_) {}
+    try { localStorage.removeItem(key); } catch (_) {}
   }
 }
 
