@@ -3183,7 +3183,7 @@ async function loadAdminOperationsOverview() {
   if (!status || !cards) return;
   status.textContent = "Refreshing platform totals...";
   const checks = [
-    ["Registered passengers", () => db.from("profiles").select("id", { count: "exact", head: true })],
+    ["Registered accounts", () => db.from("profiles").select("id", { count: "exact", head: true })],
     ["Registered drivers", () => db.from("drivers").select("id", { count: "exact", head: true })],
     ["Approved drivers", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "approved")],
     ["Pending driver reviews", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "pending")],
