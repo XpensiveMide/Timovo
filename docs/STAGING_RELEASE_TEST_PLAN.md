@@ -226,7 +226,6 @@ The owner has previously approved only the separate driver-recruitment-follow-up
 
 ## Disposable full-schema integration replay — 11 Dec 2026
 
-<badge>
 
 Status: **PASS** on feature-branch CI commit `8c2fafcc23421e82e640c277923594d8e574b824`. Workflow: https://github.com/XpensiveMide/Timovo/actions/runs/48713390243.
 
