@@ -2510,7 +2510,8 @@ async function loadDriverDashboard() {
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
     const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
-    const canGoOnline = hasEligibleArrangement && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
+    const hasOperatingLocation = !!(driver.operating_state && driver.operating_city);
+    const canGoOnline = hasEligibleArrangement && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
       if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required licence or vehicle document is missing, expired or awaiting approval.");}
@@ -2518,11 +2519,13 @@ async function loadDriverDashboard() {
     }
     const readinessMessage = !hasEligibleArrangement
       ? "Choose a vehicle arrangement before going online."
-      : !hasApprovedIdentity
-        ? "Upload an identity document and wait for approval before going online."
-        : !hasCurrentLicense
-          ? "Upload a current driver's licence and wait for approval before going online."
-          : "At least one vehicle must have current, approved documents before you can go online.";
+      : !hasOperatingLocation
+        ? "Save your actual operating state and town. The town must also be activated by TIMOVO before trips can be received."
+        : !hasApprovedIdentity
+          ? "Upload an identity document and wait for approval before going online."
+          : !hasCurrentLicense
+            ? "Upload a current driver's licence and wait for approval before going online."
+            : "At least one vehicle must have current, approved documents before you can go online.";
     const readinessItems = [
       { label: "Driver application review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Awaiting administrator approval" },
       { label: "Identity document", ready: hasApprovedIdentity, detail: hasApprovedIdentity ? "Approved" : "Upload an identity document and await approval" },
@@ -2561,7 +2564,7 @@ async function loadDriverDashboard() {
           p_available: !driver.is_available
         });
         if (error) {
-          status.textContent = "Could not update availability: " + error.message;
+          status.textContent = "Your availability could not be updated. Check that your driver approval, documents, vehicle and operating area are ready, then refresh and try again.";
           return;
         }
         status.textContent = "You are now " + (data?.is_available ? "online and available." : "offline.");
