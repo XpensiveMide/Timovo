@@ -2520,6 +2520,28 @@ async function prepareAdminMfa(adminMessage) {
   });
   enrollButton.disabled = false;
   if (enrollError) {
+    // Recover gracefully when Supabase already has an unfinished TOTP factor.
+    // Never delete an existing factor automatically; require the admin to choose Restart.
+    const duplicateFactor = /already exists|friendly name|factor.*exists/i.test(enrollError.message || "");
+    if (duplicateFactor) {
+      const { data: refreshedFactors } = await db.auth.mfa.listFactors();
+      const candidates = [
+        ...(refreshedFactors?.totp || []),
+        ...(refreshedFactors?.all || [])
+      ];
+      const unfinished = candidates.find(f =>
+        (f.factor_type === "totp" || f.type === "totp" || (refreshedFactors?.totp || []).includes(f)) &&
+        f.status !== "verified" && f.id
+      );
+      if (unfinished) {
+        pendingAdminMfaFactorId = unfinished.id;
+        status.textContent = "An unfinished TIMOVO authenticator already exists on this account. Restart it below to generate a fresh QR code.";
+        pendingArea.style.display = "block";
+        enrollArea.style.display = "none";
+        error.textContent = "";
+        return false;
+      }
+    }
     status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
     error.textContent = enrollError.message;
     enrollArea.style.display = "none";
