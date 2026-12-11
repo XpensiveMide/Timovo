@@ -958,18 +958,49 @@ function openAccountSection(id){
 async function refreshAccount(){
  const {data}=await db.auth.getUser();
  currentUser=data.user;
+ const bookingSection=document.getElementById("bookingForm")?.parentElement;
+ const serviceSection=document.getElementById("services")?.parentElement;
+ const accountSection=document.getElementById("account");
+ const notificationSection=document.getElementById("notificationPanel");
+ const driverDashboard=document.getElementById("driverDashboard");
+ const setHidden=(element,hidden)=>{if(element)element.classList.toggle("hidden",hidden);};
 
- document.getElementById("authForm").classList.toggle("hidden",!!currentUser);
- document.getElementById("loggedIn").classList.toggle("hidden",!currentUser);
+ setHidden(document.getElementById("authForm"),!!currentUser);
+ setHidden(document.getElementById("loggedIn"),!currentUser);
 
- if(currentUser){
-  document.getElementById("welcome").textContent="Signed in as "+currentUser.email;
-  message("authMessage","Your TIMOVO account is ready.");
-  await loadProfile();
-  await loadBookings();
- }else{
+ if(!currentUser){
+  setHidden(bookingSection,false);setHidden(serviceSection,false);setHidden(accountSection,false);
+  setHidden(notificationSection,true);setHidden(driverDashboard,true);
   document.getElementById("profilePanel").classList.add("hidden");
   document.getElementById("bookingHistory").textContent="Sign in to view your bookings.";
+  await loadAdminDashboard();
+  return;
+ }
+
+ const [{data:admin},{data:driver}] = await Promise.all([
+  db.from("admin_users").select("user_id").eq("user_id",currentUser.id).maybeSingle(),
+  db.from("drivers").select("id").eq("id",currentUser.id).maybeSingle()
+ ]);
+ const role=admin?"admin":driver?"driver":"passenger";
+ window.timovoAccountRole=role;
+ setHidden(bookingSection,role!=="passenger");
+ setHidden(serviceSection,role!=="passenger");
+ setHidden(accountSection,role!=="passenger");
+ setHidden(notificationSection,role!=="passenger");
+ setHidden(driverDashboard,role!=="driver");
+ document.getElementById("welcome").textContent="Signed in as "+(currentUser.email||"your TIMOVO account")+" · "+role.toUpperCase()+" ACCOUNT";
+ if(role==="passenger"){
+  message("authMessage","Passenger access confirmed. Your passenger services are ready.");
+  await loadProfile();
+  await loadBookings();
+  await loadAdminDashboard();
+ }else if(role==="driver"){
+  message("authMessage","Driver account recognised. Your driver workspace is ready.");
+  await loadDriverDashboard();
+  await loadAdminDashboard();
+ }else{
+  message("authMessage","Administrator account recognised. Complete administrator MFA to open the private Control Tower.");
+  await loadAdminDashboard();
  }
 }
 
@@ -1869,11 +1900,23 @@ async function start(){
  await refreshAccount();
 }
 
-document.getElementById("driverRecruitmentApply").addEventListener("click",()=>{
- const account=document.getElementById("account");
- account.scrollIntoView({behavior:"smooth",block:"start"});
- const email=document.getElementById("email");
- if(email) setTimeout(()=>email.focus({preventScroll:true}),450);
+document.getElementById("driverRecruitmentApply").addEventListener("click",async()=>{
+ if(!currentUser){
+  const account=document.getElementById("account");
+  account.scrollIntoView({behavior:"smooth",block:"start"});
+  const email=document.getElementById("email");
+  if(email)setTimeout(()=>email.focus({preventScroll:true}),450);
+  message("authMessage","Sign in or create your TIMOVO account first. You can then start a separate driver registration.");
+  return;
+ }
+ if(window.timovoAccountRole==="admin"){
+  message("authMessage","Administrator accounts cannot register as drivers.");
+  return;
+ }
+ const dashboard=document.getElementById("driverDashboard");
+ dashboard.classList.remove("hidden");
+ dashboard.scrollIntoView({behavior:"smooth",block:"start"});
+ await loadDriverDashboard();
 });
 
 document.getElementById("shareDriverOpportunity").addEventListener("click",async()=>{
@@ -2017,6 +2060,7 @@ async function loadDriverDashboard() {
         status.textContent = selectedArea.is_active
           ? "Your driver application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". You remain pending and offline until verification is complete."
           : "Your nationwide driver-interest application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". This area is not yet open for rides; you remain pending and offline until TIMOVO activates local operations and completes verification.";
+        await refreshAccount();
         await loadDriverDashboard();
       }catch(error){
         status.textContent="We could not confirm the application result. Refresh this page before trying again.";
