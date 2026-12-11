@@ -3256,6 +3256,12 @@ async function loadAdminSafetyReports(messageBox){
   .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,created_at")
   .order("created_at",{ascending:false}).limit(100);
  if(error){area.textContent="Could not load safety reports: "+error.message;return;}
+ // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
+ reports.sort((a,b)=>{
+  const aOpen=!["resolved","dismissed"].includes(a.status),bOpen=!["resolved","dismissed"].includes(b.status);
+  if(aOpen!==bOpen)return aOpen?-1:1;
+  return aOpen?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at);
+ });
  area.innerHTML="";
  if(!reports||!reports.length){
   const empty=document.createElement("div");empty.className="ct-module-note";
@@ -3275,6 +3281,7 @@ async function loadAdminSafetyReports(messageBox){
  area.appendChild(summary);
  const toolbar=document.createElement("div");toolbar.className="ct-filterbar";
  toolbar.style.display="grid";toolbar.style.gridTemplateColumns="minmax(0,2fr) minmax(150px,1fr) auto";toolbar.style.gap="10px";toolbar.style.margin="16px 0";
+ if(window.matchMedia("(max-width:760px)").matches)toolbar.style.gridTemplateColumns="minmax(0,1fr)";
  const search=document.createElement("input");search.type="search";search.placeholder="Search report, booking, account or description";search.setAttribute("aria-label","Search safety reports");
  const filter=document.createElement("select");filter.setAttribute("aria-label","Filter safety reports");
  [["open","Open reports"],["all","All loaded reports"],["under_review","Under review"],["resolved","Resolved"],["dismissed","Dismissed"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;filter.appendChild(option);});
@@ -3295,7 +3302,12 @@ async function loadAdminSafetyReports(messageBox){
   if(!visible.length){const empty=document.createElement("div");empty.className="ct-module-note";empty.textContent="No reports match this filter or search.";results.appendChild(empty);return;}
   visible.forEach(report=>{
    const card=document.createElement("div");card.className="bookingitem";
-   const title=document.createElement("strong");title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase();
+   const title=document.createElement("strong");
+   const ageMs=Math.max(0,Date.now()-new Date(report.created_at).getTime());
+   const ageHours=Math.floor(ageMs/3600000);
+   const ageLabel=ageHours<1?"under 1 hour":ageHours<24?ageHours+"h waiting":Math.floor(ageHours/24)+"d "+Math.floor((ageHours%24))+"h waiting";
+   const isOpen=!["resolved","dismissed"].includes(report.status);
+   title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"");
    const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString();
    const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
    const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
