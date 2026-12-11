@@ -905,7 +905,7 @@ function renderUniversityTownDirectory(){
  });
 }
 
-async function loadCities(){
+async async function loadCities(){
  const stateSelect=document.getElementById("state");
  const citySelect=document.getElementById("city");
  const {data,error}=await db.from("service_cities")
