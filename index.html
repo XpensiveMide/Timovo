@@ -1813,8 +1813,8 @@ document.getElementById("shareDriverOpportunity").addEventListener("click",async
 // TIMOVO DRIVER DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 <section class="panel" id="driverDashboard">
-  <h2><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27l3-10a4 4 0 0 1 4-3h18a4 4 0 0 1 4 3l3 10v9H8z"/><path d="M11 26h26"/><circle cx="15" cy="36" r="3"/><circle cx="33" cy="36" r="3"/></svg></span>TIMOVO Driver Dashboard</h2>
-  <p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
+  <h2 class="driver-dashboard-heading"><span class="driver-photo-sticker"><img src="https://www.aviemo.com/assets/image1.png" alt="Professional driver beside a vehicle" loading="eager" decoding="async"></span>TIMOVO Driver Dashboard</h2>
+  <div class="driver-visual-banner"><img src="https://www.aviemo.com/assets/image1.png" alt="Professional driver standing beside a car" loading="lazy" decoding="async"><div class="driver-visual-copy"><span>THE TIMOVO DRIVER EXPERIENCE</span><strong>Every journey begins with you.</strong><p>Professional service. Safer journeys. A better way to move.</p></div></div><p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
@@ -1873,7 +1873,7 @@ async function loadDriverDashboard() {
     document.getElementById("driverOpenBookings").innerHTML = "";
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
-      <h3>Drive with TIMOVO</h3>
+      <h3 class="driver-section-title"><img src="https://tb-static.uber.com/prod/udam-assets/fc82c8e5-ffa4-5cd9-92c2-e67698c39636.jpg" alt="" loading="lazy">Drive with TIMOVO</h3>
       <p class="muted">Driver recruitment is open for interest across Nigeria. Ride operations are activated town by town as verified drivers and local support become ready. Choose the town where you genuinely intend to work.</p>
       <div class="field"><label>YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
       <div class="field"><label>YOUR OPERATING TOWN</label><select id="newDriverCity" required><option value="">Choose state first</option></select><p class="muted" id="driverAreaReadiness">Select your intended operating town to see its current readiness.</p></div>
@@ -1947,12 +1947,12 @@ async function loadDriverDashboard() {
     (driver.is_available ? "Available" : "Unavailable");
 
   application.innerHTML = `
-    <h3>Your operating location</h3>
+    <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Your operating location</h3>
     <div class="field"><label>STATE / FCT</label><select id="driverState"><option value="">Choose state / FCT</option></select></div>
     <div class="field"><label>CITY / TOWN</label><select id="driverCity"><option value="">Choose city / town</option></select></div>
     <button class="secondary" type="button" id="saveDriverArea">Save operating location</button>
     <p class="muted">Drivers only receive requests from their operating area. New areas must be activated by TIMOVO operations before drivers can go online.</p>
-    <h3>Vehicle arrangement</h3>
+    <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Vehicle arrangement</h3>
     <div class="field">
       <label>HOW WILL YOU ACCESS A VEHICLE?</label>
       <select id="vehicleArrangement">
@@ -1964,7 +1964,7 @@ async function loadDriverDashboard() {
       </select>
     </div>
     <button class="secondary" type="button" id="saveArrangement">Save vehicle arrangement</button>
-    <h3>Register your vehicle</h3>
+    <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Register your vehicle</h3>
     <form id="vehicleForm">
       <div class="field">
         <label>VEHICLE TYPE</label>
@@ -4388,6 +4388,21 @@ input::placeholder,textarea::placeholder{color:#65757b;opacity:1}
 footer{color:#d4dfe0}
 @media(max-width:760px){.servicegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.service{padding:9px}.service-photo{height:clamp(104px,30vw,142px)}.service b{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.service-photo>img{transition:none}}
+
+
+#driverDashboard .driver-dashboard-heading{display:flex;align-items:center;gap:13px}
+#driverDashboard .driver-photo-sticker{display:inline-flex;flex:0 0 54px;width:54px;height:54px;overflow:hidden;border-radius:15px;border:2px solid rgba(198,243,106,.65);box-shadow:0 6px 16px rgba(7,19,31,.16)}
+#driverDashboard .driver-photo-sticker img{width:100%;height:100%;object-fit:cover;object-position:center}
+#driverDashboard .driver-visual-banner{position:relative;display:flex;align-items:flex-end;min-height:180px;overflow:hidden;margin:14px 0 18px;border-radius:20px;background:#102b3a;isolation:isolate;box-shadow:0 14px 32px rgba(7,19,31,.13)}
+#driverDashboard .driver-visual-banner:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(4,16,27,.93),rgba(4,16,27,.48) 62%,rgba(4,16,27,.08))}
+#driverDashboard .driver-visual-banner>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+#driverDashboard .driver-visual-copy{max-width:520px;padding:22px;color:#fff}
+#driverDashboard .driver-visual-copy span{display:block;color:#d5f58d;font-size:9px;font-weight:900;letter-spacing:2.2px;margin-bottom:9px}
+#driverDashboard .driver-visual-copy strong{display:block;color:#fff;font-size:clamp(21px,3vw,30px);line-height:1.08;letter-spacing:-.04em}
+#driverDashboard .driver-visual-copy p{margin:8px 0 0;color:#f1f5f2;font-size:12px;line-height:1.5}
+#driverDashboard .driver-section-title{display:flex;align-items:center;gap:10px;margin:20px 0 12px;color:#10202c}
+#driverDashboard .driver-section-title img{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:12px;box-shadow:0 4px 12px rgba(7,19,31,.13);background:#dce5e7}
+@media(max-width:600px){#driverDashboard .driver-visual-banner{min-height:165px}#driverDashboard .driver-visual-copy{padding:17px}#driverDashboard .driver-photo-sticker{width:46px;height:46px;flex-basis:46px}}
 
 </style>
 </body>
