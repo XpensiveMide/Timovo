@@ -699,10 +699,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <summary>Already linked a social account? Sign in</summary>
   <p>Use a social account only after it has been connected to your existing TIMOVO account.</p>
   <div class="auth-provider-grid">
-   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark google-mark">G</span><span>Google · Sign-in setup pending</span></button>
-   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark facebook-mark">f</span><span>Facebook · Sign-in setup pending</span></button>
-   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark tiktok-mark">♪</span><span>TikTok · Sign-in setup pending</span></button>
-   <button class="auth-provider-btn" type="button" disabled aria-disabled="true"><span class="auth-provider-mark x-mark">X</span><span>X · Sign-in setup pending</span></button>
+   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('google')"><span class="auth-provider-mark google-mark">G</span><span>Sign in with Google</span></button>
+   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('facebook')"><span class="auth-provider-mark facebook-mark">f</span><span>Sign in with Facebook</span></button>
+   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('custom:tiktok')"><span class="auth-provider-mark tiktok-mark">♪</span><span>Sign in with TikTok</span></button>
+   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('x')"><span class="auth-provider-mark x-mark">X</span><span>Sign in with X</span></button>
   </div>
  </details>
  <p class="auth-method-note">Phone accounts require SMS delivery to be configured. Social sign-in will be enabled after secure account linking is activated. Never share your password or verification code.</p>
@@ -1041,9 +1041,20 @@ async function resendConfirmation(){
  }catch(error){message("authMessage","The confirmation-email request could not be confirmed. Check your connection and try again.");}
 }
 
+const TIMOVO_SOCIAL_LOGIN_READY = false;
+
 async function signInWithProvider(provider){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here.");return;}
- message("authMessage","Social sign-in is temporarily locked while TIMOVO enables protection against creating duplicate accounts. Sign in with your original email or phone method for now.");
+ if(!TIMOVO_SOCIAL_LOGIN_READY){
+  message("authMessage","Social sign-in is being secured. First create your TIMOVO account with email or phone, then connect this social account from your signed-in settings. Social sign-in will unlock after account-linking protection is enabled.");
+  return;
+ }
+ const labels={google:"Google",facebook:"Facebook",x:"X","custom:tiktok":"TikTok"};
+ message("authMessage","Signing in with "+(labels[provider]||"your social account")+"…");
+ try{
+  const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin,scopes:provider==="facebook"?"email,public_profile":undefined}});
+  if(error)message("authMessage",(labels[provider]||"This provider")+" sign-in is unavailable. Check provider setup and try again.");
+ }catch(_){message("authMessage","Social sign-in could not be started. Check provider setup and try again.");}
 }
 
 async function loadLinkedAuthMethods(){
@@ -1076,7 +1087,7 @@ async function linkSocialIdentity(provider){
  const note=document.getElementById("linkedAuthMessage");
  if(note)note.textContent="Connecting "+(labels[provider]||"social account")+" to your TIMOVO account…";
  try{
-  const {error}=await db.auth.linkIdentity({provider,options:{redirectTo:window.location.origin}});
+  const {error}=await db.auth.linkIdentity({provider});
   if(error){
    const detail=String(error.message||"");
    if(/manual linking|identity.*link|not enabled|unsupported/i.test(detail)){
