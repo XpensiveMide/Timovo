@@ -1448,27 +1448,32 @@ async function renderTripReview(container,bookingId){
 
 async function loadDriverCompletedTrips(){
  const area=document.getElementById("driverCompletedTrips");
+ if(!area)return;
  if(!currentUser){area.innerHTML="";return;}
  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Loading completed trips...</p>";
- const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at")
-  .eq("driver_id",currentUser.id).eq("status","completed").order("trip_completed_at",{ascending:false}).limit(50);
- if(error){area.textContent="Could not load completed trips: "+error.message;return;}
- area.innerHTML="<h3>Completed trips · Passenger ratings</h3>";
- const {data:summary}=await db.rpc("get_my_trip_rating_summary");
- if(summary){
-  const reputation=document.createElement("p");reputation.className="muted";
-  reputation.textContent=summary.count>0?"Your passenger rating: "+Number(summary.average).toFixed(2)+" / 5 · "+summary.count+" verified ratings":"Your passenger rating: Not rated yet";
-  area.appendChild(reputation);
- }
- if(!data||!data.length){area.innerHTML+="<p class='muted'>Completed trips will appear here when available.</p>";return;}
- for(const trip of data){
-  const card=document.createElement("div");card.className="bookingitem";
-  const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
-  const route=document.createElement("p");route.className="muted";route.textContent=trip.pickup+" → "+trip.destination+" · "+trip.city+(trip.state?", "+trip.state:"");
-  card.append(title,route);
-  void renderTripCounterpartProfile(card,trip.id);
-  await renderTripReview(card,trip.id);
-  area.appendChild(card);
+ try{
+  const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at")
+   .eq("driver_id",currentUser.id).eq("status","completed").order("trip_completed_at",{ascending:false}).limit(50);
+  if(error){area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips are temporarily unavailable. Check your connection and refresh your driver workspace.</p>";return;}
+  area.innerHTML="<h3>Completed trips · Passenger ratings</h3>";
+  const {data:summary,error:summaryError}=await db.rpc("get_my_trip_rating_summary");
+  if(!summaryError&&summary){
+   const reputation=document.createElement("p");reputation.className="muted";
+   reputation.textContent=summary.count>0?"Your passenger rating: "+Number(summary.average).toFixed(2)+" / 5 · "+summary.count+" verified ratings":"Your passenger rating: Not rated yet";
+   area.appendChild(reputation);
+  }
+  if(!data||!data.length){area.innerHTML+="<p class='muted'>Completed trips will appear here when available.</p>";return;}
+  for(const trip of data){
+   const card=document.createElement("div");card.className="bookingitem";
+   const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
+   const route=document.createElement("p");route.className="muted";route.textContent=trip.pickup+" → "+trip.destination+" · "+trip.city+(trip.state?", "+trip.state:"");
+   card.append(title,route);
+   area.appendChild(card);
+   try{void renderTripCounterpartProfile(card,trip.id);}catch(_){}
+   try{await renderTripReview(card,trip.id);}catch(_){}
+  }
+ }catch(_){
+  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips could not be confirmed. Refresh your driver workspace and try again.</p>";
  }
 }
 
