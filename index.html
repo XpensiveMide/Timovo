@@ -3200,6 +3200,20 @@ function enhanceTimovoControlTower(){
     const content=document.createElement("span");content.textContent=typeof value==="object"?JSON.stringify(value):String(value);
     line.append(label,content);card.appendChild(line);
    });
+   if(row.object_path && ["driver_verification_documents","vehicle_verification_documents"].includes(recordType.value)){
+    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="Open private document";view.style.marginTop="8px";
+    view.addEventListener("click",async()=>{
+     if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){recordStatus.textContent="Administrator verification is required.";return;}
+     view.disabled=true;view.textContent="Preparing secure link…";
+     const bucket=recordType.value==="driver_verification_documents"?"driver-documents":"vehicle-documents";
+     const {data,error}=await db.storage.from(bucket).createSignedUrl(String(row.object_path),60);
+     view.disabled=false;view.textContent="Open private document";
+     if(error||!data?.signedUrl){recordStatus.textContent="Private document could not be opened: "+(error?.message||"Secure link unavailable.");return;}
+     const opened=window.open(data.signedUrl,"_blank","noopener,noreferrer");
+     if(!opened)recordStatus.textContent="Your browser blocked the document window. Allow pop-ups for TIMOVO and try again.";
+    });
+    card.appendChild(view);
+   }
    recordResults.appendChild(card);
   });
  }
