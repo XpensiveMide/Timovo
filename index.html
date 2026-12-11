@@ -205,6 +205,40 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
 
 .ai-voice-toggle{font-size:8px;letter-spacing:1px;padding:7px 9px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#ddd5ec}.ai-voice-toggle.active{background:rgba(198,243,106,.16);border-color:rgba(198,243,106,.55);color:#d8f6a1}
 </style>
+<style>
+/* TIMOVO Control Tower — operations console */
+#adminDashboard{padding:0!important;border-radius:28px!important}
+#adminDashboard .controltower-layout{display:grid;grid-template-columns:226px minmax(0,1fr);gap:0;min-height:900px}
+#adminDashboard .ct-sidebar{padding:22px 14px;background:rgba(2,10,18,.55);border-right:1px solid rgba(255,255,255,.1);border-radius:28px 0 0 28px}
+#adminDashboard .ct-brand{padding:8px 12px 24px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:16px}
+#adminDashboard .ct-brand b{display:block;font-size:19px;letter-spacing:3px;color:#fff}
+#adminDashboard .ct-brand small{display:block;color:var(--lime);font-size:9px;letter-spacing:2px;margin-top:5px}
+#adminDashboard .ct-nav{display:grid;gap:5px}
+#adminDashboard .ct-nav button{width:100%;text-align:left;background:transparent;color:#b9c9cb;border:1px solid transparent;padding:11px 12px;font-size:12px;border-radius:11px}
+#adminDashboard .ct-nav button:before{content:attr(data-symbol);display:inline-block;width:25px;color:var(--lime);font-size:15px}
+#adminDashboard .ct-nav button.active,#adminDashboard .ct-nav button:hover{background:rgba(198,243,106,.12);border-color:rgba(198,243,106,.22);color:#fff}
+#adminDashboard .ct-help{margin:24px 7px 0;padding:13px;border:1px solid rgba(255,255,255,.12);border-radius:13px;color:#c5d0d0;font-size:11px;line-height:1.6}
+#adminDashboard .ct-main{min-width:0;padding:clamp(16px,3vw,30px)}
+#adminDashboard .ct-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+#adminDashboard .ct-topline small{color:var(--lime);font-weight:900;letter-spacing:2px;font-size:9px}
+#adminDashboard .ct-topline h2{font-size:clamp(25px,4vw,38px);margin:6px 0;color:#fff}
+#adminDashboard .ct-topline p{margin:0;color:#b7c6ca;font-size:12px}
+#adminDashboard .ct-live{padding:8px 11px;border-radius:30px;background:rgba(198,243,106,.1);border:1px solid rgba(198,243,106,.25);color:#d9f7a5;font-size:10px;font-weight:800}
+#adminDashboard .ct-section{scroll-margin-top:18px}
+#adminDashboard .ct-section>h3{font-size:17px}
+#adminDashboard .ct-module-note{padding:19px;border:1px dashed rgba(198,243,106,.25);border-radius:15px;color:#b9c8c8;background:rgba(255,255,255,.035);font-size:12px;line-height:1.7}
+#adminDashboard .ct-module-note b{display:block;color:#f4f8f3;margin-bottom:5px;font-size:13px}
+#adminDashboard .ct-kicker{color:var(--lime);font-size:9px;letter-spacing:2px;font-weight:900}
+@media(max-width:760px){
+ #adminDashboard .controltower-layout{grid-template-columns:1fr;min-height:0}
+ #adminDashboard .ct-sidebar{border-right:0;border-bottom:1px solid rgba(255,255,255,.1);border-radius:22px 22px 0 0;padding:12px}
+ #adminDashboard .ct-brand{padding:5px 8px 12px;margin-bottom:10px}
+ #adminDashboard .ct-nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px;scrollbar-width:thin}
+ #adminDashboard .ct-nav button{width:auto;white-space:nowrap;flex:none;padding:10px}
+ #adminDashboard .ct-help{display:none}
+ #adminDashboard .ct-main{padding:14px 12px 22px}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -2583,6 +2617,64 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="adminServiceAreas"></div>
 </section>
 `);
+
+
+function enhanceTimovoControlTower(){
+ const root=document.getElementById("adminDashboard");
+ if(!root||root.dataset.controlTowerReady)return;
+ root.dataset.controlTowerReady="1";
+ const original=[...root.children];
+ const layout=document.createElement("div");layout.className="controltower-layout";
+ const sidebar=document.createElement("aside");sidebar.className="ct-sidebar";
+ sidebar.innerHTML='<div class="ct-brand"><b>TIMOVO</b><small>OPERATIONS CONTROL TOWER</small></div><nav class="ct-nav" aria-label="Administrator sections"></nav><div class="ct-help"><b>Need help?</b><br>Operations support workspace<br><span>Secure administrator access</span></div>';
+ const main=document.createElement("div");main.className="ct-main";
+ const top=document.createElement("header");top.className="ct-topline";
+ top.innerHTML='<div><small>EVERY MOVE, ELEVATED.</small><h2>Live Operations</h2><p>National mobility command · Nigeria</p></div><span class="ct-live">● ADMIN CONSOLE</span>';
+ main.appendChild(top);
+ const nav=sidebar.querySelector(".ct-nav");
+ const modules=[
+  ["Overview","◫","adminOperationsOverview"],
+  ["Live Tracking","⌖","ctTracking"],
+  ["Trips & Routes","↗","adminBookingMonitor"],
+  ["Drivers","♙","adminApplications"],
+  ["Passengers","◎","ctPassengers"],
+  ["Alerts & SOS","!","adminSafetyReports"],
+  ["Compliance","✓","adminDriverDocuments"],
+  ["Vendors","◇","ctVendors"],
+  ["Reports","▤","adminOverviewCards"],
+  ["Settings","⚙","timovoSecurityCentre"],
+  ["AI Operations","✳","adminAiPanel"]
+ ];
+ const targets={};
+ modules.forEach(([label,symbol,target],idx)=>{
+  const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.dataset.symbol=symbol;
+  btn.addEventListener("click",()=>{
+   const el=document.getElementById(target);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+   nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+  });
+  nav.appendChild(btn);targets[target]=btn;if(idx===0)btn.classList.add("active");
+ });
+ const tracking=document.createElement("section");tracking.id="ctTracking";tracking.className="bookingitem ct-section";
+ tracking.innerHTML='<h3>Live vehicle tracking</h3><div class="ct-module-note"><b>No live driver locations yet</b>Live map positions will appear here when recruited drivers are approved, online and sharing an active trip location. TIMOVO will not display simulated vehicles or invented locations.</div>';
+ const passengers=document.createElement("section");passengers.id="ctPassengers";passengers.className="bookingitem ct-section";
+ passengers.innerHTML='<h3>Passenger accounts & support</h3><div class="ct-module-note"><b>Passenger support workspace</b>Passenger booking oversight is available under Trips & Routes. A dedicated account-case and complaint workspace will be connected when its secure review workflow is ready.</div>';
+ const vendors=document.createElement("section");vendors.id="ctVendors";vendors.className="bookingitem ct-section";
+ vendors.innerHTML='<h3>Vehicle partners & vendors</h3><div class="ct-module-note"><b>Partner management not yet enabled</b>No vendor records or partner performance are being fabricated. This module will connect to verified partner records when vendor onboarding is introduced.</div>';
+ original.forEach(node=>main.appendChild(node));
+ const overview=document.getElementById("adminOperationsOverview");
+ if(overview){overview.classList.add("ct-section");overview.id="adminOperationsOverview";}
+ const booking=document.getElementById("adminBookingMonitor");if(booking)booking.classList.add("ct-section");
+ const safety=document.getElementById("adminSafetyReports");if(safety)safety.classList.add("ct-section");
+ const compliance=document.getElementById("adminDriverDocuments");if(compliance)compliance.classList.add("ct-section");
+ const applications=document.getElementById("adminApplications");if(applications)applications.classList.add("ct-section");
+ const settings=document.getElementById("timovoSecurityCentre");if(settings)settings.classList.add("ct-section");
+ main.insertBefore(tracking,document.getElementById("adminBookingMonitor")||null);
+ main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
+ main.insertBefore(vendors,document.getElementById("adminServiceAreas")||null);
+ layout.append(sidebar,main);root.appendChild(layout);
+}
+enhanceTimovoControlTower();
+
 
 // Security Centre controls: informational only; no privileged action is performed here.
 document.getElementById("securityChecklistButton")?.addEventListener("click", () => {
