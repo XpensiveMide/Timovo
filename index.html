@@ -642,12 +642,12 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 
 <div id="authForm">
 <div class="auth-provider-grid" aria-label="Sign in options">
- <button class="auth-provider-btn" type="button" onclick="signInWithProvider('google')"><span class="auth-provider-mark google-mark" aria-hidden="true">G</span><span>Continue with Google</span></button>
+ <button class="auth-provider-btn" type="button" onclick="signInWithProvider('google')"><span class="auth-provider-mark google-mark" aria-hidden="true">G</span><span>Continue with Google (Gmail)</span></button>
  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('facebook')"><span class="auth-provider-mark facebook-mark" aria-hidden="true">f</span><span>Continue with Facebook</span></button>
  <button class="auth-provider-btn" type="button" onclick="signInWithProvider('custom:tiktok')"><span class="auth-provider-mark tiktok-mark" aria-hidden="true">♪</span><span>Continue with TikTok</span></button>
- <button class="auth-provider-btn" type="button" onclick="signInWithProvider('custom:x')"><span class="auth-provider-mark x-mark" aria-hidden="true">X</span><span>Continue with X</span></button>
+ <button class="auth-provider-btn" type="button" onclick="signInWithProvider('twitter')"><span class="auth-provider-mark x-mark" aria-hidden="true">X</span><span>Continue with X</span></button>
 </div>
-<p class="auth-method-note">Google and Facebook need their provider credentials enabled. TikTok and X need custom OAuth setup before their buttons can complete sign-in.</p>
+<p class="auth-method-note">Google (Gmail), Facebook and X need their provider credentials enabled. TikTok needs its own custom OAuth Login Kit configuration.</p>
 <div class="auth-divider"><span>OR USE EMAIL</span></div>
 <div class="field">
 <label>EMAIL ADDRESS</label>
@@ -1006,7 +1006,7 @@ async function resendConfirmation(){
 
 async function signInWithProvider(provider){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here.");return;}
- const labels={google:"Google",facebook:"Facebook","custom:tiktok":"TikTok","custom:x":"X"};
+ const labels={google:"Google (Gmail)",facebook:"Facebook",twitter:"X / Twitter","custom:tiktok":"TikTok"};
  message("authMessage","Connecting to "+(labels[provider]||"your provider")+"…");
  try{
   const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin,scopes:provider==="facebook"?"email,public_profile":undefined}});
@@ -1018,8 +1018,8 @@ async function signInWithProvider(provider){
 }
 
 function normalizeAuthPhone(value){
- const phone=String(value||"").replace(/[\\s().-]/g,"");
- return /^\\+[1-9]\\d{7,14}$/.test(phone)?phone:null;
+ const phone=String(value||"").replace(/[\s().-]/g,"");
+ return /^\+[1-9]\d{7,14}$/.test(phone)?phone:null;
 }
 
 async function sendPhoneOtp(){
@@ -1041,7 +1041,7 @@ async function verifyPhoneOtp(){
  const phone=normalizeAuthPhone(document.getElementById("authPhone").value);
  const token=document.getElementById("phoneOtp").value.trim();
  const button=document.getElementById("verifyPhoneOtpButton");
- if(!phone||!/^\\d{4,8}$/.test(token)){message("authMessage","Enter your full international phone number and the SMS code.");return;}
+ if(!phone||!/^\d{4,8}$/.test(token)){message("authMessage","Enter your full international phone number and the SMS code.");return;}
  button.disabled=true;button.textContent="Verifying…";message("authMessage","Verifying your phone number…");
  try{
   const {data,error}=await db.auth.verifyOtp({phone,token,type:"sms"});
