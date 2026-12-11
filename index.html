@@ -2657,6 +2657,8 @@ async function loadDriverActiveTrips() {
       button.type = "button";
       button.textContent = label;
       button.onclick = async () => {
+        if(next==="completed" && !confirm("Confirm that this trip has actually finished? This will mark the booking as completed and end active trip location sharing."))return;
+        if(next==="in_progress" && !confirm("Start this trip now? Only continue when the passenger is safely in the vehicle and ready to travel."))return;
         button.disabled = true;
         button.textContent = "Updating...";
         try{
