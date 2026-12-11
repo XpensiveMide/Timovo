@@ -758,7 +758,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <a class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">06</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">09</span><strong>Preferences</strong><small>Language, privacy and notifications</small><em>COMING SOON</em></div>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">09</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">10</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">11</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
  </div>
@@ -793,6 +793,18 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <div class="field"><label>PHONE NUMBER</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+234..."></div>
  <button class="primary" id="saveProfile" type="button">Save profile</button>
  <p id="profileMessage" class="muted"></p>
+</section>
+<section id="communicationSettingsPanel" class="offeritem hidden" style="margin-top:14px">
+ <h3 style="margin-top:0">Communication settings</h3>
+ <p class="muted">You choose whether TIMOVO may send optional offers, discounts and service promotions. These choices are separate from essential booking, account and security updates.</p>
+ <div style="display:grid;gap:12px;margin:14px 0">
+  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingEmail" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>Email promotions<small class="muted" style="display:block;font-weight:400">Offers, discounts and rewards by email.</small></span></label>
+  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingSms" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>SMS promotions<small class="muted" style="display:block;font-weight:400">Promotional text messages. A verified phone number and an active SMS service will be required.</small></span></label>
+  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingPush" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>Push promotions<small class="muted" style="display:block;font-weight:400">Promotional app or browser notifications when supported.</small></span></label>
+ </div>
+ <button class="primary" id="saveCommunicationPreferences" type="button" onclick="saveCommunicationPreferences()">Save my choices</button>
+ <p id="communicationPreferencesMessage" class="muted" aria-live="polite"></p>
+ <small class="muted">All options start off. You can withdraw your choice here at any time. Promotional campaigns are not active yet; saving a preference does not mean messages will be sent. Essential service and security notices are managed separately.</small>
 </section>
 <div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Choose a new password</h3>
@@ -968,6 +980,42 @@ async function loadProfile(){
  currentProfileAvatarUrl=profile.avatar_url||"";
   document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
  }catch(error){message("profileMessage","Your profile could not be loaded. Please refresh and try again.");}
+}
+
+async function loadCommunicationPreferences(){
+ const status=document.getElementById("communicationPreferencesMessage");
+ if(!currentUser){if(status)status.textContent="Sign in to manage your communication choices.";return;}
+ if(status)status.textContent="Loading your saved choices...";
+ try{
+  const {data,error}=await db.from("timovo_communication_preferences").select("marketing_email,marketing_sms,marketing_push").eq("user_id",currentUser.id).maybeSingle();
+  if(error){if(status)status.textContent="Your settings could not be loaded. Please refresh and try again.";return;}
+  const prefs=data||{};
+  document.getElementById("marketingEmail").checked=!!prefs.marketing_email;
+  document.getElementById("marketingSms").checked=!!prefs.marketing_sms;
+  document.getElementById("marketingPush").checked=!!prefs.marketing_push;
+  if(status)status.textContent="Your saved choices are shown below. All are off unless you selected them.";
+ }catch(error){if(status)status.textContent="Your settings could not be loaded. Please refresh and try again.";}
+}
+
+async function saveCommunicationPreferences(){
+ if(IS_DEPLOY_PREVIEW){message("communicationPreferencesMessage","Development preview only. Preference changes are disabled here.");return;}
+ if(!currentUser){message("communicationPreferencesMessage","Sign in to manage your communication choices.");return;}
+ const button=document.getElementById("saveCommunicationPreferences");
+ const status=document.getElementById("communicationPreferencesMessage");
+ const preferences={
+  user_id:currentUser.id,
+  marketing_email:document.getElementById("marketingEmail").checked,
+  marketing_sms:document.getElementById("marketingSms").checked,
+  marketing_push:document.getElementById("marketingPush").checked,
+  updated_at:new Date().toISOString()
+ };
+ button.disabled=true;status.textContent="Saving your choices...";
+ try{
+  const {error}=await db.from("timovo_communication_preferences").upsert(preferences,{onConflict:"user_id"});
+  if(error){status.textContent="We couldn't save your choices. Please try again.";return;}
+  status.textContent="Your choices are saved. You can change or withdraw them here anytime. Promotional campaigns are not active yet.";
+ }catch(error){status.textContent="We couldn't confirm that your choices were saved. Please try again.";}
+ finally{button.disabled=false;}
 }
 document.getElementById("profilePhoto").addEventListener("change",async event=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile uploads are disabled here.");event.target.value="";return;}
@@ -1307,6 +1355,7 @@ async function refreshAccount(){
  if(role==="passenger"){
   message("authMessage","Passenger access confirmed. Your passenger services are ready.");
   await loadProfile();
+  await loadCommunicationPreferences();
   await loadBookings();
   await loadAdminDashboard();
  }else if(role==="driver"){
