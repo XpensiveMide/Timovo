@@ -1135,7 +1135,7 @@ async function loadLinkedAuthMethods(){
  }
 }
 
-async function linkSocialIdentity(provider){
+async async function linkSocialIdentity(provider){
  if(IS_DEPLOY_PREVIEW){message("linkedAuthMessage","Social account linking is disabled in development preview.");return;}
  if(!currentUser){message("authMessage","Sign in with your TIMOVO email or phone first.");return;}
  const labels={google:"Google",facebook:"Facebook",x:"X","custom:tiktok":"TikTok"};
