@@ -2279,6 +2279,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h2>Operations Command Centre</h2>
   <p class="muted">A live operations workspace for driver approvals, vehicle integrity, safety and nationwide service readiness.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div>
+  <section class="bookingitem" id="adminOperationsOverview" style="margin:14px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">Platform operations overview</h3><p class="muted" style="margin:5px 0">Live counts across passenger bookings, driver onboarding, offers and safety.</p></div>
+      <button class="secondary" id="refreshAdminOverview" type="button">Refresh overview</button>
+    </div>
+    <div id="adminOverviewStatus" class="muted" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</div>
+    <div id="adminOverviewCards" class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
+  </section>
   <section class="bookingitem" id="adminMfaPanel" style="margin:14px 0;border:1px solid var(--gold);display:none">
     <h3>Administrator two-step verification</h3>
     <p class="muted" id="adminMfaStatus">Checking your administrator security level...</p>
@@ -2854,6 +2862,58 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
   await loadAdminDashboard();
 });
 
+async function loadAdminOperationsOverview() {
+  const status = document.getElementById("adminOverviewStatus");
+  const cards = document.getElementById("adminOverviewCards");
+  if (!status || !cards) return;
+  status.textContent = "Refreshing platform totals...";
+  const checks = [
+    ["Registered drivers", () => db.from("drivers").select("id", { count: "exact", head: true })],
+    ["Registered vehicles", () => db.from("vehicles").select("id", { count: "exact", head: true })],
+    ["All bookings", () => db.from("bookings").select("id", { count: "exact", head: true })],
+    ["Pending bookings", () => db.from("bookings").select("id", { count: "exact", head: true }).eq("status", "pending")],
+    ["Active trips", () => db.from("bookings").select("id", { count: "exact", head: true }).in("status", ["accepted", "arrived", "in_progress"])],
+    ["Driver fare offers", () => db.from("driver_offers").select("id", { count: "exact", head: true })],
+    ["Safety reports", () => db.from("trip_safety_reports").select("id", { count: "exact", head: true })],
+    ["Active service towns", () => db.from("service_cities").select("id", { count: "exact", head: true }).eq("country", "Nigeria").eq("is_active", true)]
+  ];
+  const results = await Promise.all(checks.map(async ([label, run]) => {
+    try {
+      const result = await run();
+      return { label, count: result.count, error: result.error?.message || null };
+    } catch (error) {
+      return { label, count: null, error: error?.message || String(error) };
+    }
+  }));
+  cards.innerHTML = "";
+  results.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "bookingitem";
+    card.style.margin = "0";
+    const value = document.createElement("strong");
+    value.style.display = "block";
+    value.style.fontSize = "1.45rem";
+    value.textContent = item.count === null || item.count === undefined ? "—" : Number(item.count).toLocaleString("en-NG");
+    const label = document.createElement("span");
+    label.className = "muted";
+    label.textContent = item.label;
+    card.append(value, label);
+    if (item.error) {
+      const warning = document.createElement("small");
+      warning.className = "muted";
+      warning.textContent = "Count unavailable";
+      card.appendChild(warning);
+    }
+    cards.appendChild(card);
+  });
+  const failed = results.filter(item => item.error).length;
+  status.textContent = failed
+    ? "Overview refreshed with " + failed + " unavailable count(s). Check administrator permissions or refresh."
+    : "Live platform totals · Updated " + new Date().toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos" });
+}
+
+document.getElementById("refreshAdminOverview")?.addEventListener("click", () => void loadAdminOperationsOverview());
+
 async function loadAdminDashboard() {
   const messageBox = document.getElementById("adminMessage");
   const area = document.getElementById("adminApplications");
@@ -2888,6 +2948,7 @@ async function loadAdminDashboard() {
   }
 
   messageBox.textContent = "Administrator access confirmed · MFA verified.";
+  await loadAdminOperationsOverview();
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
