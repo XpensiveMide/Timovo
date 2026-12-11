@@ -1369,7 +1369,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
 });
 
 
-async function loadNotifications() {
+async function loadNotificationsInternal() {
  const panel=document.getElementById("notificationPanel");
  const list=document.getElementById("notificationList");
  const unread=document.getElementById("notificationUnread");
@@ -1413,6 +1413,16 @@ async function loadNotifications() {
  });
 }
 
+
+async function loadNotifications() {
+ try{await loadNotificationsInternal();}
+ catch(_){
+  const list=document.getElementById("notificationList");
+  if(list)list.textContent="Notifications could not be loaded because the connection was interrupted. Check your connection and refresh.";
+  const unread=document.getElementById("notificationUnread");
+  if(unread)unread.textContent="Unread count unavailable";
+ }
+}
 
 async function renderTripReview(container,bookingId){
  const panel=document.createElement("div");panel.className="offeritem";
@@ -1673,7 +1683,7 @@ async function startTripPayment(bookingId,button){
  finally{button.disabled=false;button.textContent=original;}
 }
 
-async function loadBookings(){
+async function loadBookingsInternal(){
  if(!currentUser)return;
  const {data,error}=await db.from("bookings")
   .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
@@ -1977,6 +1987,14 @@ db.auth.onAuthStateChange((event,session)=>{
  currentUser=nextUser;
  setTimeout(()=>refreshAccount(),0);
 });
+
+async function loadBookings(){
+ try{await loadBookingsInternal();}
+ catch(_){
+  const history=document.getElementById("bookingHistory");
+  if(history)history.textContent="Your bookings could not be confirmed because the connection was interrupted. Check your connection and refresh My bookings.";
+ }
+}
 
 async function start(){
  const paymentReturn=new URLSearchParams(window.location.search).get("payment");
