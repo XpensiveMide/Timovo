@@ -11,13 +11,16 @@ class InlineScriptParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=False)
         self.scripts = []
+        self.ids = []
         self._current = None
         self._inline = False
 
     def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if attributes.get("id"):
+            self.ids.append(attributes["id"])
         if tag.lower() != "script":
             return
-        attributes = dict(attrs)
         self._inline = "src" not in attributes
         self._current = [] if self._inline else None
 
@@ -37,6 +40,11 @@ def main():
     parser = InlineScriptParser()
     parser.feed(html_path.read_text(encoding="utf-8"))
     parser.close()
+
+    duplicates = sorted({value for value in parser.ids if parser.ids.count(value) > 1})
+    if duplicates:
+        raise SystemExit("FAIL: duplicate HTML id(s): " + ", ".join(duplicates))
+    print(f"PASS: {len(parser.ids)} unique static HTML id(s)")
 
     if not parser.scripts:
         raise SystemExit(f"FAIL: no inline JavaScript found in {html_path}")
