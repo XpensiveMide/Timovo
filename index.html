@@ -3062,7 +3062,7 @@ async function loadDriverVehicles() {
     });
     const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save vehicle details";
     save.onclick=async()=>{
-      const patch=Object.fromEntries(Object.entries(controls).map(([key,input])=>[key,input.value.trim().replace(/\\s+/g," ")]));
+      const patch=Object.fromEntries(Object.entries(controls).map(([key,input])=>[key,input.value.trim().replace(/\s+/g," ")]));
       if(Object.values(patch).some(value=>!value)){statusMessage("Complete the colour, make, model and plate number.");return;}
       if(patch.color.length<2||patch.make.length<2||patch.model.length<1||patch.plate_number.length<4||patch.plate_number.length>20||!/^[A-Z0-9 -]+$/.test(patch.plate_number.toUpperCase())){
         statusMessage("Check the vehicle details: colour and make need at least 2 characters, and the plate must be 4–20 letters, numbers, spaces or hyphens.");
