@@ -1163,11 +1163,11 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  const phone=document.getElementById("profilePhone").value.trim();
  const status=document.getElementById("profileMessage");
  if(full_name.length<2||full_name.length>100){status.textContent="Enter your full name (2–100 characters).";return;}
- const compactPhone=phone.replace(/[\\s().-]/g,"");
+ const compactPhone=phone.replace(/[\s().-]/g,"");
  let normalizedPhone="";
  if(compactPhone){
-  if(/^0[789]\\d{9}$/.test(compactPhone))normalizedPhone="+234"+compactPhone.slice(1);
-  else if(/^\\+?[1-9]\\d{7,14}$/.test(compactPhone))normalizedPhone=compactPhone.startsWith("+")?compactPhone:"+"+compactPhone;
+  if(/^0[789]\d{9}$/.test(compactPhone))normalizedPhone="+234"+compactPhone.slice(1);
+  else if(/^\+?[1-9]\d{7,14}$/.test(compactPhone))normalizedPhone=compactPhone.startsWith("+")?compactPhone:"+"+compactPhone;
   else{status.textContent="Enter a valid international phone number (for example +2348012345678) or leave it blank.";return;}
  }
  const button=document.getElementById("saveProfile");button.disabled=true;status.textContent="Saving profile...";
