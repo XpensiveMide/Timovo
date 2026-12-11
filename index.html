@@ -3986,6 +3986,8 @@ async function loadAdminOperationsOverview() {
     ["Registered accounts", () => db.from("profiles").select("id", { count: "exact", head: true })],
     ["Registered drivers", () => db.from("drivers").select("id", { count: "exact", head: true })],
     ["Approved drivers", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "approved")],
+    ["Available approved drivers", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "approved").eq("is_available", true)],
+    ["Approved drivers offline", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "approved").eq("is_available", false)],
     ["Pending driver reviews", () => db.from("drivers").select("id", { count: "exact", head: true }).eq("verification_status", "pending")],
     ["Registered vehicles", () => db.from("vehicles").select("id", { count: "exact", head: true })],
     ["Approved vehicles", () => db.from("vehicles").select("id", { count: "exact", head: true }).eq("verification_status", "approved")],
