@@ -794,7 +794,7 @@ async function renderTripReview(container,bookingId){
  if(existing){status.textContent="You rated this trip "+existing.rating+"/5. Thank you for your feedback.";return;}
  status.textContent="Your rating is private to the trip participants and helps improve TIMOVO.";
  const rating=document.createElement("select");rating.setAttribute("aria-label","Trip rating");
- [["5","★★★★★ Excellent"],["4","★★★★ Good"],["3","★★★ Average"],["2","★★ Needs improvement"],["1","★ Poor"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;rating.appendChild(option);});
+ [["5","5/5 · Excellent"],["4","4/5 · Good"],["3","3/5 · Average"],["2","2/5 · Needs improvement"],["1","1/5 · Poor"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;rating.appendChild(option);});
  const comment=document.createElement("textarea");comment.rows=2;comment.maxLength=1000;comment.placeholder="Optional feedback (up to 1,000 characters)";comment.style.width="100%";comment.style.padding="10px";comment.style.marginTop="8px";
  const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent="Submit rating";
  submit.onclick=async()=>{
@@ -851,7 +851,7 @@ async function renderTripCounterpartProfile(container,bookingId){
  name.textContent=data.full_name||"TIMOVO user";
  if(data.avatar_url){try{const url=new URL(data.avatar_url);if(url.protocol==="https:")avatar.src=url.href;}catch(_){}}
  const parts=[];
- if(data.verified_driver)parts.push("✓ Verified TIMOVO driver");
+ if(data.verified_driver)parts.push("Verified TIMOVO driver");
  else parts.push(data.role==="driver"?"Driver":"Passenger");
  parts.push(data.rating_count>0?Number(data.rating_average).toFixed(2)+" / 5 · "+data.rating_count+" verified ratings":"New to TIMOVO · No ratings yet");
  meta.textContent=parts.join(" · ");
@@ -866,10 +866,10 @@ async function renderAssignedDriverIdentity(container,bookingId){
  if(error||!data){card.textContent="Driver identity details are temporarily unavailable. Contact TIMOVO support if you need assistance.";return;}
  card.innerHTML="";
  const title=document.createElement("strong");
- title.textContent=data.verified?"✓ Verified TIMOVO driver":"Driver details";
+ title.textContent=data.verified?"Verified TIMOVO driver":"Driver details";
  const name=document.createElement("p");name.className="muted";name.textContent=data.driver_name||"TIMOVO driver";
  const vehicleStatus=document.createElement("p");vehicleStatus.className="muted";
- vehicleStatus.textContent=data.vehicle_verified?"✓ Vehicle verified":data.legacy_vehicle_record?"Legacy trip: vehicle details have not been verified by TIMOVO.":"Vehicle verification is not confirmed.";
+ vehicleStatus.textContent=data.vehicle_verified?"Vehicle verified":data.legacy_vehicle_record?"Legacy trip: vehicle details have not been verified by TIMOVO.":"Vehicle verification is not confirmed.";
  const vehicle=document.createElement("p");vehicle.className="muted";
  vehicle.textContent=[data.vehicle_color,data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
  card.append(title,name,vehicleStatus,vehicle);
@@ -1196,7 +1196,7 @@ async function loadBookings(){
         const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
         if(summaryError||!summary){driverName.textContent="Driver profile unavailable";driverRating.textContent="Identity and rating summary could not be loaded.";return;}
         driverName.textContent=summary.full_name||"TIMOVO driver";
-        driverRating.textContent=(summary.verified_driver?"✓ Verified driver":"Driver verification not confirmed")+" · "+
+        driverRating.textContent=(summary.verified_driver?"Verified driver":"Driver verification not confirmed")+" · "+
           (Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet");
         if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
       }catch(_){
