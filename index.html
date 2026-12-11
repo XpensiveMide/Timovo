@@ -1399,7 +1399,7 @@ async function loadNotifications() {
   .eq("user_id",currentUser.id)
   .order("created_at",{ascending:false})
   .limit(30);
- if(error){list.textContent="Could not load notifications: "+error.message;return;}
+ if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";return;}
  const count=(data||[]).filter(n=>!n.read_at).length;
  unread.textContent=count+" unread";
  list.innerHTML="";
@@ -1415,10 +1415,15 @@ async function loadNotifications() {
    const read=document.createElement("button");read.className="secondary";read.type="button";
    read.style.marginTop="8px";read.textContent="Mark as read";
    read.onclick=async()=>{
-    read.disabled=true;
-    const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("user_id",currentUser.id);
-    if(readError){read.disabled=false;message("bookingMessage","Could not mark notification as read: "+readError.message);return;}
-    await loadNotifications();
+    read.disabled=true;read.textContent="Saving...";
+    try{
+     const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("user_id",currentUser.id);
+     if(readError){read.disabled=false;read.textContent="Mark as read";message("bookingMessage","We could not update this notification. Please refresh and try again.");return;}
+     await loadNotifications();
+    }catch(error){
+     read.disabled=false;read.textContent="Mark as read";
+     message("bookingMessage","The notification update could not be confirmed. Refresh notifications before trying again.");
+    }
    };
    card.appendChild(read);
   }
@@ -1930,11 +1935,16 @@ async function loadBookings(){
       const reason=requestCancellationReason("trip");
       if(!reason)return;
       if(!confirm("Cancel this assigned trip and notify the driver?"))return;
-      cancelAssigned.disabled=true;
-      const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
-      if(cancelError){cancelAssigned.disabled=false;message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status.");return;}
-      message("bookingMessage","Trip cancelled. The driver has been notified.");
-      await loadBookings();
+      cancelAssigned.disabled=true;cancelAssigned.textContent="Checking cancellation...";
+      try{
+        const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
+        if(cancelError){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status before trying again.");return;}
+        message("bookingMessage","Trip cancelled. The driver has been notified.");
+        await loadBookings();
+      }catch(error){
+        cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";
+        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the trip status before trying again.");
+      }
     };
     div.appendChild(cancelAssigned);
   }
@@ -1945,11 +1955,16 @@ async function loadBookings(){
       const reason=requestCancellationReason("booking");
       if(!reason)return;
       if(!confirm("Cancel this booking request?"))return;
-      cancel.disabled=true;
-      const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
-      if(cancelError){cancel.disabled=false;message("bookingMessage","Could not cancel booking: "+cancelError.message);return;}
-      message("bookingMessage","Your booking request has been cancelled.");
-      await loadBookings();
+      cancel.disabled=true;cancel.textContent="Checking cancellation...";
+      try{
+        const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
+        if(cancelError){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the booking status before trying again.");return;}
+        message("bookingMessage","Your booking request has been cancelled.");
+        await loadBookings();
+      }catch(error){
+        cancel.disabled=false;cancel.textContent="Cancel booking";
+        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the status before trying again.");
+      }
     };
     div.appendChild(cancel);
   }
