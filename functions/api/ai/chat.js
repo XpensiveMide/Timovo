@@ -1,6 +1,6 @@
 const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
-const MODEL = "@cf/zai-org/glm-4.7-flash";
+const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";
 const requestWindow = new Map();
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 6;
