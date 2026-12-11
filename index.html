@@ -2185,13 +2185,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <h3>Administrator two-step verification</h3>
     <p class="muted" id="adminMfaStatus">Checking your administrator security level...</p>
     <div id="adminMfaEnrollArea" style="display:none">
-      <p class="muted">Set up an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Scan this QR code, or enter the setup key manually. Never share the key or one-time codes.</p>
-      <img id="adminMfaQr" alt="TIMOVO administrator authenticator setup QR code" style="display:block;width:190px;height:190px;max-width:100%;margin:12px auto;background:white">
+      <p class="muted">When ready, tap Start authenticator setup once. The QR code will remain here while you switch to your authenticator app. Returning to TIMOVO will not create another setup. Never share the setup key or one-time codes.</p>
+      <button class="primary" id="adminMfaStartEnroll" type="button">Start authenticator setup</button>
+      <img id="adminMfaQr" alt="TIMOVO administrator authenticator setup QR code" style="display:none;width:190px;height:190px;max-width:100%;margin:12px auto;background:white">
       <p class="muted">Manual setup key</p>
       <p id="adminMfaSecret" style="font-weight:bold;overflow-wrap:anywhere"></p>
       <label for="adminMfaEnrollCode">AUTHENTICATOR CODE</label>
       <input id="adminMfaEnrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
-      <button class="primary" id="adminMfaVerifyEnroll" type="button" style="margin-top:10px">Verify and secure admin account</button>
+      <button class="primary" id="adminMfaVerifyEnroll" type="button" style="margin-top:10px" disabled>Verify and secure admin account</button>
     </div>
     <div id="adminMfaPendingArea" style="display:none">
       <p class="muted">An earlier authenticator setup was started but not verified. You can safely discard that unfinished setup and start again.</p>
@@ -2466,6 +2467,61 @@ async function loadAdminSafetyReports(messageBox){
 
 let pendingAdminMfaFactorId = null;
 let pendingAdminMfaChallengeId = null;
+let adminMfaSetupBusy = false;
+
+async function startAdminMfaEnrollment() {
+  if (adminMfaSetupBusy) return false;
+  adminMfaSetupBusy = true;
+  const status = document.getElementById("adminMfaStatus");
+  const enrollArea = document.getElementById("adminMfaEnrollArea");
+  const pendingArea = document.getElementById("adminMfaPendingArea");
+  const error = document.getElementById("adminMfaError");
+  const startButton = document.getElementById("adminMfaStartEnroll");
+  startButton.disabled = true;
+  error.textContent = "";
+  status.textContent = "Starting one authenticator setup...";
+  try {
+    const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+    if (factorsError) throw factorsError;
+    const verified = (factors?.totp || []).find(f => f.status === "verified");
+    if (verified) {
+      pendingAdminMfaFactorId = verified.id;
+      enrollArea.style.display = "none";
+      pendingArea.style.display = "none";
+      document.getElementById("adminMfaChallengeArea").style.display = "block";
+      status.textContent = "An authenticator is already enrolled. Verify a code to continue.";
+      return false;
+    }
+    const unfinished = (factors?.totp || []).find(f => f.status !== "verified" && f.id);
+    if (unfinished) {
+      pendingAdminMfaFactorId = unfinished.id;
+      enrollArea.style.display = "none";
+      pendingArea.style.display = "block";
+      status.textContent = "An unfinished authenticator setup already exists. Restart it before creating another.";
+      return false;
+    }
+    const { data: enrolled, error: enrollError } = await db.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "TIMOVO Administrator"
+    });
+    if (enrollError) throw enrollError;
+    pendingAdminMfaFactorId = enrolled.id;
+    document.getElementById("adminMfaQr").src = enrolled.totp.qr_code;
+    document.getElementById("adminMfaSecret").textContent = enrolled.totp.secret;
+    document.getElementById("adminMfaEnrollCode").value = "";
+    document.getElementById("adminMfaQr").style.display = "block";
+    document.getElementById("adminMfaSecret").parentElement.style.display = "block";
+    status.textContent = "Scan this QR code in your authenticator app, then return here and enter its current six-digit code.";
+    return false;
+  } catch (e) {
+    status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
+    error.textContent = e?.message || String(e);
+    return false;
+  } finally {
+    adminMfaSetupBusy = false;
+    startButton.disabled = false;
+  }
+}
 
 async function prepareAdminMfa(adminMessage) {
   const panel = document.getElementById("adminMfaPanel");
@@ -2496,67 +2552,38 @@ async function prepareAdminMfa(adminMessage) {
     error.textContent = factorsError.message;
     return false;
   }
-  const verifiedTotp = (factors.totp || []).find(f => f.status === "verified");
+  const verifiedTotp = (factors?.totp || []).find(f => f.status === "verified");
   if (verifiedTotp) {
+    pendingAdminMfaFactorId = verifiedTotp.id;
     status.textContent = "Your authenticator is enrolled. Verify one code to unlock administrator tools.";
     challengeArea.style.display = "block";
-    document.getElementById("adminMfaChallengeCode").focus();
     return false;
   }
-  const unverifiedTotp = (factors.totp || []).find(f => f.status !== "verified");
+  const unverifiedTotp = (factors?.totp || []).find(f => f.status !== "verified" && f.id);
   if (unverifiedTotp) {
     pendingAdminMfaFactorId = unverifiedTotp.id;
     status.textContent = "An earlier authenticator setup was not completed. Restart it here to continue safely.";
     pendingArea.style.display = "block";
     return false;
   }
-  status.textContent = "Administrator MFA is required. Enrol an authenticator app to continue.";
+  pendingAdminMfaFactorId = null;
+  status.textContent = "No authenticator setup is active. Tap Start authenticator setup when you are ready. Returning from another app will not create another setup.";
   enrollArea.style.display = "block";
-  const enrollButton = document.getElementById("adminMfaVerifyEnroll");
-  enrollButton.disabled = true;
-  const { data: enrolled, error: enrollError } = await db.auth.mfa.enroll({
-    factorType: "totp",
-    friendlyName: "TIMOVO Administrator"
-  });
-  enrollButton.disabled = false;
-  if (enrollError) {
-    // Recover gracefully when Supabase already has an unfinished TOTP factor.
-    // Never delete an existing factor automatically; require the admin to choose Restart.
-    const duplicateFactor = /already exists|friendly name|factor.*exists/i.test(enrollError.message || "");
-    if (duplicateFactor) {
-      const { data: refreshedFactors } = await db.auth.mfa.listFactors();
-      const candidates = [
-        ...(refreshedFactors?.totp || []),
-        ...(refreshedFactors?.all || [])
-      ];
-      const unfinished = candidates.find(f =>
-        (f.factor_type === "totp" || f.type === "totp" || (refreshedFactors?.totp || []).includes(f)) &&
-        f.status !== "verified" && f.id
-      );
-      if (unfinished) {
-        pendingAdminMfaFactorId = unfinished.id;
-        status.textContent = "An unfinished TIMOVO authenticator already exists on this account. Restart it below to generate a fresh QR code.";
-        pendingArea.style.display = "block";
-        enrollArea.style.display = "none";
-        error.textContent = "";
-        return false;
-      }
-    }
-    status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
-    error.textContent = enrollError.message;
-    enrollArea.style.display = "none";
-    return false;
-  }
-  pendingAdminMfaFactorId = enrolled.id;
-  document.getElementById("adminMfaQr").src = enrolled.totp.qr_code;
-  document.getElementById("adminMfaSecret").textContent = enrolled.totp.secret;
+  document.getElementById("adminMfaQr").removeAttribute("src");
+  document.getElementById("adminMfaSecret").textContent = "";
+  document.getElementById("adminMfaVerifyEnroll").disabled = true;
+  document.getElementById("adminMfaQr").style.display = "none";
+  document.getElementById("adminMfaEnrollCode").value = "";
   return false;
 }
+
+document.getElementById("adminMfaStartEnroll")?.addEventListener("click", startAdminMfaEnrollment);
 
 document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", async () => {
   const button = document.getElementById("adminMfaRestartEnroll");
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
+  if (adminMfaSetupBusy) return;
   if (!pendingAdminMfaFactorId) {
     error.textContent = "No unfinished authenticator setup was found. Reload the Admin Dashboard and try again.";
     return;
@@ -2564,19 +2591,22 @@ document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", asyn
   button.disabled = true;
   error.textContent = "";
   status.textContent = "Removing the unfinished authenticator setup...";
-  const { error: removeError } = await db.auth.mfa.unenroll({ factorId: pendingAdminMfaFactorId });
-  button.disabled = false;
+  const factorToRemove = pendingAdminMfaFactorId;
+  const { error: removeError } = await db.auth.mfa.unenroll({ factorId: factorToRemove });
   if (removeError) {
+    button.disabled = false;
     status.textContent = "The unfinished setup could not be removed. Administrator tools remain locked.";
     error.textContent = removeError.message;
     return;
   }
   pendingAdminMfaFactorId = null;
   document.getElementById("adminMfaPendingArea").style.display = "none";
-  status.textContent = "Starting a fresh authenticator setup...";
-  await prepareAdminMfa();
+  document.getElementById("adminMfaEnrollArea").style.display = "block";
+  document.getElementById("adminMfaQr").removeAttribute("src");
+  document.getElementById("adminMfaSecret").textContent = "";
+  status.textContent = "The old unfinished setup was removed. Tap Start authenticator setup to create exactly one fresh setup.";
+  button.disabled = false;
 });
-
 document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
   const code = document.getElementById("adminMfaEnrollCode").value.trim();
   const status = document.getElementById("adminMfaStatus");
