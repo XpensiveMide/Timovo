@@ -1146,7 +1146,7 @@ async function linkSocialIdentity(provider){
   if(error){
    const detail=String(error.message||"");
    if(/manual linking|identity.*link|not enabled|unsupported/i.test(detail)){
-    if(note)note.textContent="Secure social linking is not enabled in TIMOVO’s Supabase Auth settings yet. The account remains unchanged. Enable Manual Linking, then try again.";
+    if(note)note.textContent="This social identity could not be linked. Your TIMOVO account is unchanged. The provider may still need configuration; social sign-in stays disabled until server-side account protection is active.";
    }else if(note)note.textContent=(labels[provider]||"This provider")+" could not be connected. Check that its OAuth provider credentials and callback are configured, then try again.";
    return;
   }
