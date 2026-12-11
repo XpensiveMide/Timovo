@@ -2116,8 +2116,14 @@ async function loadDriverDashboard() {
           operating_city: newDriverCity.value
         });
         if (error) {
-          status.textContent = "Application failed: " + error.message;
           button.disabled=false;
+          if(error.code==="23505"){
+            status.textContent="A driver application already exists for this account. Refreshing your driver workspace...";
+            await refreshAccount();
+            await loadDriverDashboard();
+            return;
+          }
+          status.textContent="Your application could not be submitted. Check your connection and try again. If this continues, contact TIMOVO support.";
           return;
         }
         status.textContent = selectedArea.is_active
