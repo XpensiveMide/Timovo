@@ -662,50 +662,52 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <h2>Your TIMOVO account</h2>
 <p class="muted">Create an account or sign in to request a ride or delivery.</p>
 
-<div id="authForm">
- <div class="auth-intro">
-  <span class="auth-eyebrow">WELCOME TO TIMOVO</span>
-  <h3>Create your account</h3>
-  <p>Start with your email address or phone number. You can connect social accounts later in your settings.</p>
+<div id="authForm" class="timovo-auth-shell">
+ <div class="timovo-auth-brandline"><span class="timovo-auth-orbit" aria-hidden="true">T</span><span>EVERY MOVE, ELEVATED.</span></div>
+ <div class="timovo-auth-intro">
+  <span class="timovo-auth-kicker">YOUR JOURNEY STARTS HERE</span>
+  <h3 id="authHeading">Welcome to TIMOVO</h3>
+  <p id="authSubheading">One account for every ride, delivery and journey.</p>
  </div>
- <div class="auth-divider"><span>EMAIL ADDRESS</span></div>
- <div class="field">
-  <label>GMAIL OR EMAIL ADDRESS</label>
-  <input id="email" type="email" placeholder="you@gmail.com" autocomplete="email">
+ <div class="timovo-auth-mode" role="tablist" aria-label="Account access">
+  <button type="button" id="authSignupTab" class="is-active" role="tab" aria-selected="true" onclick="setAuthMode('signup')">Create account</button>
+  <button type="button" id="authLoginTab" role="tab" aria-selected="false" onclick="setAuthMode('login')">Sign in</button>
  </div>
- <div class="field">
-  <label>PASSWORD</label>
-  <input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+ <div class="timovo-auth-methods" role="tablist" aria-label="Choose sign-in method">
+  <button type="button" id="authEmailTab" class="is-active" role="tab" aria-selected="true" onclick="setAuthMethod('email')"><span aria-hidden="true">✉</span> Email</button>
+  <button type="button" id="authPhoneTab" role="tab" aria-selected="false" onclick="setAuthMethod('phone')"><span aria-hidden="true">⌕</span> Phone</button>
  </div>
- <div class="authbuttons">
-  <button class="primary" onclick="register()">Create account</button>
-  <button class="secondary" onclick="login()">Sign in</button>
- </div>
- <button class="secondary" type="button" onclick="sendPasswordReset()" style="width:100%;margin-top:9px">Forgot password?</button>
- <button id="resendConfirmation" class="secondary hidden" style="width:100%;margin-top:9px" onclick="resendConfirmation()">Resend confirmation email</button>
- <div class="auth-divider"><span>PHONE NUMBER</span></div>
- <div class="field">
-  <label>PHONE WITH COUNTRY CODE</label>
-  <input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+2348012345678" aria-describedby="phoneAuthHelp">
-  <small id="phoneAuthHelp" class="muted">Enter your full international number.</small>
- </div>
- <button class="secondary" type="button" id="sendPhoneOtpButton" onclick="sendPhoneOtp()" style="width:100%">Send SMS code</button>
- <div class="field" style="margin-top:11px">
-  <label>SMS VERIFICATION CODE</label>
-  <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS code">
- </div>
- <button class="primary" type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" style="width:100%">Verify phone and continue</button>
- <details class="auth-social-signin">
-  <summary>Already linked a social account? Sign in</summary>
-  <p>Use a social account only after it has been connected to your existing TIMOVO account.</p>
-  <div class="auth-provider-grid">
-   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('google')"><span class="auth-provider-mark google-mark">G</span><span>Sign in with Google</span></button>
-   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('facebook')"><span class="auth-provider-mark facebook-mark">f</span><span>Sign in with Facebook</span></button>
-   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('custom:tiktok')"><span class="auth-provider-mark tiktok-mark">♪</span><span>Sign in with TikTok</span></button>
-   <button class="auth-provider-btn" type="button" onclick="signInWithProvider('x')"><span class="auth-provider-mark x-mark">X</span><span>Sign in with X</span></button>
+ <div id="authEmailPanel" class="timovo-auth-fields">
+  <div class="field">
+   <label for="email">EMAIL ADDRESS</label>
+   <input id="email" type="email" placeholder="name@example.com" autocomplete="email">
   </div>
- </details>
- <p class="auth-method-note">Phone accounts require SMS delivery to be configured. Social sign-in will be enabled after secure account linking is activated. Never share your password or verification code.</p>
+  <div class="field">
+   <label for="password">PASSWORD</label>
+   <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+  </div>
+  <div class="timovo-auth-links">
+   <button type="button" onclick="sendPasswordReset()">Forgot password?</button>
+   <button id="resendConfirmation" class="hidden" type="button" onclick="resendConfirmation()">Resend confirmation email</button>
+  </div>
+  <button id="authEmailPrimary" class="primary timovo-auth-submit" type="button" onclick="register()">Create account</button>
+  <p id="authEmailSwitch" class="timovo-auth-switch">Already have a TIMOVO account? <button type="button" onclick="setAuthMode('login')">Sign in</button></p>
+ </div>
+ <div id="authPhonePanel" class="timovo-auth-fields hidden">
+  <div class="field">
+   <label for="authPhone">PHONE NUMBER</label>
+   <input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+234 801 234 5678" aria-describedby="phoneAuthHelp">
+   <small id="phoneAuthHelp" class="muted">Include your country code.</small>
+  </div>
+  <button class="secondary timovo-auth-submit" type="button" id="sendPhoneOtpButton" onclick="sendPhoneOtp()" disabled>SMS verification coming soon</button>
+  <div class="field" style="margin-top:13px">
+   <label for="phoneOtp">VERIFICATION CODE</label>
+   <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter your code">
+  </div>
+  <button class="primary timovo-auth-submit" type="button" id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" disabled>Verify and continue</button>
+  <p class="timovo-auth-footnote">Phone sign-in will open when TIMOVO's SMS delivery service is configured. Your account can be created with email in the meantime.</p>
+ </div>
+ <div class="timovo-auth-trust"><span aria-hidden="true">◇</span><span>Your account stays yours. Social sign-in methods can be connected securely after you sign in.</span></div>
 </div>
 
 <div id="loggedIn" class="hidden">
@@ -1041,6 +1043,32 @@ async function resendConfirmation(){
  }catch(error){message("authMessage","The confirmation-email request could not be confirmed. Check your connection and try again.");}
 }
 
+function setAuthMode(mode){
+ const signup=mode!=="login";
+ const signupTab=document.getElementById("authSignupTab");
+ const loginTab=document.getElementById("authLoginTab");
+ const heading=document.getElementById("authHeading");
+ const subheading=document.getElementById("authSubheading");
+ const primary=document.getElementById("authEmailPrimary");
+ const switchLine=document.getElementById("authEmailSwitch");
+ if(signupTab){signupTab.classList.toggle("is-active",signup);signupTab.setAttribute("aria-selected",String(signup));}
+ if(loginTab){loginTab.classList.toggle("is-active",!signup);loginTab.setAttribute("aria-selected",String(!signup));}
+ if(heading)heading.textContent=signup?"Welcome to TIMOVO":"Welcome back";
+ if(subheading)subheading.textContent=signup?"One account for every ride, delivery and journey.":"Sign in to continue your journey.";
+ if(primary){primary.textContent=signup?"Create account":"Sign in";primary.onclick=signup?register:login;}
+ if(switchLine)switchLine.innerHTML=signup?'Already have a TIMOVO account? <button type="button" onclick="setAuthMode(\'login\')">Sign in</button>':'New to TIMOVO? <button type="button" onclick="setAuthMode(\'signup\')">Create an account</button>';
+}
+function setAuthMethod(method){
+ const email=method!=="phone";
+ const emailTab=document.getElementById("authEmailTab");
+ const phoneTab=document.getElementById("authPhoneTab");
+ const emailPanel=document.getElementById("authEmailPanel");
+ const phonePanel=document.getElementById("authPhonePanel");
+ if(emailTab){emailTab.classList.toggle("is-active",email);emailTab.setAttribute("aria-selected",String(email));}
+ if(phoneTab){phoneTab.classList.toggle("is-active",!email);phoneTab.setAttribute("aria-selected",String(!email));}
+ if(emailPanel)emailPanel.classList.toggle("hidden",!email);
+ if(phonePanel)phonePanel.classList.toggle("hidden",email);
+}
 const TIMOVO_SOCIAL_LOGIN_READY = false;
 
 async function signInWithProvider(provider){
@@ -5523,6 +5551,40 @@ footer{color:#d4dfe0}
 .auth-method-note{font-size:11px;line-height:1.55;color:#64736d;margin:13px 0 0}
 #authForm input[type=tel],#authForm input[inputmode=numeric]{width:100%}
 @media(max-width:430px){.auth-intro h3{font-size:21px}.auth-provider-btn{min-height:46px}}
+
+/* TIMOVO account entrance — premium, calm, phone-first */
+#account{position:relative;overflow:hidden;margin:28px auto 0;max-width:760px;padding:clamp(20px,4vw,38px);border:1px solid rgba(196,161,91,.28);border-radius:28px;background:radial-gradient(ellipse at 92% 0%,rgba(198,243,106,.12),transparent 38%),linear-gradient(145deg,#071521 0%,#0c2230 58%,#102d35 100%);color:#f7f7ef;box-shadow:0 25px 70px rgba(5,18,29,.2)}
+#account>h2,#account>p.muted{display:none}
+#account .timovo-auth-shell{max-width:480px;margin:0 auto}
+.timovo-auth-brandline{display:flex;align-items:center;gap:10px;color:#d9bd7d;font-size:9px;font-weight:900;letter-spacing:2.4px}
+.timovo-auth-orbit{display:grid;place-items:center;width:35px;height:35px;border:1px solid rgba(198,243,106,.55);border-radius:12px;background:rgba(198,243,106,.1);color:#d8f58f;font-size:18px;font-weight:950}
+.timovo-auth-intro{margin:25px 0 22px}
+.timovo-auth-kicker{color:#c6f36a;font-size:9px;font-weight:900;letter-spacing:2.2px}
+.timovo-auth-intro h3{margin:9px 0 7px;color:#fff;font-size:clamp(29px,6vw,39px);line-height:1.05;letter-spacing:-1.5px}
+.timovo-auth-intro p{margin:0;color:#c0ccca;font-size:13px;line-height:1.6}
+.timovo-auth-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(0,0,0,.2)}
+.timovo-auth-mode button,.timovo-auth-methods button{min-height:43px;border-radius:10px;background:transparent;color:#c1cecb;font-size:12px;font-weight:800}
+.timovo-auth-mode button.is-active{background:linear-gradient(110deg,#d8f58e,#b4df61);color:#10202c;box-shadow:0 5px 15px rgba(0,0,0,.15)}
+.timovo-auth-methods{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0}
+.timovo-auth-methods button{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.055);color:#e7ece5}
+.timovo-auth-methods button.is-active{border-color:rgba(198,243,106,.65);background:rgba(198,243,106,.12);color:#e6f5c8}
+.timovo-auth-methods button span{margin-right:7px;color:#d4ee9b}
+.timovo-auth-fields .field{margin:13px 0}
+.timovo-auth-fields label{display:block;margin-bottom:7px;color:#d9c995!important;font-size:9px;letter-spacing:1.5px}
+#account .timovo-auth-fields input{width:100%;min-height:49px;margin:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.97);color:#10202c;font-size:14px}
+#account .timovo-auth-fields input::placeholder{color:#819096}
+#account .timovo-auth-fields input:focus{border-color:#c6f36a;box-shadow:0 0 0 3px rgba(198,243,106,.15)}
+.timovo-auth-links{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin:1px 0 15px}
+.timovo-auth-links button,.timovo-auth-switch button{padding:0;background:none;color:#d5ef9d;font-size:11px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+#account .timovo-auth-submit{width:100%;min-height:49px;margin-top:5px;font-size:13px}
+#account .timovo-auth-submit:disabled{opacity:.58;cursor:not-allowed}
+.timovo-auth-switch{margin:16px 0 0;text-align:center;color:#bdc9c6;font-size:11px}
+.timovo-auth-footnote{margin:12px 0 0;color:#bac9c5;font-size:11px;line-height:1.6}
+.timovo-auth-trust{display:flex;gap:9px;align-items:flex-start;margin-top:24px;padding:13px;border:1px solid rgba(228,189,105,.18);border-radius:12px;background:rgba(255,255,255,.045);color:#bdc9c6;font-size:10px;line-height:1.55}
+.timovo-auth-trust span:first-child{color:#d9bd7d;font-size:16px;line-height:1}
+#account #authMessage{color:#f5f7ed}
+@media(max-width:560px){#account{margin:16px 0 0;padding:22px 17px;border-radius:22px}.timovo-auth-intro{margin:21px 0 18px}.timovo-auth-intro h3{font-size:32px}}
+
 </style>
 </body>
 </html>
