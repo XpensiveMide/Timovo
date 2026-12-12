@@ -6,6 +6,7 @@ begin;
 alter table public.driver_offers
   add column if not exists passenger_counter_fare numeric,
   add column if not exists negotiation_status text not null default 'none',
+  add column if not exists negotiation_enabled boolean not null default false,
   add column if not exists countered_at timestamptz,
   add column if not exists counter_response_at timestamptz;
 
@@ -64,6 +65,7 @@ begin
   insert into public.driver_offer_private_terms (offer_id, driver_id, minimum_fare)
   values (v_offer_id, v_driver_id, p_minimum_fare);
 
+  update public.driver_offers set negotiation_enabled = true where id = v_offer_id;
   return v_offer_id;
 end;
 $function$;
@@ -81,6 +83,7 @@ declare
   v_customer_id uuid := auth.uid();
   v_offer public.driver_offers%rowtype;
   v_booking public.bookings%rowtype;
+  v_booking_id uuid;
   v_minimum numeric;
 begin
   if v_customer_id is null then
@@ -90,13 +93,16 @@ begin
     raise exception 'Enter a valid counteroffer of at least ₦100';
   end if;
 
-  select * into v_offer from public.driver_offers
-  where id = p_offer_id for update;
+  select o.booking_id into v_booking_id from public.driver_offers o where o.id = p_offer_id;
   if not found then raise exception 'This driver offer is no longer available'; end if;
 
-  select * into v_booking from public.bookings
-  where id = v_offer.booking_id for update;
-  if not found or v_booking.customer_id is distinct from v_customer_id
+  select * into v_booking from public.bookings where id = v_booking_id for update;
+  if not found or v_booking.customer_id is distinct from v_customer_id then
+    raise exception 'This booking or driver offer is no longer available';
+  end if;
+
+  select * into v_offer from public.driver_offers where id = p_offer_id and booking_id = v_booking_id for update;
+  if not found or v_booking.status <> 'pending' or v_booking.driver_id is not null
      or v_booking.status <> 'pending' or v_booking.driver_id is not null
      or v_offer.status <> 'pending' or v_offer.negotiation_status <> 'none' then
     raise exception 'This booking or driver offer is no longer available';
@@ -142,23 +148,28 @@ declare
   v_driver_id uuid := auth.uid();
   v_offer public.driver_offers%rowtype;
   v_booking public.bookings%rowtype;
+  v_booking_id uuid;
   v_driver public.drivers%rowtype;
   v_vehicle public.vehicles%rowtype;
   v_minimum numeric;
   v_fare numeric;
 begin
   if v_driver_id is null then raise exception 'Sign in as a driver'; end if;
+  if p_accept is null then raise exception 'Choose whether to accept or decline the counteroffer'; end if;
 
-  select * into v_offer from public.driver_offers
-  where id = p_offer_id and driver_id = v_driver_id for update;
-  if not found or v_offer.status <> 'pending' or v_offer.negotiation_status <> 'countered'
-     or v_offer.passenger_counter_fare is null then
-    raise exception 'There is no active passenger counteroffer for this driver offer';
+  select o.booking_id into v_booking_id from public.driver_offers o
+  where o.id = p_offer_id and o.driver_id = v_driver_id;
+  if not found then raise exception 'There is no active passenger counteroffer for this driver offer'; end if;
+
+  select * into v_booking from public.bookings where id = v_booking_id for update;
+  if not found or v_booking.status <> 'pending' or v_booking.driver_id is not null then
+    raise exception 'This booking is no longer available';
   end if;
 
-  select * into v_booking from public.bookings
-  where id = v_offer.booking_id for update;
-  if not found or v_booking.status <> 'pending' or v_booking.driver_id is not null then
+  select * into v_offer from public.driver_offers
+  where id = p_offer_id and booking_id = v_booking_id and driver_id = v_driver_id for update;
+  if not found or v_offer.status <> 'pending' or v_offer.negotiation_status <> 'countered'
+     or v_offer.passenger_counter_fare is null then
     raise exception 'This booking is no longer available';
   end if;
 
