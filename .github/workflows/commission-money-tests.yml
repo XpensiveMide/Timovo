@@ -1,4 +1,4 @@
-name: TIMOVO commission and refund calculations
+name: TIMOVO commission, settlement and payout checks
 
 on:
   push:
