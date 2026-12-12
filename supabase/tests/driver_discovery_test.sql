@@ -1,0 +1,68 @@
+-- Tests for eligibility, freshness, privacy filtering and input bounds.
+insert into public.driver_presence(driver_id,latitude,longitude,updated_at) values
+ ('10000000-0000-4000-8000-000000000002',7.5000,4.9000,'2000-01-01T00:00:00Z'),
+ ('10000000-0000-4000-8000-000000000003',7.5001,4.9001,now()),
+ ('10000000-0000-4000-8000-000000000004',7.5002,4.9002,now()),
+ ('10000000-0000-4000-8000-000000000005',7.5003,4.9003,now()),
+ ('10000000-0000-4000-8000-000000000006',7.5004,4.9004,now() - interval '2 minutes'),
+ ('10000000-0000-4000-8000-000000000007',7.5005,4.9005,now());
+
+-- The trigger must replace a forged client timestamp with server time.
+do $timestamp_guard$
+declare actual timestamptz;
+begin
+ select updated_at into actual from public.driver_presence
+  where driver_id='10000000-0000-4000-8000-000000000002';
+ if actual < now() - interval '5 seconds' then
+   raise exception 'Presence trigger trusted a stale client timestamp';
+ end if;
+end
+$timestamp_guard$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+
+do $eligible_driver_only$
+declare n integer; row_data record;
+begin
+ select count(*) into n
+ from public.customer_find_nearby_drivers(7.5,4.9,5000,null,null);
+ if n <> 1 then
+   raise exception 'Expected exactly one eligible nearby driver, got %',n;
+ end if;
+ select * into row_data
+ from public.customer_find_nearby_drivers(7.5,4.9,5000,'Ekiti','Igbara-Odo');
+ if row_data.driver_name <> 'Driver Approved'
+    or row_data.vehicle_color <> 'Black'
+    or row_data.vehicle_make <> 'Toyota' then
+   raise exception 'Approved driver summary did not match expected safe public fields';
+ end if;
+ if row_data.distance_m < 0 then
+   raise exception 'Distance must not be negative';
+ end if;
+end
+$eligible_driver_only$;
+
+do $filters_and_bounds$
+declare n integer;
+begin
+ select count(*) into n from public.customer_find_nearby_drivers(7.5,4.9,499,null,null);
+ if n <> 0 then raise exception 'Out-of-range radius must return no drivers'; end if;
+ select count(*) into n from public.customer_find_nearby_drivers(7.5,4.9,5000,'Ekiti','Wrong Town');
+ if n <> 0 then raise exception 'City filter must be respected'; end if;
+ select count(*) into n from public.customer_find_nearby_drivers(7.5,4.9,5000,'Wrong State',null);
+ if n <> 0 then raise exception 'State filter must be respected'; end if;
+end
+$filters_and_bounds$;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',false);
+do $non_passenger_denied$
+declare n integer;
+begin
+ select count(*) into n from public.customer_find_nearby_drivers(7.5,4.9,5000,null,null);
+ if n <> 0 then raise exception 'Non-passenger account received driver discovery results'; end if;
+end
+$non_passenger_denied$;
+
+reset role;
+select 'PASS: nearby discovery eligibility, freshness, service-area, role and input-bound tests' as test_result;
