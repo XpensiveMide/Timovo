@@ -28,7 +28,7 @@
 
 ## Security and rollout
 - Migration creates a separate presence table; it does not weaken the existing booking-bound location policies.
-- Passenger access is through a SECURITY DEFINER RPC with a fixed search_path and minimal returned fields. The table itself is not directly readable by passengers.
+- Customer access is through a SECURITY DEFINER RPC with a fixed search_path and minimal returned fields. The RPC checks the existing database role value `customer` (the app presents this as the passenger workspace). The table itself is not directly readable by passengers.
 - This migration is staged on a feature branch only. Do not apply it to production until reviewed and tested.
 - Required tests: driver offline/online, stale location expiry, denied location permission, approved vs pending driver, approved vs pending vehicle, customer-only RPC access, customer cannot read another driver's raw presence row, approximate locations only, assigned-trip tracking still works, mobile background/connection interruptions.
 - Feature-branch UI and SQL are not yet deployed. The migration must be reviewed and applied to a staging database before end-to-end testing. The map currently depends on Leaflet and OpenStreetMap tile availability.
