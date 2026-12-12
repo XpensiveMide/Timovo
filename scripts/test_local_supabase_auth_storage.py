@@ -85,6 +85,17 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
+    # Enable only synthetic CI signups with unmistakably test-only policy versions.
+    # The migration defaults to registration disabled; production policy settings
+    # and legal versions are never copied into or changed by this disposable stack.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "UPDATE public.timovo_signup_policy_settings "
+         "SET registration_enabled=true, terms_version='ci-test-terms', "
+         "privacy_version='ci-test-privacy' WHERE singleton=true"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
     users = {}
@@ -92,7 +103,20 @@ def main():
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
-            {**service_headers}, {"email": email, "password": password, "email_confirm": True},
+            {**service_headers}, {
+                "email": email,
+                "password": password,
+                "email_confirm": True,
+                "user_metadata": {
+                    "timovo_consent": {
+                        "age_confirmed": True,
+                        "terms_accepted": True,
+                        "terms_version": "ci-test-terms",
+                        "privacy_version": "ci-test-privacy",
+                        "marketing_opt_in": False,
+                    }
+                },
+            },
             expected={200, 201}
         )
         user_id = (created.get("user") or created).get("id")
