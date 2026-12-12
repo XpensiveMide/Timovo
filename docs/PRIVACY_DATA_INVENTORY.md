@@ -64,3 +64,15 @@ The current technical implementation references Supabase (authentication/databas
 - Keep registration disabled and draft policy pages unpublished as final terms until these items are resolved.
 
 No production schema, user record, storage object, policy setting or deployment was changed while preparing this inventory.
+
+
+## Account deletion request workflow safeguard
+
+The customer-facing form correctly explains that an account-deletion request is reviewed and does not instantly erase data. A code review found that the administrator interface previously allowed an account-deletion request to be marked `completed` by changing only its status, without performing deletion. That could mislead the requester.
+
+The feature branch now:
+- removes the `Completed` choice for account-deletion requests in the admin review interface;
+- displays a warning that the deletion workflow is separate and must include applicable retention exceptions and private storage objects; and
+- adds a database check constraint preventing an account-deletion request from being marked `completed` by a direct table update.
+
+A disposable PostgreSQL CI fixture/test checks that the database rejects premature completion. This guard is not yet applied to production. It does not implement automatic deletion; an approved, audited deletion workflow is still required. Existing account deletion remains a manual review process, and no user data has been deleted.
