@@ -61,16 +61,16 @@ Keep the nationwide directory visible for recruitment and awareness, but do not 
 
 - Feature branch: `feature/live-driver-discovery-fair-fares`.
 - Draft PR #5 remains open and unmerged.
-- Current feature head: `d47906c076db4d6674ef5a7430a9d91d1fac70d0` (12 December 2026).
-- All five GitHub Actions validations completed successfully for this exact head: full custom schema replay (including disposable Auth, TOTP MFA and private Storage integration), inline browser JavaScript syntax, scheduled-booking/vehicle concurrency fixtures, Paystack refund reconciliation SQL, and commission/settlement/payout checks.
-- The full schema replay used a disposable local Supabase stack. It restored a schema-only baseline, replayed feature migrations absent from the live schema, checked expected objects, and exercised local Auth, TOTP MFA and private Storage access. It did not create or change production records.
-- The newest confirmed Cloudflare Pages preview remains deployment `8eca949a-b25f-4807-9428-6e22e291c29f`, built from the earlier feature head `d3afdf09f418e6f949248989162b19bf0098a3c8`: `https://8eca949a.timovo.pages.dev`. It is **not** the current `d47906c` head; do not treat it as a preview of the latest changes.
-- The preview recognizes non-root `*.timovo.pages.dev` hosts and blocks Supabase Auth/session, database, RPC and Storage access. It is visual/code preview only, not an isolated staging environment; never enter real credentials or upload real documents there.
-- Production remains on `main`; the live site remains `https://timovo.pages.dev/`. The PR remains draft and unmerged; no production deployment or migration has been performed.
+- Current feature head: `ef9fe2f1395ee0e156423f924c0f8fb02e524a72` (12 December 2026).
+- Six GitHub Actions checks passed for this exact head: inline browser JavaScript syntax, live driver discovery/fair-fare safeguards, scheduled-booking/vehicle concurrency fixtures, Paystack refund reconciliation SQL, commission/settlement/payout checks, and public-preview mobile browser smoke.
+- The Playwright browser smoke test loaded the Cloudflare preview at a 390px mobile viewport, opened and closed the public TIMOVO AI assistant, expanded driver recruitment, confirmed registration is blocked in preview, and checked for horizontal overflow. It does not submit a booking, create an account, or authenticate.
+- The full custom schema replay passed on the immediately preceding feature code head `d0a1bf77742d83ed10c517c93c83e3861f3b6f9d`. It restored a schema-only baseline into a disposable local Supabase stack, replayed feature migrations absent from the live schema, verified expected objects, and exercised local Auth, TOTP MFA, and private Storage. No migration, SQL test, or schema-replay script changed after that successful run; the later commits added browser-test files and a selector correction.
+- Latest verified Cloudflare Pages preview: deployment `ac4228e1-c3da-49cc-8cf3-2ffb58b85927`, exact feature head `ef9fe2f1395ee0e156423f924c0f8fb02e524a72`: https://ac4228e1.timovo.pages.dev. The branch alias is https://feature-live-driver-discover.timovo.pages.dev.
+- The preview is visual/browser-smoke only. It blocks Supabase Auth/session, database, RPC and Storage access; do not enter real credentials or upload real documents. It is not an isolated staging environment.
+- Production remains on `main`; the live site remains https://timovo.pages.dev/. The PR remains draft and unmerged; no production deployment or migration has been performed.
 - Supabase organization `holuwartimex@gmail.com's Org` is on the Free plan. A live project-cost quote returned `$0/month`, but the organization already has two active projects (TIMOVO and EquipMarket), so the free two-project allowance appears exhausted. No project was created and no billing change was made.
 
 No production data, production migrations, service-area flags, or production deployments were changed during this review.
-
 
 ## Commission and driver payout work — 12 December 2026
 
