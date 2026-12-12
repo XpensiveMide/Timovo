@@ -223,3 +223,31 @@ end
 $signup_permissions$;
 
 select 'PASS: server-side signup consent remains closed by default and rejects missing or stale consent' as consent_test_result;
+
+-- A deletion request cannot be labelled completed before the separate deletion workflow runs.
+do $deletion_request_guard$
+declare
+  test_user uuid := gen_random_uuid();
+  test_request uuid := gen_random_uuid();
+begin
+  insert into auth.users(id) values (test_user);
+  insert into public.timovo_privacy_requests(id,user_id,request_type,status)
+  values (test_request,test_user,'account_deletion','under_review');
+
+  begin
+    update public.timovo_privacy_requests
+       set status='completed'
+     where id=test_request;
+    raise exception 'Expected premature account-deletion completion to be rejected';
+  exception when check_violation then
+    null;
+  end;
+
+  update public.timovo_privacy_requests
+     set status='under_review'
+   where id=test_request;
+  delete from auth.users where id=test_user;
+end
+$deletion_request_guard$;
+
+select 'PASS: account deletion requests cannot be marked completed before deletion' as privacy_deletion_test_result;
