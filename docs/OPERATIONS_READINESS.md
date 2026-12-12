@@ -113,3 +113,6 @@ No production data, production migrations, service-area flags, or production dep
 - The exact Terms and Privacy versions must be configured in the private settings row only after the final policies are approved. The website currently carries `0.1-draft` labels and keeps registration disabled; those draft versions must never be enabled.
 - Added disposable PostgreSQL smoke cases for default-closed registration, missing consent, stale policy versions, malformed marketing choice, and valid consent metadata. These tests run only in CI's empty temporary database.
 - This migration has not been applied to the live Supabase project. No production users, consent rows, schema, auth settings, deployment, or existing sessions were changed. Before any production rollout, validate this trigger in isolated staging and confirm the final legal versions and rollout plan.
+
+
+- Phone OTP sign-in now uses `shouldCreateUser: false` while public registration is paused. Existing phone-authenticated accounts can still request a code; unknown phone numbers cannot silently create new Auth users through the OTP route. The database consent trigger remains the final server-side guard.
