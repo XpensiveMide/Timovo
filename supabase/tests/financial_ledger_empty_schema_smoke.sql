@@ -4,6 +4,35 @@
 -- payment attempts or payout requests. It validates the empty-schema migration,
 -- function entry paths, and least-privilege grants only.
 
+-- The Realtime migration is applied twice by CI. Existing publication members
+-- must remain present and each required table must appear exactly once.
+do $vehicle_realtime_publication$
+declare
+  document_membership integer;
+  vehicle_membership integer;
+begin
+  select count(*) into document_membership
+    from pg_publication_tables
+   where pubname = 'supabase_realtime'
+     and schemaname = 'public'
+     and tablename = 'vehicle_verification_documents';
+
+  select count(*) into vehicle_membership
+    from pg_publication_tables
+   where pubname = 'supabase_realtime'
+     and schemaname = 'public'
+     and tablename = 'vehicles';
+
+  if document_membership <> 1 then
+    raise exception 'Existing vehicle document Realtime membership was not preserved';
+  end if;
+  if vehicle_membership <> 1 then
+    raise exception 'Vehicle Realtime membership was not added exactly once';
+  end if;
+end
+$vehicle_realtime_publication$;
+
+
 do $migration_smoke$
 begin
   perform public.timovo_reconcile_trip_financials(gen_random_uuid());
