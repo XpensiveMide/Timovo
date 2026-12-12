@@ -332,6 +332,83 @@ def main():
         fail("Counteroffer decline unexpectedly assigned the trip or changed the booking fare")
     print("PASS: passenger counteroffer below private minimum, private-term RLS, ownership, driver decline, and original-fare preservation")
 
+    # Now test the full, successful driver-counter path using a second synthetic
+    # booking and verified synthetic documents in this disposable local database.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; "
+         "ALTER TABLE public.drivers DISABLE TRIGGER USER; "
+         f"UPDATE public.drivers SET verification_status='approved', is_available=true, "
+         f"operating_state='Ekiti', operating_city='Igbara-Odo' WHERE id='{driver_id}'; "
+         "ALTER TABLE public.drivers ENABLE TRIGGER USER; "
+         "ALTER TABLE public.vehicles DISABLE TRIGGER USER; "
+         f"UPDATE public.vehicles SET verification_status='approved' WHERE id='{vehicle_id}'; "
+         "ALTER TABLE public.vehicles ENABLE TRIGGER USER; "
+         f"INSERT INTO public.driver_verification_documents "
+         f"(driver_id,document_type,object_path,review_status,valid_until) VALUES "
+         f"('{driver_id}','drivers_license','{driver_id}/ci-license.pdf','approved',CURRENT_DATE + 365); "
+         f"INSERT INTO public.vehicle_verification_documents "
+         f"(vehicle_id,driver_id,document_type,object_path,review_status,valid_until) VALUES "
+         f"('{vehicle_id}','{driver_id}','vehicle_registration','{vehicle_id}/ci-registration.pdf','approved',NULL), "
+         f"('{vehicle_id}','{driver_id}','insurance','{vehicle_id}/ci-insurance.pdf','approved',CURRENT_DATE + 365); "
+         "COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    second_booking_payload = {**booking_payload,
+        "pickup": "TIMOVO CI fare negotiation pickup",
+        "destination": "TIMOVO CI fare negotiation destination"}
+    _, second_booking_insert, _ = rest(
+        "POST", "bookings", users["other"]["token"], second_booking_payload,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(second_booking_insert, list) or len(second_booking_insert) != 1:
+        fail("Passenger could not create the synthetic fare-negotiation booking")
+    second_booking_id = second_booking_insert[0].get("id")
+    if not second_booking_id:
+        fail("Synthetic fare-negotiation booking did not return an ID")
+    _, submitted_offer, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_booking_id": second_booking_id, "p_offered_fare": 2000,
+         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
+    )
+    if not isinstance(submitted_offer, str) or not re.fullmatch(
+        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", submitted_offer
+    ):
+        fail("Driver could not submit a fare with a private minimum through the real RPC")
+    _, second_passenger_counter, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+        {"p_offer_id": submitted_offer, "p_counter_fare": 1300}, expected={200}
+    )
+    if second_passenger_counter.get("negotiation_status") != "countered":
+        fail("Passenger counteroffer was not recorded for the verified driver")
+    _, driver_revision, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_counter_customer_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_offer_id": submitted_offer, "p_counter_fare": 1700}, expected={200}
+    )
+    if driver_revision.get("negotiation_status") != "driver_countered":
+        fail("Driver could not counter above the private minimum and passenger offer")
+    _, accepted_revision, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+        {"p_offer_id": submitted_offer}, expected={200}
+    )
+    if accepted_revision.get("status") != "accepted" or float(accepted_revision.get("agreed_fare", 0)) != 1700:
+        fail("Passenger acceptance did not assign the mutually accepted driver counter fare")
+    _, accepted_booking, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=f"id=eq.{second_booking_id}&select=id,status,driver_id,vehicle_id,agreed_fare",
+        expected={200}
+    )
+    if not isinstance(accepted_booking, list) or len(accepted_booking) != 1:
+        fail("Passenger could not read the accepted synthetic booking")
+    accepted_row = accepted_booking[0]
+    if accepted_row.get("status") != "accepted" or accepted_row.get("driver_id") != driver_id or accepted_row.get("vehicle_id") != vehicle_id or float(accepted_row.get("agreed_fare", 0)) != 1700:
+        fail("Accepted booking did not persist the correct driver, verified vehicle, and agreed counter fare")
+    print("PASS: verified driver submits private minimum, counters passenger, and passenger acceptance atomically assigns the agreed counter fare")
+
     # Exercise the real live-location write trigger and passenger/driver RLS in the
     # disposable local stack. Bypass only the booking/driver lifecycle triggers while
     # seeding an already-approved synthetic driver and an accepted assigned trip.
