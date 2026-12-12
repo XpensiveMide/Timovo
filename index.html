@@ -3874,8 +3874,14 @@ async function loadDriverActiveTripsInternal() {
             return;
           }
           button.disabled=true;
-          button.textContent=next==="completed"?"Trip completed":"Status updated";
-          statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
+          button.textContent=next==="completed"?"Trip completed":next==="arrived"?"Arrival recorded":"Trip started";
+          statusMessage(
+            next==="completed"
+              ? "Trip marked as completed. Your completed-trip history and the passenger booking view have been refreshed."
+              : next==="arrived"
+                ? "Your arrival has been recorded. The passenger booking view has been refreshed."
+                : "The journey has been started. The passenger booking view has been refreshed."
+          );
           await loadDriverActiveTrips();
           if(next==="completed")await loadDriverCompletedTrips();
           await loadBookings();
