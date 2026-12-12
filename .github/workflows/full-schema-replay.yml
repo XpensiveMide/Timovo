@@ -220,6 +220,14 @@ jobs:
               ) THEN
                 RAISE EXCEPTION 'Missing authoritative pickup PIN trip-start guard';
               END IF;
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_trigger
+                WHERE tgname = 'timovo_limit_emergency_contacts'
+                  AND tgrelid = 'public.trip_emergency_contacts'::regclass
+                  AND NOT tgisinternal
+              ) THEN
+                RAISE EXCEPTION 'Missing emergency-contact count guard';
+              END IF;
             END
             \$\$;
           "
