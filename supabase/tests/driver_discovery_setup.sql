@@ -40,6 +40,18 @@ create table public.service_cities (
   country text not null,
   is_active boolean not null default false
 );
+create table public.bookings (
+  id uuid primary key,
+  status text not null,
+  agreed_fare numeric,
+  trip_completed_at timestamptz,
+  pickup text,
+  destination text,
+  city text,
+  state text,
+  service_type text,
+  vehicle_type text
+);
 
 insert into public.profiles(id,full_name,role) values
  ('10000000-0000-4000-8000-000000000001','Passenger One','customer'),
