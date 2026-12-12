@@ -162,7 +162,7 @@ jobs:
         run: |
           set -euo pipefail
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $check$
           DECLARE
             presence_rls boolean;
             discovery_result text;
@@ -204,7 +204,7 @@ jobs:
               RAISE EXCEPTION 'nearby-driver RPC exposes a prohibited identifier or contact field';
             END IF;
           END
-          $;
+          $check$;
           SQL
 
       - name: Test real local Auth, TOTP MFA and private Storage access
