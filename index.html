@@ -2097,11 +2097,16 @@ async function renderTripReview(container,bookingId){
   submit.disabled=true;status.textContent="Submitting your rating...";
   try{
    const {error}=await db.rpc("submit_trip_review",{p_booking_id:bookingId,p_rating:Number(rating.value),p_comment:comment.value.trim()||null});
-   if(error){status.textContent="Your rating could not be confirmed. Refresh the trip history before trying again.";return;}
+   if(error){
+    status.textContent="Your rating was not confirmed. The submit button is locked to prevent a duplicate. Refresh your trip history and check the review status before taking any further action.";
+    submit.disabled=true;submit.textContent="Refresh trips to check";return;
+   }
    status.textContent="Thank you. Your verified trip rating has been submitted.";
-   rating.disabled=true;comment.disabled=true;submit.remove();
-  }catch(error){status.textContent="The rating response was interrupted. Refresh the trip history to check whether it was submitted before retrying.";}
-  finally{if(submit.isConnected)submit.disabled=false;}
+   rating.disabled=true;comment.disabled=true;submit.disabled=true;submit.textContent="Rating submitted";
+  }catch(error){
+   status.textContent="The rating response was interrupted. To prevent a duplicate, this form is locked. Refresh your trip history and check whether your rating was received.";
+   submit.disabled=true;submit.textContent="Refresh trips to check";
+  }
  };
  panel.append(rating,comment,submit);
 }
