@@ -28,7 +28,7 @@ Status: branch-only, unmerged and not deployed.
 
 ### Emergency-contact records
 - A private `trip_emergency_contacts` table stores a user's contact name, E.164 phone and relationship.
-- Records are explicitly unverified. Browser users cannot mark a contact verified.
+- Passengers and drivers can save and remove up to three contacts in Safety & Support. Records are explicitly unverified; browser users cannot mark a contact verified.
 - No SMS/voice OTP provider is configured, and no emergency alert is sent by this migration.
 - Do not call these contacts “verified trusted contacts” or promise automatic alerts until a provider-backed verification and delivery workflow exists.
 
@@ -40,7 +40,7 @@ The feature-branch custom schema replay now includes migration `20261212000600_t
 - Authenticated users cannot read pickup PIN hashes directly.
 - Anonymous users cannot read token records directly.
 
-The inline JavaScript syntax workflow now checks both `index.html` and `trip-share.html`.
+The inline JavaScript syntax workflow now checks both `index.html` and `trip-share.html`. The mobile browser smoke also checks that the public trip-share page loads and rejects an unknown token.
 
 ## Remaining work before production
 
