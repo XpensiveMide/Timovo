@@ -48,15 +48,15 @@ create table public.vehicle_verification_documents (
   valid_until date
 );
 create or replace function public.driver_has_current_license(p_driver_id uuid)
-returns boolean language sql stable as $
+returns boolean language sql stable as $fn$
   select exists (
     select 1 from public.driver_verification_documents d
     where d.driver_id=p_driver_id and d.document_type='drivers_license'
       and d.review_status='approved' and d.valid_until >= (now() at time zone 'Africa/Lagos')::date
   );
-$;
+$fn$;
 create or replace function public.vehicle_has_current_documents(p_vehicle_id uuid)
-returns boolean language sql stable as $
+returns boolean language sql stable as $fn$
   select exists (
     select 1 from public.vehicle_verification_documents d
     where d.vehicle_id=p_vehicle_id and d.document_type='vehicle_registration'
@@ -73,7 +73,7 @@ returns boolean language sql stable as $
         and d.review_status='approved' and d.valid_until >= (now() at time zone 'Africa/Lagos')::date
     )
   );
-$;
+$fn$;
 
 create table public.service_cities (
   id uuid primary key,
