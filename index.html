@@ -2112,7 +2112,7 @@ async function loadDriverCompletedTrips(){
  if(!currentUser){area.innerHTML="";return;}
  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Loading completed trips...</p>";
  try{
-  const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at")
+  const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at,agreed_fare")
    .eq("driver_id",currentUser.id).eq("status","completed").order("trip_completed_at",{ascending:false}).limit(50);
   if(error){area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips are temporarily unavailable. Check your connection and refresh your driver workspace.</p>";return;}
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3>";
@@ -2128,6 +2128,16 @@ async function loadDriverCompletedTrips(){
    const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
    const route=document.createElement("p");route.className="muted";route.textContent=trip.pickup+" → "+trip.destination+" · "+trip.city+(trip.state?", "+trip.state:"");
    card.append(title,route);
+   if(trip.trip_completed_at){
+    const completed=document.createElement("p");completed.className="muted";
+    completed.textContent="Completed: "+new Date(trip.trip_completed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    card.appendChild(completed);
+   }
+   if(trip.agreed_fare!==null&&trip.agreed_fare!==undefined){
+    const fare=document.createElement("p");fare.className="muted";
+    fare.textContent="Agreed trip fare: ₦"+Number(trip.agreed_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    card.appendChild(fare);
+   }
    area.appendChild(card);
    try{void renderTripCounterpartProfile(card,trip.id);}catch(_){}
    try{await renderTripReview(card,trip.id);}catch(_){}
