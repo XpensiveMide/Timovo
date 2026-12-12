@@ -352,8 +352,8 @@ def main():
          "ALTER TABLE public.vehicle_verification_documents DISABLE TRIGGER USER; "
          f"INSERT INTO public.vehicle_verification_documents "
          f"(vehicle_id,driver_id,document_type,object_path,review_status,valid_until) VALUES "
-         f"('{vehicle_id}','{driver_id}','vehicle_registration','{vehicle_id}/ci-registration.pdf','approved',NULL), "
-         f"('{vehicle_id}','{driver_id}','insurance','{vehicle_id}/ci-insurance.pdf','approved',CURRENT_DATE + 365); "
+         f"('{vehicle_id}','{driver_id}','vehicle_registration','{driver_id}/{vehicle_id}/ci-registration.pdf','approved',NULL), "
+         f"('{vehicle_id}','{driver_id}','insurance','{driver_id}/{vehicle_id}/ci-insurance.pdf','approved',CURRENT_DATE + 365); "
          "ALTER TABLE public.vehicle_verification_documents ENABLE TRIGGER USER; "
          "COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
