@@ -85,6 +85,30 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
+    # Prove the Auth database trigger rejects signups while registration is disabled.
+    disabled_state = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT registration_enabled::text FROM public.timovo_signup_policy_settings WHERE singleton=true"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if disabled_state != "false":
+        fail("Disposable signup policy did not start fail-closed")
+    disabled_status, _, _ = request(
+        "POST", f"{api}/auth/v1/admin/users", {**service_headers}, {
+            "email": f"disabled-{uuid.uuid4().hex[:12]}@timovo.invalid",
+            "password": "T!movo-CI-" + uuid.uuid4().hex + "aA9",
+            "email_confirm": True,
+            "user_metadata": {"timovo_consent": {
+                "age_confirmed": True, "terms_accepted": True,
+                "terms_version": "ci-test-terms", "privacy_version": "ci-test-privacy",
+                "marketing_opt_in": False
+            }}
+        }, expected={400, 422}
+    )
+    if disabled_status not in (400, 422):
+        fail("Auth signup unexpectedly succeeded while registration was disabled")
+    print("PASS: Auth database trigger blocks signup while registration is disabled")
+
     # Enable only synthetic CI signups with unmistakably test-only policy versions.
     # The migration defaults to registration disabled; production policy settings
     # and legal versions are never copied into or changed by this disposable stack.
@@ -107,6 +131,32 @@ def main():
     ).stdout.strip()
     if policy_check != "true:ci-test-terms:ci-test-privacy":
         fail("Disposable CI signup policy row was not enabled with the expected test-only versions")
+
+    # Once enabled, reject missing consent and stale policy versions at the Auth boundary.
+    for label, metadata in (
+        ("missing-consent", {}),
+        ("stale-policy", {"timovo_consent": {
+            "age_confirmed": True, "terms_accepted": True,
+            "terms_version": "old-terms", "privacy_version": "ci-test-privacy",
+            "marketing_opt_in": False
+        }}),
+        ("missing-age-confirmation", {"timovo_consent": {
+            "age_confirmed": False, "terms_accepted": True,
+            "terms_version": "ci-test-terms", "privacy_version": "ci-test-privacy",
+            "marketing_opt_in": False
+        }}),
+    ):
+        rejected_status, _, _ = request(
+            "POST", f"{api}/auth/v1/admin/users", {**service_headers}, {
+                "email": f"{label}-{uuid.uuid4().hex[:12]}@timovo.invalid",
+                "password": "T!movo-CI-" + uuid.uuid4().hex + "aA9",
+                "email_confirm": True,
+                "user_metadata": metadata,
+            }, expected={400, 422}
+        )
+        if rejected_status not in (400, 422):
+            fail(f"Auth signup unexpectedly accepted {label}")
+    print("PASS: Auth database trigger rejects missing consent, stale policy versions and missing age confirmation")
 
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
