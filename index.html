@@ -2699,6 +2699,19 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverOpenBookings"></div>
   <div id="driverActiveTrips"></div>
   <div id="driverCompletedTrips"></div>
+  <section class="bookingitem hidden" id="driverPayoutBankPanel" style="margin-top:14px;border:1px solid rgba(228,189,105,.3)">
+    <h3>Driver payout bank account</h3>
+    <p class="muted">Register a Nigerian bank account in your own legal name. Paystack verifies the account and creates a secure recipient reference. TIMOVO does not store your full account number. Bank setup does not mean a payout has been approved or sent.</p>
+    <div id="driverPayoutBankSaved" aria-live="polite" class="muted">Checking payout account status...</div>
+    <div class="field"><label for="driverPayoutBankSelect">BANK</label><select id="driverPayoutBankSelect"><option value="">Load banks to continue</option></select></div>
+    <div class="field"><label for="driverPayoutAccountNumber">10-DIGIT ACCOUNT NUMBER</label><input id="driverPayoutAccountNumber" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Enter your account number"></div>
+    <label style="display:flex;gap:9px;align-items:flex-start"><input id="driverPayoutNameConfirm" type="checkbox" style="width:auto;margin-top:3px"> I confirm this is my own bank account and the verified account name must match my TIMOVO legal profile name.</label>
+    <div class="inlineactions" style="margin-top:12px">
+      <button class="secondary" id="loadDriverPayoutBanks" type="button">Load Nigerian banks</button>
+      <button class="primary" id="verifyDriverPayoutBank" type="button">Verify and save bank</button>
+    </div>
+    <p id="driverPayoutBankStatus" class="muted" aria-live="polite"></p>
+  </section>
 <section class="bookingitem hidden" id="driverAiPanel" style="margin-top:14px">
  <h3>Driver AI co-pilot</h3>
  <p class="muted">Guidance on trip preparation, safe driving, professional conduct and using TIMOVO. Never use the phone while driving. This assistant cannot accept trips or change driver status.</p>
@@ -2711,6 +2724,93 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 
 </section>
 `);
+
+async function callDriverPayoutBank(action, extra = {}) {
+  const { data, error } = await db.functions.invoke("driver-payout-bank-onboarding", {
+    body: { action, ...extra }
+  });
+  if (error) throw new Error(data?.error || error.message || "Secure bank service is unavailable.");
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+async function loadDriverPayoutBankPanel(driver) {
+  const panel = document.getElementById("driverPayoutBankPanel");
+  const saved = document.getElementById("driverPayoutBankSaved");
+  const status = document.getElementById("driverPayoutBankStatus");
+  if (!panel || !saved || !status) return;
+  panel.classList.add("hidden");
+  if (!driver || driver.verification_status !== "approved" || !currentUser) return;
+
+  const { data: vehicle, error: vehicleError } = await db.from("vehicles")
+    .select("id").eq("driver_id", currentUser.id)
+    .eq("verification_status", "approved").limit(1).maybeSingle();
+  if (vehicleError || !vehicle) return;
+
+  panel.classList.remove("hidden");
+  saved.textContent = "Checking your secure payout account...";
+  try {
+    const result = await callDriverPayoutBank("get_status");
+    const account = result.bank_account;
+    saved.textContent = account
+      ? "Verified account: " + account.account_name + " · " + account.bank_name +
+        " · ending " + account.account_last4 + " · " + String(account.status).toUpperCase()
+      : "No payout bank account has been registered yet.";
+  } catch (_) {
+    saved.textContent = "Bank verification is not available in this environment yet. Your driver account and approved vehicle remain unchanged.";
+  }
+}
+
+document.getElementById("loadDriverPayoutBanks")?.addEventListener("click", async () => {
+  const button = document.getElementById("loadDriverPayoutBanks");
+  const select = document.getElementById("driverPayoutBankSelect");
+  const status = document.getElementById("driverPayoutBankStatus");
+  button.disabled = true;
+  status.textContent = "Loading supported Nigerian banks securely...";
+  try {
+    const result = await callDriverPayoutBank("list_banks");
+    select.replaceChildren(new Option("Choose your bank", ""));
+    (result.banks || []).forEach(bank => select.add(new Option(bank.name, bank.code)));
+    status.textContent = result.banks?.length
+      ? result.banks.length + " supported banks loaded. Choose your bank."
+      : "No supported banks were returned. Please retry later.";
+  } catch (error) {
+    status.textContent = error.message || "Could not load banks.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("verifyDriverPayoutBank")?.addEventListener("click", async () => {
+  const button = document.getElementById("verifyDriverPayoutBank");
+  const accountInput = document.getElementById("driverPayoutAccountNumber");
+  const bankCode = document.getElementById("driverPayoutBankSelect")?.value;
+  const confirmed = document.getElementById("driverPayoutNameConfirm")?.checked;
+  const status = document.getElementById("driverPayoutBankStatus");
+  const accountNumber = accountInput.value.replace(/\s/g, "");
+  if (!/^\d{10}$/.test(accountNumber) || !bankCode || !confirmed) {
+    status.textContent = "Enter a valid 10-digit account number, choose a bank and confirm the account ownership statement.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Verifying account ownership with Paystack. Do not close this page...";
+  try {
+    const result = await callDriverPayoutBank("verify_and_save", {
+      account_number: accountNumber,
+      bank_code: bankCode,
+      confirm_account_name: true
+    });
+    accountInput.value = "";
+    document.getElementById("driverPayoutNameConfirm").checked = false;
+    status.textContent = "Bank account verified and securely registered. TIMOVO stores only the provider recipient reference and masked account details. No payout has been requested or sent.";
+    await loadDriverPayoutBankPanel({ verification_status: "approved" });
+  } catch (error) {
+    status.textContent = error.message || "Bank verification failed. Please check the details and retry.";
+  } finally {
+    accountInput.value = "";
+    button.disabled = false;
+  }
+});
 
 async function stopDriverPresenceSharing(){if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}if(driverPresenceWriteTimer){clearInterval(driverPresenceWriteTimer);driverPresenceWriteTimer=null;}const driverId=currentUser?.id;if(!driverId)return;try{const {error}=await db.from("driver_presence").delete().eq("driver_id",driverId);if(error)console.warn("TIMOVO driver presence cleanup was not confirmed.");}catch(_){console.warn("TIMOVO driver presence cleanup was interrupted.");}}
 async function startDriverPresenceSharing(){if(!currentUser||window.timovoAccountRole!=="driver"||!navigator.geolocation)return false;if(driverPresenceWatchId!==null)return true;const status=document.getElementById("driverMessage");let point=null,busy=false,lastPresenceWriteAt=0;const write=async()=>{if(!point||busy||!currentUser||Date.now()-point.timestamp>60000||Date.now()-lastPresenceWriteAt<18000)return;busy=true;lastPresenceWriteAt=Date.now();try{const {error}=await db.from("driver_presence").upsert({driver_id:currentUser.id,latitude:point.latitude,longitude:point.longitude,accuracy_m:Number.isFinite(point.accuracy)?Math.round(point.accuracy):null,heading_deg:Number.isFinite(point.heading)?point.heading:null,updated_at:new Date().toISOString()},{onConflict:"driver_id"});if(error)throw error;}catch(_){if(status)status.textContent="Live location update failed. Check your connection.";}finally{busy=false;}};driverPresenceWatchId=navigator.geolocation.watchPosition(p=>{point={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading,timestamp:Date.now()};void write();},async err=>{if(driverPresenceWatchId!==null)navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;if(driverPresenceWriteTimer){clearInterval(driverPresenceWriteTimer);driverPresenceWriteTimer=null;}try{await db.rpc("driver_set_availability",{p_available:false});}catch(_){}if(currentUser){try{await db.from("driver_presence").delete().eq("driver_id",currentUser.id);}catch(_){}}if(status)status.textContent=err.code===1?"Location permission is required for nearby discovery. You are offline.":"Live location stopped; you have been taken offline.";setTimeout(()=>{if(currentUser&&window.timovoAccountRole==="driver")void loadDriverDashboard();},900);},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});driverPresenceWriteTimer=setInterval(()=>void write(),20000);return true;}
@@ -2860,6 +2960,7 @@ async function loadDriverDashboard() {
   }
 
   status.textContent = "Driver verification: " + driver.verification_status.toUpperCase() + ". Availability: " + (driver.is_available ? "Available" : "Unavailable");
+  await loadDriverPayoutBankPanel(driver);
   document.getElementById("driverAiPanel").classList.remove("hidden");
   document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
 
