@@ -32,17 +32,23 @@ set search_path = pg_catalog
 as $function$
 declare
   consent jsonb;
-  policy_settings record;
+  v_registration_enabled boolean := false;
+  v_terms_version text;
+  v_privacy_version text;
 begin
   select registration_enabled, terms_version, privacy_version
-    into policy_settings
+    into v_registration_enabled, v_terms_version, v_privacy_version
     from public.timovo_signup_policy_settings
    where singleton = true;
 
-  if not found
-     or policy_settings.registration_enabled is not true
-     or nullif(btrim(policy_settings.terms_version), '') is null
-     or nullif(btrim(policy_settings.privacy_version), '') is null then
+  if not found then
+    raise exception 'TIMOVO registration is not enabled'
+      using errcode = 'check_violation';
+  end if;
+
+  if v_registration_enabled is not true
+     or nullif(btrim(v_terms_version), '') is null
+     or nullif(btrim(v_privacy_version), '') is null then
     raise exception 'TIMOVO registration is not enabled'
       using errcode = 'check_violation';
   end if;
@@ -51,8 +57,8 @@ begin
   if jsonb_typeof(consent) is distinct from 'object'
      or consent ->> 'age_confirmed' is distinct from 'true'
      or consent ->> 'terms_accepted' is distinct from 'true'
-     or consent ->> 'terms_version' is distinct from policy_settings.terms_version
-     or consent ->> 'privacy_version' is distinct from policy_settings.privacy_version
+     or consent ->> 'terms_version' is distinct from v_terms_version
+     or consent ->> 'privacy_version' is distinct from v_privacy_version
      or (
        consent ? 'marketing_opt_in'
        and jsonb_typeof(consent -> 'marketing_opt_in') is distinct from 'boolean'
