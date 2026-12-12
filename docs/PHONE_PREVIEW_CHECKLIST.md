@@ -1,40 +1,35 @@
-# TIMOVO phone preview checklist
+# TIMOVO phone validation boundaries
 
-This checklist is for visual review of the Netlify Deploy Preview from a phone. It is not a live-service test.
+> This document replaces the old preview checklist. TIMOVO is hosted on Cloudflare Pages, not Netlify. Do not use or share preview URLs as a substitute for a working app test.
 
-Preview URL: https://deploy-preview-2--timovo.netlify.app
+## Current validation rule
 
-## Safe preview boundary
+- A static or browser-smoke deployment is not a functional staging environment.
+- Do not enter real credentials, personal details, vehicle information, identity documents, or payment details into a preview deployment.
+- Do not attempt sign-in, signup, password recovery, document upload, bookings, driver offers, GPS sharing, messaging, or payments in a preview.
+- The current feature branch has automated mobile browser smoke coverage, but that does not validate authenticated journeys against Supabase.
 
-- The Deploy Preview is for visual/code review only.
-- Do not create an account, sign in, request a password reset, upload a document, submit a booking, send a driver offer, or attempt a payment in this preview.
-- Do not enter real phone numbers, addresses, passwords, vehicle plates or identity details.
-- The preview uses the existing Supabase project with authentication and submission actions guarded off. Cloudflare/Netlify preview hosting does not deploy Supabase Edge Functions.
+## What requires real isolated staging
 
-## Phone review
+1. Passenger and driver signup/sign-in, email confirmation and recovery.
+2. Driver identity/licence submission, private document access, administrator MFA review and vehicle approval.
+3. Driver availability, location updates, nearby-driver eligibility and service-area checks.
+4. Passenger booking, driver-set fare offer, passenger acceptance and exact vehicle binding.
+5. Scheduled pickup timing and Nigeria WAT dispatch window.
+6. Trip arrival/start/completion, participant-only messaging and location privacy.
+7. Paystack test checkout, signed webhooks, duplicate delivery, refunds and settlement reconciliation.
+8. Failure recovery, support escalation and safety-report handling.
 
-1. Open the preview URL in Safari or Chrome on the phone.
-2. Confirm the page loads without a blank screen, broken layout or horizontal scrolling.
-3. Check the TIMOVO name, “Every Move, Elevated” message, typography, contrast and primary navigation.
-4. Scroll through the public landing page and check that sections are readable at phone width.
-5. Open and close the navigation/menu controls. Confirm they are easy to tap and do not cover important content.
-6. Inspect the ride, bike and delivery service descriptions. Confirm the wording does not imply nationwide live dispatch where a city is still coming soon.
-7. Inspect the location directory. Confirm states and towns are grouped clearly and inactive locations are labelled as coming soon.
-8. Inspect the booking explanation and AI-assisted booking description. It must not claim that a request is dispatched or a driver is checked in real time unless those services are actually connected.
-9. Check footer, support information and policy links for missing or broken destinations.
+## Safe phone review after staging exists
 
-## What this preview cannot prove
+- Use only staging credentials and synthetic records.
+- Confirm the passenger and driver accounts are separate and use a dedicated staging administrator.
+- Confirm all uploaded documents are synthetic and stored in staging-only private buckets.
+- Test each journey at phone width, then repeat critical authorization checks through the database/API test suite.
+- Record the screen, action, expected result and actual result. Redact all credentials, phone numbers, addresses, tokens, plates and document contents before sharing evidence.
 
-- Passenger or driver sign-in and email confirmation.
-- Account recovery, profile persistence or role permissions.
-- Driver onboarding, document uploads, admin review or MFA.
-- Live driver availability, fare offers, passenger acceptance, vehicle binding or GPS tracking.
-- Phone/video calls, push notifications or automatic scheduled-ride reminders.
-- Paystack checkout, webhook processing or refunds.
-- Actual service coverage, driver supply, safety support or trip operations.
+## Current limitation
 
-Those require an isolated hosted Supabase staging environment, test accounts, staging Edge Functions and Paystack test mode. Do not use the production database as staging.
+No separate hosted Supabase staging project is currently available. The organization already uses its two active Free-plan project slots for TIMOVO and EquipMarket. Do not use EquipMarket as staging, do not add test records to production, and do not create or upgrade a project without explicit owner approval.
 
-## Reporting an issue
-
-Record the page/section, what you tapped, what you expected, what happened, and a screenshot if available. Hide personal information and credentials before sharing screenshots.
+Until isolated staging is available, continue with branch-only automated tests and read-only production audits. Do not claim that a real passenger-to-driver journey has been tested.
