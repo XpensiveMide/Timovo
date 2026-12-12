@@ -230,7 +230,11 @@ declare
   test_user uuid := gen_random_uuid();
   test_request uuid := gen_random_uuid();
 begin
-  insert into auth.users(id) values (test_user);
+  insert into auth.users(id,raw_user_meta_data)
+  values (
+    test_user,
+    '{"timovo_consent":{"age_confirmed":true,"terms_accepted":true,"terms_version":"1.0","privacy_version":"1.0"}}'::jsonb
+  );
   insert into public.timovo_privacy_requests(id,user_id,request_type,status)
   values (test_request,test_user,'account_deletion','under_review');
 
