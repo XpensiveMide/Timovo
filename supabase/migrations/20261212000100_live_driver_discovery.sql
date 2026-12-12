@@ -120,7 +120,7 @@ as $$
     and exists (
       select 1 from public.profiles passenger_profile
       where passenger_profile.id = auth.uid()
-        and passenger_profile.role = 'passenger'
+        and passenger_profile.role = 'customer'
     )
     and p_latitude between -90 and 90
     and p_longitude between -180 and 180
