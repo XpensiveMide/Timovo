@@ -103,3 +103,13 @@ No production data, production migrations, service-area flags, or production dep
 - Before enabling registration, complete and review both policies, replace placeholders, assign final version identifiers, set the readiness flag to true, and test that the signup trigger records the exact versions and separate marketing choice in an isolated staging project.
 - This is branch-only code. No production signup flow, account, consent row, schema or deployment was changed.
 
+
+
+## Server-side signup consent enforcement — feature branch only
+
+- Read-only inspection of the live Auth schema confirmed the existing `timovo_record_signup_consent()` trigger runs after Auth user creation and records consent only when metadata is present. It does not reject an Auth signup that omits consent.
+- Added `20261212000300_enforce_current_signup_consent.sql` to the feature branch. It adds a private, service-role-controlled policy-settings row that defaults to registration disabled, plus a `BEFORE INSERT ON auth.users` trigger.
+- The trigger rejects all new Auth users while registration is disabled, rejects missing age/Terms acceptance, rejects policy-version mismatches, and rejects malformed marketing opt-in values. Existing accounts and sign-in are not changed by this trigger.
+- The exact Terms and Privacy versions must be configured in the private settings row only after the final policies are approved. The website currently carries `0.1-draft` labels and keeps registration disabled; those draft versions must never be enabled.
+- Added disposable PostgreSQL smoke cases for default-closed registration, missing consent, stale policy versions, malformed marketing choice, and valid consent metadata. These tests run only in CI's empty temporary database.
+- This migration has not been applied to the live Supabase project. No production users, consent rows, schema, auth settings, deployment, or existing sessions were changed. Before any production rollout, validate this trigger in isolated staging and confirm the final legal versions and rollout plan.
