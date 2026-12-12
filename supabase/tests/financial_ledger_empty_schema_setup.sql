@@ -63,3 +63,15 @@ create table public.trip_payment_attempts (
   status text not null default 'pending',
   paid_at timestamptz
 );
+
+create table public.timovo_privacy_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  request_type text not null check (request_type = any (array['data_access','profile_correction','account_deletion'])),
+  details text not null default '',
+  status text not null default 'pending' check (status = any (array['pending','under_review','completed','rejected'])),
+  admin_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
