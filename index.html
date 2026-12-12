@@ -2541,18 +2541,28 @@ async function loadBookingsInternal(){
     const driverMeta=document.createElement("div");driverMeta.style.minWidth="0";
     const driverName=document.createElement("strong");driverName.textContent="Checking driver profile...";
     const driverRating=document.createElement("p");driverRating.className="muted";driverRating.style.margin="3px 0 0";
+    let offerDriverVerified=false,offerAcceptControl=null;
     driverMeta.append(driverName,driverRating);driverPanel.append(driverAvatar,driverMeta);card.appendChild(driverPanel);
+    const offerTime=document.createElement("p");offerTime.className="muted";
+    offerTime.textContent="Offer received: "+new Date(offer.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    card.appendChild(offerTime);
     void (async()=>{
       try{
         const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
         if(summaryError||!summary){driverName.textContent="Driver profile unavailable";driverRating.textContent="Identity and rating summary could not be loaded.";return;}
         driverName.textContent=summary.full_name||"TIMOVO driver";
-        driverRating.textContent=(summary.verified_driver?"Verified driver":"Driver verification not confirmed")+" · "+
+        offerDriverVerified=summary.verified_driver===true;
+        driverRating.textContent=(offerDriverVerified?"Verified driver":"Driver verification not confirmed")+" · "+
           (Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet");
+        if(offerAcceptControl){
+          offerAcceptControl.disabled=!(offerDriverVerified&&vehicle?.verification_status==="approved");
+          offerAcceptControl.textContent=offerAcceptControl.disabled?"Driver verification required":"Accept this driver and fare";
+        }
         if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
       }catch(_){
         driverName.textContent="Driver profile unavailable";
-        driverRating.textContent="Refresh bookings to try again.";
+        driverRating.textContent="Driver verification could not be confirmed. This offer cannot be accepted until it can be checked.";
+        if(offerAcceptControl){offerAcceptControl.disabled=true;offerAcceptControl.textContent="Driver verification unavailable";}
       }
     })();
     const vehicle=offer.vehicle;
@@ -2572,8 +2582,12 @@ async function loadBookingsInternal(){
     if(item.status==="pending" && offer.status==="pending"){
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=vehicle?.verification_status==="approved"?"Accept this driver and fare":"Vehicle details need confirmation";
-      accept.disabled=!vehicle||vehicle.verification_status!=="approved";
+      accept.textContent=vehicle?.verification_status!=="approved"?"Vehicle details need confirmation":"Checking driver verification...";
+      accept.disabled=true;
+      offerAcceptControl=accept;
+      if(offerDriverVerified&&vehicle?.verification_status==="approved"){
+        accept.disabled=false;accept.textContent="Accept this driver and fare";
+      }
       accept.onclick=async()=>{
         if(accept.disabled)return;
         accept.disabled=true;accept.textContent="Confirming...";
