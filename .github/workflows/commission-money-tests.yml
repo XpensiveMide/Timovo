@@ -36,3 +36,41 @@ jobs:
         run: python -m pip install --disable-pip-version-check pglast
       - name: Parse financial ledger migration
         run: python scripts/check_financial_migration.py
+
+  settlement-migration-ddl:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_ddl_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_ddl_check"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Prepare empty TIMOVO schema fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/financial_ledger_empty_schema_setup.sql
+      - name: Apply financial ledger migration to disposable empty database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261212000200_secure_trip_settlement_ledger.sql
