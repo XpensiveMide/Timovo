@@ -1502,6 +1502,15 @@ async function login(){
 }
 
 async function logout(){
+ // Explicitly take a driver offline before ending the authenticated session.
+ // Presence deletion alone would hide the location temporarily but leave the
+ // driver's availability flag set for the next session.
+ if(currentUser&&window.timovoAccountRole==="driver"){
+  try{
+   const {error}=await db.rpc("driver_set_availability",{p_available:false});
+   if(error)console.warn("TIMOVO driver offline status was not confirmed before sign-out.");
+  }catch(_){console.warn("TIMOVO driver offline status could not be confirmed before sign-out.");}
+ }
  await stopDriverPresenceSharing();clearNearbyDriverMap();
  clearAdminMfaSetup();
  await db.auth.signOut();
