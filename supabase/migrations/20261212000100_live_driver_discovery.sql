@@ -117,6 +117,11 @@ as $$
     e.updated_at
   from eligible e
   where auth.uid() is not null
+    and exists (
+      select 1 from public.profiles passenger_profile
+      where passenger_profile.id = auth.uid()
+        and passenger_profile.role = 'passenger'
+    )
     and p_latitude between -90 and 90
     and p_longitude between -180 and 180
     and p_radius_m between 500 and 15000
