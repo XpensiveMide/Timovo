@@ -114,3 +114,11 @@ This section supersedes the older automated-validation commit and run references
 - PR #5 remains draft, open and unmerged. Production remains on `main` at `48c3d1a025b131b1b131ebc792dd3c69b4462e8f`.
 
 The successful local replay does not remove the release blockers listed above. No production schema, data, migration history, Storage policy, Auth setting, Realtime publication, Cloudflare setting, payment configuration or deployment was changed.
+
+## Validation refresh — 12 December 2026, documentation follow-up head
+
+- Exact branch head: `5be13a5521831a47a3cf824c483e9c2903d77df5`.
+- All seven automated workflows triggered by this documentation follow-up completed successfully: inline JavaScript syntax, mobile browser smoke, driver discovery/fair-fare safeguards, scheduled-booking and vehicle concurrency, AI booking safety, Paystack refund reconciliation, and commission/settlement/payout checks.
+- Full disposable schema replay run `48992080692` completed successfully. The read-only production schema and Storage configuration were captured; the schema-only baseline was restored into a disposable local Supabase stack; feature migrations absent from the baseline were replayed; expected objects were verified; local Auth/TOTP MFA/private Storage and isolated driver-discovery/fair-fare tests all passed; and cleanup completed.
+- PR #5 remains draft, open and unmerged. Production remains on `main` at `48c3d1a025b131b1b131ebc792dd3c69b4462e8f`.
+- This is local automated validation only. Hosted staging, real-device passenger-to-driver testing, live GPS dispatch, Paystack sandbox checkout/webhooks and settlement/transfer verification remain release gates. No production migration, data, settings, deployment or payment configuration was changed.
