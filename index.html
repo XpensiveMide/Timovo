@@ -4642,7 +4642,9 @@ function enhanceTimovoControlTower(){
    if(recordType.value==="timovo_privacy_requests"){
     const tools=document.createElement("div");tools.style.display="grid";tools.style.gap="8px";tools.style.marginTop="10px";
     const state=document.createElement("select");state.setAttribute("aria-label","Update privacy request status");
-    [["pending","Pending"],["under_review","Under review"],["completed","Completed"],["rejected","Rejected"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.appendChild(option);});
+    const privacyStatuses=row.request_type==="account_deletion"?[["pending","Pending"],["under_review","Under review"],["rejected","Rejected"]]:[["pending","Pending"],["under_review","Under review"],["completed","Completed"],["rejected","Rejected"]];
+     privacyStatuses.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.appendChild(option);});
+     if(row.request_type==="account_deletion"){const warning=document.createElement("small");warning.className="muted";warning.textContent="Deletion is not automated. Do not mark this request completed here. Complete the approved deletion workflow separately, including retention exceptions and private storage objects.";tools.appendChild(warning);}
     state.value=row.status||"pending";
     const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Internal administrator note (optional)";note.value=row.admin_note||"";
     const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save review";
