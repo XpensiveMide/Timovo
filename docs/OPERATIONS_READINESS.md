@@ -75,3 +75,14 @@ No production data, production migrations, service-area flags, or production dep
 - The current payment flow still does not create a commission ledger, driver payable balance or payout. The new driver-earnings UI is an estimate only. No automatic commission deduction or driver transfer is active.
 - A detailed ledger/payout architecture is documented in `docs/FINANCIAL_LEDGER_AND_DRIVER_PAYOUTS.md`.
 - Only the production/main Supabase branch is currently available; there is no isolated staging database. No settlement schema migration has been applied, and no production payment function was replaced. Do not activate financial settlement until staging, provider sandbox tests, accounting reconciliation and explicit approval are complete.
+
+## Financial settlement and payout controls — feature branch only
+
+- Added a private trip settlement snapshot and append-only, balanced double-entry journal in `20261212000200_secure_trip_settlement_ledger.sql`.
+- Payment confirmation and trip completion trigger the same idempotent server-side reconciliation. Payment collection is held in a customer-funds liability until the trip is completed; only then is the net fare allocated to the proposed commission revenue and the assigned driver's payable balance.
+- Cumulative refunds reverse held funds before completion or reverse the commission/driver payable allocations after completion. Mismatches, duplicate successful payments, cancelled paid bookings and non-approved driver/vehicle pairs are held for review.
+- Driver balances are attributed in the ledger. A private service-role-only payout request routine checks the approved driver, current ledger balance and unresolved financial alerts; only one active payout request per driver is allowed.
+- Added an MFA-protected admin payout queue and approve/hold/reject review RPCs, with append-only admin audit records and driver notifications. Approval does not send a transfer.
+- The Paystack webhook on the feature branch calls the server-side settlement reconciler after verified charge success and refund reconciliation. Existing live Edge Functions have not been replaced.
+- CI validates integer-kobo calculations, Paystack webhook types, SQL parsing, and applies the migration to a disposable empty PostgreSQL schema. Smoke checks create no user, driver, vehicle, booking, payment or payout records.
+- This is not yet a production payment/payout feature. No staging Supabase project is available; no production schema, data, Edge Function, Paystack secret or deployment has been changed. Actual Paystack transfer initiation, recipient onboarding, transfer verification and end-to-end lifecycle tests remain outstanding.
