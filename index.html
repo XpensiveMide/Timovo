@@ -779,6 +779,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
  <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
+ <p id="bookingLiveStatus" class="muted" role="status" aria-live="polite">Live booking updates will connect after sign-in. You can always refresh manually.</p>
  <div id="bookingHistory" class="muted" style="margin-top:12px">Your booking history will appear here.</div>
 </section>
 <section id="safetySupportPanel" class="offeritem hidden" style="margin:14px 0;border:1px solid #e5b7a9;background:#fffaf7">
@@ -4215,8 +4216,15 @@ refreshAccount = async function () {
       void loadDriverDashboard();
     })
     .subscribe((status) => {
-      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+      const liveStatus=document.getElementById("bookingLiveStatus");
+      if (currentUser?.id !== subscribedUserId) return;
+      if (status === "SUBSCRIBED") {
+        if(liveStatus)liveStatus.textContent="Live updates connected · New driver offers and trip status changes will appear automatically.";
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        if(liveStatus)liveStatus.textContent="Live updates are unavailable right now. Use Refresh bookings to check manually.";
         message("bookingMessage", "Live updates are unavailable. Use Refresh bookings to check manually.");
+      } else if(liveStatus) {
+        liveStatus.textContent="Connecting to live booking updates...";
       }
     });
 };
