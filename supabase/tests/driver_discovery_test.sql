@@ -31,6 +31,24 @@ alter table public.driver_presence enable trigger driver_presence_set_updated_at
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 
+do $presence_table_isolation$
+declare n integer;
+begin
+ select count(*) into n from public.driver_presence;
+ if n <> 0 then
+   raise exception 'Passenger can directly read another driver location';
+ end if;
+
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+ select count(*) into n from public.driver_presence;
+ if n <> 1 then
+   raise exception 'Driver cannot read their own presence row';
+ end if;
+
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+end
+$presence_table_isolation$;
+
 do $eligible_driver_only$
 declare n integer; row_data record;
 begin
