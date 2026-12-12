@@ -65,3 +65,13 @@ Keep the nationwide directory visible for recruitment and awareness, but do not 
 - The preview uses a client-side guard to block Supabase auth, database and storage access. It is visual/code preview only, not a secure staging environment and not suitable for entering credentials.
 
 No production data, production migrations, service-area flags, or production deployments were changed during this review.
+
+
+## Commission and driver payout work — 12 December 2026
+
+- Proposed starting rate remains 10% of the agreed fare, calculated on the driver side. The passenger sees the full driver offer; no separate passenger platform surcharge is proposed.
+- Added an integer-kobo server calculation module and automated Deno unit tests for commission and cumulative refund allocation. The commission/refund calculation test step passed on the current feature branch.
+- Existing Paystack checkout and webhook safeguards were reviewed. Checkout uses the server-side accepted booking fare and protects against duplicate charges; webhook verifies the signed event and original provider transaction, then reconciles refund totals from Paystack history.
+- The current payment flow still does not create a commission ledger, driver payable balance or payout. The new driver-earnings UI is an estimate only. No automatic commission deduction or driver transfer is active.
+- A detailed ledger/payout architecture is documented in `docs/FINANCIAL_LEDGER_AND_DRIVER_PAYOUTS.md`.
+- Only the production/main Supabase branch is currently available; there is no isolated staging database. No settlement schema migration has been applied, and no production payment function was replaced. Do not activate financial settlement until staging, provider sandbox tests, accounting reconciliation and explicit approval are complete.
