@@ -104,10 +104,12 @@ as $$
       from public.vehicles vv
       where vv.driver_id = d.id
         and vv.verification_status = 'approved'
+        and public.vehicle_has_current_documents(vv.id)
       order by vv.verified_at desc nulls last, vv.created_at desc
       limit 1
     ) v on true
     where d.verification_status = 'approved'
+      and public.driver_has_current_license(d.id)
       and d.is_available = true
       and dp.updated_at >= now() - interval '90 seconds'
       and (p_state is null or lower(d.operating_state) = lower(p_state))
