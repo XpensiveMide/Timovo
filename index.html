@@ -1133,7 +1133,7 @@ async function downloadMyData(){
    export_name:"TIMOVO personal data export",
    generated_at:new Date().toISOString(),
    account:{id:uid,email:currentUser.email||null,created_at:currentUser.created_at||null},
-   notice:"This file contains personal data available to this signed-in account at export time. Some operational, security, payment, legal-retention or third-party records may not be included. Keep this file private.",
+   notice:"This file contains personal data available to this signed-in account at export time, including trip messages, payer-owned payment-attempt metadata and the driver’s own location records where available. Query limits apply. It does not include private document file contents, payment checkout URLs, provider-held records, backups or security logs. Keep this file private.",
    profile:profile.data||null,
    bookings:bookings.data||[],
    driver_offers_for_my_bookings:offers,
