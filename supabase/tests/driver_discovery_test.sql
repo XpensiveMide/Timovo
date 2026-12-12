@@ -110,4 +110,53 @@ begin
 end
 $fair_fare_fails_closed$;
 
+-- Nine comparable trips are insufficient; the tenth unlocks a data-backed
+-- interquartile range and median. An old trip outside the 90-day window is ignored.
+insert into public.bookings(id,status,agreed_fare,trip_completed_at,pickup,destination,city,state,service_type,vehicle_type)
+select md5('timovo-fare-fixture-'||g)::uuid,
+       'completed',
+       g * 1000,
+       now() - interval '10 days',
+       case when g=1 then 'Igbara-Odo  Market' else 'Igbara-Odo Market' end,
+       'FUTA Gate','Igbara-Odo','Ekiti','ride','car'
+from generate_series(1,9) g;
+
+do $fair_fare_nine_samples$
+declare guide record;
+begin
+ select * into guide from public.customer_get_fair_fare_guide(
+   'Igbara-Odo Market','FUTA Gate','Igbara-Odo','Ekiti','ride','car'
+ );
+ if guide.available is distinct from false or guide.sample_count <> 9
+    or guide.lower_fare is not null or guide.typical_fare is not null
+    or guide.upper_fare is not null then
+   raise exception 'Nine comparable trips must not unlock a fare estimate';
+ end if;
+end
+$fair_fare_nine_samples$;
+
+insert into public.bookings(id,status,agreed_fare,trip_completed_at,pickup,destination,city,state,service_type,vehicle_type)
+values ('40000000-0000-4000-8000-000000000010','completed',10000,now()-interval '10 days',
+        'Igbara-Odo Market','FUTA Gate','Igbara-Odo','Ekiti','ride','car');
+
+insert into public.bookings(id,status,agreed_fare,trip_completed_at,pickup,destination,city,state,service_type,vehicle_type)
+values ('40000000-0000-4000-8000-000000000011','completed',999999,now()-interval '120 days',
+        'Igbara-Odo Market','FUTA Gate','Igbara-Odo','Ekiti','ride','car');
+
+do $fair_fare_ten_samples$
+declare guide record;
+begin
+ select * into guide from public.customer_get_fair_fare_guide(
+   'Igbara-Odo Market','FUTA Gate','Igbara-Odo','Ekiti','ride','car'
+ );
+ if guide.available is distinct from true or guide.sample_count <> 10 then
+   raise exception 'Ten recent comparable trips should unlock fare guidance';
+ end if;
+ if guide.lower_fare <> 3250 or guide.typical_fare <> 5500 or guide.upper_fare <> 7750 then
+   raise exception 'Unexpected interquartile fare range or median: %, %, %',
+     guide.lower_fare,guide.typical_fare,guide.upper_fare;
+ end if;
+end
+$fair_fare_ten_samples$;
+
 select 'PASS: nearby discovery and fair-fare safeguards' as test_result;
