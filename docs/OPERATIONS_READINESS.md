@@ -39,11 +39,13 @@ Keep the nationwide directory visible for recruitment and awareness, but do not 
 
 ## Registration consent and legal readiness
 
-- The production signup form currently calls Supabase email signup with email/password only; it does not send the `timovo_consent` metadata consumed by the signup-consent trigger.
-- The consent trigger records a row only when age confirmation, terms acceptance, and both document versions are present. It does not currently reject signup when those values are absent, so a new account can exist without a consent record.
-- The public Terms & Conditions and Privacy Policy files are explicitly marked working drafts (version 0.1) and contain required legal-entity, address and contact placeholders. They are not ready for binding customer acceptance.
-- Before public driver recruitment/account signup: complete and legally review the policies, confirm the legal operator and privacy contact, publish final versioned documents, add a required age/terms checkbox plus a separate optional marketing opt-in, pass the exact policy versions in signup metadata, and enforce/verify that a consent record is created. Do not preselect marketing consent.
-- Until those steps are complete, do not claim signup consent capture is complete or invite public users to accept the draft policies.
+- The feature-branch signup UI now includes required age confirmation, required acceptance of the Terms & Conditions and Privacy Policy, and a separate optional marketing checkbox that is unchecked by default.
+- The feature-branch signup call sends `timovo_consent` metadata containing age confirmation, terms acceptance, the exact configured policy version strings, and the optional marketing choice.
+- Registration is deliberately fail-closed in the feature branch: `TIMOVO_REGISTRATION_POLICIES_FINAL` is `false` while both legal pages remain drafts. New account creation is blocked with an explanation; existing users can still sign in. The branch preview also blocks auth and must not be used with real credentials.
+- Read-only production inspection confirmed that `public.timovo_record_signup_consent()` records consent only when the required metadata is present. It does **not** reject an Auth signup that omits consent metadata. Because the public Supabase client can be called outside the website UI, the browser-side registration lock is not a complete server-side enforcement boundary.
+- The Terms & Conditions and Privacy Policy remain version 0.1 working drafts with mandatory legal-operator, registered-address and support/privacy-contact placeholders, plus other policy details requiring verification. They are not ready for binding customer acceptance.
+- Before public registration: confirm the legal operator and official contact details; complete and obtain appropriate legal/privacy review of both policies; publish final versioned documents; then prepare and test a server-side Auth trigger that rejects missing/invalid consent metadata in an isolated staging environment. Do not apply that enforcement migration to production until the final policy versions and rollout are approved.
+- Do not invite public drivers or passengers to accept draft policies, and do not preselect marketing consent. No production signup, account, consent row, schema or deployment was changed by this review.
 
 ## Verification and release gates
 
@@ -59,8 +61,8 @@ Keep the nationwide directory visible for recruitment and awareness, but do not 
 
 - Feature branch: `feature/live-driver-discovery-fair-fares`.
 - Draft PR #5 remains open and unmerged.
-- The latest inline JavaScript syntax workflow passed for commit `60ad34887563cd6093582725ca973f30024d6913`.
-- Cloudflare Pages preview deployment for that commit completed successfully.
+- The latest recorded feature-head commit at this review was `db2e51a91a218793e94787c853b4554cbc3a391c`; inline JavaScript syntax, commission/settlement/payout checks, and Paystack refund reconciliation SQL workflows passed for that commit.
+- A previous Cloudflare Pages preview deployment completed successfully for an earlier commit; no current deployment of the latest head is claimed here.
 - Production remains on `main`; the live site remains `https://timovo.pages.dev/`.
 - The preview uses a client-side guard to block Supabase auth, database and storage access. It is visual/code preview only, not a secure staging environment and not suitable for entering credentials.
 
