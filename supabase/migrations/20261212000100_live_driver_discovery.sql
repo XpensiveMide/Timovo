@@ -19,12 +19,12 @@ create or replace function public.set_driver_presence_updated_at()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $presence$
 begin
   new.updated_at := pg_catalog.now();
   return new;
 end;
-$;
+$presence$;
 
 drop trigger if exists driver_presence_set_updated_at on public.driver_presence;
 create trigger driver_presence_set_updated_at
