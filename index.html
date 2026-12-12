@@ -2814,8 +2814,34 @@ async function loadDriverPayoutBankPanel(driver) {
               " · " + String(request.status || "unknown").replaceAll("_", " ").toUpperCase();
             const date = document.createElement("small");
             date.className = "muted";
-            date.textContent = request.created_at ? new Date(request.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) : "";
+            date.textContent = request.created_at ? "Requested " + new Date(request.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) : "";
             item.append(line, date);
+            if (request.reviewed_at) {
+              const reviewed = document.createElement("small");
+              reviewed.className = "muted";
+              reviewed.style.display = "block";
+              reviewed.textContent = "Reviewed " + new Date(request.reviewed_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" });
+              item.appendChild(reviewed);
+            }
+            if (request.status === "approved") {
+              const pending = document.createElement("small");
+              pending.className = "muted";
+              pending.style.display = "block";
+              pending.textContent = "Approved for processing · No bank transfer has been sent.";
+              item.appendChild(pending);
+            } else if (request.status === "held") {
+              const pending = document.createElement("small");
+              pending.className = "muted";
+              pending.style.display = "block";
+              pending.textContent = "On hold · Contact TIMOVO support if you need clarification.";
+              item.appendChild(pending);
+            } else if (request.status === "rejected") {
+              const pending = document.createElement("small");
+              pending.className = "muted";
+              pending.style.display = "block";
+              pending.textContent = "Declined · Any amount released from this request returns to your available balance.";
+              item.appendChild(pending);
+            }
             if (request.review_note) {
               const note = document.createElement("p");
               note.className = "muted";
