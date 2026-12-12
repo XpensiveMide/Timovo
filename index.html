@@ -2324,7 +2324,7 @@ async function loadBookingsInternal(){
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
-  .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,passenger_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
+  .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
@@ -2560,7 +2560,7 @@ async function loadBookingsInternal(){
         }
       };
       card.appendChild(accept);
-      if(offer.negotiation_status==="none"){
+      if(offer.negotiation_enabled===true && offer.negotiation_status==="none"){
         const counterInput=document.createElement("input");counterInput.type="number";counterInput.min="100";counterInput.max=String(Math.max(100,Number(offer.offered_fare)-1));counterInput.step="50";counterInput.placeholder="Your counteroffer (₦)";counterInput.setAttribute("aria-label","Your counteroffer in naira");
         const counterButton=document.createElement("button");counterButton.className="secondary";counterButton.type="button";counterButton.textContent="Send counteroffer";
         counterButton.onclick=async()=>{const value=Number(counterInput.value);if(!Number.isFinite(value)||value<100||value>=Number(offer.offered_fare)){message("bookingMessage","Enter a counteroffer of at least ₦100 and lower than the driver's fare.");return;}counterButton.disabled=true;try{const {error}=await db.rpc("customer_counter_driver_offer",{p_offer_id:offer.id,p_counter_fare:value});if(error){message("bookingMessage",error.message?.includes("below the driver")?"That amount is below the driver's acceptable fare. Try a higher counteroffer or accept the original fare.":"We could not send that counteroffer. Refresh your bookings and try again.");return;}message("bookingMessage","Counteroffer sent. The driver must accept it before the trip is assigned.");await loadBookings();}finally{counterButton.disabled=false;}};
@@ -3582,7 +3582,7 @@ async function loadDriverOpenBookings() {
   }
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status,negotiation_status,passenger_counter_fare,vehicle_id")
+    .select("id,booking_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,vehicle_id")
     .eq("driver_id", currentUser.id)
     .in("booking_id", ids);
   if (offerError) {
