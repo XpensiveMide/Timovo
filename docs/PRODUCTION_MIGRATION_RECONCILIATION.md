@@ -80,9 +80,9 @@ The live `pg_default_acl` catalog contains broad default grants for objects crea
 - Test the exact reconciled release set on a separate staging project with synthetic accounts and Paystack test credentials.
 - Obtain explicit owner approval before any production migration, deployment, merge, paid-plan change, or Cloudflare configuration change.
 
-## Automated validation — latest branch commit
+## Automated validation — latest code-bearing commit
 
-Latest branch commit: `9f9667d452bb8c5dfb093e603a3320219113851f`.
+Code-bearing commit tested: `9f9667d452bb8c5dfb093e603a3320219113851f`.
 
 All eight distinct automated workflows completed successfully on this commit:
 
