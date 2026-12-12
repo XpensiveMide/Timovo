@@ -199,8 +199,8 @@ begin
   select * into v_booking from public.bookings
   where id = p_booking_id and driver_id = v_uid
   for update;
-  if not found or v_booking.status not in ('accepted','arrived') then
-    raise exception 'This trip is not assigned to your driver account or is not ready for pickup';
+  if not found or v_booking.status <> 'arrived' then
+    raise exception 'Only the assigned driver may verify the pickup PIN after recording arrival';
   end if;
 
   select * into v_security from public.trip_security
