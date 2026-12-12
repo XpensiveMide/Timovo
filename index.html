@@ -2324,7 +2324,7 @@ async function loadBookingsInternal(){
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
-  .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
+  .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
@@ -2485,9 +2485,10 @@ async function loadBookingsInternal(){
     const card=document.createElement("div");card.className="offeritem";
     if(Number(offer.offered_fare)===lowestFare){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
     const fare=document.createElement("strong");
-    const agreedCounter=offer.negotiation_status==="accepted" && Number(offer.passenger_counter_fare)>0;
+    const agreedFare=Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.passenger_counter_fare);
+    const agreedCounter=offer.negotiation_status==="accepted" && agreedFare>0;
     fare.textContent=agreedCounter
-      ? "Agreed fare: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})
+      ? "Agreed fare: ₦"+agreedFare.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})
       : "Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
@@ -2543,7 +2544,7 @@ async function loadBookingsInternal(){
     if(item.status==="pending" && offer.status==="pending"){
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=vehicle?.verification_status==="approved"?"Accept this driver and fare":"Vehicle details need confirmation";
+      accept.textContent=vehicle?.verification_status==="approved"?(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare"):"Vehicle details need confirmation";
       accept.disabled=!vehicle||vehicle.verification_status!=="approved";
       accept.onclick=async()=>{
         if(accept.disabled)return;
@@ -2572,6 +2573,15 @@ async function loadBookingsInternal(){
         card.append(counterInput,counterButton);
       } else if(offer.negotiation_status==="countered"){
         const note=document.createElement("p");note.className="muted";note.textContent="Counteroffer sent: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+". Waiting for the driver. You can still accept the original fare.";card.appendChild(note);
+      } else if(offer.negotiation_status==="driver_countered" && Number(offer.driver_counter_fare)>0){
+        const revised=document.createElement("p");revised.className="muted";
+        revised.textContent="Driver’s revised fare: ₦"+Number(offer.driver_counter_fare).toLocaleString("en-NG")+". Accept the revised fare above or decline it to keep the original fare available.";
+        card.appendChild(revised);
+        const decline=document.createElement("button");decline.className="secondary";decline.type="button";decline.textContent="Decline driver’s counter";
+        decline.onclick=async()=>{decline.disabled=true;try{const {error}=await db.rpc("customer_decline_driver_counteroffer",{p_offer_id:offer.id});if(error){message("bookingMessage","We could not decline this revised fare. Refresh your bookings and try again.");return;}message("bookingMessage","Driver’s counteroffer declined. The original fare is available again.");await loadBookings();}finally{decline.disabled=false;}};
+        card.appendChild(decline);
+      } else if(offer.negotiation_status==="driver_counter_declined"){
+        const note=document.createElement("p");note.className="muted";note.textContent="You declined the driver’s revised fare. The original fare remains available.";card.appendChild(note);
       } else if(offer.negotiation_status==="rejected"){
         const note=document.createElement("p");note.className="muted";note.textContent="The driver declined your counteroffer. You can still accept the original fare.";card.appendChild(note);
       }
@@ -3587,7 +3597,7 @@ async function loadDriverOpenBookings() {
   }
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,vehicle_id")
+    .select("id,booking_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,vehicle_id")
     .eq("driver_id", currentUser.id)
     .in("booking_id", ids);
   if (offerError) {
@@ -3630,12 +3640,20 @@ async function loadDriverOpenBookings() {
         const counter=document.createElement("p");counter.className="muted";
         counter.textContent="Passenger counteroffer: ₦"+Number(existing.passenger_counter_fare).toLocaleString("en-NG");
         card.appendChild(counter);
+        const driverCounterInput=document.createElement("input");driverCounterInput.type="number";driverCounterInput.min="100";driverCounterInput.max=String(Math.max(100,Number(existing.offered_fare)-1));driverCounterInput.step="50";driverCounterInput.placeholder="Your revised fare (₦)";driverCounterInput.setAttribute("aria-label","Your revised fare in naira");
+        const driverCounterButton=document.createElement("button");driverCounterButton.className="secondary";driverCounterButton.type="button";driverCounterButton.textContent="Send revised fare";
+        driverCounterButton.onclick=async()=>{const value=Number(driverCounterInput.value);if(!Number.isFinite(value)||value<100||value<=Number(existing.passenger_counter_fare)||value>=Number(existing.offered_fare)){statusMessage("Enter a revised fare above the passenger’s offer and below your original fare.");return;}driverCounterButton.disabled=true;try{const {error}=await db.rpc("driver_counter_customer_offer",{p_offer_id:existing.id,p_counter_fare:value});if(error){statusMessage("We could not send your revised fare. Check your private minimum and refresh the request.");return;}statusMessage("Your revised fare was sent to the passenger. The trip is not assigned until they accept.");await loadDriverOpenBookings();}finally{driverCounterButton.disabled=false;}};
+        card.append(driverCounterInput,driverCounterButton);
         const respond=document.createElement("div");respond.className="inlineactions";
         const acceptCounter=document.createElement("button");acceptCounter.className="primary";acceptCounter.type="button";acceptCounter.textContent="Accept counteroffer";
         const rejectCounter=document.createElement("button");rejectCounter.className="secondary";rejectCounter.type="button";rejectCounter.textContent="Decline counteroffer";
         acceptCounter.onclick=async()=>{acceptCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:true});if(error){statusMessage("We could not accept this counteroffer. Refresh your requests and check the booking status.");return;}statusMessage("Counteroffer accepted. The trip is now assigned to you.");await loadDriverOpenBookings();}finally{acceptCounter.disabled=false;}};
         rejectCounter.onclick=async()=>{rejectCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:false});if(error){statusMessage("We could not update this counteroffer. Refresh your requests and try again.");return;}statusMessage("Counteroffer declined. Your original fare remains available to the passenger.");await loadDriverOpenBookings();}finally{rejectCounter.disabled=false;}};
         respond.append(acceptCounter,rejectCounter);card.appendChild(respond);
+      } else if(existing.negotiation_status==="driver_countered"){
+        const note=document.createElement("p");note.className="muted";note.textContent="Your revised fare of ₦"+Number(existing.driver_counter_fare).toLocaleString("en-NG")+" is waiting for the passenger.";card.appendChild(note);
+      } else if(existing.negotiation_status==="driver_counter_declined"){
+        const note=document.createElement("p");note.className="muted";note.textContent="The passenger declined your revised fare. Your original fare remains available.";card.appendChild(note);
       } else if(existing.negotiation_status==="rejected"){
         const note=document.createElement("p");note.className="muted";note.textContent="You declined the passenger counteroffer. Your original fare is still available.";card.appendChild(note);
       }
