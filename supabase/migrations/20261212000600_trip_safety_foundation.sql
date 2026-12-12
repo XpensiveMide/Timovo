@@ -108,6 +108,7 @@ declare
   v_booking public.bookings%rowtype;
   v_pin text;
   v_random bytea;
+  v_security public.trip_security%rowtype;
   v_now timestamptz := pg_catalog.now();
 begin
   if v_uid is null then raise exception 'Sign in required'; end if;
@@ -120,6 +121,12 @@ begin
 
   insert into public.trip_security(booking_id)
   values (p_booking_id) on conflict (booking_id) do nothing;
+
+  select * into v_security from public.trip_security
+  where booking_id = p_booking_id for update;
+  if v_security.pickup_pin_verified_at is not null then
+    raise exception 'The pickup PIN has already been verified for this trip';
+  end if;
 
   v_random := extensions.gen_random_bytes(4);
   v_pin := pg_catalog.lpad((
