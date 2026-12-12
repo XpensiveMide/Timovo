@@ -173,7 +173,7 @@ begin
   if v_count < 2 or v_debits <= 0 or v_debits <> v_credits
      or exists (
        select 1 from jsonb_to_recordset(p_lines) as x(
-         account_code text,debit_kobo bigint,credit_kobo bigint
+         account_code text,debit_kobo bigint,credit_kobo bigint,driver_id uuid
        )
        where x.account_code not in (
          'paystack_clearing','customer_funds_held','unapplied_funds_held',
@@ -675,6 +675,27 @@ begin
 
   if p_amount_kobo > v_available-v_reserved then
     raise exception 'Requested payout exceeds the available driver balance';
+  end if;
+
+  select p.id into v_request_id
+  from public.timovo_driver_payout_requests p
+  where p.idempotency_key=p_idempotency_key;
+  if found then
+    if exists (
+      select 1 from public.timovo_driver_payout_requests p
+      where p.id=v_request_id and p.driver_id=p_driver_id
+        and p.amount_kobo=p_amount_kobo
+        and p.provider_recipient_code=p_provider_recipient_code
+    ) then
+      return jsonb_build_object(
+        'payout_request_id',v_request_id,
+        'amount_kobo',p_amount_kobo,
+        'currency','NGN',
+        'status','requested',
+        'reused',true
+      );
+    end if;
+    raise exception 'Payout idempotency key was already used for a different request';
   end if;
 
   insert into public.timovo_driver_payout_requests(
