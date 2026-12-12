@@ -6,7 +6,8 @@
 - Existing trip chat is private to active-trip participants.
 - Existing driver availability is `drivers.is_available`; driver and vehicle approval are separate gates.
 - Passenger booking screen now has a nearby-driver map/list interface and a location-search action on the feature branch.
-- Driver dashboard now starts a location watch while online, sends presence updates every 20 seconds, and removes presence when going offline or signing out.
+- Driver dashboard starts a location watch while online, throttles database presence writes to one attempt about every 20 seconds, and removes presence when going offline or signing out.
+- The database overwrites each presence timestamp with server time, so a client cannot keep an old location appearing fresh by submitting a future timestamp.
 - The passenger screen refreshes nearby results every 30 seconds and uses approximate driver pins. It falls back to the driver list if map tiles fail.
 - Current database contains one pending driver, one pending vehicle, one cancelled booking, no offers, and no live location rows. End-to-end dispatch cannot yet be verified with real approved drivers.
 
@@ -14,7 +15,7 @@
 1. Driver taps Go Online and grants location permission. The feature-branch UI upserts one presence row every 20 seconds while the driver remains approved and available.
 2. Going Offline, signing out, or stopping location permission deletes the driver's presence row. The discovery query also ignores rows older than 90 seconds.
 3. Passenger map calls `customer_find_nearby_drivers` using the passenger's current GPS coordinates and a 5 km radius. The RPC returns at most 30 nearest approved, available drivers with an approved vehicle.
-4. Passenger response receives approximate coordinates rounded to 0.001 degrees (roughly neighbourhood-level), never the driver's exact coordinates, phone number, plate number, or trip location history.
+4. Passenger response receives approximate coordinates rounded to 0.001 degrees (roughly neighbourhood-level), never the driver's stable account UUID, exact coordinates, phone number, plate number, or trip location history.
 5. Exact live tracking remains in the existing booking-bound `driver_locations` table after a driver is selected.
 6. A live count is the count of currently returned nearby driver cards, clearly labelled as approximate/within the displayed radius; it must not imply all drivers in the city.
 7. Realtime refreshes should be throttled and the UI should also refresh periodically, because presence changes may be missed when a mobile connection drops.
