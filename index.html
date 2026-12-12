@@ -2485,13 +2485,18 @@ async function loadBookingsInternal(){
     const card=document.createElement("div");card.className="offeritem";
     if(Number(offer.offered_fare)===lowestFare){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
     const fare=document.createElement("strong");
-    fare.textContent="Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const agreedCounter=offer.negotiation_status==="accepted" && Number(offer.passenger_counter_fare)>0;
+    fare.textContent=agreedCounter
+      ? "Agreed fare: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})
+      : "Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
     card.append(fare,offerStatus);
     if(offer.negotiation_status==="countered" && Number(offer.passenger_counter_fare)>0){
       const counterState=document.createElement("p");counterState.className="muted";
-      counterState.textContent="Your counteroffer: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+" · Waiting for the driver to respond.";
+      counterState.textContent=item.status==="pending"
+        ? "Your counteroffer: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+" · Waiting for the driver to respond."
+        : "You accepted the original fare. The pending counteroffer is now closed.";
       card.appendChild(counterState);
     } else if(offer.negotiation_status==="rejected"){
       const counterState=document.createElement("p");counterState.className="muted";counterState.textContent="The driver declined your counteroffer. The original fare is still available.";card.appendChild(counterState);
