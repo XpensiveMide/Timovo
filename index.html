@@ -3982,6 +3982,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="adminBookingMonitorStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
     <div id="adminBookingMonitorList"></div>
   </section>
+  <section class="bookingitem" id="adminPayoutQueue" style="margin:14px 0;border:1px solid rgba(228,189,105,.25)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">Driver payout review</h3><p class="muted" style="margin:5px 0">MFA-protected review of driver payout requests. Approving a request does not send a bank transfer.</p></div>
+      <button class="secondary" id="refreshAdminPayoutQueue" type="button">Refresh payout queue</button>
+    </div>
+    <p class="muted" id="adminPayoutQueueStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
+    <div id="adminPayoutQueueList"></div>
+  </section>
   <section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
     <h3>Administrator AI operations aide</h3>
     <p class="muted">MFA-protected guidance for recruitment, service readiness, safety procedures and operations planning. It cannot access private records or execute admin actions.</p>
@@ -5000,6 +5008,106 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
   await loadAdminDashboard();
 });
 
+async function loadAdminPayoutQueue() {
+  const status = document.getElementById("adminPayoutQueueStatus");
+  const root = document.getElementById("adminPayoutQueueList");
+  if (!status || !root) return;
+  status.textContent = "Loading the private payout review queue...";
+  root.replaceChildren();
+
+  const { data, error } = await db.rpc("admin_list_timovo_payout_queue", { p_limit: 50 });
+  if (error) {
+    status.textContent = "The payout queue is not available in this environment yet. The reviewed financial-ledger migration must be applied before this panel can be used.";
+    return;
+  }
+  const requests = Array.isArray(data) ? data : [];
+  if (!requests.length) {
+    status.textContent = "No payout requests are waiting for review.";
+    return;
+  }
+
+  requests.forEach(request => {
+    const card = document.createElement("article");
+    card.className = "bookingitem";
+    card.style.margin = "9px 0";
+    const heading = document.createElement("strong");
+    heading.textContent = request.driver_name || "TIMOVO driver";
+    const amount = document.createElement("p");
+    amount.style.margin = "6px 0";
+    amount.textContent = "Requested: ₦" + (Number(request.amount_kobo || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const meta = document.createElement("p");
+    meta.className = "muted";
+    meta.textContent = "Status: " + String(request.status || "unknown").replaceAll("_", " ").toUpperCase() +
+      " · Request: " + String(request.payout_request_id || "").slice(0, 8) +
+      (request.created_at ? " · " + new Date(request.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) : "");
+    card.append(heading, amount, meta);
+    if (request.review_note) {
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "Review note: " + request.review_note;
+      card.appendChild(note);
+    }
+
+    if (["requested", "held"].includes(request.status)) {
+      const actions = document.createElement("div");
+      actions.className = "inlineactions";
+      for (const decision of ["approve", "hold", "reject"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = decision === "approve" ? "primary" : "secondary";
+        button.textContent = decision === "approve" ? "Approve request" : decision === "hold" ? "Place on hold" : "Reject request";
+        button.addEventListener("click", async () => {
+          let note = "";
+          if (decision === "approve") {
+            const entered = prompt("Optional review note. Approval does not send a transfer.");
+            if (entered === null) return;
+            note = entered.trim();
+          } else {
+            const entered = prompt(decision === "hold" ? "Explain why this request must be held:" : "Explain why this request is being rejected:");
+            if (!entered || entered.trim().length < 5) {
+              alert("Please enter at least five characters so the driver receives a useful explanation.");
+              return;
+            }
+            note = entered.trim();
+          }
+          const confirmText = decision === "approve"
+            ? "Approve this payout request for the reviewed queue? No money will be transferred."
+            : decision === "hold"
+              ? "Place this payout request on hold?"
+              : "Reject this payout request?";
+          if (!confirm(confirmText)) return;
+          button.disabled = true;
+          button.textContent = "Saving...";
+          const { error: reviewError } = await db.rpc("admin_review_timovo_driver_payout", {
+            p_request_id: request.payout_request_id,
+            p_decision: decision,
+            p_note: note || null
+          });
+          if (reviewError) {
+            status.textContent = "The review was not saved. Refresh the queue and verify your administrator MFA before retrying.";
+            button.disabled = false;
+            button.textContent = decision === "approve" ? "Approve request" : decision === "hold" ? "Place on hold" : "Reject request";
+            return;
+          }
+          status.textContent = "Payout review saved. No bank transfer was sent.";
+          await loadAdminPayoutQueue();
+        });
+        actions.appendChild(button);
+      }
+      card.appendChild(actions);
+    } else if (request.status === "approved") {
+      const pending = document.createElement("p");
+      pending.className = "muted";
+      pending.textContent = "Approved for the payout queue. Transfer has not been sent.";
+      card.appendChild(pending);
+    }
+    root.appendChild(card);
+  });
+  status.textContent = "Showing " + requests.length + " private payout request(s). Recipient and bank details are not displayed here.";
+}
+
+document.getElementById("refreshAdminPayoutQueue")?.addEventListener("click", () => void loadAdminPayoutQueue());
+
 async function loadAdminOperationsOverview() {
   const status = document.getElementById("adminOverviewStatus");
   const cards = document.getElementById("adminOverviewCards");
@@ -5164,7 +5272,7 @@ document.getElementById("refreshAdminBookings")?.addEventListener("click", () =>
 
 
 function clearAdminPrivatePanels() {
-  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
+  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminPayoutQueueList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.innerHTML = "";
   });
@@ -5172,6 +5280,8 @@ function clearAdminPrivatePanels() {
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
   if (bookingStatus) bookingStatus.textContent = "Administrator verification required.";
+  const payoutStatus = document.getElementById("adminPayoutQueueStatus");
+  if (payoutStatus) payoutStatus.textContent = "Administrator verification required.";
   // Keep the MFA panel visible when tools are locked: this is the recovery/enrolment path.
   // Only the privileged operational and AI data panels are cleared while AAL2 is missing.
   const adminAiPanel = document.getElementById("adminAiPanel");
@@ -5300,6 +5410,7 @@ async function loadAdminDashboard() {
 
   await loadAdminOperationsOverview();
   await loadAdminBookingMonitor();
+  await loadAdminPayoutQueue();
   await loadAdminPassengerSupport();
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
