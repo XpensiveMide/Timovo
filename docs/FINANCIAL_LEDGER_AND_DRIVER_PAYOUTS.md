@@ -113,3 +113,26 @@ Therefore the 10% estimate in the app is **not a collected fee**, and no driver 
 ## Strategic context — do not drop these requirements
 
 The money model supports the wider TIMOVO strategy: balanced driver-first fairness, driver-set offers, passenger choice, fair-fare guidance, reliable driver discovery, verified driver/vehicle identity, trip safety, AI voice/text booking, rides, express delivery, parcel/logistics and business/corporate transport. Expand operationally area by area across Nigeria only when approved driver supply, support and safety are ready; nationwide directory presence is not proof of nationwide live coverage.
+
+## Implementation now present on the feature branch
+
+The draft migration `supabase/migrations/20261212000200_secure_trip_settlement_ledger.sql` now defines:
+
+- A private trip settlement snapshot, unique by booking and payment attempt.
+- Append-only journal batches and entries in integer kobo, with a deferred database check that every posted batch balances.
+- Separate clearing, customer-funds-held, unapplied-funds-held, commission-revenue and driver-payable accounts.
+- Driver attribution on payable ledger entries so a driver's available balance can be calculated without mixing earnings across drivers.
+- Payment-success and booking-completion triggers that reconcile in either event order; the reconciliation takes a share lock on the booking to serialize against trip completion.
+- Idempotent collection, completion and cumulative refund journal keys. Unmatched payments, multiple successful attempts, mismatched amounts, cancelled paid bookings and non-approved driver/vehicle pairs are held for review rather than paid out.
+- A private, service-role-only payout request routine. It verifies the approved driver, checks unresolved finance alerts and computes the available driver balance from the ledger. It reserves a single active payout request per driver and stores only the provider recipient code, not raw bank account details.
+- Direct table access for anon/authenticated is revoked; the service role is the only application role with read access to the private financial tables. Journal batch/entry rows reject updates and deletes.
+
+The Paystack webhook on the feature branch now explicitly retries settlement reconciliation after verified charge success and after refund aggregate reconciliation. The database triggers also invoke the same idempotent routine.
+
+## Validation boundary
+
+- Deno commission/refund tests, Paystack webhook type-check and PostgreSQL top-level SQL parsing are part of CI.
+- A disposable PostgreSQL 17 workflow applies the migration against an **empty fixture schema** and smoke-tests the entry guards and grants without creating any user, driver, vehicle, booking, payment or payout rows.
+- These checks validate migration installation and access boundaries; they do not prove a full payment lifecycle, actual provider money movement, bank payout, or a production Supabase migration.
+- No live Supabase schema or Edge Function has been changed. The feature branch migration must be reviewed and exercised on an isolated staging project before it can be applied to production.
+- Payout requests are a private queue foundation only. There is no driver bank onboarding screen, admin approval screen, Paystack transfer initiation, transfer verification or paid status workflow yet. Do not mark any driver payout as paid or claim that TIMOVO has collected commission.
