@@ -1,7 +1,7 @@
 import { onRequest } from "./chat.js";
 
-function assertEquals(actual, expected) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Expected " + JSON.stringify(expected) + ", received " + JSON.stringify(actual)); }
-function assertStringIncludes(actual, expected) { if (typeof actual !== "string" || !actual.includes(expected)) throw new Error("Expected text to include " + expected); }
+function assertEquals(actual: unknown, expected: unknown) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Expected " + JSON.stringify(expected) + ", received " + JSON.stringify(actual)); }
+function assertStringIncludes(actual: unknown, expected: string) { if (typeof actual !== "string" || !actual.includes(expected)) throw new Error("Expected text to include " + expected); }
 
 const booking = {
   pickup: "FUTA South Gate",
@@ -13,7 +13,7 @@ const booking = {
   clarification: ""
 };
 
-function request(body, { host = "timovo.pages.dev", origin = "https://timovo.pages.dev", ip = "198.51.100.10" } = {}) {
+function request(body: unknown, { host = "timovo.pages.dev", origin = "https://timovo.pages.dev", ip = "198.51.100.10" }: { host?: string; origin?: string | null; ip?: string } = {}) {
   return new Request(`https://${host}/api/ai/chat`, {
     method: "POST",
     headers: {
@@ -30,7 +30,7 @@ function environment(responseText) {
   return {
     env: {
       AI: {
-        run: async (model, input) => {
+        run: async (model: string, input: { messages: Array<{ role: string; content: string }>; [key: string]: unknown }) => {
           captured = { model, input };
           return { response: responseText };
         }
@@ -47,11 +47,11 @@ Deno.test("booking mode returns only the approved, normalized journey fields", a
     env: mock.env
   });
   assertEquals(response.status, 200);
-  const body = await response.json();
+  const body = await response.json() as Record<string, any>;
   assertEquals(body.ok, true);
   assertEquals(body.mode, "booking");
   assertEquals(body.booking, booking);
-  assertStringIncludes(mock.captured().input.messages[0].content, "Never invent");
+  assertStringIncludes(mock.captured()?.input.messages[0]?.content ?? "", "Never invent");
 });
 
 Deno.test("booking mode rejects unsupported service and vehicle values", async () => {
@@ -68,7 +68,7 @@ Deno.test("booking mode rejects unsupported service and vehicle values", async (
     request: request({ mode: "booking", prompt: "Take me to the market" }, { ip: "198.51.100.11" }),
     env: mock.env
   });
-  const body = await response.json();
+  const body = await response.json() as Record<string, any>;
   assertEquals(response.status, 200);
   assertEquals(body.booking.pickup.length, 120);
   assertEquals(body.booking.destination, "Market");
@@ -135,5 +135,5 @@ Deno.test("public booking interpretation is rate-limited", async () => {
       env: mock.env
     });
   }
-  assertEquals(last.status, 429);
+  assertEquals(last?.status, 429);
 });
