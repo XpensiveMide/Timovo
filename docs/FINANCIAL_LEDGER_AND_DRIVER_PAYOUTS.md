@@ -162,3 +162,9 @@ The payout-request RPC now checks that the recipient code supplied by the truste
 CI type-checks the bank onboarding Edge Function. This does not yet call Paystack from the deployed TIMOVO service: the function and migration are branch-only. No bank details were submitted, no provider recipient was created, and no real account was changed in this development work.
 
 Still outstanding: secure payout-request UI/Edge Function, driver balance view, Paystack transfer initiation and verification, recipient replacement/deactivation policy, provider sandbox end-to-end tests, and a staging Supabase environment. No transfer is sent by bank onboarding or admin approval.
+
+### Driver balance and payout request
+
+The feature branch now also includes a server-only `driver-payout-request` Edge Function and a driver dashboard panel. It displays the server-calculated available NGN balance from posted driver-payable ledger entries less active payout reservations. A driver can submit a payout amount for admin review; the server derives the driver identity from the verified session and obtains that driver's recipient code from the private bank-account table. The caller cannot provide another driver's ID or a recipient code.
+
+The request is recorded through the service-role-only database routine, which independently rechecks the approved driver, approved vehicle, verified bank recipient, unresolved finance alerts, idempotency and available balance. The interface clearly states that this creates a review request only. It does not send a transfer. No minimum payout threshold has been invented; any future minimum and payout schedule must be documented and agreed before activation.
