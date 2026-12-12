@@ -904,6 +904,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <input id="scheduledAt" type="datetime-local">
 <p class="muted">Leave this blank for an immediate request. Reservations can be made 1 hour to 30 days ahead. Drivers receive scheduled requests within 30 minutes of pickup.</p>
 </div>
+<button class="secondary" type="button" id="checkJourneyOptions">Check nearby drivers &amp; fare guide</button>
+<div id="journeyOptions" class="status" aria-live="polite">You can check for verified, online drivers near your current location and see route fare guidance when enough completed trips exist.</div>
 <button class="primary" type="submit">Submit booking request →</button>
 <p class="muted">Submitting requires a signed-in customer account. This does not automatically dispatch a driver.</p>
 </form>
@@ -1848,6 +1850,30 @@ document.addEventListener("click",event=>{
 });
 
 
+async function checkJourneyOptions(){
+ const button=document.getElementById('checkJourneyOptions');
+ const panel=document.getElementById('journeyOptions');
+ if(!currentUser){panel.textContent='Sign in to a customer account to check nearby driver options.';return;}
+ const state=document.getElementById('state').value,city=document.getElementById('city').value;
+ const pickup=document.getElementById('pickup').value.trim(),destination=document.getElementById('destination').value.trim();
+ if(!state||!city){panel.textContent='Choose your state and town first.';return;}
+ button.disabled=true;panel.textContent='Checking your location and available options…';
+ try{
+  const farePromise=pickup.length>=3&&destination.length>=3?db.rpc('customer_get_fair_fare_guide',{p_pickup:pickup,p_destination:destination,p_city:city,p_state:state,p_service_type:selectedService,p_vehicle_type:document.getElementById('vehicle').value}):Promise.resolve({data:null,error:null});
+  const position=await new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('Location is not supported by this browser.'));return;}navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:15000,timeout:20000});});
+  const nearbyPromise=db.rpc('customer_find_nearby_drivers',{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city});
+  const [nearby,fare]=await Promise.all([nearbyPromise,farePromise]);
+  panel.textContent='';
+  const heading=document.createElement('strong');heading.textContent='Nearby verified drivers';panel.appendChild(heading);
+  if(nearby.error){const note=document.createElement('p');note.textContent='Driver availability could not be checked right now. Please try again later.';panel.appendChild(note);}else if(!nearby.data||nearby.data.length===0){const note=document.createElement('p');note.textContent='No matching online, verified drivers were found within 5 km of your current location. This is not a booking and no driver has been dispatched.';panel.appendChild(note);}else{
+   nearby.data.forEach(driver=>{const item=document.createElement('div');item.className='offeritem';const name=document.createElement('strong');name.textContent=driver.driver_name||'Verified TIMOVO driver';const details=document.createElement('p');details.className='muted';details.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(' ')+' · '+(driver.distance_m||0)+' m away';item.append(name,details);panel.appendChild(item);});
+   const note=document.createElement('p');note.className='muted';note.textContent='Approximate nearby options only. Availability can change; submitting a booking does not guarantee dispatch.';panel.appendChild(note);
+  }
+  if(fare.error){const note=document.createElement('p');note.textContent='Route fare guidance is temporarily unavailable.';panel.appendChild(note);}else if(fare.data&&fare.data.length){const guide=fare.data[0];const fareBox=document.createElement('div');fareBox.className='offeritem';const title=document.createElement('strong');title.textContent='Historical route fare guide';const details=document.createElement('p');details.className='muted';details.textContent=guide.available?'Typical ₦'+Number(guide.typical_fare).toLocaleString('en-NG')+' · usual range ₦'+Number(guide.lower_fare).toLocaleString('en-NG')+'–₦'+Number(guide.upper_fare).toLocaleString('en-NG')+' · based on '+guide.sample_count+' completed trips':'Not enough comparable completed trips yet ('+guide.sample_count+' of 10 required).';fareBox.append(title,details);panel.appendChild(fareBox);}
+ }catch(error){panel.textContent=error.code===1?'Location permission was denied. Allow location access to check nearby drivers.':'We could not check your location or journey options. Please try again.';}
+ finally{button.disabled=false;}
+}
+document.getElementById('checkJourneyOptions').addEventListener('click',checkJourneyOptions);
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
