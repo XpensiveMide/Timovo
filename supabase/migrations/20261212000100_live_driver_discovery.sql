@@ -14,6 +14,23 @@ create table if not exists public.driver_presence (
 create index if not exists driver_presence_updated_at_idx
   on public.driver_presence (updated_at desc);
 
+-- Never trust a client-supplied timestamp for presence freshness.
+create or replace function public.set_driver_presence_updated_at()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $
+begin
+  new.updated_at := pg_catalog.now();
+  return new;
+end;
+$;
+
+drop trigger if exists driver_presence_set_updated_at on public.driver_presence;
+create trigger driver_presence_set_updated_at
+before insert or update on public.driver_presence
+for each row execute function public.set_driver_presence_updated_at();
+
 alter table public.driver_presence enable row level security;
 
 drop policy if exists "Drivers manage their own live presence" on public.driver_presence;
@@ -44,7 +61,6 @@ create or replace function public.customer_find_nearby_drivers(
   p_city text default null
 )
 returns table (
-  driver_id uuid,
   driver_name text,
   avatar_url text,
   approximate_latitude double precision,
@@ -104,7 +120,6 @@ as $$
       )
   )
   select
-    e.driver_id,
     e.driver_name,
     e.avatar_url,
     round(e.latitude::numeric, 3)::double precision,
@@ -135,7 +150,7 @@ grant execute on function public.customer_find_nearby_drivers(double precision, 
 
 
 -- Data-backed fare guidance for an exact local route. Never invent a benchmark:
--- fewer than five completed comparable trips returns available=false and NULL fares.
+-- fewer than ten completed comparable trips returns available=false and NULL fares.
 create or replace function public.customer_get_fair_fare_guide(
   p_pickup text,
   p_destination text,
