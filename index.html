@@ -2718,7 +2718,10 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverActiveTrips"></div>
   <div id="driverCompletedTrips"></div>
   <section class="bookingitem hidden" id="driverPayoutBankPanel" style="margin-top:14px;border:1px solid rgba(228,189,105,.3)">
-    <h3>Driver payout bank account</h3>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <h3 style="margin:0">Driver payout bank account</h3>
+      <button class="secondary" id="refreshDriverPayoutStatus" type="button">Refresh earnings and requests</button>
+    </div>
     <p class="muted">Register a Nigerian bank account in your own legal name. Paystack verifies the account and creates a secure recipient reference. TIMOVO does not store your full account number. Bank setup does not mean a payout has been approved or sent.</p>
     <div id="driverPayoutBankSaved" aria-live="polite" class="muted">Checking payout account status...</div>
     <div id="driverPayoutRequestArea" class="bookingitem hidden" style="margin:12px 0">
@@ -2831,6 +2834,21 @@ async function loadDriverPayoutBankPanel(driver) {
     saved.textContent = "Bank verification is not available in this environment yet. Your driver account and approved vehicle remain unchanged.";
   }
 }
+
+document.getElementById("refreshDriverPayoutStatus")?.addEventListener("click", async () => {
+  const button = document.getElementById("refreshDriverPayoutStatus");
+  const saved = document.getElementById("driverPayoutBankSaved");
+  if (!currentUser || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Refreshing...";
+  if (saved) saved.textContent = "Refreshing verified bank status, available earnings and recent payout requests...";
+  try {
+    await loadDriverPayoutBankPanel({ verification_status: "approved" });
+  } finally {
+    button.disabled = false;
+    button.textContent = "Refresh earnings and requests";
+  }
+});
 
 document.getElementById("requestDriverPayout")?.addEventListener("click", async () => {
   const button = document.getElementById("requestDriverPayout");
