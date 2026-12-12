@@ -17,8 +17,23 @@ jobs:
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    services:
+      postgres-fixtures:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_discovery_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_discovery_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      DISCOVERY_TEST_DB_URL: postgresql://postgres:postgres@127.0.0.1:5433/timovo_discovery_test
     steps:
       - name: Check out feature branch
         uses: actions/checkout@v4
@@ -188,6 +203,21 @@ jobs:
         env:
           LOCAL_DB_URL: ${{ env.LOCAL_DB_URL }}
         run: python3 scripts/test_local_supabase_auth_storage.py
+
+      - name: Create isolated driver-discovery test fixtures
+        env:
+          PGPASSWORD: postgres
+        run: psql "$DISCOVERY_TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/driver_discovery_setup.sql
+
+      - name: Apply driver-discovery and fair-fare migration to isolated fixtures
+        env:
+          PGPASSWORD: postgres
+        run: psql "$DISCOVERY_TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000100_live_driver_discovery.sql
+
+      - name: Test nearby-driver eligibility, location privacy and fair-fare thresholds
+        env:
+          PGPASSWORD: postgres
+        run: psql "$DISCOVERY_TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/driver_discovery_test.sql
 
       - name: Stop disposable local Supabase stack
         if: always()
