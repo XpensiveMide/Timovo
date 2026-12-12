@@ -1042,6 +1042,7 @@ let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
 let driverPresenceWatchId = null, driverPresenceWriteTimer = null;
 let driverOpenBookingsRefreshTimer = null, driverOpenBookingsRefreshBusy = false;
+let passengerBookingFallbackTimer = null, passengerBookingFallbackBusy = false;
 let nearbyDriversMap = null, nearbyDriversLayer = null, nearbyDriverRefreshTimer = null, lastPassengerSearchPoint = null;
 
 const messages = {
@@ -2759,12 +2760,25 @@ db.auth.onAuthStateChange((event,session)=>{
   tripChatChannels.clear();
   for(const timer of tripChatRefreshTimers.values()) clearInterval(timer);
   tripChatRefreshTimers.clear();
+  if(passengerBookingFallbackTimer){clearInterval(passengerBookingFallbackTimer);passengerBookingFallbackTimer=null;}
+  passengerBookingFallbackBusy=false;
  }
  currentUser=nextUser;
  setTimeout(()=>refreshAccount(),0);
 });
 
 async function loadBookings(){
+ if(currentUser&&window.timovoAccountRole==="passenger"&&!passengerBookingFallbackTimer){
+  passengerBookingFallbackTimer=setInterval(async()=>{
+   if(!currentUser||window.timovoAccountRole!=="passenger"||document.visibilityState==="hidden"||passengerBookingFallbackBusy)return;
+   passengerBookingFallbackBusy=true;
+   try{await loadBookingsInternal();}
+   catch(_){
+    const liveStatus=document.getElementById("bookingLiveStatus");
+    if(liveStatus)liveStatus.textContent="Automatic booking refresh was interrupted. Use Refresh bookings to check the latest offers.";
+   }finally{passengerBookingFallbackBusy=false;}
+  },30000);
+ }
  try{await loadBookingsInternal();}
  catch(_){
   const history=document.getElementById("bookingHistory");
