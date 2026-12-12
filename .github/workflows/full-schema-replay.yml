@@ -125,7 +125,7 @@ jobs:
             20261212000300_enforce_current_signup_consent.sql \
             20261212000400_guard_account_deletion_completion.sql \
             20261212000500_publish_driver_vehicle_review_updates.sql \
-            20261212000600_trip_safety_foundation.sql
+            20261212000600_trip_safety_foundation.sql \
             20261212000700_safety_report_triage.sql
           do
             echo "Applying $migration to disposable local database"
