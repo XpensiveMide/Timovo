@@ -164,10 +164,10 @@ as $$
     where b.status = 'completed'
       and b.agreed_fare is not null
       and b.trip_completed_at >= now() - interval '90 days'
-      and lower(regexp_replace(trim(b.pickup), '\\s+', ' ', 'g')) =
-          lower(regexp_replace(trim(p_pickup), '\\s+', ' ', 'g'))
-      and lower(regexp_replace(trim(b.destination), '\\s+', ' ', 'g')) =
-          lower(regexp_replace(trim(p_destination), '\\s+', ' ', 'g'))
+      and lower(regexp_replace(trim(b.pickup), '[[:space:]]+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_pickup), '[[:space:]]+', ' ', 'g'))
+      and lower(regexp_replace(trim(b.destination), '[[:space:]]+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_destination), '[[:space:]]+', ' ', 'g'))
       and lower(b.city) = lower(p_city)
       and lower(coalesce(b.state, '')) = lower(coalesce(p_state, ''))
       and b.service_type = p_service_type
