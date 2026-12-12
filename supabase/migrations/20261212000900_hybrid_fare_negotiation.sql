@@ -452,7 +452,7 @@ begin
       raise exception 'The revised driver fare is no longer available';
     end if;
     v_fare := v_offer.driver_counter_fare;
-  elsif v_offer.negotiation_status in ('none','rejected','driver_counter_declined') then
+  elsif v_offer.negotiation_status in ('none','countered','rejected','driver_counter_declined') then
     v_fare := v_offer.offered_fare;
   else
     raise exception 'Respond to the active counteroffer before accepting this fare';
@@ -499,7 +499,8 @@ begin
   update public.driver_offers
   set status = case when id = p_offer_id then 'accepted' else 'rejected' end,
       negotiation_status = case when id = p_offer_id then 'accepted' else negotiation_status end,
-      counter_response_at = case when id = p_offer_id then now() else counter_response_at end
+      counter_response_at = case when id = p_offer_id then now() else counter_response_at end,
+      passenger_counter_fare = case when id = p_offer_id and v_offer.negotiation_status = 'countered' then null else passenger_counter_fare end
   where booking_id = v_booking_id and status = 'pending';
 
   update public.driver_offers set status = 'rejected'
