@@ -150,3 +150,15 @@ The PostgreSQL CI fixture includes only the minimum empty table definitions need
 ### Admin workspace interface
 
 The feature-branch Control Tower now has a driver payout review panel. It calls the MFA-protected queue and review RPCs, displays only driver name, amount, request status and reference, and provides approve/hold/reject actions with a review note. It never displays provider recipient codes or bank account data. The UI explicitly states that approval does not send a transfer. The panel reports that the ledger migration must be applied if the RPC is unavailable.
+
+## Driver bank-account onboarding now implemented on the feature branch
+
+A new authenticated Edge Function, `driver-payout-bank-onboarding`, supports listing active Nigerian banks, resolving a 10-digit account with Paystack, and creating a Paystack transfer-recipient reference. It requires an approved TIMOVO driver and at least one approved vehicle. The verified bank account name must match the driver's TIMOVO legal profile name before a recipient is saved.
+
+The driver dashboard now exposes bank onboarding only after driver and vehicle approval. The account number is entered into a password-style field, sent only to the server-side function for provider verification/recipient creation, and cleared from the page afterward. The database stores the opaque recipient code, bank name/code, account holder name, last four digits and verification timestamp. It does **not** store the full account number. The recipient code and bank-account metadata have no direct anon/authenticated table access; only the service role can read them.
+
+The payout-request RPC now checks that the recipient code supplied by the trusted server matches the driver's currently verified bank recipient and that an approved vehicle still exists. The browser cannot choose another driver's recipient or bypass the bank-verification step.
+
+CI type-checks the bank onboarding Edge Function. This does not yet call Paystack from the deployed TIMOVO service: the function and migration are branch-only. No bank details were submitted, no provider recipient was created, and no real account was changed in this development work.
+
+Still outstanding: secure payout-request UI/Edge Function, driver balance view, Paystack transfer initiation and verification, recipient replacement/deactivation policy, provider sandbox end-to-end tests, and a staging Supabase environment. No transfer is sent by bank onboarding or admin approval.
