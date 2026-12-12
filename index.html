@@ -791,6 +791,19 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <a href="tel:112" role="button" style="display:inline-block;padding:11px 16px;border-radius:9px;background:#9f2d20;color:#fff;font-weight:800;text-decoration:none" onclick="return confirm('Call Nigeria emergency number 112 now?')">Call 112</a>
  </div>
  <p class="muted">For trip-related concerns such as unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes or property damage, submit a report from the relevant booking so the safety team can identify the trip.</p>
+ <div class="bookingitem" style="margin:12px 0">
+  <h4 style="margin-top:0">Saved emergency contacts</h4>
+  <p class="muted">Save up to three people you trust. These records are not verified yet, and TIMOVO does not automatically send alerts to them. Phone verification and alert delivery will be added only after a secure provider is integrated.</p>
+  <label for="emergencyContactName">Contact name</label>
+  <input id="emergencyContactName" type="text" maxlength="80" autocomplete="name" placeholder="Full name">
+  <label for="emergencyContactPhone">Phone number (international format)</label>
+  <input id="emergencyContactPhone" type="tel" maxlength="16" inputmode="tel" autocomplete="tel" placeholder="+2348012345678">
+  <label for="emergencyContactRelationship">Relationship</label>
+  <input id="emergencyContactRelationship" type="text" maxlength="40" placeholder="e.g. Family, friend">
+  <button type="button" class="secondary" id="saveEmergencyContact">Save contact</button>
+  <p id="emergencyContactStatus" class="muted" role="status" aria-live="polite"></p>
+  <div id="emergencyContactList" aria-live="polite"></div>
+ </div>
  <button type="button" class="primary" onclick="openAccountSection('bookingHistory')">Open my trips and reports</button>
  <p class="muted" style="font-size:11px;margin-bottom:0">Never share your password or one-time verification code with anyone claiming to be TIMOVO support.</p>
 </section>
@@ -1610,6 +1623,57 @@ function openPassengerBooking(){
  target?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
 
+async function loadEmergencyContacts(){
+ const list=document.getElementById("emergencyContactList");
+ const status=document.getElementById("emergencyContactStatus");
+ const save=document.getElementById("saveEmergencyContact");
+ if(!list||!currentUser)return;
+ list.textContent="Loading saved contacts…";
+ const {data,error}=await db.from("trip_emergency_contacts")
+  .select("id,contact_name,phone_e164,relationship,verification_status,created_at")
+  .eq("user_id",currentUser.id).order("created_at",{ascending:true});
+ if(error){list.textContent="Saved contacts could not be loaded. Refresh your account and try again.";return;}
+ list.innerHTML="";
+ if(!data?.length){list.textContent="No emergency contacts saved."; }
+ (data||[]).forEach(contact=>{
+  const row=document.createElement("div");row.className="offeritem";row.style.margin="8px 0";
+  const detail=document.createElement("p");detail.className="muted";
+  detail.textContent=contact.contact_name+" · "+contact.phone_e164+" · "+contact.relationship+" · "+(contact.verification_status==="verified"?"Verified":"Not verified");
+  const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";
+  remove.onclick=async()=>{
+   remove.disabled=true;
+   const {error:removeError}=await db.from("trip_emergency_contacts").delete().eq("id",contact.id).eq("user_id",currentUser.id);
+   if(removeError){remove.disabled=false;if(status)status.textContent="Contact could not be removed. Try again.";return;}
+   await loadEmergencyContacts();
+  };
+  row.append(detail,remove);list.appendChild(row);
+ });
+ if(save){
+  save.onclick=async()=>{
+   const name=document.getElementById("emergencyContactName").value.trim();
+   const phone=document.getElementById("emergencyContactPhone").value.trim();
+   const relationship=document.getElementById("emergencyContactRelationship").value.trim();
+   if(name.length<2||relationship.length<2||!/^\\+[1-9][0-9]{7,14}$/.test(phone)){
+    if(status)status.textContent="Enter a contact name, relationship and phone in international format, such as +2348012345678.";return;
+   }
+   save.disabled=true;save.textContent="Saving…";
+   try{
+    const {error:saveError}=await db.from("trip_emergency_contacts").insert({
+     user_id:currentUser.id,contact_name:name,phone_e164:phone,relationship,verification_status:"unverified"
+    });
+    if(saveError)throw saveError;
+    document.getElementById("emergencyContactName").value="";
+    document.getElementById("emergencyContactPhone").value="";
+    document.getElementById("emergencyContactRelationship").value="";
+    if(status)status.textContent="Contact saved as unverified. TIMOVO will not send alerts to this number yet.";
+    await loadEmergencyContacts();
+   }catch(_){
+    if(status)status.textContent="Contact was not saved. You may have reached the three-contact limit or need to check the details.";
+   }finally{save.disabled=false;save.textContent="Save contact";}
+  };
+ }
+}
+
 async function refreshAccount(){
  const {data}=await db.auth.getUser();
  currentUser=data.user;
@@ -1670,12 +1734,13 @@ async function refreshAccount(){
  setHidden(document.getElementById("communicationSettingsPanel"),role!=="passenger");
  setHidden(document.getElementById("privacyControlsPanel"),false);
  setHidden(document.getElementById("openUniversalPrivacyControls"),role==="passenger");
- setHidden(document.getElementById("safetySupportPanel"),role!=="passenger");
+ setHidden(document.getElementById("safetySupportPanel"),role==="admin");
  setHidden(notificationSection,role!=="passenger");
  setHidden(driverDashboard,role!=="driver");
  setHidden(document.getElementById("driverApplicationEntry"),true);
  document.getElementById("welcome").textContent="Signed in as "+(currentUser.email||"your TIMOVO account")+" · "+role.toUpperCase()+" ACCOUNT";
  await loadProfile();
+ await loadEmergencyContacts();
  if(role==="passenger"){
   message("authMessage","Passenger access confirmed. Your passenger services are ready.");
   await loadCommunicationPreferences();
