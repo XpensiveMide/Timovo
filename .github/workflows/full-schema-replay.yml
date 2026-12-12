@@ -203,7 +203,7 @@ jobs:
                  OR to_regprocedure('public.driver_verify_pickup_pin(uuid,text)') IS NULL
                  OR to_regprocedure('public.create_trip_share_link(uuid,integer)') IS NULL
                  OR to_regprocedure('public.resolve_trip_share_link(text)') IS NULL
-                 OR to_regprocedure('public.revoke_trip_share_link(uuid)') IS NULL THEN
+                 OR to_regprocedure('public.revoke_trip_share_link(text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing TIMOVO trip safety RPCs';
               END IF;
               IF has_table_privilege('authenticated','public.trip_security','SELECT') THEN
