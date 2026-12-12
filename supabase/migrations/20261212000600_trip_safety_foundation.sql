@@ -29,6 +29,31 @@ create table if not exists public.trip_emergency_contacts (
 create index if not exists trip_emergency_contacts_user_idx
   on public.trip_emergency_contacts(user_id, created_at desc);
 
+-- Limit each account to three saved contacts; serialize concurrent inserts on
+-- the owner's profile row so parallel requests cannot exceed the cap.
+create or replace function public.timovo_limit_emergency_contacts()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_count integer;
+begin
+  perform 1 from public.profiles p where p.id = new.user_id for update;
+  if not found then raise exception 'Account profile not found'; end if;
+  select count(*)::integer into v_count
+  from public.trip_emergency_contacts c where c.user_id = new.user_id;
+  if v_count >= 3 then raise exception 'You can save up to three emergency contacts'; end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.timovo_limit_emergency_contacts() from public, anon, authenticated;
+drop trigger if exists timovo_limit_emergency_contacts on public.trip_emergency_contacts;
+create trigger timovo_limit_emergency_contacts
+before insert on public.trip_emergency_contacts
+for each row execute function public.timovo_limit_emergency_contacts();
+
 create table if not exists public.trip_share_tokens (
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null references public.bookings(id) on delete cascade,
