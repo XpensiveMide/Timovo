@@ -21,8 +21,6 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/20261212000300_enforce_current_signup_consent.sql"
-      - "supabase/tests/financial_ledger_empty_schema_setup.sql"
-      - "supabase/tests/financial_ledger_empty_schema_smoke.sql"
       - "supabase/functions/_shared/commission.ts"
       - "supabase/functions/_shared/commission_test.ts"
       - "supabase/functions/paystack-webhook/**"
