@@ -1117,8 +1117,18 @@ async function downloadMyData(){
   const bookingIds=(bookings.data||[]).map(x=>x.id);
   const offerQuery=db.from("driver_offers").select("booking_id,offered_fare,status,created_at").order("created_at",{ascending:false}).limit(3000);
   const offerResult=bookingIds.length?await offerQuery.or("driver_id.eq."+uid+",booking_id.in.("+bookingIds.join(",")+")"):await offerQuery.eq("driver_id",uid);
-  if(offerResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
+  const [messageResult,paymentResult,locationResult]=await Promise.all([
+   bookingIds.length
+    ?db.from("trip_messages").select("id,booking_id,sender_id,body,created_at").or("sender_id.eq."+uid+",booking_id.in.("+bookingIds.join(",")+")").order("created_at",{ascending:false}).limit(3000)
+    :db.from("trip_messages").select("id,booking_id,sender_id,body,created_at").eq("sender_id",uid).order("created_at",{ascending:false}).limit(3000),
+   db.from("trip_payment_attempts").select("booking_id,provider,provider_reference,amount,currency,status,amount_refunded,failure_code,created_at,updated_at,paid_at,refunded_at,refunds_synced_at").eq("payer_id",uid).order("created_at",{ascending:false}).limit(500),
+   db.from("driver_locations").select("booking_id,latitude,longitude,accuracy_m,heading_deg,speed_mps,updated_at").eq("driver_id",uid).order("updated_at",{ascending:false}).limit(1000)
+  ]);
+  if(offerResult.error||messageResult.error||paymentResult.error||locationResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
   const offers=offerResult.data||[];
+  const tripMessages=messageResult.data||[];
+  const paymentAttempts=paymentResult.data||[];
+  const driverLocationRecords=locationResult.data||[];
   const exportData={
    export_name:"TIMOVO personal data export",
    generated_at:new Date().toISOString(),
@@ -1127,6 +1137,9 @@ async function downloadMyData(){
    profile:profile.data||null,
    bookings:bookings.data||[],
    driver_offers_for_my_bookings:offers,
+   trip_messages_in_my_bookings:tripMessages,
+   my_payment_attempts:paymentAttempts,
+   my_driver_location_records:driverLocationRecords,
    notifications:notifications.data||[],
    account_consents:consents.data||null,
    communication_preferences:preferences.data||null,
@@ -1146,7 +1159,7 @@ async function downloadMyData(){
   link.download="timovo-my-data-"+new Date().toISOString().slice(0,10)+".json";
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
-  status.textContent="Your data export is ready. Keep the downloaded JSON file private. The export includes up to 1,000 bookings, 2,000 notifications and the recent records listed in the file.";
+  status.textContent="Your data export is ready. Keep the downloaded JSON file private. It includes trip messages, your payment attempts and your own driver-location records where available, alongside the other listed account records. Record caps apply; provider records, private document files, backups and security logs may not be included.";
  }catch(error){status.textContent="We could not prepare the export. Please check your connection and try again.";}
  finally{button.disabled=false;}
 }
