@@ -2703,6 +2703,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <h3>Driver payout bank account</h3>
     <p class="muted">Register a Nigerian bank account in your own legal name. Paystack verifies the account and creates a secure recipient reference. TIMOVO does not store your full account number. Bank setup does not mean a payout has been approved or sent.</p>
     <div id="driverPayoutBankSaved" aria-live="polite" class="muted">Checking payout account status...</div>
+    <div id="driverPayoutRequestArea" class="bookingitem hidden" style="margin:12px 0">
+      <h4 style="margin:0 0 8px">Available driver earnings</h4>
+      <strong id="driverPayoutAvailable" style="font-size:22px">₦0.00</strong>
+      <p class="muted" id="driverPayoutBalanceNote">Balance is calculated from completed, paid and reconciled trips. Pending requests are reserved.</p>
+      <div class="field"><label for="driverPayoutAmount">REQUEST AMOUNT (₦)</label><input id="driverPayoutAmount" inputmode="decimal" autocomplete="off" placeholder="Enter amount"></div>
+      <button class="primary" id="requestDriverPayout" type="button">Request payout review</button>
+      <p class="muted" id="driverPayoutRequestStatus" aria-live="polite"></p>
+    </div>
     <div class="field"><label for="driverPayoutBankSelect">BANK</label><select id="driverPayoutBankSelect"><option value="">Load banks to continue</option></select></div>
     <div class="field"><label for="driverPayoutAccountNumber">10-DIGIT ACCOUNT NUMBER</label><input id="driverPayoutAccountNumber" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Enter your account number"></div>
     <label style="display:flex;gap:9px;align-items:flex-start"><input id="driverPayoutNameConfirm" type="checkbox" style="width:auto;margin-top:3px"> I confirm this is my own bank account and the verified account name must match my TIMOVO legal profile name.</label>
@@ -2756,10 +2764,54 @@ async function loadDriverPayoutBankPanel(driver) {
       ? "Verified account: " + account.account_name + " · " + account.bank_name +
         " · ending " + account.account_last4 + " · " + String(account.status).toUpperCase()
       : "No payout bank account has been registered yet.";
+    const requestArea = document.getElementById("driverPayoutRequestArea");
+    requestArea?.classList.toggle("hidden", !account || account.status !== "verified");
+    if (account?.status === "verified") {
+      try {
+        const balanceResult = await db.functions.invoke("driver-payout-request", { body: { action: "get_summary" } });
+        if (balanceResult.error || balanceResult.data?.error || !balanceResult.data?.summary) throw new Error("Balance is not available yet.");
+        const summary = balanceResult.data.summary;
+        const available = Number(summary.available_kobo || 0) / 100;
+        document.getElementById("driverPayoutAvailable").textContent = "₦" + available.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById("driverPayoutBalanceNote").textContent = summary.has_unresolved_alerts
+          ? "A financial review is pending. New payout requests are paused until it is resolved."
+          : "Paid and completed trip earnings only. Existing payout requests are already reserved. Admin review is required before any transfer.";
+      } catch (_) {
+        document.getElementById("driverPayoutAvailable").textContent = "Not available";
+        document.getElementById("driverPayoutBalanceNote").textContent = "The secure payout balance service is not active in this environment yet.";
+      }
+    }
   } catch (_) {
     saved.textContent = "Bank verification is not available in this environment yet. Your driver account and approved vehicle remain unchanged.";
   }
 }
+
+document.getElementById("requestDriverPayout")?.addEventListener("click", async () => {
+  const button = document.getElementById("requestDriverPayout");
+  const amountInput = document.getElementById("driverPayoutAmount");
+  const status = document.getElementById("driverPayoutRequestStatus");
+  const amount = amountInput.value.trim();
+  if (!/^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+    status.textContent = "Enter a valid payout amount in naira, using up to two decimal places.";
+    return;
+  }
+  if (!confirm("Submit this payout request for TIMOVO administrator review? This does not send money.")) return;
+  button.disabled = true;
+  status.textContent = "Submitting your secure payout request...";
+  try {
+    const result = await db.functions.invoke("driver-payout-request", {
+      body: { action: "request", amount_ngn: amount, idempotency_key: crypto.randomUUID() }
+    });
+    if (result.error || result.data?.error) throw new Error(result.data?.error || result.error.message || "Request failed.");
+    amountInput.value = "";
+    status.textContent = "Payout request recorded for administrator review. No bank transfer has been sent.";
+    await loadDriverPayoutBankPanel({ verification_status: "approved" });
+  } catch (error) {
+    status.textContent = error.message || "Payout request could not be submitted. Refresh and check the balance.";
+  } finally {
+    button.disabled = false;
+  }
+});
 
 document.getElementById("loadDriverPayoutBanks")?.addEventListener("click", async () => {
   const button = document.getElementById("loadDriverPayoutBanks");
