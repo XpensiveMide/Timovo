@@ -15,13 +15,13 @@ on:
       - "supabase/migrations/20261212000200_secure_trip_settlement_ledger.sql"
       - "supabase/migrations/20261212000300_enforce_current_signup_consent.sql"
       - "supabase/migrations/20261212000400_guard_account_deletion_completion.sql"
-      - "supabase/migrations/20261212000400_guard_account_deletion_completion.sql"
       - "supabase/tests/financial_ledger_empty_schema_setup.sql"
       - "supabase/tests/financial_ledger_empty_schema_smoke.sql"
       - "scripts/check_financial_migration.py"
       - ".github/workflows/commission-money-tests.yml"
   pull_request:
     paths:
+      - "supabase/migrations/20261212000400_guard_account_deletion_completion.sql"
       - "supabase/migrations/20261212000300_enforce_current_signup_consent.sql"
       - "supabase/functions/_shared/commission.ts"
       - "supabase/functions/_shared/commission_test.ts"
