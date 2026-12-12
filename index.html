@@ -3214,7 +3214,6 @@ async function loadDriverDashboard() {
       button.disabled = true;
       try {
         if(driver.is_available)await timovoStopDriverPresence();
-      try {
         const { data, error } = await db.rpc("driver_set_availability", {
           p_available: !driver.is_available
         });
