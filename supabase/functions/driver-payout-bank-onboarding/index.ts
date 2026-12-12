@@ -1,9 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigins = new Set([
-  "https://timovo.pages.dev",
-  "https://timovo.netlify.app",
-]);
+const allowedOrigins = new Set(["https://timovo.pages.dev"]);
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -11,7 +8,7 @@ const corsHeaders = {
 };
 function reply(body: unknown, status = 200, origin = "") {
   const headers = new Headers({ ...corsHeaders, "Content-Type": "application/json" });
-  if (allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin)) {
+  if (allowedOrigins.has(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
   }
   return new Response(JSON.stringify(body), { status, headers });
@@ -41,7 +38,7 @@ async function paystackRequest(path: string, secret: string, init?: RequestInit)
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") {
-    if (!(allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin))) {
+    if (!allowedOrigins.has(origin)) {
       return new Response("Origin not allowed", { status: 403, headers: { Vary: "Origin" } });
     }
     return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } });
