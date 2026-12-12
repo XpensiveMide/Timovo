@@ -45,11 +45,14 @@ create table if not exists public.timovo_financial_ledger_entries (
     'paystack_clearing','customer_funds_held','unapplied_funds_held',
     'timovo_commission_revenue','driver_payable'
   )),
+  driver_id uuid references public.drivers(id) on delete restrict,
   debit_kobo bigint not null default 0 check (debit_kobo >= 0),
   credit_kobo bigint not null default 0 check (credit_kobo >= 0),
   created_at timestamptz not null default now(),
   primary key (batch_id,line_number),
-  check ((debit_kobo > 0 and credit_kobo = 0) or (credit_kobo > 0 and debit_kobo = 0))
+  check ((debit_kobo > 0 and credit_kobo = 0) or (credit_kobo > 0 and debit_kobo = 0)),
+  check ((account_code = 'driver_payable' and driver_id is not null)
+      or (account_code <> 'driver_payable' and driver_id is null))
 );
 
 create table if not exists public.timovo_financial_reconciliation_alerts (
@@ -179,6 +182,8 @@ begin
        or x.account_code is null or x.debit_kobo is null or x.credit_kobo is null
        or x.debit_kobo < 0 or x.credit_kobo < 0
        or (x.debit_kobo > 0 and x.credit_kobo > 0)
+       or (x.account_code = 'driver_payable' and x.driver_id is null)
+       or (x.account_code <> 'driver_payable' and x.driver_id is not null)
      ) then
     raise exception 'Financial journal is invalid or unbalanced.';
   end if;
@@ -194,11 +199,11 @@ begin
   end if;
 
   insert into public.timovo_financial_ledger_entries(
-    batch_id,line_number,account_code,debit_kobo,credit_kobo
+    batch_id,line_number,account_code,driver_id,debit_kobo,credit_kobo
   )
-  select v_batch_id,x.ordinality::smallint,x.account_code,x.debit_kobo,x.credit_kobo
+  select v_batch_id,x.ordinality::smallint,x.account_code,x.driver_id,x.debit_kobo,x.credit_kobo
   from jsonb_to_recordset(p_lines) with ordinality as x(
-    account_code text,debit_kobo bigint,credit_kobo bigint,ordinality bigint
+    account_code text,debit_kobo bigint,credit_kobo bigint,driver_id uuid,ordinality bigint
   )
   where x.debit_kobo > 0 or x.credit_kobo > 0;
 
@@ -441,7 +446,7 @@ begin
           jsonb_build_array(
             jsonb_build_object('account_code','timovo_commission_revenue',
               'debit_kobo',v_commission_reversal-v_old_commission_reversal,'credit_kobo',0),
-            jsonb_build_object('account_code','driver_payable',
+            jsonb_build_object('account_code','driver_payable','driver_id',v_booking.driver_id,
               'debit_kobo',v_driver_reversal-v_old_driver_reversal,'credit_kobo',0),
             jsonb_build_object('account_code','paystack_clearing','debit_kobo',0,'credit_kobo',v_refund_delta)
           )
@@ -506,7 +511,8 @@ begin
       jsonb_build_array(
         jsonb_build_object('account_code','customer_funds_held','debit_kobo',v_net,'credit_kobo',0),
         jsonb_build_object('account_code','timovo_commission_revenue','debit_kobo',0,'credit_kobo',v_net_commission),
-        jsonb_build_object('account_code','driver_payable','debit_kobo',0,'credit_kobo',v_net_driver)
+        jsonb_build_object('account_code','driver_payable','driver_id',v_booking.driver_id,
+          'debit_kobo',0,'credit_kobo',v_net_driver)
       )
     );
   end if;
@@ -577,6 +583,118 @@ revoke all on function public.timovo_reconcile_trip_financials(uuid) from public
 grant execute on function public.timovo_reconcile_trip_financials(uuid) to service_role;
 revoke all on function public.timovo_reconcile_on_payment_change() from public,anon,authenticated;
 revoke all on function public.timovo_reconcile_on_booking_change() from public,anon,authenticated;
+
+create table if not exists public.timovo_driver_payout_requests (
+  id uuid primary key default gen_random_uuid(),
+  driver_id uuid not null references public.drivers(id) on delete restrict,
+  amount_kobo bigint not null check (amount_kobo > 0),
+  currency text not null default 'NGN' check (currency='NGN'),
+  provider_recipient_code text not null,
+  idempotency_key text not null unique,
+  status text not null default 'requested'
+    check (status in ('requested','approved','processing','paid','failed','held')),
+  reviewed_by uuid references auth.users(id) on delete restrict,
+  reviewed_at timestamptz,
+  provider_transfer_reference text unique,
+  paid_at timestamptz,
+  failure_code text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists timovo_one_active_payout_per_driver_idx
+  on public.timovo_driver_payout_requests(driver_id)
+  where status in ('requested','approved','processing');
+
+alter table public.timovo_driver_payout_requests enable row level security;
+revoke all on public.timovo_driver_payout_requests from public,anon,authenticated;
+grant select on public.timovo_driver_payout_requests to service_role;
+
+create or replace function public.timovo_request_driver_payout(
+  p_driver_id uuid,
+  p_amount_kobo bigint,
+  p_provider_recipient_code text,
+  p_idempotency_key text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_driver public.drivers%rowtype;
+  v_available bigint;
+  v_reserved bigint;
+  v_request_id uuid;
+begin
+  if current_setting('request.jwt.claim.role',true) is distinct from 'service_role' then
+    raise exception 'Service role required';
+  end if;
+  if p_driver_id is null or p_amount_kobo is null or p_amount_kobo <= 0
+     or p_provider_recipient_code is null
+     or length(btrim(p_provider_recipient_code)) < 4
+     or length(p_provider_recipient_code) > 180
+     or p_idempotency_key is null or length(p_idempotency_key) < 8
+     or length(p_idempotency_key) > 180 then
+    raise exception 'Invalid driver payout request';
+  end if;
+
+  select * into v_driver
+  from public.drivers
+  where id=p_driver_id
+  for update;
+  if not found or v_driver.verification_status <> 'approved' then
+    raise exception 'Only an approved driver can request a payout';
+  end if;
+
+  if exists (
+    select 1
+    from public.timovo_financial_reconciliation_alerts a
+    join public.bookings b on b.id=a.booking_id
+    where b.driver_id=p_driver_id and a.resolved_at is null
+  ) then
+    raise exception 'Driver has unresolved financial reconciliation alerts';
+  end if;
+
+  if exists (
+    select 1 from public.timovo_driver_payout_requests p
+    where p.driver_id=p_driver_id and p.status in ('requested','approved','processing')
+  ) then
+    raise exception 'A payout request is already active for this driver';
+  end if;
+
+  select coalesce(sum(e.credit_kobo-e.debit_kobo),0)::bigint
+  into v_available
+  from public.timovo_financial_ledger_entries e
+  where e.account_code='driver_payable' and e.driver_id=p_driver_id;
+
+  select coalesce(sum(p.amount_kobo),0)::bigint
+  into v_reserved
+  from public.timovo_driver_payout_requests p
+  where p.driver_id=p_driver_id and p.status in ('requested','approved','processing');
+
+  if p_amount_kobo > v_available-v_reserved then
+    raise exception 'Requested payout exceeds the available driver balance';
+  end if;
+
+  insert into public.timovo_driver_payout_requests(
+    driver_id,amount_kobo,provider_recipient_code,idempotency_key,status
+  ) values (
+    p_driver_id,p_amount_kobo,p_provider_recipient_code,p_idempotency_key,'requested'
+  )
+  returning id into v_request_id;
+
+  return jsonb_build_object(
+    'payout_request_id',v_request_id,
+    'amount_kobo',p_amount_kobo,
+    'currency','NGN',
+    'status','requested'
+  );
+end;
+$function$;
+
+revoke all on function public.timovo_request_driver_payout(uuid,bigint,text,text) from public,anon,authenticated;
+grant execute on function public.timovo_request_driver_payout(uuid,bigint,text,text) to service_role;
 
 comment on table public.timovo_trip_settlements is
   'Server-maintained trip financial snapshots. Driver payable is a liability, not proof of a completed bank payout.';
