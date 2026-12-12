@@ -92,4 +92,21 @@ end
 $non_passenger_denied$;
 
 reset role;
-select 'PASS: nearby discovery eligibility, freshness, service-area, role and input-bound tests' as test_result;
+do $fair_fare_fails_closed$
+declare guide record;
+begin
+ select * into guide
+ from public.customer_get_fair_fare_guide(
+   'Igbara-Odo Market','FUTA Gate','Igbara-Odo','Ekiti','ride','car'
+ );
+ if guide.available is distinct from false
+    or guide.sample_count <> 0
+    or guide.lower_fare is not null
+    or guide.typical_fare is not null
+    or guide.upper_fare is not null then
+   raise exception 'Fair fare guide must not invent a range without comparable completed trips';
+ end if;
+end
+$fair_fare_fails_closed$;
+
+select 'PASS: nearby discovery and fair-fare safeguards' as test_result;
