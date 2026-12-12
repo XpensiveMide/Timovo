@@ -167,3 +167,34 @@ A fresh read-only catalog and Supabase security-advisor check supersedes the ear
 3. Continue function-by-function review of the non-admin RPCs, especially booking ownership, participant checks, privacy returned by profile/detail functions, and state transitions.
 4. The Auth advisor still reports leaked-password protection disabled. The connected organization is on the Free plan, and the documented feature requires Pro or above. This is an owner-approved plan/configuration decision; no upgrade or Auth setting was changed.
 5. Production remains unreleased for the branch vehicle-verification upgrade until the live/branch schema and exact vehicle-binding differences are reconciled and exercised in a separate staging environment.
+
+
+## Complete definition review of the 22 authenticated-callable SECURITY DEFINER RPCs — 12 December 2026
+
+A fresh read-only query retrieved the complete definitions for all 22 public SECURITY DEFINER functions executable by the `authenticated` role. The following is a code-level review of the authorization conditions visible in those definitions, not a penetration test and not a substitute for live role/JWT integration tests.
+
+### Six administrator-only functions
+
+- `admin_get_driver_recruitment_contact`: calls `assert_admin_mfa()`, then checks the admin allow-list before returning a driver's name and phone.
+- `admin_review_trip_safety_report`: calls the MFA helper and checks admin membership before changing report status and notifying the reporter.
+- `admin_review_vehicle`: MFA + admin allow-list; validates decision, locks driver and vehicle, prevents rejecting a vehicle used by an active trip, and requires complete vehicle details/current documents before approval.
+- `admin_review_vehicle_document`: MFA + admin allow-list; validates review decision/expiry, locks the driver and exact owned vehicle, prevents rejecting required safety documents during an active trip, and removes approval/availability after a required document is rejected.
+- `admin_set_driver_verification`: MFA + admin allow-list; locks the driver and requires approved identity plus current approved licence before approval.
+- `admin_set_service_city_active`: MFA + admin allow-list; only updates a Nigerian service area and takes drivers in a deactivated area offline.
+
+### Sixteen passenger, driver, privacy, and account functions
+
+- Passenger booking controls: `customer_accept_driver_offer`, `customer_cancel_assigned_booking`, and `customer_cancel_pending_booking` check the signed-in passenger against the booking owner and enforce pending/assigned state, driver/vehicle eligibility, and allowed cancellation stage.
+- Passenger-only information: `customer_get_assigned_driver_details` and `customer_get_driver_offer_summary` require booking ownership and an active assigned trip or a pending offer, respectively. The assigned-details RPC returns driver phone only to the owning passenger for an active trip; legacy vehicle records are explicitly marked unverified.
+- Driver controls: `driver_cancel_assigned_booking`, `driver_set_availability`, `driver_set_service_area`, `driver_set_vehicle_arrangement`, and `driver_update_trip_status` operate on `auth.uid()` or a booking assigned to that user. Availability requires approved driver status, current licence, no active trip, an active service area, and an approved vehicle with current documents. Trip updates enforce assigned-driver identity and strict status progression.
+- Participant-only reputation/privacy: `get_trip_counterpart_profile` and `get_trip_counterpart_reputation` require the caller to be one of the booking's passenger/driver participants and the trip to be in an eligible state. `get_my_trip_rating_summary` returns only the caller's own review summary.
+- Completed-trip actions: `submit_trip_review` requires a completed trip and passenger/assigned-driver participation, validates the rating/comment, and relies on a uniqueness constraint to prevent duplicate reviews. `submit_trip_safety_report` requires booking participation and validates report category/description.
+- Account preference: `timovo_set_marketing_consent` updates only the consent row belonging to `auth.uid()`.
+
+### Review conclusion and remaining controls
+
+- All 22 definitions have a function-level `search_path`; the catalog query confirmed zero EXECUTE privilege for `anon`.
+- The six administrator RPCs explicitly call the MFA helper and check admin membership. The helper requires JWT assurance `aal2` and membership in `public.admin_users`.
+- The remaining 16 definitions contain caller/booking ownership, participant, driver identity, state, or own-account checks as described above. This is encouraging evidence for least-privilege intent, but it does not establish that every edge case is safe under concurrency or every UI path is correct.
+- Retain the advisor warnings as open review items until role-specific tests and independent security review are completed. Do not suppress the warnings by blanket revocation: the 16 application RPCs are intended authenticated workflows.
+- No production grants, function bodies, settings, rows, or policies were modified by this review.
