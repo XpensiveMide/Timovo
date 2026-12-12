@@ -236,6 +236,7 @@ jobs:
           DO $check$
           DECLARE
             terms_rls boolean;
+            driver_response_definition text;
           BEGIN
             SELECT c.relrowsecurity INTO terms_rls
             FROM pg_class c
@@ -267,6 +268,15 @@ jobs:
               OR NOT has_function_privilege('authenticated','public.customer_decline_driver_counteroffer(uuid)','EXECUTE')
               OR NOT has_function_privilege('authenticated','public.customer_accept_driver_offer(uuid)','EXECUTE') THEN
               RAISE EXCEPTION 'Authenticated fare negotiation RPC grants are missing';
+            END IF;
+            SELECT pg_get_functiondef(
+              'public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure
+            ) INTO driver_response_definition;
+            IF position('if not p_accept' in lower(driver_response_definition)) = 0
+              OR position('select t.minimum_fare' in lower(driver_response_definition)) = 0
+              OR position('if not p_accept' in lower(driver_response_definition))
+                 > position('select t.minimum_fare' in lower(driver_response_definition)) THEN
+              RAISE EXCEPTION 'Drivers must be able to decline a counteroffer below their private minimum';
             END IF;
           END
           $check$;
