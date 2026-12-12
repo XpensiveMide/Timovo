@@ -132,3 +132,67 @@ $$;
 
 revoke all on function public.customer_find_nearby_drivers(double precision, double precision, integer, text, text) from public, anon;
 grant execute on function public.customer_find_nearby_drivers(double precision, double precision, integer, text, text) to authenticated;
+
+
+-- Data-backed fare guidance for an exact local route. Never invent a benchmark:
+-- fewer than five completed comparable trips returns available=false and NULL fares.
+create or replace function public.customer_get_fair_fare_guide(
+  p_pickup text,
+  p_destination text,
+  p_city text,
+  p_state text,
+  p_service_type text,
+  p_vehicle_type text
+)
+returns table (
+  available boolean,
+  sample_count integer,
+  lower_fare numeric,
+  typical_fare numeric,
+  upper_fare numeric,
+  currency text,
+  sample_window_days integer
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  with comparable as (
+    select b.agreed_fare
+    from public.bookings b
+    where b.status = 'completed'
+      and b.agreed_fare is not null
+      and b.trip_completed_at >= now() - interval '90 days'
+      and lower(regexp_replace(trim(b.pickup), '\\s+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_pickup), '\\s+', ' ', 'g'))
+      and lower(regexp_replace(trim(b.destination), '\\s+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_destination), '\\s+', ' ', 'g'))
+      and lower(b.city) = lower(p_city)
+      and lower(coalesce(b.state, '')) = lower(coalesce(p_state, ''))
+      and b.service_type = p_service_type
+      and lower(coalesce(b.vehicle_type, '')) = lower(coalesce(p_vehicle_type, ''))
+  ), stats as (
+    select count(*)::integer as n,
+      percentile_cont(0.25) within group (order by agreed_fare) as q1,
+      percentile_cont(0.50) within group (order by agreed_fare) as med,
+      percentile_cont(0.75) within group (order by agreed_fare) as q3
+    from comparable
+  )
+  select
+    (s.n >= 5 and auth.uid() is not null and exists (
+      select 1 from public.profiles p where p.id = auth.uid() and p.role = 'customer'
+    )) as available,
+    s.n,
+    case when s.n >= 5 then round(s.q1::numeric, 2) else null end,
+    case when s.n >= 5 then round(s.med::numeric, 2) else null end,
+    case when s.n >= 5 then round(s.q3::numeric, 2) else null end,
+    'NGN'::text,
+    90
+  from stats s
+  where auth.uid() is not null
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'customer');
+$$;
+
+revoke all on function public.customer_get_fair_fare_guide(text, text, text, text, text, text) from public, anon;
+grant execute on function public.customer_get_fair_fare_guide(text, text, text, text, text, text) to authenticated;
