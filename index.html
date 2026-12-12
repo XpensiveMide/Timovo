@@ -976,27 +976,36 @@ let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
 let driverPresenceWatchId = null;
 let driverPresenceWriteBusy = false;
+let driverPresenceWritePromise = Promise.resolve();
+let driverPresenceStopping = false;
 async function timovoWriteDriverPresence(position){
- if(!currentUser || driverPresenceWriteBusy || Date.now()-lastDriverLocationWriteAt<20000)return;
+ if(!currentUser||driverPresenceStopping||driverPresenceWriteBusy||Date.now()-lastDriverLocationWriteAt<20000)return;
  driverPresenceWriteBusy=true;
  const p=position.coords;
- try{
-  const {error}=await db.from('driver_presence').upsert({driver_id:currentUser.id,latitude:p.latitude,longitude:p.longitude,accuracy_m:Number.isFinite(p.accuracy)?Math.round(p.accuracy):null,heading_deg:Number.isFinite(p.heading)&&p.heading>=0?p.heading:null},{onConflict:'driver_id'});
-  const status=document.getElementById('driverLocationStatus');
-  if(error){if(status)status.textContent='Location update failed. Check your connection and online status.';return;}
-  lastDriverLocationWriteAt=Date.now();
-  if(status)status.textContent='Live location is being shared. Updates stop when you stop sharing or go offline.';
- }catch(error){const status=document.getElementById('driverLocationStatus');if(status)status.textContent='Location update could not be confirmed. Check your connection.';}
- finally{driverPresenceWriteBusy=false;}
+ const write=(async()=>{
+  try{
+   const {error}=await db.from('driver_presence').upsert({driver_id:currentUser.id,latitude:p.latitude,longitude:p.longitude,accuracy_m:Number.isFinite(p.accuracy)?Math.round(p.accuracy):null,heading_deg:Number.isFinite(p.heading)&&p.heading>=0?p.heading:null},{onConflict:'driver_id'});
+   const status=document.getElementById('driverLocationStatus');
+   if(error){if(status)status.textContent='Location update failed. Check your connection and online status.';return;}
+   lastDriverLocationWriteAt=Date.now();
+   if(status)status.textContent='Live location is being shared. Updates stop when you stop sharing or go offline.';
+  }catch(error){const status=document.getElementById('driverLocationStatus');if(status)status.textContent='Location update could not be confirmed. Check your connection.';}
+  finally{driverPresenceWriteBusy=false;}
+ })();
+ driverPresenceWritePromise=write;
+ await write;
 }
 function timovoStopDriverPresenceWatch(){if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}}
 async function timovoStopDriverPresence(){
+ driverPresenceStopping=true;
  timovoStopDriverPresenceWatch();
+ await driverPresenceWritePromise;
  if(currentUser){const {error}=await db.from('driver_presence').delete().eq('driver_id',currentUser.id);if(error){const status=document.getElementById('driverLocationStatus');if(status)status.textContent='Sharing stopped on this device, but the last location could not be cleared. It will expire automatically.';return;}}
  const status=document.getElementById('driverLocationStatus');if(status)status.textContent='Location sharing is off.';
  const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Share live location';
 }
 function timovoStartDriverPresence(){
+ driverPresenceStopping=false;
  const status=document.getElementById('driverLocationStatus');
  if(!navigator.geolocation){if(status)status.textContent='Location sharing is not supported by this browser.';return;}
  if(driverPresenceWatchId!==null)return;
