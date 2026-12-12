@@ -482,12 +482,16 @@ begin
 
   if v_booking.status = 'cancelled' then
     update public.timovo_trip_settlements
-    set state='held_for_review',updated_at=now()
+    set state=case when amount_refunded_kobo=gross_kobo then 'refunded'
+                   else 'held_for_review' end,
+        updated_at=now()
     where id=v_settlement.id;
-    insert into public.timovo_financial_reconciliation_alerts(
-      booking_id,payment_attempt_id,alert_code,details
-    ) values (v_booking.id,v_attempt.id,'paid_booking_cancelled',
-              '{"action":"refund_or_manual_review_required"}'::jsonb);
+    if v_refunded < v_gross then
+      insert into public.timovo_financial_reconciliation_alerts(
+        booking_id,payment_attempt_id,alert_code,details
+      ) values (v_booking.id,v_attempt.id,'paid_booking_cancelled',
+                '{"action":"refund_or_manual_review_required"}'::jsonb);
+    end if;
     return;
   end if;
 
@@ -636,6 +640,7 @@ declare
   v_available bigint;
   v_reserved bigint;
   v_request_id uuid;
+  v_request_status text;
 begin
   if current_setting('request.jwt.claim.role',true) is distinct from 'service_role' then
     raise exception 'Service role required';
@@ -666,6 +671,27 @@ begin
     raise exception 'Driver has unresolved financial reconciliation alerts';
   end if;
 
+  select p.id,p.status into v_request_id,v_request_status
+  from public.timovo_driver_payout_requests p
+  where p.idempotency_key=p_idempotency_key;
+  if found then
+    if exists (
+      select 1 from public.timovo_driver_payout_requests p
+      where p.id=v_request_id and p.driver_id=p_driver_id
+        and p.amount_kobo=p_amount_kobo
+        and p.provider_recipient_code=p_provider_recipient_code
+    ) then
+      return jsonb_build_object(
+        'payout_request_id',v_request_id,
+        'amount_kobo',p_amount_kobo,
+        'currency','NGN',
+        'status',v_request_status,
+        'reused',true
+      );
+    end if;
+    raise exception 'Payout idempotency key was already used for a different request';
+  end if;
+
   if exists (
     select 1 from public.timovo_driver_payout_requests p
     where p.driver_id=p_driver_id and p.status in ('requested','approved','processing')
@@ -686,28 +712,6 @@ begin
   if p_amount_kobo > v_available-v_reserved then
     raise exception 'Requested payout exceeds the available driver balance';
   end if;
-
-  select p.id into v_request_id
-  from public.timovo_driver_payout_requests p
-  where p.idempotency_key=p_idempotency_key;
-  if found then
-    if exists (
-      select 1 from public.timovo_driver_payout_requests p
-      where p.id=v_request_id and p.driver_id=p_driver_id
-        and p.amount_kobo=p_amount_kobo
-        and p.provider_recipient_code=p_provider_recipient_code
-    ) then
-      return jsonb_build_object(
-        'payout_request_id',v_request_id,
-        'amount_kobo',p_amount_kobo,
-        'currency','NGN',
-        'status','requested',
-        'reused',true
-      );
-    end if;
-    raise exception 'Payout idempotency key was already used for a different request';
-  end if;
-
   insert into public.timovo_driver_payout_requests(
     driver_id,amount_kobo,provider_recipient_code,idempotency_key,status
   ) values (
