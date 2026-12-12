@@ -8,6 +8,27 @@ create role service_role nologin bypassrls;
 
 create schema auth;
 create table auth.users (id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $ select null::uuid $;
+create function auth.jwt() returns jsonb language sql stable as $ select '{}'::jsonb $;
+
+create table public.profiles (
+  id uuid primary key references auth.users(id),
+  full_name text
+);
+create table public.admin_users (
+  user_id uuid primary key references auth.users(id)
+);
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id),
+  booking_id uuid,
+  notification_type text not null,
+  title text not null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create function public.assert_admin_mfa() returns void
+language plpgsql as $ begin raise exception 'Admin fixture only'; end $;
 
 create table public.drivers (
   id uuid primary key,
