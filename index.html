@@ -1998,9 +1998,13 @@ document.getElementById("findNearbyDriversButton")?.addEventListener("click",beg
    return;
   }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
-  message("bookingMessage",scheduledAt
-   ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
-   :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
+  const journeySummary=booking.pickup+" → "+booking.destination;
+  const serviceLabel=messages[booking.service_type]||"Your journey";
+  const tripDetails=serviceLabel+" · "+journeySummary+" · "+booking.city+", "+booking.state+" · "+booking.vehicle_type;
+  const pickupTime=scheduledAt
+   ?new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})
+   :"As soon as an eligible driver accepts";
+  message("bookingMessage","BOOKING REQUEST SAVED · PENDING\n"+tripDetails+"\nPickup: "+pickupTime+" (Nigeria time). Check My bookings for updates. No driver has been dispatched or confirmed yet.");
   document.getElementById("bookingForm").reset();
   smartBookingFutureIntent=false;
   refreshScheduledBookingLimits();
