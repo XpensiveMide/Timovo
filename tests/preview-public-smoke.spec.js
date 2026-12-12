@@ -31,3 +31,20 @@ test.describe("TIMOVO public mobile smoke checks", () => {
     expect(widths.document).toBeLessThanOrEqual(widths.viewport + 8);
   });
 });
+
+
+test("loads the limited trip-share viewer and rejects an unknown token", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: "window.supabase={createClient:()=>({rpc:async()=>({data:[],error:null})})};"
+    })
+  );
+  await page.goto(baseURL + "/trip-share.html?token=" + "a".repeat(64), {
+    waitUntil: "domcontentloaded", timeout: 30000
+  });
+  await expect(page).toHaveTitle(/TIMOVO.*Shared trip/i);
+  await expect(page.locator("#message")).toContainText(/invalid|expired|revoked/i);
+  await expect(page.locator("#trip")).toBeHidden();
+});
