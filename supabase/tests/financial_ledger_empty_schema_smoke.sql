@@ -52,6 +52,42 @@ begin
 end
 $payout_validation$;
 
+set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false);
+
+do $admin_mfa_guards$
+begin
+  begin
+    perform public.admin_list_timovo_payout_queue(10);
+    raise exception 'Expected admin queue to require MFA';
+  exception when others then
+    if sqlerrm = 'Expected admin queue to require MFA' then
+      raise;
+    end if;
+    if sqlerrm <> 'Admin fixture only' then
+      raise;
+    end if;
+  end;
+
+  begin
+    perform public.admin_review_timovo_driver_payout(
+      null,'approve',null
+    );
+    raise exception 'Expected payout review to require MFA';
+  exception when others then
+    if sqlerrm = 'Expected payout review to require MFA' then
+      raise;
+    end if;
+    if sqlerrm <> 'Admin fixture only' then
+      raise;
+    end if;
+  end;
+end
+$admin_mfa_guards$;
+
+reset role;
+select set_config('request.jwt.claim.role','service_role',false);
+
 do $permissions$
 begin
   if has_function_privilege(
