@@ -518,6 +518,7 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 .timovo-phone-coming-soon p{margin:0;font-size:11px;line-height:1.45}
 
 .timovo-driver-economics{margin:9px 0 12px;padding:11px 12px;border:1px solid rgba(139,184,75,.32);border-radius:12px;background:#f4f8ed;color:#31442b;font-size:12px;line-height:1.55}
+.timovo-signup-consent{display:grid;gap:10px;margin:14px 0;padding:13px;border:1px solid #e4e8e4;border-radius:13px;background:#fbfcfa}.timovo-consent-draft{padding:10px 11px;border:1px solid #ead7a8;border-radius:9px;background:#fff8e9;color:#76591f;font-size:11px;line-height:1.5}.timovo-consent-option{display:flex;align-items:flex-start;gap:9px;color:#35464a;font-size:11px;line-height:1.5}.timovo-consent-option input{width:16px;height:16px;min-width:16px;margin:2px 0 0;accent-color:#426b4c}.timovo-consent-option a{color:#426b4c;font-weight:800;text-decoration:underline}#timovoSignupConsent{display:none}#authEmailPanel.is-signup #timovoSignupConsent{display:grid}
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
@@ -716,6 +717,12 @@ button.timovo-account-tile{width:100%;cursor:pointer}
    <label for="password">PASSWORD</label>
    <input id="password" type="password" minlength="12" maxlength="72" placeholder="Create a strong password" autocomplete="new-password">
    <p id="authPasswordHint" class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
+  </div>
+  <div id="timovoSignupConsent" class="timovo-signup-consent">
+   <div class="timovo-consent-draft" role="status">Account registration is being prepared. TIMOVO’s legal policies are still drafts and are not ready for acceptance.</div>
+   <label class="timovo-consent-option"><input id="timovoAgeConfirmed" type="checkbox"><span>I confirm that I am at least 18 years old (or the higher legal age where I live).</span></label>
+   <label class="timovo-consent-option"><input id="timovoTermsAccepted" type="checkbox"><span>I have read and agree to the <a href="/terms-draft.html" target="_blank" rel="noopener">Terms & Conditions draft</a> and <a href="/privacy-draft.html" target="_blank" rel="noopener">Privacy Policy draft</a>.</span></label>
+   <label class="timovo-consent-option"><input id="timovoMarketingOptIn" type="checkbox"><span>Optional: I agree to receive TIMOVO offers and promotional updates. I can withdraw this choice later.</span></label>
   </div>
   <div class="timovo-auth-links">
    <button type="button" onclick="sendPasswordReset()">Forgot password?</button>
@@ -1286,8 +1293,17 @@ function timovoPasswordIssue(password){
  return "";
 }
 
+const TIMOVO_REGISTRATION_POLICIES_FINAL = false;
+const TIMOVO_TERMS_VERSION = "0.1-draft";
+const TIMOVO_PRIVACY_VERSION = "0.1-draft";
+
 async function register(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}
+ if(!TIMOVO_REGISTRATION_POLICIES_FINAL){message("authMessage","New account registration is temporarily unavailable while TIMOVO completes its legal policies. Existing users can still sign in.");return;}
+ const ageConfirmed=document.getElementById("timovoAgeConfirmed")?.checked===true;
+ const termsAccepted=document.getElementById("timovoTermsAccepted")?.checked===true;
+ const marketingOptIn=document.getElementById("timovoMarketingOptIn")?.checked===true;
+ if(!ageConfirmed||!termsAccepted){message("authMessage","Confirm your age and accept the current Terms & Conditions and Privacy Policy before creating an account.");return;}
  const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
@@ -1296,7 +1312,7 @@ async function register(){
  if(!email||passwordIssue){message("authMessage",!email?"Enter a valid email address.":passwordIssue);return;}
  message("authMessage","Creating your TIMOVO account...");
  try{
-  const {data,error}=await db.auth.signUp({email,password});
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{timovo_consent:{age_confirmed:true,terms_accepted:true,terms_version:TIMOVO_TERMS_VERSION,privacy_version:TIMOVO_PRIVACY_VERSION,marketing_opt_in:marketingOptIn}}}});
   if(error){message("authMessage","Your account could not be created. Check your details and connection, then try again.");return;}
   if(data.session){currentUser=data.user;await refreshAccount();return;}
   if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
@@ -1323,6 +1339,8 @@ async function resendConfirmation(){
 
 function setAuthMode(mode){
  const signup=mode!=="login";
+ const authEmailPanel=document.getElementById("authEmailPanel");
+ if(authEmailPanel)authEmailPanel.classList.toggle("is-signup",signup);
  const signupTab=document.getElementById("authSignupTab");
  const loginTab=document.getElementById("authLoginTab");
  const heading=document.getElementById("authHeading");
