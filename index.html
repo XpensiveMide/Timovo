@@ -3726,6 +3726,32 @@ async function loadDriverActiveTripsInternal() {
     const route = document.createElement("p");
     route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
     card.append(heading, route);
+    const stage=document.createElement("div");
+    stage.className="bookingitem";
+    stage.style.margin="10px 0";
+    const stageTitle=document.createElement("strong");
+    const stageDetail=document.createElement("p");
+    stageDetail.className="muted";
+    stageDetail.style.margin="5px 0 0";
+    const stageLabels={
+      accepted:["Trip accepted","Contact the passenger and travel to the agreed pickup point. Mark arrival only when you are physically there."],
+      arrived:["Driver arrived","Confirm the passenger is safely in the vehicle before starting the trip."],
+      in_progress:["Trip in progress","Travel safely to the destination. Mark completed only after the passenger has reached the destination."]
+    };
+    stageTitle.textContent=stageLabels[trip.status]?.[0]||"Trip status";
+    stageDetail.textContent=stageLabels[trip.status]?.[1]||"Follow the trip instructions.";
+    stage.append(stageTitle,stageDetail);
+    const milestones=[
+      ["Driver arrived",trip.driver_arrived_at],
+      ["Trip started",trip.trip_started_at]
+    ];
+    milestones.forEach(([label,value])=>{
+      if(!value)return;
+      const time=document.createElement("p");time.className="muted";time.style.margin="5px 0 0";
+      time.textContent=label+": "+new Date(value).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+      stage.appendChild(time);
+    });
+    card.appendChild(stage);
     void renderTripCounterpartProfile(card,trip.id);
     card.dataset.tripStatus=trip.status;
     const activelySharing=sharedLocationBookingIds.has(trip.id);
@@ -3797,19 +3823,22 @@ async function loadDriverActiveTripsInternal() {
             p_booking_id: trip.id, p_next_status: next
           });
           if (updateError) {
-            statusMessage("The trip update could not be confirmed. Refresh active trips and check the current trip status before trying again.");
-            await loadDriverActiveTrips();
+            button.disabled=true;
+            button.textContent="Refresh trips to check";
+            statusMessage("The trip update was not confirmed. This action is locked to prevent a duplicate status change. Refresh active trips and check the current status.");
+            try{await loadDriverActiveTrips();}catch{}
             return;
           }
+          button.disabled=true;
+          button.textContent=next==="completed"?"Trip completed":"Status updated";
           statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
           await loadDriverActiveTrips();
           await loadBookings();
         }catch(error){
-          statusMessage("We couldn't confirm the trip update. Refresh active trips before trying again.");
+          button.disabled=true;
+          button.textContent="Refresh trips to check";
+          statusMessage("We couldn't confirm the trip update. The action is locked to prevent a duplicate status change. Refresh active trips before trying again.");
           try{await loadDriverActiveTrips();}catch{}
-        }finally{
-          button.disabled = false;
-          button.textContent = label;
         }
       };
       card.appendChild(button);
