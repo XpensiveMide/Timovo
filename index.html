@@ -974,30 +974,45 @@ if(IS_DEPLOY_PREVIEW){
 }
 
 // Defence in depth: this preview shares the production Supabase project.
-// Block every table write and RPC call at the client boundary, not only
-// selected buttons, so an overlooked UI handler cannot mutate live data.
+// It must not read or mutate production tables, RPCs, storage, or auth.
 if(IS_DEPLOY_PREVIEW){
-  const originalFrom=db.from.bind(db);
-  db.from=(table)=>new Proxy(originalFrom(table),{
-    get(target,property){
+  const blockedQuery = new Proxy({}, {
+    get(_target, property){
+      if(property==="then") return (resolve,reject)=>Promise.resolve({data:[],error:null,count:0}).then(resolve,reject);
+      if(property==="single"||property==="maybeSingle") return ()=>Promise.resolve({data:null,error:null});
       if(["insert","upsert","update","delete"].includes(property)){
         return ()=>Promise.resolve({data:null,error:{message:"Database writes are disabled in this development preview."}});
       }
-      const value=Reflect.get(target,property,target);
-      return typeof value==="function"?value.bind(target):value;
+      return ()=>blockedQuery;
     }
   });
+  db.from=()=>blockedQuery;
   db.rpc=()=>Promise.resolve({data:null,error:{message:"Database RPC calls are disabled in this development preview."}});
-  const originalStorageFrom=db.storage.from.bind(db.storage);
-  db.storage.from=(bucket)=>new Proxy(originalStorageFrom(bucket),{
-    get(target,property){
-      if(["upload","update","remove","move","copy","createSignedUploadUrl"].includes(property)){
-        return ()=>Promise.resolve({data:null,error:{message:"Storage writes are disabled in this development preview."}});
+
+  const blockedStorage = new Proxy({}, {
+    get(_target, property){
+      if(property==="getPublicUrl") return ()=>({data:{publicUrl:""}});
+      if(property==="list") return ()=>Promise.resolve({data:[],error:null});
+      if(["upload","update","remove","move","copy","download","createSignedUrl","createSignedUploadUrl"].includes(property)){
+        return ()=>Promise.resolve({data:null,error:{message:"Storage access is disabled in this development preview."}});
       }
-      const value=Reflect.get(target,property,target);
-      return typeof value==="function"?value.bind(target):value;
+      return ()=>Promise.resolve({data:null,error:{message:"Storage access is disabled in this development preview."}});
     }
   });
+  db.storage.from=()=>blockedStorage;
+
+  const blockedAuthMethods = ["signUp","signInWithPassword","signInWithOtp","signInWithOAuth","signInWithIdToken","verifyOtp","resetPasswordForEmail","updateUser","setSession","refreshSession"];
+  for(const method of blockedAuthMethods){
+    if(db.auth&&typeof db.auth[method]==="function"){
+      db.auth[method]=()=>Promise.resolve({data:{user:null,session:null},error:{message:"Authentication is disabled in this development preview."}});
+    }
+  }
+  if(db.auth){
+    db.auth.getSession=()=>Promise.resolve({data:{session:null},error:null});
+    db.auth.getUser=()=>Promise.resolve({data:{user:null},error:null});
+    db.auth.signOut=()=>Promise.resolve({error:null});
+    db.auth.onAuthStateChange=()=>({data:{subscription:{unsubscribe(){}}}});
+  }
 }
 
 let currentUser = null;
