@@ -767,6 +767,73 @@ $function$;
 revoke all on function public.timovo_request_driver_payout(uuid,bigint,text,text) from public,anon,authenticated;
 grant execute on function public.timovo_request_driver_payout(uuid,bigint,text,text) to service_role;
 
+create or replace function public.timovo_get_driver_payout_summary(p_driver_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_driver public.drivers%rowtype;
+  v_gross_payable bigint;
+  v_reserved bigint;
+  v_alerts integer;
+  v_bank public.timovo_driver_payout_bank_accounts%rowtype;
+begin
+  if current_setting('request.jwt.claim.role',true) is distinct from 'service_role' then
+    raise exception 'Service role required';
+  end if;
+  if p_driver_id is null then raise exception 'Driver account required'; end if;
+
+  select * into v_driver from public.drivers where id=p_driver_id;
+  if not found or v_driver.verification_status <> 'approved' then
+    raise exception 'Only an approved driver can view payout readiness';
+  end if;
+  if not exists (
+    select 1 from public.vehicles v
+    where v.driver_id=p_driver_id and v.verification_status='approved'
+  ) then
+    raise exception 'An approved vehicle is required for payout readiness';
+  end if;
+
+  select * into v_bank from public.timovo_driver_payout_bank_accounts
+  where driver_id=p_driver_id and status='verified';
+  if not found then raise exception 'A verified payout bank account is required'; end if;
+
+  select count(*)::integer into v_alerts
+  from public.timovo_financial_reconciliation_alerts a
+  join public.bookings b on b.id=a.booking_id
+  where b.driver_id=p_driver_id and a.resolved_at is null;
+
+  select coalesce(sum(e.credit_kobo-e.debit_kobo),0)::bigint
+  into v_gross_payable
+  from public.timovo_financial_ledger_entries e
+  where e.account_code='driver_payable' and e.driver_id=p_driver_id;
+
+  select coalesce(sum(p.amount_kobo),0)::bigint
+  into v_reserved
+  from public.timovo_driver_payout_requests p
+  where p.driver_id=p_driver_id and p.status in ('requested','approved','processing','held');
+
+  return jsonb_build_object(
+    'gross_payable_kobo',v_gross_payable,
+    'reserved_kobo',v_reserved,
+    'available_kobo',greatest(v_gross_payable-v_reserved,0),
+    'currency','NGN',
+    'has_unresolved_alerts',v_alerts>0,
+    'bank_account',jsonb_build_object(
+      'bank_name',v_bank.bank_name,
+      'account_name',v_bank.account_name,
+      'account_last4',v_bank.account_last4,
+      'status',v_bank.status
+    )
+  );
+end;
+$function$;
+
+revoke all on function public.timovo_get_driver_payout_summary(uuid) from public,anon,authenticated;
+grant execute on function public.timovo_get_driver_payout_summary(uuid) to service_role;
+
 create table if not exists public.timovo_financial_admin_audit (
   id uuid primary key default gen_random_uuid(),
   admin_user_id uuid not null references auth.users(id) on delete restrict,
