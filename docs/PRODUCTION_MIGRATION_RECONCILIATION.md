@@ -69,6 +69,21 @@ The live `pg_default_acl` catalog contains broad default grants for objects crea
 - Test the exact reconciled release set on a separate staging project with synthetic accounts and Paystack test credentials.
 - Obtain explicit owner approval before any production migration, deployment, merge, paid-plan change, or Cloudflare configuration change.
 
-## Automated validation
+## Automated validation — latest branch commit
 
-Seven of eight workflows have passed on `a30578a7cc0533d0ee1eab837ca52bf7eb8620b7`; the custom schema replay is still running. Passing automated checks do not mean production is migrated or launch-ready.
+Latest branch commit: `9f9667d452bb8c5dfb093e603a3320219113851f`.
+
+All eight distinct automated workflows completed successfully on this commit:
+
+- Inline JavaScript syntax.
+- Mobile browser smoke.
+- Driver discovery and fair-fare safeguards.
+- Scheduled booking and vehicle concurrency fixtures.
+- AI booking safety.
+- Paystack refund reconciliation SQL tests.
+- Commission, settlement and payout checks.
+- Custom schema replay.
+
+The custom schema replay completed successfully using a schema-only dump from the read-only production source, a disposable local Supabase stack, and isolated synthetic driver-discovery fixtures. It restored the baseline, replayed the listed feature migrations locally, verified expected database objects, tested local Auth/TOTP MFA/private Storage access, and tested nearby-driver eligibility, location privacy and fair-fare thresholds.
+
+These checks validate the tested branch logic in an automated local environment. They do not prove hosted staging, real-device passenger-to-driver journeys, live GPS dispatch, Paystack sandbox checkout/webhooks, real settlement/transfer behavior, or production migration safety. Passing automated checks do not mean production is migrated or launch-ready.
