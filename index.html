@@ -975,6 +975,56 @@ const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function addTripShareLinkControl(container,bookingId){
+ const panel=document.createElement("div");panel.className="bookingitem";panel.style.margin="10px 0";
+ const title=document.createElement("strong");title.textContent="Share trip safely";
+ const note=document.createElement("p");note.className="muted";note.textContent="Create a private link that expires after 60 minutes. It shows trip status and an approximate location, not names or phone numbers.";
+ const create=document.createElement("button");create.type="button";create.className="secondary";create.textContent="Create secure trip link";
+ const linkInput=document.createElement("input");linkInput.type="url";linkInput.readOnly=true;linkInput.hidden=true;linkInput.setAttribute("aria-label","Private trip sharing link");
+ const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copy link";copy.hidden=true;
+ const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="Revoke link";revoke.hidden=true;
+ let rawToken=null;
+ create.onclick=async()=>{
+  create.disabled=true;create.textContent="Creating secure link…";
+  try{
+   const {data,error}=await db.rpc("create_trip_share_link",{p_booking_id:bookingId,p_valid_minutes:60});
+   const row=Array.isArray(data)?data[0]:data;
+   if(error||!row?.share_token)throw error||new Error("Share token was not returned");
+   rawToken=row.share_token;
+   linkInput.value=window.location.origin+"/trip-share.html?token="+encodeURIComponent(rawToken);
+   linkInput.hidden=false;copy.hidden=false;revoke.hidden=false;
+   note.textContent="Link created. It expires at "+new Date(row.expires_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"})+". Anyone with the link can view limited trip status and approximate location.";
+   create.textContent="Create another link";
+   if(typeof navigator.share==="function"){
+    try{await navigator.share({title:"TIMOVO trip update",text:"Follow this trip's status and approximate location:",url:linkInput.value});}
+    catch(_){note.textContent+=" You can also copy the link below.";}
+   }else{
+    try{await navigator.clipboard.writeText(linkInput.value);note.textContent+=" Link copied.";}
+    catch(_){note.textContent+=" Select and copy the link below.";}
+   }
+  }catch(_){note.textContent="A secure trip link could not be created. Refresh the trip and try again.";create.textContent="Retry secure trip link";}
+  finally{create.disabled=false;}
+ };
+ copy.onclick=async()=>{
+  if(!linkInput.value)return;
+  try{await navigator.clipboard.writeText(linkInput.value);copy.textContent="Copied";}
+  catch(_){linkInput.focus();linkInput.select();note.textContent="Select the highlighted link and copy it.";}
+ };
+ revoke.onclick=async()=>{
+  if(!rawToken)return;
+  revoke.disabled=true;
+  try{
+   const {data,error}=await db.rpc("revoke_trip_share_link",{p_share_token:rawToken});
+   if(error||data!==true)throw error||new Error("Revocation not confirmed");
+   rawToken=null;linkInput.value="";linkInput.hidden=true;copy.hidden=true;revoke.hidden=true;
+   note.textContent="The trip-share link has been revoked.";
+   create.textContent="Create a new secure trip link";
+  }catch(_){note.textContent="The link could not be revoked. Keep it private and retry.";revoke.disabled=false;}
+ };
+ panel.append(title,note,create,linkInput,copy,revoke);container.appendChild(panel);
+}
+
 const PREVIEW_HOST = window.location.hostname;
 const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
 if(IS_DEPLOY_PREVIEW){
@@ -2610,6 +2660,7 @@ async function loadBookingsInternal(){
    if(["accepted","arrived","in_progress"].includes(item.status)){
     void renderAssignedDriverIdentity(div,item.id);
     addEmergencyAssistance(div);
+    addTripShareLinkControl(div,item.id);
     void renderTripChat(div,item.id);
    }
    addTripSafetyReport(div,item.id);
@@ -3916,6 +3967,7 @@ async function loadDriverActiveTripsInternal() {
       stage.appendChild(time);
     });
     card.appendChild(stage);
+    addTripShareLinkControl(card,trip.id);
     void renderTripCounterpartProfile(card,trip.id);
     card.dataset.tripStatus=trip.status;
     const activelySharing=sharedLocationBookingIds.has(trip.id);
