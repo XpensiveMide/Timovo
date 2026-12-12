@@ -184,9 +184,9 @@ as $$
       select 1 from public.profiles p where p.id = auth.uid() and p.role = 'customer'
     )) as available,
     s.n,
-    case when s.n >= 5 then round(s.q1::numeric, 2) else null end,
-    case when s.n >= 5 then round(s.med::numeric, 2) else null end,
-    case when s.n >= 5 then round(s.q3::numeric, 2) else null end,
+    case when s.n >= 10 then round(s.q1::numeric, 2) else null end,
+    case when s.n >= 10 then round(s.med::numeric, 2) else null end,
+    case when s.n >= 10 then round(s.q3::numeric, 2) else null end,
     'NGN'::text,
     90
   from stats s
