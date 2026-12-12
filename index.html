@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b2a">
 <meta name="description" content="TIMOVO — Every Move, Elevated.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="manifest" href="manifests.webmanifest">
 <title>TIMOVO — Every Move, Elevated.</title>
 <style>
@@ -516,6 +517,8 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 .timovo-phone-coming-soon strong{display:block;color:#102838;font-size:12px;margin-bottom:4px}
 .timovo-phone-coming-soon p{margin:0;font-size:11px;line-height:1.45}
 
+.timovo-driver-economics{margin:9px 0 12px;padding:11px 12px;border:1px solid rgba(139,184,75,.32);border-radius:12px;background:#f4f8ed;color:#31442b;font-size:12px;line-height:1.55}
+.timovo-signup-consent{display:grid;gap:10px;margin:14px 0;padding:13px;border:1px solid #e4e8e4;border-radius:13px;background:#fbfcfa}.timovo-consent-draft{padding:10px 11px;border:1px solid #ead7a8;border-radius:9px;background:#fff8e9;color:#76591f;font-size:11px;line-height:1.5}.timovo-consent-option{display:flex;align-items:flex-start;gap:9px;color:#35464a;font-size:11px;line-height:1.5}.timovo-consent-option input{width:16px;height:16px;min-width:16px;margin:2px 0 0;accent-color:#426b4c}.timovo-consent-option a{color:#426b4c;font-weight:800;text-decoration:underline}#timovoSignupConsent{display:none}#authEmailPanel.is-signup #timovoSignupConsent{display:grid}
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
@@ -705,7 +708,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <button type="button" id="authEmailTab" class="is-active" role="tab" aria-selected="true" onclick="setAuthMethod('email')">Email</button>
   <button type="button" id="authPhoneTab" role="tab" aria-selected="false" onclick="setAuthMethod('phone')">Phone</button>
  </div>
- <div id="authEmailPanel" class="timovo-auth-fields">
+ <div id="authEmailPanel" class="timovo-auth-fields is-signup">
   <div class="field">
    <label for="email">EMAIL ADDRESS</label>
    <input id="email" type="email" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false">
@@ -714,6 +717,12 @@ button.timovo-account-tile{width:100%;cursor:pointer}
    <label for="password">PASSWORD</label>
    <input id="password" type="password" minlength="12" maxlength="72" placeholder="Create a strong password" autocomplete="new-password">
    <p id="authPasswordHint" class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
+  </div>
+  <div id="timovoSignupConsent" class="timovo-signup-consent">
+   <div class="timovo-consent-draft" role="status">Account registration is being prepared. TIMOVO’s legal policies are still drafts and are not ready for acceptance.</div>
+   <label class="timovo-consent-option"><input id="timovoAgeConfirmed" type="checkbox"><span>I confirm that I am at least 18 years old (or the higher legal age where I live).</span></label>
+   <label class="timovo-consent-option"><input id="timovoTermsAccepted" type="checkbox"><span>I have read and agree to the <a href="/terms-draft.html" target="_blank" rel="noopener">Terms & Conditions draft</a> and <a href="/privacy-draft.html" target="_blank" rel="noopener">Privacy Policy draft</a>.</span></label>
+   <label class="timovo-consent-option"><input id="timovoMarketingOptIn" type="checkbox"><span>Optional: I agree to receive TIMOVO offers and promotional updates. I can withdraw this choice later.</span></label>
   </div>
   <div class="timovo-auth-links">
    <button type="button" onclick="sendPasswordReset()">Forgot password?</button>
@@ -770,6 +779,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
  <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
+ <p id="bookingLiveStatus" class="muted" role="status" aria-live="polite">Live booking updates will connect after sign-in. You can always refresh manually.</p>
  <div id="bookingHistory" class="muted" style="margin-top:12px">Your booking history will appear here.</div>
 </section>
 <section id="safetySupportPanel" class="offeritem hidden" style="margin:14px 0;border:1px solid #e5b7a9;background:#fffaf7">
@@ -852,6 +862,14 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 
 <section class="panel hidden">
 <h2 id="formTitle">Book your ride</h2>
+<section class="timovo-nearby-panel" id="nearbyDriverPanel" aria-labelledby="nearbyDriverTitle">
+ <div class="timovo-nearby-heading"><div><span class="timovo-nearby-eyebrow">LIVE DRIVER DISCOVERY</span><h3 id="nearbyDriverTitle">Drivers around you</h3><p class="muted">See approved drivers near your current location right now. This does not reserve a driver for a future pickup.</p></div><span class="timovo-nearby-live"><i></i> LIVE SEARCH</span></div>
+ <button class="secondary" type="button" id="findNearbyDriversButton">Find drivers near my current location</button>
+ <p class="muted" id="nearbyDriverStatus" aria-live="polite">Allow location access to see available drivers near your current location. For scheduled trips, this is only a snapshot of availability now.</p>
+ <div class="timovo-nearby-summary hidden" id="nearbyDriverSummary"></div><div id="nearbyDriversMap" class="hidden" role="region" aria-label="Map of nearby available drivers"></div><div id="nearbyDriverList" class="timovo-nearby-list" aria-live="polite"></div>
+ <p class="timovo-nearby-privacy">Your exact location is used to search nearby drivers. Driver pins are approximate; exact driver tracking is shared only after a trip is accepted.</p>
+ <div class="timovo-fare-guide"><button type="button" class="secondary" id="checkFairFareButton">Check TIMOVO fair fare guide</button><p id="fairFareStatus" class="muted" aria-live="polite">We only show a fare range when enough completed trips exist for this exact route and vehicle type.</p></div>
+</section>
 <p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
 
 <div class="timovo-ai-launch" id="smartBookingPanel">
@@ -950,6 +968,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 
 <footer>© 2026 TIMOVO · Every Move, Elevated. · Nationwide location directory; service activates area by area</footer>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
@@ -963,15 +982,68 @@ if(IS_DEPLOY_PREVIEW){
     '<section class="panel" style="border:2px solid #d9b76b"><strong>Development preview only</strong><p class="muted">This preview currently points to the live TIMOVO database. Sign-in, registration and document submission are disabled here. Do not enter account details. This page is for visual review only.</p></section>');
 }
 
+// Defence in depth: this preview shares the production Supabase project.
+// It must not read or mutate production tables, RPCs, storage, or auth.
+if(IS_DEPLOY_PREVIEW){
+  const blockedWriteQuery = new Proxy({}, {
+    get(_target, property){
+      const result={data:null,error:{message:"Database writes are disabled in this development preview."}};
+      if(property==="then") return (resolve,reject)=>Promise.resolve(result).then(resolve,reject);
+      if(property==="single"||property==="maybeSingle") return ()=>Promise.resolve(result);
+      return ()=>blockedWriteQuery;
+    }
+  });
+  const blockedQuery = new Proxy({}, {
+    get(_target, property){
+      if(property==="then") return (resolve,reject)=>Promise.resolve({data:[],error:null,count:0}).then(resolve,reject);
+      if(property==="single"||property==="maybeSingle") return ()=>Promise.resolve({data:null,error:null});
+      if(["insert","upsert","update","delete"].includes(property)) return ()=>blockedWriteQuery;
+      return ()=>blockedQuery;
+    }
+  });
+  db.from=()=>blockedQuery;
+  db.rpc=()=>Promise.resolve({data:null,error:{message:"Database RPC calls are disabled in this development preview."}});
+
+  const blockedStorage = new Proxy({}, {
+    get(_target, property){
+      if(property==="getPublicUrl") return ()=>({data:{publicUrl:""}});
+      if(property==="list") return ()=>Promise.resolve({data:[],error:null});
+      if(["upload","update","remove","move","copy","download","createSignedUrl","createSignedUploadUrl"].includes(property)){
+        return ()=>Promise.resolve({data:null,error:{message:"Storage access is disabled in this development preview."}});
+      }
+      return ()=>Promise.resolve({data:null,error:{message:"Storage access is disabled in this development preview."}});
+    }
+  });
+  db.storage.from=()=>blockedStorage;
+
+  const blockedAuthMethods = ["signUp","signInWithPassword","signInWithOtp","signInWithOAuth","signInWithIdToken","verifyOtp","resetPasswordForEmail","updateUser","setSession","refreshSession"];
+  for(const method of blockedAuthMethods){
+    if(db.auth&&typeof db.auth[method]==="function"){
+      db.auth[method]=()=>Promise.resolve({data:{user:null,session:null},error:{message:"Authentication is disabled in this development preview."}});
+    }
+  }
+  if(db.auth){
+    db.auth.getSession=()=>Promise.resolve({data:{session:null},error:null});
+    db.auth.getUser=()=>Promise.resolve({data:{user:null},error:null});
+    db.auth.signOut=()=>Promise.resolve({error:null});
+    db.auth.onAuthStateChange=()=>({data:{subscription:{unsubscribe(){}}}});
+  }
+}
+
 let currentUser = null;
 let selectedService = "ride";
 let bookingSubmissionInProgress = false;
 let smartBookingFutureIntent = false;
 let liveChannel = null;
 const tripChatChannels = new Map();
+const tripChatRefreshTimers = new Map();
 let driverLocationWatchId = null;
 let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
+let driverPresenceWatchId = null, driverPresenceWriteTimer = null;
+let driverOpenBookingsRefreshTimer = null, driverOpenBookingsRefreshBusy = false;
+let passengerBookingFallbackTimer = null, passengerBookingFallbackBusy = false;
+let nearbyDriversMap = null, nearbyDriversLayer = null, nearbyDriverRefreshTimer = null, lastPassengerSearchPoint = null;
 
 const messages = {
  ride:"Book your ride",
@@ -1048,16 +1120,29 @@ async function downloadMyData(){
   const bookingIds=(bookings.data||[]).map(x=>x.id);
   const offerQuery=db.from("driver_offers").select("booking_id,offered_fare,status,created_at").order("created_at",{ascending:false}).limit(3000);
   const offerResult=bookingIds.length?await offerQuery.or("driver_id.eq."+uid+",booking_id.in.("+bookingIds.join(",")+")"):await offerQuery.eq("driver_id",uid);
-  if(offerResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
+  const [messageResult,paymentResult,locationResult]=await Promise.all([
+   bookingIds.length
+    ?db.from("trip_messages").select("id,booking_id,sender_id,body,created_at").or("sender_id.eq."+uid+",booking_id.in.("+bookingIds.join(",")+")").order("created_at",{ascending:false}).limit(3000)
+    :db.from("trip_messages").select("id,booking_id,sender_id,body,created_at").eq("sender_id",uid).order("created_at",{ascending:false}).limit(3000),
+   db.from("trip_payment_attempts").select("booking_id,provider,provider_reference,amount,currency,status,amount_refunded,failure_code,created_at,updated_at,paid_at,refunded_at,refunds_synced_at").eq("payer_id",uid).order("created_at",{ascending:false}).limit(500),
+   db.from("driver_locations").select("booking_id,latitude,longitude,accuracy_m,heading_deg,speed_mps,updated_at").eq("driver_id",uid).order("updated_at",{ascending:false}).limit(1000)
+  ]);
+  if(offerResult.error||messageResult.error||paymentResult.error||locationResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
   const offers=offerResult.data||[];
+  const tripMessages=messageResult.data||[];
+  const paymentAttempts=paymentResult.data||[];
+  const driverLocationRecords=locationResult.data||[];
   const exportData={
    export_name:"TIMOVO personal data export",
    generated_at:new Date().toISOString(),
    account:{id:uid,email:currentUser.email||null,created_at:currentUser.created_at||null},
-   notice:"This file contains personal data available to this signed-in account at export time. Some operational, security, payment, legal-retention or third-party records may not be included. Keep this file private.",
+   notice:"This file contains personal data available to this signed-in account at export time, including trip messages, payer-owned payment-attempt metadata and the driver’s own location records where available. Query limits apply. It does not include private document file contents, payment checkout URLs, provider-held records, backups or security logs. Keep this file private.",
    profile:profile.data||null,
    bookings:bookings.data||[],
    driver_offers_for_my_bookings:offers,
+   trip_messages_in_my_bookings:tripMessages,
+   my_payment_attempts:paymentAttempts,
+   my_driver_location_records:driverLocationRecords,
    notifications:notifications.data||[],
    account_consents:consents.data||null,
    communication_preferences:preferences.data||null,
@@ -1077,7 +1162,7 @@ async function downloadMyData(){
   link.download="timovo-my-data-"+new Date().toISOString().slice(0,10)+".json";
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
-  status.textContent="Your data export is ready. Keep the downloaded JSON file private. The export includes up to 1,000 bookings, 2,000 notifications and the recent records listed in the file.";
+  status.textContent="Your data export is ready. Keep the downloaded JSON file private. It includes trip messages, your payment attempts and your own driver-location records where available, alongside the other listed account records. Record caps apply; provider records, private document files, backups and security logs may not be included.";
  }catch(error){status.textContent="We could not prepare the export. Please check your connection and try again.";}
  finally{button.disabled=false;}
 }
@@ -1225,8 +1310,17 @@ function timovoPasswordIssue(password){
  return "";
 }
 
+const TIMOVO_REGISTRATION_POLICIES_FINAL = false;
+const TIMOVO_TERMS_VERSION = "0.1-draft";
+const TIMOVO_PRIVACY_VERSION = "0.1-draft";
+
 async function register(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}
+ if(!TIMOVO_REGISTRATION_POLICIES_FINAL){message("authMessage","New account registration is temporarily unavailable while TIMOVO completes its legal policies. Existing users can still sign in.");return;}
+ const ageConfirmed=document.getElementById("timovoAgeConfirmed")?.checked===true;
+ const termsAccepted=document.getElementById("timovoTermsAccepted")?.checked===true;
+ const marketingOptIn=document.getElementById("timovoMarketingOptIn")?.checked===true;
+ if(!ageConfirmed||!termsAccepted){message("authMessage","Confirm your age and accept the current Terms & Conditions and Privacy Policy before creating an account.");return;}
  const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
@@ -1235,7 +1329,7 @@ async function register(){
  if(!email||passwordIssue){message("authMessage",!email?"Enter a valid email address.":passwordIssue);return;}
  message("authMessage","Creating your TIMOVO account...");
  try{
-  const {data,error}=await db.auth.signUp({email,password});
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{timovo_consent:{age_confirmed:true,terms_accepted:true,terms_version:TIMOVO_TERMS_VERSION,privacy_version:TIMOVO_PRIVACY_VERSION,marketing_opt_in:marketingOptIn}}}});
   if(error){message("authMessage","Your account could not be created. Check your details and connection, then try again.");return;}
   if(data.session){currentUser=data.user;await refreshAccount();return;}
   if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
@@ -1262,6 +1356,8 @@ async function resendConfirmation(){
 
 function setAuthMode(mode){
  const signup=mode!=="login";
+ const authEmailPanel=document.getElementById("authEmailPanel");
+ if(authEmailPanel)authEmailPanel.classList.toggle("is-signup",signup);
  const signupTab=document.getElementById("authSignupTab");
  const loginTab=document.getElementById("authLoginTab");
  const heading=document.getElementById("authHeading");
@@ -1362,8 +1458,8 @@ async function sendPhoneOtp(){
  if(!phone){message("authMessage","Enter a valid international phone number, including + and the country code.");return;}
  button.disabled=true;button.textContent="Sending…";message("authMessage","Requesting your SMS verification code…");
  try{
-  const {error}=await db.auth.signInWithOtp({phone,options:{channel:"sms",shouldCreateUser:true}});
-  if(error){message("authMessage","We could not send an SMS code. Phone sign-in may still need an SMS provider, phone authentication, or country settings enabled.");return;}
+  const {error}=await db.auth.signInWithOtp({phone,options:{channel:"sms",shouldCreateUser:false}});
+  if(error){message("authMessage","We could not send a code to this number. Phone sign-in is for existing TIMOVO accounts only while new registration is paused. Check the number and SMS provider settings.");return;}
   message("authMessage","If SMS delivery is configured for this country, a verification code has been sent. Enter it below.");
  }catch(_){message("authMessage","The SMS request could not be confirmed. Check the phone number and try again.");}
  finally{button.disabled=false;button.textContent="Send SMS code";}
@@ -1406,6 +1502,7 @@ async function login(){
 }
 
 async function logout(){
+ await stopDriverPresenceSharing();clearNearbyDriverMap();
  clearAdminMfaSetup();
  await db.auth.signOut();
  currentUser=null;
@@ -1817,7 +1914,9 @@ document.addEventListener("click",event=>{
 });
 
 
-document.getElementById("bookingForm").addEventListener("submit",async event=>{
+document.getElementById("findNearbyDriversButton")?.addEventListener("click",beginNearbyDriverSearch);
+ document.getElementById("checkFairFareButton")?.addEventListener("click",checkTimovoFairFare);
+ document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
  refreshScheduledBookingLimits();
@@ -1916,9 +2015,13 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    return;
   }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
-  message("bookingMessage",scheduledAt
-   ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
-   :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
+  const journeySummary=booking.pickup+" → "+booking.destination;
+  const serviceLabel=messages[booking.service_type]||"Your journey";
+  const tripDetails=serviceLabel+" · "+journeySummary+" · "+booking.city+", "+booking.state+" · "+booking.vehicle_type;
+  const pickupTime=scheduledAt
+   ?new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})
+   :"As soon as an eligible driver accepts";
+  message("bookingMessage","BOOKING REQUEST SAVED · PENDING\n"+tripDetails+"\nPickup: "+pickupTime+" (Nigeria time). Check My bookings for updates. No driver has been dispatched or confirmed yet.");
   document.getElementById("bookingForm").reset();
   smartBookingFutureIntent=false;
   refreshScheduledBookingLimits();
@@ -1954,8 +2057,22 @@ async function loadNotificationsInternal() {
   if(!n.read_at)card.style.background="#fffaf0";
   const title=document.createElement("strong");title.textContent=n.title;
   const body=document.createElement("p");body.className="muted";body.textContent=n.body;
-  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString();
+  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
   card.append(title,body,time);
+  if(n.booking_id){
+   const viewBooking=document.createElement("button");viewBooking.className="secondary";viewBooking.type="button";
+   viewBooking.style.marginTop="8px";viewBooking.textContent="View related booking";
+   viewBooking.onclick=async()=>{
+    viewBooking.disabled=true;viewBooking.textContent="Opening booking...";
+    try{
+     await loadBookings();
+     const target=document.getElementById("booking-"+n.booking_id);
+     if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.style.outline="2px solid var(--accent,#c9a45c)";target.style.outlineOffset="3px";viewBooking.textContent="Booking opened";}
+     else{viewBooking.disabled=false;viewBooking.textContent="View related booking";message("bookingMessage","The related booking could not be found in your current booking history. Refresh and try again.");}
+    }catch(error){viewBooking.disabled=false;viewBooking.textContent="View related booking";message("bookingMessage","We could not open this booking. Check your connection and try again.");}
+   };
+   card.appendChild(viewBooking);
+  }
   if(!n.read_at){
    const read=document.createElement("button");read.className="secondary";read.type="button";
    read.style.marginTop="8px";read.textContent="Mark as read";
@@ -2010,11 +2127,16 @@ async function renderTripReview(container,bookingId){
   submit.disabled=true;status.textContent="Submitting your rating...";
   try{
    const {error}=await db.rpc("submit_trip_review",{p_booking_id:bookingId,p_rating:Number(rating.value),p_comment:comment.value.trim()||null});
-   if(error){status.textContent="Your rating could not be confirmed. Refresh the trip history before trying again.";return;}
+   if(error){
+    status.textContent="Your rating was not confirmed. The submit button is locked to prevent a duplicate. Refresh your trip history and check the review status before taking any further action.";
+    submit.disabled=true;submit.textContent="Refresh trips to check";return;
+   }
    status.textContent="Thank you. Your verified trip rating has been submitted.";
-   rating.disabled=true;comment.disabled=true;submit.remove();
-  }catch(error){status.textContent="The rating response was interrupted. Refresh the trip history to check whether it was submitted before retrying.";}
-  finally{if(submit.isConnected)submit.disabled=false;}
+   rating.disabled=true;comment.disabled=true;submit.disabled=true;submit.textContent="Rating submitted";
+  }catch(error){
+   status.textContent="The rating response was interrupted. To prevent a duplicate, this form is locked. Refresh your trip history and check whether your rating was received.";
+   submit.disabled=true;submit.textContent="Refresh trips to check";
+  }
  };
  panel.append(rating,comment,submit);
 }
@@ -2025,7 +2147,7 @@ async function loadDriverCompletedTrips(){
  if(!currentUser){area.innerHTML="";return;}
  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Loading completed trips...</p>";
  try{
-  const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at")
+  const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at,agreed_fare")
    .eq("driver_id",currentUser.id).eq("status","completed").order("trip_completed_at",{ascending:false}).limit(50);
   if(error){area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips are temporarily unavailable. Check your connection and refresh your driver workspace.</p>";return;}
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3>";
@@ -2041,6 +2163,16 @@ async function loadDriverCompletedTrips(){
    const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
    const route=document.createElement("p");route.className="muted";route.textContent=trip.pickup+" → "+trip.destination+" · "+trip.city+(trip.state?", "+trip.state:"");
    card.append(title,route);
+   if(trip.trip_completed_at){
+    const completed=document.createElement("p");completed.className="muted";
+    completed.textContent="Completed: "+new Date(trip.trip_completed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    card.appendChild(completed);
+   }
+   if(trip.agreed_fare!==null&&trip.agreed_fare!==undefined){
+    const fare=document.createElement("p");fare.className="muted";
+    fare.textContent="Agreed trip fare: ₦"+Number(trip.agreed_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    card.appendChild(fare);
+   }
    area.appendChild(card);
    try{void renderTripCounterpartProfile(card,trip.id);}catch(_){}
    try{await renderTripReview(card,trip.id);}catch(_){}
@@ -2180,6 +2312,11 @@ async function renderTripChat(container,bookingId){
  list.style.overflowY="auto";
  list.style.margin="10px 0";
  list.setAttribute("aria-live","polite");
+ const status=document.createElement("p");
+ status.className="muted";
+ status.setAttribute("role","status");
+ status.setAttribute("aria-live","polite");
+ status.textContent="Messages are visible only to the people on this trip.";
  const input=document.createElement("textarea");
  input.rows=2;input.maxLength=1000;
  input.placeholder="Message your passenger or driver...";
@@ -2189,49 +2326,72 @@ async function renderTripChat(container,bookingId){
  const actions=document.createElement("div");actions.className="inlineactions";
  const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="Send message";
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh chat";
- actions.append(send,refresh);panel.append(heading,list);
+ actions.append(send,refresh);panel.append(heading,status,list);
  const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
  if(active)panel.append(input,actions);
+ else status.textContent="Trip chat is read-only because this trip is not currently active.";
  container.appendChild(panel);
+ let loading=false;
  const load=async()=>{
+  if(loading)return;
+  loading=true;
   list.textContent="Loading messages...";
-  const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
-   .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
-  if(error){list.textContent="Trip chat is temporarily unavailable. Refresh and try again.";return;}
-  list.innerHTML="";
-  if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
-  data.forEach(item=>{
-   const bubble=document.createElement("div");
-   bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
-   bubble.style.borderRadius="10px";
-   bubble.style.background=item.sender_id===currentUser.id?"#edf4ff":"#f4f6f8";
-   const who=document.createElement("strong");
-   who.textContent=item.sender_id===currentUser.id?"You":"Other trip participant";
-   const body=document.createElement("div");body.textContent=item.body;
-   const time=document.createElement("small");time.className="muted";
-   time.textContent=new Date(item.created_at).toLocaleString();
-   bubble.append(who,body,time);list.appendChild(bubble);
-  });
-  list.scrollTop=list.scrollHeight;
+  try{
+   const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
+    .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
+   if(error){list.textContent="Trip chat is temporarily unavailable. Refresh and try again.";return;}
+   list.innerHTML="";
+   if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
+   data.forEach(item=>{
+    const bubble=document.createElement("div");
+    bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
+    bubble.style.borderRadius="10px";
+    bubble.style.background=item.sender_id===currentUser.id?"#edf4ff":"#f4f6f8";
+    const who=document.createElement("strong");
+    who.textContent=item.sender_id===currentUser.id?"You":"Other trip participant";
+    const body=document.createElement("div");body.textContent=item.body;
+    const time=document.createElement("small");time.className="muted";
+    time.textContent=new Date(item.created_at).toLocaleString();
+    bubble.append(who,body,time);list.appendChild(bubble);
+   });
+   list.scrollTop=list.scrollHeight;
+  }catch(error){
+   list.textContent="Trip chat could not be refreshed. Check your connection and try again.";
+  }finally{loading=false;}
  };
  refresh.onclick=()=>void load();
- send.onclick=async()=>{
-  const body=input.value.trim();if(!body)return;
-  send.disabled=true;
+ const sendMessage=async()=>{
+  const body=input.value.trim();if(!body||send.disabled||!active)return;
+  send.disabled=true;send.textContent="Sending...";
+  status.textContent="Sending your message...";
   try{
    const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:currentUser.id,body});
-   if(error){statusMessage("Your message could not be confirmed. Refresh the chat before sending it again.");return;}
-   input.value="";await load();
-  }catch(error){statusMessage("The message response was interrupted. Refresh the chat to check whether it was sent before retrying.");}
-  finally{send.disabled=false;}
+   if(error){status.textContent="Message not sent. Refresh the chat before trying again.";return;}
+   input.value="";status.textContent="Message sent.";
+   await load();
+  }catch(error){
+   status.textContent="The send result is uncertain. Refresh the chat to check whether it arrived before retrying.";
+  }finally{send.disabled=false;send.textContent="Send message";}
  };
+ send.onclick=sendMessage;
+ input.addEventListener("keydown",event=>{
+  if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();void sendMessage();}
+ });
  await load();
  const previous=tripChatChannels.get(bookingId);
  if(previous)await db.removeChannel(previous);
+ const previousTimer=tripChatRefreshTimers.get(bookingId);
+ if(previousTimer)clearInterval(previousTimer);
  const channel=db.channel("trip-chat-"+bookingId)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"trip_messages",filter:"booking_id=eq."+bookingId},()=>void load())
   .subscribe();
  tripChatChannels.set(bookingId,channel);
+ if(active){
+  const fallbackTimer=setInterval(()=>{
+   if(document.visibilityState!=="hidden"&&currentUser)void load();
+  },30000);
+  tripChatRefreshTimers.set(bookingId,fallbackTimer);
+ }
 }
 
 async function startTripPayment(bookingId,button){
@@ -2279,7 +2439,7 @@ async function loadBookingsInternal(){
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
  history.innerHTML="";
  data.forEach(item=>{
-  const div=document.createElement("div");div.className="bookingitem";
+  const div=document.createElement("div");div.className="bookingitem";div.id="booking-"+item.id;
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
   const details=document.createElement("div");
@@ -2336,6 +2496,25 @@ async function loadBookingsInternal(){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
+  if(["accepted","arrived","in_progress","completed"].includes(item.status)){
+   const journey=document.createElement("div");
+   journey.className="bookingitem";
+   journey.style.margin="10px 0";
+   const journeyTitle=document.createElement("strong");
+   const journeyDetail=document.createElement("p");
+   journeyDetail.className="muted";
+   journeyDetail.style.margin="5px 0 0";
+   const journeyStages={
+    accepted:["Your driver is on the way to pickup","Keep your phone available. Use trip chat or call the assigned driver if needed. Wait for the driver to arrive before entering the vehicle."],
+    arrived:["Your driver has recorded arrival","Check the vehicle details and driver identity before entering. Only begin the journey when you are safely ready."],
+    in_progress:["You are travelling to your destination","Share your trip details with someone you trust if needed. Contact emergency services on 112 if you are in immediate danger."],
+    completed:["Your journey is complete","Review the trip details and submit an honest driver rating. Contact TIMOVO support if you need to report a concern."]
+   };
+   journeyTitle.textContent=journeyStages[item.status][0];
+   journeyDetail.textContent=journeyStages[item.status][1];
+   journey.append(journeyTitle,journeyDetail);
+   div.appendChild(journey);
+  }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
@@ -2358,16 +2537,16 @@ async function loadBookingsInternal(){
     div.appendChild(assigned);
    }
   }
-  if(item.status==="arrived" && item.driver_arrived_at){
+  if(item.driver_arrived_at){
    const arrived=document.createElement("small");
    arrived.className="muted";
-   arrived.textContent="Arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+   arrived.textContent="Driver arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(arrived);
   }
-  if(item.status==="in_progress" && item.trip_started_at){
+  if(item.trip_started_at){
    const started=document.createElement("small");
    started.className="muted";
-   started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+   started.textContent="Journey started: "+new Date(item.trip_started_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(started);
   }
   if(item.status==="cancelled" && item.cancellation_reason){
@@ -2419,9 +2598,10 @@ async function loadBookingsInternal(){
     if(Number(offer.offered_fare)===lowestFare){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
     const fare=document.createElement("strong");
     fare.textContent="Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const fareTransparency=document.createElement("p");fareTransparency.className="muted";fareTransparency.textContent="This is the driver's total trip fare. The proposed TIMOVO commission is driver-side; no additional passenger platform fee is added to this offer.";
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
-    card.append(fare,offerStatus);
+    card.append(fare,offerStatus,fareTransparency);
     if(Number(offer.offered_fare)===lowestFare){
       const lowLabel=document.createElement("span");lowLabel.className="pill";lowLabel.style.marginLeft="6px";lowLabel.textContent="LOWEST AVAILABLE FARE";
       card.appendChild(lowLabel);
@@ -2433,21 +2613,36 @@ async function loadBookingsInternal(){
     const driverMeta=document.createElement("div");driverMeta.style.minWidth="0";
     const driverName=document.createElement("strong");driverName.textContent="Checking driver profile...";
     const driverRating=document.createElement("p");driverRating.className="muted";driverRating.style.margin="3px 0 0";
+    let offerDriverVerified=false,offerAcceptControl=null;
     driverMeta.append(driverName,driverRating);driverPanel.append(driverAvatar,driverMeta);card.appendChild(driverPanel);
+    const offerTime=document.createElement("p");offerTime.className="muted";
+    offerTime.textContent="Offer received: "+new Date(offer.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    card.appendChild(offerTime);
+    const vehicle=offer.vehicle;
     void (async()=>{
       try{
         const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
-        if(summaryError||!summary){driverName.textContent="Driver profile unavailable";driverRating.textContent="Identity and rating summary could not be loaded.";return;}
+        if(summaryError||!summary){
+          driverName.textContent="Driver profile unavailable";
+          driverRating.textContent="Identity and rating summary could not be loaded. This offer cannot be accepted until verification is confirmed.";
+          if(offerAcceptControl){offerAcceptControl.disabled=true;offerAcceptControl.textContent="Driver verification unavailable";}
+          return;
+        }
         driverName.textContent=summary.full_name||"TIMOVO driver";
-        driverRating.textContent=(summary.verified_driver?"Verified driver":"Driver verification not confirmed")+" · "+
+        offerDriverVerified=summary.verified_driver===true;
+        driverRating.textContent=(offerDriverVerified?"Verified driver":"Driver verification not confirmed")+" · "+
           (Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet");
+        if(offerAcceptControl){
+          offerAcceptControl.disabled=!(offerDriverVerified&&vehicle?.verification_status==="approved");
+          offerAcceptControl.textContent=offerAcceptControl.disabled?"Driver verification required":"Accept this driver and fare";
+        }
         if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
       }catch(_){
         driverName.textContent="Driver profile unavailable";
-        driverRating.textContent="Refresh bookings to try again.";
+        driverRating.textContent="Driver verification could not be confirmed. This offer cannot be accepted until it can be checked.";
+        if(offerAcceptControl){offerAcceptControl.disabled=true;offerAcceptControl.textContent="Driver verification unavailable";}
       }
     })();
-    const vehicle=offer.vehicle;
     const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
     if(vehicle){
       const identity=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ");
@@ -2464,25 +2659,39 @@ async function loadBookingsInternal(){
     if(item.status==="pending" && offer.status==="pending"){
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=vehicle?.verification_status==="approved"?"Accept this driver and fare":"Vehicle details need confirmation";
-      accept.disabled=!vehicle||vehicle.verification_status!=="approved";
+      accept.textContent=vehicle?.verification_status!=="approved"?"Vehicle details need confirmation":"Checking driver verification...";
+      accept.disabled=true;
+      offerAcceptControl=accept;
+      if(offerDriverVerified&&vehicle?.verification_status==="approved"){
+        accept.disabled=false;accept.textContent="Accept this driver and fare";
+      }
       accept.onclick=async()=>{
         if(accept.disabled)return;
         accept.disabled=true;accept.textContent="Confirming...";
         try{
-          const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
+          const {data:acceptResult,error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(acceptError){
-            message("bookingMessage","We could not confirm the driver offer. Refresh My bookings to check its current status before trying again.");
-            await loadBookings();
+            accept.disabled=true;accept.textContent="Refresh bookings to check status";
+            message("bookingMessage","We could not confirm the driver offer. The button is locked to prevent a duplicate attempt. Refresh My bookings to check its current status.");
+            try{await loadBookings();}catch{}
             return;
           }
+          const confirmedBookingId=acceptResult?.booking_id;
+          const confirmedOfferId=acceptResult?.offer_id;
+          const confirmedStatus=acceptResult?.status;
+          if(confirmedBookingId!==item.id||confirmedOfferId!==offer.id||confirmedStatus!=="accepted"){
+            accept.disabled=true;accept.textContent="Refresh bookings to check status";
+            message("bookingMessage","The server response did not confirm this exact booking and offer. No success is being assumed. Refresh My bookings to verify the current assignment.");
+            try{await loadBookings();}catch{}
+            return;
+          }
+          accept.disabled=true;accept.textContent="Offer accepted";
           message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
           await loadBookings();
         }catch(error){
-          message("bookingMessage","We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
+          accept.disabled=true;accept.textContent="Refresh bookings to check status";
+          message("bookingMessage","We couldn't confirm the result. The button is locked to prevent a duplicate attempt. Refresh bookings before trying again.");
           try{await loadBookings();}catch{}
-        }finally{
-          accept.disabled=false;accept.textContent="Accept this driver and fare";
         }
       };
       card.appendChild(accept);
@@ -2512,12 +2721,13 @@ async function loadBookingsInternal(){
       cancelAssigned.disabled=true;cancelAssigned.textContent="Checking cancellation...";
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
-        if(cancelError){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status before trying again.");return;}
+        if(cancelError){cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings to check";message("bookingMessage","The cancellation could not be confirmed. This action is locked to prevent a duplicate request. Refresh My bookings and check the current trip status before taking further action.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Trip cancelled. The driver has been notified.");
         await loadBookings();
       }catch(error){
-        cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the trip status before trying again.");
+        cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings to check";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked to prevent a duplicate request. Refresh My bookings to verify the trip status before taking further action.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancelAssigned);
@@ -2532,12 +2742,13 @@ async function loadBookingsInternal(){
       cancel.disabled=true;cancel.textContent="Checking cancellation...";
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
-        if(cancelError){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the booking status before trying again.");return;}
+        if(cancelError){cancel.disabled=true;cancel.textContent="Refresh bookings to check";message("bookingMessage","The cancellation could not be confirmed. This action is locked to prevent a duplicate request. Refresh My bookings and check the current booking status before taking further action.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Your booking request has been cancelled.");
         await loadBookings();
       }catch(error){
-        cancel.disabled=false;cancel.textContent="Cancel booking";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the status before trying again.");
+        cancel.disabled=true;cancel.textContent="Refresh bookings to check";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked to prevent a duplicate request. Refresh My bookings to verify the status before taking further action.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancel);
@@ -2553,14 +2764,30 @@ db.auth.onAuthStateChange((event,session)=>{
  }
  const nextUser=session?.user || null;
  if(currentUser?.id!==nextUser?.id){
+  stopDriverPresenceSharing();clearNearbyDriverMap();
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
+  for(const timer of tripChatRefreshTimers.values()) clearInterval(timer);
+  tripChatRefreshTimers.clear();
+  if(passengerBookingFallbackTimer){clearInterval(passengerBookingFallbackTimer);passengerBookingFallbackTimer=null;}
+  passengerBookingFallbackBusy=false;
  }
  currentUser=nextUser;
  setTimeout(()=>refreshAccount(),0);
 });
 
 async function loadBookings(){
+ if(currentUser&&window.timovoAccountRole==="passenger"&&!passengerBookingFallbackTimer){
+  passengerBookingFallbackTimer=setInterval(async()=>{
+   if(!currentUser||window.timovoAccountRole!=="passenger"||document.visibilityState==="hidden"||passengerBookingFallbackBusy)return;
+   passengerBookingFallbackBusy=true;
+   try{await loadBookingsInternal();}
+   catch(_){
+    const liveStatus=document.getElementById("bookingLiveStatus");
+    if(liveStatus)liveStatus.textContent="Automatic booking refresh was interrupted. Use Refresh bookings to check the latest offers.";
+   }finally{passengerBookingFallbackBusy=false;}
+  },30000);
+ }
  try{await loadBookingsInternal();}
  catch(_){
   const history=document.getElementById("bookingHistory");
@@ -2633,6 +2860,31 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverOpenBookings"></div>
   <div id="driverActiveTrips"></div>
   <div id="driverCompletedTrips"></div>
+  <section class="bookingitem hidden" id="driverPayoutBankPanel" style="margin-top:14px;border:1px solid rgba(228,189,105,.3)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <h3 style="margin:0">Driver payout bank account</h3>
+      <button class="secondary" id="refreshDriverPayoutStatus" type="button">Refresh earnings and requests</button>
+    </div>
+    <p class="muted">Register a Nigerian bank account in your own legal name. Paystack verifies the account and creates a secure recipient reference. TIMOVO does not store your full account number. Bank setup does not mean a payout has been approved or sent.</p>
+    <div id="driverPayoutBankSaved" aria-live="polite" class="muted">Checking payout account status...</div>
+    <div id="driverPayoutRequestArea" class="bookingitem hidden" style="margin:12px 0">
+      <h4 style="margin:0 0 8px">Available driver earnings</h4>
+      <strong id="driverPayoutAvailable" style="font-size:22px">₦0.00</strong>
+      <p class="muted" id="driverPayoutBalanceNote">Balance is calculated from completed, paid and reconciled trips. Pending requests are reserved.</p>
+      <div id="driverPayoutHistory" style="margin:10px 0"></div>
+      <div class="field"><label for="driverPayoutAmount">REQUEST AMOUNT (₦)</label><input id="driverPayoutAmount" inputmode="decimal" autocomplete="off" placeholder="Enter amount"></div>
+      <button class="primary" id="requestDriverPayout" type="button">Request payout review</button>
+      <p class="muted" id="driverPayoutRequestStatus" aria-live="polite"></p>
+    </div>
+    <div class="field"><label for="driverPayoutBankSelect">BANK</label><select id="driverPayoutBankSelect"><option value="">Load banks to continue</option></select></div>
+    <div class="field"><label for="driverPayoutAccountNumber">10-DIGIT ACCOUNT NUMBER</label><input id="driverPayoutAccountNumber" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Enter your account number"></div>
+    <label style="display:flex;gap:9px;align-items:flex-start"><input id="driverPayoutNameConfirm" type="checkbox" style="width:auto;margin-top:3px"> I confirm this is my own bank account and the verified account name must match my TIMOVO legal profile name.</label>
+    <div class="inlineactions" style="margin-top:12px">
+      <button class="secondary" id="loadDriverPayoutBanks" type="button">Load Nigerian banks</button>
+      <button class="primary" id="verifyDriverPayoutBank" type="button">Verify and save bank</button>
+    </div>
+    <p id="driverPayoutBankStatus" class="muted" aria-live="polite"></p>
+  </section>
 <section class="bookingitem hidden" id="driverAiPanel" style="margin-top:14px">
  <h3>Driver AI co-pilot</h3>
  <p class="muted">Guidance on trip preparation, safe driving, professional conduct and using TIMOVO. Never use the phone while driving. This assistant cannot accept trips or change driver status.</p>
@@ -2646,6 +2898,246 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 </section>
 `);
 
+async function callDriverPayoutBank(action, extra = {}) {
+  const { data, error } = await db.functions.invoke("driver-payout-bank-onboarding", {
+    body: { action, ...extra }
+  });
+  if (error) throw new Error(data?.error || error.message || "Secure bank service is unavailable.");
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+async function loadDriverPayoutBankPanel(driver) {
+  const panel = document.getElementById("driverPayoutBankPanel");
+  const saved = document.getElementById("driverPayoutBankSaved");
+  const status = document.getElementById("driverPayoutBankStatus");
+  if (!panel || !saved || !status) return;
+  panel.classList.add("hidden");
+  if (!driver || driver.verification_status !== "approved" || !currentUser) return;
+
+  const { data: vehicle, error: vehicleError } = await db.from("vehicles")
+    .select("id").eq("driver_id", currentUser.id)
+    .eq("verification_status", "approved").limit(1).maybeSingle();
+  if (vehicleError || !vehicle) return;
+
+  panel.classList.remove("hidden");
+  saved.textContent = "Checking your secure payout account...";
+  try {
+    const result = await callDriverPayoutBank("get_status");
+    const account = result.bank_account;
+    saved.textContent = account
+      ? "Verified account: " + account.account_name + " · " + account.bank_name +
+        " · ending " + account.account_last4 + " · " + String(account.status).toUpperCase()
+      : "No payout bank account has been registered yet.";
+    const requestArea = document.getElementById("driverPayoutRequestArea");
+    requestArea?.classList.toggle("hidden", !account || account.status !== "verified");
+    if (account?.status === "verified") {
+      try {
+        const balanceResult = await db.functions.invoke("driver-payout-request", { body: { action: "get_summary" } });
+        if (balanceResult.error || balanceResult.data?.error || !balanceResult.data?.summary) throw new Error("Balance is not available yet.");
+        const summary = balanceResult.data.summary;
+        const available = Number(summary.available_kobo || 0) / 100;
+        document.getElementById("driverPayoutAvailable").textContent = "₦" + available.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById("driverPayoutBalanceNote").textContent = summary.has_unresolved_alerts
+          ? "A financial review is pending. New payout requests are paused until it is resolved."
+          : "Paid and completed trip earnings only. Existing payout requests are already reserved. Admin review is required before any transfer.";
+        const history = document.getElementById("driverPayoutHistory");
+        history.replaceChildren();
+        if (summary.recent_payout_requests?.length) {
+          const heading = document.createElement("strong");
+          heading.textContent = "Recent payout requests";
+          history.appendChild(heading);
+          summary.recent_payout_requests.forEach(request => {
+            const item = document.createElement("div");
+            item.className = "bookingitem";
+            item.style.margin = "7px 0";
+            const line = document.createElement("p");
+            line.style.margin = "0";
+            line.textContent = "₦" + (Number(request.amount_kobo || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+              " · " + String(request.status || "unknown").replaceAll("_", " ").toUpperCase();
+            const date = document.createElement("small");
+            date.className = "muted";
+            date.textContent = request.created_at ? "Requested " + new Date(request.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) : "";
+            item.append(line, date);
+            if (request.reviewed_at) {
+              const reviewed = document.createElement("small");
+              reviewed.className = "muted";
+              reviewed.style.display = "block";
+              reviewed.textContent = "Reviewed " + new Date(request.reviewed_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" });
+              item.appendChild(reviewed);
+            }
+            if (request.status === "approved") {
+              const pending = document.createElement("small");
+              pending.className = "muted";
+              pending.style.display = "block";
+              pending.textContent = "Approved for processing · No bank transfer has been sent.";
+              item.appendChild(pending);
+            } else if (request.status === "held") {
+              const pending = document.createElement("small");
+              pending.className = "muted";
+              pending.style.display = "block";
+              pending.textContent = "On hold · Contact TIMOVO support if you need clarification.";
+              item.appendChild(pending);
+            } else if (request.status === "rejected") {
+              const pending = document.createElement("small");
+              pending.className = "muted";
+              pending.style.display = "block";
+              pending.textContent = "Declined · Any amount released from this request returns to your available balance.";
+              item.appendChild(pending);
+            }
+            if (request.review_note) {
+              const note = document.createElement("p");
+              note.className = "muted";
+              note.textContent = "Review note: " + request.review_note;
+              item.appendChild(note);
+            }
+            history.appendChild(item);
+          });
+        }
+      } catch (_) {
+        document.getElementById("driverPayoutAvailable").textContent = "Not available";
+        document.getElementById("driverPayoutBalanceNote").textContent = "The secure payout balance service is not active in this environment yet.";
+      }
+    }
+  } catch (_) {
+    saved.textContent = "Bank verification is not available in this environment yet. Your driver account and approved vehicle remain unchanged.";
+  }
+}
+
+document.getElementById("refreshDriverPayoutStatus")?.addEventListener("click", async () => {
+  const button = document.getElementById("refreshDriverPayoutStatus");
+  const saved = document.getElementById("driverPayoutBankSaved");
+  if (!currentUser || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Refreshing...";
+  if (saved) saved.textContent = "Refreshing verified bank status, available earnings and recent payout requests...";
+  try {
+    await loadDriverPayoutBankPanel({ verification_status: "approved" });
+  } finally {
+    button.disabled = false;
+    button.textContent = "Refresh earnings and requests";
+  }
+});
+
+document.getElementById("requestDriverPayout")?.addEventListener("click", async () => {
+  const button = document.getElementById("requestDriverPayout");
+  const amountInput = document.getElementById("driverPayoutAmount");
+  const status = document.getElementById("driverPayoutRequestStatus");
+  const amount = amountInput.value.trim();
+  if (!/^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+    status.textContent = "Enter a valid payout amount in naira, using up to two decimal places.";
+    return;
+  }
+  if (!confirm("Submit this payout request for TIMOVO administrator review? This does not send money.")) return;
+  button.disabled = true;
+  status.textContent = "Submitting your secure payout request...";
+  try {
+    const result = await db.functions.invoke("driver-payout-request", {
+      body: { action: "request", amount_ngn: amount, idempotency_key: crypto.randomUUID() }
+    });
+    if (result.error || result.data?.error) throw new Error(result.data?.error || result.error.message || "Request failed.");
+    amountInput.value = "";
+    status.textContent = "Payout request recorded for administrator review. No bank transfer has been sent.";
+    await loadDriverPayoutBankPanel({ verification_status: "approved" });
+  } catch (error) {
+    status.textContent = error.message || "Payout request could not be submitted. Refresh and check the balance.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("loadDriverPayoutBanks")?.addEventListener("click", async () => {
+  const button = document.getElementById("loadDriverPayoutBanks");
+  const select = document.getElementById("driverPayoutBankSelect");
+  const status = document.getElementById("driverPayoutBankStatus");
+  button.disabled = true;
+  status.textContent = "Loading supported Nigerian banks securely...";
+  try {
+    const result = await callDriverPayoutBank("list_banks");
+    select.replaceChildren(new Option("Choose your bank", ""));
+    (result.banks || []).forEach(bank => select.add(new Option(bank.name, bank.code)));
+    status.textContent = result.banks?.length
+      ? result.banks.length + " supported banks loaded. Choose your bank."
+      : "No supported banks were returned. Please retry later.";
+  } catch (error) {
+    status.textContent = error.message || "Could not load banks.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("verifyDriverPayoutBank")?.addEventListener("click", async () => {
+  const button = document.getElementById("verifyDriverPayoutBank");
+  const accountInput = document.getElementById("driverPayoutAccountNumber");
+  const bankCode = document.getElementById("driverPayoutBankSelect")?.value;
+  const confirmed = document.getElementById("driverPayoutNameConfirm")?.checked;
+  const status = document.getElementById("driverPayoutBankStatus");
+  const accountNumber = accountInput.value.replace(/\s/g, "");
+  if (!/^\d{10}$/.test(accountNumber) || !bankCode || !confirmed) {
+    status.textContent = "Enter a valid 10-digit account number, choose a bank and confirm the account ownership statement.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Verifying account ownership with Paystack. Do not close this page...";
+  try {
+    const result = await callDriverPayoutBank("verify_and_save", {
+      account_number: accountNumber,
+      bank_code: bankCode,
+      confirm_account_name: true
+    });
+    accountInput.value = "";
+    document.getElementById("driverPayoutNameConfirm").checked = false;
+    status.textContent = "Bank account verified and securely registered. TIMOVO stores only the provider recipient reference and masked account details. No payout has been requested or sent.";
+    await loadDriverPayoutBankPanel({ verification_status: "approved" });
+  } catch (error) {
+    status.textContent = error.message || "Bank verification failed. Please check the details and retry.";
+  } finally {
+    accountInput.value = "";
+    button.disabled = false;
+  }
+});
+
+function stopDriverBookingRefresh(){if(driverOpenBookingsRefreshTimer){clearInterval(driverOpenBookingsRefreshTimer);driverOpenBookingsRefreshTimer=null;}driverOpenBookingsRefreshBusy=false;}
+function startDriverBookingRefresh(){
+ if(driverOpenBookingsRefreshTimer)return;
+ driverOpenBookingsRefreshTimer=setInterval(async()=>{
+  if(!currentUser||window.timovoAccountRole!=="driver"||document.visibilityState==="hidden"||driverOpenBookingsRefreshBusy)return;
+  driverOpenBookingsRefreshBusy=true;
+  try{
+   const {data:availability,error:availabilityError}=await db.from("drivers").select("is_available").eq("id",currentUser.id).maybeSingle();
+   if(availabilityError)throw availabilityError;
+   if(!availability||availability.is_available!==true){
+    stopDriverBookingRefresh();
+    await stopDriverPresenceSharing();
+    await loadDriverDashboard();
+    return;
+   }
+   await loadDriverOpenBookings();
+   await loadDriverActiveTrips();
+  }catch(_){statusMessage("Automatic request refresh was interrupted. Use Refresh requests to check the latest bookings.");}
+  finally{driverOpenBookingsRefreshBusy=false;}
+ },25000);
+}
+async function stopDriverPresenceSharing(){if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}if(driverPresenceWriteTimer){clearInterval(driverPresenceWriteTimer);driverPresenceWriteTimer=null;}const driverId=currentUser?.id;if(!driverId)return;try{const {error}=await db.from("driver_presence").delete().eq("driver_id",driverId);if(error)console.warn("TIMOVO driver presence cleanup was not confirmed.");}catch(_){console.warn("TIMOVO driver presence cleanup was interrupted.");}}
+async function startDriverPresenceSharing(){if(!currentUser||window.timovoAccountRole!=="driver"||!navigator.geolocation)return false;if(driverPresenceWatchId!==null)return true;const status=document.getElementById("driverMessage");let point=null,busy=false,lastPresenceWriteAt=0;const write=async()=>{if(!point||busy||!currentUser||Date.now()-point.timestamp>60000||Date.now()-lastPresenceWriteAt<18000)return;busy=true;lastPresenceWriteAt=Date.now();try{const {error}=await db.from("driver_presence").upsert({driver_id:currentUser.id,latitude:point.latitude,longitude:point.longitude,accuracy_m:Number.isFinite(point.accuracy)?Math.round(point.accuracy):null,heading_deg:Number.isFinite(point.heading)?point.heading:null,updated_at:new Date().toISOString()},{onConflict:"driver_id"});if(error)throw error;}catch(_){if(status)status.textContent="Live location update failed. Check your connection.";}finally{busy=false;}};driverPresenceWatchId=navigator.geolocation.watchPosition(p=>{point={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading,timestamp:Date.now()};void write();},async err=>{if(driverPresenceWatchId!==null)navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;if(driverPresenceWriteTimer){clearInterval(driverPresenceWriteTimer);driverPresenceWriteTimer=null;}try{await db.rpc("driver_set_availability",{p_available:false});}catch(_){}if(currentUser){try{await db.from("driver_presence").delete().eq("driver_id",currentUser.id);}catch(_){}}if(status)status.textContent=err.code===1?"Location permission is required for nearby discovery. You are offline.":"Live location stopped; you have been taken offline.";setTimeout(()=>{if(currentUser&&window.timovoAccountRole==="driver")void loadDriverDashboard();},900);},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});driverPresenceWriteTimer=setInterval(()=>void write(),20000);return true;}
+function clearNearbyDriverMap(){if(nearbyDriverRefreshTimer){clearInterval(nearbyDriverRefreshTimer);nearbyDriverRefreshTimer=null;}if(nearbyDriversMap){nearbyDriversMap.remove();nearbyDriversMap=null;nearbyDriversLayer=null;}}
+function renderNearbyDrivers(drivers,point){const list=document.getElementById("nearbyDriverList"),summary=document.getElementById("nearbyDriverSummary"),map=document.getElementById("nearbyDriversMap");if(!list||!summary||!map)return;summary.classList.remove("hidden");summary.textContent=drivers.length+" available driver"+(drivers.length===1?"":"s")+" found within 5 km";list.innerHTML="";if(!drivers.length){list.innerHTML='<p class="muted">No approved drivers are showing nearby right now. You can still request a trip and wait for offers.</p>';map.classList.add("hidden");if(nearbyDriversMap){nearbyDriversMap.remove();nearbyDriversMap=null;nearbyDriversLayer=null;}return;}drivers.forEach(d=>{const card=document.createElement("article");card.className="timovo-driver-card";const name=document.createElement("strong");name.textContent=d.driver_name||"Verified TIMOVO driver";const vehicle=document.createElement("span");vehicle.textContent=[d.vehicle_color,d.vehicle_make,d.vehicle_model,d.vehicle_type].filter(Boolean).join(" · ")||"Approved vehicle";const dist=document.createElement("small");dist.textContent=d.distance_m<1000?d.distance_m+" m away":(d.distance_m/1000).toFixed(1)+" km away";const badge=document.createElement("em");badge.textContent="Available";card.append(name,vehicle,dist,badge);list.append(card);});map.classList.remove("hidden");if(!window.L){map.textContent="Map unavailable on this connection; driver list remains available.";return;}if(!nearbyDriversMap){nearbyDriversMap=L.map(map,{scrollWheelZoom:false}).setView([point.latitude,point.longitude],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(nearbyDriversMap);nearbyDriversLayer=L.layerGroup().addTo(nearbyDriversMap);}else nearbyDriversLayer.clearLayers();L.circleMarker([point.latitude,point.longitude],{radius:8,color:"#102c3a",fillColor:"#c7ed79",fillOpacity:1}).bindPopup("Your pickup area").addTo(nearbyDriversLayer);drivers.forEach(d=>L.circleMarker([d.approximate_latitude,d.approximate_longitude],{radius:7,color:"#fff",weight:2,fillColor:"#477c2d",fillOpacity:.95}).bindPopup("Available TIMOVO driver").addTo(nearbyDriversLayer));nearbyDriversMap.fitBounds(L.latLngBounds([[point.latitude,point.longitude],...drivers.map(d=>[d.approximate_latitude,d.approximate_longitude])]).pad(.22),{maxZoom:15});setTimeout(()=>nearbyDriversMap&&nearbyDriversMap.invalidateSize(),150);}
+async function searchNearbyDrivers(point){const status=document.getElementById("nearbyDriverStatus"),button=document.getElementById("findNearbyDriversButton");if(!currentUser||window.timovoAccountRole!=="passenger"){if(status)status.textContent="Sign in with a passenger account to find drivers.";return;}lastPassengerSearchPoint=point;if(button)button.disabled=true;if(status)status.textContent="Checking nearby approved drivers…";try{const {data,error}=await db.rpc("customer_find_nearby_drivers",{p_latitude:point.latitude,p_longitude:point.longitude,p_radius_m:5000,p_state:null,p_city:null});if(error)throw error;renderNearbyDrivers(data||[],point);if(status)status.textContent=(data?.length?"Nearby availability updated.":"No nearby approved drivers are visible right now.")+" Driver pins are approximate.";}catch(_){if(status)status.textContent="Live search is waiting for the secure database migration. You can still submit a booking and compare driver offers.";}finally{if(button)button.disabled=false;}}
+async function checkTimovoFairFare(){
+ const status=document.getElementById("fairFareStatus"),button=document.getElementById("checkFairFareButton");
+ const pickup=document.getElementById("pickup")?.value.trim(),destination=document.getElementById("destination")?.value.trim(),city=document.getElementById("city")?.value,state=document.getElementById("state")?.value,vehicle=document.getElementById("vehicle")?.value;
+ if(!pickup||!destination||!city||!state){if(status)status.textContent="Enter pickup, destination, state and city first. The guide compares the exact route.";return;}
+ if(button)button.disabled=true;if(status)status.textContent="Checking completed TIMOVO trips for this route…";
+ try{
+  const {data,error}=await db.rpc("customer_get_fair_fare_guide",{p_pickup:pickup,p_destination:destination,p_city:city,p_state:state,p_service_type:selectedService,p_vehicle_type:vehicle});
+  if(error)throw error;const guide=Array.isArray(data)?data[0]:data;
+  if(!guide||!guide.available){if(status)status.textContent="Not enough completed trips yet for a reliable fare range on this exact route. We will not guess. Compare the drivers' actual offers instead.";return;}
+  const money=value=>"₦"+Number(value).toLocaleString("en-NG",{maximumFractionDigits:0});
+  if(status)status.textContent="Based on "+guide.sample_count+" completed comparable trips in the last "+guide.sample_window_days+" days: typical range "+money(guide.lower_fare)+"–"+money(guide.upper_fare)+", with a median of "+money(guide.typical_fare)+". Drivers still set their own fares; this is guidance, not a fixed price.";
+ }catch(_){if(status)status.textContent="The fair-fare guide is awaiting the secure database migration. You can still compare driver-set offers."; }
+ finally{if(button)button.disabled=false;}
+}
+function beginNearbyDriverSearch(){const status=document.getElementById("nearbyDriverStatus");if(!navigator.geolocation){if(status)status.textContent="Location services are not supported on this device.";return;}if(status)status.textContent="Getting your pickup area…";navigator.geolocation.getCurrentPosition(p=>{const point={latitude:p.coords.latitude,longitude:p.coords.longitude};void searchNearbyDrivers(point);if(nearbyDriverRefreshTimer)clearInterval(nearbyDriverRefreshTimer);nearbyDriverRefreshTimer=setInterval(()=>{if(lastPassengerSearchPoint)void searchNearbyDrivers(lastPassengerSearchPoint);},30000);},e=>{if(status)status.textContent=e.code===1?"Allow location access in browser settings to find nearby drivers.":"Could not get your location. Check GPS and try again.";},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});}
 async function loadDriverDashboard() {
   const applicationEntry = window.timovoAccountRole === "passenger";
   const status = document.getElementById(applicationEntry ? "driverApplicationEntryMessage" : "driverMessage");
@@ -2653,6 +3145,7 @@ async function loadDriverDashboard() {
   const vehicles = document.getElementById("driverVehicles");
 
   if (!currentUser) {
+    stopDriverBookingRefresh();
     document.getElementById("driverAiPanel").classList.add("hidden");
     status.textContent = "Please sign in to apply as a driver.";
     application.innerHTML = "";
@@ -2671,6 +3164,7 @@ async function loadDriverDashboard() {
     .maybeSingle();
 
   if (error) {
+    stopDriverBookingRefresh();
     document.getElementById("driverAiPanel").classList.add("hidden");
     status.textContent = "We could not check your driver status. Check your connection and refresh your driver workspace.";
     application.innerHTML = "";
@@ -2681,6 +3175,7 @@ async function loadDriverDashboard() {
   }
 
   if (!driver) {
+    stopDriverBookingRefresh();
     document.getElementById("driverAvailability").innerHTML = "";
     document.getElementById("driverOpenBookings").innerHTML = "";
     status.textContent = "You are not registered as a driver yet.";
@@ -2774,6 +3269,7 @@ async function loadDriverDashboard() {
   }
 
   status.textContent = "Driver verification: " + driver.verification_status.toUpperCase() + ". Availability: " + (driver.is_available ? "Available" : "Unavailable");
+  await loadDriverPayoutBankPanel(driver);
   document.getElementById("driverAiPanel").classList.remove("hidden");
   document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
 
@@ -3174,7 +3670,8 @@ async function loadDriverDashboard() {
       entry.append(title, document.createElement("br"), detail);
       checklist.appendChild(entry);
     });
-    document.getElementById("toggleDriverAvailability").onclick = async () => {
+    if(driver.is_available)void startDriverPresenceSharing();else if(driverPresenceWatchId!==null)stopDriverPresenceSharing();
+     document.getElementById("toggleDriverAvailability").onclick = async () => {
       const button = document.getElementById("toggleDriverAvailability");
       if(!button || button.disabled)return;
       button.disabled = true;
@@ -3186,7 +3683,8 @@ async function loadDriverDashboard() {
           status.textContent = "Your availability could not be updated. Check that your driver approval, documents, vehicle and operating area are ready, then refresh and try again.";
           return;
         }
-        status.textContent = "You are now " + (data?.is_available ? "online and available." : "offline.");
+        if(data?.is_available){const ok=await startDriverPresenceSharing();if(!ok){await db.rpc("driver_set_availability",{p_available:false});status.textContent="Location access is required to go online. You have been taken offline.";await loadDriverDashboard();return;}}else stopDriverPresenceSharing();
+         status.textContent = "You are now " + (data?.is_available ? "online and sharing approximate nearby availability." : "offline.");
         await loadDriverDashboard();
       } catch (error) {
         status.textContent = "Availability could not be confirmed. Refresh your driver dashboard before trying again.";
@@ -3194,11 +3692,12 @@ async function loadDriverDashboard() {
         button.disabled = false;
       }
     };
-    if (driver.is_available) await loadDriverOpenBookings();
-    else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
+    if (driver.is_available) { await loadDriverOpenBookings(); startDriverBookingRefresh(); }
+    else { stopDriverBookingRefresh(); openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>"; }
     await loadDriverActiveTrips();
     await loadDriverCompletedTrips();
   } else {
+    stopDriverBookingRefresh();
     const pendingItems = [
       { label: "Driver profile review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Current status: " + String(driver.verification_status || "pending").replace(/_/g," ") + " · awaiting administrator review" },
       { label: "Identity document", ready: hasApprovedIdentity, detail: hasApprovedIdentity ? "Identity evidence approved" : "Upload your identity document and wait for administrator review" },
@@ -3350,6 +3849,32 @@ async function loadDriverActiveTripsInternal() {
     const route = document.createElement("p");
     route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
     card.append(heading, route);
+    const stage=document.createElement("div");
+    stage.className="bookingitem";
+    stage.style.margin="10px 0";
+    const stageTitle=document.createElement("strong");
+    const stageDetail=document.createElement("p");
+    stageDetail.className="muted";
+    stageDetail.style.margin="5px 0 0";
+    const stageLabels={
+      accepted:["Trip accepted","Contact the passenger and travel to the agreed pickup point. Mark arrival only when you are physically there."],
+      arrived:["Driver arrived","Confirm the passenger is safely in the vehicle before starting the trip."],
+      in_progress:["Trip in progress","Travel safely to the destination. Mark completed only after the passenger has reached the destination."]
+    };
+    stageTitle.textContent=stageLabels[trip.status]?.[0]||"Trip status";
+    stageDetail.textContent=stageLabels[trip.status]?.[1]||"Follow the trip instructions.";
+    stage.append(stageTitle,stageDetail);
+    const milestones=[
+      ["Driver arrived",trip.driver_arrived_at],
+      ["Trip started",trip.trip_started_at]
+    ];
+    milestones.forEach(([label,value])=>{
+      if(!value)return;
+      const time=document.createElement("p");time.className="muted";time.style.margin="5px 0 0";
+      time.textContent=label+": "+new Date(value).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+      stage.appendChild(time);
+    });
+    card.appendChild(stage);
     void renderTripCounterpartProfile(card,trip.id);
     card.dataset.tripStatus=trip.status;
     const activelySharing=sharedLocationBookingIds.has(trip.id);
@@ -3386,18 +3911,24 @@ async function loadDriverActiveTripsInternal() {
         try{
           const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
           if(cancelError){
-            statusMessage("Cancellation could not be confirmed. Refresh active trips and check the booking status before trying again.");
-            await loadDriverActiveTrips();
+            cancelTrip.disabled=true;
+            cancelTrip.textContent="Refresh trips to check";
+            statusMessage("The cancellation could not be confirmed. This action is locked to prevent a duplicate request. Refresh active trips and check the booking status before taking further action.");
+            try{await loadDriverActiveTrips();}catch(_){}
+            try{await loadBookings();}catch(_){}
             return;
           }
+          cancelTrip.disabled=true;
+          cancelTrip.textContent="Trip cancelled";
           statusMessage("Trip cancelled. The passenger has been notified.");
           await loadDriverActiveTrips();
           await loadBookings();
         }catch(error){
-          statusMessage("We couldn't confirm cancellation. Refresh active trips before trying again.");
-          try{await loadDriverActiveTrips();}catch{}
-        }finally{
-          cancelTrip.disabled=false;
+          cancelTrip.disabled=true;
+          cancelTrip.textContent="Refresh trips to check";
+          statusMessage("The cancellation response was interrupted. This action is locked to prevent a duplicate request. Refresh active trips to verify the trip status.");
+          try{await loadDriverActiveTrips();}catch(_){}
+          try{await loadBookings();}catch(_){}
         }
       };
       card.appendChild(cancelTrip);
@@ -3417,23 +3948,46 @@ async function loadDriverActiveTripsInternal() {
         button.disabled = true;
         button.textContent = "Updating...";
         try{
-          const { error: updateError } = await db.rpc("driver_update_trip_status", {
+          const { data:updateResult,error: updateError } = await db.rpc("driver_update_trip_status", {
             p_booking_id: trip.id, p_next_status: next
           });
           if (updateError) {
-            statusMessage("The trip update could not be confirmed. Refresh active trips and check the current trip status before trying again.");
-            await loadDriverActiveTrips();
+            button.disabled=true;
+            button.textContent="Refresh trips to check";
+            statusMessage("The trip update was not confirmed. This action is locked to prevent a duplicate status change. Refresh active trips and check the current status.");
+            try{await loadDriverActiveTrips();}catch{}
+            if(next==="completed"){try{await loadDriverCompletedTrips();}catch{}}
+            try{await loadBookings();}catch{}
             return;
           }
-          statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
+          if(updateResult?.booking_id!==trip.id||updateResult?.status!==next){
+            button.disabled=true;
+            button.textContent="Refresh trips to check";
+            statusMessage("The server did not confirm this exact trip and status. No success is being assumed. Refresh active and completed trips to verify the current state.");
+            try{await loadDriverActiveTrips();}catch{}
+            if(next==="completed"){try{await loadDriverCompletedTrips();}catch{}}
+            try{await loadBookings();}catch{}
+            return;
+          }
+          button.disabled=true;
+          button.textContent=next==="completed"?"Trip completed":next==="arrived"?"Arrival recorded":"Trip started";
+          statusMessage(
+            next==="completed"
+              ? "Trip marked as completed. Your completed-trip history and the passenger booking view have been refreshed."
+              : next==="arrived"
+                ? "Your arrival has been recorded. The passenger booking view has been refreshed."
+                : "The journey has been started. The passenger booking view has been refreshed."
+          );
           await loadDriverActiveTrips();
+          if(next==="completed")await loadDriverCompletedTrips();
           await loadBookings();
         }catch(error){
-          statusMessage("We couldn't confirm the trip update. Refresh active trips before trying again.");
+          button.disabled=true;
+          button.textContent="Refresh trips to check";
+          statusMessage("We couldn't confirm the trip update. The action is locked to prevent a duplicate status change. Refresh active and completed trips before trying again.");
           try{await loadDriverActiveTrips();}catch{}
-        }finally{
-          button.disabled = false;
-          button.textContent = label;
+          if(next==="completed"){try{await loadDriverCompletedTrips();}catch{}}
+          try{await loadBookings();}catch{}
         }
       };
       card.appendChild(button);
@@ -3454,6 +4008,27 @@ function bookingVehicleCategory(requestedType) {
   return null;
 }
 
+const TIMOVO_PROPOSED_COMMISSION_RATE = 0.10;
+function timovoFareEconomics(fare){
+ const amount=Number(fare);
+ if(!Number.isFinite(amount)||amount<=0)return null;
+ const grossKobo=Math.round(amount*100);
+ const commissionKobo=Math.round(grossKobo*TIMOVO_PROPOSED_COMMISSION_RATE);
+ return {grossKobo,commissionKobo,driverNetKobo:grossKobo-commissionKobo};
+}
+function timovoNairaFromKobo(kobo){
+ return "₦"+(Number(kobo)/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function renderDriverFareEstimate(target,fare){
+ if(!target)return;
+ const economics=timovoFareEconomics(fare);
+ target.className="timovo-driver-economics";
+ if(!economics){
+  target.textContent="Enter your fare to see the proposed 10% TIMOVO fee and estimated driver earnings.";
+  return;
+ }
+ target.textContent="Proposed 10% TIMOVO fee: "+timovoNairaFromKobo(economics.commissionKobo)+" · Estimated driver earnings: "+timovoNairaFromKobo(economics.driverNetKobo)+". Informational estimate only — automatic deductions and driver payouts are not enabled yet.";
+}
 async function loadDriverOpenBookings() {
   const area = document.getElementById("driverOpenBookings");
   area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
@@ -3484,7 +4059,7 @@ async function loadDriverOpenBookings() {
     return;
   }
   if (!jobs || !jobs.length) {
-    area.innerHTML = "<h3>Available booking requests</h3>";
+    area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Requests and active trips refresh about every 25 seconds while this dashboard is open and visible.</p>";
     const refresh=document.createElement("button");
     refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
     refresh.onclick=()=>void loadDriverOpenBookings();
@@ -3502,7 +4077,7 @@ async function loadDriverOpenBookings() {
     return;
   }
   const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
-  area.innerHTML = "<h3>Available booking requests</h3>";
+  area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Requests and active trips refresh about every 25 seconds while this dashboard is open and visible.</p>";
   const refresh=document.createElement("button");
   refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
   refresh.onclick=()=>void loadDriverOpenBookings();
@@ -3524,15 +4099,18 @@ async function loadDriverOpenBookings() {
     }
     const fareNote = document.createElement("p");
     fareNote.className = "muted";
-    fareNote.textContent = "You choose your own fare based on the route and your operating costs. The passenger compares driver offers and decides. Sending a quote does not assign the trip; wait until the passenger accepts.";
+    fareNote.textContent = "You set your own fare based on the route and your operating costs. The passenger compares offers and chooses. TIMOVO's proposed platform commission is 10% of a completed fare; the estimate below is informational and no automatic deduction or driver payout is active yet.";
     card.append(title, route, fareNote);
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
       const offeredVehicle=approvedVehicles.find(v=>v.id===existing.vehicle_id);
-      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
+      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}) + " · " + existing.status.toUpperCase() +
         (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
+      const existingEstimate=document.createElement("p");
+      renderDriverFareEstimate(existingEstimate,existing.offered_fare);
+      card.appendChild(existingEstimate);
     } else {
       const vehicleSelect=document.createElement("select");
       vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
@@ -3548,6 +4126,9 @@ async function loadDriverOpenBookings() {
       fare.min = "100";
       fare.step = "50";
       fare.placeholder = "Your fare quote (₦)";
+      const payoutEstimate=document.createElement("p");
+      renderDriverFareEstimate(payoutEstimate,0);
+      fare.addEventListener("input",()=>renderDriverFareEstimate(payoutEstimate,fare.value));
       const send = document.createElement("button");
       send.className = "primary";
       send.type = "button";
@@ -3562,6 +4143,8 @@ async function loadDriverOpenBookings() {
         }
         if(send.disabled)return;
         send.disabled = true;
+        send.textContent = "Sending offer...";
+        let safeToRetry = false;
         try {
           const { error: insertError } = await db.from("driver_offers").insert({
             booking_id: job.id,
@@ -3571,24 +4154,32 @@ async function loadDriverOpenBookings() {
           });
           if (insertError) {
             if(insertError.code==="23505"){
-              statusMessage("You have already submitted an offer for this booking. Refresh your requests to see its current status.");
+              send.textContent = "Offer already submitted";
+              statusMessage("You have already submitted an offer for this booking. Refreshing the request status now.");
               await loadDriverOpenBookings();
             }else if(insertError.code==="42501"){
+              safeToRetry = true;
+              send.textContent = "Send fare to passenger";
               statusMessage("Your driver account or vehicle is not currently eligible to offer on this request. Refresh your driver status and documents.");
             }else{
-              statusMessage("Your fare offer could not be submitted. Please refresh your requests and try again.");
+              send.textContent = "Refresh requests to check";
+              statusMessage("We could not confirm whether the offer was saved. The send button is locked to prevent a duplicate. Refresh your requests to check its status.");
+              try{await loadDriverOpenBookings();}catch(_){}
             }
             return;
           }
+          send.textContent = "Offer sent";
           statusMessage("Your fare quote has been sent to the passenger.");
           await loadDriverOpenBookings();
         } catch (error) {
-          statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
+          send.textContent = "Refresh requests to check";
+          statusMessage("We couldn't confirm whether your offer was sent. The send button is locked to prevent a duplicate. Refresh your requests before trying again.");
+          try{await loadDriverOpenBookings();}catch(_){}
         } finally {
-          send.disabled = false;
+          if(safeToRetry){send.disabled=false;send.textContent="Send fare to passenger";}
         }
       };
-      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, payoutEstimate, send);
     }
     area.appendChild(card);
   });
@@ -3818,6 +4409,27 @@ refreshAccount = async function () {
     .on("postgres_changes", {
       event: "*",
       schema: "public",
+      table: "vehicle_verification_documents",
+      filter: "driver_id=eq." + subscribedUserId
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadDriverVehicleDocuments();
+      void loadDriverVehicles();
+      void loadDriverDashboard();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "vehicles",
+      filter: "driver_id=eq." + subscribedUserId
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadDriverVehicles();
+      void loadDriverDashboard();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
       table: "driver_locations"
     }, () => {
       if (currentUser?.id !== subscribedUserId) return;
@@ -3833,8 +4445,15 @@ refreshAccount = async function () {
       void loadDriverDashboard();
     })
     .subscribe((status) => {
-      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+      const liveStatus=document.getElementById("bookingLiveStatus");
+      if (currentUser?.id !== subscribedUserId) return;
+      if (status === "SUBSCRIBED") {
+        if(liveStatus)liveStatus.textContent="Live updates connected · New driver offers and trip status changes will appear automatically.";
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        if(liveStatus)liveStatus.textContent="Live updates are unavailable right now. Use Refresh bookings to check manually.";
         message("bookingMessage", "Live updates are unavailable. Use Refresh bookings to check manually.");
+      } else if(liveStatus) {
+        liveStatus.textContent="Connecting to live booking updates...";
       }
     });
 };
@@ -3866,6 +4485,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     </div>
     <p class="muted" id="adminBookingMonitorStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
     <div id="adminBookingMonitorList"></div>
+  </section>
+  <section class="bookingitem" id="adminPayoutQueue" style="margin:14px 0;border:1px solid rgba(228,189,105,.25)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">Driver payout review</h3><p class="muted" style="margin:5px 0">MFA-protected review of driver payout requests. Approving a request does not send a bank transfer.</p></div>
+      <button class="secondary" id="refreshAdminPayoutQueue" type="button">Refresh payout queue</button>
+    </div>
+    <p class="muted" id="adminPayoutQueueStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
+    <div id="adminPayoutQueueList"></div>
   </section>
   <section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
     <h3>Administrator AI operations aide</h3>
@@ -4118,7 +4745,9 @@ function enhanceTimovoControlTower(){
    if(recordType.value==="timovo_privacy_requests"){
     const tools=document.createElement("div");tools.style.display="grid";tools.style.gap="8px";tools.style.marginTop="10px";
     const state=document.createElement("select");state.setAttribute("aria-label","Update privacy request status");
-    [["pending","Pending"],["under_review","Under review"],["completed","Completed"],["rejected","Rejected"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.appendChild(option);});
+    const privacyStatuses=row.request_type==="account_deletion"?[["pending","Pending"],["under_review","Under review"],["rejected","Rejected"]]:[["pending","Pending"],["under_review","Under review"],["completed","Completed"],["rejected","Rejected"]];
+     privacyStatuses.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.appendChild(option);});
+     if(row.request_type==="account_deletion"){const warning=document.createElement("small");warning.className="muted";warning.textContent="Deletion is not automated. Do not mark this request completed here. Complete the approved deletion workflow separately, including retention exceptions and private storage objects.";tools.appendChild(warning);}
     state.value=row.status||"pending";
     const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Internal administrator note (optional)";note.value=row.admin_note||"";
     const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save review";
@@ -4885,6 +5514,106 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
   await loadAdminDashboard();
 });
 
+async function loadAdminPayoutQueue() {
+  const status = document.getElementById("adminPayoutQueueStatus");
+  const root = document.getElementById("adminPayoutQueueList");
+  if (!status || !root) return;
+  status.textContent = "Loading the private payout review queue...";
+  root.replaceChildren();
+
+  const { data, error } = await db.rpc("admin_list_timovo_payout_queue", { p_limit: 50 });
+  if (error) {
+    status.textContent = "The payout queue is not available in this environment yet. The reviewed financial-ledger migration must be applied before this panel can be used.";
+    return;
+  }
+  const requests = Array.isArray(data) ? data : [];
+  if (!requests.length) {
+    status.textContent = "No payout requests are waiting for review.";
+    return;
+  }
+
+  requests.forEach(request => {
+    const card = document.createElement("article");
+    card.className = "bookingitem";
+    card.style.margin = "9px 0";
+    const heading = document.createElement("strong");
+    heading.textContent = request.driver_name || "TIMOVO driver";
+    const amount = document.createElement("p");
+    amount.style.margin = "6px 0";
+    amount.textContent = "Requested: ₦" + (Number(request.amount_kobo || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const meta = document.createElement("p");
+    meta.className = "muted";
+    meta.textContent = "Status: " + String(request.status || "unknown").replaceAll("_", " ").toUpperCase() +
+      " · Request: " + String(request.payout_request_id || "").slice(0, 8) +
+      (request.created_at ? " · " + new Date(request.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) : "");
+    card.append(heading, amount, meta);
+    if (request.review_note) {
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "Review note: " + request.review_note;
+      card.appendChild(note);
+    }
+
+    if (["requested", "held"].includes(request.status)) {
+      const actions = document.createElement("div");
+      actions.className = "inlineactions";
+      for (const decision of ["approve", "hold", "reject"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = decision === "approve" ? "primary" : "secondary";
+        button.textContent = decision === "approve" ? "Approve request" : decision === "hold" ? "Place on hold" : "Reject request";
+        button.addEventListener("click", async () => {
+          let note = "";
+          if (decision === "approve") {
+            const entered = prompt("Optional review note. Approval does not send a transfer.");
+            if (entered === null) return;
+            note = entered.trim();
+          } else {
+            const entered = prompt(decision === "hold" ? "Explain why this request must be held:" : "Explain why this request is being rejected:");
+            if (!entered || entered.trim().length < 5) {
+              alert("Please enter at least five characters so the driver receives a useful explanation.");
+              return;
+            }
+            note = entered.trim();
+          }
+          const confirmText = decision === "approve"
+            ? "Approve this payout request for the reviewed queue? No money will be transferred."
+            : decision === "hold"
+              ? "Place this payout request on hold?"
+              : "Reject this payout request?";
+          if (!confirm(confirmText)) return;
+          button.disabled = true;
+          button.textContent = "Saving...";
+          const { error: reviewError } = await db.rpc("admin_review_timovo_driver_payout", {
+            p_request_id: request.payout_request_id,
+            p_decision: decision,
+            p_note: note || null
+          });
+          if (reviewError) {
+            status.textContent = "The review was not saved. Refresh the queue and verify your administrator MFA before retrying.";
+            button.disabled = false;
+            button.textContent = decision === "approve" ? "Approve request" : decision === "hold" ? "Place on hold" : "Reject request";
+            return;
+          }
+          status.textContent = "Payout review saved. No bank transfer was sent.";
+          await loadAdminPayoutQueue();
+        });
+        actions.appendChild(button);
+      }
+      card.appendChild(actions);
+    } else if (request.status === "approved") {
+      const pending = document.createElement("p");
+      pending.className = "muted";
+      pending.textContent = "Approved for the payout queue. Transfer has not been sent.";
+      card.appendChild(pending);
+    }
+    root.appendChild(card);
+  });
+  status.textContent = "Showing " + requests.length + " private payout request(s). Recipient and bank details are not displayed here.";
+}
+
+document.getElementById("refreshAdminPayoutQueue")?.addEventListener("click", () => void loadAdminPayoutQueue());
+
 async function loadAdminOperationsOverview() {
   const status = document.getElementById("adminOverviewStatus");
   const cards = document.getElementById("adminOverviewCards");
@@ -5049,7 +5778,7 @@ document.getElementById("refreshAdminBookings")?.addEventListener("click", () =>
 
 
 function clearAdminPrivatePanels() {
-  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
+  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminPayoutQueueList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.innerHTML = "";
   });
@@ -5057,6 +5786,8 @@ function clearAdminPrivatePanels() {
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
   if (bookingStatus) bookingStatus.textContent = "Administrator verification required.";
+  const payoutStatus = document.getElementById("adminPayoutQueueStatus");
+  if (payoutStatus) payoutStatus.textContent = "Administrator verification required.";
   // Keep the MFA panel visible when tools are locked: this is the recovery/enrolment path.
   // Only the privileged operational and AI data panels are cleared while AAL2 is missing.
   const adminAiPanel = document.getElementById("adminAiPanel");
@@ -5185,6 +5916,7 @@ async function loadAdminDashboard() {
 
   await loadAdminOperationsOverview();
   await loadAdminBookingMonitor();
+  await loadAdminPayoutQueue();
   await loadAdminPassengerSupport();
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
@@ -5881,5 +6613,7 @@ footer{color:#d4dfe0}
 @media(max-width:560px){#account{padding:14px;border-radius:22px}.timovo-auth-shell{padding:22px 17px!important;border-radius:19px!important}.timovo-auth-intro{margin:22px 0 19px}.timovo-auth-intro h3{font-size:34px}}
 
 </style>
+<style>.timovo-nearby-panel{margin:18px 0 22px;padding:17px;border:1px solid #dce6d6;border-radius:18px;background:linear-gradient(145deg,#fbfdf8,#f0f5eb)}.timovo-nearby-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.timovo-nearby-heading h3{margin:5px 0 4px;color:#102c3a;font-size:20px}.timovo-nearby-heading p{margin:0;font-size:12px}.timovo-nearby-eyebrow{font-size:9px;font-weight:900;letter-spacing:1.6px;color:#62843c}.timovo-nearby-live{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #d5e5c7;border-radius:999px;color:#476d2c;font-size:9px;font-weight:900;background:#fff}.timovo-nearby-live i{width:7px;height:7px;border-radius:50%;background:#6eaa3c}#findNearbyDriversButton{width:100%;min-height:45px;margin:4px 0 8px}#nearbyDriversMap{height:245px;margin:13px 0;border-radius:13px;overflow:hidden;border:1px solid #dce5d8;z-index:0}.timovo-nearby-summary{margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:#e8f2df;color:#315722;font-size:12px;font-weight:800}.timovo-nearby-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-top:10px}.timovo-driver-card{display:grid;gap:5px;padding:12px;border:1px solid #e0e7dc;border-radius:12px;background:#fff;min-width:0}.timovo-driver-card strong{font-size:13px;color:#172d37}.timovo-driver-card span{font-size:11px;color:#586b6d}.timovo-driver-card small{font-size:11px;color:#557c34}.timovo-driver-card em{font-style:normal;font-size:9px;font-weight:900;color:#47752e}.timovo-nearby-privacy{margin:12px 0 0;color:#718078;font-size:10px;line-height:1.5}
+.timovo-fare-guide{margin-top:13px;padding-top:12px;border-top:1px solid #dce6d6}.timovo-fare-guide button{width:100%;min-height:43px}.timovo-fare-guide p{font-size:11px;line-height:1.5;margin:8px 0 0}@media(max-width:560px){.timovo-nearby-panel{padding:13px}#nearbyDriversMap{height:220px}}</style>
 </body>
 </html>

@@ -85,6 +85,29 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
+    # Enable only synthetic CI signups with unmistakably test-only policy versions.
+    # The migration defaults to registration disabled; production policy settings
+    # and legal versions are never copied into or changed by this disposable stack.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "INSERT INTO public.timovo_signup_policy_settings "
+         "(singleton, registration_enabled, terms_version, privacy_version) "
+         "VALUES (true, true, 'ci-test-terms', 'ci-test-privacy') "
+         "ON CONFLICT (singleton) DO UPDATE SET registration_enabled=true, "
+         "terms_version='ci-test-terms', privacy_version='ci-test-privacy', "
+         "updated_at=now()"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    policy_check = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT registration_enabled::text || ':' || terms_version || ':' || privacy_version "
+         "FROM public.timovo_signup_policy_settings WHERE singleton=true"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if policy_check != "true:ci-test-terms:ci-test-privacy":
+        fail("Disposable CI signup policy row was not enabled with the expected test-only versions")
+
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
     users = {}
@@ -92,7 +115,20 @@ def main():
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
-            {**service_headers}, {"email": email, "password": password, "email_confirm": True},
+            {**service_headers}, {
+                "email": email,
+                "password": password,
+                "email_confirm": True,
+                "user_metadata": {
+                    "timovo_consent": {
+                        "age_confirmed": True,
+                        "terms_accepted": True,
+                        "terms_version": "ci-test-terms",
+                        "privacy_version": "ci-test-privacy",
+                        "marketing_opt_in": False,
+                    }
+                },
+            },
             expected={200, 201}
         )
         user_id = (created.get("user") or created).get("id")
