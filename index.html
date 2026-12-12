@@ -1502,14 +1502,27 @@ async function login(){
 }
 
 async function logout(){
- // Explicitly take a driver offline before ending the authenticated session.
- // Presence deletion alone would hide the location temporarily but leave the
- // driver's availability flag set for the next session.
+ // Never end a driver's session while the database still reports them online.
+ // If offline status cannot be verified, keep the session open so the driver
+ // can retry rather than leaving a stale available flag behind.
  if(currentUser&&window.timovoAccountRole==="driver"){
   try{
-   const {error}=await db.rpc("driver_set_availability",{p_available:false});
-   if(error)console.warn("TIMOVO driver offline status was not confirmed before sign-out.");
-  }catch(_){console.warn("TIMOVO driver offline status could not be confirmed before sign-out.");}
+   const {data:driver,error:driverError}=await db.from("drivers").select("is_available").eq("id",currentUser.id).maybeSingle();
+   if(driverError){
+    message("authMessage","We could not verify your driver availability. You are still signed in; check your connection and try signing out again.");
+    return;
+   }
+   if(driver?.is_available===true){
+    const {data,error}=await db.rpc("driver_set_availability",{p_available:false});
+    if(error||data?.is_available!==false){
+     message("authMessage","TIMOVO could not confirm that you are offline. You are still signed in; please retry when your connection is stable.");
+     return;
+    }
+   }
+  }catch(_){
+   message("authMessage","We could not confirm that you are offline. You are still signed in; please retry signing out.");
+   return;
+  }
  }
  await stopDriverPresenceSharing();clearNearbyDriverMap();
  clearAdminMfaSetup();
