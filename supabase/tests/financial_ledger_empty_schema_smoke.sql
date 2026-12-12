@@ -164,3 +164,62 @@ end
 $permissions$;
 
 select 'PASS: empty-schema settlement migration, function guards, and private financial grants' as test_result;
+
+
+-- Server-side signup consent enforcement: all cases run only in this disposable DB.
+do $signup_disabled$
+begin
+  begin
+    insert into auth.users(id,raw_user_meta_data)
+    values (gen_random_uuid(),'{"timovo_consent":{"age_confirmed":true,"terms_accepted":true,"terms_version":"1.0","privacy_version":"1.0"}}'::jsonb);
+    raise exception 'Expected signup to remain disabled by default';
+  exception when check_violation then
+    null;
+  end;
+end
+$signup_disabled$;
+
+update public.timovo_signup_policy_settings
+   set registration_enabled=true,terms_version='1.0',privacy_version='1.0'
+ where singleton=true;
+
+do $signup_rejects_invalid_consent$
+declare
+  test_metadata jsonb;
+begin
+  foreach test_metadata in array array[
+    '{}'::jsonb,
+    '{"timovo_consent":{"age_confirmed":true,"terms_accepted":true,"terms_version":"0.1-draft","privacy_version":"1.0"}}'::jsonb,
+    '{"timovo_consent":{"age_confirmed":true,"terms_accepted":true,"terms_version":"1.0","privacy_version":"1.0","marketing_opt_in":"yes"}}'::jsonb
+  ] loop
+    begin
+      insert into auth.users(id,raw_user_meta_data)
+      values (gen_random_uuid(),test_metadata);
+      raise exception 'Expected invalid signup consent to be rejected';
+    exception when check_violation then
+      null;
+    end;
+  end loop;
+end
+$signup_rejects_invalid_consent$;
+
+insert into auth.users(id,raw_user_meta_data)
+values (
+  gen_random_uuid(),
+  '{"timovo_consent":{"age_confirmed":true,"terms_accepted":true,"terms_version":"1.0","privacy_version":"1.0","marketing_opt_in":false}}'::jsonb
+);
+
+do $signup_permissions$
+begin
+  if has_table_privilege('anon','public.timovo_signup_policy_settings','SELECT')
+     or has_table_privilege('authenticated','public.timovo_signup_policy_settings','SELECT')
+     or has_table_privilege('authenticated','public.timovo_signup_policy_settings','UPDATE') then
+    raise exception 'Public and authenticated roles must not access signup policy settings';
+  end if;
+  if not has_table_privilege('service_role','public.timovo_signup_policy_settings','UPDATE') then
+    raise exception 'Service role must be able to configure final policy versions';
+  end if;
+end
+$signup_permissions$;
+
+select 'PASS: server-side signup consent remains closed by default and rejects missing or stale consent' as consent_test_result;
