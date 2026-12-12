@@ -3120,6 +3120,7 @@ async function loadDriverDashboard() {
     .maybeSingle();
 
   if (error) {
+    stopDriverBookingRefresh();
     document.getElementById("driverAiPanel").classList.add("hidden");
     status.textContent = "We could not check your driver status. Check your connection and refresh your driver workspace.";
     application.innerHTML = "";
@@ -4005,7 +4006,7 @@ async function loadDriverOpenBookings() {
     return;
   }
   if (!jobs || !jobs.length) {
-    area.innerHTML = "<h3>Available booking requests</h3>";
+    area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Requests and active trips refresh automatically about every 25 seconds while this dashboard is open.</p>";
     const refresh=document.createElement("button");
     refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
     refresh.onclick=()=>void loadDriverOpenBookings();
@@ -4023,7 +4024,7 @@ async function loadDriverOpenBookings() {
     return;
   }
   const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
-  area.innerHTML = "<h3>Available booking requests</h3>";
+  area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Requests and active trips refresh automatically about every 25 seconds while this dashboard is open.</p>";
   const refresh=document.createElement("button");
   refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
   refresh.onclick=()=>void loadDriverOpenBookings();
