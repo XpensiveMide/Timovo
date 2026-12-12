@@ -1,4 +1,4 @@
-name: TIMOVO public preview browser smoke
+name: TIMOVO local public browser smoke
 
 on:
   pull_request:
