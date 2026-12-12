@@ -1036,6 +1036,7 @@ let bookingSubmissionInProgress = false;
 let smartBookingFutureIntent = false;
 let liveChannel = null;
 const tripChatChannels = new Map();
+const tripChatRefreshTimers = new Map();
 let driverLocationWatchId = null;
 let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
@@ -2378,10 +2379,18 @@ async function renderTripChat(container,bookingId){
  await load();
  const previous=tripChatChannels.get(bookingId);
  if(previous)await db.removeChannel(previous);
+ const previousTimer=tripChatRefreshTimers.get(bookingId);
+ if(previousTimer)clearInterval(previousTimer);
  const channel=db.channel("trip-chat-"+bookingId)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"trip_messages",filter:"booking_id=eq."+bookingId},()=>void load())
   .subscribe();
  tripChatChannels.set(bookingId,channel);
+ if(active){
+  const fallbackTimer=setInterval(()=>{
+   if(document.visibilityState!=="hidden"&&currentUser)void load();
+  },30000);
+  tripChatRefreshTimers.set(bookingId,fallbackTimer);
+ }
 }
 
 async function startTripPayment(bookingId,button){
@@ -2748,6 +2757,8 @@ db.auth.onAuthStateChange((event,session)=>{
   stopDriverPresenceSharing();clearNearbyDriverMap();
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
+  for(const timer of tripChatRefreshTimers.values()) clearInterval(timer);
+  tripChatRefreshTimers.clear();
  }
  currentUser=nextUser;
  setTimeout(()=>refreshAccount(),0);
