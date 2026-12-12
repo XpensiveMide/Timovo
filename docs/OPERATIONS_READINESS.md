@@ -37,6 +37,14 @@ Before opening passenger bookings publicly:
 
 Keep the nationwide directory visible for recruitment and awareness, but do not describe all listed towns as live ride coverage. TIMOVO is designed for nationwide expansion; service should open area by area.
 
+## Registration consent and legal readiness
+
+- The production signup form currently calls Supabase email signup with email/password only; it does not send the `timovo_consent` metadata consumed by the signup-consent trigger.
+- The consent trigger records a row only when age confirmation, terms acceptance, and both document versions are present. It does not currently reject signup when those values are absent, so a new account can exist without a consent record.
+- The public Terms & Conditions and Privacy Policy files are explicitly marked working drafts (version 0.1) and contain required legal-entity, address and contact placeholders. They are not ready for binding customer acceptance.
+- Before public driver recruitment/account signup: complete and legally review the policies, confirm the legal operator and privacy contact, publish final versioned documents, add a required age/terms checkbox plus a separate optional marketing opt-in, pass the exact policy versions in signup metadata, and enforce/verify that a consent record is created. Do not preselect marketing consent.
+- Until those steps are complete, do not claim signup consent capture is complete or invite public users to accept the draft policies.
+
 ## Verification and release gates
 
 - Production schema includes the driver document workflow, vehicle verification foundation, scheduled bookings, payment attempt safeguards, role separation, administrator MFA database enforcement, and signup consent foundation. Their presence in the migration history does not replace a real authenticated workflow test.
