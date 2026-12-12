@@ -44,6 +44,7 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } });
   }
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, origin);
+  if (origin && !allowedOrigins.has(origin)) return reply({ error: "Origin not allowed" }, 403, origin);
 
   const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
   const url = Deno.env.get("SUPABASE_URL");
