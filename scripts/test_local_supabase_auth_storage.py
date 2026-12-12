@@ -93,7 +93,7 @@ def main():
     ).stdout.strip()
     if disabled_state != "false":
         fail("Disposable signup policy did not start fail-closed")
-    disabled_status, _, _ = request(
+    disabled_status, disabled_body, _ = request(
         "POST", f"{api}/auth/v1/admin/users", {**service_headers}, {
             "email": f"disabled-{uuid.uuid4().hex[:12]}@timovo.invalid",
             "password": "T!movo-CI-" + uuid.uuid4().hex + "aA9",
@@ -108,8 +108,8 @@ def main():
     if disabled_status not in (400, 422, 500):
         fail("Auth signup unexpectedly succeeded while registration was disabled")
     if disabled_status == 500 and not (
-        isinstance(_, dict) and _.get("code") == "23514"
-        and "registration is not enabled" in _.get("message", "").lower()
+        isinstance(disabled_body, dict) and disabled_body.get("code") == "23514"
+        and "registration is not enabled" in disabled_body.get("message", "").lower()
     ):
         fail("Disabled registration returned an unexpected server error instead of the expected database policy rejection")
     print("PASS: Auth database trigger blocks signup while registration is disabled")
@@ -151,7 +151,7 @@ def main():
             "marketing_opt_in": False
         }}),
     ):
-        rejected_status, _, _ = request(
+        rejected_status, rejected_body, _ = request(
             "POST", f"{api}/auth/v1/admin/users", {**service_headers}, {
                 "email": f"{label}-{uuid.uuid4().hex[:12]}@timovo.invalid",
                 "password": "T!movo-CI-" + uuid.uuid4().hex + "aA9",
@@ -162,8 +162,8 @@ def main():
         if rejected_status not in (400, 422, 500):
             fail(f"Auth signup unexpectedly accepted {label}")
         if rejected_status == 500 and not (
-            isinstance(_, dict) and _.get("code") == "23514"
-            and "consent" in _.get("message", "").lower()
+            isinstance(rejected_body, dict) and rejected_body.get("code") == "23514"
+            and "consent" in rejected_body.get("message", "").lower()
         ):
             fail(f"{label} returned an unexpected server error instead of the expected database policy rejection")
     print("PASS: Auth database trigger rejects missing consent, stale policy versions and missing age confirmation")
