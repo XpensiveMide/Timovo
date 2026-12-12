@@ -3978,7 +3978,7 @@ async function loadDriverActiveTripsInternal() {
     if (trip.status === "accepted") { next = "arrived"; label = "I've arrived at pickup"; }
     else if (trip.status === "arrived") { next = "in_progress"; label = "Start trip"; }
     else if (trip.status === "in_progress") { next = "completed"; label = "Complete trip"; }
-    let pickupPinVerified=false;
+    let pickupPinVerified=false, startButton=null;
     if(trip.status==="arrived"){
       const pinPanel=document.createElement("div");pinPanel.className="bookingitem";pinPanel.style.margin="10px 0";
       const pinTitle=document.createElement("strong");pinTitle.textContent="Passenger pickup verification";
