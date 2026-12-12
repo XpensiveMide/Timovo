@@ -606,12 +606,13 @@ create table if not exists public.timovo_driver_payout_requests (
   provider_recipient_code text not null,
   idempotency_key text not null unique,
   status text not null default 'requested'
-    check (status in ('requested','approved','processing','paid','failed','held')),
+    check (status in ('requested','approved','processing','paid','failed','held','rejected')),
   reviewed_by uuid references auth.users(id) on delete restrict,
   reviewed_at timestamptz,
   provider_transfer_reference text unique,
   paid_at timestamptz,
   failure_code text,
+  review_note text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -730,6 +731,186 @@ $function$;
 
 revoke all on function public.timovo_request_driver_payout(uuid,bigint,text,text) from public,anon,authenticated;
 grant execute on function public.timovo_request_driver_payout(uuid,bigint,text,text) to service_role;
+
+create table if not exists public.timovo_financial_admin_audit (
+  id uuid primary key default gen_random_uuid(),
+  admin_user_id uuid not null references auth.users(id) on delete restrict,
+  action text not null,
+  payout_request_id uuid references public.timovo_driver_payout_requests(id) on delete restrict,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public.timovo_financial_admin_audit enable row level security;
+revoke all on public.timovo_financial_admin_audit from public,anon,authenticated;
+grant select on public.timovo_financial_admin_audit to service_role;
+
+drop trigger if exists timovo_financial_audit_append_only on public.timovo_financial_admin_audit;
+create trigger timovo_financial_audit_append_only
+before update or delete on public.timovo_financial_admin_audit
+for each row execute function public.timovo_reject_financial_mutation();
+
+create or replace function public.admin_list_timovo_payout_queue(p_limit integer default 50)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_result jsonb;
+begin
+  perform public.assert_admin_mfa();
+  if p_limit is null or p_limit < 1 or p_limit > 100 then
+    raise exception 'Payout queue limit must be between 1 and 100';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'payout_request_id',p.id,
+    'driver_id',p.driver_id,
+    'driver_name',coalesce(nullif(pr.full_name,''),'TIMOVO driver'),
+    'amount_kobo',p.amount_kobo,
+    'currency',p.currency,
+    'status',p.status,
+    'created_at',p.created_at,
+    'reviewed_at',p.reviewed_at,
+    'review_note',p.review_note
+  ) order by p.created_at asc),'[]'::jsonb)
+  into v_result
+  from (
+    select * from public.timovo_driver_payout_requests
+    where status in ('requested','approved','processing','held')
+    order by created_at asc
+    limit p_limit
+  ) p
+  join public.drivers d on d.id=p.driver_id
+  join public.profiles pr on pr.id=d.id;
+
+  return v_result;
+end;
+$function$;
+
+create or replace function public.admin_review_timovo_driver_payout(
+  p_request_id uuid,
+  p_decision text,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_admin uuid := auth.uid();
+  v_request public.timovo_driver_payout_requests%rowtype;
+  v_driver public.drivers%rowtype;
+  v_available bigint;
+  v_reserved bigint;
+  v_next_status text;
+begin
+  perform public.assert_admin_mfa();
+  if v_admin is null or not exists (
+    select 1 from public.admin_users a where a.user_id=v_admin
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+  if p_decision not in ('approve','hold','reject') then
+    raise exception 'Choose approve, hold or reject';
+  end if;
+  if p_note is not null and length(p_note)>1000 then
+    raise exception 'Review note is too long';
+  end if;
+
+  select * into v_request
+  from public.timovo_driver_payout_requests
+  where id=p_request_id
+  for update;
+  if not found or v_request.status not in ('requested','held') then
+    raise exception 'This payout request is not awaiting review';
+  end if;
+
+  select * into v_driver
+  from public.drivers
+  where id=v_request.driver_id
+  for update;
+  if not found or v_driver.verification_status <> 'approved' then
+    raise exception 'Driver is not currently approved';
+  end if;
+
+  if p_decision='approve' then
+    if exists (
+      select 1 from public.timovo_financial_reconciliation_alerts a
+      join public.bookings b on b.id=a.booking_id
+      where b.driver_id=v_request.driver_id and a.resolved_at is null
+    ) then
+      raise exception 'Driver has unresolved financial reconciliation alerts';
+    end if;
+
+    select coalesce(sum(e.credit_kobo-e.debit_kobo),0)::bigint
+    into v_available
+    from public.timovo_financial_ledger_entries e
+    where e.account_code='driver_payable' and e.driver_id=v_request.driver_id;
+
+    select coalesce(sum(p.amount_kobo),0)::bigint
+    into v_reserved
+    from public.timovo_driver_payout_requests p
+    where p.driver_id=v_request.driver_id
+      and p.id<>v_request.id
+      and p.status in ('requested','approved','processing');
+
+    if v_request.amount_kobo > v_available-v_reserved then
+      raise exception 'Payout request exceeds the current available driver balance';
+    end if;
+    v_next_status:='approved';
+  elsif p_decision='hold' then
+    v_next_status:='held';
+  else
+    v_next_status:='rejected';
+  end if;
+
+  update public.timovo_driver_payout_requests
+  set status=v_next_status,
+      reviewed_by=v_admin,
+      reviewed_at=now(),
+      review_note=nullif(btrim(p_note),''),
+      failure_code=case when v_next_status='rejected' then 'admin_rejected' else null end,
+      updated_at=now()
+  where id=v_request.id;
+
+  insert into public.timovo_financial_admin_audit(
+    admin_user_id,action,payout_request_id,details
+  ) values (
+    v_admin,'payout_'||v_next_status,v_request.id,
+    jsonb_build_object('amount_kobo',v_request.amount_kobo,'note',nullif(btrim(p_note),''))
+  );
+
+  insert into public.notifications(user_id,notification_type,title,body)
+  values (
+    v_request.driver_id,
+    'payout_request_update',
+    case v_next_status
+      when 'approved' then 'Payout request approved'
+      when 'held' then 'Payout request on hold'
+      else 'Payout request declined'
+    end,
+    case v_next_status
+      when 'approved' then 'Your payout request passed admin review. Transfer has not yet been sent.'
+      when 'held' then 'Your payout request needs further review. Check your driver dashboard or contact support.'
+      else 'Your payout request was declined. Please contact TIMOVO support for details.'
+    end
+  );
+
+  return jsonb_build_object(
+    'payout_request_id',v_request.id,
+    'status',v_next_status,
+    'transfer_sent',false
+  );
+end;
+$function$;
+
+revoke all on function public.admin_list_timovo_payout_queue(integer) from public,anon;
+grant execute on function public.admin_list_timovo_payout_queue(integer) to authenticated;
+revoke all on function public.admin_review_timovo_driver_payout(uuid,text,text) from public,anon;
+grant execute on function public.admin_review_timovo_driver_payout(uuid,text,text) to authenticated;
 
 comment on table public.timovo_trip_settlements is
   'Server-maintained trip financial snapshots. Driver payable is a liability, not proof of a completed bank payout.';
