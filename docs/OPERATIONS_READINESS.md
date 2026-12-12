@@ -135,3 +135,28 @@ No production data, production migrations, service-area flags, or production dep
 ## Active trip chat reliability
 
 The active-trip chat uses Supabase Realtime INSERT events for immediate message refresh and now also has a 30-second foreground fallback refresh. The fallback pauses when the page is hidden and is cleared when the user changes account or the chat is re-rendered. Message reads and writes remain protected by the existing participant-only RLS policies; inserts are limited to the signed-in sender and bookings in accepted, arrived or in-progress status. Realtime publication membership for `public.trip_messages` was confirmed in the connected Supabase project. A real passenger/driver two-account send-and-receive test is still required before launch.
+
+
+## Superseding branch and production status — 12 December 2026, 13:45 UTC
+
+This section supersedes earlier branch-head, preview-hosting, and security-review notes above where they conflict.
+
+### Current development record
+
+- TIMOVO hosting is Cloudflare Pages. Older Netlify references in project notes are obsolete; the phone validation document has been rewritten to remove the old host and preview links.
+- Current feature branch: `feature/live-driver-discovery-fair-fares`.
+- Draft PR #5 remains open and unmerged. Latest documentation commit at this update: `3e2da574873615948602838b80b7c2310fee1bdd`.
+- Seven automated application workflows passed on commit `4b3fb6afb5bfc833ca92fdd75bbe4a4265685fac`: mobile browser smoke, commission/settlement/payout checks, AI booking safety, live-driver discovery/fair-fare safeguards, inline JavaScript syntax, Paystack refund reconciliation, and scheduled-booking/vehicle concurrency.
+- The custom schema replay on `4b3fb6afb5bfc833ca92fdd75bbe4a4265685fac` was still running at the 13:45 UTC check. Its schema-only source dump and Storage policy capture completed; the disposable local Supabase stack was still starting. Do not mark that latest replay successful until its final result is recorded. A previous commit's replay passed, but it is not a substitute for this latest run.
+- The individual review of all 22 authenticated-callable SECURITY DEFINER functions is documented in `docs/PRODUCTION_SECURITY_AUDIT_2026-12-10.md`. Advisor warnings remain open pending independent review and role-specific edge-case tests.
+- A fresh read-only migration registry query found 66 applied versions. The exact branch migration identifiers are not present as matching registry version strings, so migration reconciliation must compare live objects, function definitions, triggers, constraints and policies—not only filenames.
+- Latest read-only production metadata: one vehicle (zero approved), zero driver verification documents and zero vehicle verification documents. The live operational snapshot also found zero approved drivers and zero available drivers.
+- The feature branch's Auth signup policy is fail-closed while Terms and Privacy remain drafts. This is a branch behavior only; do not invite the public to register until legal policy text and server-side enforcement are finalized and tested.
+
+### Release boundary
+
+- No production migration, production deployment, Cloudflare configuration change, live-data mutation, payment activation, or merge has been performed.
+- No separate hosted Supabase staging project exists. The two active Free-plan project slots are already occupied by TIMOVO and EquipMarket; do not use EquipMarket for staging.
+- No real authenticated passenger-to-driver journey, live GPS dispatch, Paystack test checkout/webhook, or real settlement/transfer has been verified.
+- Do not send preview URLs or present a browser-smoke deployment as a working service. The automated mobile smoke is limited to public UI behavior and does not authenticate or submit bookings.
+- The current operational decision remains **not ready for public passenger launch**. Recruit and verify real drivers/vehicles in the first launch areas, establish support coverage, complete isolated staging, and obtain explicit owner approval before any production release action.
