@@ -18,7 +18,7 @@ test.describe("TIMOVO public preview smoke checks", () => {
     await expect(page.locator("#timovoAiExperience")).toBeHidden();
 
     // Driver recruitment information remains reachable from the public landing page.
-    await page.locator("#driveSection summary").click();
+    await page.locator("#driveSection > .drive-opportunities-summary").click();
     await expect(page.locator("#driverRecruitment")).toBeVisible();
 
     // Preview must refuse registration before any credentials are entered.
