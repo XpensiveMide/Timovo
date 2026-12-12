@@ -1,5 +1,5 @@
--- Focused PostgreSQL fixture for scheduled-booking dispatch rules.
--- This intentionally models only the tables/functions touched by migration 003.
+-- Focused PostgreSQL fixture for scheduled-booking dispatch and trip lifecycle rules.
+-- This intentionally models only the tables/functions touched by the fixture migrations.
 -- It is not a full Supabase schema or migration-chain integration test.
 
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
@@ -45,7 +45,10 @@ create table public.bookings (
   status text not null default 'pending',
   scheduled_at timestamptz,
   customer_offer numeric,
-  agreed_fare numeric
+  agreed_fare numeric,
+  driver_arrived_at timestamptz,
+  trip_started_at timestamptz,
+  trip_completed_at timestamptz
 );
 create table public.driver_offers (
   id uuid primary key,

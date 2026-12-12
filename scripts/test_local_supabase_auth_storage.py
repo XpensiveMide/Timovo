@@ -85,6 +85,89 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
+    # Prove the Auth database trigger rejects signups while registration is disabled.
+    disabled_state = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT registration_enabled::text FROM public.timovo_signup_policy_settings WHERE singleton=true"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if disabled_state != "false":
+        fail("Disposable signup policy did not start fail-closed")
+    disabled_status, disabled_body, _ = request(
+        "POST", f"{api}/auth/v1/admin/users", {**service_headers}, {
+            "email": f"disabled-{uuid.uuid4().hex[:12]}@timovo.invalid",
+            "password": "T!movo-CI-" + uuid.uuid4().hex + "aA9",
+            "email_confirm": True,
+            "user_metadata": {"timovo_consent": {
+                "age_confirmed": True, "terms_accepted": True,
+                "terms_version": "ci-test-terms", "privacy_version": "ci-test-privacy",
+                "marketing_opt_in": False
+            }}
+        }, expected={400, 422, 500}
+    )
+    if disabled_status not in (400, 422, 500):
+        fail("Auth signup unexpectedly succeeded while registration was disabled")
+    if disabled_status == 500 and not (
+        isinstance(disabled_body, dict) and disabled_body.get("code") == "23514"
+        and "registration is not enabled" in disabled_body.get("message", "").lower()
+    ):
+        fail("Disabled registration returned an unexpected server error instead of the expected database policy rejection")
+    print("PASS: Auth database trigger blocks signup while registration is disabled")
+
+    # Enable only synthetic CI signups with unmistakably test-only policy versions.
+    # The migration defaults to registration disabled; production policy settings
+    # and legal versions are never copied into or changed by this disposable stack.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "INSERT INTO public.timovo_signup_policy_settings "
+         "(singleton, registration_enabled, terms_version, privacy_version) "
+         "VALUES (true, true, 'ci-test-terms', 'ci-test-privacy') "
+         "ON CONFLICT (singleton) DO UPDATE SET registration_enabled=true, "
+         "terms_version='ci-test-terms', privacy_version='ci-test-privacy', "
+         "updated_at=now()"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    policy_check = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT registration_enabled::text || ':' || terms_version || ':' || privacy_version "
+         "FROM public.timovo_signup_policy_settings WHERE singleton=true"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if policy_check != "true:ci-test-terms:ci-test-privacy":
+        fail("Disposable CI signup policy row was not enabled with the expected test-only versions")
+
+    # Once enabled, reject missing consent and stale policy versions at the Auth boundary.
+    for label, metadata in (
+        ("missing-consent", {}),
+        ("stale-policy", {"timovo_consent": {
+            "age_confirmed": True, "terms_accepted": True,
+            "terms_version": "old-terms", "privacy_version": "ci-test-privacy",
+            "marketing_opt_in": False
+        }}),
+        ("missing-age-confirmation", {"timovo_consent": {
+            "age_confirmed": False, "terms_accepted": True,
+            "terms_version": "ci-test-terms", "privacy_version": "ci-test-privacy",
+            "marketing_opt_in": False
+        }}),
+    ):
+        rejected_status, rejected_body, _ = request(
+            "POST", f"{api}/auth/v1/admin/users", {**service_headers}, {
+                "email": f"{label}-{uuid.uuid4().hex[:12]}@timovo.invalid",
+                "password": "T!movo-CI-" + uuid.uuid4().hex + "aA9",
+                "email_confirm": True,
+                "user_metadata": metadata,
+            }, expected={400, 422, 500}
+        )
+        if rejected_status not in (400, 422, 500):
+            fail(f"Auth signup unexpectedly accepted {label}")
+        if rejected_status == 500 and not (
+            isinstance(rejected_body, dict) and rejected_body.get("code") == "23514"
+            and "consent" in rejected_body.get("message", "").lower()
+        ):
+            fail(f"{label} returned an unexpected server error instead of the expected database policy rejection")
+    print("PASS: Auth database trigger rejects missing consent, stale policy versions and missing age confirmation")
+
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
     users = {}
@@ -92,7 +175,20 @@ def main():
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
-            {**service_headers}, {"email": email, "password": password, "email_confirm": True},
+            {**service_headers}, {
+                "email": email,
+                "password": password,
+                "email_confirm": True,
+                "user_metadata": {
+                    "timovo_consent": {
+                        "age_confirmed": True,
+                        "terms_accepted": True,
+                        "terms_version": "ci-test-terms",
+                        "privacy_version": "ci-test-privacy",
+                        "marketing_opt_in": False,
+                    }
+                },
+            },
             expected={200, 201}
         )
         user_id = (created.get("user") or created).get("id")
@@ -288,6 +384,150 @@ def main():
     )
     if not isinstance(location_insert, list) or len(location_insert) != 1:
         fail("Approved assigned driver could not publish its active-trip location")
+
+    # The fixture above bypassed booking lifecycle triggers only to seed an
+    # already-accepted legacy-style trip. Add the safety row as an accepted
+    # booking would have created it, then exercise the actual authenticated RPCs.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"INSERT INTO public.trip_security(booking_id) VALUES ('{booking_id}') ON CONFLICT DO NOTHING"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    passenger_headers = {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"}
+    driver_headers = {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"}
+    _, pin_rows, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_get_pickup_pin",
+        passenger_headers, {"p_booking_id": booking_id}, expected={200}
+    )
+    pin_row = pin_rows[0] if isinstance(pin_rows, list) and pin_rows else None
+    pickup_pin = (pin_row or {}).get("pickup_pin")
+    if not isinstance(pickup_pin, str) or not re.fullmatch(r"\d{6}", pickup_pin):
+        fail("Passenger pickup PIN RPC did not return a six-digit code")
+    _, hidden_pin_rows, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_get_pickup_pin",
+        {"apikey": anon, "Authorization": f"Bearer {users['observer']['token']}"},
+        {"p_booking_id": booking_id}, expected={400, 403}
+    )
+    _, driver_start_arrival, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_update_trip_status",
+        driver_headers, {"p_booking_id": booking_id, "p_next_status": "arrived"}, expected={200}
+    )
+    _, blocked_start, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_update_trip_status",
+        driver_headers, {"p_booking_id": booking_id, "p_next_status": "in_progress"}, expected={400}
+    )
+    wrong_pin = "999999" if pickup_pin != "999999" else "999998"
+    for attempt in range(5):
+        _, wrong_pin_result, _ = request(
+            "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
+            driver_headers, {"p_booking_id": booking_id, "p_pickup_pin": wrong_pin}, expected={200}
+        )
+        if wrong_pin_result.get("verified") is not False:
+            fail("Incorrect pickup PIN was not safely rejected")
+        if attempt == 4 and not wrong_pin_result.get("locked_until"):
+            fail("Five incorrect pickup PIN attempts did not trigger a lockout")
+    _, locked_pin_result, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
+        driver_headers, {"p_booking_id": booking_id, "p_pickup_pin": pickup_pin}, expected={200}
+    )
+    if locked_pin_result.get("verified") is not False or not locked_pin_result.get("locked_until"):
+        fail("Correct PIN was accepted during the temporary lockout")
+    _, rotated_rows, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_get_pickup_pin",
+        passenger_headers, {"p_booking_id": booking_id}, expected={200}
+    )
+    rotated_row = rotated_rows[0] if isinstance(rotated_rows, list) and rotated_rows else None
+    rotated_pin = (rotated_row or {}).get("pickup_pin")
+    if not isinstance(rotated_pin, str) or not re.fullmatch(r"\d{6}", rotated_pin):
+        fail("Passenger could not rotate the pickup PIN after a verification lockout")
+    _, verified_pin, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
+        driver_headers, {"p_booking_id": booking_id, "p_pickup_pin": rotated_pin}, expected={200}
+    )
+    if verified_pin.get("verified") is not True:
+        fail("Assigned driver could not verify the passenger's rotated pickup PIN")
+    _, started_trip, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_update_trip_status",
+        driver_headers, {"p_booking_id": booking_id, "p_next_status": "in_progress"}, expected={200}
+    )
+    if started_trip.get("status") != "in_progress":
+        fail("Trip did not start after successful pickup PIN verification")
+    _, direct_pin_hash, _ = rest(
+        "GET", "trip_security", users["driver"]["token"],
+        query=f"booking_id=eq.{booking_id}&select=pickup_pin_hash", expected={401, 403}
+    )
+    print("PASS: passenger-only pickup PIN, five-attempt lockout, passenger PIN rotation, assigned-driver verification and database-enforced trip-start gate")
+
+    # Verify emergency contacts are private and cannot be self-marked as verified.
+    contact_payload = {
+        "user_id": users["other"]["id"], "contact_name": "Synthetic Emergency Contact",
+        "phone_e164": "+2348012345678", "relationship": "Friend"
+    }
+    _, contact_insert, _ = rest(
+        "POST", "trip_emergency_contacts", users["other"]["token"], contact_payload,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(contact_insert, list) or len(contact_insert) != 1 or contact_insert[0].get("verification_status") != "unverified":
+        fail("Emergency contact did not remain explicitly unverified")
+    _, private_contacts, _ = rest(
+        "GET", "trip_emergency_contacts", users["observer"]["token"],
+        query="select=id,contact_name,phone_e164", expected={200}
+    )
+    if private_contacts != []:
+        fail("Unrelated user could read a private emergency contact")
+    _, forged_contact_verification, _ = rest(
+        "PATCH", "trip_emergency_contacts", users["other"]["token"],
+        {"verification_status": "verified"},
+        query=f"id=eq.{contact_insert[0]['id']}&select=id,verification_status",
+        expected={400, 401, 403}, prefer="return=representation"
+    )
+    for suffix in ("2","3"):
+        rest(
+            "POST", "trip_emergency_contacts", users["other"]["token"],
+            {"user_id": users["other"]["id"], "contact_name": "Synthetic Contact " + suffix,
+             "phone_e164": "+23480123456" + suffix + "0", "relationship": "Friend"},
+            expected={201}, prefer="return=representation"
+        )
+    _, fourth_contact, _ = rest(
+        "POST", "trip_emergency_contacts", users["other"]["token"],
+        {"user_id": users["other"]["id"], "contact_name": "Fourth Synthetic Contact",
+         "phone_e164": "+23480123456999", "relationship": "Friend"},
+        expected={400}
+    )
+    print("PASS: emergency contacts are owner-private, capped at three and cannot be self-marked as verified")
+
+    # Create, resolve and revoke a bearer share token. Public resolution must
+    # return only the explicitly approved fields and no stable identity details.
+    _, share_rows, _ = request(
+        "POST", f"{api}/rest/v1/rpc/create_trip_share_link",
+        passenger_headers, {"p_booking_id": booking_id, "p_valid_minutes": 60}, expected={200}
+    )
+    share_row = share_rows[0] if isinstance(share_rows, list) and share_rows else None
+    share_token = (share_row or {}).get("share_token")
+    if not isinstance(share_token, str) or not re.fullmatch(r"[a-f0-9]{64}", share_token):
+        fail("Trip share RPC did not return a 256-bit hexadecimal token")
+    _, public_share, _ = request(
+        "POST", f"{api}/rest/v1/rpc/resolve_trip_share_link",
+        anon_headers, {"p_share_token": share_token}, expected={200}
+    )
+    public_row = public_share[0] if isinstance(public_share, list) and public_share else None
+    expected_share_fields = {"trip_status","city","approximate_latitude","approximate_longitude","location_updated_at","expires_at"}
+    if not public_row or set(public_row) != expected_share_fields or public_row.get("trip_status") != "in_progress":
+        fail("Public trip-share resolution exposed an unexpected payload or did not resolve the active trip")
+    _, revoked, _ = request(
+        "POST", f"{api}/rest/v1/rpc/revoke_trip_share_link",
+        passenger_headers, {"p_share_token": share_token}, expected={200}
+    )
+    if revoked is not True:
+        fail("Trip-share creator could not revoke its own link")
+    _, after_revoke, _ = request(
+        "POST", f"{api}/rest/v1/rpc/resolve_trip_share_link",
+        anon_headers, {"p_share_token": share_token}, expected={200}
+    )
+    if after_revoke != []:
+        fail("Revoked trip-share link remained publicly resolvable")
+    print("PASS: expiring trip-share token, privacy-limited public payload and creator revocation")
+
     _, passenger_location, _ = rest(
         "GET", "driver_locations", users["other"]["token"],
         query=f"booking_id=eq.{booking_id}&select=booking_id,latitude,longitude",

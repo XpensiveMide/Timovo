@@ -237,3 +237,14 @@ Status: **PASS** on feature-branch CI commit `8c2fafcc23421e82e640c277923594d8e5
 - The disposable local Supabase stack was shut down successfully.
 
 **Scope limitation:** This is a full-schema replay and Auth/MFA/Storage integration test in disposable CI, not a separately provisioned hosted staging project and not a complete passenger/driver app journey. It does not validate live Paystack, deployed Edge Functions, real device/browser behavior, production migration effects, or operational readiness. The branch migrations remain unapplied to production; PR #2 remains unmerged. Continue with the hosted isolated-staging test plan above before any release decision.
+
+
+## Staging availability and safe next step — 12 December 2026
+
+- No separate hosted staging project is available at this time.
+- The TIMOVO Supabase organization is on the Free plan and already has two active projects: TIMOVO and EquipMarket. The Free-plan two-project allowance is occupied. Do not pause either existing project, use EquipMarket as a test environment, create a project, or upgrade billing without explicit owner approval.
+- The current production migration registry contains 66 applied versions. Branch migration identifiers do not exactly match the live registry; a staging setup must start from a fresh schema-only baseline and reconcile live functions, triggers, constraints, RLS policies, Storage settings and extensions before applying branch changes.
+- A previous disposable local schema replay passed on an earlier feature commit. The replay triggered for commit `4b3fb6afb5bfc833ca92fdd75bbe4a4265685fac` had completed the read-only source schema dump and Storage-policy capture, but the local Supabase stack was still starting at the last check. Its final result must be confirmed before recording that commit as fully replay-tested.
+- The seven application workflows passed on `4b3fb6afb5bfc833ca92fdd75bbe4a4265685fac`, but these isolated tests do not replace the authenticated end-to-end staging plan above.
+- Safe continuation without a hosted staging project: keep changes on the feature branch, run automated unit/SQL/schema checks against disposable local fixtures, perform read-only production comparisons, and recruit drivers without asking them to upload real documents until the verification workflow is deployed and supported.
+- Production migrations, Auth settings, Edge Functions, payment configuration and Cloudflare production deployment remain owner-approval gates.

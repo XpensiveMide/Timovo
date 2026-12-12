@@ -2,9 +2,10 @@ name: Scheduled booking and vehicle concurrency fixtures
 
 on:
   push:
-    branches: [feat/vehicle-verification-foundation]
+    branches: [feature/live-driver-discovery-fair-fares]
     paths:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
+      - 'supabase/migrations/202612100010_trip_lifecycle_null_status_guard.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
       - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
       - 'supabase/tests/check_driver_document_null_guard.py'
@@ -12,6 +13,7 @@ on:
       - 'supabase/tests/scheduled_booking_setup.sql'
       - 'supabase/tests/scheduled_booking_bind_triggers.sql'
       - 'supabase/tests/scheduled_booking_test.sql'
+      - 'supabase/tests/trip_lifecycle_test.sql'
       - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
       - 'supabase/tests/run_scheduled_booking_concurrency.sh'
       - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
@@ -24,6 +26,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
+      - 'supabase/migrations/202612100010_trip_lifecycle_null_status_guard.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
       - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
       - 'supabase/tests/check_driver_document_null_guard.py'
@@ -31,6 +34,7 @@ on:
       - 'supabase/tests/scheduled_booking_setup.sql'
       - 'supabase/tests/scheduled_booking_bind_triggers.sql'
       - 'supabase/tests/scheduled_booking_test.sql'
+      - 'supabase/tests/trip_lifecycle_test.sql'
       - 'supabase/tests/scheduled_booking_concurrency_setup.sql'
       - 'supabase/tests/run_scheduled_booking_concurrency.sh'
       - 'supabase/tests/acceptance_vehicle_edit_race_setup.sql'
@@ -75,6 +79,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_booking_test.sql
+      - name: Apply guarded driver trip lifecycle RPC
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612100010_trip_lifecycle_null_status_guard.sql
+      - name: Verify assigned-driver trip lifecycle and invalid transitions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_test.sql
       - name: Run two-session competing passenger acceptance race
         run: bash supabase/tests/run_scheduled_booking_concurrency.sh
       - name: Apply vehicle edit serialization RPC

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111827">
+<title>TIMOVO · Shared trip</title>
+<style>
+:root{color-scheme:light;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f4f6f8;color:#17202b}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px;min-height:100vh;display:grid;place-items:center}
+main{width:min(100%,520px);background:#fff;border:1px solid #e2e7ed;border-radius:20px;padding:24px;box-shadow:0 16px 45px rgba(15,23,42,.08)}
+.brand{font-size:13px;letter-spacing:.16em;font-weight:800;color:#a77b32}.eyebrow{font-size:12px;color:#657080;text-transform:uppercase;letter-spacing:.08em}
+h1{font-size:26px;margin:10px 0}.status{display:inline-block;padding:7px 11px;border-radius:999px;background:#edf4ee;color:#245b38;font-size:12px;font-weight:800;text-transform:uppercase}
+p{line-height:1.55;color:#566171}.location{padding:15px;background:#f5f7f9;border-radius:13px;margin:16px 0}.location strong{display:block;margin-bottom:5px}
+a,button{display:inline-block;border:0;border-radius:10px;padding:12px 16px;background:#17202b;color:#fff;text-decoration:none;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}.muted{font-size:12px;color:#788392}.alert{padding:14px;border-radius:12px;background:#fff4e8;color:#7a4814}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">TIMOVO</div>
+<div class="eyebrow">A trip shared with you</div>
+<h1>Trip safety link</h1>
+<p id="message" role="status" aria-live="polite">Checking this secure trip link…</p>
+<section id="trip" hidden>
+<span class="status" id="status"></span>
+<div class="location"><strong>Service area</strong><span id="city">—</span></div>
+<div class="location"><strong>Latest shared location</strong><span id="location">Waiting for a fresh driver location.</span></div>
+<p class="muted" id="updated"></p>
+<a id="map" href="#" target="_blank" rel="noopener noreferrer" hidden>View approximate location on map</a>
+<button id="refresh" type="button">Refresh trip status</button>
+</section>
+<p class="muted">This link provides limited trip status and an approximate location only. It does not show names, phone numbers, exact booking identifiers or vehicle registration. The link expires automatically and can be revoked by the trip participant who created it.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+ const message=document.getElementById("message");
+ const token=new URLSearchParams(location.search).get("token")||"";
+ const db=window.supabase.createClient("https://xgtqeoeuxlvqwyqyolki.supabase.co","sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6");
+ async function refresh(){
+  const button=document.getElementById("refresh");button.disabled=true;button.textContent="Refreshing…";
+  try{
+   const {data,error}=await db.rpc("resolve_trip_share_link",{p_share_token:token});
+   const row=Array.isArray(data)?data[0]:data;
+   if(error||!row){document.getElementById("trip").hidden=true;message.textContent="This trip link is invalid, expired, revoked, or the trip is no longer active.";return;}
+   document.getElementById("trip").hidden=false;message.textContent="Trip information is available.";
+   document.getElementById("status").textContent=String(row.trip_status||"").replaceAll("_"," ");
+   document.getElementById("city").textContent=row.city||"Not available";
+   const valid=Number.isFinite(Number(row.approximate_latitude))&&Number.isFinite(Number(row.approximate_longitude));
+   const location=document.getElementById("location"),map=document.getElementById("map");
+   if(valid){
+    const lat=Number(row.approximate_latitude),lon=Number(row.approximate_longitude);
+    location.textContent=lat.toFixed(3)+", "+lon.toFixed(3)+" (approximate)";
+    map.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(lat)+"&mlon="+encodeURIComponent(lon)+"#map=14/"+encodeURIComponent(lat)+"/"+encodeURIComponent(lon);
+    map.hidden=false;
+   }else{location.textContent="No fresh driver location is currently available.";map.hidden=true;}
+   document.getElementById("updated").textContent=row.location_updated_at?"Location updated "+new Date(row.location_updated_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"Location timestamp unavailable.";
+  }catch(_){message.textContent="The trip could not be checked. Please try again later.";}
+  finally{button.disabled=false;button.textContent="Refresh trip status";}
+ }
+ if(!/^[a-f0-9]{64}$/i.test(token)){message.textContent="This trip link is incomplete or invalid.";}
+ else{await refresh();document.getElementById("refresh").addEventListener("click",refresh);}
+})();
+</script>
+</body>
+</html>

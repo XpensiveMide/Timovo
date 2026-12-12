@@ -117,6 +117,27 @@ Deno.serve(async (req) => {
       },
     );
     if (reconciliationError) return new Response("Could not record refund reconciliation", { status: 500 });
+
+    // The database trigger normally reconciles the ledger atomically with the
+    // refund aggregate update. Retry explicitly through the service-only RPC
+    // so a previously held or concurrently updated settlement can be revisited.
+    const { data: refundAttemptAfter, error: refundAttemptAfterError } = await admin
+      .from("trip_payment_attempts")
+      .select("id")
+      .eq("provider", "paystack")
+      .eq("provider_reference", reference)
+      .maybeSingle();
+    if (refundAttemptAfterError || !refundAttemptAfter) {
+      return new Response("Refund was recorded but financial reconciliation needs retry", { status: 503 });
+    }
+    const { error: ledgerReconcileError } = await admin.rpc(
+      "timovo_reconcile_trip_financials",
+      { p_payment_attempt_id: refundAttemptAfter.id },
+    );
+    if (ledgerReconcileError) {
+      return new Response("Refund was recorded but financial ledger reconciliation needs retry", { status: 503 });
+    }
+
     return new Response(JSON.stringify({
       received: event.event,
       reconciled: true,
@@ -162,6 +183,16 @@ Deno.serve(async (req) => {
     if (currentAttempt?.status !== "succeeded") {
       return new Response("Payment status changed before confirmation", { status: 409 });
     }
+  }
+
+  // Retry the server-side settlement reconciliation explicitly. The payment
+  // row trigger also invokes it, making the operation safe to repeat by key.
+  const { error: ledgerReconcileError } = await admin.rpc(
+    "timovo_reconcile_trip_financials",
+    { p_payment_attempt_id: attempt.id },
+  );
+  if (ledgerReconcileError) {
+    return new Response("Payment was recorded but financial ledger reconciliation needs retry", { status: 503 });
   }
 
   return new Response("OK", { status: 200 });

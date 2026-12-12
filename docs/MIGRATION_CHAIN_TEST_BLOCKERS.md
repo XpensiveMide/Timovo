@@ -170,3 +170,21 @@ The previously missing disposable integration check has now passed on feature-br
 - Private Storage access passed for the owner and AAL2 admin; unrelated access was denied. Synthetic users and the fake object were cleaned up, and the local stack shut down.
 
 **Updated blocker status:** The clean schema replay plus local Auth/TOTP/Storage integration gap is closed for this tested commit. The overall release blocker remains open: focused concurrency suites have passed separately, but they have not yet been run as two-session races against this integrated replay schema; a hosted isolated staging project, authenticated end-to-end passenger/driver journeys, deployed staging Edge Functions, Paystack test-mode webhook/checkout, device/browser validation, security-advisor review and operational readiness are still outstanding. No production migration, merge, Edge Function deployment or website deployment is implied by this CI success.
+
+
+## Reconciliation correction — live migration registry rechecked 12 December 2026
+
+The earlier "43 migrations" inventory above is historical and must not be treated as the current live count. A fresh read-only query of `supabase_migrations.schema_migrations` on 12 December returned **66 applied version entries**, from `20261206080843` through `20261211204449`.
+
+The branch migration version identifiers checked in this pass (`202612100001`–`202612100016` and `20261212000100`–`20261212000500`) do not appear as exact version entries in the live registry. This does not mean that every object is absent: current live metadata confirms that `vehicles`, `driver_verification_documents`, and `vehicle_verification_documents` exist, and that the vehicle table has make/model/color/plate and verification-status fields. Therefore migration readiness must be assessed by object/function/constraint/policy comparison, not by filenames or exact version strings alone.
+
+A read-only count returned:
+- Driver verification documents: 0 rows; 0 approved.
+- Vehicle verification documents: 0 rows; 0 approved.
+- Vehicles: 1 row; 0 approved.
+
+This confirms that the new vehicle-document table exists in production but has no submitted evidence, and the one current vehicle is not approved. It does **not** establish that the branch's full document-expiry, serialization, approval RPC, or realtime behavior is installed in production. Those definitions still require an exact schema/function/trigger/policy comparison before any migration plan is proposed.
+
+The latest branch CI run on commit `236a5c0a9ecb529bead5cac4971d9e04819d49b6` completed successfully for the seven application workflows: driver discovery/fair fare, inline JavaScript syntax, AI booking safety, scheduled booking and vehicle concurrency, mobile browser smoke, Paystack refund reconciliation, and commission/settlement/payout checks. These checks passed within their documented isolated scopes. They do not create a hosted staging project or prove a live passenger-to-driver journey, live payment settlement, or production release readiness.
+
+No production data, migration registry, functions, policies, settings, Edge Functions or Cloudflare deployment were changed during this read-only reconciliation.
