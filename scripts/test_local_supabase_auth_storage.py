@@ -103,10 +103,15 @@ def main():
                 "terms_version": "ci-test-terms", "privacy_version": "ci-test-privacy",
                 "marketing_opt_in": False
             }}
-        }, expected={400, 422}
+        }, expected={400, 422, 500}
     )
-    if disabled_status not in (400, 422):
+    if disabled_status not in (400, 422, 500):
         fail("Auth signup unexpectedly succeeded while registration was disabled")
+    if disabled_status == 500 and not (
+        isinstance(_, dict) and _.get("code") == "23514"
+        and "registration is not enabled" in _.get("message", "").lower()
+    ):
+        fail("Disabled registration returned an unexpected server error instead of the expected database policy rejection")
     print("PASS: Auth database trigger blocks signup while registration is disabled")
 
     # Enable only synthetic CI signups with unmistakably test-only policy versions.
@@ -152,10 +157,15 @@ def main():
                 "password": "T!movo-CI-" + uuid.uuid4().hex + "aA9",
                 "email_confirm": True,
                 "user_metadata": metadata,
-            }, expected={400, 422}
+            }, expected={400, 422, 500}
         )
-        if rejected_status not in (400, 422):
+        if rejected_status not in (400, 422, 500):
             fail(f"Auth signup unexpectedly accepted {label}")
+        if rejected_status == 500 and not (
+            isinstance(_, dict) and _.get("code") == "23514"
+            and "consent" in _.get("message", "").lower()
+        ):
+            fail(f"{label} returned an unexpected server error instead of the expected database policy rejection")
     print("PASS: Auth database trigger rejects missing consent, stale policy versions and missing age confirmation")
 
     run_tag = uuid.uuid4().hex[:12]
