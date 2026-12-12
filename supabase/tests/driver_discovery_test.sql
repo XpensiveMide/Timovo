@@ -1,10 +1,10 @@
 -- Tests for eligibility, freshness, privacy filtering and input bounds.
 insert into public.driver_presence(driver_id,latitude,longitude,updated_at) values
- ('10000000-0000-4000-8000-000000000002',7.5000,4.9000,'2000-01-01T00:00:00Z'),
+ ('10000000-0000-4000-8000-000000000002',7.5000,4.9000,now()),
  ('10000000-0000-4000-8000-000000000003',7.5001,4.9001,now()),
  ('10000000-0000-4000-8000-000000000004',7.5002,4.9002,now()),
  ('10000000-0000-4000-8000-000000000005',7.5003,4.9003,now()),
- ('10000000-0000-4000-8000-000000000006',7.5004,4.9004,now() - interval '2 minutes'),
+ ('10000000-0000-4000-8000-000000000006',7.5004,4.9004,now()),
  ('10000000-0000-4000-8000-000000000007',7.5005,4.9005,now());
 
 -- The trigger must replace a forged client timestamp with server time.
@@ -18,6 +18,15 @@ begin
  end if;
 end
 $timestamp_guard$;
+
+-- Simulate a previously stored stale location after confirming that client
+-- supplied timestamps cannot forge freshness. The trigger is disabled only
+-- for this controlled fixture update.
+alter table public.driver_presence disable trigger driver_presence_set_updated_at;
+update public.driver_presence
+   set updated_at=now() - interval '2 minutes'
+ where driver_id='10000000-0000-4000-8000-000000000006';
+alter table public.driver_presence enable trigger driver_presence_set_updated_at;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
