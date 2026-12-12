@@ -30,7 +30,7 @@ jobs:
       - name: Install Playwright test runner
         run: npm install --no-save --package-lock=false @playwright/test
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Test public Cloudflare preview on mobile viewport
         env:
           TIMOVO_PREVIEW_URL: https://feature-live-driver-discover.timovo.pages.dev
