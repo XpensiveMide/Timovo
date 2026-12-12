@@ -464,7 +464,20 @@ def main():
         query=f"id=eq.{contact_insert[0]['id']}&select=id,verification_status",
         expected={400, 401, 403}, prefer="return=representation"
     )
-    print("PASS: emergency contacts are owner-private and cannot be self-marked as verified")
+    for suffix in ("2","3"):
+        rest(
+            "POST", "trip_emergency_contacts", users["other"]["token"],
+            {"user_id": users["other"]["id"], "contact_name": "Synthetic Contact " + suffix,
+             "phone_e164": "+23480123456" + suffix + "0", "relationship": "Friend"},
+            expected={201}, prefer="return=representation"
+        )
+    _, fourth_contact, _ = rest(
+        "POST", "trip_emergency_contacts", users["other"]["token"],
+        {"user_id": users["other"]["id"], "contact_name": "Fourth Synthetic Contact",
+         "phone_e164": "+23480123456999", "relationship": "Friend"},
+        expected={400}
+    )
+    print("PASS: emergency contacts are owner-private, capped at three and cannot be self-marked as verified")
 
     # Create, resolve and revoke a bearer share token. Public resolution must
     # return only the explicitly approved fields and no stable identity details.
