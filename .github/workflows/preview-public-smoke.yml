@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'trip-share.html'
       - 'tests/preview-public-smoke.spec.js'
+      - 'trip-share.html'
       - '.github/workflows/preview-public-smoke.yml'
   push:
     branches: [feature/live-driver-discovery-fair-fares]
