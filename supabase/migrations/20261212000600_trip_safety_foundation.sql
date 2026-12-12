@@ -315,7 +315,7 @@ end;
 $function$;
 
 revoke all on function public.revoke_trip_share_link(text) from public, anon;
-grant execute on function public.revoke_trip_share_link(uuid) to authenticated;
+grant execute on function public.revoke_trip_share_link(text) to authenticated;
 
 -- Public share resolution returns only trip state, city and rounded live position.
 -- It never returns names, phone numbers, exact booking IDs or vehicle identifiers.
