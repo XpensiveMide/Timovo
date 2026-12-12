@@ -517,6 +517,7 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 .timovo-phone-coming-soon strong{display:block;color:#102838;font-size:12px;margin-bottom:4px}
 .timovo-phone-coming-soon p{margin:0;font-size:11px;line-height:1.45}
 
+.timovo-driver-economics{margin:9px 0 12px;padding:11px 12px;border:1px solid rgba(139,184,75,.32);border-radius:12px;background:#f4f8ed;color:#31442b;font-size:12px;line-height:1.55}
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
@@ -2482,9 +2483,10 @@ async function loadBookingsInternal(){
     if(Number(offer.offered_fare)===lowestFare){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
     const fare=document.createElement("strong");
     fare.textContent="Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const fareTransparency=document.createElement("p");fareTransparency.className="muted";fareTransparency.textContent="This is the driver's total trip fare. The proposed TIMOVO commission is driver-side; no additional passenger platform fee is added to this offer.";
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
-    card.append(fare,offerStatus);
+    card.append(fare,offerStatus,fareTransparency);
     if(Number(offer.offered_fare)===lowestFare){
       const lowLabel=document.createElement("span");lowLabel.className="pill";lowLabel.style.marginLeft="6px";lowLabel.textContent="LOWEST AVAILABLE FARE";
       card.appendChild(lowLabel);
@@ -3540,6 +3542,27 @@ function bookingVehicleCategory(requestedType) {
   return null;
 }
 
+const TIMOVO_PROPOSED_COMMISSION_RATE = 0.10;
+function timovoFareEconomics(fare){
+ const amount=Number(fare);
+ if(!Number.isFinite(amount)||amount<=0)return null;
+ const grossKobo=Math.round(amount*100);
+ const commissionKobo=Math.round(grossKobo*TIMOVO_PROPOSED_COMMISSION_RATE);
+ return {grossKobo,commissionKobo,driverNetKobo:grossKobo-commissionKobo};
+}
+function timovoNairaFromKobo(kobo){
+ return "₦"+(Number(kobo)/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function renderDriverFareEstimate(target,fare){
+ if(!target)return;
+ const economics=timovoFareEconomics(fare);
+ target.className="timovo-driver-economics";
+ if(!economics){
+  target.textContent="Enter your fare to see the proposed 10% TIMOVO fee and estimated driver earnings.";
+  return;
+ }
+ target.textContent="Proposed 10% TIMOVO fee: "+timovoNairaFromKobo(economics.commissionKobo)+" · Estimated driver earnings: "+timovoNairaFromKobo(economics.driverNetKobo)+". Informational estimate only — automatic deductions and driver payouts are not enabled yet.";
+}
 async function loadDriverOpenBookings() {
   const area = document.getElementById("driverOpenBookings");
   area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
@@ -3610,15 +3633,18 @@ async function loadDriverOpenBookings() {
     }
     const fareNote = document.createElement("p");
     fareNote.className = "muted";
-    fareNote.textContent = "You choose your own fare based on the route and your operating costs. The passenger compares driver offers and decides. Sending a quote does not assign the trip; wait until the passenger accepts.";
+    fareNote.textContent = "You set your own fare based on the route and your operating costs. The passenger compares offers and chooses. TIMOVO's proposed platform commission is 10% of a completed fare; the estimate below is informational and no automatic deduction or driver payout is active yet.";
     card.append(title, route, fareNote);
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
       const offeredVehicle=approvedVehicles.find(v=>v.id===existing.vehicle_id);
-      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
+      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}) + " · " + existing.status.toUpperCase() +
         (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
+      const existingEstimate=document.createElement("p");
+      renderDriverFareEstimate(existingEstimate,existing.offered_fare);
+      card.appendChild(existingEstimate);
     } else {
       const vehicleSelect=document.createElement("select");
       vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
@@ -3634,6 +3660,9 @@ async function loadDriverOpenBookings() {
       fare.min = "100";
       fare.step = "50";
       fare.placeholder = "Your fare quote (₦)";
+      const payoutEstimate=document.createElement("p");
+      renderDriverFareEstimate(payoutEstimate,0);
+      fare.addEventListener("input",()=>renderDriverFareEstimate(payoutEstimate,fare.value));
       const send = document.createElement("button");
       send.className = "primary";
       send.type = "button";
@@ -3674,7 +3703,7 @@ async function loadDriverOpenBookings() {
           send.disabled = false;
         }
       };
-      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, payoutEstimate, send);
     }
     area.appendChild(card);
   });
