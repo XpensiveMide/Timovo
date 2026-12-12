@@ -3,7 +3,7 @@ name: TIMOVO custom schema replay (feature branch only)
 on:
   push:
     branches:
-      - feat/vehicle-verification-foundation
+      - feature/live-driver-discovery-fair-fares
   workflow_dispatch:
 
 permissions:
