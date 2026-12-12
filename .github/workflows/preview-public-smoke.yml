@@ -31,7 +31,16 @@ jobs:
         run: npm install --no-save --package-lock=false @playwright/test
       - name: Install Chromium
         run: npx playwright install chromium
-      - name: Test public Cloudflare preview on mobile viewport
+      - name: Serve branch files locally
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory . > /tmp/timovo-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/timovo-http.log
+          exit 1
+      - name: Test local branch on mobile viewport
         env:
-          TIMOVO_PREVIEW_URL: https://feature-live-driver-discover.timovo.pages.dev
+          TIMOVO_BASE_URL: http://127.0.0.1:4173
         run: npx playwright test tests/preview-public-smoke.spec.js --reporter=line
