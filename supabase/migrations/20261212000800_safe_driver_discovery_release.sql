@@ -180,6 +180,7 @@ as $$
     from public.bookings b
     where b.status = 'completed'
       and b.agreed_fare is not null
+      and b.currency = 'NGN'
       and b.trip_completed_at >= pg_catalog.now() - interval '90 days'
       and lower(regexp_replace(trim(b.pickup), '[[:space:]]+', ' ', 'g')) =
           lower(regexp_replace(trim(p_pickup), '[[:space:]]+', ' ', 'g'))
