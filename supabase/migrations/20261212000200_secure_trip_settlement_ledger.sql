@@ -641,7 +641,7 @@ create table if not exists public.timovo_driver_payout_bank_accounts (
 );
 alter table public.timovo_driver_payout_bank_accounts enable row level security;
 revoke all on public.timovo_driver_payout_bank_accounts from public,anon,authenticated;
-grant select on public.timovo_driver_payout_bank_accounts to service_role;
+grant select,insert,update on public.timovo_driver_payout_bank_accounts to service_role;
 
 create or replace function public.timovo_request_driver_payout(
   p_driver_id uuid,
