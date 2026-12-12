@@ -17,7 +17,7 @@ create table if not exists public.trip_emergency_contacts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
   contact_name text not null check (char_length(btrim(contact_name)) between 2 and 80),
-  phone_e164 text not null check (phone_e164 ~ '^\+[1-9][0-9]{7,14}),
+  phone_e164 text not null check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
   relationship text not null check (char_length(btrim(relationship)) between 2 and 40),
   verification_status text not null default 'unverified'
     check (verification_status in ('unverified','pending','verified')),
