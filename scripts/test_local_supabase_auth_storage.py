@@ -438,7 +438,7 @@ def main():
     )
     rotated_row = rotated_rows[0] if isinstance(rotated_rows, list) and rotated_rows else None
     rotated_pin = (rotated_row or {}).get("pickup_pin")
-    if not isinstance(rotated_pin, str) or not re.fullmatch(r"\\d{6}", rotated_pin):
+    if not isinstance(rotated_pin, str) or not re.fullmatch(r"\d{6}", rotated_pin):
         fail("Passenger could not rotate the pickup PIN after a verification lockout")
     _, verified_pin, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
