@@ -1442,8 +1442,8 @@ async function sendPhoneOtp(){
  if(!phone){message("authMessage","Enter a valid international phone number, including + and the country code.");return;}
  button.disabled=true;button.textContent="Sending…";message("authMessage","Requesting your SMS verification code…");
  try{
-  const {error}=await db.auth.signInWithOtp({phone,options:{channel:"sms",shouldCreateUser:true}});
-  if(error){message("authMessage","We could not send an SMS code. Phone sign-in may still need an SMS provider, phone authentication, or country settings enabled.");return;}
+  const {error}=await db.auth.signInWithOtp({phone,options:{channel:"sms",shouldCreateUser:false}});
+  if(error){message("authMessage","We could not send a code to this number. Phone sign-in is for existing TIMOVO accounts only while new registration is paused. Check the number and SMS provider settings.");return;}
   message("authMessage","If SMS delivery is configured for this country, a verification code has been sent. Enter it below.");
  }catch(_){message("authMessage","The SMS request could not be confirmed. Check the phone number and try again.");}
  finally{button.disabled=false;button.textContent="Send SMS code";}
