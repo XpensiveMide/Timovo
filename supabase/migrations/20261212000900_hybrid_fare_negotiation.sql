@@ -98,7 +98,7 @@ begin
   where id = v_offer.booking_id for update;
   if not found or v_booking.customer_id is distinct from v_customer_id
      or v_booking.status <> 'pending' or v_booking.driver_id is not null
-     or v_offer.status <> 'pending' then
+     or v_offer.status <> 'pending' or v_offer.negotiation_status <> 'none' then
     raise exception 'This booking or driver offer is no longer available';
   end if;
 
@@ -183,7 +183,10 @@ begin
      or v_driver.is_available is distinct from true
      or lower(v_driver.operating_state) is distinct from lower(v_booking.state)
      or lower(v_driver.operating_city) is distinct from lower(v_booking.city)
-     or not public.driver_has_current_license(v_driver_id) then
+     or not public.driver_has_current_license(v_driver_id)
+     or (v_booking.scheduled_at is not null and v_booking.scheduled_at < pg_catalog.now())
+     or (v_booking.scheduled_at is not null and v_booking.scheduled_at > pg_catalog.now() + interval '30 minutes')
+     or not exists (select 1 from public.service_cities s where lower(s.state)=lower(v_booking.state) and lower(s.city)=lower(v_booking.city) and s.country='Nigeria' and s.is_active=true) then
     raise exception 'You are no longer eligible to accept this booking';
   end if;
 
