@@ -116,3 +116,14 @@ No production data, production migrations, service-area flags, or production dep
 
 
 - Phone OTP sign-in now uses `shouldCreateUser: false` while public registration is paused. Existing phone-authenticated accounts can still request a code; unknown phone numbers cannot silently create new Auth users through the OTP route. The database consent trigger remains the final server-side guard.
+
+
+## Privacy data inventory — feature branch documentation
+
+- Added `docs/PRIVACY_DATA_INVENTORY.md` from a read-only review of the live Supabase schema and storage buckets.
+- Recorded actual categories present in the schema: profiles, booking routes/times/fare, driver and vehicle details, private verification-document metadata, precise driver-location fields, trip messages, safety reports, payment references/refunds, reviews, consent and communication preferences, privacy requests and notifications.
+- Confirmed storage configuration: driver and vehicle document buckets are private; profile photos are in a public bucket. This visibility distinction must be disclosed and the public-photo decision confirmed.
+- The app's data-export flow has explicit record limits and does not yet prove full export of storage files, external provider records, logs or backups.
+- No approved retention periods were discoverable from the schema review. A category-by-category retention register is now documented as a required pre-launch task; no durations have been invented.
+- Provider/subprocessor legal entities, data regions, international transfers, backups and deletion controls still require verification against the actual provider accounts and contracts.
+- This is an internal engineering inventory, not a replacement for the final customer Privacy Policy or qualified Nigeria privacy/legal review. No production data or configuration was changed.
