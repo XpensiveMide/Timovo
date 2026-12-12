@@ -813,7 +813,7 @@ begin
   ) then
     raise exception 'Administrator access required';
   end if;
-  if p_decision not in ('approve','hold','reject') then
+  if p_decision is null or p_decision not in ('approve','hold','reject') then
     raise exception 'Choose approve, hold or reject';
   end if;
   if p_note is not null and length(p_note)>1000 then
