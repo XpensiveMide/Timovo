@@ -80,3 +80,30 @@ The live `driver_offers.status` check currently allows only `pending`, `accepted
 Before writing a migration, inspect all migration files and the complete application references to `driver_offers`, negotiation-related UI and the acceptance RPC from the exact base commit. The live schema audit has identified the acceptance function and current RLS policies, but a disposable database replay and full frontend test environment are not available through this connected session. Do not claim those tests have passed.
 
 Create the migration with the repository's Supabase CLI workflow, replay the complete schema in a disposable database, run RLS/concurrency/function tests, then open a draft PR. Do not apply migrations to the live Supabase project, merge, or deploy without separate approval.
+
+
+## Additional live-schema audit — 12 December 2026
+
+The production read-only inspection also confirmed:
+
+- A unique index on `(booking_id, driver_id)` enforces one original quote per driver per booking. Negotiation must therefore append events against that existing offer; it must not create a second `driver_offers` row for each counter.
+- Offer insert triggers validate driver identity, driver approval/availability, current licence, operating city/state, active service area, selected vehicle ownership/type/approval and current vehicle documents.
+- An AFTER INSERT trigger sends the passenger a notification for a new original quote. Counteroffer notifications need their own deliberate event trigger or RPC-side notification; do not fire the existing “new driver fare received” message for every negotiation event.
+- A BEFORE UPDATE/DELETE booking guard and verified-document guard also protect booking state. Any new finalization path must be compatible with those triggers.
+- The current browser inserts an original offer directly into `driver_offers`, reads pending offers for the passenger and driver, and calls `customer_accept_driver_offer` for final selection. The acceptance RPC currently writes the original `offered_fare` into `bookings.agreed_fare`.
+
+## Implementation contract to preserve compatibility
+
+Keep `driver_offers` as the original quote and assignment anchor. Store negotiation proposals as append-only events linked to its one existing row. Recommended trusted RPC boundaries (names are provisional until migration design is finalized):
+
+- `passenger_counter_driver_offer(offer_id, counter_fare)`: authenticated passenger only; lock booking then offer; ensure own pending booking, pending offer, not expired, counter is at least ₦100; append passenger counter event.
+- `driver_respond_to_offer_counter(offer_id, action, counter_fare)`: quoted driver only; lock booking then offer; ensure offer remains pending and current counter is unanswered; validate driver's private minimum for any driver counter; append accept/decline/counter event.
+- `customer_accept_driver_offer(offer_id)`: preserve current public signature if possible. Extend only after tests so it resolves the currently accepted negotiated fare (if one exists), otherwise original `offered_fare`; then run all existing validation and assignment logic atomically.
+
+The event log must distinguish proposal from response. A passenger counter is not a fare agreement until the driver accepts it. A driver counter is not a fare agreement until the passenger accepts/selects it. A decline closes only that negotiation, not the whole booking. The passenger must see the latest valid agreed/quoted amount, never the driver's private minimum.
+
+Do not add a mutable “current fare” client-write column. Derive the current negotiation state from server-owned events or maintain a transactionally updated private state row protected from direct client writes. Enforce one outstanding counter at a time per offer using row locking and/or a partial unique constraint. Keep history append-only.
+
+## Current implementation boundary
+
+The connected GitHub tools can commit reviewed source files, but this session does not provide the repository's Supabase CLI/local disposable Postgres workflow. Per the Supabase migration workflow, do not hand-invent a migration timestamp or apply exploratory DDL to production. The safe next engineering environment must generate the migration via `supabase migration new`, replay it against a disposable database, and run RLS, concurrency and browser-flow tests before a draft PR is opened.
