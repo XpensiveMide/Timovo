@@ -2262,6 +2262,11 @@ async function renderTripChat(container,bookingId){
  list.style.overflowY="auto";
  list.style.margin="10px 0";
  list.setAttribute("aria-live","polite");
+ const status=document.createElement("p");
+ status.className="muted";
+ status.setAttribute("role","status");
+ status.setAttribute("aria-live","polite");
+ status.textContent="Messages are visible only to the people on this trip.";
  const input=document.createElement("textarea");
  input.rows=2;input.maxLength=1000;
  input.placeholder="Message your passenger or driver...";
@@ -2271,42 +2276,57 @@ async function renderTripChat(container,bookingId){
  const actions=document.createElement("div");actions.className="inlineactions";
  const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="Send message";
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh chat";
- actions.append(send,refresh);panel.append(heading,list);
+ actions.append(send,refresh);panel.append(heading,status,list);
  const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
  if(active)panel.append(input,actions);
+ else status.textContent="Trip chat is read-only because this trip is not currently active.";
  container.appendChild(panel);
+ let loading=false;
  const load=async()=>{
+  if(loading)return;
+  loading=true;
   list.textContent="Loading messages...";
-  const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
-   .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
-  if(error){list.textContent="Trip chat is temporarily unavailable. Refresh and try again.";return;}
-  list.innerHTML="";
-  if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
-  data.forEach(item=>{
-   const bubble=document.createElement("div");
-   bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
-   bubble.style.borderRadius="10px";
-   bubble.style.background=item.sender_id===currentUser.id?"#edf4ff":"#f4f6f8";
-   const who=document.createElement("strong");
-   who.textContent=item.sender_id===currentUser.id?"You":"Other trip participant";
-   const body=document.createElement("div");body.textContent=item.body;
-   const time=document.createElement("small");time.className="muted";
-   time.textContent=new Date(item.created_at).toLocaleString();
-   bubble.append(who,body,time);list.appendChild(bubble);
-  });
-  list.scrollTop=list.scrollHeight;
+  try{
+   const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
+    .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
+   if(error){list.textContent="Trip chat is temporarily unavailable. Refresh and try again.";return;}
+   list.innerHTML="";
+   if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
+   data.forEach(item=>{
+    const bubble=document.createElement("div");
+    bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
+    bubble.style.borderRadius="10px";
+    bubble.style.background=item.sender_id===currentUser.id?"#edf4ff":"#f4f6f8";
+    const who=document.createElement("strong");
+    who.textContent=item.sender_id===currentUser.id?"You":"Other trip participant";
+    const body=document.createElement("div");body.textContent=item.body;
+    const time=document.createElement("small");time.className="muted";
+    time.textContent=new Date(item.created_at).toLocaleString();
+    bubble.append(who,body,time);list.appendChild(bubble);
+   });
+   list.scrollTop=list.scrollHeight;
+  }catch(error){
+   list.textContent="Trip chat could not be refreshed. Check your connection and try again.";
+  }finally{loading=false;}
  };
  refresh.onclick=()=>void load();
- send.onclick=async()=>{
-  const body=input.value.trim();if(!body)return;
-  send.disabled=true;
+ const sendMessage=async()=>{
+  const body=input.value.trim();if(!body||send.disabled||!active)return;
+  send.disabled=true;send.textContent="Sending...";
+  status.textContent="Sending your message...";
   try{
    const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:currentUser.id,body});
-   if(error){statusMessage("Your message could not be confirmed. Refresh the chat before sending it again.");return;}
-   input.value="";await load();
-  }catch(error){statusMessage("The message response was interrupted. Refresh the chat to check whether it was sent before retrying.");}
-  finally{send.disabled=false;}
+   if(error){status.textContent="Message not sent. Refresh the chat before trying again.";return;}
+   input.value="";status.textContent="Message sent.";
+   await load();
+  }catch(error){
+   status.textContent="The send result is uncertain. Refresh the chat to check whether it arrived before retrying.";
+  }finally{send.disabled=false;send.textContent="Send message";}
  };
+ send.onclick=sendMessage;
+ input.addEventListener("keydown",event=>{
+  if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();void sendMessage();}
+ });
  await load();
  const previous=tripChatChannels.get(bookingId);
  if(previous)await db.removeChannel(previous);
