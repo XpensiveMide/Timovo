@@ -83,6 +83,20 @@ Deno.serve(async (req) => {
     return reply({ error: "An approved vehicle is required before payout bank onboarding." }, 403, origin);
   }
 
+  if (body?.action === "get_status") {
+    const { data: saved, error: savedError } = await admin.from("timovo_driver_payout_bank_accounts")
+      .select("bank_name,account_name,account_last4,status,verified_at")
+      .eq("driver_id", driverId).maybeSingle();
+    if (savedError) return reply({ error: "Could not load your saved payout account." }, 503, origin);
+    return reply({ bank_account: saved ? {
+      bank_name: saved.bank_name,
+      account_name: saved.account_name,
+      account_last4: saved.account_last4,
+      status: saved.status,
+      verified_at: saved.verified_at,
+    } : null }, 200, origin);
+  }
+
   if (body?.action === "list_banks") {
     try {
       const banks = await paystackRequest("/bank?country=nigeria&perPage=100", secret);
