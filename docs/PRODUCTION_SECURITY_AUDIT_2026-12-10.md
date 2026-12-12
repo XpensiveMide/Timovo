@@ -147,3 +147,23 @@ All 18 functions were inspected in the live database. Every function has a fixed
 - Organization-wide MFA enforcement is not available on the current Free plan according to Supabase documentation.
 - A dedicated phone-friendly operator guide was added at `docs/ADMIN_MFA_SETUP.md`.
 - TIMOVO project-level admin MFA remains a development task: add TOTP enrollment/challenge/verification and enforce `aal2` in all admin RPCs and admin-only RLS policies. Do not mark it enabled until negative tests prove an `aal1` admin session is denied.
+
+
+## Follow-up production permission review — 12 December 2026
+
+A fresh read-only catalog and Supabase security-advisor check supersedes the earlier 18-function count above:
+
+- The current advisor reports **22 authenticated-executable SECURITY DEFINER functions** in the exposed `public` schema.
+- Catalog count: 45 SECURITY DEFINER functions in `public`; 22 are executable by `authenticated`; **zero are executable by `anon`**.
+- All 45 catalogued SECURITY DEFINER functions have a function-level `search_path` setting. The reviewed settings use either an empty search path or `pg_catalog`.
+- Six of the 22 authenticated-callable functions invoke `public.assert_admin_mfa()`. That helper rejects a missing user or JWT assurance level other than `aal2`, and checks membership in `public.admin_users`. The administrator review/contact/service-area RPCs inspected in this pass call that helper before performing privileged work.
+- The other authenticated-callable functions are application RPC entry points for passenger, driver and trip workflows. They are not safe merely because they are callable: their ownership, participant, role and state-transition checks remain essential. Preserve their intended authenticated grants unless a replacement authorization path is implemented and regression-tested.
+- The warning is therefore a least-privilege review item, not proof of an exploit. No blanket revoke, function rewrite, production setting change or data modification was performed.
+
+### Current remediation decision
+
+1. Do not revoke authenticated execution wholesale. It would disable legitimate customer/driver RPC workflows.
+2. Keep administrator functions behind both the `admin_users` allow-list and `aal2` check; continue to test that an `aal1` admin session is denied.
+3. Continue function-by-function review of the non-admin RPCs, especially booking ownership, participant checks, privacy returned by profile/detail functions, and state transitions.
+4. The Auth advisor still reports leaked-password protection disabled. The connected organization is on the Free plan, and the documented feature requires Pro or above. This is an owner-approved plan/configuration decision; no upgrade or Auth setting was changed.
+5. Production remains unreleased for the branch vehicle-verification upgrade until the live/branch schema and exact vehicle-binding differences are reconciled and exercised in a separate staging environment.
