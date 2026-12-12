@@ -84,7 +84,6 @@ declare
   v_offer public.driver_offers%rowtype;
   v_booking public.bookings%rowtype;
   v_booking_id uuid;
-  v_minimum numeric;
 begin
   if v_customer_id is null or not exists (
     select 1 from public.profiles p where p.id = v_customer_id and p.role = 'customer'
@@ -113,16 +112,13 @@ begin
     raise exception 'Accept the driver offer instead of sending a higher counteroffer';
   end if;
 
-  select t.minimum_fare into v_minimum
-  from public.driver_offer_private_terms t
-  where t.offer_id = p_offer_id and t.driver_id = v_offer.driver_id;
-
-  -- Legacy offers have no disclosed negotiation floor; preserve them as non-negotiable.
-  if v_minimum is null then
+  -- Do not compare against or reveal the driver's private minimum here.
+  -- The driver decides whether to accept or decline the passenger's proposed fare.
+  if not exists (
+    select 1 from public.driver_offer_private_terms t
+    where t.offer_id = p_offer_id and t.driver_id = v_offer.driver_id
+  ) then
     raise exception 'This driver offer does not support counteroffers';
-  end if;
-  if p_counter_fare < v_minimum then
-    raise exception 'That counteroffer is below the driver’s acceptable fare';
   end if;
 
   update public.driver_offers
