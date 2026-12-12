@@ -1,0 +1,32 @@
+name: TIMOVO commission and refund calculations
+
+on:
+  push:
+    branches:
+      - main
+      - feature/live-driver-discovery-fair-fares
+    paths:
+      - "supabase/functions/_shared/commission.ts"
+      - "supabase/functions/_shared/commission_test.ts"
+      - ".github/workflows/commission-money-tests.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/commission.ts"
+      - "supabase/functions/_shared/commission_test.ts"
+      - ".github/workflows/commission-money-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  commission-calculations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test integer-kobo commission and refund calculations
+        run: deno test --deny-net supabase/functions/_shared/commission_test.ts
