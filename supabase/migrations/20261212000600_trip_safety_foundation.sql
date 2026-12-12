@@ -277,6 +277,11 @@ begin
   for share;
   if not found then raise exception 'Only participants in an active trip can create a share link'; end if;
 
+  -- Keep at most one active share link per participant and trip.
+  update public.trip_share_tokens
+  set revoked_at = pg_catalog.now()
+  where booking_id = p_booking_id and created_by = v_uid and revoked_at is null;
+
   v_token := pg_catalog.encode(extensions.gen_random_bytes(32),'hex');
   v_expires := pg_catalog.now() + pg_catalog.make_interval(mins => p_valid_minutes);
   insert into public.trip_share_tokens(booking_id,created_by,token_hash,expires_at)
