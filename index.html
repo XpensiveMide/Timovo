@@ -2324,7 +2324,7 @@ async function loadBookingsInternal(){
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
-  .select("id,booking_id,driver_id,offered_fare,status,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
+  .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,passenger_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
@@ -2489,6 +2489,13 @@ async function loadBookingsInternal(){
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
     card.append(fare,offerStatus);
+    if(offer.negotiation_status==="countered" && Number(offer.passenger_counter_fare)>0){
+      const counterState=document.createElement("p");counterState.className="muted";
+      counterState.textContent="Your counteroffer: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+" · Waiting for the driver to respond.";
+      card.appendChild(counterState);
+    } else if(offer.negotiation_status==="rejected"){
+      const counterState=document.createElement("p");counterState.className="muted";counterState.textContent="The driver declined your counteroffer. The original fare is still available.";card.appendChild(counterState);
+    }
     if(Number(offer.offered_fare)===lowestFare){
       const lowLabel=document.createElement("span");lowLabel.className="pill";lowLabel.style.marginLeft="6px";lowLabel.textContent="LOWEST AVAILABLE FARE";
       card.appendChild(lowLabel);
@@ -2553,6 +2560,16 @@ async function loadBookingsInternal(){
         }
       };
       card.appendChild(accept);
+      if(offer.negotiation_status==="none"){
+        const counterInput=document.createElement("input");counterInput.type="number";counterInput.min="100";counterInput.max=String(Math.max(100,Number(offer.offered_fare)-1));counterInput.step="50";counterInput.placeholder="Your counteroffer (₦)";counterInput.setAttribute("aria-label","Your counteroffer in naira");
+        const counterButton=document.createElement("button");counterButton.className="secondary";counterButton.type="button";counterButton.textContent="Send counteroffer";
+        counterButton.onclick=async()=>{const value=Number(counterInput.value);if(!Number.isFinite(value)||value<100||value>=Number(offer.offered_fare)){message("bookingMessage","Enter a counteroffer of at least ₦100 and lower than the driver's fare.");return;}counterButton.disabled=true;try{const {error}=await db.rpc("customer_counter_driver_offer",{p_offer_id:offer.id,p_counter_fare:value});if(error){message("bookingMessage",error.message?.includes("below the driver")?"That amount is below the driver's acceptable fare. Try a higher counteroffer or accept the original fare.":"We could not send that counteroffer. Refresh your bookings and try again.");return;}message("bookingMessage","Counteroffer sent. The driver must accept it before the trip is assigned.");await loadBookings();}finally{counterButton.disabled=false;}};
+        card.append(counterInput,counterButton);
+      } else if(offer.negotiation_status==="countered"){
+        const note=document.createElement("p");note.className="muted";note.textContent="Counteroffer sent: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+". Waiting for the driver. You can still accept the original fare.";card.appendChild(note);
+      } else if(offer.negotiation_status==="rejected"){
+        const note=document.createElement("p");note.className="muted";note.textContent="The driver declined your counteroffer. You can still accept the original fare.";card.appendChild(note);
+      }
     }
     div.appendChild(card);
   });
@@ -3565,7 +3582,7 @@ async function loadDriverOpenBookings() {
   }
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status,vehicle_id")
+    .select("id,booking_id,offered_fare,status,negotiation_status,passenger_counter_fare,vehicle_id")
     .eq("driver_id", currentUser.id)
     .in("booking_id", ids);
   if (offerError) {
@@ -3604,6 +3621,19 @@ async function loadDriverOpenBookings() {
       state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
         (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
+      if(existing.negotiation_status==="countered" && Number(existing.passenger_counter_fare)>0){
+        const counter=document.createElement("p");counter.className="muted";
+        counter.textContent="Passenger counteroffer: ₦"+Number(existing.passenger_counter_fare).toLocaleString("en-NG");
+        card.appendChild(counter);
+        const respond=document.createElement("div");respond.className="inlineactions";
+        const acceptCounter=document.createElement("button");acceptCounter.className="primary";acceptCounter.type="button";acceptCounter.textContent="Accept counteroffer";
+        const rejectCounter=document.createElement("button");rejectCounter.className="secondary";rejectCounter.type="button";rejectCounter.textContent="Decline counteroffer";
+        acceptCounter.onclick=async()=>{acceptCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:true});if(error){statusMessage("We could not accept this counteroffer. Refresh your requests and check the booking status.");return;}statusMessage("Counteroffer accepted. The trip is now assigned to you.");await loadDriverOpenBookings();}finally{acceptCounter.disabled=false;}};
+        rejectCounter.onclick=async()=>{rejectCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:false});if(error){statusMessage("We could not update this counteroffer. Refresh your requests and try again.");return;}statusMessage("Counteroffer declined. Your original fare remains available to the passenger.");await loadDriverOpenBookings();}finally{rejectCounter.disabled=false;}};
+        respond.append(acceptCounter,rejectCounter);card.appendChild(respond);
+      } else if(existing.negotiation_status==="rejected"){
+        const note=document.createElement("p");note.className="muted";note.textContent="You declined the passenger counteroffer. Your original fare is still available.";card.appendChild(note);
+      }
     } else {
       const vehicleSelect=document.createElement("select");
       vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
@@ -3619,6 +3649,11 @@ async function loadDriverOpenBookings() {
       fare.min = "100";
       fare.step = "50";
       fare.placeholder = "Your fare quote (₦)";
+      const minimumFare = document.createElement("input");
+      minimumFare.type = "number";
+      minimumFare.min = "100";
+      minimumFare.step = "50";
+      minimumFare.placeholder = "Your private minimum acceptable fare (₦)";
       const send = document.createElement("button");
       send.className = "primary";
       send.type = "button";
@@ -3627,18 +3662,23 @@ async function loadDriverOpenBookings() {
         if(!compatibleVehicles.length){statusMessage("You need an approved "+requestedCategory+" vehicle for this request.");return;}
         const amount = Number(fare.value);
         if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
+        const minimum = Number(minimumFare.value);
         if (!Number.isFinite(amount) || amount < 100) {
           statusMessage("Enter a valid fare of at least ₦100.");
+          return;
+        }
+        if (!Number.isFinite(minimum) || minimum < 100 || minimum > amount) {
+          statusMessage("Set your private minimum at ₦100 or more, and not above your quoted fare.");
           return;
         }
         if(send.disabled)return;
         send.disabled = true;
         try {
-          const { error: insertError } = await db.from("driver_offers").insert({
-            booking_id: job.id,
-            driver_id: currentUser.id,
-            offered_fare: amount,
-            vehicle_id: vehicleSelect.value
+          const { error: insertError } = await db.rpc("driver_submit_fare_offer", {
+            p_booking_id: job.id,
+            p_offered_fare: amount,
+            p_minimum_fare: minimum,
+            p_vehicle_id: vehicleSelect.value
           });
           if (insertError) {
             if(insertError.code==="23505"){
@@ -3659,7 +3699,7 @@ async function loadDriverOpenBookings() {
           send.disabled = false;
         }
       };
-      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, minimumFare, send);
     }
     area.appendChild(card);
   });
