@@ -21,6 +21,7 @@ on:
       - ".github/workflows/commission-money-tests.yml"
   pull_request:
     paths:
+      - "index.html"
       - "supabase/migrations/20261212000400_guard_account_deletion_completion.sql"
       - "supabase/migrations/20261212000300_enforce_current_signup_consent.sql"
       - "supabase/functions/_shared/commission.ts"
@@ -106,8 +107,8 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \\
-            --set ON_ERROR_STOP=1 \\
+          psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
+            --set ON_ERROR_STOP=1 \
             --file supabase/migrations/20261212000400_guard_account_deletion_completion.sql
       - name: Smoke-test empty-schema guards and private grants without test identities
         env:
