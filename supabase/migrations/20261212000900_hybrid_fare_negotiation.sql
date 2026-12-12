@@ -1,0 +1,243 @@
+-- TIMOVO hybrid fare negotiation: drivers set a private minimum; passengers may counter once.
+-- Additive only. Apply through the reviewed release process; never run directly on production.
+
+begin;
+
+alter table public.driver_offers
+  add column if not exists passenger_counter_fare numeric,
+  add column if not exists negotiation_status text not null default 'none',
+  add column if not exists countered_at timestamptz,
+  add column if not exists counter_response_at timestamptz;
+
+alter table public.driver_offers
+  drop constraint if exists driver_offers_negotiation_status_check;
+alter table public.driver_offers
+  add constraint driver_offers_negotiation_status_check
+  check (negotiation_status in ('none','countered','accepted','rejected'));
+
+alter table public.driver_offers
+  drop constraint if exists driver_offers_passenger_counter_fare_check;
+alter table public.driver_offers
+  add constraint driver_offers_passenger_counter_fare_check
+  check (passenger_counter_fare is null or passenger_counter_fare >= 100);
+
+create table if not exists public.driver_offer_private_terms (
+  offer_id uuid primary key references public.driver_offers(id) on delete cascade,
+  driver_id uuid not null references public.drivers(id) on delete cascade,
+  minimum_fare numeric not null check (minimum_fare >= 100),
+  created_at timestamptz not null default now(),
+  constraint driver_offer_private_terms_minimum_unique unique (offer_id, driver_id)
+);
+
+alter table public.driver_offer_private_terms enable row level security;
+revoke all on public.driver_offer_private_terms from public, anon, authenticated;
+grant select on public.driver_offer_private_terms to authenticated;
+drop policy if exists "Drivers read their private fare terms" on public.driver_offer_private_terms;
+create policy "Drivers read their private fare terms"
+  on public.driver_offer_private_terms for select to authenticated
+  using (driver_id = (select auth.uid()));
+
+create or replace function public.driver_submit_fare_offer(
+  p_booking_id uuid,
+  p_offered_fare numeric,
+  p_minimum_fare numeric,
+  p_vehicle_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_driver_id uuid := auth.uid();
+  v_offer_id uuid;
+begin
+  if v_driver_id is null or p_offered_fare is null or p_minimum_fare is null
+     or p_minimum_fare < 100 or p_offered_fare < p_minimum_fare then
+    raise exception 'Enter a valid driver fare and minimum acceptable fare';
+  end if;
+
+  insert into public.driver_offers (booking_id, driver_id, offered_fare, vehicle_id)
+  values (p_booking_id, v_driver_id, p_offered_fare, p_vehicle_id)
+  returning id into v_offer_id;
+
+  insert into public.driver_offer_private_terms (offer_id, driver_id, minimum_fare)
+  values (v_offer_id, v_driver_id, p_minimum_fare);
+
+  return v_offer_id;
+end;
+$function$;
+
+create or replace function public.customer_counter_driver_offer(
+  p_offer_id uuid,
+  p_counter_fare numeric
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_customer_id uuid := auth.uid();
+  v_offer public.driver_offers%rowtype;
+  v_booking public.bookings%rowtype;
+  v_minimum numeric;
+begin
+  if v_customer_id is null then
+    raise exception 'Sign in as a passenger to make a counteroffer';
+  end if;
+  if p_counter_fare is null or p_counter_fare < 100 then
+    raise exception 'Enter a valid counteroffer of at least ₦100';
+  end if;
+
+  select * into v_offer from public.driver_offers
+  where id = p_offer_id for update;
+  if not found then raise exception 'This driver offer is no longer available'; end if;
+
+  select * into v_booking from public.bookings
+  where id = v_offer.booking_id for update;
+  if not found or v_booking.customer_id is distinct from v_customer_id
+     or v_booking.status <> 'pending' or v_booking.driver_id is not null
+     or v_offer.status <> 'pending' then
+    raise exception 'This booking or driver offer is no longer available';
+  end if;
+
+  if p_counter_fare >= v_offer.offered_fare then
+    raise exception 'Accept the driver offer instead of sending a higher counteroffer';
+  end if;
+
+  select t.minimum_fare into v_minimum
+  from public.driver_offer_private_terms t
+  where t.offer_id = p_offer_id and t.driver_id = v_offer.driver_id;
+
+  -- Legacy offers have no disclosed negotiation floor; preserve them as non-negotiable.
+  if v_minimum is null then
+    raise exception 'This driver offer does not support counteroffers';
+  end if;
+  if p_counter_fare < v_minimum then
+    raise exception 'That counteroffer is below the driver’s acceptable fare';
+  end if;
+
+  update public.driver_offers
+  set passenger_counter_fare = p_counter_fare,
+      negotiation_status = 'countered',
+      countered_at = pg_catalog.now(),
+      counter_response_at = null
+  where id = p_offer_id;
+
+  return jsonb_build_object('offer_id',p_offer_id,'negotiation_status','countered');
+end;
+$function$;
+
+create or replace function public.driver_respond_to_counteroffer(
+  p_offer_id uuid,
+  p_accept boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_driver_id uuid := auth.uid();
+  v_offer public.driver_offers%rowtype;
+  v_booking public.bookings%rowtype;
+  v_driver public.drivers%rowtype;
+  v_vehicle public.vehicles%rowtype;
+  v_minimum numeric;
+  v_fare numeric;
+begin
+  if v_driver_id is null then raise exception 'Sign in as a driver'; end if;
+
+  select * into v_offer from public.driver_offers
+  where id = p_offer_id and driver_id = v_driver_id for update;
+  if not found or v_offer.status <> 'pending' or v_offer.negotiation_status <> 'countered'
+     or v_offer.passenger_counter_fare is null then
+    raise exception 'There is no active passenger counteroffer for this driver offer';
+  end if;
+
+  select * into v_booking from public.bookings
+  where id = v_offer.booking_id for update;
+  if not found or v_booking.status <> 'pending' or v_booking.driver_id is not null then
+    raise exception 'This booking is no longer available';
+  end if;
+
+  select t.minimum_fare into v_minimum
+  from public.driver_offer_private_terms t
+  where t.offer_id = p_offer_id and t.driver_id = v_driver_id;
+  if v_minimum is null or v_offer.passenger_counter_fare < v_minimum then
+    raise exception 'This counteroffer cannot be accepted';
+  end if;
+
+  if not p_accept then
+    update public.driver_offers
+    set negotiation_status = 'rejected',
+        counter_response_at = pg_catalog.now()
+    where id = p_offer_id;
+    return jsonb_build_object('offer_id',p_offer_id,'negotiation_status','rejected');
+  end if;
+
+  select * into v_driver from public.drivers
+  where id = v_driver_id for update;
+  if not found or v_driver.verification_status <> 'approved'
+     or v_driver.is_available is distinct from true
+     or lower(v_driver.operating_state) is distinct from lower(v_booking.state)
+     or lower(v_driver.operating_city) is distinct from lower(v_booking.city)
+     or not public.driver_has_current_license(v_driver_id) then
+    raise exception 'You are no longer eligible to accept this booking';
+  end if;
+
+  select * into v_vehicle from public.vehicles v
+  where v.id = v_offer.vehicle_id and v.driver_id = v_driver_id
+    and v.verification_status = 'approved'
+    and public.vehicle_has_current_documents(v.id)
+    and v.vehicle_type = case lower(btrim(v_booking.vehicle_type))
+      when 'motorcycle' then 'motorcycle'
+      when 'van' then 'van'
+      when 'truck' then 'truck'
+      when 'car' then 'car'
+      when 'economy car' then 'car'
+      when 'comfort car' then 'car'
+      when 'executive car' then 'car'
+      else null
+    end
+  for share;
+  if not found then raise exception 'Your selected vehicle is no longer eligible'; end if;
+
+  v_fare := v_offer.passenger_counter_fare;
+  perform pg_catalog.set_config('timovo.accept_offer','on',true);
+  perform pg_catalog.set_config('timovo.driver_availability','on',true);
+
+  update public.bookings
+  set driver_id = v_driver_id,
+      vehicle_id = v_offer.vehicle_id,
+      status = 'accepted',
+      agreed_fare = v_fare
+  where id = v_booking.id;
+
+  update public.driver_offers
+  set status = case when id = p_offer_id then 'accepted' else 'rejected' end,
+      negotiation_status = case when id = p_offer_id then 'accepted' else negotiation_status end,
+      counter_response_at = case when id = p_offer_id then pg_catalog.now() else counter_response_at end
+  where booking_id = v_booking.id and status = 'pending';
+
+  update public.drivers set is_available = false where id = v_driver_id;
+
+  return jsonb_build_object(
+    'booking_id',v_booking.id,'driver_id',v_driver_id,'vehicle_id',v_offer.vehicle_id,
+    'offer_id',p_offer_id,'status','accepted','agreed_fare',v_fare,'currency','NGN'
+  );
+end;
+$function$;
+
+revoke all on function public.driver_submit_fare_offer(uuid,numeric,numeric,uuid) from public, anon;
+revoke all on function public.customer_counter_driver_offer(uuid,numeric) from public, anon;
+revoke all on function public.driver_respond_to_counteroffer(uuid,boolean) from public, anon;
+grant execute on function public.driver_submit_fare_offer(uuid,numeric,numeric,uuid) to authenticated;
+grant execute on function public.customer_counter_driver_offer(uuid,numeric) to authenticated;
+grant execute on function public.driver_respond_to_counteroffer(uuid,boolean) to authenticated;
+
+comment on table public.driver_offer_private_terms is
+  'Driver-only minimum acceptable fares. Never expose these values to passengers.';
+
+commit;
