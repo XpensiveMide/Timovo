@@ -159,4 +159,19 @@ begin
 end
 $fair_fare_ten_samples$;
 
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',false);
+do $fair_fare_non_customer_denied$
+declare guide record;
+begin
+ select * into guide from public.customer_get_fair_fare_guide(
+   'Igbara-Odo Market','FUTA Gate','Igbara-Odo','Ekiti','ride','car'
+ );
+ if found then
+   raise exception 'Non-passenger account received fair fare guidance';
+ end if;
+end
+$fair_fare_non_customer_denied$;
+reset role;
+
 select 'PASS: nearby discovery and fair-fare safeguards' as test_result;
