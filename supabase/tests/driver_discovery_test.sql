@@ -92,6 +92,7 @@ end
 $non_passenger_denied$;
 
 reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 do $fair_fare_fails_closed$
 declare guide record;
 begin
