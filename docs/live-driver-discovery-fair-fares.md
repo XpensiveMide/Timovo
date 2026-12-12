@@ -12,6 +12,11 @@
 - The passenger screen refreshes nearby results every 30 seconds and uses approximate driver pins. It falls back to the driver list if map tiles fail.
 - Current database contains one pending driver, one pending vehicle, one cancelled booking, no offers, and no live location rows. End-to-end dispatch cannot yet be verified with real approved drivers.
 
+## Nationwide service-coverage audit
+A read-only production query found 31 active Nigerian service cities across 25 states plus the FCT. The following 11 states currently have no active city in `service_cities`: Borno, Gombe, Jigawa, Katsina, Kebbi, Nasarawa, Niger, Plateau, Sokoto, Taraba, Yobe and Zamfara.
+
+The nearby-driver RPC deliberately filters to active service cities. Do not activate every state simply to make the map look nationwide: add/activate each area only when driver onboarding, vehicle verification, safety operations and dispatch support are ready there. This preserves honest availability and avoids promising rides where TIMOVO cannot currently fulfil them.
+
 ## Feature design
 1. Driver taps Go Online and grants location permission. The feature-branch UI upserts one presence row every 20 seconds while the driver remains approved and available.
 2. Going Offline, signing out, or stopping location permission deletes the driver's presence row. The discovery query also ignores rows older than 90 seconds.
