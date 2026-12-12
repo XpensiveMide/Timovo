@@ -25,8 +25,8 @@ function request(body: unknown, { host = "timovo.pages.dev", origin = "https://t
   });
 }
 
-function environment(responseText) {
-  let captured;
+function environment(responseText: string) {
+  let captured: { model: string; input: { messages: Array<{ role: string; content: string }>; [key: string]: unknown } } | undefined;
   return {
     env: {
       AI: {
