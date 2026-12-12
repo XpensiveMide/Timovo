@@ -1417,6 +1417,7 @@ async function login(){
 }
 
 async function logout(){
+ stopDriverPresenceSharing();clearNearbyDriverMap();
  clearAdminMfaSetup();
  await db.auth.signOut();
  currentUser=null;
@@ -2565,6 +2566,7 @@ db.auth.onAuthStateChange((event,session)=>{
  }
  const nextUser=session?.user || null;
  if(currentUser?.id!==nextUser?.id){
+  stopDriverPresenceSharing();clearNearbyDriverMap();
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
  }
