@@ -107,3 +107,13 @@ References:
 ## Recommended next engineering task
 
 The best next task is a **Safety & Trust foundation**: implement a booking-bound pickup PIN, verified emergency contacts, and a secure expiring live-trip share link, with database policies and isolated tests. In parallel, define the human incident-response process. Do not start with video calling or more service tiles; the safety workflow closes a more important gap against both competitors.
+
+
+## Follow-up implementation update — 12 December 2026
+
+The branch-only Safety & Trust foundation now addresses several previously identified gaps:
+- Pickup PIN verification is implemented in the passenger and driver interfaces and guarded by the database before trip start.
+- Expiring, revocable trip-share links and a limited public viewer are implemented.
+- Passengers and drivers can save up to three private emergency contacts, but the records are unverified and no alerts are delivered yet.
+
+These are development-branch features, not production capabilities. The isolated schema replay and local Auth integration suite must pass before the branch can be considered release-ready. Phone OTP verification, automatic contact alerts, staffed emergency dispatch and masked calls remain outstanding.
