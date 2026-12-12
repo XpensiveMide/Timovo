@@ -137,7 +137,7 @@ No production data, production migrations, service-area flags, or production dep
 The active-trip chat uses Supabase Realtime INSERT events for immediate message refresh and now also has a 30-second foreground fallback refresh. The fallback pauses when the page is hidden and is cleared when the user changes account or the chat is re-rendered. Message reads and writes remain protected by the existing participant-only RLS policies; inserts are limited to the signed-in sender and bookings in accepted, arrived or in-progress status. Realtime publication membership for `public.trip_messages` was confirmed in the connected Supabase project. A real passenger/driver two-account send-and-receive test is still required before launch.
 
 
-## Superseding branch and production status — 12 December 2026, 13:45 UTC
+## Superseding branch and production status — 12 December 2026
 
 This section supersedes earlier branch-head, preview-hosting, and security-review notes above where they conflict.
 
