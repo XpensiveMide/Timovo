@@ -76,3 +76,13 @@ The feature branch now:
 - adds a database check constraint preventing an account-deletion request from being marked `completed` by a direct table update.
 
 A disposable PostgreSQL CI fixture/test checks that the database rejects premature completion. This guard is not yet applied to production. It does not implement automatic deletion; an approved, audited deletion workflow is still required. Existing account deletion remains a manual review process, and no user data has been deleted.
+
+
+## Additional personal-data export coverage
+
+A code review of the export function found that trip chat messages and payer-owned payment-attempt records were not included. The feature branch export now also requests:
+- Trip messages associated with the signed-in user's bookings (subject to the existing participant-only RLS policy).
+- Payment attempt metadata where the signed-in user is the payer. Checkout URLs and idempotency keys are deliberately excluded.
+- The signed-in driver's own location records, where available, under the existing driver-self SELECT policy.
+
+The export fails closed rather than producing a partial file if any required query fails. Existing per-category query limits remain in place; the export is not a complete copy of all provider-held records, private document file contents, backups or security logs. The UI now explicitly reminds users of those limits. This remains a client-side export, not a verified statutory response workflow or a complete account-deletion implementation.
