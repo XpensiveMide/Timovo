@@ -1000,9 +1000,17 @@ async function timovoStopDriverPresence(){
  driverPresenceStopping=true;
  timovoStopDriverPresenceWatch();
  await driverPresenceWritePromise;
- if(currentUser){const {error}=await db.from('driver_presence').delete().eq('driver_id',currentUser.id);if(error){const status=document.getElementById('driverLocationStatus');if(status)status.textContent='Sharing stopped on this device, but the last location could not be cleared. It will expire automatically.';return;}}
- const status=document.getElementById('driverLocationStatus');if(status)status.textContent='Location sharing is off.';
- const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Share live location';
+ let clearFailed=false;
+ if(currentUser){
+  try{
+   const {error}=await db.from('driver_presence').delete().eq('driver_id',currentUser.id);
+   clearFailed=!!error;
+  }catch(error){clearFailed=true;}
+ }
+ const status=document.getElementById('driverLocationStatus');
+ if(status)status.textContent=clearFailed?'Sharing stopped on this device, but the last location could not be cleared. It will expire automatically.':'Location sharing is off.';
+ const button=document.getElementById('toggleDriverLocationSharing');
+ if(button)button.textContent='Share live location';
 }
 function timovoStartDriverPresence(){
  driverPresenceStopping=false;
