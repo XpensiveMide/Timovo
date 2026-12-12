@@ -1040,6 +1040,7 @@ let driverLocationWatchId = null;
 let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
 let driverPresenceWatchId = null, driverPresenceWriteTimer = null;
+let driverOpenBookingsRefreshTimer = null, driverOpenBookingsRefreshBusy = false;
 let nearbyDriversMap = null, nearbyDriversLayer = null, nearbyDriverRefreshTimer = null, lastPassengerSearchPoint = null;
 
 const messages = {
@@ -3062,6 +3063,17 @@ document.getElementById("verifyDriverPayoutBank")?.addEventListener("click", asy
   }
 });
 
+function stopDriverBookingRefresh(){if(driverOpenBookingsRefreshTimer){clearInterval(driverOpenBookingsRefreshTimer);driverOpenBookingsRefreshTimer=null;}driverOpenBookingsRefreshBusy=false;}
+function startDriverBookingRefresh(){
+ if(driverOpenBookingsRefreshTimer)return;
+ driverOpenBookingsRefreshTimer=setInterval(async()=>{
+  if(!currentUser||window.timovoAccountRole!=="driver"||document.visibilityState==="hidden"||driverOpenBookingsRefreshBusy)return;
+  driverOpenBookingsRefreshBusy=true;
+  try{await loadDriverOpenBookings();await loadDriverActiveTrips();}
+  catch(_){statusMessage("Automatic request refresh was interrupted. Use Refresh requests to check the latest bookings.");}
+  finally{driverOpenBookingsRefreshBusy=false;}
+ },25000);
+}
 async function stopDriverPresenceSharing(){if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}if(driverPresenceWriteTimer){clearInterval(driverPresenceWriteTimer);driverPresenceWriteTimer=null;}const driverId=currentUser?.id;if(!driverId)return;try{const {error}=await db.from("driver_presence").delete().eq("driver_id",driverId);if(error)console.warn("TIMOVO driver presence cleanup was not confirmed.");}catch(_){console.warn("TIMOVO driver presence cleanup was interrupted.");}}
 async function startDriverPresenceSharing(){if(!currentUser||window.timovoAccountRole!=="driver"||!navigator.geolocation)return false;if(driverPresenceWatchId!==null)return true;const status=document.getElementById("driverMessage");let point=null,busy=false,lastPresenceWriteAt=0;const write=async()=>{if(!point||busy||!currentUser||Date.now()-point.timestamp>60000||Date.now()-lastPresenceWriteAt<18000)return;busy=true;lastPresenceWriteAt=Date.now();try{const {error}=await db.from("driver_presence").upsert({driver_id:currentUser.id,latitude:point.latitude,longitude:point.longitude,accuracy_m:Number.isFinite(point.accuracy)?Math.round(point.accuracy):null,heading_deg:Number.isFinite(point.heading)?point.heading:null,updated_at:new Date().toISOString()},{onConflict:"driver_id"});if(error)throw error;}catch(_){if(status)status.textContent="Live location update failed. Check your connection.";}finally{busy=false;}};driverPresenceWatchId=navigator.geolocation.watchPosition(p=>{point={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading,timestamp:Date.now()};void write();},async err=>{if(driverPresenceWatchId!==null)navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;if(driverPresenceWriteTimer){clearInterval(driverPresenceWriteTimer);driverPresenceWriteTimer=null;}try{await db.rpc("driver_set_availability",{p_available:false});}catch(_){}if(currentUser){try{await db.from("driver_presence").delete().eq("driver_id",currentUser.id);}catch(_){}}if(status)status.textContent=err.code===1?"Location permission is required for nearby discovery. You are offline.":"Live location stopped; you have been taken offline.";setTimeout(()=>{if(currentUser&&window.timovoAccountRole==="driver")void loadDriverDashboard();},900);},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});driverPresenceWriteTimer=setInterval(()=>void write(),20000);return true;}
 function clearNearbyDriverMap(){if(nearbyDriverRefreshTimer){clearInterval(nearbyDriverRefreshTimer);nearbyDriverRefreshTimer=null;}if(nearbyDriversMap){nearbyDriversMap.remove();nearbyDriversMap=null;nearbyDriversLayer=null;}}
@@ -3089,6 +3101,7 @@ async function loadDriverDashboard() {
   const vehicles = document.getElementById("driverVehicles");
 
   if (!currentUser) {
+    stopDriverBookingRefresh();
     document.getElementById("driverAiPanel").classList.add("hidden");
     status.textContent = "Please sign in to apply as a driver.";
     application.innerHTML = "";
@@ -3117,6 +3130,7 @@ async function loadDriverDashboard() {
   }
 
   if (!driver) {
+    stopDriverBookingRefresh();
     document.getElementById("driverAvailability").innerHTML = "";
     document.getElementById("driverOpenBookings").innerHTML = "";
     status.textContent = "You are not registered as a driver yet.";
@@ -3633,11 +3647,12 @@ async function loadDriverDashboard() {
         button.disabled = false;
       }
     };
-    if (driver.is_available) await loadDriverOpenBookings();
-    else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
+    if (driver.is_available) { await loadDriverOpenBookings(); startDriverBookingRefresh(); }
+    else { stopDriverBookingRefresh(); openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>"; }
     await loadDriverActiveTrips();
     await loadDriverCompletedTrips();
   } else {
+    stopDriverBookingRefresh();
     const pendingItems = [
       { label: "Driver profile review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Current status: " + String(driver.verification_status || "pending").replace(/_/g," ") + " · awaiting administrator review" },
       { label: "Identity document", ready: hasApprovedIdentity, detail: hasApprovedIdentity ? "Identity evidence approved" : "Upload your identity document and wait for administrator review" },
