@@ -21,7 +21,8 @@
 
 ## Fair-fare principles
 - Keep driver-set fares; do not silently replace them with a platform price.
-- Show a suggested range only when there are enough completed, comparable trips for that route/service category and time window.
+- Passenger booking now has a Check TIMOVO fair fare guide action. The RPC uses completed trips from the last 90 days on the exact same pickup, destination, city, state, service and vehicle type.
+- Show the 25th–75th percentile range and median only after at least 10 comparable completed trips. Otherwise show “Not enough completed trips yet” and do not invent a benchmark.
 - Explain the basis and freshness of the range. If there is insufficient data, show “Not enough local trip data yet” rather than inventing a benchmark.
 - Label offers below / within / above the observed range; do not imply that the lowest offer is automatically safest or best.
 - Allow passenger budget preference and a flexible-pickup option, but never penalize drivers or change an agreed fare after acceptance.
