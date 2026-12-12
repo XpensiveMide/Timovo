@@ -2707,6 +2707,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
       <h4 style="margin:0 0 8px">Available driver earnings</h4>
       <strong id="driverPayoutAvailable" style="font-size:22px">₦0.00</strong>
       <p class="muted" id="driverPayoutBalanceNote">Balance is calculated from completed, paid and reconciled trips. Pending requests are reserved.</p>
+      <div id="driverPayoutHistory" style="margin:10px 0"></div>
       <div class="field"><label for="driverPayoutAmount">REQUEST AMOUNT (₦)</label><input id="driverPayoutAmount" inputmode="decimal" autocomplete="off" placeholder="Enter amount"></div>
       <button class="primary" id="requestDriverPayout" type="button">Request payout review</button>
       <p class="muted" id="driverPayoutRequestStatus" aria-live="polite"></p>
@@ -2776,6 +2777,33 @@ async function loadDriverPayoutBankPanel(driver) {
         document.getElementById("driverPayoutBalanceNote").textContent = summary.has_unresolved_alerts
           ? "A financial review is pending. New payout requests are paused until it is resolved."
           : "Paid and completed trip earnings only. Existing payout requests are already reserved. Admin review is required before any transfer.";
+        const history = document.getElementById("driverPayoutHistory");
+        history.replaceChildren();
+        if (summary.recent_payout_requests?.length) {
+          const heading = document.createElement("strong");
+          heading.textContent = "Recent payout requests";
+          history.appendChild(heading);
+          summary.recent_payout_requests.forEach(request => {
+            const item = document.createElement("div");
+            item.className = "bookingitem";
+            item.style.margin = "7px 0";
+            const line = document.createElement("p");
+            line.style.margin = "0";
+            line.textContent = "₦" + (Number(request.amount_kobo || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+              " · " + String(request.status || "unknown").replaceAll("_", " ").toUpperCase();
+            const date = document.createElement("small");
+            date.className = "muted";
+            date.textContent = request.created_at ? new Date(request.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) : "";
+            item.append(line, date);
+            if (request.review_note) {
+              const note = document.createElement("p");
+              note.className = "muted";
+              note.textContent = "Review note: " + request.review_note;
+              item.appendChild(note);
+            }
+            history.appendChild(item);
+          });
+        }
       } catch (_) {
         document.getElementById("driverPayoutAvailable").textContent = "Not available";
         document.getElementById("driverPayoutBalanceNote").textContent = "The secure payout balance service is not active in this environment yet.";
