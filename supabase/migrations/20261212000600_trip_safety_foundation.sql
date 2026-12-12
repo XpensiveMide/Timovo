@@ -59,7 +59,7 @@ drop policy if exists "Users manage own emergency contacts" on public.trip_emerg
 create policy "Users manage own emergency contacts"
   on public.trip_emergency_contacts for all to authenticated
   using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()) and verification_status <> 'verified');
+  with check (user_id = (select auth.uid()) and verification_status = 'unverified');
 
 drop policy if exists "Trip participants read own share tokens" on public.trip_share_tokens;
 create policy "Trip participants read own share tokens"
@@ -113,6 +113,7 @@ declare
   v_uid uuid := auth.uid();
   v_booking public.bookings%rowtype;
   v_pin text;
+  v_random bytea;
   v_now timestamptz := pg_catalog.now();
 begin
   if v_uid is null then raise exception 'Sign in required'; end if;
@@ -126,11 +127,13 @@ begin
   insert into public.trip_security(booking_id)
   values (p_booking_id) on conflict (booking_id) do nothing;
 
-  select encode(extensions.gen_random_bytes(4),'hex') into v_pin;
-  v_pin := pg_catalog.lpad(
-    (((('x' || pg_catalog.substr(v_pin,1,8))::bit(32))::bigint % 1000000)::text),
-    6,'0'
-  );
+  v_random := extensions.gen_random_bytes(4);
+  v_pin := pg_catalog.lpad((
+    (pg_catalog.get_byte(v_random,0)::bigint * 16777216
+     + pg_catalog.get_byte(v_random,1)::bigint * 65536
+     + pg_catalog.get_byte(v_random,2)::bigint * 256
+     + pg_catalog.get_byte(v_random,3)::bigint) % 1000000
+  )::text,6,'0');
 
   update public.trip_security
   set pickup_pin_hash = extensions.digest(
@@ -265,7 +268,7 @@ begin
   if not found then raise exception 'Only participants in an active trip can create a share link'; end if;
 
   v_token := encode(extensions.gen_random_bytes(32),'hex');
-  v_expires := pg_catalog.now() + make_interval(mins => p_valid_minutes);
+  v_expires := pg_catalog.now() + pg_catalog.make_interval(mins => p_valid_minutes);
   insert into public.trip_share_tokens(booking_id,created_by,token_hash,expires_at)
   values (p_booking_id,v_uid,extensions.digest(pg_catalog.convert_to(v_token,'UTF8'),'sha256'),v_expires);
 
