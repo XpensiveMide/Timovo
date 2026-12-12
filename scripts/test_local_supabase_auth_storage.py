@@ -417,18 +417,35 @@ def main():
         driver_headers, {"p_booking_id": booking_id, "p_next_status": "in_progress"}, expected={400}
     )
     wrong_pin = "999999" if pickup_pin != "999999" else "999998"
-    _, wrong_pin_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
-        driver_headers, {"p_booking_id": booking_id, "p_pickup_pin": wrong_pin}, expected={200}
-    )
-    if wrong_pin_result.get("verified") is not False or wrong_pin_result.get("attempts_remaining") != 4:
-        fail("Incorrect pickup PIN was not safely rejected and counted")
-    _, verified_pin, _ = request(
+    for attempt in range(5):
+        _, wrong_pin_result, _ = request(
+            "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
+            driver_headers, {"p_booking_id": booking_id, "p_pickup_pin": wrong_pin}, expected={200}
+        )
+        if wrong_pin_result.get("verified") is not False:
+            fail("Incorrect pickup PIN was not safely rejected")
+        if attempt == 4 and not wrong_pin_result.get("locked_until"):
+            fail("Five incorrect pickup PIN attempts did not trigger a lockout")
+    _, locked_pin_result, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
         driver_headers, {"p_booking_id": booking_id, "p_pickup_pin": pickup_pin}, expected={200}
     )
+    if locked_pin_result.get("verified") is not False or not locked_pin_result.get("locked_until"):
+        fail("Correct PIN was accepted during the temporary lockout")
+    _, rotated_rows, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_get_pickup_pin",
+        passenger_headers, {"p_booking_id": booking_id}, expected={200}
+    )
+    rotated_row = rotated_rows[0] if isinstance(rotated_rows, list) and rotated_rows else None
+    rotated_pin = (rotated_row or {}).get("pickup_pin")
+    if not isinstance(rotated_pin, str) or not re.fullmatch(r"\\d{6}", rotated_pin):
+        fail("Passenger could not rotate the pickup PIN after a verification lockout")
+    _, verified_pin, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_verify_pickup_pin",
+        driver_headers, {"p_booking_id": booking_id, "p_pickup_pin": rotated_pin}, expected={200}
+    )
     if verified_pin.get("verified") is not True:
-        fail("Assigned driver could not verify the passenger's correct pickup PIN")
+        fail("Assigned driver could not verify the passenger's rotated pickup PIN")
     _, started_trip, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_update_trip_status",
         driver_headers, {"p_booking_id": booking_id, "p_next_status": "in_progress"}, expected={200}
@@ -439,7 +456,7 @@ def main():
         "GET", "trip_security", users["driver"]["token"],
         query=f"booking_id=eq.{booking_id}&select=pickup_pin_hash", expected={401, 403}
     )
-    print("PASS: passenger-only pickup PIN, failed-attempt counting, assigned-driver verification and database-enforced trip-start gate")
+    print("PASS: passenger-only pickup PIN, five-attempt lockout, passenger PIN rotation, assigned-driver verification and database-enforced trip-start gate")
 
     # Verify emergency contacts are private and cannot be self-marked as verified.
     contact_payload = {
