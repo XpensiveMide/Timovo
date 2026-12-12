@@ -344,13 +344,17 @@ def main():
          "ALTER TABLE public.vehicles DISABLE TRIGGER USER; "
          f"UPDATE public.vehicles SET verification_status='approved' WHERE id='{vehicle_id}'; "
          "ALTER TABLE public.vehicles ENABLE TRIGGER USER; "
+         "ALTER TABLE public.driver_verification_documents DISABLE TRIGGER USER; "
          f"INSERT INTO public.driver_verification_documents "
          f"(driver_id,document_type,object_path,review_status,valid_until) VALUES "
          f"('{driver_id}','drivers_license','{driver_id}/ci-license.pdf','approved',CURRENT_DATE + 365); "
+         "ALTER TABLE public.driver_verification_documents ENABLE TRIGGER USER; "
+         "ALTER TABLE public.vehicle_verification_documents DISABLE TRIGGER USER; "
          f"INSERT INTO public.vehicle_verification_documents "
          f"(vehicle_id,driver_id,document_type,object_path,review_status,valid_until) VALUES "
          f"('{vehicle_id}','{driver_id}','vehicle_registration','{vehicle_id}/ci-registration.pdf','approved',NULL), "
          f"('{vehicle_id}','{driver_id}','insurance','{vehicle_id}/ci-insurance.pdf','approved',CURRENT_DATE + 365); "
+         "ALTER TABLE public.vehicle_verification_documents ENABLE TRIGGER USER; "
          "COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
     )
