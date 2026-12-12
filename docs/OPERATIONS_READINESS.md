@@ -127,3 +127,8 @@ No production data, production migrations, service-area flags, or production dep
 - No approved retention periods were discoverable from the schema review. A category-by-category retention register is now documented as a required pre-launch task; no durations have been invented.
 - Provider/subprocessor legal entities, data regions, international transfers, backups and deletion controls still require verification against the actual provider accounts and contracts.
 - This is an internal engineering inventory, not a replacement for the final customer Privacy Policy or qualified Nigeria privacy/legal review. No production data or configuration was changed.
+
+
+## Active trip chat reliability
+
+The active-trip chat uses Supabase Realtime INSERT events for immediate message refresh and now also has a 30-second foreground fallback refresh. The fallback pauses when the page is hidden and is cleared when the user changes account or the chat is re-rendered. Message reads and writes remain protected by the existing participant-only RLS policies; inserts are limited to the signed-in sender and bookings in accepted, arrived or in-progress status. Realtime publication membership for `public.trip_messages` was confirmed in the connected Supabase project. A real passenger/driver two-account send-and-receive test is still required before launch.
