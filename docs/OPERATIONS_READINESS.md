@@ -1,34 +1,59 @@
-# TIMOVO operational readiness snapshot — 11 December 2026
+# TIMOVO operational readiness snapshot — 12 December 2026
 
-Read-only counts from the hosted TIMOVO database. This is an operational snapshot, not a promise of current availability; refresh before making launch decisions. No records were changed.
+Read-only counts from the hosted TIMOVO production database, checked at approximately 05:35 UTC on 12 December 2026. No records were changed.
 
 ## Nigeria service-area directory
 
-- 37 state/FCT entries represented (36 states plus the Federal Capital Territory).
-- 233 towns listed in the directory.
-- 31 towns are currently marked active across 25 state/FCT entries.
-- The remaining listed towns are marked recruitment/coming soon.
+- 233 towns are listed across all 36 states and the Federal Capital Territory.
+- 31 towns are marked active across 25 state/FCT entries (24 states plus FCT).
+- The remaining listed towns are recruitment/coming-soon areas.
 
-An active service-area flag means the booking area is enabled in the database. It does **not** mean a driver is currently online or that a trip will be dispatched.
+An active service-area flag means the booking area is enabled in the database. It does **not** mean a driver is currently online or that a trip can be dispatched.
 
-## Driver and vehicle counts
+## Driver and vehicle readiness
 
 - Registered driver records: 1.
-- Approved driver records: 1.
-- Approved drivers currently marked available: 0.
+- Approved driver records: 0.
+- Pending driver records: 1.
+- Drivers currently marked available: 0.
 - Registered vehicle records: 1.
+- Approved vehicle records: 0.
+- Pending vehicle records: 1.
+- Booking records: 1, currently cancelled; no pending booking is present.
+
+These are existing production records. No dummy driver, vehicle, passenger, booking, or test identity was created for this review.
 
 ## Operational decision
 
-**Not ready for public passenger launch.** There is currently no approved driver marked available. A passenger can potentially submit a pending request in an active area, but that is not evidence that a driver can accept it.
+**Not ready for public passenger launch.** There is no approved driver/vehicle pair available for dispatch. A city marked active is not proof of local driver coverage.
 
 Before opening passenger bookings publicly:
-1. Recruit and onboard a reliable driver pool in the first launch cities.
-2. Verify each driver's identity, licence and vehicle documents; ensure the actual vehicle is linked and approved.
-3. Confirm drivers can sign in, go online, see eligible requests, submit a fare offer, and receive passenger acceptance.
-4. Test the entire trip lifecycle and support/escalation process with test accounts.
-5. Activate cities only when local driver coverage and operational support are ready.
+1. Recruit real drivers in the first launch cities.
+2. Have each applicant submit their own accurate identity, current driver's licence, and vehicle information/documents.
+3. Review driver identity/licence and each vehicle independently; never mark an applicant or vehicle approved without real evidence.
+4. Confirm approved drivers can sign in, go online, see eligible requests, submit fare offers, and receive passenger acceptance.
+5. Verify the complete trip lifecycle, location sharing, support and incident escalation using an isolated test environment or genuine controlled operational pilot.
+6. Activate areas only when local driver coverage and operational support are ready.
 
-Keep the nationwide directory visible for recruitment and awareness, but do not describe all listed towns as live ride coverage. The platform is designed for nationwide expansion; service should open area by area.
+Keep the nationwide directory visible for recruitment and awareness, but do not describe all listed towns as live ride coverage. TIMOVO is designed for nationwide expansion; service should open area by area.
 
-No production data, service-area flags, migrations, or deployments were changed during this review.
+## Verification and release gates
+
+- Production schema includes the driver document workflow, vehicle verification foundation, scheduled bookings, payment attempt safeguards, role separation, administrator MFA database enforcement, and signup consent foundation. Their presence in the migration history does not replace a real authenticated workflow test.
+- Supabase Auth **Leaked Password Protection is disabled**. This is a confirmed security warning and must be enabled in Supabase Auth settings before public launch.
+- Supabase security advisor reports 22 authenticated-executable SECURITY DEFINER functions. This is a warning requiring individual authorization review, not a reason for blanket revocation; many are intentional application RPCs. Do not change grants without reviewing each function and regression risk.
+- Live driver onboarding, private document uploads, approval, GPS presence, dispatch, messaging, payment and recovery have not been end-to-end tested with authenticated staging accounts.
+- No isolated Supabase staging project is currently available. Database branching was previously blocked by the current plan. Do not create fake users or apply test records to production.
+- The live-driver discovery/fair-fare migration remains feature-branch-only and has not been applied to production.
+- The latest discovery feature change is a preview-only code update. It has not changed production code, schema, records, or service-area flags.
+
+## Current safe-development status
+
+- Feature branch: `feature/live-driver-discovery-fair-fares`.
+- Draft PR #5 remains open and unmerged.
+- The latest inline JavaScript syntax workflow passed for commit `60ad34887563cd6093582725ca973f30024d6913`.
+- Cloudflare Pages preview deployment for that commit completed successfully.
+- Production remains on `main`; the live site remains `https://timovo.pages.dev/`.
+- The preview uses a client-side guard to block Supabase auth, database and storage access. It is visual/code preview only, not a secure staging environment and not suitable for entering credentials.
+
+No production data, production migrations, service-area flags, or production deployments were changed during this review.
