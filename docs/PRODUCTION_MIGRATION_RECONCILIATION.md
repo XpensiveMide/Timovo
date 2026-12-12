@@ -82,9 +82,9 @@ The live `pg_default_acl` catalog contains broad default grants for objects crea
 
 ## Automated validation — latest code-bearing commit
 
-Code-bearing commit tested: `9f9667d452bb8c5dfb093e603a3320219113851f`.
+Code-bearing commit tested: `0f719ebdbb0edb0d46d987563b70faaabf1fe9e5`.
 
-All eight distinct automated workflows completed successfully on this commit:
+All eight distinct automated workflows completed successfully on this commit, including the final custom schema replay:
 
 - Inline JavaScript syntax.
 - Mobile browser smoke.
@@ -95,6 +95,6 @@ All eight distinct automated workflows completed successfully on this commit:
 - Commission, settlement and payout checks.
 - Custom schema replay.
 
-The custom schema replay completed successfully using a schema-only dump from the read-only production source, a disposable local Supabase stack, and isolated synthetic driver-discovery fixtures. It restored the baseline, replayed the listed feature migrations locally, verified expected database objects, tested local Auth/TOTP MFA/private Storage access, and tested nearby-driver eligibility, location privacy and fair-fare thresholds.
+The custom schema replay (GitHub Actions run `48984474741`) completed successfully using a schema-only dump from the read-only production source, a disposable local Supabase stack, and isolated synthetic driver-discovery fixtures. It restored the baseline, replayed the listed feature migrations locally, verified expected database objects, tested local Auth/TOTP MFA/private Storage access, and tested nearby-driver eligibility, location privacy and fair-fare thresholds.
 
 These checks validate the tested branch logic in an automated local environment. They do not prove hosted staging, real-device passenger-to-driver journeys, live GPS dispatch, Paystack sandbox checkout/webhooks, real settlement/transfer behavior, or production migration safety. Passing automated checks do not mean production is migrated or launch-ready.
