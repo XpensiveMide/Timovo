@@ -1653,7 +1653,7 @@ async function loadEmergencyContacts(){
    const name=document.getElementById("emergencyContactName").value.trim();
    const phone=document.getElementById("emergencyContactPhone").value.trim();
    const relationship=document.getElementById("emergencyContactRelationship").value.trim();
-   if(name.length<2||relationship.length<2||!/^\\+[1-9][0-9]{7,14}$/.test(phone)){
+   if(name.length<2||relationship.length<2||!/^\+[1-9][0-9]{7,14}$/.test(phone)){
     if(status)status.textContent="Enter a contact name, relationship and phone in international format, such as +2348012345678.";return;
    }
    save.disabled=true;save.textContent="Saving…";
