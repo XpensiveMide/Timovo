@@ -178,7 +178,11 @@ begin
   end if;
   if v_security.pickup_pin_locked_until is not null
      and v_security.pickup_pin_locked_until > pg_catalog.now() then
-    raise exception 'Pickup PIN verification is temporarily locked. Contact support if you need help.';
+    return pg_catalog.jsonb_build_object(
+      'booking_id',p_booking_id,'verified',false,
+      'locked_until',v_security.pickup_pin_locked_until,
+      'attempts_remaining',0
+    );
   end if;
 
   v_hash := extensions.digest(
@@ -192,7 +196,12 @@ begin
           then pg_catalog.now() + interval '15 minutes' else null end,
         updated_at = pg_catalog.now()
     where booking_id = p_booking_id;
-    raise exception 'Pickup PIN does not match';
+    return pg_catalog.jsonb_build_object(
+      'booking_id',p_booking_id,'verified',false,
+      'attempts_remaining',greatest(0,4-v_security.pickup_pin_attempts),
+      'locked_until',case when v_security.pickup_pin_attempts + 1 >= 5
+        then pg_catalog.now() + interval '15 minutes' else null end
+    );
   end if;
 
   update public.trip_security
