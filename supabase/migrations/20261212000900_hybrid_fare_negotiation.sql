@@ -177,19 +177,22 @@ begin
     raise exception 'This booking is no longer available';
   end if;
 
-  select t.minimum_fare into v_minimum
-  from public.driver_offer_private_terms t
-  where t.offer_id = p_offer_id and t.driver_id = v_driver_id;
-  if v_minimum is null or v_offer.passenger_counter_fare < v_minimum then
-    raise exception 'This counteroffer cannot be accepted';
-  end if;
-
+  -- A driver must always be able to decline, even when the passenger's
+  -- proposed fare is below the driver's private minimum.
   if not p_accept then
     update public.driver_offers
     set negotiation_status = 'rejected',
         counter_response_at = pg_catalog.now()
     where id = p_offer_id;
     return jsonb_build_object('offer_id',p_offer_id,'negotiation_status','rejected');
+  end if;
+
+  -- The private minimum is relevant only when the driver chooses to accept.
+  select t.minimum_fare into v_minimum
+  from public.driver_offer_private_terms t
+  where t.offer_id = p_offer_id and t.driver_id = v_driver_id;
+  if v_minimum is null or v_offer.passenger_counter_fare < v_minimum then
+    raise exception 'This counteroffer cannot be accepted';
   end if;
 
   select * into v_driver from public.drivers
