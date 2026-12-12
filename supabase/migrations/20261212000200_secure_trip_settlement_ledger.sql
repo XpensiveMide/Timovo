@@ -240,9 +240,12 @@ begin
     return;
   end if;
 
+  -- Lock the booking while reconciling. This serializes payment confirmation
+  -- against trip completion so one event cannot miss the other's committed state.
   select * into v_booking
   from public.bookings
-  where id = v_attempt.booking_id;
+  where id = v_attempt.booking_id
+  for share;
 
   if not found then
     insert into public.timovo_financial_reconciliation_alerts(
@@ -274,6 +277,16 @@ begin
       jsonb_build_object('payment_kobo',v_gross,'refunded_kobo',v_refunded,
                          'booking_fare',v_booking.agreed_fare,'currency',v_attempt.currency)
     );
+    if v_refunded > 0 and v_refunded <= v_gross then
+      perform public.timovo_post_financial_journal(
+        'refund-unapplied:'||v_attempt.id::text||':'||v_refunded::text,
+        'refund_before_completion',v_booking.id,v_attempt.id,
+        jsonb_build_array(
+          jsonb_build_object('account_code','unapplied_funds_held','debit_kobo',v_refunded,'credit_kobo',0),
+          jsonb_build_object('account_code','paystack_clearing','debit_kobo',0,'credit_kobo',v_refunded)
+        )
+      );
+    end if;
     return;
   end if;
 
@@ -285,6 +298,22 @@ begin
     into v_vehicle_approved
   from public.vehicles v
   where v.id = v_booking.vehicle_id and v.driver_id = v_booking.driver_id;
+
+  if v_booking.driver_id is null then
+    perform public.timovo_post_financial_journal(
+      'payment-unapplied:'||v_attempt.id::text,
+      'payment_collected',v_booking.id,v_attempt.id,
+      jsonb_build_array(
+        jsonb_build_object('account_code','paystack_clearing','debit_kobo',v_gross,'credit_kobo',0),
+        jsonb_build_object('account_code','unapplied_funds_held','debit_kobo',0,'credit_kobo',v_gross)
+      )
+    );
+    insert into public.timovo_financial_reconciliation_alerts(
+      booking_id,payment_attempt_id,alert_code,details
+    ) values (v_booking.id,v_attempt.id,'paid_booking_without_driver',
+              '{"action":"manual_review_required"}'::jsonb);
+    return;
+  end if;
 
   insert into public.timovo_trip_settlements(
     booking_id,payment_attempt_id,customer_id,driver_id,gross_kobo,
@@ -317,6 +346,16 @@ begin
       booking_id,payment_attempt_id,alert_code,details
     ) values (v_booking.id,v_attempt.id,'multiple_successful_payment_attempts',
               '{"action":"manual_reconciliation_required"}'::jsonb);
+    if v_refunded > 0 and v_refunded <= v_gross then
+      perform public.timovo_post_financial_journal(
+        'refund-unapplied:'||v_attempt.id::text||':'||v_refunded::text,
+        'refund_before_completion',v_booking.id,v_attempt.id,
+        jsonb_build_array(
+          jsonb_build_object('account_code','unapplied_funds_held','debit_kobo',v_refunded,'credit_kobo',0),
+          jsonb_build_object('account_code','paystack_clearing','debit_kobo',0,'credit_kobo',v_refunded)
+        )
+      );
+    end if;
     return;
   end if;
 
