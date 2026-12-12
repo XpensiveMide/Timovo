@@ -2499,16 +2499,16 @@ async function loadBookingsInternal(){
     div.appendChild(assigned);
    }
   }
-  if(item.status==="arrived" && item.driver_arrived_at){
+  if(item.driver_arrived_at){
    const arrived=document.createElement("small");
    arrived.className="muted";
-   arrived.textContent="Arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+   arrived.textContent="Driver arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(arrived);
   }
-  if(item.status==="in_progress" && item.trip_started_at){
+  if(item.trip_started_at){
    const started=document.createElement("small");
    started.className="muted";
-   started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+   started.textContent="Journey started: "+new Date(item.trip_started_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(started);
   }
   if(item.status==="cancelled" && item.cancellation_reason){
