@@ -2549,7 +2549,12 @@ async function loadBookingsInternal(){
     void (async()=>{
       try{
         const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
-        if(summaryError||!summary){driverName.textContent="Driver profile unavailable";driverRating.textContent="Identity and rating summary could not be loaded.";return;}
+        if(summaryError||!summary){
+          driverName.textContent="Driver profile unavailable";
+          driverRating.textContent="Identity and rating summary could not be loaded. This offer cannot be accepted until verification is confirmed.";
+          if(offerAcceptControl){offerAcceptControl.disabled=true;offerAcceptControl.textContent="Driver verification unavailable";}
+          return;
+        }
         driverName.textContent=summary.full_name||"TIMOVO driver";
         offerDriverVerified=summary.verified_driver===true;
         driverRating.textContent=(offerDriverVerified?"Verified driver":"Driver verification not confirmed")+" · "+
