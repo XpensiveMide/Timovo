@@ -3965,6 +3965,8 @@ async function loadDriverOpenBookings() {
         }
         if(send.disabled)return;
         send.disabled = true;
+        send.textContent = "Sending offer...";
+        let safeToRetry = false;
         try {
           const { error: insertError } = await db.from("driver_offers").insert({
             booking_id: job.id,
@@ -3974,21 +3976,29 @@ async function loadDriverOpenBookings() {
           });
           if (insertError) {
             if(insertError.code==="23505"){
-              statusMessage("You have already submitted an offer for this booking. Refresh your requests to see its current status.");
+              send.textContent = "Offer already submitted";
+              statusMessage("You have already submitted an offer for this booking. Refreshing the request status now.");
               await loadDriverOpenBookings();
             }else if(insertError.code==="42501"){
+              safeToRetry = true;
+              send.textContent = "Send fare to passenger";
               statusMessage("Your driver account or vehicle is not currently eligible to offer on this request. Refresh your driver status and documents.");
             }else{
-              statusMessage("Your fare offer could not be submitted. Please refresh your requests and try again.");
+              send.textContent = "Refresh requests to check";
+              statusMessage("We could not confirm whether the offer was saved. The send button is locked to prevent a duplicate. Refresh your requests to check its status.");
+              try{await loadDriverOpenBookings();}catch(_){}
             }
             return;
           }
+          send.textContent = "Offer sent";
           statusMessage("Your fare quote has been sent to the passenger.");
           await loadDriverOpenBookings();
         } catch (error) {
-          statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
+          send.textContent = "Refresh requests to check";
+          statusMessage("We couldn't confirm whether your offer was sent. The send button is locked to prevent a duplicate. Refresh your requests before trying again.");
+          try{await loadDriverOpenBookings();}catch(_){}
         } finally {
-          send.disabled = false;
+          if(safeToRetry){send.disabled=false;send.textContent="Send fare to passenger";}
         }
       };
       if(compatibleVehicles.length) card.append(vehicleSelect, fare, payoutEstimate, send);
