@@ -4420,6 +4420,16 @@ refreshAccount = async function () {
     .on("postgres_changes", {
       event: "*",
       schema: "public",
+      table: "vehicles",
+      filter: "driver_id=eq." + subscribedUserId
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadDriverVehicles();
+      void loadDriverDashboard();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
       table: "driver_locations"
     }, () => {
       if (currentUser?.id !== subscribedUserId) return;
