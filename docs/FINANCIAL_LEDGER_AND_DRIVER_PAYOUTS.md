@@ -1,0 +1,115 @@
+# TIMOVO money movement, commission ledger and driver payouts
+
+Status: implementation specification and pure-money calculation module committed to the feature branch. **No production database or Paystack configuration has been changed.** Do not enable automatic deductions or transfers until the staged database workflow and provider onboarding are complete.
+
+## Commercial rules
+
+- Initial proposal: 10% platform commission, calculated only on the agreed trip fare.
+- Driver sets the offered fare; passenger compares and chooses. No automatic lowest-price selection.
+- Passenger-facing driver offer is the full fare. This model adds no separate passenger platform surcharge.
+- Commission is earned only after BOTH a verified successful passenger payment and a completed trip.
+- Driver share is 90% before fuel, maintenance, insurance, tax and other driver operating costs.
+- A cancellation or a trip that never completes earns no platform commission.
+- Refunds reverse the platform and driver allocations proportionally, with cumulative reconciliation to prevent duplicate webhook postings.
+
+## Calculation module
+
+`supabase/functions/_shared/commission.ts` is the server-side source for integer-kobo calculations. The rate is a server constant (1,000 basis points); clients cannot supply the rate or settlement amounts. Decimal NGN inputs are parsed without binary floating-point arithmetic. The refund helper calculates cumulative commission reversals from the original fare and cumulative processed refund, so the caller posts only the delta from the previous cumulative total.
+
+The unit tests cover conversion, invalid input, exact 10% allocation, kobo rounding, partial/full refunds and invalid refund totals.
+
+## Required database model before activation
+
+Create the following through a reviewed Supabase migration on an isolated staging database first:
+
+### 1. Immutable trip financial snapshot
+
+One row per paid, completed booking, unique on booking ID and payment attempt ID:
+
+- booking_id, payment_attempt_id, driver_id, payer_id
+- provider, provider_reference, currency
+- gross_fare_kobo, commission_rate_bps, commission_kobo, driver_earnings_kobo
+- cumulative_refund_kobo, commission_reversed_kobo, driver_earnings_reversed_kobo
+- state (held, payable, partially_refunded, refunded, payout_pending, paid, held_for_review)
+- created_at, completed_at, last_reconciled_at
+
+Snapshot amounts/rate/reference must never be editable by customers, drivers or browser clients. The database should use a unique constraint for booking/payment identity and a trigger or restricted RPC for state transitions.
+
+### 2. Append-only double-entry ledger
+
+Every financial event is posted as a balanced journal batch. Store integer kobo, currency, account code, debit/credit side, booking/payment reference, idempotency key, event type, and server timestamp. Enforce that each journal batch balances to zero per currency. Revoke direct INSERT/UPDATE/DELETE from anon and authenticated roles. Only a tightly scoped server routine may post entries.
+
+Suggested account flow:
+- Successful collection: debit Paystack clearing; credit customer-funds-held liability.
+- Completed trip: debit customer-funds-held liability; credit TIMOVO commission revenue and driver-payable liability.
+- Refund: debit the relevant held/revenue/payable balances; credit Paystack clearing/refund liability.
+- Driver transfer: debit driver-payable liability; credit Paystack clearing.
+
+Do not treat an internal ledger entry as proof that Paystack has actually moved funds. Provider transfer success must be verified independently and reconciled against the ledger.
+
+### 3. Settlement readiness
+
+A settlement is created only when the server has confirmed:
+- a booking has an assigned driver and agreed NGN fare;
+- Paystack transaction verification matches reference, amount, currency and successful status;
+- the booking reached completed status through the existing authorized trip-lifecycle RPC;
+- the payment is not refunded/reversed and there is no unresolved dispute.
+
+Payment success and trip completion can arrive in either order. Two database triggers (or one idempotent reconciliation RPC called by both trusted events) must reconcile both states. A unique booking/payment constraint prevents duplicate settlement.
+
+### 4. Refunds and disputes
+
+- Continue using Paystack's verified refund history as the authoritative cumulative refund total.
+- Update the settlement only from the server-side refund reconciliation routine.
+- Calculate cumulative fee/driver reversals from the original snapshot and post only the difference from amounts already reversed.
+- Never allow processed refunds to exceed the original payment.
+- Put chargebacks, reversals, provider history gaps and unknown statuses into held_for_review; do not create negative driver balances silently.
+- Preserve a full audit trail. Do not delete or rewrite old journal entries.
+
+### 5. Driver payout onboarding
+
+Before transfers:
+- collect driver bank details through an authenticated, consented flow;
+- verify account name and bank code using the provider; require an approved driver and vehicle;
+- create and store the provider transfer-recipient code server-side, never expose account numbers or recipient codes in public APIs;
+- define payout minimums, schedule, fees, holds, dispute window and failed-transfer retry rules;
+- obtain driver acceptance of the fee and payout terms.
+
+The transfer worker must:
+- calculate available balance from posted ledger entries, never from client input;
+- use a unique immutable transfer reference and idempotency key;
+- check no active hold, dispute, refund or negative balance;
+- initiate transfer from the server only;
+- verify transfer status with Paystack before marking a payout paid;
+- reconcile duplicate, pending, reversed and failed transfers safely;
+- require admin MFA for manual overrides and maintain an audit trail.
+
+**Do not auto-transfer on trip completion in the first release.** First build held/payable balances and an admin-reviewed payout queue. Automate only after real provider test-mode and staging tests, finance reconciliation and operational sign-off.
+
+## Current Paystack integration review
+
+The existing checkout already derives the amount from the server-side accepted booking, checks booking ownership, uses idempotency/open-attempt guards, resumes and verifies pending attempts, and blocks duplicate charges after successful payment or refunds. The webhook validates Paystack signatures, verifies the original transaction amount/currency/reference, records success idempotently, and reconciles refund totals from provider history.
+
+However:
+- checkout currently charges the full fare;
+- payment success only marks the payment attempt as succeeded;
+- trip completion is not yet connected to a financial settlement snapshot;
+- no commission journal or driver-payable ledger exists;
+- no driver bank-recipient onboarding or transfer/payout workflow is implemented;
+- provider test/live mode, webhook secret configuration and actual settlement reconciliation have not been verified.
+
+Therefore the 10% estimate in the app is **not a collected fee**, and no driver payout is active.
+
+## Release gates
+
+1. Isolated Supabase staging database available (the current project exposes only its production/main database branch).
+2. Apply the reviewed migration on staging; run Supabase security/performance advisors.
+3. Add automated tests for journal balance, event ordering, idempotency, partial/full refunds, cancellations, disputes, payout failures and concurrent webhooks.
+4. Test Paystack test-mode checkout, webhook signatures, refund history and transfer recipient/payout lifecycle using provider sandbox identities only. Never add fake TIMOVO users/drivers/bookings to production.
+5. Reconcile every test case to provider statements and ledger totals.
+6. Confirm legal operator, driver fee disclosure, privacy notices, payout terms and accounting/tax treatment.
+7. Obtain explicit approval before applying any migration or deploying any payment function to production.
+
+## Strategic context — do not drop these requirements
+
+The money model supports the wider TIMOVO strategy: balanced driver-first fairness, driver-set offers, passenger choice, fair-fare guidance, reliable driver discovery, verified driver/vehicle identity, trip safety, AI voice/text booking, rides, express delivery, parcel/logistics and business/corporate transport. Expand operationally area by area across Nigeria only when approved driver supply, support and safety are ready; nationwide directory presence is not proof of nationwide live coverage.
