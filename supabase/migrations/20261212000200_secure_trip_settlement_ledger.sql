@@ -778,6 +778,7 @@ declare
   v_gross_payable bigint;
   v_reserved bigint;
   v_alerts integer;
+  v_recent_requests jsonb;
   v_bank public.timovo_driver_payout_bank_accounts%rowtype;
 begin
   if current_setting('request.jwt.claim.role',true) is distinct from 'service_role' then
@@ -815,12 +816,30 @@ begin
   from public.timovo_driver_payout_requests p
   where p.driver_id=p_driver_id and p.status in ('requested','approved','processing','held');
 
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'request_id',recent.id,
+    'amount_kobo',recent.amount_kobo,
+    'status',recent.status,
+    'created_at',recent.created_at,
+    'reviewed_at',recent.reviewed_at,
+    'review_note',recent.review_note
+  ) order by recent.created_at desc),'[]'::jsonb)
+  into v_recent_requests
+  from (
+    select id,amount_kobo,status,created_at,reviewed_at,review_note
+    from public.timovo_driver_payout_requests
+    where driver_id=p_driver_id
+    order by created_at desc
+    limit 5
+  ) recent;
+
   return jsonb_build_object(
     'gross_payable_kobo',v_gross_payable,
     'reserved_kobo',v_reserved,
     'available_kobo',greatest(v_gross_payable-v_reserved,0),
     'currency','NGN',
     'has_unresolved_alerts',v_alerts>0,
+    'recent_payout_requests',v_recent_requests,
     'bank_account',jsonb_build_object(
       'bank_name',v_bank.bank_name,
       'account_name',v_bank.account_name,
