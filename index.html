@@ -2443,6 +2443,25 @@ async function loadBookingsInternal(){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
+  if(["accepted","arrived","in_progress","completed"].includes(item.status)){
+   const journey=document.createElement("div");
+   journey.className="bookingitem";
+   journey.style.margin="10px 0";
+   const journeyTitle=document.createElement("strong");
+   const journeyDetail=document.createElement("p");
+   journeyDetail.className="muted";
+   journeyDetail.style.margin="5px 0 0";
+   const journeyStages={
+    accepted:["Your driver is on the way to pickup","Keep your phone available. Use trip chat or call the assigned driver if needed. Wait for the driver to arrive before entering the vehicle."],
+    arrived:["Your driver has recorded arrival","Check the vehicle details and driver identity before entering. Only begin the journey when you are safely ready."],
+    in_progress:["You are travelling to your destination","Share your trip details with someone you trust if needed. Contact emergency services on 112 if you are in immediate danger."],
+    completed:["Your journey is complete","Review the trip details and submit an honest driver rating. Contact TIMOVO support if you need to report a concern."]
+   };
+   journeyTitle.textContent=journeyStages[item.status][0];
+   journeyDetail.textContent=journeyStages[item.status][1];
+   journey.append(journeyTitle,journeyDetail);
+   div.appendChild(journey);
+  }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
