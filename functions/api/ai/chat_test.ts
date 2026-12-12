@@ -1,5 +1,7 @@
-import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { onRequest } from "./chat.js";
+
+function assertEquals(actual, expected) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Expected " + JSON.stringify(expected) + ", received " + JSON.stringify(actual)); }
+function assertStringIncludes(actual, expected) { if (typeof actual !== "string" || !actual.includes(expected)) throw new Error("Expected text to include " + expected); }
 
 const booking = {
   pickup: "FUTA South Gate",
