@@ -121,7 +121,10 @@ begin
   if has_table_privilege('authenticated','public.timovo_trip_settlements','SELECT')
      or has_table_privilege('authenticated','public.timovo_financial_ledger_entries','SELECT')
      or has_table_privilege('authenticated','public.timovo_driver_payout_requests','SELECT')
-     or has_table_privilege('authenticated','public.timovo_financial_admin_audit','SELECT') then
+     or has_table_privilege('authenticated','public.timovo_financial_admin_audit','SELECT')
+     or has_table_privilege('authenticated','public.timovo_driver_payout_bank_accounts','SELECT')
+     or has_table_privilege('authenticated','public.timovo_driver_payout_bank_accounts','INSERT')
+     or has_table_privilege('authenticated','public.timovo_driver_payout_bank_accounts','UPDATE') then
     raise exception 'Authenticated users must not read private financial tables directly';
   end if;
   if not has_function_privilege(
