@@ -2669,10 +2669,19 @@ async function loadBookingsInternal(){
         if(accept.disabled)return;
         accept.disabled=true;accept.textContent="Confirming...";
         try{
-          const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
+          const {data:acceptResult,error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(acceptError){
             accept.disabled=true;accept.textContent="Refresh bookings to check status";
             message("bookingMessage","We could not confirm the driver offer. The button is locked to prevent a duplicate attempt. Refresh My bookings to check its current status.");
+            try{await loadBookings();}catch{}
+            return;
+          }
+          const confirmedBookingId=acceptResult?.booking_id;
+          const confirmedOfferId=acceptResult?.offer_id;
+          const confirmedStatus=acceptResult?.status;
+          if(confirmedBookingId!==item.id||confirmedOfferId!==offer.id||confirmedStatus!=="accepted"){
+            accept.disabled=true;accept.textContent="Refresh bookings to check status";
+            message("bookingMessage","The server response did not confirm this exact booking and offer. No success is being assumed. Refresh My bookings to verify the current assignment.");
             try{await loadBookings();}catch{}
             return;
           }
