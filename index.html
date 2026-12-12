@@ -3069,8 +3069,18 @@ function startDriverBookingRefresh(){
  driverOpenBookingsRefreshTimer=setInterval(async()=>{
   if(!currentUser||window.timovoAccountRole!=="driver"||document.visibilityState==="hidden"||driverOpenBookingsRefreshBusy)return;
   driverOpenBookingsRefreshBusy=true;
-  try{await loadDriverOpenBookings();await loadDriverActiveTrips();}
-  catch(_){statusMessage("Automatic request refresh was interrupted. Use Refresh requests to check the latest bookings.");}
+  try{
+   const {data:availability,error:availabilityError}=await db.from("drivers").select("is_available").eq("id",currentUser.id).maybeSingle();
+   if(availabilityError)throw availabilityError;
+   if(!availability||availability.is_available!==true){
+    stopDriverBookingRefresh();
+    await stopDriverPresenceSharing();
+    await loadDriverDashboard();
+    return;
+   }
+   await loadDriverOpenBookings();
+   await loadDriverActiveTrips();
+  }catch(_){statusMessage("Automatic request refresh was interrupted. Use Refresh requests to check the latest bookings.");}
   finally{driverOpenBookingsRefreshBusy=false;}
  },25000);
 }
