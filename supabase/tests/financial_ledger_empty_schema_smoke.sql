@@ -127,6 +127,21 @@ begin
      or has_table_privilege('authenticated','public.timovo_driver_payout_bank_accounts','UPDATE') then
     raise exception 'Authenticated users must not read private financial tables directly';
   end if;
+  if has_function_privilege(
+    'authenticated',
+    'public.timovo_get_driver_payout_summary(uuid)',
+    'EXECUTE'
+  ) or not has_function_privilege(
+    'service_role',
+    'public.timovo_get_driver_payout_summary(uuid)',
+    'EXECUTE'
+  ) then
+    raise exception 'Driver payout summary must be service-role only';
+  end if;
+  if not has_table_privilege('service_role','public.timovo_driver_payout_bank_accounts','INSERT')
+     or not has_table_privilege('service_role','public.timovo_driver_payout_bank_accounts','UPDATE') then
+    raise exception 'Service role must maintain verified recipient references';
+  end if;
   if not has_function_privilege(
     'authenticated',
     'public.admin_list_timovo_payout_queue(integer)',
