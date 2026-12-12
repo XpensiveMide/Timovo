@@ -61,10 +61,12 @@ Keep the nationwide directory visible for recruitment and awareness, but do not 
 
 - Feature branch: `feature/live-driver-discovery-fair-fares`.
 - Draft PR #5 remains open and unmerged.
-- The latest recorded feature-head commit at this review was `db2e51a91a218793e94787c853b4554cbc3a391c`; inline JavaScript syntax, commission/settlement/payout checks, and Paystack refund reconciliation SQL workflows passed for that commit.
-- A previous Cloudflare Pages preview deployment completed successfully for an earlier commit; no current deployment of the latest head is claimed here.
-- Production remains on `main`; the live site remains `https://timovo.pages.dev/`.
-- The preview uses a client-side guard to block Supabase auth, database and storage access. It is visual/code preview only, not a secure staging environment and not suitable for entering credentials.
+- Latest verified feature-head commit: `d3afdf09f418e6f949248989162b19bf0098a3c8` (12 December 2026).
+- Five GitHub Actions validations completed successfully for that head: full custom schema replay (including disposable Auth/Storage integration), inline browser JavaScript syntax, scheduled-booking/vehicle concurrency fixtures, Paystack refund reconciliation SQL, and commission/settlement/payout checks.
+- Cloudflare Pages preview deployment `8eca949a-b25f-4807-9428-6e22e291c29f` completed successfully for that exact feature head: `https://8eca949a.timovo.pages.dev`.
+- The preview recognizes non-root `*.timovo.pages.dev` hosts and blocks Supabase Auth/session, database, RPC and Storage access. It is visual/code preview only, not an isolated staging environment; never enter real credentials or upload real documents there.
+- Production remains on `main`; the live site remains `https://timovo.pages.dev/`. The PR remains draft and unmerged; no production deployment or migration has been performed.
+- Supabase organization `holuwartimex@gmail.com's Org` is on the Free plan. A live project-cost quote returned `$0/month`, but the organization already has two active projects (TIMOVO and EquipMarket), so the free two-project allowance appears exhausted. No project was created and no billing change was made.
 
 No production data, production migrations, service-area flags, or production deployments were changed during this review.
 
