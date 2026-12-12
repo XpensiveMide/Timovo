@@ -3948,13 +3948,22 @@ async function loadDriverActiveTripsInternal() {
         button.disabled = true;
         button.textContent = "Updating...";
         try{
-          const { error: updateError } = await db.rpc("driver_update_trip_status", {
+          const { data:updateResult,error: updateError } = await db.rpc("driver_update_trip_status", {
             p_booking_id: trip.id, p_next_status: next
           });
           if (updateError) {
             button.disabled=true;
             button.textContent="Refresh trips to check";
             statusMessage("The trip update was not confirmed. This action is locked to prevent a duplicate status change. Refresh active trips and check the current status.");
+            try{await loadDriverActiveTrips();}catch{}
+            if(next==="completed"){try{await loadDriverCompletedTrips();}catch{}}
+            try{await loadBookings();}catch{}
+            return;
+          }
+          if(updateResult?.booking_id!==trip.id||updateResult?.status!==next){
+            button.disabled=true;
+            button.textContent="Refresh trips to check";
+            statusMessage("The server did not confirm this exact trip and status. No success is being assumed. Refresh active and completed trips to verify the current state.");
             try{await loadDriverActiveTrips();}catch{}
             if(next==="completed"){try{await loadDriverCompletedTrips();}catch{}}
             try{await loadBookings();}catch{}
