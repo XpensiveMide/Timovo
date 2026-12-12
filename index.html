@@ -2659,12 +2659,13 @@ async function loadBookingsInternal(){
       cancelAssigned.disabled=true;cancelAssigned.textContent="Checking cancellation...";
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
-        if(cancelError){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status before trying again.");return;}
+        if(cancelError){cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings to check";message("bookingMessage","The cancellation could not be confirmed. This action is locked to prevent a duplicate request. Refresh My bookings and check the current trip status before taking further action.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Trip cancelled. The driver has been notified.");
         await loadBookings();
       }catch(error){
-        cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the trip status before trying again.");
+        cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings to check";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked to prevent a duplicate request. Refresh My bookings to verify the trip status before taking further action.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancelAssigned);
@@ -2679,12 +2680,13 @@ async function loadBookingsInternal(){
       cancel.disabled=true;cancel.textContent="Checking cancellation...";
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
-        if(cancelError){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the booking status before trying again.");return;}
+        if(cancelError){cancel.disabled=true;cancel.textContent="Refresh bookings to check";message("bookingMessage","The cancellation could not be confirmed. This action is locked to prevent a duplicate request. Refresh My bookings and check the current booking status before taking further action.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Your booking request has been cancelled.");
         await loadBookings();
       }catch(error){
-        cancel.disabled=false;cancel.textContent="Cancel booking";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the status before trying again.");
+        cancel.disabled=true;cancel.textContent="Refresh bookings to check";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked to prevent a duplicate request. Refresh My bookings to verify the status before taking further action.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancel);
