@@ -232,6 +232,12 @@ begin
       counter_response_at = case when id = p_offer_id then pg_catalog.now() else counter_response_at end
   where booking_id = v_booking.id and status = 'pending';
 
+  -- Match the established acceptance path: once a driver is assigned, close
+  -- that driver's other pending offers so they cannot accept multiple trips.
+  update public.driver_offers
+  set status = 'rejected'
+  where driver_id = v_driver_id and id <> p_offer_id and status = 'pending';
+
   update public.drivers set is_available = false where id = v_driver_id;
 
   return jsonb_build_object(
