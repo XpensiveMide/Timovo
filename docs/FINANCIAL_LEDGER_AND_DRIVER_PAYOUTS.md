@@ -136,3 +136,13 @@ The Paystack webhook on the feature branch now explicitly retries settlement rec
 - These checks validate migration installation and access boundaries; they do not prove a full payment lifecycle, actual provider money movement, bank payout, or a production Supabase migration.
 - No live Supabase schema or Edge Function has been changed. The feature branch migration must be reviewed and exercised on an isolated staging project before it can be applied to production.
 - Payout requests are a private queue foundation only. There is no driver bank onboarding screen, admin approval screen, Paystack transfer initiation, transfer verification or paid status workflow yet. Do not mark any driver payout as paid or claim that TIMOVO has collected commission.
+
+### Admin payout review
+
+The feature migration also adds an MFA-protected admin queue and review RPCs. The queue returns payout request ID, driver name, amount, status and review timestamps, but never exposes the provider recipient code. An admin with AAL2 MFA can approve, hold or reject a request. Every decision is recorded in an append-only financial admin audit table and the driver receives a notification. Approval is **not** a transfer; no Paystack transfer is initiated by these functions.
+
+Payout requests in requested, approved, processing or held states reserve the driver's balance and block a second active request. Approval rechecks the ledger balance and unresolved financial alerts while locking the driver row.
+
+### Empty-schema CI check
+
+The PostgreSQL CI fixture includes only the minimum empty table definitions needed to install the migration. The smoke test inserts no identity, driver, vehicle, booking, payment or payout rows. It verifies function guards, direct table privacy and the service-role/admin RPC grants. This is migration/permission smoke coverage, not a live money-movement test.
