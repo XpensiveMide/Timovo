@@ -10,6 +10,7 @@ on:
       - "supabase/functions/_shared/commission_test.ts"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/driver-payout-bank-onboarding/**"
+      - "supabase/functions/driver-payout-request/**"
       - "index.html"
       - "supabase/migrations/20261212000200_secure_trip_settlement_ledger.sql"
       - "supabase/tests/financial_ledger_empty_schema_setup.sql"
@@ -46,6 +47,8 @@ jobs:
         run: deno check --no-lock supabase/functions/paystack-webhook/index.ts
       - name: Type-check driver bank onboarding Edge Function
         run: deno check --no-lock supabase/functions/driver-payout-bank-onboarding/index.ts
+      - name: Type-check secure driver payout request Edge Function
+        run: deno check --no-lock supabase/functions/driver-payout-request/index.ts
       - name: Install PostgreSQL SQL parser
         run: python -m pip install --disable-pip-version-check pglast
       - name: Parse financial ledger migration
