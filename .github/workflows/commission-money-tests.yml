@@ -18,6 +18,8 @@ on:
       - "supabase/migrations/20261212000500_publish_driver_vehicle_review_updates.sql"
       - "supabase/tests/financial_ledger_empty_schema_setup.sql"
       - "supabase/tests/financial_ledger_empty_schema_smoke.sql"
+      - "supabase/tests/driver_discovery_setup.sql"
+      - "supabase/tests/driver_discovery_test.sql"
       - "scripts/check_financial_migration.py"
       - ".github/workflows/commission-money-tests.yml"
   pull_request:
@@ -32,6 +34,8 @@ on:
       - "supabase/migrations/20261212000200_secure_trip_settlement_ledger.sql"
       - "supabase/tests/financial_ledger_empty_schema_setup.sql"
       - "supabase/tests/financial_ledger_empty_schema_smoke.sql"
+      - "supabase/tests/driver_discovery_setup.sql"
+      - "supabase/tests/driver_discovery_test.sql"
       - "scripts/check_financial_migration.py"
       - ".github/workflows/commission-money-tests.yml"
 
