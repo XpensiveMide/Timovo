@@ -401,7 +401,7 @@ def main():
     )
     pin_row = pin_rows[0] if isinstance(pin_rows, list) and pin_rows else None
     pickup_pin = (pin_row or {}).get("pickup_pin")
-    if not isinstance(pickup_pin, str) or not re.fullmatch(r"\\d{6}", pickup_pin):
+    if not isinstance(pickup_pin, str) or not re.fullmatch(r"\d{6}", pickup_pin):
         fail("Passenger pickup PIN RPC did not return a six-digit code")
     _, hidden_pin_rows, _ = request(
         "POST", f"{api}/rest/v1/rpc/customer_get_pickup_pin",
