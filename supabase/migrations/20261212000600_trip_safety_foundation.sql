@@ -289,7 +289,7 @@ $function$;
 revoke all on function public.create_trip_share_link(uuid,integer) from public, anon;
 grant execute on function public.create_trip_share_link(uuid,integer) to authenticated;
 
-create or replace function public.revoke_trip_share_link(p_share_token_id uuid)
+create or replace function public.revoke_trip_share_link(p_share_token text)
 returns boolean
 language plpgsql
 security definer
@@ -298,14 +298,18 @@ as $function$
 declare v_uid uuid := auth.uid();
 begin
   if v_uid is null then raise exception 'Sign in required'; end if;
+  if p_share_token is null or pg_catalog.length(p_share_token) <> 64 then
+    raise exception 'Invalid trip-share token';
+  end if;
   update public.trip_share_tokens
   set revoked_at = pg_catalog.now()
-  where id = p_share_token_id and created_by = v_uid and revoked_at is null;
+  where token_hash = extensions.digest(pg_catalog.convert_to(p_share_token,'UTF8'),'sha256')
+    and created_by = v_uid and revoked_at is null;
   return found;
 end;
 $function$;
 
-revoke all on function public.revoke_trip_share_link(uuid) from public, anon;
+revoke all on function public.revoke_trip_share_link(text) from public, anon;
 grant execute on function public.revoke_trip_share_link(uuid) to authenticated;
 
 -- Public share resolution returns only trip state, city and rounded live position.
