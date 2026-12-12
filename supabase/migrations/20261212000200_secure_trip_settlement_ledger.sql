@@ -42,7 +42,7 @@ create table if not exists public.timovo_financial_ledger_entries (
   batch_id uuid not null references public.timovo_financial_journal_batches(id) on delete restrict,
   line_number smallint not null check (line_number > 0),
   account_code text not null check (account_code in (
-    'paystack_clearing','customer_funds_held',
+    'paystack_clearing','customer_funds_held','unapplied_funds_held',
     'timovo_commission_revenue','driver_payable'
   )),
   debit_kobo bigint not null default 0 check (debit_kobo >= 0),
@@ -158,7 +158,8 @@ begin
     raise exception 'Financial journal lines must be an array.';
   end if;
 
-  select count(*),coalesce(sum(x.debit_kobo),0),coalesce(sum(x.credit_kobo),0)
+  select count(*) filter (where x.debit_kobo > 0 or x.credit_kobo > 0),
+         coalesce(sum(x.debit_kobo),0),coalesce(sum(x.credit_kobo),0)
     into v_count,v_debits,v_credits
   from jsonb_to_recordset(p_lines) as x(
     account_code text,
@@ -172,12 +173,12 @@ begin
          account_code text,debit_kobo bigint,credit_kobo bigint
        )
        where x.account_code not in (
-         'paystack_clearing','customer_funds_held',
+         'paystack_clearing','customer_funds_held','unapplied_funds_held',
          'timovo_commission_revenue','driver_payable'
        )
+       or x.account_code is null or x.debit_kobo is null or x.credit_kobo is null
        or x.debit_kobo < 0 or x.credit_kobo < 0
-       or not ((x.debit_kobo > 0 and x.credit_kobo = 0)
-            or (x.credit_kobo > 0 and x.debit_kobo = 0))
+       or (x.debit_kobo > 0 and x.credit_kobo > 0)
      ) then
     raise exception 'Financial journal is invalid or unbalanced.';
   end if;
@@ -198,7 +199,8 @@ begin
   select v_batch_id,x.ordinality::smallint,x.account_code,x.debit_kobo,x.credit_kobo
   from jsonb_to_recordset(p_lines) with ordinality as x(
     account_code text,debit_kobo bigint,credit_kobo bigint,ordinality bigint
-  );
+  )
+  where x.debit_kobo > 0 or x.credit_kobo > 0;
 
   return true;
 end;
@@ -255,6 +257,16 @@ begin
   if v_gross <= 0 or v_refunded < 0 or v_refunded > v_gross
      or v_attempt.currency <> 'NGN'
      or round(coalesce(v_booking.agreed_fare,0) * 100)::bigint <> v_gross then
+    if v_gross > 0 and v_attempt.currency = 'NGN' then
+      perform public.timovo_post_financial_journal(
+        'payment-unapplied:'||v_attempt.id::text,
+        'payment_collected',v_booking.id,v_attempt.id,
+        jsonb_build_array(
+          jsonb_build_object('account_code','paystack_clearing','debit_kobo',v_gross,'credit_kobo',0),
+          jsonb_build_object('account_code','unapplied_funds_held','debit_kobo',0,'credit_kobo',v_gross)
+        )
+      );
+    end if;
     insert into public.timovo_financial_reconciliation_alerts(
       booking_id,payment_attempt_id,alert_code,details
     ) values (
@@ -290,6 +302,14 @@ begin
   for update;
 
   if not found or v_settlement.payment_attempt_id <> v_attempt.id then
+    perform public.timovo_post_financial_journal(
+      'payment-unapplied:'||v_attempt.id::text,
+      'payment_collected',v_booking.id,v_attempt.id,
+      jsonb_build_array(
+        jsonb_build_object('account_code','paystack_clearing','debit_kobo',v_gross,'credit_kobo',0),
+        jsonb_build_object('account_code','unapplied_funds_held','debit_kobo',0,'credit_kobo',v_gross)
+      )
+    );
     update public.timovo_trip_settlements
     set state='held_for_review',updated_at=now()
     where booking_id=v_booking.id;
@@ -312,6 +332,20 @@ begin
         jsonb_build_object('account_code','customer_funds_held','debit_kobo',0,'credit_kobo',v_gross)
       )
     );
+  end if;
+
+  if v_refunded < v_settlement.amount_refunded_kobo then
+    update public.timovo_trip_settlements
+    set state=case when amount_refunded_kobo=gross_kobo then 'refunded'
+                   else 'held_for_review' end,
+        updated_at=now()
+    where id=v_settlement.id;
+    insert into public.timovo_financial_reconciliation_alerts(
+      booking_id,payment_attempt_id,alert_code,details
+    ) values (v_booking.id,v_attempt.id,'refund_total_decreased',
+              jsonb_build_object('stored_refund_kobo',v_settlement.amount_refunded_kobo,
+                                 'provider_refund_kobo',v_refunded));
+    return;
   end if;
 
   if v_refunded > v_settlement.amount_refunded_kobo then
@@ -501,6 +535,7 @@ revoke all on function public.timovo_reject_financial_mutation() from public,ano
 revoke all on function public.timovo_assert_financial_batch_balanced() from public,anon,authenticated;
 revoke all on function public.timovo_post_financial_journal(text,text,uuid,uuid,jsonb) from public,anon,authenticated;
 revoke all on function public.timovo_reconcile_trip_financials(uuid) from public,anon,authenticated;
+grant execute on function public.timovo_reconcile_trip_financials(uuid) to service_role;
 revoke all on function public.timovo_reconcile_on_payment_change() from public,anon,authenticated;
 revoke all on function public.timovo_reconcile_on_booking_change() from public,anon,authenticated;
 
