@@ -91,3 +91,13 @@ No production data, production migrations, service-area flags, or production dep
 - The payout-request database routine now rejects recipient codes that do not match that driver's verified bank profile.
 - This is not deployed or activated. No bank account has been collected, no Paystack recipient has been created and no transfer has been initiated. Staging, provider sandbox lifecycle testing, payout request UI, transfer initiation/status verification and reconciliation remain blockers.
 - Added a driver dashboard balance and payout-request flow. The amount is checked against the server-side driver-payable ledger and active reservations; the caller cannot choose a driver ID or recipient code. Requests enter the admin review queue only; no transfer is sent.
+
+## Signup consent hardening — feature branch only
+
+- Added separate age confirmation, mandatory Terms & Privacy acceptance, and an optional marketing opt-in to the email signup panel. Marketing remains unchecked by default.
+- Signup now sends the exact metadata keys consumed by the existing database trigger: `timovo_consent.age_confirmed`, `terms_accepted`, `terms_version`, `privacy_version`, and `marketing_opt_in`.
+- The registration path is deliberately fail-closed: `TIMOVO_REGISTRATION_POLICIES_FINAL` remains `false` while the legal pages are drafts, so new account creation is blocked with an explanation. Existing sign-in is unaffected.
+- The draft pages remain clearly labelled and are linked only as drafts. No user is asked to accept them as final legal terms.
+- Before enabling registration, complete and review both policies, replace placeholders, assign final version identifiers, set the readiness flag to true, and test that the signup trigger records the exact versions and separate marketing choice in an isolated staging project.
+- This is branch-only code. No production signup flow, account, consent row, schema or deployment was changed.
+
