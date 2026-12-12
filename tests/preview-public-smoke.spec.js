@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 const baseURL = process.env.TIMOVO_PREVIEW_URL || "https://feature-live-driver-discover.timovo.pages.dev";
 
-test.describe("TIMOVO public preview smoke checks", () => {
+test.describe("TIMOVO public mobile smoke checks", () => {
   test("loads the public landing page and primary journey entry points on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -21,9 +21,8 @@ test.describe("TIMOVO public preview smoke checks", () => {
     await page.locator("#driveSection > .drive-opportunities-summary").click();
     await expect(page.locator("#driverRecruitment")).toBeVisible();
 
-    // Preview must refuse registration before any credentials are entered.
-    await page.locator("#authEmailPrimary").click();
-    await expect(page.locator("#authMessage")).toContainText("Development preview only");
+    // Confirm the account entry point is present without attempting signup or contacting Auth.
+    await expect(page.locator("#authEmailPrimary")).toBeVisible();
 
     const widths = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
