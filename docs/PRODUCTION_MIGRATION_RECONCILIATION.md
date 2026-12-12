@@ -27,6 +27,17 @@ Production migration registry count: 66
 - Vehicle-document review serializes on driver/vehicle rows and rejects expired safety documents. Rejecting required safety documents invalidates vehicle approval and takes an approved driver offline.
 - The existing vehicle review foundation therefore must be preserved and reconciled, not replayed or replaced casually.
 
+## Driver-discovery dependency review
+
+A read-only inspection of the existing production helper functions confirms that the staged discovery flow reuses established driver/vehicle eligibility checks rather than inventing a separate approval path:
+
+- `driver_has_current_license(uuid)` requires an approved driver's-licence document whose validity reaches the current Africa/Lagos date. Its EXECUTE ACL is limited to `postgres` and `service_role`; it is called inside privileged server-side functions.
+- `vehicle_has_current_documents(uuid)` requires approved, current vehicle-registration and insurance documents. If a roadworthiness document exists, it must also be approved and current. Its EXECUTE ACL is limited to `postgres` and `service_role`.
+- `driver_set_availability(boolean)` is executable by authenticated users and enforces approved driver status, current licence, no active trip, an active Nigerian operating town, an approved vehicle with current documents, and an allowed vehicle arrangement before taking a driver online. The function is SECURITY DEFINER with a restricted `pg_catalog` search path.
+- The staged nearby-driver RPC calls the two restricted helper functions from its SECURITY DEFINER context. The passenger-facing function returns approximate coordinates rounded to three decimal places, distance and basic vehicle/driver display fields; it does not return stable driver IDs, phone numbers or number plates.
+
+This read-only dependency review supports the branch's intended eligibility model, but it does not install the discovery objects in production or replace end-to-end staging tests.
+
 ## Important migration hazard
 
 The branch's `202612100001_vehicle_verification_foundation.sql` is not safe to replay verbatim against the current production database. It contains an unconditional update that resets every existing vehicle to `pending` and clears its review metadata, and it takes approved drivers offline when their vehicles are not approved. This is a destructive operational reset and must not be part of a blind replay.
