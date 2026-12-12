@@ -41,6 +41,14 @@ A read-only grant audit found that the `authenticated` database role has table-l
 - RLS does not protect against TRUNCATE. However, this audit did not demonstrate that these grants are exploitable through the normal PostgREST client API. Treat them as excess database privileges requiring a controlled role/grant review, not as proof of an active remote exploit.
 - Do not revoke grants blindly. First inspect Supabase default privileges, direct database access paths, table ownership, API exposure, and dependencies. Then test a least-privilege grant set on staging and confirm application workflows before considering production changes.
 
+## Default-privilege finding
+
+The live `pg_default_acl` catalog contains broad default grants for objects created in the `public` schema by both `supabase_admin` and `postgres`. For tables, the recorded defaults include table privileges for `anon`, `authenticated`, and `service_role`; for functions, defaults include EXECUTE for those roles. This is a separate prospective risk: newly created objects by those owner roles may inherit broad grants unless the creating migration explicitly narrows them.
+
+- This catalog observation does not prove that every future object is exposed or that all current objects inherited these defaults; object owner and creation role matter.
+- Before any new production table or function is added, the release migration should explicitly set object-level grants and, where supported and appropriate, tighten default privileges for the actual creating owner role.
+- Do not issue a blanket `ALTER DEFAULT PRIVILEGES` or mass revoke in production. First identify which migration role creates objects, review Supabase-managed defaults and platform dependencies, and test the intended ACLs on staging.
+
 ## Release blockers
 
 1. No separate hosted staging project is available. The two active Free-plan Supabase project slots are occupied by TIMOVO and EquipMarket. EquipMarket is not a staging target.
@@ -49,18 +57,18 @@ A read-only grant audit found that the `authenticated` database role has table-l
 4. Settlement/ledger tables and related financial functions are not installed in production. Provider sandbox end-to-end checkout/refund/payout validation remains outstanding.
 5. Realtime publication needs a reviewed least-privilege update.
 6. Existing Supabase security-advisor findings and disabled leaked-password protection remain separate launch blockers.
-7. Table-level grant hardening needs staging validation before any production change.
+7. Table-level grant and default-privilege hardening needs staging validation before any production change.
 
 ## Required safe next steps
 
 - Compare every migration against live columns, constraints, indexes, triggers, policies, function definitions and grants, Storage bucket settings/policies, Realtime membership, and data effects.
 - Split migrations containing data resets or policy/function replacement into reviewed additive or carefully guarded changes. Preserve existing account, driver, vehicle, booking and payment data.
 - Reconcile existing vehicle foundation rather than re-running its unconditional status reset.
-- Review table-level grants and Supabase default privileges, then test a least-privilege role set on staging.
+- Identify migration execution role and review Supabase default privileges; explicitly set grants on every new table/function and test a least-privilege role set on staging.
 - Keep internal financial journal functions inaccessible to browser roles; admin RPCs must retain AAL2 and admin-allow-list checks.
 - Test the exact reconciled release set on a separate staging project with synthetic accounts and Paystack test credentials.
 - Obtain explicit owner approval before any production migration, deployment, merge, paid-plan change, or Cloudflare configuration change.
 
 ## Automated validation
 
-All eight workflows passed on `c967521f60165c6ba507ec3cb55efa103098f434`. A fresh schema replay was queued for the reconciliation-document commit; its result is tracked separately. Passing automated checks do not mean production is migrated or launch-ready.
+Seven of eight workflows have passed on `a30578a7cc0533d0ee1eab837ca52bf7eb8620b7`; the custom schema replay is still running. Passing automated checks do not mean production is migrated or launch-ready.
