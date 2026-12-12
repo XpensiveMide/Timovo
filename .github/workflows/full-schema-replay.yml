@@ -156,6 +156,57 @@ jobs:
           "
           echo "Baseline restore and all twelve pending release migrations succeeded."
 
+      - name: Verify driver location privacy and RPC permissions
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            presence_rls boolean;
+            discovery_result text;
+          BEGIN
+            SELECT c.relrowsecurity INTO presence_rls
+            FROM pg_class c
+            WHERE c.oid = 'public.driver_presence'::regclass;
+            IF presence_rls IS DISTINCT FROM true THEN
+              RAISE EXCEPTION 'driver_presence must have RLS enabled';
+            END IF;
+            IF has_table_privilege('anon', 'public.driver_presence', 'SELECT')
+              OR has_table_privilege('anon', 'public.driver_presence', 'INSERT')
+              OR has_table_privilege('anon', 'public.driver_presence', 'UPDATE')
+              OR has_table_privilege('anon', 'public.driver_presence', 'DELETE') THEN
+              RAISE EXCEPTION 'anon must have no direct driver_presence access';
+            END IF;
+            IF NOT has_table_privilege('authenticated', 'public.driver_presence', 'SELECT')
+              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'INSERT')
+              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'UPDATE')
+              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'DELETE') THEN
+              RAISE EXCEPTION 'authenticated owner operations are missing';
+            END IF;
+            IF has_function_privilege('anon',
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.customer_get_fair_fare_guide(text,text,text,text,text,text)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'anon must not execute passenger RPCs';
+            END IF;
+            IF NOT has_function_privilege('authenticated',
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)', 'EXECUTE')
+              OR NOT has_function_privilege('authenticated',
+              'public.customer_get_fair_fare_guide(text,text,text,text,text,text)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'authenticated passenger RPC grants are missing';
+            END IF;
+            SELECT pg_get_function_result(
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)'::regprocedure
+            ) INTO discovery_result;
+            IF discovery_result ILIKE '%phone%' OR discovery_result ILIKE '%plate%' OR discovery_result ILIKE '%driver_id%' THEN
+              RAISE EXCEPTION 'nearby-driver RPC exposes a prohibited identifier or contact field';
+            END IF;
+          END
+          $;
+          SQL
+
       - name: Test real local Auth, TOTP MFA and private Storage access
         if: steps.source.outputs.available == 'true'
         env:
