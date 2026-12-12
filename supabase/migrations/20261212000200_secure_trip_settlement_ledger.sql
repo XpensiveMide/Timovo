@@ -1,0 +1,514 @@
+-- TIMOVO: server-only trip settlement and append-only financial journal.
+-- This migration is intentionally branch-only. Do not apply to production until
+-- an isolated staging project and provider sandbox tests are available.
+
+create table if not exists public.timovo_trip_settlements (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null unique references public.bookings(id) on delete restrict,
+  payment_attempt_id uuid not null unique references public.trip_payment_attempts(id) on delete restrict,
+  customer_id uuid not null references auth.users(id) on delete restrict,
+  driver_id uuid not null references public.drivers(id) on delete restrict,
+  currency text not null default 'NGN' check (currency = 'NGN'),
+  gross_kobo bigint not null check (gross_kobo > 0),
+  commission_rate_bps integer not null default 1000 check (commission_rate_bps = 1000),
+  commission_kobo bigint not null check (commission_kobo >= 0),
+  driver_earnings_kobo bigint not null check (driver_earnings_kobo >= 0),
+  amount_refunded_kobo bigint not null default 0 check (amount_refunded_kobo >= 0 and amount_refunded_kobo <= gross_kobo),
+  commission_reversed_kobo bigint not null default 0 check (commission_reversed_kobo >= 0 and commission_reversed_kobo <= commission_kobo),
+  driver_earnings_reversed_kobo bigint not null default 0 check (driver_earnings_reversed_kobo >= 0 and driver_earnings_reversed_kobo <= driver_earnings_kobo),
+  state text not null default 'funds_held'
+    check (state in ('funds_held','payable','partially_refunded','refunded','held_for_review')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  settled_at timestamptz,
+  constraint timovo_settlement_allocation_balances
+    check (commission_kobo + driver_earnings_kobo = gross_kobo)
+);
+
+create table if not exists public.timovo_financial_journal_batches (
+  id uuid primary key default gen_random_uuid(),
+  idempotency_key text not null unique,
+  event_type text not null check (event_type in (
+    'payment_collected','refund_before_completion','trip_completed',
+    'refund_after_completion'
+  )),
+  booking_id uuid not null references public.bookings(id) on delete restrict,
+  payment_attempt_id uuid not null references public.trip_payment_attempts(id) on delete restrict,
+  currency text not null default 'NGN' check (currency = 'NGN'),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.timovo_financial_ledger_entries (
+  batch_id uuid not null references public.timovo_financial_journal_batches(id) on delete restrict,
+  line_number smallint not null check (line_number > 0),
+  account_code text not null check (account_code in (
+    'paystack_clearing','customer_funds_held',
+    'timovo_commission_revenue','driver_payable'
+  )),
+  debit_kobo bigint not null default 0 check (debit_kobo >= 0),
+  credit_kobo bigint not null default 0 check (credit_kobo >= 0),
+  created_at timestamptz not null default now(),
+  primary key (batch_id,line_number),
+  check ((debit_kobo > 0 and credit_kobo = 0) or (credit_kobo > 0 and debit_kobo = 0))
+);
+
+create table if not exists public.timovo_financial_reconciliation_alerts (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid references public.bookings(id) on delete restrict,
+  payment_attempt_id uuid references public.trip_payment_attempts(id) on delete restrict,
+  alert_code text not null,
+  details jsonb not null default '{}'::jsonb,
+  resolved_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists timovo_settlements_state_created_idx
+  on public.timovo_trip_settlements(state,created_at desc);
+create index if not exists timovo_financial_alerts_unresolved_idx
+  on public.timovo_financial_reconciliation_alerts(created_at desc)
+  where resolved_at is null;
+create index if not exists timovo_financial_ledger_account_idx
+  on public.timovo_financial_ledger_entries(account_code,created_at desc);
+
+alter table public.timovo_trip_settlements enable row level security;
+alter table public.timovo_financial_journal_batches enable row level security;
+alter table public.timovo_financial_ledger_entries enable row level security;
+alter table public.timovo_financial_reconciliation_alerts enable row level security;
+
+revoke all on public.timovo_trip_settlements from public, anon, authenticated;
+revoke all on public.timovo_financial_journal_batches from public, anon, authenticated;
+revoke all on public.timovo_financial_ledger_entries from public, anon, authenticated;
+revoke all on public.timovo_financial_reconciliation_alerts from public, anon, authenticated;
+grant select on public.timovo_trip_settlements to service_role;
+grant select on public.timovo_financial_journal_batches to service_role;
+grant select on public.timovo_financial_ledger_entries to service_role;
+grant select on public.timovo_financial_reconciliation_alerts to service_role;
+
+create or replace function public.timovo_reject_financial_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  raise exception 'Financial journal records are append-only.';
+end;
+$function$;
+
+drop trigger if exists timovo_financial_batches_append_only on public.timovo_financial_journal_batches;
+create trigger timovo_financial_batches_append_only
+before update or delete on public.timovo_financial_journal_batches
+for each row execute function public.timovo_reject_financial_mutation();
+
+drop trigger if exists timovo_financial_entries_append_only on public.timovo_financial_ledger_entries;
+create trigger timovo_financial_entries_append_only
+before update or delete on public.timovo_financial_ledger_entries
+for each row execute function public.timovo_reject_financial_mutation();
+
+create or replace function public.timovo_assert_financial_batch_balanced()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_lines bigint;
+  v_debits numeric;
+  v_credits numeric;
+begin
+  select count(*),coalesce(sum(e.debit_kobo),0),coalesce(sum(e.credit_kobo),0)
+    into v_lines,v_debits,v_credits
+  from public.timovo_financial_ledger_entries e
+  where e.batch_id = new.id;
+  if v_lines < 2 or v_debits <= 0 or v_debits <> v_credits then
+    raise exception 'Financial journal batch % is not balanced.',new.id;
+  end if;
+  return null;
+end;
+$function$;
+
+drop trigger if exists timovo_financial_batch_balance_check on public.timovo_financial_journal_batches;
+create constraint trigger timovo_financial_batch_balance_check
+after insert on public.timovo_financial_journal_batches
+deferrable initially deferred
+for each row execute function public.timovo_assert_financial_batch_balanced();
+
+create or replace function public.timovo_post_financial_journal(
+  p_idempotency_key text,
+  p_event_type text,
+  p_booking_id uuid,
+  p_payment_attempt_id uuid,
+  p_lines jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_batch_id uuid;
+  v_count bigint;
+  v_debits numeric;
+  v_credits numeric;
+begin
+  if p_idempotency_key is null or length(p_idempotency_key) < 8 or length(p_idempotency_key) > 180 then
+    raise exception 'Invalid financial journal idempotency key.';
+  end if;
+  if jsonb_typeof(p_lines) <> 'array' then
+    raise exception 'Financial journal lines must be an array.';
+  end if;
+
+  select count(*),coalesce(sum(x.debit_kobo),0),coalesce(sum(x.credit_kobo),0)
+    into v_count,v_debits,v_credits
+  from jsonb_to_recordset(p_lines) as x(
+    account_code text,
+    debit_kobo bigint,
+    credit_kobo bigint
+  );
+
+  if v_count < 2 or v_debits <= 0 or v_debits <> v_credits
+     or exists (
+       select 1 from jsonb_to_recordset(p_lines) as x(
+         account_code text,debit_kobo bigint,credit_kobo bigint
+       )
+       where x.account_code not in (
+         'paystack_clearing','customer_funds_held',
+         'timovo_commission_revenue','driver_payable'
+       )
+       or x.debit_kobo < 0 or x.credit_kobo < 0
+       or not ((x.debit_kobo > 0 and x.credit_kobo = 0)
+            or (x.credit_kobo > 0 and x.debit_kobo = 0))
+     ) then
+    raise exception 'Financial journal is invalid or unbalanced.';
+  end if;
+
+  insert into public.timovo_financial_journal_batches(
+    idempotency_key,event_type,booking_id,payment_attempt_id
+  ) values (p_idempotency_key,p_event_type,p_booking_id,p_payment_attempt_id)
+  on conflict (idempotency_key) do nothing
+  returning id into v_batch_id;
+
+  if v_batch_id is null then
+    return false;
+  end if;
+
+  insert into public.timovo_financial_ledger_entries(
+    batch_id,line_number,account_code,debit_kobo,credit_kobo
+  )
+  select v_batch_id,x.ordinality::smallint,x.account_code,x.debit_kobo,x.credit_kobo
+  from jsonb_to_recordset(p_lines) with ordinality as x(
+    account_code text,debit_kobo bigint,credit_kobo bigint,ordinality bigint
+  );
+
+  return true;
+end;
+$function$;
+
+create or replace function public.timovo_reconcile_trip_financials(p_payment_attempt_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_attempt public.trip_payment_attempts%rowtype;
+  v_booking public.bookings%rowtype;
+  v_settlement public.timovo_trip_settlements%rowtype;
+  v_driver_approved boolean;
+  v_vehicle_approved boolean;
+  v_gross bigint;
+  v_refunded bigint;
+  v_original_commission bigint;
+  v_original_driver bigint;
+  v_net bigint;
+  v_net_commission bigint;
+  v_net_driver bigint;
+  v_refund_delta bigint;
+  v_commission_reversal bigint;
+  v_driver_reversal bigint;
+  v_old_commission_reversal bigint;
+  v_old_driver_reversal bigint;
+begin
+  select * into v_attempt
+  from public.trip_payment_attempts
+  where id = p_payment_attempt_id;
+
+  if not found or v_attempt.status not in ('succeeded','partially_refunded','refunded')
+     or v_attempt.paid_at is null then
+    return;
+  end if;
+
+  select * into v_booking
+  from public.bookings
+  where id = v_attempt.booking_id;
+
+  if not found then
+    insert into public.timovo_financial_reconciliation_alerts(
+      payment_attempt_id,alert_code,details
+    ) values (v_attempt.id,'booking_missing','{"source":"payment_reconciliation"}'::jsonb);
+    return;
+  end if;
+
+  v_gross := round(v_attempt.amount * 100)::bigint;
+  v_refunded := round(v_attempt.amount_refunded * 100)::bigint;
+
+  if v_gross <= 0 or v_refunded < 0 or v_refunded > v_gross
+     or v_attempt.currency <> 'NGN'
+     or round(coalesce(v_booking.agreed_fare,0) * 100)::bigint <> v_gross then
+    insert into public.timovo_financial_reconciliation_alerts(
+      booking_id,payment_attempt_id,alert_code,details
+    ) values (
+      v_booking.id,v_attempt.id,'payment_booking_amount_mismatch',
+      jsonb_build_object('payment_kobo',v_gross,'refunded_kobo',v_refunded,
+                         'booking_fare',v_booking.agreed_fare,'currency',v_attempt.currency)
+    );
+    return;
+  end if;
+
+  select coalesce(d.verification_status='approved',false)
+    into v_driver_approved
+  from public.drivers d where d.id = v_booking.driver_id;
+
+  select coalesce(v.verification_status='approved',false)
+    into v_vehicle_approved
+  from public.vehicles v
+  where v.id = v_booking.vehicle_id and v.driver_id = v_booking.driver_id;
+
+  insert into public.timovo_trip_settlements(
+    booking_id,payment_attempt_id,customer_id,driver_id,gross_kobo,
+    commission_kobo,driver_earnings_kobo
+  ) values (
+    v_booking.id,v_attempt.id,v_booking.customer_id,v_booking.driver_id,v_gross,
+    floor((v_gross::numeric * 1000 + 5000) / 10000)::bigint,
+    v_gross - floor((v_gross::numeric * 1000 + 5000) / 10000)::bigint
+  )
+  on conflict (booking_id) do nothing;
+
+  select * into v_settlement
+  from public.timovo_trip_settlements
+  where booking_id = v_booking.id
+  for update;
+
+  if not found or v_settlement.payment_attempt_id <> v_attempt.id then
+    update public.timovo_trip_settlements
+    set state='held_for_review',updated_at=now()
+    where booking_id=v_booking.id;
+    insert into public.timovo_financial_reconciliation_alerts(
+      booking_id,payment_attempt_id,alert_code,details
+    ) values (v_booking.id,v_attempt.id,'multiple_successful_payment_attempts',
+              '{"action":"manual_reconciliation_required"}'::jsonb);
+    return;
+  end if;
+
+  if not exists (
+    select 1 from public.timovo_financial_journal_batches
+    where idempotency_key='payment-collected:'||v_attempt.id::text
+  ) then
+    perform public.timovo_post_financial_journal(
+      'payment-collected:'||v_attempt.id::text,
+      'payment_collected',v_booking.id,v_attempt.id,
+      jsonb_build_array(
+        jsonb_build_object('account_code','paystack_clearing','debit_kobo',v_gross,'credit_kobo',0),
+        jsonb_build_object('account_code','customer_funds_held','debit_kobo',0,'credit_kobo',v_gross)
+      )
+    );
+  end if;
+
+  if v_refunded > v_settlement.amount_refunded_kobo then
+    v_refund_delta := v_refunded - v_settlement.amount_refunded_kobo;
+
+    if v_settlement.state = 'funds_held' or v_settlement.state = 'held_for_review' then
+      perform public.timovo_post_financial_journal(
+        'refund-held:'||v_attempt.id::text||':'||v_refunded::text,
+        'refund_before_completion',v_booking.id,v_attempt.id,
+        jsonb_build_array(
+          jsonb_build_object('account_code','customer_funds_held','debit_kobo',v_refund_delta,'credit_kobo',0),
+          jsonb_build_object('account_code','paystack_clearing','debit_kobo',0,'credit_kobo',v_refund_delta)
+        )
+      );
+    elsif v_settlement.settled_at is not null then
+      v_net := v_gross - v_refunded;
+      v_net_commission := floor((v_net::numeric * 1000 + 5000) / 10000)::bigint;
+      v_net_driver := v_net - v_net_commission;
+      v_commission_reversal := v_settlement.commission_kobo - v_net_commission;
+      v_driver_reversal := v_settlement.driver_earnings_kobo - v_net_driver;
+      v_old_commission_reversal := v_settlement.commission_reversed_kobo;
+      v_old_driver_reversal := v_settlement.driver_earnings_reversed_kobo;
+
+      if v_commission_reversal < v_old_commission_reversal
+         or v_driver_reversal < v_old_driver_reversal then
+        update public.timovo_trip_settlements
+        set state='held_for_review',updated_at=now()
+        where id=v_settlement.id;
+        insert into public.timovo_financial_reconciliation_alerts(
+          booking_id,payment_attempt_id,alert_code,details
+        ) values (v_booking.id,v_attempt.id,'refund_reconciliation_non_monotonic',
+                  jsonb_build_object('refunded_kobo',v_refunded));
+        return;
+      end if;
+
+      if v_refund_delta <> (v_commission_reversal-v_old_commission_reversal)
+                            +(v_driver_reversal-v_old_driver_reversal) then
+        update public.timovo_trip_settlements
+        set state='held_for_review',updated_at=now()
+        where id=v_settlement.id;
+        insert into public.timovo_financial_reconciliation_alerts(
+          booking_id,payment_attempt_id,alert_code,details
+        ) values (v_booking.id,v_attempt.id,'refund_allocation_mismatch',
+                  jsonb_build_object('refunded_delta',v_refund_delta,
+                                     'commission_delta',v_commission_reversal-v_old_commission_reversal,
+                                     'driver_delta',v_driver_reversal-v_old_driver_reversal));
+        return;
+      end if;
+
+      if v_refund_delta > 0 then
+        perform public.timovo_post_financial_journal(
+          'refund-settled:'||v_attempt.id::text||':'||v_refunded::text,
+          'refund_after_completion',v_booking.id,v_attempt.id,
+          jsonb_build_array(
+            jsonb_build_object('account_code','timovo_commission_revenue',
+              'debit_kobo',v_commission_reversal-v_old_commission_reversal,'credit_kobo',0),
+            jsonb_build_object('account_code','driver_payable',
+              'debit_kobo',v_driver_reversal-v_old_driver_reversal,'credit_kobo',0),
+            jsonb_build_object('account_code','paystack_clearing','debit_kobo',0,'credit_kobo',v_refund_delta)
+          )
+        );
+      end if;
+
+      update public.timovo_trip_settlements
+      set amount_refunded_kobo=v_refunded,
+          commission_reversed_kobo=v_commission_reversal,
+          driver_earnings_reversed_kobo=v_driver_reversal,
+          state=case when v_refunded=v_gross then 'refunded'
+                     when v_refunded>0 then 'partially_refunded' else 'payable' end,
+          updated_at=now()
+      where id=v_settlement.id;
+      return;
+    end if;
+
+    update public.timovo_trip_settlements
+    set amount_refunded_kobo=v_refunded,updated_at=now()
+    where id=v_settlement.id;
+    v_settlement.amount_refunded_kobo := v_refunded;
+  end if;
+
+  if v_booking.status = 'cancelled' then
+    update public.timovo_trip_settlements
+    set state='held_for_review',updated_at=now()
+    where id=v_settlement.id;
+    insert into public.timovo_financial_reconciliation_alerts(
+      booking_id,payment_attempt_id,alert_code,details
+    ) values (v_booking.id,v_attempt.id,'paid_booking_cancelled',
+              '{"action":"refund_or_manual_review_required"}'::jsonb);
+    return;
+  end if;
+
+  if v_booking.status <> 'completed' or v_settlement.settled_at is not null then
+    return;
+  end if;
+
+  if not coalesce(v_driver_approved,false) or not coalesce(v_vehicle_approved,false) then
+    update public.timovo_trip_settlements
+    set state='held_for_review',updated_at=now()
+    where id=v_settlement.id;
+    insert into public.timovo_financial_reconciliation_alerts(
+      booking_id,payment_attempt_id,alert_code,details
+    ) values (v_booking.id,v_attempt.id,'driver_or_vehicle_not_approved',
+              '{"action":"manual_review_required"}'::jsonb);
+    return;
+  end if;
+
+  v_net := v_gross - v_settlement.amount_refunded_kobo;
+  v_original_commission := v_settlement.commission_kobo;
+  v_original_driver := v_settlement.driver_earnings_kobo;
+  v_net_commission := floor((v_net::numeric * 1000 + 5000) / 10000)::bigint;
+  v_net_driver := v_net - v_net_commission;
+  v_commission_reversal := v_original_commission - v_net_commission;
+  v_driver_reversal := v_original_driver - v_net_driver;
+
+  if v_net > 0 then
+    perform public.timovo_post_financial_journal(
+      'trip-settled:'||v_attempt.id::text,
+      'trip_completed',v_booking.id,v_attempt.id,
+      jsonb_build_array(
+        jsonb_build_object('account_code','customer_funds_held','debit_kobo',v_net,'credit_kobo',0),
+        jsonb_build_object('account_code','timovo_commission_revenue','debit_kobo',0,'credit_kobo',v_net_commission),
+        jsonb_build_object('account_code','driver_payable','debit_kobo',0,'credit_kobo',v_net_driver)
+      )
+    );
+  end if;
+
+  update public.timovo_trip_settlements
+  set commission_reversed_kobo=v_commission_reversal,
+      driver_earnings_reversed_kobo=v_driver_reversal,
+      state=case when v_net=0 then 'refunded'
+                 when v_settlement.amount_refunded_kobo>0 then 'partially_refunded'
+                 else 'payable' end,
+      settled_at=now(),updated_at=now()
+  where id=v_settlement.id;
+end;
+$function$;
+
+create or replace function public.timovo_reconcile_on_payment_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.status in ('succeeded','partially_refunded','refunded') and new.paid_at is not null then
+    perform public.timovo_reconcile_trip_financials(new.id);
+  end if;
+  return new;
+end;
+$function$;
+
+create or replace function public.timovo_reconcile_on_booking_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_attempt_id uuid;
+begin
+  if new.status = 'completed' and old.status is distinct from new.status then
+    for v_attempt_id in
+      select p.id
+      from public.trip_payment_attempts p
+      where p.booking_id=new.id
+        and p.status in ('succeeded','partially_refunded','refunded')
+        and p.paid_at is not null
+    loop
+      perform public.timovo_reconcile_trip_financials(v_attempt_id);
+    end loop;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists timovo_reconcile_payment_attempt on public.trip_payment_attempts;
+create trigger timovo_reconcile_payment_attempt
+after insert or update of status,amount_refunded,paid_at on public.trip_payment_attempts
+for each row execute function public.timovo_reconcile_on_payment_change();
+
+drop trigger if exists timovo_reconcile_completed_booking on public.bookings;
+create trigger timovo_reconcile_completed_booking
+after update of status on public.bookings
+for each row execute function public.timovo_reconcile_on_booking_change();
+
+revoke all on function public.timovo_reject_financial_mutation() from public,anon,authenticated;
+revoke all on function public.timovo_assert_financial_batch_balanced() from public,anon,authenticated;
+revoke all on function public.timovo_post_financial_journal(text,text,uuid,uuid,jsonb) from public,anon,authenticated;
+revoke all on function public.timovo_reconcile_trip_financials(uuid) from public,anon,authenticated;
+revoke all on function public.timovo_reconcile_on_payment_change() from public,anon,authenticated;
+revoke all on function public.timovo_reconcile_on_booking_change() from public,anon,authenticated;
+
+comment on table public.timovo_trip_settlements is
+  'Server-maintained trip financial snapshots. Driver payable is a liability, not proof of a completed bank payout.';
+comment on table public.timovo_financial_journal_batches is
+  'Append-only, idempotent financial journal batches; every batch must balance at transaction commit.';
+comment on table public.timovo_financial_ledger_entries is
+  'Append-only integer-kobo double-entry ledger; no direct client access.';
+comment on table public.timovo_financial_reconciliation_alerts is
+  'Server-created exceptions requiring finance/admin review; no automatic payout while held.';
