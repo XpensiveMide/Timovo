@@ -2,7 +2,7 @@ name: Scheduled booking and vehicle concurrency fixtures
 
 on:
   push:
-    branches: [feat/vehicle-verification-foundation]
+    branches: [feature/live-driver-discovery-fair-fares]
     paths:
       - 'supabase/migrations/202612100003_scheduled_bookings_foundation.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
