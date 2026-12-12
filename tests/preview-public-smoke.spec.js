@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const baseURL = process.env.TIMOVO_PREVIEW_URL || "https://feature-live-driver-discover.timovo.pages.dev";
+const baseURL = process.env.TIMOVO_BASE_URL || "http://127.0.0.1:4173";
 
 test.describe("TIMOVO public mobile smoke checks", () => {
   test("loads the public landing page and primary journey entry points on mobile", async ({ page }) => {
