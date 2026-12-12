@@ -2041,8 +2041,22 @@ async function loadNotificationsInternal() {
   if(!n.read_at)card.style.background="#fffaf0";
   const title=document.createElement("strong");title.textContent=n.title;
   const body=document.createElement("p");body.className="muted";body.textContent=n.body;
-  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString();
+  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
   card.append(title,body,time);
+  if(n.booking_id){
+   const viewBooking=document.createElement("button");viewBooking.className="secondary";viewBooking.type="button";
+   viewBooking.style.marginTop="8px";viewBooking.textContent="View related booking";
+   viewBooking.onclick=async()=>{
+    viewBooking.disabled=true;viewBooking.textContent="Opening booking...";
+    try{
+     await loadBookings();
+     const target=document.getElementById("booking-"+n.booking_id);
+     if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.style.outline="2px solid var(--accent,#c9a45c)";target.style.outlineOffset="3px";viewBooking.textContent="Booking opened";}
+     else{viewBooking.disabled=false;viewBooking.textContent="View related booking";message("bookingMessage","The related booking could not be found in your current booking history. Refresh and try again.");}
+    }catch(error){viewBooking.disabled=false;viewBooking.textContent="View related booking";message("bookingMessage","We could not open this booking. Check your connection and try again.");}
+   };
+   card.appendChild(viewBooking);
+  }
   if(!n.read_at){
    const read=document.createElement("button");read.className="secondary";read.type="button";
    read.style.marginTop="8px";read.textContent="Mark as read";
@@ -2401,7 +2415,7 @@ async function loadBookingsInternal(){
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
  history.innerHTML="";
  data.forEach(item=>{
-  const div=document.createElement("div");div.className="bookingitem";
+  const div=document.createElement("div");div.className="bookingitem";div.id="booking-"+item.id;
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
   const details=document.createElement("div");
