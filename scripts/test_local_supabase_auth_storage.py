@@ -95,15 +95,18 @@ def main():
          "VALUES (true, true, 'ci-test-terms', 'ci-test-privacy') "
          "ON CONFLICT (singleton) DO UPDATE SET registration_enabled=true, "
          "terms_version='ci-test-terms', privacy_version='ci-test-privacy', "
-         "updated_at=now(); "
-         "DO $ BEGIN "
-         "IF NOT EXISTS (SELECT 1 FROM public.timovo_signup_policy_settings "
-         "WHERE singleton=true AND registration_enabled=true "
-         "AND terms_version='ci-test-terms' AND privacy_version='ci-test-privacy') "
-         "THEN RAISE EXCEPTION 'Disposable CI signup policy was not enabled'; "
-         "END IF; END $;"],
+         "updated_at=now()"],
         check=True, capture_output=True, text=True, timeout=20
     )
+
+    policy_check = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT registration_enabled::text || ':' || terms_version || ':' || privacy_version "
+         "FROM public.timovo_signup_policy_settings WHERE singleton=true"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if policy_check != "true:ci-test-terms:ci-test-privacy":
+        fail("Disposable CI signup policy row was not enabled with the expected test-only versions")
 
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
