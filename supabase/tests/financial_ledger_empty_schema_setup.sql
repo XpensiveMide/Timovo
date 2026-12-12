@@ -44,6 +44,17 @@ create table public.vehicles (
   verification_status text not null default 'pending'
 );
 
+create table public.vehicle_verification_documents (
+  id uuid primary key default gen_random_uuid(),
+  vehicle_id uuid not null references public.vehicles(id),
+  verification_status text not null default 'pending'
+);
+
+-- Model an existing Supabase Realtime publication so the migration must
+-- preserve its current membership and add the vehicles table idempotently.
+create publication supabase_realtime
+  for table public.vehicle_verification_documents;
+
 create table public.bookings (
   id uuid primary key,
   customer_id uuid not null references auth.users(id),
