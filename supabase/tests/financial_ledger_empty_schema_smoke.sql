@@ -1,0 +1,93 @@
+\set ON_ERROR_STOP on
+
+-- This smoke test deliberately inserts no users, drivers, vehicles, bookings,
+-- payment attempts or payout requests. It validates the empty-schema migration,
+-- function entry paths, and least-privilege grants only.
+
+do $migration_smoke$
+begin
+  perform public.timovo_reconcile_trip_financials(gen_random_uuid());
+end
+$migration_smoke$;
+
+do $journal_validation$
+begin
+  begin
+    perform public.timovo_post_financial_journal(
+      'smoke-invalid-journal-key',
+      'payment_collected',
+      gen_random_uuid(),
+      gen_random_uuid(),
+      '[]'::jsonb
+    );
+    raise exception 'Expected an empty journal batch to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected an empty journal batch to be rejected' then
+      raise;
+    end if;
+    if sqlerrm <> 'Financial journal is invalid or unbalanced.' then
+      raise;
+    end if;
+  end;
+end
+$journal_validation$;
+
+select set_config('request.jwt.claim.role','service_role',false);
+
+do $payout_validation$
+begin
+  begin
+    perform public.timovo_request_driver_payout(
+      null,0,null,'smoke-invalid-payout-key'
+    );
+    raise exception 'Expected invalid payout request to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected invalid payout request to be rejected' then
+      raise;
+    end if;
+    if sqlerrm <> 'Invalid driver payout request' then
+      raise;
+    end if;
+  end;
+end
+$payout_validation$;
+
+do $permissions$
+begin
+  if has_function_privilege(
+    'authenticated',
+    'public.timovo_reconcile_trip_financials(uuid)',
+    'EXECUTE'
+  ) then
+    raise exception 'Authenticated users must not execute settlement reconciliation';
+  end if;
+  if not has_function_privilege(
+    'service_role',
+    'public.timovo_reconcile_trip_financials(uuid)',
+    'EXECUTE'
+  ) then
+    raise exception 'Service role must execute settlement reconciliation';
+  end if;
+  if has_function_privilege(
+    'authenticated',
+    'public.timovo_request_driver_payout(uuid,bigint,text,text)',
+    'EXECUTE'
+  ) then
+    raise exception 'Authenticated users must not create privileged payout requests';
+  end if;
+  if not has_function_privilege(
+    'service_role',
+    'public.timovo_request_driver_payout(uuid,bigint,text,text)',
+    'EXECUTE'
+  ) then
+    raise exception 'Service role must execute the payout request routine';
+  end if;
+  if has_table_privilege('authenticated','public.timovo_trip_settlements','SELECT')
+     or has_table_privilege('authenticated','public.timovo_financial_ledger_entries','SELECT')
+     or has_table_privilege('authenticated','public.timovo_driver_payout_requests','SELECT') then
+    raise exception 'Authenticated users must not read private financial tables directly';
+  end if;
+end
+$permissions$;
+
+select 'PASS: empty-schema settlement migration, function guards, and private financial grants' as test_result;
