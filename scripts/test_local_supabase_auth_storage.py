@@ -96,12 +96,12 @@ def main():
          "ON CONFLICT (singleton) DO UPDATE SET registration_enabled=true, "
          "terms_version='ci-test-terms', privacy_version='ci-test-privacy', "
          "updated_at=now(); "
-         "DO \\$\\$ BEGIN "
+         "DO $ BEGIN "
          "IF NOT EXISTS (SELECT 1 FROM public.timovo_signup_policy_settings "
          "WHERE singleton=true AND registration_enabled=true "
          "AND terms_version='ci-test-terms' AND privacy_version='ci-test-privacy') "
          "THEN RAISE EXCEPTION 'Disposable CI signup policy was not enabled'; "
-         "END IF; END \\$\\$;"],
+         "END IF; END $;"],
         check=True, capture_output=True, text=True, timeout=20
     )
 
