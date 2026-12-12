@@ -619,7 +619,7 @@ create table if not exists public.timovo_driver_payout_requests (
 
 create unique index if not exists timovo_one_active_payout_per_driver_idx
   on public.timovo_driver_payout_requests(driver_id)
-  where status in ('requested','approved','processing');
+  where status in ('requested','approved','processing','held');
 
 alter table public.timovo_driver_payout_requests enable row level security;
 revoke all on public.timovo_driver_payout_requests from public,anon,authenticated;
@@ -695,7 +695,7 @@ begin
 
   if exists (
     select 1 from public.timovo_driver_payout_requests p
-    where p.driver_id=p_driver_id and p.status in ('requested','approved','processing')
+    where p.driver_id=p_driver_id and p.status in ('requested','approved','processing','held')
   ) then
     raise exception 'A payout request is already active for this driver';
   end if;
@@ -708,7 +708,7 @@ begin
   select coalesce(sum(p.amount_kobo),0)::bigint
   into v_reserved
   from public.timovo_driver_payout_requests p
-  where p.driver_id=p_driver_id and p.status in ('requested','approved','processing');
+  where p.driver_id=p_driver_id and p.status in ('requested','approved','processing','held');
 
   if p_amount_kobo > v_available-v_reserved then
     raise exception 'Requested payout exceeds the available driver balance';
