@@ -13,6 +13,8 @@ on:
       - "supabase/functions/driver-payout-request/**"
       - "index.html"
       - "supabase/migrations/20261212000200_secure_trip_settlement_ledger.sql"
+      - "supabase/migrations/20261212000300_enforce_current_signup_consent.sql"
+      - "supabase/migrations/20261212000300_enforce_current_signup_consent.sql"
       - "supabase/tests/financial_ledger_empty_schema_setup.sql"
       - "supabase/tests/financial_ledger_empty_schema_smoke.sql"
       - "scripts/check_financial_migration.py"
@@ -91,6 +93,13 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
             --set ON_ERROR_STOP=1 \
             --file supabase/migrations/20261212000200_secure_trip_settlement_ledger.sql
+      - name: Apply fail-closed signup consent migration to disposable empty database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261212000300_enforce_current_signup_consent.sql
       - name: Smoke-test empty-schema guards and private grants without test identities
         env:
           PGPASSWORD: postgres
