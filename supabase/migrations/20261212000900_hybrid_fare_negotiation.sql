@@ -86,7 +86,9 @@ declare
   v_booking_id uuid;
   v_minimum numeric;
 begin
-  if v_customer_id is null then
+  if v_customer_id is null or not exists (
+    select 1 from public.profiles p where p.id = v_customer_id and p.role = 'customer'
+  ) then
     raise exception 'Sign in as a passenger to make a counteroffer';
   end if;
   if p_counter_fare is null or p_counter_fare < 100 then
@@ -103,7 +105,6 @@ begin
 
   select * into v_offer from public.driver_offers where id = p_offer_id and booking_id = v_booking_id for update;
   if not found or v_booking.status <> 'pending' or v_booking.driver_id is not null
-     or v_booking.status <> 'pending' or v_booking.driver_id is not null
      or v_offer.status <> 'pending' or v_offer.negotiation_status <> 'none' then
     raise exception 'This booking or driver offer is no longer available';
   end if;
