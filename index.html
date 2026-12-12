@@ -2537,6 +2537,25 @@ async function loadBookingsInternal(){
    journey.append(journeyTitle,journeyDetail);
    div.appendChild(journey);
   }
+  if(["accepted","arrived"].includes(item.status) && item.driver_id){
+   const pinPanel=document.createElement("div");pinPanel.className="bookingitem";pinPanel.style.margin="10px 0";
+   const pinTitle=document.createElement("strong");pinTitle.textContent="Secure pickup PIN";
+   const pinNote=document.createElement("p");pinNote.className="muted";pinNote.textContent="Show this six-digit code only to your assigned driver when you are ready to enter the verified vehicle. Refreshing the code replaces the previous one.";
+   const pinValue=document.createElement("strong");pinValue.style.cssText="display:block;font-size:26px;letter-spacing:5px;margin:8px 0";pinValue.textContent="••••••";
+   const pinButton=document.createElement("button");pinButton.type="button";pinButton.className="secondary";pinButton.textContent="Reveal pickup PIN";
+   pinButton.onclick=async()=>{
+    pinButton.disabled=true;pinButton.textContent="Generating secure PIN…";
+    try{
+     const {data:pinRows,error:pinError}=await db.rpc("customer_get_pickup_pin",{p_booking_id:item.id});
+     const pinRow=Array.isArray(pinRows)?pinRows[0]:pinRows;
+     if(pinError||!/^\\d{6}$/.test(String(pinRow?.pickup_pin||"")))throw pinError||new Error("PIN was not returned");
+     pinValue.textContent=pinRow.pickup_pin;pinButton.textContent="Generate a new PIN";
+     pinNote.textContent="Your current pickup PIN is shown below. Do not share it in chat or with anyone other than the assigned driver at pickup.";
+    }catch(_){pinButton.textContent="Retry pickup PIN";pinNote.textContent="The secure pickup PIN could not be generated. Refresh the booking and try again before starting the trip.";}
+    finally{pinButton.disabled=false;}
+   };
+   pinPanel.append(pinTitle,pinNote,pinValue,pinButton);div.appendChild(pinPanel);
+  }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
@@ -3959,11 +3978,39 @@ async function loadDriverActiveTripsInternal() {
     if (trip.status === "accepted") { next = "arrived"; label = "I've arrived at pickup"; }
     else if (trip.status === "arrived") { next = "in_progress"; label = "Start trip"; }
     else if (trip.status === "in_progress") { next = "completed"; label = "Complete trip"; }
+    let pickupPinVerified=false;
+    if(trip.status==="arrived"){
+      const pinPanel=document.createElement("div");pinPanel.className="bookingitem";pinPanel.style.margin="10px 0";
+      const pinTitle=document.createElement("strong");pinTitle.textContent="Passenger pickup verification";
+      const pinHelp=document.createElement("p");pinHelp.className="muted";pinHelp.textContent="Ask the passenger to show their current six-digit pickup PIN. Verify it before starting the trip.";
+      const pinInput=document.createElement("input");pinInput.type="text";pinInput.inputMode="numeric";pinInput.autocomplete="one-time-code";pinInput.maxLength=6;pinInput.placeholder="Enter 6-digit pickup PIN";pinInput.setAttribute("aria-label","Passenger six-digit pickup PIN");
+      const pinVerify=document.createElement("button");pinVerify.type="button";pinVerify.className="secondary";pinVerify.textContent="Verify passenger PIN";
+      const pinStatus=document.createElement("p");pinStatus.className="muted";pinStatus.setAttribute("role","status");
+      pinVerify.onclick=async()=>{
+        const value=pinInput.value.trim();
+        if(!/^\\d{6}$/.test(value)){pinStatus.textContent="Enter all six digits.";return;}
+        pinVerify.disabled=true;pinVerify.textContent="Verifying…";
+        try{
+          const {data:verifyResult,error:verifyError}=await db.rpc("driver_verify_pickup_pin",{p_booking_id:trip.id,p_pickup_pin:value});
+          if(verifyError)throw verifyError;
+          if(verifyResult?.verified!==true){
+            pinStatus.textContent=verifyResult?.locked_until?"Verification is temporarily locked. Contact TIMOVO support.":"That PIN did not match. Attempts remaining: "+Number(verifyResult?.attempts_remaining??0)+". Ask the passenger to check their current code.";
+            pinInput.value="";return;
+          }
+          pickupPinVerified=true;pinInput.value="";pinInput.disabled=true;pinVerify.textContent="Passenger verified";pinStatus.textContent="Pickup PIN verified. You may now start the trip.";
+          startButton.disabled=false;
+        }catch(_){pinStatus.textContent="PIN verification could not be confirmed. Check the code and connection, then retry.";}
+        finally{if(!pickupPinVerified){pinVerify.disabled=false;pinVerify.textContent="Verify passenger PIN";}}
+      };
+      pinPanel.append(pinTitle,pinHelp,pinInput,pinVerify,pinStatus);card.appendChild(pinPanel);
+    }
     if (next) {
       const button = document.createElement("button");
       button.className = "primary";
       button.type = "button";
       button.textContent = label;
+      if(next==="in_progress")button.disabled=true;
+      if(next==="in_progress")startButton=button;
       button.onclick = async () => {
         if(next==="completed" && !confirm("Confirm that this trip has actually finished? This will mark the booking as completed and end active trip location sharing."))return;
         if(next==="in_progress" && !confirm("Start this trip now? Only continue when the passenger is safely in the vehicle and ready to travel."))return;
