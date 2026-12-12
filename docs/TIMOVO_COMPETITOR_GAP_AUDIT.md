@@ -117,3 +117,16 @@ The branch-only Safety & Trust foundation now addresses several previously ident
 - Passengers and drivers can save up to three private emergency contacts, but the records are unverified and no alerts are delivered yet.
 
 These are development-branch features, not production capabilities. The isolated schema replay and local Auth integration suite must pass before the branch can be considered release-ready. Phone OTP verification, automatic contact alerts, staffed emergency dispatch and masked calls remain outstanding.
+
+
+## 12 December 2026 — Safety triage implementation update
+
+A new branch-only migration, `20261212000700_safety_report_triage.sql`, adds:
+- Priority levels: low, normal, high and critical.
+- Assignment to an allow-listed administrator.
+- Acknowledgement, first-response and closure timestamps.
+- An MFA-protected administrator RPC that validates the assignee, updates triage state and notifies the reporter.
+
+The Control Tower safety queue now displays priority, assignment and response timestamps, and allows an administrator to assign a report to themselves. Status changes use the new triage RPC.
+
+This is an internal case-management foundation only. It does not create a staffed response rota, emergency dispatch, guaranteed response SLA or 24/7 support. The migration remains branch-only until the full disposable schema replay and release review pass.
