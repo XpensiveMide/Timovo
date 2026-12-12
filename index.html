@@ -976,13 +976,19 @@ if(IS_DEPLOY_PREVIEW){
 // Defence in depth: this preview shares the production Supabase project.
 // It must not read or mutate production tables, RPCs, storage, or auth.
 if(IS_DEPLOY_PREVIEW){
+  const blockedWriteQuery = new Proxy({}, {
+    get(_target, property){
+      const result={data:null,error:{message:"Database writes are disabled in this development preview."}};
+      if(property==="then") return (resolve,reject)=>Promise.resolve(result).then(resolve,reject);
+      if(property==="single"||property==="maybeSingle") return ()=>Promise.resolve(result);
+      return ()=>blockedWriteQuery;
+    }
+  });
   const blockedQuery = new Proxy({}, {
     get(_target, property){
       if(property==="then") return (resolve,reject)=>Promise.resolve({data:[],error:null,count:0}).then(resolve,reject);
       if(property==="single"||property==="maybeSingle") return ()=>Promise.resolve({data:null,error:null});
-      if(["insert","upsert","update","delete"].includes(property)){
-        return ()=>Promise.resolve({data:null,error:{message:"Database writes are disabled in this development preview."}});
-      }
+      if(["insert","upsert","update","delete"].includes(property)) return ()=>blockedWriteQuery;
       return ()=>blockedQuery;
     }
   });
