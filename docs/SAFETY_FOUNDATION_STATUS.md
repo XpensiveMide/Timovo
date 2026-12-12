@@ -13,7 +13,7 @@ Status: branch-only, unmerged and not deployed.
 - Only a SHA-256 hash bound to the booking ID is stored. The raw code is returned only to the authenticated passenger RPC.
 - Requesting a fresh code rotates the old one until successful verification; after verification, the code cannot be rotated.
 - Only the assigned driver can call `driver_verify_pickup_pin`.
-- Five wrong attempts trigger a 15-minute verification lock.
+- Five wrong attempts trigger a 15-minute verification lock; the passenger can rotate the PIN after lockout, but not after successful verification.
 - A database trigger blocks a newly protected trip from transitioning to `in_progress` until the PIN has been verified. This is enforced even if a client bypasses the UI.
 - Passenger booking UI can reveal/regenerate the current PIN; assigned-driver UI requires verification before enabling Start Trip.
 
@@ -24,7 +24,7 @@ Status: branch-only, unmerged and not deployed.
 - Public resolution returns trip status, city and a rounded approximate location only when a driver location update is fresh (within 120 seconds).
 - It does not return names, phone numbers, vehicle registration, exact booking ID or precise coordinates.
 - A separate no-index, no-referrer `trip-share.html` viewer displays the limited result.
-- Passenger and driver active-trip cards can create and share the link.
+- Passenger and driver active-trip cards can create, share and revoke the link. Each participant has at most one active link per trip.
 
 ### Emergency-contact records
 - A private `trip_emergency_contacts` table stores a user's contact name, E.164 phone and relationship.
@@ -47,7 +47,7 @@ The inline JavaScript syntax workflow now checks both `index.html` and `trip-sha
 1. Complete the isolated schema replay and inspect its actual migration result.
 2. Add end-to-end database tests with synthetic passenger and driver accounts for:
    - Passenger-only PIN retrieval.
-   - Wrong PIN attempt counting and lockout.
+   - Wrong PIN attempt counting, five-attempt lockout and passenger recovery.
    - Correct PIN verification by the assigned driver only.
    - Trip-start blocked before verification and allowed afterwards.
    - PIN rotation invalidating the previous PIN and being blocked after verification.
