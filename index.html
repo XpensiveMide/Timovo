@@ -5262,7 +5262,7 @@ async function loadAdminSafetyReports(messageBox){
  const area=document.getElementById("adminSafetyReports");
  area.textContent="Loading confidential safety reports...";
  const {data:reports,error}=await db.from("trip_safety_reports")
-  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,created_at")
+  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,priority,assigned_admin_id,acknowledged_at,first_response_at,closed_at,created_at")
   .order("created_at",{ascending:false}).limit(100);
  if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
  // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
@@ -5316,11 +5316,31 @@ async function loadAdminSafetyReports(messageBox){
    const ageHours=Math.floor(ageMs/3600000);
    const ageLabel=ageHours<1?"under 1 hour":ageHours<24?ageHours+"h waiting":Math.floor(ageHours/24)+"d "+Math.floor((ageHours%24))+"h waiting";
    const isOpen=!["resolved","dismissed"].includes(report.status);
-   title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"");
+   title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+" · "+String(report.priority||"normal").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"");
    const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString();
    const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
    const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
    card.append(title,meta,parties,body);
+   const triage=document.createElement("div");triage.className="inlineactions";
+   const assignment=document.createElement("p");assignment.className="muted";
+   assignment.textContent=report.assigned_admin_id?"Assigned administrator: "+report.assigned_admin_id:"Unassigned";
+   const response=document.createElement("p");response.className="muted";
+   response.textContent="Acknowledged: "+(report.acknowledged_at?new Date(report.acknowledged_at).toLocaleString():"Not yet")+" · First response: "+(report.first_response_at?new Date(report.first_response_at).toLocaleString():"Not yet")+" · Closed: "+(report.closed_at?new Date(report.closed_at).toLocaleString():"Not closed");
+   const priority=document.createElement("select");priority.setAttribute("aria-label","Safety report priority");
+   [["low","Low"],["normal","Normal"],["high","High"],["critical","Critical"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;priority.appendChild(option);});
+   priority.value=report.priority||"normal";
+   const assign=document.createElement("button");assign.type="button";assign.className="secondary";assign.textContent=report.assigned_admin_id===currentUser?.id?"Assigned to me":"Assign to me";
+   assign.onclick=async()=>{
+    assign.disabled=true;assign.textContent="Assigning...";
+    try{
+     const {error:triageError}=await db.rpc("admin_triage_trip_safety_report",{p_report_id:report.id,p_priority:priority.value,p_assigned_admin_id:currentUser.id,p_status:"under_review",p_admin_note:report.admin_note||null});
+     if(triageError){if(messageBox)messageBox.textContent="Assignment could not be confirmed. Refresh and check the report.";return;}
+     if(messageBox)messageBox.textContent="Safety report assigned and acknowledged.";
+     await loadAdminSafetyReports(messageBox);
+    }catch(_){if(messageBox)messageBox.textContent="Connection interrupted. Refresh and verify assignment status.";}
+    finally{assign.disabled=false;assign.textContent="Assign to me";}
+   };
+   triage.append(priority,assign);card.append(assignment,response,triage);
    if(report.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="Internal review note: "+report.admin_note;card.appendChild(note);}
    if(!["resolved","dismissed"].includes(report.status)){
     const actions=document.createElement("div");actions.className="inlineactions";
@@ -5335,7 +5355,7 @@ async function loadAdminSafetyReports(messageBox){
       const originalLabel=button.textContent;
       button.textContent="Saving...";
       try {
-       const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:status,p_admin_note:note});
+       const {error:updateError}=await db.rpc("admin_triage_trip_safety_report",{p_report_id:report.id,p_priority:priority.value,p_assigned_admin_id:report.assigned_admin_id||(status==="under_review"?currentUser.id:null),p_status:status,p_admin_note:note});
        if(updateError){if(messageBox)messageBox.textContent="The safety-report review could not be confirmed. Refresh the report queue and verify its status before retrying.";return;}
        if(messageBox)messageBox.textContent="Safety report updated.";
        await loadAdminSafetyReports(messageBox);
