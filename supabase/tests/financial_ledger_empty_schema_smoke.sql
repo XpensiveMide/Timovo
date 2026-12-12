@@ -84,8 +84,27 @@ begin
   end if;
   if has_table_privilege('authenticated','public.timovo_trip_settlements','SELECT')
      or has_table_privilege('authenticated','public.timovo_financial_ledger_entries','SELECT')
-     or has_table_privilege('authenticated','public.timovo_driver_payout_requests','SELECT') then
+     or has_table_privilege('authenticated','public.timovo_driver_payout_requests','SELECT')
+     or has_table_privilege('authenticated','public.timovo_financial_admin_audit','SELECT') then
     raise exception 'Authenticated users must not read private financial tables directly';
+  end if;
+  if not has_function_privilege(
+    'authenticated',
+    'public.admin_list_timovo_payout_queue(integer)',
+    'EXECUTE'
+  ) or not has_function_privilege(
+    'authenticated',
+    'public.admin_review_timovo_driver_payout(uuid,text,text)',
+    'EXECUTE'
+  ) then
+    raise exception 'Authenticated role must reach admin RPCs, which enforce MFA internally';
+  end if;
+  if has_function_privilege(
+    'anon',
+    'public.admin_review_timovo_driver_payout(uuid,text,text)',
+    'EXECUTE'
+  ) then
+    raise exception 'Anonymous role must not execute admin payout review';
   end if;
 end
 $permissions$;
