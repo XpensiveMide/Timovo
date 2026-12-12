@@ -26,6 +26,8 @@ begin
 end;
 $presence$;
 
+revoke all on function public.set_driver_presence_updated_at() from public, anon, authenticated;
+
 drop trigger if exists driver_presence_set_updated_at on public.driver_presence;
 create trigger driver_presence_set_updated_at
 before insert or update on public.driver_presence
