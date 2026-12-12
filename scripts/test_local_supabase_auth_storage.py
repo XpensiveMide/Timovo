@@ -638,5 +638,8 @@ if __name__ == "__main__":
     try:
         main()
     except subprocess.CalledProcessError as exc:
-        # Never print captured stdout/stderr: local Supabase CLI output may contain keys.
-        fail(f"local integration command failed with exit code {exc.returncode}")
+        # Show the database/API diagnostic while redacting credentials and tokens.
+        detail = (exc.stderr or exc.stdout or "").strip()
+        detail = re.sub(r"(?i)(service_role|anon|access_token|refresh_token|password|secret)(\\s*[=:]\\s*)[^\\s,;]+", r"\\1\\2[REDACTED]", detail)
+        detail = re.sub(r"eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+", "[JWT REDACTED]", detail)
+        fail(f"local integration command failed with exit code {exc.returncode}: {detail[-1200:]}")
