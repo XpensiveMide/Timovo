@@ -2546,6 +2546,7 @@ async function loadBookingsInternal(){
     const offerTime=document.createElement("p");offerTime.className="muted";
     offerTime.textContent="Offer received: "+new Date(offer.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
     card.appendChild(offerTime);
+    const vehicle=offer.vehicle;
     void (async()=>{
       try{
         const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
@@ -2570,7 +2571,6 @@ async function loadBookingsInternal(){
         if(offerAcceptControl){offerAcceptControl.disabled=true;offerAcceptControl.textContent="Driver verification unavailable";}
       }
     })();
-    const vehicle=offer.vehicle;
     const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
     if(vehicle){
       const identity=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ");
@@ -2599,17 +2599,18 @@ async function loadBookingsInternal(){
         try{
           const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(acceptError){
-            message("bookingMessage","We could not confirm the driver offer. Refresh My bookings to check its current status before trying again.");
-            await loadBookings();
+            accept.disabled=true;accept.textContent="Refresh bookings to check status";
+            message("bookingMessage","We could not confirm the driver offer. The button is locked to prevent a duplicate attempt. Refresh My bookings to check its current status.");
+            try{await loadBookings();}catch{}
             return;
           }
+          accept.disabled=true;accept.textContent="Offer accepted";
           message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
           await loadBookings();
         }catch(error){
-          message("bookingMessage","We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
+          accept.disabled=true;accept.textContent="Refresh bookings to check status";
+          message("bookingMessage","We couldn't confirm the result. The button is locked to prevent a duplicate attempt. Refresh bookings before trying again.");
           try{await loadBookings();}catch{}
-        }finally{
-          accept.disabled=false;accept.textContent="Accept this driver and fare";
         }
       };
       card.appendChild(accept);
