@@ -98,3 +98,19 @@ All eight distinct automated workflows completed successfully on this commit, in
 The custom schema replay (GitHub Actions run `48984474741`) completed successfully using a schema-only dump from the read-only production source, a disposable local Supabase stack, and isolated synthetic driver-discovery fixtures. It restored the baseline, replayed the listed feature migrations locally, verified expected database objects, tested local Auth/TOTP MFA/private Storage access, and tested nearby-driver eligibility, location privacy and fair-fare thresholds.
 
 These checks validate the tested branch logic in an automated local environment. They do not prove hosted staging, real-device passenger-to-driver journeys, live GPS dispatch, Paystack sandbox checkout/webhooks, real settlement/transfer behavior, or production migration safety. Passing automated checks do not mean production is migrated or launch-ready.
+
+
+## Validation refresh — 12 December 2026, latest branch head
+
+This section supersedes the older automated-validation commit and run references above.
+
+- Exact branch head validated: `29b276f5e0310b10ebb7fb7dcc0f4727cc5d5c81`.
+- All eight automated workflows passed on this exact head: inline JavaScript syntax, mobile browser smoke, driver discovery/fair-fare safeguards, scheduled-booking and vehicle concurrency, AI booking safety, Paystack refund reconciliation, commission/settlement/payout checks, and full disposable schema replay.
+- Full schema replay run: `48990856760`. It captured the live production schema and Storage configuration read-only, restored a schema-only baseline into a disposable local Supabase stack, replayed only branch migrations missing from that baseline, verified expected feature objects, tested local Auth/TOTP MFA/private Storage, and ran isolated driver-discovery/fair-fare eligibility, privacy and threshold checks. Every step completed successfully.
+- Paystack refund reconciliation run: `48990860728`. Isolated PostgreSQL tests for idempotency, event ordering, amount bounds and permissions passed, as did webhook signature/helper tests.
+- The live migration registry was re-read and still contains 66 entries. Its newest recorded version is `20261211204449` (`timovo_signup_consent_foundation`). The branch's seven migrations dated 12 December (`20261212000100` through `20261212000700`) are not recorded as applied in production. This is a registry observation only; it is not a migration approval.
+- The safety-triage migration is included in the successful disposable replay. It adds priority, administrator assignment, acknowledgement/first-response/closure timestamps and an MFA-protected triage RPC. It remains unapplied in production.
+- The duplicate SQL tail in `20261212000600_trip_safety_foundation.sql` was removed in commit `29b276f5`; the corrected migration chain then passed the full replay.
+- PR #5 remains draft, open and unmerged. Production remains on `main` at `48c3d1a025b131b1b131ebc792dd3c69b4462e8f`.
+
+The successful local replay does not remove the release blockers listed above. No production schema, data, migration history, Storage policy, Auth setting, Realtime publication, Cloudflare setting, payment configuration or deployment was changed.
