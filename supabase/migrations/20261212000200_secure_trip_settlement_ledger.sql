@@ -634,10 +634,16 @@ create table if not exists public.timovo_driver_payout_bank_accounts (
   bank_code text not null,
   bank_name text not null,
   account_name text not null,
-  account_last4 char(4) not null check (account_last4 ~ '^[0-9]{4}
-  p_driver_id uuid,
-  p_amount_kobo bigint,
-  p_provider_recipient_code text,
+  account_last4 char(4) not null check (length(account_last4)=4 and account_last4 ~ '^[0-9]{4}'),
+  status text not null default 'verified' check (status in ('verified','disabled')),
+  verified_at timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.timovo_driver_payout_bank_accounts enable row level security;
+revoke all on public.timovo_driver_payout_bank_accounts from public,anon,authenticated;
+grant select on public.timovo_driver_payout_bank_accounts to service_role;
+
+create or replace function public.timovo_request_driver_payout(
   p_idempotency_key text
 )
 returns jsonb
