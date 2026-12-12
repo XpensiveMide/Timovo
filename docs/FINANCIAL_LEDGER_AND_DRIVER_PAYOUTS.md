@@ -146,3 +146,7 @@ Payout requests in requested, approved, processing or held states reserve the dr
 ### Empty-schema CI check
 
 The PostgreSQL CI fixture includes only the minimum empty table definitions needed to install the migration. The smoke test inserts no identity, driver, vehicle, booking, payment or payout rows. It verifies function guards, direct table privacy and the service-role/admin RPC grants. This is migration/permission smoke coverage, not a live money-movement test.
+
+### Admin workspace interface
+
+The feature-branch Control Tower now has a driver payout review panel. It calls the MFA-protected queue and review RPCs, displays only driver name, amount, request status and reference, and provides approve/hold/reject actions with a review note. It never displays provider recipient codes or bank account data. The UI explicitly states that approval does not send a transfer. The panel reports that the ledger migration must be applied if the RPC is unavailable.
