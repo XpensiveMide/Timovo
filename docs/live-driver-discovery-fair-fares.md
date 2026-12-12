@@ -8,6 +8,7 @@
 - Passenger booking screen now has a nearby-driver map/list interface and a location-search action on the feature branch.
 - Driver dashboard starts a location watch while online, throttles database presence writes to one attempt about every 20 seconds, and removes presence when going offline or signing out.
 - The database overwrites each presence timestamp with server time, so a client cannot keep an old location appearing fresh by submitting a future timestamp.
+- Direct EXECUTE permission on the trigger function is revoked from `PUBLIC`, `anon`, and `authenticated`; it runs only as the table trigger.
 - The passenger screen refreshes nearby results every 30 seconds and uses approximate driver pins. It falls back to the driver list if map tiles fail.
 - Current database contains one pending driver, one pending vehicle, one cancelled booking, no offers, and no live location rows. End-to-end dispatch cannot yet be verified with real approved drivers.
 
