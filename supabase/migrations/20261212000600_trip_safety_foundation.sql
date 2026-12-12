@@ -47,13 +47,8 @@ alter table public.trip_security enable row level security;
 alter table public.trip_emergency_contacts enable row level security;
 alter table public.trip_share_tokens enable row level security;
 
-drop policy if exists "Trip participants read trip security" on public.trip_security;
-create policy "Trip participants read trip security"
-  on public.trip_security for select to authenticated
-  using (exists (
-    select 1 from public.bookings b
-    where b.id = booking_id and (b.customer_id = (select auth.uid()) or b.driver_id = (select auth.uid()))
-  ));
+-- No browser role receives direct SELECT on trip_security: even a hash of a
+-- six-digit PIN is cheap to brute-force offline. Only the narrow RPCs may access it.
 
 drop policy if exists "Users manage own emergency contacts" on public.trip_emergency_contacts;
 create policy "Users manage own emergency contacts"
@@ -72,8 +67,7 @@ create policy "Trip participants read own share tokens"
     )
   );
 
-revoke all on public.trip_security from anon, authenticated;
-grant select on public.trip_security to authenticated;
+revoke all on public.trip_security from public, anon, authenticated;
 revoke all on public.trip_emergency_contacts from anon, authenticated;
 grant select, insert, update, delete on public.trip_emergency_contacts to authenticated;
 revoke all on public.trip_share_tokens from anon, authenticated;
@@ -267,7 +261,7 @@ begin
   for share;
   if not found then raise exception 'Only participants in an active trip can create a share link'; end if;
 
-  v_token := encode(extensions.gen_random_bytes(32),'hex');
+  v_token := pg_catalog.encode(extensions.gen_random_bytes(32),'hex');
   v_expires := pg_catalog.now() + pg_catalog.make_interval(mins => p_valid_minutes);
   insert into public.trip_share_tokens(booking_id,created_by,token_hash,expires_at)
   values (p_booking_id,v_uid,extensions.digest(pg_catalog.convert_to(v_token,'UTF8'),'sha256'),v_expires);
@@ -317,9 +311,9 @@ as $function$
   select b.status,
          b.city,
          case when dl.updated_at >= pg_catalog.now() - interval '120 seconds'
-           then round(dl.latitude::numeric,3)::double precision else null end,
+           then pg_catalog.round(dl.latitude::numeric,3)::double precision else null end,
          case when dl.updated_at >= pg_catalog.now() - interval '120 seconds'
-           then round(dl.longitude::numeric,3)::double precision else null end,
+           then pg_catalog.round(dl.longitude::numeric,3)::double precision else null end,
          case when dl.updated_at >= pg_catalog.now() - interval '120 seconds'
            then dl.updated_at else null end,
          st.expires_at
@@ -333,7 +327,7 @@ as $function$
     limit 1
   ) dl on true
   where p_share_token is not null
-    and length(p_share_token) = 64
+    and pg_catalog.length(p_share_token) = 64
     and st.token_hash = extensions.digest(pg_catalog.convert_to(p_share_token,'UTF8'),'sha256')
     and st.revoked_at is null
     and st.expires_at > pg_catalog.now()
