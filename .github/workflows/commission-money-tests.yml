@@ -123,6 +123,16 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
             --set ON_ERROR_STOP=1 \
             --file supabase/migrations/20261212000400_guard_account_deletion_completion.sql
+      - name: Apply vehicle review Realtime publication migration twice
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261212000500_publish_driver_vehicle_review_updates.sql
+          psql "postgresql://postgres@localhost:5432/timovo_ddl_check" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261212000500_publish_driver_vehicle_review_updates.sql
       - name: Smoke-test empty-schema guards and private grants without test identities
         env:
           PGPASSWORD: postgres
