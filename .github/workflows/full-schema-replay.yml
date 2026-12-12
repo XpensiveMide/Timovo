@@ -158,8 +158,18 @@ jobs:
               END IF;
               IF to_regprocedure('public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)') IS NULL
                 OR to_regprocedure('public.customer_counter_driver_offer(uuid,numeric)') IS NULL
-                OR to_regprocedure('public.driver_respond_to_counteroffer(uuid,boolean)') IS NULL THEN
+                OR to_regprocedure('public.driver_respond_to_counteroffer(uuid,boolean)') IS NULL
+                OR to_regprocedure('public.driver_counter_customer_offer(uuid,numeric)') IS NULL
+                OR to_regprocedure('public.customer_decline_driver_counteroffer(uuid)') IS NULL
+                OR to_regprocedure('public.customer_accept_driver_offer(uuid)') IS NULL THEN
                 RAISE EXCEPTION 'Missing hybrid fare negotiation RPCs';
+              END IF;
+              IF NOT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='driver_offers'
+                  AND column_name='driver_counter_fare'
+              ) THEN
+                RAISE EXCEPTION 'Missing driver counter-fare column';
               END IF;
             END
             \$\$;
@@ -244,12 +254,18 @@ jobs:
             END IF;
             IF has_function_privilege('anon','public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)','EXECUTE')
               OR has_function_privilege('anon','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE')
-              OR has_function_privilege('anon','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE') THEN
+              OR has_function_privilege('anon','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_counter_customer_offer(uuid,numeric)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_decline_driver_counteroffer(uuid)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_accept_driver_offer(uuid)','EXECUTE') THEN
               RAISE EXCEPTION 'Anonymous users must not execute fare negotiation RPCs';
             END IF;
             IF NOT has_function_privilege('authenticated','public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)','EXECUTE')
               OR NOT has_function_privilege('authenticated','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE')
-              OR NOT has_function_privilege('authenticated','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE') THEN
+              OR NOT has_function_privilege('authenticated','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.driver_counter_customer_offer(uuid,numeric)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_decline_driver_counteroffer(uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_accept_driver_offer(uuid)','EXECUTE') THEN
               RAISE EXCEPTION 'Authenticated fare negotiation RPC grants are missing';
             END IF;
           END
