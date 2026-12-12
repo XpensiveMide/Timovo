@@ -3809,18 +3809,24 @@ async function loadDriverActiveTripsInternal() {
         try{
           const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
           if(cancelError){
-            statusMessage("Cancellation could not be confirmed. Refresh active trips and check the booking status before trying again.");
-            await loadDriverActiveTrips();
+            cancelTrip.disabled=true;
+            cancelTrip.textContent="Refresh trips to check";
+            statusMessage("The cancellation could not be confirmed. This action is locked to prevent a duplicate request. Refresh active trips and check the booking status before taking further action.");
+            try{await loadDriverActiveTrips();}catch(_){}
+            try{await loadBookings();}catch(_){}
             return;
           }
+          cancelTrip.disabled=true;
+          cancelTrip.textContent="Trip cancelled";
           statusMessage("Trip cancelled. The passenger has been notified.");
           await loadDriverActiveTrips();
           await loadBookings();
         }catch(error){
-          statusMessage("We couldn't confirm cancellation. Refresh active trips before trying again.");
-          try{await loadDriverActiveTrips();}catch{}
-        }finally{
-          cancelTrip.disabled=false;
+          cancelTrip.disabled=true;
+          cancelTrip.textContent="Refresh trips to check";
+          statusMessage("The cancellation response was interrupted. This action is locked to prevent a duplicate request. Refresh active trips to verify the trip status.");
+          try{await loadDriverActiveTrips();}catch(_){}
+          try{await loadBookings();}catch(_){}
         }
       };
       card.appendChild(cancelTrip);
