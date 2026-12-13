@@ -80,7 +80,7 @@ export async function onRequest({ request, env }) {
   const allowedServices = ["ride", "express", "logistics", "executive", "business"];
   const allowedVehicles = ["Economy car", "Motorcycle", "Truck", "Executive car", "Van"];
   const cleanContextText = value => typeof value === "string"
-    ? value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim().slice(0, 120)
+    ? value.replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, 120)
     : null;
   const rawContext = body.context && typeof body.context === "object" && !Array.isArray(body.context)
     ? body.context : null;
