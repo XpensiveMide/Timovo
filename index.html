@@ -3452,6 +3452,7 @@ async function loadDriverDashboard() {
     await loadDriverCompletedTrips();
     await loadDriverEarnings();
   } else {
+    document.getElementById("driverEarnings").innerHTML = "";
     const pendingItems = [
       { label: "Driver profile review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Current status: " + String(driver.verification_status || "pending").replace(/_/g," ") + " · awaiting administrator review" },
       { label: "Identity document", ready: hasApprovedIdentity, detail: hasApprovedIdentity ? "Identity evidence approved" : "Upload your identity document and wait for administrator review" },
