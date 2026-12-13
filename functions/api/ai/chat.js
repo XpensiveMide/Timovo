@@ -190,7 +190,7 @@ export async function onRequest({ request, env }) {
       }
       const allowedServices = ["ride", "express", "logistics", "executive", "business"];
       const allowedVehicles = ["Economy car", "Motorcycle", "Truck", "Executive car", "Van"];
-      const cleanText = value => typeof value === "string" ? value.trim().slice(0, 120) : null;
+      const cleanText = value => typeof value === "string" ? value.replace(/[\\x00-\\x1f\\x7f]/g, " ").trim().slice(0, 120) : null;
       const booking = {
         pickup: cleanText(parsed.pickup),
         destination: cleanText(parsed.destination),
