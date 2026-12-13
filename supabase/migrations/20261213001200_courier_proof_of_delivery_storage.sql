@@ -38,6 +38,7 @@ using (
 );
 
 drop policy if exists "Assigned courier driver uploads delivery proof" on storage.objects;
+drop policy if exists "Assigned courier driver removes unregistered proof" on storage.objects;
 create policy "Assigned courier driver uploads delivery proof"
 on storage.objects for insert to authenticated
 with check (
@@ -49,10 +50,24 @@ with check (
       and j.assigned_driver_id=(select auth.uid())
       and j.status in ('delivery_arrived','delivery_failed','returning')
   )
+ );
+
+create policy "Assigned courier driver removes unregistered proof"
+on storage.objects for delete to authenticated
+using (
+  bucket_id='courier-delivery-proofs'
+  and (storage.foldername(name))[2]=(select auth.uid())::text
+  and exists (
+    select 1 from public.courier_jobs j
+    where j.id::text=(storage.foldername(name))[1]
+      and j.assigned_driver_id=(select auth.uid())
+      and j.status in ('delivery_arrived','delivery_failed','returning')
+      and not exists (select 1 from public.courier_delivery_proofs p where p.private_object_key=name)
+  )
 );
 
--- No UPDATE or DELETE policy: uploaded evidence cannot be silently replaced or erased
--- by a client. Retention cleanup must be performed by a separately controlled operator job.
+-- Registered evidence cannot be silently replaced or erased by a client.
+-- Retention cleanup must be performed by a separately controlled operator job.
 
 create or replace function public.driver_register_courier_delivery_proof(
   p_job_id uuid,
@@ -105,7 +120,7 @@ begin
     nullif(pg_catalog.left(pg_catalog.btrim(coalesce(p_note,'')),1000),''),
     v_object.metadata->>'mimetype',
     (v_object.metadata->>'size')::bigint,
-    pg_catalog.right(p_object_key,pg_catalog.length(p_object_key)-pg_catalog.strpos(p_object_key,'/',1)-1)
+    pg_catalog.split_part(p_object_key,'/',3)
   ) returning id into v_proof_id;
   insert into public.courier_job_events(job_id,actor_id,event_type,public_note)
     values(p_job_id,v_user,'proof_submitted','Private delivery evidence submitted.');
