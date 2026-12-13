@@ -93,7 +93,7 @@ begin
     else 'pending'
   end;
 
-  insert into public.driver_earnings_ledger(
+  insert into public.driver_earnings_ledger as current_earning(
     booking_id,payment_attempt_id,driver_id,currency,gross_amount,refunded_amount,
     commission_rate,commission_amount,driver_net_amount,status,completed_at,available_at,updated_at
   )
@@ -111,10 +111,10 @@ begin
       commission_amount = excluded.commission_amount,
       driver_net_amount = excluded.driver_net_amount,
       status = case
-        when public.driver_earnings_ledger.paid_at is not null and excluded.status = 'reversed'
+        when current_earning.paid_at is not null and excluded.status = 'reversed'
           then 'recovery_required'
         when public.driver_earnings_ledger.paid_at is not null
-          and excluded.refunded_amount > public.driver_earnings_ledger.refunded_amount
+          and excluded.refunded_amount > current_earning.refunded_amount
           then 'recovery_required'
         when public.driver_earnings_ledger.paid_at is not null
           then 'paid'
