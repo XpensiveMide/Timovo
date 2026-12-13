@@ -105,6 +105,8 @@ as $function$
 declare
   v_share public.trip_share_links%rowtype;
   v_booking public.bookings%rowtype;
+  v_driver_name text;
+  v_vehicle jsonb;
 begin
   if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('available', false, 'message', 'This trip link is invalid or unavailable');
@@ -128,6 +130,20 @@ begin
     return jsonb_build_object('available', false, 'message', 'Trip details are no longer available');
   end if;
 
+  select p.full_name into v_driver_name
+  from public.profiles p
+  where p.id = v_booking.driver_id;
+
+  select jsonb_build_object(
+    'make', v.make, 'model', v.model, 'color', v.color,
+    'plate_number', v.plate_number, 'vehicle_type', v.vehicle_type
+  ) into v_vehicle
+  from public.vehicles v
+  where v.driver_id = v_booking.driver_id
+    and v.verification_status = 'approved'
+  order by v.created_at desc
+  limit 1;
+
   update public.trip_share_links
   set last_accessed_at = pg_catalog.now(),
       access_count = access_count + 1
@@ -136,6 +152,8 @@ begin
   return jsonb_build_object(
     'available', true,
     'service_type', v_booking.service_type,
+    'driver_name', v_driver_name,
+    'verified_vehicle', coalesce(v_vehicle, 'null'::jsonb),
     'pickup', v_booking.pickup,
     'destination', v_booking.destination,
     'city', v_booking.city,
