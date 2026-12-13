@@ -38,8 +38,23 @@ class InlineScriptParser(HTMLParser):
 def main():
     html_path = Path(sys.argv[1] if len(sys.argv) > 1 else "index.html")
     parser = InlineScriptParser()
-    parser.feed(html_path.read_text(encoding="utf-8"))
+    html = html_path.read_text(encoding="utf-8")
+    parser.feed(html)
     parser.close()
+
+    # Protect the short-lived driver-discovery contract from accidental UI regressions.
+    presence_checks = {
+        "driver location watcher": "navigator.geolocation.watchPosition(timovoWriteDriverPresence",
+        "stationary-driver heartbeat": "driverPresenceHeartbeatId=setInterval(refreshPresence,30000)",
+        "immediate location refresh": "refreshPresence();",
+        "heartbeat cleanup": "clearInterval(driverPresenceHeartbeatId)",
+        "stop-sharing database cleanup": "from('driver_presence').delete()",
+        "automatic page-exit watcher cleanup": "pagehide',timovoStopDriverPresenceWatch",
+    }
+    for label, marker in presence_checks.items():
+        if marker not in html:
+            raise SystemExit(f"FAIL: missing {label} in {html_path}")
+        print(f"PASS: {label} is wired")
 
     duplicates = sorted({value for value in parser.ids if parser.ids.count(value) > 1})
     if duplicates:
