@@ -234,6 +234,30 @@ jobs:
                 OR to_regclass('public.courier_delivery_proofs') IS NULL THEN
                 RAISE EXCEPTION 'Missing one or more courier delivery foundation tables';
               END IF;
+              IF to_regprocedure('public.driver_register_courier_delivery_proof(uuid,text,text,text,text)') IS NULL
+                OR to_regprocedure('public.courier_list_delivery_proofs(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing courier proof registration or participant-list RPC';
+              END IF;
+              IF NOT EXISTS (
+                SELECT 1 FROM storage.buckets
+                WHERE id='courier-delivery-proofs' AND public=false
+                  AND file_size_limit=10485760
+                  AND allowed_mime_types @> ARRAY['image/jpeg','image/png','image/webp','application/pdf']::text[]
+              ) THEN
+                RAISE EXCEPTION 'Courier evidence bucket must be private and restricted to approved file types and 10 MB';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+                AND policyname='Courier proof participants read private objects')
+                OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+                AND policyname='Assigned courier driver uploads delivery proof') THEN
+                RAISE EXCEPTION 'Courier proof Storage participant-read or driver-upload policies are missing';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.driver_register_courier_delivery_proof(uuid,text,text,text,text)','EXECUTE')
+                OR NOT has_function_privilege('authenticated','public.courier_list_delivery_proofs(uuid)','EXECUTE')
+                OR has_function_privilege('anon','public.driver_register_courier_delivery_proof(uuid,text,text,text,text)','EXECUTE')
+                OR has_function_privilege('anon','public.courier_list_delivery_proofs(uuid)','EXECUTE') THEN
+                RAISE EXCEPTION 'Courier proof RPC grants are incorrect';
+              END IF;
               IF to_regclass('public.corporate_accounts') IS NULL
                 OR to_regclass('public.corporate_memberships') IS NULL
                 OR to_regclass('public.corporate_cost_centers') IS NULL
