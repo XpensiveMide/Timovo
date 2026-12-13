@@ -2,7 +2,7 @@ name: TIMOVO inline JavaScript syntax
 
 on:
   push:
-    branches: [main, feat/vehicle-verification-foundation, integration/fair-fare-on-safe-discovery, feature/pickup-pin-trip-safety, feature/trusted-contact-trip-sharing, feature/driver-earnings-ledger-current, feature/ai-booking-conversation]
+    branches: [main, feat/vehicle-verification-foundation, integration/fair-fare-on-safe-discovery, feature/pickup-pin-trip-safety, feature/trusted-contact-trip-sharing, feature/driver-earnings-ledger-current, feature/ai-booking-conversation, feature/courier-delivery-foundation]
     paths:
       - 'index.html'
       - 'shared-trip.html'
