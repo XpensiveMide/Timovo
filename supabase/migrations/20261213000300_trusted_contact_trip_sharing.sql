@@ -46,7 +46,9 @@ begin
 
   if not found or v_booking.customer_id is distinct from v_customer_id
      or v_booking.driver_id is null
-     or v_booking.status not in ('accepted','arrived','in_progress') then
+     or (v_booking.status is distinct from 'accepted'
+         and v_booking.status is distinct from 'arrived'
+         and v_booking.status is distinct from 'in_progress') then
     raise exception 'Trip sharing is available only for your assigned active trip';
   end if;
 
@@ -141,6 +143,7 @@ declare
   v_booking public.bookings%rowtype;
   v_driver_name text;
   v_vehicle jsonb;
+  v_live_location jsonb;
 begin
   if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('available', false, 'message', 'This trip link is invalid or unavailable');
@@ -160,7 +163,11 @@ begin
   where id = v_share.booking_id;
 
   if not found or v_booking.customer_id is distinct from v_share.customer_id
-     or v_booking.status not in ('accepted','arrived','in_progress','completed') then
+     or v_booking.driver_id is null
+     or (v_booking.status is distinct from 'accepted'
+         and v_booking.status is distinct from 'arrived'
+         and v_booking.status is distinct from 'in_progress'
+         and v_booking.status is distinct from 'completed') then
     return jsonb_build_object('available', false, 'message', 'Trip details are no longer available');
   end if;
 
@@ -175,7 +182,25 @@ begin
   from public.vehicles v
   where v.driver_id = v_booking.driver_id
     and v.verification_status = 'approved'
+    and public.vehicle_has_current_documents(v.id)
+  order by v.verified_at desc nulls last, v.created_at desc
   limit 1;
+
+  -- Share only an approximate, fresh booking-specific location while the
+  -- assigned driver has explicitly enabled location sharing for this trip.
+  if v_booking.status = 'in_progress' then
+    select jsonb_build_object(
+      'latitude', round(dl.latitude::numeric, 3)::double precision,
+      'longitude', round(dl.longitude::numeric, 3)::double precision,
+      'updated_at', dl.updated_at
+    ) into v_live_location
+    from public.driver_locations dl
+    where dl.booking_id = v_booking.id
+      and dl.driver_id = v_booking.driver_id
+      and dl.updated_at >= pg_catalog.now() - interval '90 seconds'
+    order by dl.updated_at desc
+    limit 1;
+  end if;
 
   update public.trip_share_links
   set last_accessed_at = pg_catalog.now(),
@@ -185,8 +210,9 @@ begin
   return jsonb_build_object(
     'available', true,
     'service_type', v_booking.service_type,
-    'driver_name', v_driver_name,
+    'driver_name', nullif(split_part(pg_catalog.btrim(coalesce(v_driver_name,'')), ' ', 1), ''),
     'verified_vehicle', coalesce(v_vehicle, 'null'::jsonb),
+    'live_location', coalesce(v_live_location, 'null'::jsonb),
     'pickup', v_booking.pickup,
     'destination', v_booking.destination,
     'city', v_booking.city,
