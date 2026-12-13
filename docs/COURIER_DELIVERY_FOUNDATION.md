@@ -1,0 +1,33 @@
+# TIMOVO courier delivery foundation
+
+## What is now in the feature branch
+
+The courier schema is intentionally separate from passenger ride bookings. It establishes:
+
+- Sender-owned courier jobs with parcel category, description, quantity, optional weight/dimensions/declared value, pickup/delivery addresses and instructions.
+- A courier status vocabulary covering request, offer, assignment, pickup, transit, delivery, failure, return and cancellation.
+- Sender/recipient phone numbers and contact notes in a separate table with no direct client grants.
+- Separate private pickup/delivery PIN hashes, expiry, attempt counters and lockout state. PINs are not stored in plaintext and clients cannot read the hashes.
+- A participant-readable, server-authored status event timeline.
+- Private proof-of-delivery metadata that points to a private object key, not a public URL.
+
+## Security boundary
+
+Authenticated users can read only jobs where they are the sender or assigned driver. They cannot create, alter or delete courier jobs directly. The contacts, PIN secrets and proof metadata tables have RLS enabled and no client grants. Event records are readable by job participants but are not client-writable.
+
+No public dispatch, driver search, contact disclosure, status transition, PIN verification, proof upload, payment or payout RPC is implemented by this schema-only slice. Future server functions must verify sender/assigned-driver identity, enforce legal status transitions, rate-limit PIN attempts, reveal phone details only when operationally necessary, and validate driver/service eligibility.
+
+## Still required before a courier pilot
+
+1. Add authenticated sender job creation and parcel validation.
+2. Add courier driver eligibility and explicit driver offers/counteroffers; never silently assign a driver.
+3. Add deterministic distance/zone pricing and show the complete price before confirmation.
+4. Implement separate pickup and recipient PIN issue/verify RPCs, with expiry, cooldown and lockout tests.
+5. Provision a private proof-of-delivery storage bucket with MIME/size restrictions, signed access, retention and moderation.
+6. Implement event-writing status RPCs and failed-delivery/return workflows.
+7. Add recipient contact reveal rules and masked calling/messaging; do not expose contact fields through general job reads.
+8. Add passenger/driver UI, notifications and real iPhone end-to-end tests.
+
+## Release status
+
+Feature branch only; not merged and not deployed. The migration must be replayed against a disposable schema baseline and reviewed before any production application. No production database or live site changes are part of this work.
