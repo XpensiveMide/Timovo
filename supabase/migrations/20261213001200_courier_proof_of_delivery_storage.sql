@@ -17,9 +17,15 @@ alter table public.courier_delivery_proofs
   add column if not exists file_size_bytes bigint,
   add column if not exists original_file_name text;
 
-alter table public.courier_delivery_proofs
-  add constraint courier_delivery_proofs_file_size_check
-  check (file_size_bytes is null or file_size_bytes between 1 and 10485760);
+do $constraint$
+begin
+  if not exists (select 1 from pg_constraint where conname='courier_delivery_proofs_file_size_check'
+    and conrelid='public.courier_delivery_proofs'::regclass) then
+    alter table public.courier_delivery_proofs add constraint courier_delivery_proofs_file_size_check
+      check (file_size_bytes is null or file_size_bytes between 1 and 10485760);
+  end if;
+end;
+$constraint$;
 
 create unique index if not exists courier_delivery_proofs_object_key_uidx
   on public.courier_delivery_proofs(private_object_key)
@@ -38,7 +44,6 @@ using (
 );
 
 drop policy if exists "Assigned courier driver uploads delivery proof" on storage.objects;
-drop policy if exists "Assigned courier driver removes unregistered proof" on storage.objects;
 create policy "Assigned courier driver uploads delivery proof"
 on storage.objects for insert to authenticated
 with check (
@@ -51,20 +56,6 @@ with check (
       and j.status in ('delivery_arrived','delivery_failed','returning')
   )
  );
-
-create policy "Assigned courier driver removes unregistered proof"
-on storage.objects for delete to authenticated
-using (
-  bucket_id='courier-delivery-proofs'
-  and (storage.foldername(name))[2]=(select auth.uid())::text
-  and exists (
-    select 1 from public.courier_jobs j
-    where j.id::text=(storage.foldername(name))[1]
-      and j.assigned_driver_id=(select auth.uid())
-      and j.status in ('delivery_arrived','delivery_failed','returning')
-      and not exists (select 1 from public.courier_delivery_proofs p where p.private_object_key=name)
-  )
-);
 
 -- Registered evidence cannot be silently replaced or erased by a client.
 -- Retention cleanup must be performed by a separately controlled operator job.
