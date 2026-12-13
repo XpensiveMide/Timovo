@@ -1,6 +1,6 @@
 # TIMOVO corporate transport foundation
 
-This feature branch adds a company-account and travel-approval data foundation, stacked on the courier delivery branch.
+This feature branch adds a company-account and travel-approval data foundation, plus a mobile-friendly corporate workspace at `corporate.html`, stacked on the courier delivery branch.
 
 ## Included
 - Company workspaces with pending-review, active, suspended and closed states.
@@ -12,6 +12,7 @@ This feature branch adds a company-account and travel-approval data foundation, 
 - Manager approval/rejection with reviewer identity, decision time and note.
 - Secure RLS helper `corporate_is_member` to avoid recursive membership-table policies.
 - Client tables are read-only; all writes go through authenticated RPCs.
+- `corporate.html` provides company creation, workspace switching, team-role assignment, cost-centre management, travel-policy configuration and request/approval views. The page is linked from the TIMOVO homepage.
 
 ## Important limits
 - A new company starts in `pending_review`; a company cannot create corporate travel requests until its account is activated by a future verified operations workflow.
