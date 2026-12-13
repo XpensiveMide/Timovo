@@ -11,6 +11,7 @@ on:
       - feature/driver-earnings-ledger-current
       - feature/ai-booking-conversation
       - feature/courier-delivery-foundation
+  pull_request:
   workflow_dispatch:
 
 permissions:
