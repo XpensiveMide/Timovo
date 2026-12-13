@@ -107,6 +107,7 @@ jobs:
             202612100015_serialize_vehicle_detail_edits.sql \
             202612100016_index_foreign_key_lookups.sql \
             20261212000800_safe_driver_discovery_release.sql
+            20261213000100_allow_iphone_heic_document_uploads.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -154,7 +155,28 @@ jobs:
             END
             \$\$;
           "
-          echo "Baseline restore and all twelve pending release migrations succeeded."
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            driver_types text[];
+            vehicle_types text[];
+          BEGIN
+            SELECT allowed_mime_types INTO driver_types
+            FROM storage.buckets WHERE id = 'driver-documents';
+            SELECT allowed_mime_types INTO vehicle_types
+            FROM storage.buckets WHERE id = 'vehicle-documents';
+            IF NOT ('image/heic' = ANY(COALESCE(driver_types, ARRAY[]::text[]))
+                    AND 'image/heif' = ANY(COALESCE(driver_types, ARRAY[]::text[]))) THEN
+              RAISE EXCEPTION 'Driver document bucket is missing HEIC/HEIF support';
+            END IF;
+            IF NOT ('image/heic' = ANY(COALESCE(vehicle_types, ARRAY[]::text[]))
+                    AND 'image/heif' = ANY(COALESCE(vehicle_types, ARRAY[]::text[]))) THEN
+              RAISE EXCEPTION 'Vehicle document bucket is missing HEIC/HEIF support';
+            END IF;
+          END
+          $;
+          SQL
+          echo "Baseline restore and all thirteen pending release migrations succeeded."
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
