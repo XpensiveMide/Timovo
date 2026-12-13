@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'courier.html'
+      - 'corporate.html'
       - 'shared-trip.html'
       - 'functions/api/ai/chat.js'
       - 'scripts/test_ai_booking_contract.py'
@@ -41,6 +42,7 @@ jobs:
         run: |
           python scripts/check_inline_js.py index.html
           python scripts/check_inline_js.py courier.html
+          python scripts/check_inline_js.py corporate.html
           python scripts/check_inline_js.py shared-trip.html
           node --input-type=module --check < functions/api/ai/chat.js
           python scripts/test_ai_booking_contract.py
