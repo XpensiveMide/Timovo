@@ -2836,6 +2836,7 @@ async function loadDriverEarnings(){
   const total=rows.reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
   const gross=rows.reduce((sum,row)=>sum+Number(row.gross_amount||0),0);
   const commission=rows.reduce((sum,row)=>sum+Number(row.commission_amount||0),0);
+  const refunded=rows.reduce((sum,row)=>sum+Number(row.refunded_amount||0),0);
   const pending=rows.filter(row=>row.status==="pending"&&(!row.available_at||new Date(row.available_at).getTime()>Date.now()))
    .reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
   const eligible=rows.filter(row=>row.status==="available"||(row.status==="pending"&&row.available_at&&new Date(row.available_at).getTime()<=Date.now()))
@@ -2850,6 +2851,7 @@ async function loadDriverEarnings(){
    ["Clearing hold",money(pending)],
    ["Paid out",money(paid)],
    ["Gross fares",money(gross)],
+   ["Refunded fares",money(refunded)],
    ["Platform commission",money(commission)]
   ];
   metrics.forEach(([label,value])=>{
