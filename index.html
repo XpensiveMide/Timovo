@@ -3669,18 +3669,27 @@ function bookingVehicleCategory(requestedType) {
   return null;
 }
 
+let latestDriverOpenBookingsLoad = 0;
 async function loadDriverOpenBookings() {
+  const loadId = ++latestDriverOpenBookingsLoad;
+  const driverId = currentUser?.id;
   const area = document.getElementById("driverOpenBookings");
+  if (!driverId) {
+    area.innerHTML = "";
+    return;
+  }
   area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
   const {data:driverArea,error:areaError}=await db.from("drivers")
-    .select("operating_state,operating_city").eq("id",currentUser.id).single();
+    .select("operating_state,operating_city").eq("id",driverId).single();
+  if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   if(areaError||!driverArea?.operating_state||!driverArea?.operating_city){
     area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Save your operating state and city to see local requests.</p>";
     return;
   }
   const {data:approvedVehicles, error:vehicleError}=await db.from("vehicles")
     .select("id,vehicle_type,make,model,color,plate_number")
-    .eq("driver_id",currentUser.id).eq("verification_status","approved");
+    .eq("driver_id",driverId).eq("verification_status","approved");
+  if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   if(vehicleError){area.textContent="We could not check your approved vehicles. Refresh your driver workspace and try again.";return;}
   if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
   const dispatchNow=new Date().toISOString();
@@ -3690,10 +3699,11 @@ async function loadDriverOpenBookings() {
     .eq("status", "pending")
     .ilike("state", driverArea.operating_state)
     .ilike("city", driverArea.operating_city)
-    .neq("customer_id", currentUser.id)
+    .neq("customer_id", driverId)
     .or("scheduled_at.is.null,and(scheduled_at.gte."+dispatchNow+",scheduled_at.lte."+dispatchCutoff+")")
     .order("scheduled_at", { ascending: true, nullsFirst: true })
     .order("created_at", { ascending: true });
+  if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   if (error) {
     area.textContent = "Booking requests are temporarily unavailable. Check your connection and refresh.";
     return;
@@ -3710,8 +3720,9 @@ async function loadDriverOpenBookings() {
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
     .select("id,booking_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,vehicle_id")
-    .eq("driver_id", currentUser.id)
+    .eq("driver_id", driverId)
     .in("booking_id", ids);
+  if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   if (offerError) {
     area.textContent = "Your submitted fare offers could not be checked. Refresh requests before sending another offer.";
     return;
