@@ -156,6 +156,8 @@ declare
   v_driver_id uuid:=auth.uid();
   v_offer public.courier_driver_offers%rowtype;
   v_job public.courier_jobs%rowtype;
+  v_driver public.drivers%rowtype;
+  v_vehicle public.vehicles%rowtype;
   v_minimum numeric;
 begin
   if v_driver_id is null then raise exception 'Sign in as the assigned driver'; end if;
@@ -181,6 +183,20 @@ begin
   if v_minimum is null or v_offer.passenger_counter_fare<v_minimum then
     raise exception 'This counteroffer is below your private minimum fare';
   end if;
+  select * into v_driver from public.drivers where id=v_driver_id for update;
+  if not found or v_driver.verification_status<>'approved'
+    or v_driver.is_available is distinct from true
+    or lower(v_driver.operating_state) is distinct from lower(v_job.pickup_state)
+    or lower(v_driver.operating_city) is distinct from lower(v_job.pickup_city)
+    or not public.driver_has_current_license(v_driver_id)
+    or not exists(select 1 from public.service_cities s where lower(s.state)=lower(v_job.pickup_state) and lower(s.city)=lower(v_job.pickup_city) and s.country='Nigeria' and s.is_active=true) then
+    raise exception 'You are no longer eligible to accept this courier request';
+  end if;
+  select * into v_vehicle from public.vehicles v
+  where v.id=v_offer.vehicle_id and v.driver_id=v_driver_id
+    and v.verification_status='approved' and public.vehicle_has_current_documents(v.id)
+  for share;
+  if not found then raise exception 'Your courier vehicle is no longer eligible'; end if;
   update public.courier_driver_offers
   set status='accepted',negotiation_status='accepted',updated_at=pg_catalog.now()
   where id=p_offer_id;
