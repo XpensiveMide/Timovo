@@ -1,4 +1,4 @@
-name: TIMOVO custom schema replay (feature branch only) # includes pickup PIN private-flow checks
+name: TIMOVO custom schema replay (feature branch only) # includes courier request RPC and private-flow checks
 
 on:
   push:
