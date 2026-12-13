@@ -2046,7 +2046,7 @@ async function loadNotificationsInternal() {
   if(!n.read_at)card.style.background="#fffaf0";
   const title=document.createElement("strong");title.textContent=n.title;
   const body=document.createElement("p");body.className="muted";body.textContent=n.body;
-  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString();
+  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
   card.append(title,body,time);
   if(!n.read_at){
    const read=document.createElement("button");read.className="secondary";read.type="button";
@@ -4178,8 +4178,10 @@ refreshAccount = async function () {
 if(!window.timovoDispatchRefreshTimer){
  window.timovoDispatchRefreshTimer=setInterval(()=>{
   if(!currentUser||document.hidden)return;
+  void loadNotifications();
   if(window.timovoAccountRole==="driver")void loadDriverOpenBookings();
   else if(window.timovoAccountRole==="passenger")void loadBookings();
+  else if(window.timovoAccountRole==="admin")void loadAdminDashboard();
  },60000);
 }
 // TIMOVO ADMIN DASHBOARD
