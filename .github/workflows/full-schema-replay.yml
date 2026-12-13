@@ -124,7 +124,8 @@ jobs:
             20261213000700_courier_pin_lifecycle.sql \
             20261213000800_courier_driver_offers.sql \
             20261213000900_courier_stage_aware_contacts.sql \
-            20261213001000_courier_failed_delivery_and_return.sql
+            20261213001000_courier_failed_delivery_and_return.sql \
+            20261213001100_corporate_transport_foundation.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -231,6 +232,53 @@ jobs:
                 OR to_regclass('public.courier_job_events') IS NULL
                 OR to_regclass('public.courier_delivery_proofs') IS NULL THEN
                 RAISE EXCEPTION 'Missing one or more courier delivery foundation tables';
+              END IF;
+              IF to_regclass('public.corporate_accounts') IS NULL
+                OR to_regclass('public.corporate_memberships') IS NULL
+                OR to_regclass('public.corporate_cost_centers') IS NULL
+                OR to_regclass('public.corporate_travel_policies') IS NULL
+                OR to_regclass('public.corporate_booking_requests') IS NULL THEN
+                RAISE EXCEPTION 'Missing corporate transport foundation tables';
+              END IF;
+              IF to_regprocedure('public.corporate_is_member(uuid,text[])') IS NULL
+                OR to_regprocedure('public.corporate_create_account(text,text,text)') IS NULL
+                OR to_regprocedure('public.corporate_add_member(uuid,uuid,text)') IS NULL
+                OR to_regprocedure('public.corporate_set_travel_policy(uuid,text[],numeric,numeric,boolean,integer,boolean)') IS NULL
+                OR to_regprocedure('public.corporate_upsert_cost_center(uuid,text,text,numeric)') IS NULL
+                OR to_regprocedure('public.corporate_create_booking_request(uuid,text,text,text,timestamptz,numeric,uuid,text)') IS NULL
+                OR to_regprocedure('public.corporate_decide_booking_request(uuid,boolean,text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing corporate transport RPCs';
+              END IF;
+              IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_memberships'::regclass)
+                OR NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_booking_requests'::regclass) THEN
+                RAISE EXCEPTION 'Corporate member and booking request tables must enforce RLS';
+              END IF;
+              IF has_table_privilege('anon','public.corporate_accounts','SELECT')
+                OR has_table_privilege('authenticated','public.corporate_booking_requests','INSERT')
+                OR has_table_privilege('authenticated','public.corporate_booking_requests','UPDATE')
+                OR has_table_privilege('authenticated','public.corporate_booking_requests','DELETE') THEN
+                RAISE EXCEPTION 'Corporate tables must remain read-only to direct clients';
+              END IF;
+              IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_accounts'::regclass)
+                OR NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_cost_centers'::regclass)
+                OR NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_travel_policies'::regclass) THEN
+                RAISE EXCEPTION 'All corporate tables must enforce RLS';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.corporate_is_member(uuid,text[])','EXECUTE')
+                OR has_function_privilege('anon','public.corporate_is_member(uuid,text[])','EXECUTE') THEN
+                RAISE EXCEPTION 'Corporate membership helper grants are incorrect';
+              END IF;
+              IF position('security definer' in lower(pg_get_functiondef('public.corporate_is_member(uuid,text[])'::regprocedure))) = 0
+                OR position('corporate_is_member' in pg_get_expr((select polqual from pg_policy where polrelid='public.corporate_memberships'::regclass and polname='Corporate members read memberships'), 'public.corporate_memberships'::regclass)) = 0 THEN
+                RAISE EXCEPTION 'Corporate membership RLS must use a security-definer membership helper';
+              END IF;
+              IF position('requester_id=v_actor' in pg_get_functiondef('public.corporate_decide_booking_request(uuid,boolean,text)'::regprocedure)) = 0
+                OR position('role=''owner''' in pg_get_functiondef('public.corporate_add_member(uuid,uuid,text)'::regprocedure)) = 0 THEN
+                RAISE EXCEPTION 'Corporate self-approval or owner-protection guards are missing';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.corporate_create_booking_request(uuid,text,text,text,timestamptz,numeric,uuid,text)','EXECUTE')
+                OR has_function_privilege('anon','public.corporate_create_booking_request(uuid,text,text,text,timestamptz,numeric,uuid,text)','EXECUTE') THEN
+                RAISE EXCEPTION 'Corporate booking request RPC grants are incorrect';
               END IF;
               IF to_regprocedure('public.refresh_driver_earning_for_booking(uuid)') IS NULL THEN
                 RAISE EXCEPTION 'Missing driver earnings refresh function';

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07131f">
+<title>TIMOVO Business | Corporate Mobility</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#07131f;--navy2:#143642;--lime:#c6f36a;--paper:#f3f6f1;--ink:#142a32;--muted:#6a7b7c;--line:#dfe8df}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{padding:18px clamp(16px,4vw,48px);background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:950;font-size:22px;letter-spacing:3px}.brand small{display:block;color:var(--lime);font-size:9px;letter-spacing:2px;margin-top:4px}
+header a{color:#e8d7a8;text-decoration:none;font-size:12px;font-weight:800}
+main{max-width:1100px;margin:auto;padding:24px 14px 55px}.hero{background:linear-gradient(115deg,#081622,#193d45);color:white;padding:26px;border-radius:20px}
+.hero small{color:var(--lime);font-size:10px;font-weight:900;letter-spacing:2px}.hero h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.05em;margin:12px 0}.hero p{max-width:650px;color:#d3dedc;font-size:13px;line-height:1.6}
+.notice{background:white;border:1px solid var(--line);border-radius:12px;padding:13px;margin:14px 0;font-size:12px;line-height:1.6;color:#526365}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0;box-shadow:0 8px 22px rgba(8,30,36,.04)}
+.panel h2{font-size:18px;margin:0 0 7px;letter-spacing:-.03em}.muted{font-size:11px;line-height:1.55;color:var(--muted)}
+label{display:block;font-size:10px;font-weight:850;letter-spacing:.08em;color:#566a6b;margin:0 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d9e2dc;border-radius:9px;margin:0 0 11px;font:inherit;font-size:13px;color:var(--ink);background:white;min-width:0}
+textarea{min-height:65px;resize:vertical}
+button{border:0;border-radius:10px;padding:11px 14px;font-size:12px;font-weight:850;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.primary{background:linear-gradient(110deg,#d8f68d,#a9d950);color:#132a32}.dark{background:var(--navy);color:white}.light{background:#eef4e7;color:#3b5d35;border:1px solid #dbe7d1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}.actions button{flex:1}
+.status{padding:10px;border-radius:9px;background:#f0f5eb;color:#50645b;font-size:11px;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:9px;background:#fbfcf9;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.tag{display:inline-block;padding:3px 8px;background:#edf3e5;color:#49672f;border-radius:20px;font-size:9px;font-weight:900;margin:0 5px 5px 0}
+.hidden{display:none!important}.wide{grid-column:1/-1}
+footer{text-align:center;padding:24px;color:#71807e;font-size:10px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.hero{padding:22px}.panel{padding:15px}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="brand">TIMOVO<small>BUSINESS · CORPORATE MOBILITY</small></div><a href="index.html">← Back to TIMOVO</a></header>
+<main>
+<section class="hero"><small>BUSINESS TRAVEL, UNDER CONTROL</small><h1>One company. Every move.</h1><p>Manage your team, cost centres and travel rules. Route requests through company approval before connecting them to TIMOVO rides and courier services.</p></section>
+<div id="notice" class="notice" role="status">Checking your TIMOVO account…</div>
+<div class="layout">
+<section class="panel" id="createPanel"><h2>Create a company workspace</h2><p class="muted">New company workspaces enter verification review. They cannot request corporate trips until TIMOVO activates the account.</p>
+<form id="createForm"><label>COMPANY DISPLAY NAME</label><input id="companyName" required maxlength="140" placeholder="Company name"><label>LEGAL NAME (OPTIONAL)</label><input id="legalName" maxlength="180" placeholder="Registered legal name"><label>BILLING EMAIL (OPTIONAL)</label><input id="billingEmail" type="email" maxlength="254" placeholder="accounts@company.com"><button class="primary" type="submit">Create company workspace</button></form><div id="createStatus" class="status">Sign in to create a company workspace.</div></section>
+<section class="panel" id="workspacePanel"><h2>Your company workspaces</h2><p class="muted">Choose a company to manage its members, travel policy and requests.</p><select id="accountSelect" aria-label="Choose company"><option value="">No company selected</option></select><div id="accountStatus" class="status">Your workspaces will appear here.</div><button id="refresh" class="light" type="button">Refresh workspace</button></section>
+<section class="panel" id="memberPanel"><h2>Team access</h2><p class="muted">Add people who already have a TIMOVO account. The user UUID is required until email invitations are built.</p><form id="memberForm"><label>EXISTING TIMOVO USER UUID</label><input id="memberUuid" required placeholder="User UUID"><label>COMPANY ROLE</label><select id="memberRole"><option value="employee">Employee</option><option value="travel_manager">Travel manager</option><option value="admin">Admin</option><option value="finance">Finance</option></select><button class="dark" type="submit">Add team member</button></form><div id="members" class="muted">Select a company to view members.</div></section>
+<section class="panel" id="policyPanel"><h2>Travel policy</h2><p class="muted">Set allowed services, fare ceiling, approval rules and minimum notice.</p><form id="policyForm"><label>ALLOWED SERVICES</label><select id="allowedServices" multiple size="3"><option value="city_ride" selected>City rides</option><option value="intercity_ride" selected>Intercity rides</option><option value="courier">Courier delivery</option></select><label>MAXIMUM FARE (₦ · OPTIONAL)</label><input id="maxFare" type="number" min="0" step="100"><label>APPROVAL THRESHOLD (₦ · OPTIONAL)</label><input id="approvalThreshold" type="number" min="0" step="100"><label>MINIMUM BOOKING NOTICE (HOURS)</label><input id="advanceHours" type="number" min="0" max="720" value="0"><label><input id="requireApproval" type="checkbox" checked style="width:auto;margin:0 7px 0 0"> Require manager approval for all requests</label><label><input id="allowIntercity" type="checkbox" checked style="width:auto;margin:0 7px 0 0"> Allow intercity travel</label><button class="primary" type="submit">Save travel policy</button></form><div id="policyStatus" class="status">Select a company to manage policy.</div></section>
+<section class="panel" id="costPanel"><h2>Cost centres</h2><p class="muted">Organise travel spending by department, project or branch.</p><form id="costForm"><label>COST CENTRE CODE</label><input id="costCode" required maxlength="40" placeholder="e.g. SALES"><label>COST CENTRE NAME</label><input id="costName" required maxlength="120" placeholder="Sales Department"><label>MONTHLY BUDGET (₦ · OPTIONAL)</label><input id="costBudget" type="number" min="0" step="1000"><button class="dark" type="submit">Save cost centre</button></form><div id="costCenters" class="muted">Select a company to view cost centres.</div></section>
+<section class="panel wide" id="requestPanel"><h2>Corporate travel requests</h2><p class="muted">Approved requests are not yet connected to live ride dispatch. Company activation and booking-flow integration remain required.</p><form id="requestForm"><div class="layout" style="margin:0;gap:8px"><div><label>SERVICE</label><select id="serviceType"><option value="city_ride">City ride</option><option value="intercity_ride">Intercity ride</option><option value="courier">Courier</option></select></div><div><label>REQUESTED DATE & TIME</label><input id="requestedFor" type="datetime-local" required></div><div><label>PICKUP</label><input id="pickup" required maxlength="300"></div><div><label>DESTINATION</label><input id="destination" required maxlength="300"></div><div><label>PROPOSED FARE (₦ · OPTIONAL)</label><input id="proposedFare" type="number" min="0" step="100"></div><div><label>COST CENTRE (OPTIONAL)</label><select id="costCenterSelect"><option value="">No cost centre</option></select></div></div><label>BUSINESS PURPOSE (OPTIONAL)</label><textarea id="purpose" maxlength="1000"></textarea><button class="primary" id="submitRequest" type="submit" disabled>Submit company travel request</button></form><div id="requestStatus" class="status">Company verification is required before requests can be submitted.</div><div id="requests"></div></section>
+</div>
+</main><footer>TIMOVO BUSINESS · Every Move, Elevated.</footer>
+<script>
+const db=window.supabase.createClient("https://xgtqeoeuxlvqwyqyolki.supabase.co","sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6");
+let user=null,accounts=[],selected=null,membership=null;
+const $=id=>document.getElementById(id);
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>Number(v||0).toLocaleString("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0});
+function msg(id,value){$(id).textContent=value;}
+function roleCanManage(){return membership&&["owner","admin"].includes(membership.role);}
+function roleCanPolicy(){return membership&&["owner","admin","travel_manager"].includes(membership.role);}
+function roleCanFinance(){return membership&&["owner","admin","finance"].includes(membership.role);}
+function card(title,html){const d=document.createElement("div");d.className="card";d.innerHTML="<b>"+safe(title)+"</b>"+html;return d;}
+async function init(){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session){msg("notice","Sign in to TIMOVO first, then return to Corporate Mobility.");["createPanel","workspacePanel","memberPanel","policyPanel","costPanel","requestPanel"].forEach(id=>$(id).classList.add("hidden"));return;}
+ user=data.session.user;msg("notice","Signed in. Corporate workspaces are private to their active members.");
+ await loadAccounts();
+}
+async function loadAccounts(){
+ const {data,error}=await db.from("corporate_memberships").select("account_id,role,status").eq("user_id",user.id).eq("status","active");
+ if(error){msg("accountStatus",error.message);return;}
+ const ids=[...new Set((data||[]).map(x=>x.account_id))];
+ if(!ids.length){accounts=[];selected=null;membership=null;$("accountSelect").innerHTML='<option value="">No company selected</option>';msg("accountStatus","No company workspace yet. Create one above.");refreshControls();return;}
+ const [a,m]=await Promise.all([db.from("corporate_accounts").select("id,display_name,legal_name,status,billing_email").in("id",ids),db.from("corporate_memberships").select("account_id,role,status").eq("user_id",user.id).eq("status","active")]);
+ if(a.error||m.error){msg("accountStatus",a.error?.message||m.error?.message);return;}
+ accounts=a.data||[];const previous=selected?.id;selected=accounts.find(x=>x.id===previous)||accounts[0];membership=m.data?.find(x=>x.account_id===selected?.id)||null;
+ $("accountSelect").innerHTML=accounts.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.display_name)+' · '+safe(x.status)+'</option>').join("");
+ $("accountSelect").value=selected?.id||"";refreshControls();await loadWorkspace();
+}
+function refreshControls(){
+ const active=selected?.status==="active";
+ $("submitRequest").disabled=!active;
+ msg("accountStatus",selected?selected.display_name+" · "+selected.status.replaceAll("_"," ").toUpperCase()+(active?" · Corporate travel requests enabled.":" · Awaiting company verification; travel requests are locked."):"No company selected.");
+ $("memberForm").querySelector("button").disabled=!roleCanManage();
+ $("policyForm").querySelector("button").disabled=!roleCanPolicy();
+ $("costForm").querySelector("button").disabled=!roleCanFinance();
+}
+async function loadWorkspace(){
+ if(!selected)return;
+ const [members,policy,costs,requests]=await Promise.all([
+  db.from("corporate_memberships").select("user_id,role,status,created_at").eq("account_id",selected.id).order("created_at"),
+  db.from("corporate_travel_policies").select("*").eq("account_id",selected.id).maybeSingle(),
+  db.from("corporate_cost_centers").select("id,code,name,monthly_budget,is_active").eq("account_id",selected.id).eq("is_active",true).order("code"),
+  db.from("corporate_booking_requests").select("id,requester_id,service_type,pickup_label,destination_label,requested_for,proposed_fare,status,decision_note,created_at").eq("account_id",selected.id).order("created_at",{ascending:false}).limit(50)
+ ]);
+ if(members.error)msg("members",members.error.message);else{
+  const root=$("members");root.replaceChildren();
+  for(const m of members.data||[]){const box=card(m.role.replaceAll("_"," ")," <p>"+safe(m.user_id)+" · "+safe(m.status)+"</p>");root.append(box);}
+  if(!members.data?.length)root.textContent="No team members found.";
+ }
+ if(policy.error)msg("policyStatus",policy.error.message);else if(policy.data){
+  const p=policy.data;[...$("allowedServices").options].forEach(o=>o.selected=p.allowed_services.includes(o.value));
+  $("maxFare").value=p.max_fare??"";$("approvalThreshold").value=p.approval_threshold??"";
+  $("advanceHours").value=p.minimum_advance_hours;$("requireApproval").checked=p.require_approval;$("allowIntercity").checked=p.allow_intercity;
+  msg("policyStatus","Travel policy loaded.");
+ }
+ if(costs.error)msg("costCenters",costs.error.message);else{
+  $("costCenters").innerHTML=(costs.data||[]).map(x=>'<div class="card"><b>'+safe(x.code)+' · '+safe(x.name)+'</b><p>Monthly budget: '+(x.monthly_budget?money(x.monthly_budget):"Not set")+'</p></div>').join("")||"No cost centres yet.";
+  $("costCenterSelect").innerHTML='<option value="">No cost centre</option>'+(costs.data||[]).map(x=>'<option value="'+safe(x.id)+'">'+safe(x.code)+' · '+safe(x.name)+'</option>').join("");
+ }
+ if(requests.error)msg("requests",requests.error.message);else{
+  const root=$("requests");root.replaceChildren();
+  for(const q of requests.data||[]){
+   const box=card(q.service_type.replaceAll("_"," "),'<span class="tag">'+safe(q.status.replaceAll("_"," "))+'</span><p>'+safe(q.pickup_label)+' → '+safe(q.destination_label)+'</p><p>'+new Date(q.requested_for).toLocaleString()+' · '+(q.proposed_fare?money(q.proposed_fare):"Fare pending")+'</p><p>Requested by: '+safe(q.requester_id)+'</p>'+(q.decision_note?'<p>'+safe(q.decision_note)+'</p>':""));
+   if(q.status==="pending_approval"&&roleCanPolicy()&&q.requester_id!==user.id){
+    const actions=document.createElement("div");actions.className="actions";
+    const approve=document.createElement("button");approve.className="primary";approve.textContent="Approve";approve.onclick=()=>decide(q.id,true);
+    const reject=document.createElement("button");reject.className="light";reject.textContent="Reject";reject.onclick=()=>decide(q.id,false);
+    actions.append(approve,reject);box.append(actions);
+   }
+   root.append(box);
+  }
+  if(!requests.data?.length)root.textContent="No corporate travel requests yet.";
+ }
+}
+async function decide(id,approve){
+ const note=prompt(approve?"Optional approval note:":"Reason for rejection:");
+ if(note===null)return;
+ const {error}=await db.rpc("corporate_decide_booking_request",{p_request_id:id,p_approve:approve,p_decision_note:note});
+ msg("requestStatus",error?error.message:"Decision recorded.");await loadWorkspace();
+}
+$("createForm").addEventListener("submit",async e=>{
+ e.preventDefault();const {data,error}=await db.rpc("corporate_create_account",{p_display_name:$("companyName").value.trim(),p_legal_name:$("legalName").value.trim()||null,p_billing_email:$("billingEmail").value.trim()||null});
+ msg("createStatus",error?error.message:"Company workspace created. It is pending verification and cannot request travel yet.");
+ if(!error){$("createForm").reset();await loadAccounts();}
+});
+$("accountSelect").addEventListener("change",async()=>{selected=accounts.find(x=>x.id===$("accountSelect").value)||null;membership=null;if(selected){const {data}=await db.from("corporate_memberships").select("account_id,role,status").eq("account_id",selected.id).eq("user_id",user.id).eq("status","active").maybeSingle();membership=data;}refreshControls();await loadWorkspace();});
+$("refresh").addEventListener("click",loadAccounts);
+$("memberForm").addEventListener("submit",async e=>{e.preventDefault();if(!selected)return;const {error}=await db.rpc("corporate_add_member",{p_account_id:selected.id,p_user_id:$("memberUuid").value.trim(),p_role:$("memberRole").value});msg("accountStatus",error?error.message:"Team member added.");if(!error){$("memberForm").reset();await loadWorkspace();}});
+$("policyForm").addEventListener("submit",async e=>{e.preventDefault();if(!selected)return;const services=[...$("allowedServices").selectedOptions].map(x=>x.value);const {error}=await db.rpc("corporate_set_travel_policy",{p_account_id:selected.id,p_allowed_services:services,p_max_fare:$("maxFare").value?Number($("maxFare").value):null,p_approval_threshold:$("approvalThreshold").value?Number($("approvalThreshold").value):null,p_require_approval:$("requireApproval").checked,p_minimum_advance_hours:Number($("advanceHours").value),p_allow_intercity:$("allowIntercity").checked});msg("policyStatus",error?error.message:"Travel policy saved.");});
+$("costForm").addEventListener("submit",async e=>{e.preventDefault();if(!selected)return;const {error}=await db.rpc("corporate_upsert_cost_center",{p_account_id:selected.id,p_code:$("costCode").value.trim(),p_name:$("costName").value.trim(),p_monthly_budget:$("costBudget").value?Number($("costBudget").value):null});msg("accountStatus",error?error.message:"Cost centre saved.");if(!error){$("costForm").reset();await loadWorkspace();}});
+$("requestForm").addEventListener("submit",async e=>{e.preventDefault();if(!selected||selected.status!=="active")return;const when=new Date($("requestedFor").value);const {error}=await db.rpc("corporate_create_booking_request",{p_account_id:selected.id,p_service_type:$("serviceType").value,p_pickup_label:$("pickup").value.trim(),p_destination_label:$("destination").value.trim(),p_requested_for:when.toISOString(),p_proposed_fare:$("proposedFare").value?Number($("proposedFare").value):null,p_cost_center_id:$("costCenterSelect").value||null,p_business_purpose:$("purpose").value.trim()||null});msg("requestStatus",error?error.message:"Corporate travel request submitted for policy review.");if(!error){$("requestForm").reset();await loadWorkspace();}});
+init();
+</script>
+</body></html>
