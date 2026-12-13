@@ -113,10 +113,10 @@ begin
       status = case
         when current_earning.paid_at is not null and excluded.status = 'reversed'
           then 'recovery_required'
-        when public.driver_earnings_ledger.paid_at is not null
+        when current_earning.paid_at is not null
           and excluded.refunded_amount > current_earning.refunded_amount
           then 'recovery_required'
-        when public.driver_earnings_ledger.paid_at is not null
+        when current_earning.paid_at is not null
           then 'paid'
         else excluded.status
       end,
