@@ -2282,12 +2282,13 @@ async function renderTripChat(container,bookingId){
  const actions=document.createElement("div");actions.className="inlineactions";
  const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="Send message";
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh chat";
- actions.append(send,refresh);panel.append(heading,list,chatStatus);
+ actions.append(send,refresh);
+ const chatStatus=document.createElement("small");chatStatus.className="muted";chatStatus.setAttribute("aria-live","polite");
+ panel.append(heading,list,chatStatus);
  const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
  if(active)panel.append(input,actions);
  container.appendChild(panel);
  let latestChatLoad=0,chatHasRendered=false;
- const chatStatus=document.createElement("small");chatStatus.className="muted";chatStatus.setAttribute("aria-live","polite");
  const load=async()=>{
   const loadId=++latestChatLoad;
   if(!chatHasRendered)list.textContent="Loading messages...";
