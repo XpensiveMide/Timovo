@@ -120,7 +120,8 @@ jobs:
             20261213000300_trusted_contact_trip_sharing.sql \
             20261213000400_driver_earnings_ledger.sql \
             20261213000500_courier_delivery_foundation.sql \
-            20261213000600_customer_create_courier_job_rpc.sql
+            20261213000600_customer_create_courier_job_rpc.sql \
+            20261213000700_courier_pin_lifecycle.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -198,6 +199,13 @@ jobs:
               IF to_regprocedure('public.customer_create_courier_job(jsonb)') IS NULL THEN
                 RAISE EXCEPTION 'Missing customer_create_courier_job RPC';
               END IF;
+              IF to_regprocedure('public.customer_issue_courier_pickup_pin(uuid)') IS NULL
+                OR to_regprocedure('public.customer_issue_courier_delivery_pin(uuid)') IS NULL
+                OR to_regprocedure('public.driver_update_courier_status(uuid,text)') IS NULL
+                OR to_regprocedure('public.driver_verify_courier_pickup_pin(uuid,text)') IS NULL
+                OR to_regprocedure('public.driver_verify_courier_delivery_pin(uuid,text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing one or more courier PIN/status RPCs';
+              END IF;
               IF to_regclass('public.courier_jobs') IS NULL
                 OR to_regclass('public.courier_job_contacts') IS NULL
                 OR to_regclass('public.courier_delivery_secrets') IS NULL
@@ -222,7 +230,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all nineteen pending release migrations succeeded."
+          echo "Baseline restore and all twenty pending release migrations succeeded."
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
@@ -290,6 +298,24 @@ jobs:
             IF NOT has_function_privilege('authenticated','public.customer_create_courier_job(jsonb)','EXECUTE')
               OR has_function_privilege('anon','public.customer_create_courier_job(jsonb)','EXECUTE') THEN
               RAISE EXCEPTION 'Courier job creation RPC grants are incorrect';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.customer_issue_courier_pickup_pin(uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_issue_courier_delivery_pin(uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.driver_update_courier_status(uuid,text)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.driver_verify_courier_pickup_pin(uuid,text)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.driver_verify_courier_delivery_pin(uuid,text)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_issue_courier_pickup_pin(uuid)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_issue_courier_delivery_pin(uuid)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_update_courier_status(uuid,text)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_verify_courier_pickup_pin(uuid,text)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_verify_courier_delivery_pin(uuid,text)','EXECUTE') THEN
+              RAISE EXCEPTION 'Courier PIN/status RPC grants are incorrect';
+            END IF;
+            IF position('extensions.crypt' in pg_get_functiondef('public.driver_verify_courier_pickup_pin(uuid,text)'::regprocedure)) = 0
+              OR position('15 minutes' in pg_get_functiondef('public.driver_verify_courier_delivery_pin(uuid,text)'::regprocedure)) = 0
+              OR position('pickup_pin_expires_at' in pg_get_functiondef('public.driver_verify_courier_pickup_pin(uuid,text)'::regprocedure)) = 0
+              OR position('delivery_pin_expires_at' in pg_get_functiondef('public.driver_verify_courier_delivery_pin(uuid,text)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'Courier PIN hashing, expiry or lockout safeguards are missing';
             END IF;
             IF position('courier_job_contacts' in pg_get_functiondef('public.customer_create_courier_job(jsonb)'::regprocedure)) = 0
               OR position('courier_job_events' in pg_get_functiondef('public.customer_create_courier_job(jsonb)'::regprocedure)) = 0
