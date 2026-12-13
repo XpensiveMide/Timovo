@@ -371,6 +371,57 @@ grant execute on function public.driver_list_courier_requests(integer) to authen
 comment on function public.driver_list_courier_requests(integer) is
   'Lists coarse courier opportunities for an approved available driver in their active pickup city; never returns exact addresses or contact details.';
 
+
+-- Sender-only offer summary. Reveals approved driver and vehicle identity to
+-- the sender of this specific job, but never the driver's phone or private minimum.
+create or replace function public.sender_list_courier_offers(p_job_id uuid)
+returns table (
+  offer_id uuid,
+  offered_fare numeric,
+  passenger_counter_fare numeric,
+  driver_counter_fare numeric,
+  offer_status text,
+  negotiation_status text,
+  driver_name text,
+  vehicle_type text,
+  vehicle_make text,
+  vehicle_model text,
+  vehicle_color text,
+  vehicle_plate text
+)
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_sender_id uuid:=auth.uid();
+begin
+  if v_sender_id is null then raise exception 'Sign in as the sender'; end if;
+  if not exists(select 1 from public.courier_jobs j where j.id=p_job_id and j.sender_id=v_sender_id) then
+    raise exception 'This courier request does not belong to your account';
+  end if;
+  return query
+  select o.id,o.offered_fare,o.passenger_counter_fare,o.driver_counter_fare,
+    o.status,o.negotiation_status,
+    coalesce(nullif(pg_catalog.split_part(pg_catalog.btrim(p.full_name),' ',1),''),'TIMOVO driver'),
+    v.vehicle_type,v.make,v.model,v.color,v.plate_number
+  from public.courier_driver_offers o
+  join public.drivers d on d.id=o.driver_id and d.verification_status='approved'
+  join public.vehicles v on v.id=o.vehicle_id and v.driver_id=o.driver_id
+    and v.verification_status='approved'
+    and public.vehicle_has_current_documents(v.id)
+    and public.driver_has_current_license(o.driver_id)
+  left join public.profiles p on p.id=o.driver_id
+  where o.job_id=p_job_id
+  order by o.created_at desc;
+end;
+$function$;
+
+revoke all on function public.sender_list_courier_offers(uuid) from public,anon;
+grant execute on function public.sender_list_courier_offers(uuid) to authenticated;
+comment on function public.sender_list_courier_offers(uuid) is
+  'Returns fare and approved driver/vehicle identity only to the sender who owns the courier request; excludes phone numbers and private minimum fares.';
+
 revoke all on function public.driver_submit_courier_offer(uuid,numeric,numeric,uuid) from public,anon;
 revoke all on function public.sender_counter_courier_offer(uuid,numeric) from public,anon;
 revoke all on function public.driver_respond_to_courier_counter(uuid,boolean) from public,anon;
