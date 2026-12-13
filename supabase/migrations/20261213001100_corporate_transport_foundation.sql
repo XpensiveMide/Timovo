@@ -187,6 +187,10 @@ begin
       and m.status='active' and m.role in ('owner','admin')) then
     raise exception 'Only a company owner or admin can add members';
   end if;
+  if exists(select 1 from public.corporate_memberships m
+    where m.account_id=p_account_id and m.user_id=p_user_id and m.role='owner') then
+    raise exception 'The company owner role cannot be reassigned through member management';
+  end if;
   if not exists(select 1 from auth.users u where u.id=p_user_id) then
     raise exception 'The selected user does not have a TIMOVO account';
   end if;
@@ -344,6 +348,9 @@ begin
   select * into v_request from public.corporate_booking_requests where id=p_request_id for update;
   if not found or v_request.status<>'pending_approval' then
     raise exception 'This corporate request is no longer awaiting approval';
+  end if;
+  if v_request.requester_id=v_actor then
+    raise exception 'You cannot approve your own corporate travel request';
   end if;
   if not exists(select 1 from public.corporate_memberships m
     where m.account_id=v_request.account_id and m.user_id=v_actor
