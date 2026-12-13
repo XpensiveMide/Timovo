@@ -3718,10 +3718,14 @@ async function loadDriverOpenBookings() {
   }
   area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
   const {data:driverArea,error:areaError}=await db.from("drivers")
-    .select("operating_state,operating_city").eq("id",driverId).single();
+    .select("operating_state,operating_city,is_available").eq("id",driverId).single();
   if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   if(areaError||!driverArea?.operating_state||!driverArea?.operating_city){
     area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Save your operating state and city to see local requests.</p>";
+    return;
+  }
+  if(driverArea.is_available!==true){
+    area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Go online to receive eligible customer requests. Your account and vehicle checks must be approved first.</p>";
     return;
   }
   const {data:approvedVehicles, error:vehicleError}=await db.from("vehicles")
@@ -4168,6 +4172,16 @@ refreshAccount = async function () {
       }
     });
 };
+// Keep dispatch windows current even when a scheduled booking's original insert
+// happened before it became eligible for driver offers. Also reconcile passenger
+// offers periodically if a device temporarily loses its realtime connection.
+if(!window.timovoDispatchRefreshTimer){
+ window.timovoDispatchRefreshTimer=setInterval(()=>{
+  if(!currentUser||document.hidden)return;
+  if(window.timovoAccountRole==="driver")void loadDriverOpenBookings();
+  else if(window.timovoAccountRole==="passenger")void loadBookings();
+ },60000);
+}
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 <section class="panel" id="adminDashboard" hidden>
