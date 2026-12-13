@@ -4102,8 +4102,15 @@ refreshAccount = async function () {
       void loadDriverDashboard();
     })
     .subscribe((status) => {
-      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        message("bookingMessage", "Live updates are unavailable. Use Refresh bookings to check manually.");
+      if (currentUser?.id !== subscribedUserId) return;
+      if (status === "SUBSCRIBED") {
+        // Reconcile current server state after the first connection and every reconnect.
+        void loadBookings();
+        void loadDriverDashboard();
+        void loadNotifications();
+        void loadAdminDashboard();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        message("bookingMessage", "Live updates are temporarily disconnected. Refresh bookings and your driver dashboard to check the latest requests and trip status.");
       }
     });
 };
