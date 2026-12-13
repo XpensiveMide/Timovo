@@ -125,7 +125,7 @@ jobs:
             20261213000800_courier_driver_offers.sql \
             20261213000900_courier_stage_aware_contacts.sql \
             20261213001000_courier_failed_delivery_and_return.sql \
-            20261213001100_corporate_transport_foundation.sql \\
+            20261213001100_corporate_transport_foundation.sql \
             20261213001200_courier_proof_of_delivery_storage.sql
           do
             echo "Applying $migration to disposable local database"
