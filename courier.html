@@ -77,6 +77,50 @@ const safe=(value)=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"
 const money=value=>Number(value||0).toLocaleString("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0});
 function btn(label,cls,handler){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",handler);return b;}
 function card(title,body){const el=document.createElement("article");el.className="card";el.innerHTML="<strong>"+safe(title)+"</strong>"+body;return el;}
+async function showCourierProofs(jobId,container){
+ const box=document.createElement("div");box.className="status";box.textContent="Loading private delivery evidence…";container.append(box);
+ const {data,error}=await db.rpc("courier_list_delivery_proofs",{p_job_id:jobId});
+ if(error){box.textContent="Evidence is unavailable: "+error.message;return;}
+ box.replaceChildren();
+ const heading=document.createElement("strong");heading.textContent="Private delivery evidence";box.append(heading);
+ if(!data?.length){box.append(document.createTextNode(" · No evidence submitted yet."));return;}
+ for(const proof of data){
+  const row=document.createElement("div");row.style.marginTop="8px";
+  const label=document.createElement("span");label.textContent=proof.proof_type.replaceAll("_"," ")+" · "+new Date(proof.created_at).toLocaleString();row.append(label);
+  if(proof.note){const note=document.createElement("p");note.textContent=proof.note;row.append(note);}
+  if(proof.recipient_name_confirmed){const recipient=document.createElement("p");recipient.textContent="Recipient confirmed: "+proof.recipient_name_confirmed;row.append(recipient);}
+  const {data:signed,error:signedError}=await db.storage.from("courier-delivery-proofs").createSignedUrl(proof.private_object_key,300);
+  if(!signedError&&signed?.signedUrl){const link=document.createElement("a");link.href=signed.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open evidence (5-minute link)";row.append(link);}
+  else{const unavailable=document.createElement("span");unavailable.textContent=" Evidence preview unavailable.";row.append(unavailable);}
+  box.append(row);
+ }
+}
+async function uploadCourierProof(jobId,container){
+ const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,application/pdf";
+ picker.setAttribute("aria-label","Choose delivery evidence file");
+ const kind=document.createElement("select");
+ for(const value of ["photo","signature","recipient_confirmation","exception_photo"]){const option=document.createElement("option");option.value=value;option.textContent=value.replaceAll("_"," ");kind.append(option);}
+ const recipient=document.createElement("input");recipient.placeholder="Recipient name confirmed (optional)";recipient.maxLength=120;
+ const note=document.createElement("textarea");note.placeholder="Evidence note (optional)";note.maxLength=1000;
+ const submit=btn("Upload private evidence","primary",async()=>{
+  const file=picker.files?.[0];if(!file){setStatus("pageNotice","Choose a photo or PDF first.");return;}
+  if(file.size<1||file.size>10485760){setStatus("pageNotice","Evidence must be no larger than 10 MB.");return;}
+  if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)){setStatus("pageNotice","Use a JPG, PNG, WebP image or PDF.");return;}
+  submit.disabled=true;
+  const key=jobId+"/"+user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"}[file.type]);
+  try{
+   const {error:uploadError}=await db.storage.from("courier-delivery-proofs").upload(key,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+   const {error:registerError}=await db.rpc("driver_register_courier_delivery_proof",{p_job_id:jobId,p_object_key:key,p_proof_type:kind.value,p_recipient_name_confirmed:recipient.value.trim()||null,p_note:note.value.trim()||null});
+   if(registerError){await db.storage.from("courier-delivery-proofs").remove([key]);throw registerError;}
+   setStatus("pageNotice","Evidence uploaded privately. Only you and the sender can access it.");
+   await showCourierProofs(jobId,container);
+  }catch(error){setStatus("pageNotice","Evidence was not registered: "+(error.message||"Please try again."));}
+  finally{submit.disabled=false;}
+ });
+ const panel=document.createElement("div");panel.className="offer";
+ panel.append(picker,kind,recipient,note,submit);container.append(panel);
+}
 function lockPreview(){if(preview){$("previewWarning").classList.remove("hidden");["courierForm","refreshSenderJobs","refreshDriverFeed","refreshDriverOffers","refreshAssignedJobs"].forEach(id=>{const el=$(id);if(el)el.disabled=true;});}}
 async function init(){
  lockPreview();
@@ -194,6 +238,7 @@ async function loadAssignedJobs(){
   if(job.status==="delivery_arrived")el.append(btn("Verify recipient PIN","primary",async()=>{const pin=prompt("Enter the six-digit delivery PIN from the recipient:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_delivery_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Delivery PIN response received."));await loadAssignedJobs();}));
   if(job.status==="delivery_arrived")el.append(btn("Report failed delivery","light",async()=>{const reason=prompt("Why could you not complete delivery?");if(reason===null)return;const {error}=await db.rpc("driver_report_courier_delivery_failure",{p_job_id:job.id,p_reason:reason});setStatus("pageNotice",error?error.message:"Failed delivery recorded. The sender can now request a return.");await loadAssignedJobs();}));
   if(job.status==="returning")el.append(btn("Verify return PIN","primary",async()=>{const pin=prompt("Enter the six-digit return PIN from the sender:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_return_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Return PIN response received."));await loadAssignedJobs();}));
+  if(["delivery_arrived","delivery_failed","returning"].includes(job.status)){el.append(btn("Add delivery evidence","light",()=>uploadCourierProof(job.id,el)));await showCourierProofs(job.id,el);}
   root.append(el);
  }
 }
