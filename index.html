@@ -2278,10 +2278,13 @@ async function renderTripChat(container,bookingId){
  const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
  if(active)panel.append(input,actions);
  container.appendChild(panel);
+ let latestChatLoad=0;
  const load=async()=>{
+  const loadId=++latestChatLoad;
   list.textContent="Loading messages...";
   const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
    .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
+  if(loadId!==latestChatLoad)return;
   if(error){list.textContent="Trip chat is temporarily unavailable. Refresh and try again.";return;}
   list.innerHTML="";
   if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
