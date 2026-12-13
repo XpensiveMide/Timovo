@@ -173,7 +173,10 @@ begin
 
   select p.full_name into v_driver_name
   from public.profiles p
-  where p.id = v_booking.driver_id;
+  join public.drivers d on d.id = p.id
+  where p.id = v_booking.driver_id
+    and d.verification_status = 'approved'
+    and public.driver_has_current_license(d.id);
 
   select jsonb_build_object(
     'make', v.make, 'model', v.model, 'color', v.color,
