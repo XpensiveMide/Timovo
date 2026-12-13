@@ -1757,7 +1757,18 @@ function showTimovoAiTripCard(booking){
  const note=document.createElement("div");note.className="ai-result-meta";note.style.marginTop="8px";note.textContent="Journey draft only. No booking has been submitted and no driver or fare has been assigned.";
  const review=document.createElement("button");review.type="button";
  if(!currentUser){review.textContent="Create account to book";review.addEventListener("click",()=>{savePendingAiJourney(booking);closeTimovoAi();document.getElementById("account").scrollIntoView({behavior:"smooth",block:"start"});message("authMessage","Your AI journey is saved in this browser session. Create your passenger account or sign in to continue booking.");document.getElementById("email")?.focus({preventScroll:true});});}
- else if(window.timovoAccountRole==="passenger"){review.textContent="Continue to booking";review.addEventListener("click",()=>{closeTimovoAi();openPassengerBooking();document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});});}
+ else if(window.timovoAccountRole==="passenger"){
+  review.textContent="Continue to booking";
+  review.addEventListener("click",()=>{closeTimovoAi();openPassengerBooking();document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});});
+  const availability=document.createElement("button");availability.type="button";availability.className="secondary";
+  availability.textContent="Check nearby verified drivers & fare guide";
+  availability.addEventListener("click",()=>{
+   closeTimovoAi();openPassengerBooking();
+   document.getElementById("bookingForm").scrollIntoView({behavior:"smooth",block:"start"});
+   document.getElementById("checkJourneyOptions")?.click();
+  });
+  card.append(label,route,meta,note,availability,review);log.appendChild(card);log.scrollTop=log.scrollHeight;return;
+ }
  else{review.textContent="Passenger account required";review.disabled=true;note.textContent="Driver and administrator accounts cannot submit passenger bookings. Sign out and use a passenger account to continue.";}
  card.append(label,route,meta,note,review);log.appendChild(card);log.scrollTop=log.scrollHeight;
 }
