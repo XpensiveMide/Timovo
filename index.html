@@ -2807,7 +2807,7 @@ async function loadDriverDashboard() {
 
   const { data: driver, error } = await db
     .from("drivers")
-    .select("verification_status,is_available,vehicle_arrangement,operating_state,operating_city")
+    .select("verification_status,is_available,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city")
     .eq("id", currentUser.id)
     .maybeSingle();
 
@@ -2937,6 +2937,19 @@ async function loadDriverDashboard() {
       <small class="muted" id="vehicleArrangementHelp">You can apply before you own a vehicle. Choose the option that honestly describes how you expect to access one.</small>
     </div>
     <div class="bookingitem" id="vehicleArrangementGuidance" aria-live="polite">Choose an arrangement to see what you need to do next.</div>
+    <div id="partnerVehicleDetails" class="bookingitem" style="display:none">
+      <strong>Partner vehicle permission details</strong>
+      <p class="muted">Enter the owner's contact details and confirm that they have agreed to let you use this vehicle for TIMOVO trips. This information is private and used for verification only.</p>
+      <div class="field"><label for="partnerVehicleOwnerName">VEHICLE OWNER'S FULL NAME</label><input id="partnerVehicleOwnerName" maxlength="100" autocomplete="name" placeholder="Owner's full name"></div>
+      <div class="field"><label for="partnerVehicleOwnerPhone">VEHICLE OWNER'S PHONE NUMBER</label><input id="partnerVehicleOwnerPhone" type="tel" maxlength="25" autocomplete="tel" placeholder="+234..."></div>
+      <label style="display:flex;gap:10px;align-items:flex-start"><input id="partnerVehiclePermission" type="checkbox" style="width:auto;margin-top:3px"> I confirm that the owner has given me permission to use this vehicle for TIMOVO trips.</label>
+    </div>
+    <div id="rentalVehicleDetails" class="bookingitem" style="display:none">
+      <strong>Rental or leasing provider</strong>
+      <p class="muted">Enter the company or person providing the vehicle. Add an agreement reference if one has already been issued.</p>
+      <div class="field"><label for="rentalProviderName">RENTAL / LEASING PROVIDER</label><input id="rentalProviderName" maxlength="120" placeholder="Provider or company name"></div>
+      <div class="field"><label for="rentalAgreementReference">AGREEMENT REFERENCE (OPTIONAL)</label><input id="rentalAgreementReference" maxlength="100" placeholder="Agreement or contract reference"></div>
+    </div>
     <button class="secondary" type="button" id="saveArrangement">Save vehicle arrangement</button>
     <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Register your vehicle</h3>
     <div class="bookingitem">
@@ -3042,6 +3055,8 @@ async function loadDriverDashboard() {
   const vehicleArrangement=document.getElementById("vehicleArrangement");
   const vehicleArrangementGuidance=document.getElementById("vehicleArrangementGuidance");
   const vehicleArrangementHelp=document.getElementById("vehicleArrangementHelp");
+  const partnerVehicleDetails=document.getElementById("partnerVehicleDetails");
+  const rentalVehicleDetails=document.getElementById("rentalVehicleDetails");
   const updateVehicleArrangementGuidance=()=>{
     const guidance={
       own_vehicle:{
@@ -3064,8 +3079,19 @@ async function loadDriverDashboard() {
     const selected=guidance[vehicleArrangement.value];
     vehicleArrangementHelp.textContent=selected?selected.help:"You can apply before you own a vehicle. Choose the option that honestly describes how you expect to access one.";
     vehicleArrangementGuidance.innerHTML=selected?selected.html:"Choose an arrangement to see what you need to do next.";
+    partnerVehicleDetails.style.display=vehicleArrangement.value==="partner_vehicle"?"block":"none";
+    rentalVehicleDetails.style.display=vehicleArrangement.value==="rented_leased"?"block":"none";
+    document.getElementById("partnerVehicleOwnerName").required=vehicleArrangement.value==="partner_vehicle";
+    document.getElementById("partnerVehicleOwnerPhone").required=vehicleArrangement.value==="partner_vehicle";
+    document.getElementById("partnerVehiclePermission").required=vehicleArrangement.value==="partner_vehicle";
+    document.getElementById("rentalProviderName").required=vehicleArrangement.value==="rented_leased";
   };
   vehicleArrangement.value=driver.vehicle_arrangement||"";
+  document.getElementById("partnerVehicleOwnerName").value=driver.partner_vehicle_owner_name||"";
+  document.getElementById("partnerVehicleOwnerPhone").value=driver.partner_vehicle_owner_phone||"";
+  document.getElementById("partnerVehiclePermission").checked=driver.partner_vehicle_permission===true;
+  document.getElementById("rentalProviderName").value=driver.rental_provider||"";
+  document.getElementById("rentalAgreementReference").value=driver.rental_agreement_reference||"";
   vehicleArrangement.addEventListener("change",updateVehicleArrangementGuidance);
   updateVehicleArrangementGuidance();
 
@@ -3073,12 +3099,37 @@ async function loadDriverDashboard() {
     const arrangement=vehicleArrangement.value;
     const button=document.getElementById("saveArrangement");
     if(!arrangement){status.textContent="Please choose a vehicle arrangement first.";return;}
+    const partnerName=document.getElementById("partnerVehicleOwnerName").value.trim();
+    const partnerPhone=document.getElementById("partnerVehicleOwnerPhone").value.trim();
+    const partnerPermission=document.getElementById("partnerVehiclePermission").checked;
+    const rentalProvider=document.getElementById("rentalProviderName").value.trim();
+    const rentalReference=document.getElementById("rentalAgreementReference").value.trim();
+    if(arrangement==="partner_vehicle"&&(!partnerName||!partnerPhone||!partnerPermission)){
+      status.textContent="Enter the vehicle owner's name and phone number, then confirm their permission.";
+      return;
+    }
+    if(arrangement==="rented_leased"&&!rentalProvider){
+      status.textContent="Enter the rental or leasing provider's name.";
+      return;
+    }
     button.disabled=true;
     status.textContent="Saving your vehicle arrangement...";
     try{
-      const {data,error}=await db.rpc("driver_set_vehicle_arrangement",{p_arrangement:arrangement});
-      if(error){status.textContent="Your vehicle arrangement could not be saved. Check your connection and try again.";return;}
+      const {data,error}=await db.rpc("driver_save_vehicle_access_details",{
+        p_arrangement:arrangement,
+        p_partner_owner_name:arrangement==="partner_vehicle"?partnerName:null,
+        p_partner_owner_phone:arrangement==="partner_vehicle"?partnerPhone:null,
+        p_partner_vehicle_permission:arrangement==="partner_vehicle"?partnerPermission:false,
+        p_rental_provider:arrangement==="rented_leased"?rentalProvider:null,
+        p_rental_agreement_reference:arrangement==="rented_leased"?(rentalReference||null):null
+      });
+      if(error){status.textContent=error.message||"Your vehicle arrangement could not be saved. Check your details and try again.";return;}
       driver.vehicle_arrangement=data.vehicle_arrangement;
+      driver.partner_vehicle_owner_name=data.partner_vehicle_owner_name;
+      driver.partner_vehicle_owner_phone=data.partner_vehicle_owner_phone;
+      driver.partner_vehicle_permission=data.partner_vehicle_permission;
+      driver.rental_provider=data.rental_provider;
+      driver.rental_agreement_reference=data.rental_agreement_reference;
       driver.is_available=data.is_available;
       status.textContent=arrangement==="no_vehicle"
         ?"Saved. You can return when you have arranged a vehicle. You will remain offline until a real vehicle is registered and approved."
