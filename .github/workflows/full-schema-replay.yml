@@ -173,7 +173,6 @@ jobs:
               ) THEN
                 RAISE EXCEPTION 'Missing driver counter-fare column';
               END IF;
-          echo "Baseline restore and all thirteen pending release migrations succeeded."
             END
             \$\$;
           "
