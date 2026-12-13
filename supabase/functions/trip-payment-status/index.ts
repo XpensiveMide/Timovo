@@ -27,6 +27,7 @@ Deno.serve(async (req) => {
   if (!paystackSecret || !supabaseUrl || !anonKey || !serviceKey) {
     return reply({ error: "Payment verification is not configured yet." }, 503, origin);
   }
+  if (!/^sk_(test|live)_/.test(paystackSecret) || (paystackSecret.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return reply({ error: "Payments are locked to test mode until live launch is approved." }, 503, origin);
 
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
