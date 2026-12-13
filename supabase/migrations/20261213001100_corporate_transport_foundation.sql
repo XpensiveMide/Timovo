@@ -96,34 +96,46 @@ grant select on public.corporate_accounts,public.corporate_memberships,
   public.corporate_cost_centers,public.corporate_travel_policies,
   public.corporate_booking_requests to authenticated;
 
+create or replace function public.corporate_is_member(
+  p_account_id uuid,p_roles text[] default null
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select exists(
+    select 1 from public.corporate_memberships m
+    where m.account_id=p_account_id and m.user_id=auth.uid()
+      and m.status='active'
+      and (p_roles is null or m.role=any(p_roles))
+  );
+$function$;
+revoke all on function public.corporate_is_member(uuid,text[]) from public,anon;
+grant execute on function public.corporate_is_member(uuid,text[]) to authenticated;
+
 create policy "Corporate members read their accounts"
 on public.corporate_accounts for select to authenticated
-using (exists(select 1 from public.corporate_memberships m
-  where m.account_id=corporate_accounts.id and m.user_id=(select auth.uid()) and m.status='active'));
+using (public.corporate_is_member(id,null));
 
 create policy "Corporate members read memberships"
 on public.corporate_memberships for select to authenticated
-using (exists(select 1 from public.corporate_memberships own
-  where own.account_id=corporate_memberships.account_id and own.user_id=(select auth.uid()) and own.status='active'));
+using (public.corporate_is_member(account_id,null));
 
 create policy "Corporate members read cost centres"
 on public.corporate_cost_centers for select to authenticated
-using (exists(select 1 from public.corporate_memberships m
-  where m.account_id=corporate_cost_centers.account_id and m.user_id=(select auth.uid()) and m.status='active'));
+using (public.corporate_is_member(account_id,null));
 
 create policy "Corporate members read travel policies"
 on public.corporate_travel_policies for select to authenticated
-using (exists(select 1 from public.corporate_memberships m
-  where m.account_id=corporate_travel_policies.account_id and m.user_id=(select auth.uid()) and m.status='active'));
+using (public.corporate_is_member(account_id,null));
 
 create policy "Corporate participants read booking requests"
 on public.corporate_booking_requests for select to authenticated
 using (
   requester_id=(select auth.uid())
-  or exists(select 1 from public.corporate_memberships m
-    where m.account_id=corporate_booking_requests.account_id
-      and m.user_id=(select auth.uid()) and m.status='active'
-      and m.role in ('owner','admin','travel_manager','finance'))
+  or public.corporate_is_member(account_id,array['owner','admin','travel_manager','finance']::text[])
 );
 
 create or replace function public.corporate_create_account(
