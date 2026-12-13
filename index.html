@@ -2493,8 +2493,8 @@ async function loadBookingsInternal(){
     const card=document.createElement("div");card.className="offeritem";
     if(Number(offer.offered_fare)===lowestFare){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
     const fare=document.createElement("strong");
-    const agreedFare=Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.passenger_counter_fare);
-    const agreedCounter=offer.negotiation_status==="accepted" && agreedFare>0;
+    const agreedFare=Number(item.agreed_fare);
+    const agreedCounter=offer.status==="accepted" && Number.isFinite(agreedFare) && agreedFare>0;
     fare.textContent=agreedCounter
       ? "Agreed fare: ₦"+agreedFare.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})
       : "Driver's fare: ₦"+Number(offer.offered_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
