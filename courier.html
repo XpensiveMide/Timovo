@@ -111,6 +111,21 @@ async function loadSenderJobs(){
    }
    el.append(box);
   }
+  if(job.status==="delivery_failed"){
+   el.append(btn("Request parcel return","dark",async()=>{
+    const note=prompt("Optional instructions for returning the parcel:");
+    if(note===null)return;
+    const {error}=await db.rpc("customer_request_courier_return",{p_job_id:job.id,p_return_note:note});
+    setStatus("createStatus",error?error.message:"Return requested. Issue a return PIN for the driver.");
+    await loadSenderJobs();
+   }));
+  }
+  if(job.status==="returning"){
+   el.append(btn("Issue return PIN","primary",async()=>{
+    const {data,error}=await db.rpc("customer_issue_courier_return_pin",{p_job_id:job.id});
+    setStatus("createStatus",error?error.message:"Return PIN: "+data.return_pin+" · Expires "+new Date(data.expires_at).toLocaleString());
+   }));
+  }
   if(job.status!=="requested"&&job.status!=="offered"&&job.status!=="accepted"){
    el.append(btn("View delivery contact details","light",async()=>{
     const {data,error}=await db.rpc("courier_get_stage_contacts",{p_job_id:job.id});
@@ -177,6 +192,8 @@ async function loadAssignedJobs(){
   if(job.status==="picked_up")el.append(btn("Start delivery journey","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"in_transit"});setStatus("pageNotice",error?error.message:"Parcel marked in transit.");await loadAssignedJobs();}));
   if(job.status==="in_transit")el.append(btn("I have arrived at delivery","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"delivery_arrived"});setStatus("pageNotice",error?error.message:"Delivery arrival recorded. Ask the recipient for the delivery PIN.");await loadAssignedJobs();}));
   if(job.status==="delivery_arrived")el.append(btn("Verify recipient PIN","primary",async()=>{const pin=prompt("Enter the six-digit delivery PIN from the recipient:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_delivery_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Delivery PIN response received."));await loadAssignedJobs();}));
+  if(job.status==="delivery_arrived")el.append(btn("Report failed delivery","light",async()=>{const reason=prompt("Why could you not complete delivery?");if(reason===null)return;const {error}=await db.rpc("driver_report_courier_delivery_failure",{p_job_id:job.id,p_reason:reason});setStatus("pageNotice",error?error.message:"Failed delivery recorded. The sender can now request a return.");await loadAssignedJobs();}));
+  if(job.status==="returning")el.append(btn("Verify return PIN","primary",async()=>{const pin=prompt("Enter the six-digit return PIN from the sender:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_return_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Return PIN response received."));await loadAssignedJobs();}));
   root.append(el);
  }
 }
