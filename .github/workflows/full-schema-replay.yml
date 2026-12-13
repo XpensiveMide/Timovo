@@ -6,6 +6,7 @@ on:
       - feat/vehicle-verification-foundation
       - release/safe-driver-discovery
       - integration/fair-fare-on-safe-discovery
+      - feature/pickup-pin-trip-safety
   workflow_dispatch:
 
 permissions:
@@ -109,7 +110,8 @@ jobs:
             202612100016_index_foreign_key_lookups.sql \
             20261212000800_safe_driver_discovery_release.sql \
             20261212000900_hybrid_fare_negotiation.sql \
-            20261213000100_allow_iphone_heic_document_uploads.sql
+            20261213000100_allow_iphone_heic_document_uploads.sql \
+            20261213000200_pickup_pin_verification.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -163,6 +165,15 @@ jobs:
               IF to_regprocedure('public.customer_decline_driver_counteroffer(uuid)') IS NULL THEN
                 RAISE EXCEPTION 'Missing customer_decline_driver_counteroffer RPC';
               END IF;
+              IF to_regclass('public.booking_pickup_verifications') IS NULL THEN
+                RAISE EXCEPTION 'Missing booking pickup verification table';
+              END IF;
+              IF to_regprocedure('public.customer_issue_pickup_pin(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing customer_issue_pickup_pin RPC';
+              END IF;
+              IF to_regprocedure('public.driver_verify_pickup_pin(uuid,text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver_verify_pickup_pin RPC';
+              END IF;
               IF to_regclass('public.driver_presence') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.driver_presence';
               END IF;
@@ -177,7 +188,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all fourteen pending release migrations succeeded."
+          echo "Baseline restore and all fifteen pending release migrations succeeded."
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
@@ -207,6 +218,22 @@ jobs:
               OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'UPDATE')
               OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'DELETE') THEN
               RAISE EXCEPTION 'authenticated owner operations are missing';
+            END IF;
+            IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.booking_pickup_verifications'::regclass) THEN
+              RAISE EXCEPTION 'pickup verification table must have RLS enabled';
+            END IF;
+            IF has_table_privilege('anon','public.booking_pickup_verifications','SELECT')
+              OR has_table_privilege('authenticated','public.booking_pickup_verifications','SELECT')
+              OR has_table_privilege('authenticated','public.booking_pickup_verifications','INSERT')
+              OR has_table_privilege('authenticated','public.booking_pickup_verifications','UPDATE')
+              OR has_table_privilege('authenticated','public.booking_pickup_verifications','DELETE') THEN
+              RAISE EXCEPTION 'pickup verification table must not be directly accessible';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.customer_issue_pickup_pin(uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.driver_verify_pickup_pin(uuid,text)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_issue_pickup_pin(uuid)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_verify_pickup_pin(uuid,text)','EXECUTE') THEN
+              RAISE EXCEPTION 'pickup PIN RPC grants are incorrect';
             END IF;
             IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.driver_offer_private_terms'::regclass) THEN
               RAISE EXCEPTION 'private fare terms must have RLS enabled';
