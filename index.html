@@ -2023,6 +2023,8 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
    return;
   }
+  smartBookingDraft=null;
+  smartBookingFutureIntent=false;
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
   message("bookingMessage",scheduledAt
    ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
