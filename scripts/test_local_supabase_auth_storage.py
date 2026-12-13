@@ -556,13 +556,23 @@ def main():
     )
     if not isinstance(stale_offer_id, str):
         fail("Driver could not submit the synthetic stale-offer test fare")
+    # Seed the cancelled state directly in the disposable local DB. The
+    # production-facing passenger table policy intentionally does not expose
+    # arbitrary status updates; this test isolates stale-offer acceptance.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+         f"UPDATE public.bookings SET status='cancelled' WHERE id='{stale_booking_id}'; "
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     _, cancelled_booking, _ = rest(
-        "PATCH", "bookings", users["other"]["token"], {"status": "cancelled"},
+        "GET", "bookings", users["other"]["token"],
         query=f"id=eq.{stale_booking_id}&select=id,status,driver_id",
-        expected={200}, prefer="return=representation"
+        expected={200}
     )
     if not isinstance(cancelled_booking, list) or len(cancelled_booking) != 1 or cancelled_booking[0].get("status") != "cancelled":
-        fail("Passenger could not cancel the synthetic stale-offer booking")
+        fail("Could not seed and verify the cancelled synthetic stale-offer booking")
     _, stale_accept, _ = request(
         "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
         {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
