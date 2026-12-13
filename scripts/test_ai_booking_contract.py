@@ -37,6 +37,8 @@ required_client = (
     "smartBookingFutureIntent=booking.scheduled===true",
     "Journey draft only. No booking has been submitted",
     "smartBookingDraft=null;",
+    "Check nearby verified drivers & fare guide",
+    "document.getElementById(\"checkJourneyOptions\")?.click()",
 )
 for item in required_client:
     if item not in index:
