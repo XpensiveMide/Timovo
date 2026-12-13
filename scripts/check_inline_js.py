@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Syntax-check every inline JavaScript block in index.html with Node.js."""
+"""Syntax-check inline JavaScript blocks in an HTML page with Node.js."""
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
