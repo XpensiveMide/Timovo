@@ -203,7 +203,8 @@ jobs:
                 OR to_regprocedure('public.sender_counter_courier_offer(uuid,numeric)') IS NULL
                 OR to_regprocedure('public.driver_respond_to_courier_counter(uuid,boolean)') IS NULL
                 OR to_regprocedure('public.sender_accept_courier_offer(uuid)') IS NULL
-                OR to_regprocedure('public.driver_counter_sender_courier_offer(uuid,numeric)') IS NULL THEN
+                OR to_regprocedure('public.driver_counter_sender_courier_offer(uuid,numeric)') IS NULL
+                OR to_regprocedure('public.driver_list_courier_requests(integer)') IS NULL THEN
                 RAISE EXCEPTION 'Missing courier driver-offer and negotiation objects';
               END IF;
               IF to_regprocedure('public.customer_create_courier_job(jsonb)') IS NULL THEN
@@ -362,6 +363,15 @@ jobs:
               OR has_table_privilege('authenticated','public.courier_offer_private_terms','UPDATE')
               OR has_table_privilege('authenticated','public.courier_offer_private_terms','DELETE') THEN
               RAISE EXCEPTION 'Courier driver minimum fares must remain private and client read-only';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.driver_list_courier_requests(integer)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_list_courier_requests(integer)','EXECUTE') THEN
+              RAISE EXCEPTION 'Courier opportunity feed grants are incorrect';
+            END IF;
+            IF position('pickup_address' in pg_get_function_result('public.driver_list_courier_requests(integer)'::regprocedure)) > 0
+              OR position('recipient_phone' in pg_get_function_result('public.driver_list_courier_requests(integer)'::regprocedure)) > 0
+              OR position('sender_phone' in pg_get_function_result('public.driver_list_courier_requests(integer)'::regprocedure)) > 0 THEN
+              RAISE EXCEPTION 'Courier opportunity feed must not expose exact addresses or contact details';
             END IF;
             IF NOT has_function_privilege('authenticated','public.driver_submit_courier_offer(uuid,numeric,numeric,uuid)','EXECUTE')
               OR NOT has_function_privilege('authenticated','public.sender_counter_courier_offer(uuid,numeric)','EXECUTE')
