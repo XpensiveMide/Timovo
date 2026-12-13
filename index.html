@@ -2445,6 +2445,31 @@ async function loadBookingsInternal(){
    div.appendChild(pinButton);
   }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
+   const shareButton=document.createElement("button");
+   shareButton.className="secondary";shareButton.type="button";shareButton.style.marginTop="8px";
+   shareButton.textContent="Share trip with trusted contact";
+   shareButton.onclick=async()=>{
+    shareButton.disabled=true;shareButton.textContent="Preparing private trip link...";
+    try{
+     const {data,error}=await db.rpc("customer_create_trip_share_link",{p_booking_id:item.id});
+     if(error||!data?.share_token){message("bookingMessage","A private trip link could not be created. Refresh and try again.");return;}
+     const shareUrl=window.location.origin+"/shared-trip.html?token="+encodeURIComponent(data.share_token);
+     const shareText="I'm sharing my live TIMOVO trip with you. Follow the trip status here: "+shareUrl;
+     if(navigator.share){
+      try{await navigator.share({title:"My TIMOVO trip",text:shareText,url:shareUrl});}
+      catch(shareError){if(shareError?.name!=="AbortError"){if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareUrl);message("bookingMessage","Trip link copied. Send it only to someone you trust.");}else{window.prompt("Copy this private trip link and send it to someone you trust:",shareUrl);}}}
+     }else if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(shareUrl);message("bookingMessage","Trip link copied. Send it only to someone you trust.");
+     }else{
+      window.prompt("Copy this private trip link and send it to someone you trust:",shareUrl);
+     }
+     shareButton.textContent="Create another private trip link";
+    }catch(error){message("bookingMessage","Unable to prepare the trip link. Check your connection and try again.");}
+    finally{shareButton.disabled=false;}
+   };
+   div.appendChild(shareButton);
+  }
+  if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
    const liveLocation=locationsByBooking.get(item.id);
