@@ -161,6 +161,7 @@ declare
   v_minimum numeric;
 begin
   if v_driver_id is null then raise exception 'Sign in as the assigned driver'; end if;
+  if p_accept is null then raise exception 'Choose whether to accept or decline the counteroffer'; end if;
   select * into v_offer from public.courier_driver_offers
   where id=p_offer_id and driver_id=v_driver_id for update;
   if not found or v_offer.status<>'pending' or v_offer.negotiation_status<>'countered'
