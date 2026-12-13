@@ -20,22 +20,23 @@ The courier schema is intentionally separate from passenger ride bookings. It es
 - Separate courier driver offers with private driver minimum fares, sender counteroffers, driver accept/decline/revised-fare responses, and sender acceptance.
 - Offer acceptance rechecks driver approval, current licence, availability, pickup city/state, vehicle approval and current vehicle documents before assigning. Other pending offers are superseded and the assigned driver is taken offline.
 - A participant-readable, server-authored status event timeline.
-- Private proof-of-delivery metadata that points to a private object key, not a public URL.
+- Private proof-of-delivery uploads to a non-public `courier-delivery-proofs` bucket. Only the assigned driver can upload while at the delivery handoff; the sender and assigned driver can read evidence through five-minute signed links. Client updates/deletes of registered evidence are blocked.
+- Proof metadata records file type, size, submitter, note and a 90-day retention target. The target is metadata only: automatic deletion is not active until an operator-controlled scheduled purge is implemented.
 
 ## Security boundary
 
 Authenticated users can read only jobs where they are the sender or assigned driver. They cannot create, alter or delete courier jobs directly. The contacts, PIN secrets and proof metadata tables have RLS enabled and no client grants. Event records are readable by job participants but are not client-writable.
 
-No public dispatch, proximity discovery, automated notifications, proof upload, payment or payout RPC is implemented by this slice. Failed-delivery and sender-authorized return are included. Contact reveal is authenticated and stage-aware. The courier page does not yet include private proof uploads, masked contact relay, notifications or failure/return handling. Future server functions must reveal phone details only when operationally necessary and validate driver/service eligibility.
+No public dispatch, proximity discovery, automated notifications, payment or payout RPC is implemented by this slice. Failed-delivery and sender-authorized return are included. Contact reveal is authenticated and stage-aware. The courier page now includes private proof uploads and participant-only evidence viewing. It does not include masked contact relay or automated notifications. Future server functions must reveal phone details only when operationally necessary and validate driver/service eligibility.
 
 ## Still required before a courier pilot
 
 1. Add sender-facing courier job form and client integration with `customer_create_courier_job`; the server-side creation RPC is now in place.
-2. Add private proof uploads, masked contact relay, notifications and failed-delivery/return handling, then test the full handoff; never silently assign a driver.
+2. Add masked contact relay and notifications, then test the full handoff; never silently assign a driver.
 3. Add deterministic distance/zone pricing and show the complete price before confirmation.
 4. Add UI for the existing pickup/delivery PIN issue and verify RPCs, then test expiry, cooldown, lockout and all state transitions.
-5. Provision a private proof-of-delivery storage bucket with MIME/size restrictions, signed access, retention and moderation.
-6. Implement event-writing status RPCs and failed-delivery/return workflows.
+5. Implement and test operator-controlled proof retention cleanup and evidence moderation; the bucket is private and signed access is in place, but scheduled deletion and moderation are not.
+6. Verify event-writing status RPCs and failed-delivery/return workflows across real devices.
 7. Add recipient contact reveal rules and masked calling/messaging; do not expose contact fields through general job reads.
 8. Add passenger/driver UI, notifications and real iPhone end-to-end tests.
 

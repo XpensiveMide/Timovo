@@ -449,6 +449,74 @@ def main():
     storage_read(None, False, "Anonymous user")
     print("PASS: private Storage object is readable by its owner and AAL2 admin only")
 
+    # Exercise courier evidence upload and participant-only access with a synthetic job.
+    courier_job_id = str(uuid.uuid4())
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "INSERT INTO public.courier_jobs "
+         "(id,sender_id,assigned_driver_id,status,parcel_category,parcel_description,quantity,"
+         "pickup_state,pickup_city,pickup_address,recipient_name,delivery_state,delivery_city,delivery_address) "
+         f"VALUES ('{courier_job_id}','{other_id}','{driver_id}','delivery_arrived','documents',"
+         "'Synthetic CI parcel',1,'Ekiti','Ado-Ekiti','Synthetic pickup','CI recipient',"
+         "'Ondo','Akure','Synthetic delivery')"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    courier_object_key = f"{courier_job_id}/{driver_id}/{uuid.uuid4()}.pdf"
+    courier_upload_url = f"{api}/storage/v1/object/courier-delivery-proofs/{courier_object_key}"
+    request(
+        "POST", courier_upload_url,
+        {**anon_headers, "Authorization": f"Bearer {users['driver']['token']}",
+         "Content-Type": "application/pdf", "x-upsert": "false"},
+        fake_pdf, expected={200}
+    )
+    _, registered_proof, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_register_courier_delivery_proof",
+        {**anon_headers, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_job_id": courier_job_id, "p_object_key": courier_object_key,
+         "p_proof_type": "photo", "p_recipient_name_confirmed": "CI recipient",
+         "p_note": "Synthetic private evidence"}, expected={200}
+    )
+    if not registered_proof.get("proof_id") or not registered_proof.get("retention_until"):
+        fail("Assigned driver could not register courier proof with retention metadata")
+    def courier_storage_read(token, expected_success, label):
+        headers = {"apikey": anon}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        code, _, _ = request("GET", courier_upload_url, headers, expected=None)
+        if expected_success and not (200 <= code < 300):
+            fail(f"{label} could not read permitted courier evidence (HTTP {code})")
+        if not expected_success and 200 <= code < 300:
+            fail(f"{label} unexpectedly read private courier evidence")
+    courier_storage_read(users["driver"]["token"], True, "Assigned driver")
+    courier_storage_read(users["other"]["token"], True, "Sender")
+    courier_storage_read(users["observer"]["token"], False, "Unrelated user")
+    courier_storage_read(None, False, "Anonymous user")
+    for role in ("driver", "other"):
+        _, proof_rows, _ = request(
+            "POST", f"{api}/rest/v1/rpc/courier_list_delivery_proofs",
+            {**anon_headers, "Authorization": f"Bearer {users[role]['token']}"},
+            {"p_job_id": courier_job_id}, expected={200}
+        )
+        if not isinstance(proof_rows, list) or len(proof_rows) != 1:
+            fail(f"{role} could not list the courier evidence for their own job")
+    request(
+        "POST", f"{api}/rest/v1/rpc/courier_list_delivery_proofs",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {"p_job_id": courier_job_id}, expected={400, 403}
+    )
+    print("PASS: courier proof upload, metadata registration, sender/driver read access and unrelated-user denial")
+    request(
+        "DELETE", f"{api}/storage/v1/object/courier-delivery-proofs",
+        {**service_headers}, {"prefixes": [courier_object_key]}, expected={200}
+    )
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.courier_delivery_proofs WHERE job_id='{courier_job_id}'; "
+         f"DELETE FROM public.courier_job_events WHERE job_id='{courier_job_id}'; "
+         f"DELETE FROM public.courier_jobs WHERE id='{courier_job_id}';"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
     # Remove the synthetic object and users from the local disposable stack.
     request(
         "DELETE", f"{api}/storage/v1/object/driver-documents",
