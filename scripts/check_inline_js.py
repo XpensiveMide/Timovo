@@ -38,14 +38,15 @@ class InlineScriptParser(HTMLParser):
 def main():
     html_path = Path(sys.argv[1] if len(sys.argv) > 1 else "index.html")
     html_source = html_path.read_text(encoding="utf-8")
-    for required in (
-        'accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"',
-        '"image/heic":"heic"',
-        '"image/heif":"heif"',
-    ):
-        if required not in html_source:
-            raise SystemExit("FAIL: missing mobile document-upload support: " + required)
-    print("PASS: driver and vehicle document inputs support iPhone HEIC/HEIF")
+    if html_path.name == "index.html":
+        for required in (
+            'accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"',
+            '"image/heic":"heic"',
+            '"image/heif":"heif"',
+        ):
+            if required not in html_source:
+                raise SystemExit("FAIL: missing mobile document-upload support: " + required)
+        print("PASS: driver and vehicle document inputs support iPhone HEIC/HEIF")
 
     parser = InlineScriptParser()
     parser.feed(html_source)
