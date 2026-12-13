@@ -1687,6 +1687,7 @@ function populateCities(state){
  towns.forEach(item=>{
   const option=document.createElement("option");option.value=item.city;
   option.textContent=item.city+(item.is_active?"":" · Coming soon");
+  option.disabled=!item.is_active;
   citySelect.appendChild(option);
  });
  citySelect.disabled=towns.length===0;
