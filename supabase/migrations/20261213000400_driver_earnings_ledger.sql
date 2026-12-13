@@ -135,7 +135,10 @@ begin
   )
   on conflict (booking_id) do update
   set payment_attempt_id = excluded.payment_attempt_id,
-      driver_id = excluded.driver_id,
+      driver_id = case
+        when current_earning.driver_id is distinct from excluded.driver_id then current_earning.driver_id
+        else excluded.driver_id
+      end,
       currency = excluded.currency,
       gross_amount = excluded.gross_amount,
       refunded_amount = excluded.refunded_amount,
@@ -143,6 +146,7 @@ begin
       commission_amount = excluded.commission_amount,
       driver_net_amount = excluded.driver_net_amount,
       status = case
+        when current_earning.driver_id is distinct from excluded.driver_id then 'recovery_required'
         when current_earning.paid_at is not null
           and (excluded.status in ('reversed','recovery_required')
             or excluded.refunded_amount > current_earning.refunded_amount)
