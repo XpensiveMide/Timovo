@@ -28,7 +28,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 <main>
 <section class="card">
 <h1>Shared trip status</h1>
-<p class="muted">Someone you trust shared this trip with you. This page shows limited trip details and refreshes automatically.</p>
+<p class="muted">Someone you trust shared this trip with you. This page shows limited trip details and refreshes automatically. Approximate driver location appears only during an active trip when the driver is sharing it.</p>
 <div id="tripStatus" class="status">Checking secure link…</div>
 <p id="updated" class="muted"></p>
 </section>
@@ -45,6 +45,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 <h2>Assigned driver</h2>
 <p id="driverName"></p>
 <p id="vehicle" class="muted"></p>
+</section>
+<section class="card" id="locationCard" hidden>
+<h2>Approximate live location</h2>
+<p class="muted">Shown only while the trip is in progress and the driver is sharing location. The map position is approximate and may be delayed.</p>
+<a id="mapLink" href="#" target="_blank" rel="noopener noreferrer">View approximate driver location</a>
+<p id="locationUpdated" class="muted"></p>
 </section>
 <section class="card">
 <p class="muted">For privacy, this link does not show the passenger's phone number or allow you to change the booking. The passenger can revoke access at any time. If you believe someone is in immediate danger, contact local emergency services directly.</p>
@@ -78,6 +84,15 @@ async function refreshTrip(){
    el("vehicle").textContent=[v.color,v.make,v.model,v.vehicle_type,v.plate_number?"Plate "+v.plate_number:null].filter(Boolean).join(" · ")||"Verified vehicle details unavailable";
    el("driverCard").hidden=false;
   }
+  const live=data.live_location;
+  if(live&&Number.isFinite(Number(live.latitude))&&Number.isFinite(Number(live.longitude))
+    &&Number(live.latitude)>=-90&&Number(live.latitude)<=90
+    &&Number(live.longitude)>=-180&&Number(live.longitude)<=180){
+   const lat=Number(live.latitude),lon=Number(live.longitude);
+   el("mapLink").href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(lat)+"&mlon="+encodeURIComponent(lon)+"#map=15/"+encodeURIComponent(lat)+"/"+encodeURIComponent(lon);
+   el("locationUpdated").textContent="Location updated: "+new Date(live.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+   el("locationCard").hidden=false;
+  }else{el("locationCard").hidden=true;}
   el("updated").textContent="Last updated: "+new Date(data.updated_at||Date.now()).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
   el("expiry").textContent="This private link expires: "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
  }catch(e){el("tripStatus").textContent="Unable to refresh trip status. Check your connection.";}
