@@ -440,7 +440,7 @@ jobs:
               RAISE EXCEPTION 'Stage-aware courier contact RPC grants are incorrect';
             END IF;
             IF position('sender_id=v_user_id' in pg_get_functiondef('public.courier_get_stage_contacts(uuid)'::regprocedure)) = 0
-              OR position('assigned_driver_id=v_user_id' in pg_get_functiondef('public.courier_get_stage_contacts(uuid)'::regprocedure)) = 0
+              OR position('assigned_driver_id is distinct from v_user_id' in pg_get_functiondef('public.courier_get_stage_contacts(uuid)'::regprocedure)) = 0
               OR position('picked_up' in pg_get_functiondef('public.courier_get_stage_contacts(uuid)'::regprocedure)) = 0 THEN
               RAISE EXCEPTION 'Courier contact reveal must enforce participant and delivery-stage checks';
             END IF;
