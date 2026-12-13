@@ -14,6 +14,7 @@ The courier schema is intentionally separate from passenger ride bookings. It es
 - A privacy-limited `driver_list_courier_requests` feed returns only parcel and city/state route details to approved, available drivers with a current licence; exact addresses and contact details are withheld.
 - A sender-only `sender_list_courier_offers` RPC returns fare, approved driver name and verified vehicle details (including plate) to the owner of the request, without revealing driver phone or private minimum fare.
 - A mobile-friendly `courier.html` page is linked from the homepage and account centre. It supports sender requests, driver opportunity feed, driver fare offers, counteroffers and sender review of driver/vehicle details.
+- The page also includes assigned-driver handoff controls: sender can issue one-time pickup and delivery PINs, and the assigned driver can record arrival, verify PINs, start transit and confirm delivery.
 - Separate courier driver offers with private driver minimum fares, sender counteroffers, driver accept/decline/revised-fare responses, and sender acceptance.
 - Offer acceptance rechecks driver approval, current licence, availability, pickup city/state, vehicle approval and current vehicle documents before assigning. Other pending offers are superseded and the assigned driver is taken offline.
 - A participant-readable, server-authored status event timeline.
@@ -23,12 +24,12 @@ The courier schema is intentionally separate from passenger ride bookings. It es
 
 Authenticated users can read only jobs where they are the sender or assigned driver. They cannot create, alter or delete courier jobs directly. The contacts, PIN secrets and proof metadata tables have RLS enabled and no client grants. Event records are readable by job participants but are not client-writable.
 
-No public dispatch, proximity discovery, contact disclosure, proof upload, payment or payout RPC is implemented by this slice. The initial courier page does not yet include PIN handoff controls, driver assigned-trip detail screens or notifications. Future server functions must reveal phone details only when operationally necessary and validate driver/service eligibility.
+No public dispatch, proximity discovery, contact disclosure, proof upload, payment or payout RPC is implemented by this slice. The courier page does not yet include private proof uploads, masked contact relay, notifications or failure/return handling. Future server functions must reveal phone details only when operationally necessary and validate driver/service eligibility.
 
 ## Still required before a courier pilot
 
 1. Add sender-facing courier job form and client integration with `customer_create_courier_job`; the server-side creation RPC is now in place.
-2. Add assigned-trip details and pickup/delivery PIN controls to the courier page, then test the full handoff; never silently assign a driver.
+2. Add private proof uploads, masked contact relay, notifications and failed-delivery/return handling, then test the full handoff; never silently assign a driver.
 3. Add deterministic distance/zone pricing and show the complete price before confirmation.
 4. Add UI for the existing pickup/delivery PIN issue and verify RPCs, then test expiry, cooldown, lockout and all state transitions.
 5. Provision a private proof-of-delivery storage bucket with MIME/size restrictions, signed access, retention and moderation.
