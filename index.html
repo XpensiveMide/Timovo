@@ -5567,6 +5567,8 @@ async function loadAdminDashboard() {
           refreshTownOptions();
           townSelect.value = item.driver.operating_city || "";
           statusSelect.value = "";
+          arrangementSelect.value = "";
+          readinessSelect.value = "";
           searchInput.value = item.driver_id;
           renderDriverApplications();
           const target = [...results.querySelectorAll("[data-driver-id]")].find(node => node.dataset.driverId === item.driver_id);
@@ -5590,6 +5592,8 @@ async function loadAdminDashboard() {
     <div class="field"><label>FILTER BY STATE</label><select id="adminDriverStateFilter"><option value="">All states</option></select></div>
     <div class="field"><label>FILTER BY TOWN</label><select id="adminDriverTownFilter"><option value="">All towns</option></select></div>
     <div class="field"><label>APPLICATION STATUS</label><select id="adminDriverStatusFilter"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+    <div class="field"><label>VEHICLE ARRANGEMENT</label><select id="adminDriverArrangementFilter"><option value="">All arrangements</option><option value="own_vehicle">Own vehicle</option><option value="partner_vehicle">Partner vehicle</option><option value="rented_leased">Rented / leased</option><option value="no_vehicle">No vehicle yet</option><option value="not_selected">Not selected</option></select></div>
+    <div class="field"><label>DOCUMENT & VEHICLE READINESS</label><select id="adminDriverReadinessFilter"><option value="">All readiness levels</option><option value="complete">All required checks approved</option><option value="incomplete">Needs documents or review</option></select></div>
     <div class="field"><label>FIND DRIVER</label><input id="adminDriverSearch" type="search" placeholder="Search driver ID"></div>
   `;
   const exportButton = document.createElement("button");
@@ -5606,6 +5610,8 @@ async function loadAdminDashboard() {
   const stateSelect = filters.querySelector("#adminDriverStateFilter");
   const townSelect = filters.querySelector("#adminDriverTownFilter");
   const statusSelect = filters.querySelector("#adminDriverStatusFilter");
+  const arrangementSelect = filters.querySelector("#adminDriverArrangementFilter");
+  const readinessSelect = filters.querySelector("#adminDriverReadinessFilter");
   const searchInput = filters.querySelector("#adminDriverSearch");
 
   const states = [...new Set(drivers.map(d => d.operating_state).filter(Boolean))].sort();
@@ -5637,8 +5643,14 @@ async function loadAdminDashboard() {
       const stateMatch = !stateSelect.value || driver.operating_state === stateSelect.value;
       const townMatch = !townSelect.value || driver.operating_city === townSelect.value;
       const statusMatch = !statusSelect.value || driver.verification_status === statusSelect.value;
+      const arrangementMatch = !arrangementSelect.value ||
+        (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value);
+      const readiness = readinessByDriver.get(driver.id) || { identity: false, licence: false, vehicle: false };
+      const requirementsComplete = !licenceError && !vehicleRowsError && readiness.identity && readiness.licence && readiness.vehicle;
+      const readinessMatch = !readinessSelect.value ||
+        (readinessSelect.value === "complete" ? requirementsComplete : !requirementsComplete);
       const searchMatch = !search || driver.id.toLowerCase().includes(search);
-      return stateMatch && townMatch && statusMatch && searchMatch;
+      return stateMatch && townMatch && statusMatch && arrangementMatch && readinessMatch && searchMatch;
     });
 
     const counts = {
@@ -5646,12 +5658,21 @@ async function loadAdminDashboard() {
       pending: drivers.filter(d => d.verification_status === "pending").length,
       approved: drivers.filter(d => d.verification_status === "approved").length,
       rejected: drivers.filter(d => d.verification_status === "rejected").length,
-      missingTown: drivers.filter(d => !d.operating_city || !d.operating_state).length
+      missingTown: drivers.filter(d => !d.operating_city || !d.operating_state).length,
+      noVehicle: drivers.filter(d => d.vehicle_arrangement === "no_vehicle").length,
+      partnerOrRental: drivers.filter(d => ["partner_vehicle","rented_leased"].includes(d.vehicle_arrangement)).length,
+      requirementsComplete: drivers.filter(d => {
+        const r = readinessByDriver.get(d.id);
+        return !licenceError && !vehicleRowsError && !!(r && r.identity && r.licence && r.vehicle);
+      }).length
     };
     summary.textContent = "All applications: " + counts.total +
       " · Pending: " + counts.pending +
       " · Approved: " + counts.approved +
       " · Rejected: " + counts.rejected +
+      " · No vehicle yet: " + counts.noVehicle +
+      " · Partner / rental: " + counts.partnerOrRental +
+      " · All checks approved: " + (licenceError || vehicleRowsError ? "unavailable" : counts.requirementsComplete) +
       " · Missing town: " + counts.missingTown +
       " · Showing: " + selected.length;
 
@@ -5906,13 +5927,18 @@ async function loadAdminDashboard() {
       (!stateSelect.value || driver.operating_state === stateSelect.value) &&
       (!townSelect.value || driver.operating_city === townSelect.value) &&
       (!statusSelect.value || driver.verification_status === statusSelect.value) &&
+      (!arrangementSelect.value || (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value)) &&
+      (!readinessSelect.value || (readinessSelect.value === "complete"
+        ? (!licenceError && !vehicleRowsError && !!(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle))
+        : (licenceError || vehicleRowsError || !(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle)))) &&
       (!search || driver.id.toLowerCase().includes(search))
     );
-    const columns = ["driver_id","operating_state","operating_town","verification_status","vehicle_arrangement","application_date","availability"];
+    const columns = ["driver_id","operating_state","operating_town","verification_status","vehicle_arrangement","document_readiness","application_date","availability"];
     const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
     const rows = selected.map(driver => [
       driver.id, driver.operating_state, driver.operating_city,
       driver.verification_status, driver.vehicle_arrangement,
+      (!licenceError && !vehicleRowsError && readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle) ? "requirements_complete" : (licenceError || vehicleRowsError ? "not_confirmed" : "needs_documents_or_review"),
       driver.created_at ? new Date(driver.created_at).toISOString() : "",
       driver.is_available ? "online" : "offline"
     ]);
@@ -5935,6 +5961,8 @@ async function loadAdminDashboard() {
   });
   townSelect.addEventListener("change", renderDriverApplications);
   statusSelect.addEventListener("change", renderDriverApplications);
+  arrangementSelect.addEventListener("change", renderDriverApplications);
+  readinessSelect.addEventListener("change", renderDriverApplications);
   searchInput.addEventListener("input", renderDriverApplications);
   refreshTownOptions();
   renderDriverApplications();
