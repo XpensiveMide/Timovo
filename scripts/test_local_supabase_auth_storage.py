@@ -413,6 +413,16 @@ def main():
         fail("Accepted booking did not persist the correct driver, verified vehicle, and agreed counter fare")
     print("PASS: verified driver submits private minimum, counters passenger, and passenger acceptance atomically assigns the agreed counter fare")
 
+    # The previous acceptance correctly took the synthetic driver offline.
+    # Restore availability only in this disposable CI database before the next isolated trip.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
+         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
+         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
     # Verify the driver can accept a passenger counteroffer at/above the private minimum.
     third_booking_payload = {**booking_payload,
         "pickup": "TIMOVO CI driver-accept counter pickup",
