@@ -188,6 +188,7 @@ async function loadSenderJobs(){
    const deliveryPinButton=btn("Issue delivery PIN","light",async()=>{const {data,error}=await db.rpc("customer_issue_courier_delivery_pin",{p_job_id:job.id});setStatus("createStatus",error?error.message:"Delivery PIN: "+data.delivery_pin+" · Expires "+new Date(data.expires_at).toLocaleString());});
    el.append(deliveryPinButton);
   }
+  if(["delivery_arrived","delivered","delivery_failed","returning","returned"].includes(job.status))await showCourierProofs(job.id,el);
   root.append(el);
  }
 }
