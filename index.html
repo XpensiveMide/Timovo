@@ -2909,7 +2909,7 @@ async function loadDriverDashboard() {
     <div class="bookingitem">
       <strong>Before submitting vehicle documents</strong>
       <p class="muted">Choose the correct registered vehicle, then upload each document separately. Vehicle registration and insurance must both be approved before that vehicle can be used for TIMOVO trips. If you submit a roadworthiness certificate, it must also be approved and current.</p>
-      <p class="muted">Use a clear, complete image or PDF where the document text and dates can be read. Accepted files: PDF, JPG or PNG, up to 10 MB each.</p>
+      <p class="muted">Use a clear, complete image or PDF where the document text and dates can be read. Accepted files: PDF, JPG, PNG, HEIC or HEIF, up to 10 MB each.</p>
     </div>
     <form id="vehicleDocumentForm">
       <div class="field"><label>REGISTERED VEHICLE</label><select id="vehicleDocumentVehicle" required><option value="">Register a vehicle first</option></select></div>
@@ -2919,7 +2919,7 @@ async function loadDriverDashboard() {
         <option value="roadworthiness">Roadworthiness certificate</option>
       </select></div>
       <div class="field"><label id="vehicleDocumentExpiryLabel">DOCUMENT EXPIRY DATE (REQUIRED FOR INSURANCE AND ROADWORTHINESS)</label><input id="vehicleDocumentValidUntil" type="date" aria-describedby="vehicleDocumentExpiryHelp"><small class="muted" id="vehicleDocumentExpiryHelp">Enter the printed expiry date for insurance and roadworthiness. Registration expiry is optional. Dates must be in the future.</small></div>
-      <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif" required></div>
+      <div class="field"><label>CHOOSE FILE (PDF, JPG, PNG, HEIC OR HEIF · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif" required></div>
       <button class="primary" type="submit">Upload vehicle document</button>
     </form>
     <div id="driverVehicleDocumentList"></div>
@@ -2927,7 +2927,7 @@ async function loadDriverDashboard() {
     <div class="bookingitem">
       <strong>Before submitting identity documents</strong>
       <p class="muted">Upload your own identity document and driver's licence. Make sure the name, photograph, document number and relevant dates are visible and readable. Submit one document at a time; each submission is reviewed before it can be approved.</p>
-      <p class="muted">Accepted files: PDF, JPG or PNG, up to 10 MB each. Vehicle documents must be uploaded separately against the correct registered vehicle.</p>
+      <p class="muted">Accepted files: PDF, JPG, PNG, HEIC or HEIF, up to 10 MB each. Vehicle documents must be uploaded separately against the correct registered vehicle.</p>
     </div>
     <form id="driverDocumentForm">
       <div class="field"><label>DOCUMENT TYPE</label>
@@ -2940,7 +2940,7 @@ async function loadDriverDashboard() {
         <input id="driverDocumentValidUntil" type="date" aria-describedby="driverDocumentExpiryHelp">
         <small class="muted" id="driverDocumentExpiryHelp">A future expiry date is required for a driver's licence. Identity-document expiry is optional when no expiry is printed.</small>
       </div>
-      <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label>
+      <div class="field"><label>CHOOSE FILE (PDF, JPG, PNG, HEIC OR HEIF · MAX 10 MB)</label>
         <input id="driverDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif" required>
       </div>
       <button class="primary" type="submit">Upload verification document</button>
@@ -3102,7 +3102,7 @@ async function loadDriverDashboard() {
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
     if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){
-      status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";
+      status.textContent="Choose a PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";
       return;
     }
     const extension=({"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"})[file.type];
@@ -3164,7 +3164,7 @@ async function loadDriverDashboard() {
       status.textContent="Enter a future expiry date for this document.";return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
-    if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";return;}
+    if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";return;}
     const extension=({"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"})[file.type];
     const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
     const submit=vehicleDocumentForm.querySelector("button[type=submit]");
