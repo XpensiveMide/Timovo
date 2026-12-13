@@ -141,7 +141,6 @@ begin
   from public.vehicles v
   where v.driver_id = v_booking.driver_id
     and v.verification_status = 'approved'
-  order by v.created_at desc
   limit 1;
 
   update public.trip_share_links
