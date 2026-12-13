@@ -9,7 +9,7 @@ create table if not exists public.corporate_accounts (
   display_name text not null check (length(btrim(display_name)) between 2 and 140),
   legal_name text check (legal_name is null or length(btrim(legal_name)) between 2 and 180),
   billing_email text check (billing_email is null or length(btrim(billing_email)) <= 254),
-  billing_address text check (billing_address is null or length(billing_address)) <= 500,
+  billing_address text check (billing_address is null or length(btrim(billing_address)) <= 500),
   country text not null default 'Nigeria' check (country='Nigeria'),
   status text not null default 'pending_review'
     check (status in ('pending_review','active','suspended','closed')),
