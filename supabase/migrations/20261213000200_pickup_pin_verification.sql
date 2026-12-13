@@ -44,7 +44,7 @@ begin
 
   if not found or v_booking.customer_id is distinct from v_customer_id
      or v_booking.driver_id is null
-     or v_booking.status not in ('accepted','arrived') then
+     or (v_booking.status is distinct from 'accepted' and v_booking.status is distinct from 'arrived') then
     raise exception 'Pickup PIN is available only for your active assigned trip';
   end if;
 
@@ -118,7 +118,7 @@ begin
   for update;
 
   if not found or v_booking.driver_id is distinct from v_driver_id
-     or v_booking.status <> 'arrived' then
+     or v_booking.status is distinct from 'arrived' then
     raise exception 'Only the assigned driver can verify pickup for an arrived trip';
   end if;
 
@@ -200,11 +200,11 @@ begin
     raise exception 'This trip is not assigned to your driver account';
   end if;
 
-  if p_next_status = 'arrived' and v_booking.status <> 'accepted' then
+  if p_next_status = 'arrived' and v_booking.status is distinct from 'accepted' then
     raise exception 'You can mark arrival only after the trip is accepted';
-  elsif p_next_status = 'in_progress' and v_booking.status <> 'arrived' then
+  elsif p_next_status = 'in_progress' and v_booking.status is distinct from 'arrived' then
     raise exception 'Mark arrival before starting the trip';
-  elsif p_next_status = 'completed' and v_booking.status <> 'in_progress' then
+  elsif p_next_status = 'completed' and v_booking.status is distinct from 'in_progress' then
     raise exception 'Only an active trip can be completed';
   end if;
 
