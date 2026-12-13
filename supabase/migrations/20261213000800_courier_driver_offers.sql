@@ -156,19 +156,22 @@ declare
   v_driver_id uuid:=auth.uid();
   v_offer public.courier_driver_offers%rowtype;
   v_job public.courier_jobs%rowtype;
+  v_job_id uuid;
   v_driver public.drivers%rowtype;
   v_vehicle public.vehicles%rowtype;
   v_minimum numeric;
 begin
   if v_driver_id is null then raise exception 'Sign in as the assigned driver'; end if;
   if p_accept is null then raise exception 'Choose whether to accept or decline the counteroffer'; end if;
+  select job_id into v_job_id from public.courier_driver_offers where id=p_offer_id and driver_id=v_driver_id;
+  if not found then raise exception 'There is no active sender counteroffer for this driver'; end if;
+  select * into v_job from public.courier_jobs where id=v_job_id for update;
   select * into v_offer from public.courier_driver_offers
-  where id=p_offer_id and driver_id=v_driver_id for update;
+  where id=p_offer_id and driver_id=v_driver_id and job_id=v_job_id for update;
   if not found or v_offer.status<>'pending' or v_offer.negotiation_status<>'countered'
     or v_offer.passenger_counter_fare is null then
     raise exception 'There is no active sender counteroffer for this driver';
   end if;
-  select * into v_job from public.courier_jobs where id=v_offer.job_id for update;
   if not found or v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
     raise exception 'This courier request is no longer available';
   end if;
@@ -225,14 +228,18 @@ declare
   v_sender_id uuid:=auth.uid();
   v_offer public.courier_driver_offers%rowtype;
   v_job public.courier_jobs%rowtype;
+  v_job_id uuid;
   v_driver public.drivers%rowtype;
   v_vehicle public.vehicles%rowtype;
   v_fare numeric;
 begin
   if v_sender_id is null then raise exception 'Sign in as the sender'; end if;
-  select * into v_offer from public.courier_driver_offers where id=p_offer_id for update;
+  select job_id into v_job_id from public.courier_driver_offers where id=p_offer_id;
+  if not found then raise exception 'This courier offer is no longer available'; end if;
+  select * into v_job from public.courier_jobs where id=v_job_id for update;
+  if not found or v_job.sender_id is distinct from v_sender_id then raise exception 'This courier request does not belong to your account'; end if;
+  select * into v_offer from public.courier_driver_offers where id=p_offer_id and job_id=v_job_id for update;
   if not found or v_offer.status<>'pending' then raise exception 'This courier offer is no longer available'; end if;
-  select * into v_job from public.courier_jobs where id=v_offer.job_id for update;
   if not found or v_job.sender_id is distinct from v_sender_id
     or v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
     raise exception 'This courier request is no longer available';
@@ -285,17 +292,20 @@ declare
   v_driver_id uuid:=auth.uid();
   v_offer public.courier_driver_offers%rowtype;
   v_job public.courier_jobs%rowtype;
+  v_job_id uuid;
   v_minimum numeric;
 begin
   if v_driver_id is null or p_counter_fare is null or p_counter_fare<100 then
     raise exception 'Enter a valid revised fare';
   end if;
+  select job_id into v_job_id from public.courier_driver_offers where id=p_offer_id and driver_id=v_driver_id;
+  if not found then raise exception 'There is no active sender counteroffer to revise'; end if;
+  select * into v_job from public.courier_jobs where id=v_job_id for update;
   select * into v_offer from public.courier_driver_offers
-  where id=p_offer_id and driver_id=v_driver_id for update;
+  where id=p_offer_id and driver_id=v_driver_id and job_id=v_job_id for update;
   if not found or v_offer.status<>'pending' or v_offer.negotiation_status<>'countered' then
     raise exception 'There is no active sender counteroffer to revise';
   end if;
-  select * into v_job from public.courier_jobs where id=v_offer.job_id for update;
   if not found or v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
     raise exception 'This courier request is no longer available';
   end if;
