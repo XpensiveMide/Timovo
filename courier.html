@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07131f">
+<title>TIMOVO Courier | Every Move, Elevated.</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#07131f;--navy2:#102b38;--lime:#c6f36a;--gold:#e4bd69;--ink:#132a34;--muted:#687a7b;--line:#e0e8e1;--paper:#f4f6f1}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(120deg,#07131f,#102c38);color:#fff;padding:18px clamp(16px,4vw,52px);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:23px;font-weight:900;letter-spacing:3px}.brand small{display:block;color:var(--lime);font-size:9px;letter-spacing:2px;margin-top:4px}
+header a{color:#e7d6a8;text-decoration:none;font-size:12px;font-weight:700}
+main{max-width:1080px;margin:auto;padding:24px 14px 55px}
+.hero{padding:26px;border-radius:22px;background:linear-gradient(115deg,#081622,#173943);color:#fff;border:1px solid rgba(228,189,105,.25)}
+.hero small{color:var(--lime);font-weight:900;letter-spacing:2px;font-size:10px}.hero h1{font-size:clamp(29px,6vw,46px);letter-spacing:-.05em;margin:12px 0}.hero p{color:#d1dcda;line-height:1.65;max-width:650px;font-size:13px}
+.notice{margin:15px 0;padding:13px;border:1px solid #dbe5d9;border-radius:12px;background:#fff;font-size:12px;line-height:1.6;color:#526567}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:0 9px 24px rgba(12,32,38,.045);min-width:0}.panel h2{font-size:19px;margin:0 0 7px;letter-spacing:-.03em}.muted{color:var(--muted);font-size:11px;line-height:1.55}
+label{display:block;font-size:10px;font-weight:850;letter-spacing:.08em;color:#53686a;margin:0 0 5px}
+input,select,textarea{width:100%;border:1px solid #d7e1dc;border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:13px;margin:0 0 12px;min-width:0}
+textarea{min-height:68px;resize:vertical}
+button{border:0;border-radius:10px;padding:11px 14px;font-weight:800;font-size:12px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:linear-gradient(110deg,#d8f68d,#a8d84d);color:#122632}.dark{background:#0b1d2a;color:#fff}.light{background:#edf3e7;color:#35522e;border:1px solid #d9e5d0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.actions button{flex:1}
+.status{margin-top:10px;padding:10px;border-radius:9px;background:#f1f5ed;color:#53635d;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.card{border:1px solid var(--line);border-radius:13px;padding:13px;margin-top:10px;background:#fbfcf9;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.card strong{font-size:13px}.tag{display:inline-block;background:#eaf3dd;color:#476a2d;padding:3px 7px;border-radius:20px;font-size:9px;font-weight:900;margin:0 5px 5px 0}
+.offer{padding:10px;border:1px solid #e3e9e1;border-radius:10px;margin-top:8px;background:#fff}
+.hidden{display:none!important}
+footer{text-align:center;padding:22px;color:#71807e;font-size:10px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.hero{padding:22px}.panel{padding:15px}header{align-items:flex-start}.brand{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="brand">TIMOVO<small>COURIER & DELIVERY</small></div><a href="index.html">← Back to TIMOVO</a></header>
+<main>
+<section class="hero"><small>ONE CONNECTED MOBILITY NETWORK</small><h1>Send it. Track it. Deliver it.</h1><p>Request a parcel delivery, review driver-set fares and agree the price before a driver is assigned. TIMOVO does not silently dispatch a courier.</p></section>
+<div id="pageNotice" class="notice" role="status">Checking your TIMOVO account…</div>
+<div id="previewWarning" class="notice hidden">Development preview only. This page is read-only and cannot create requests, submit offers or change account data.</div>
+<div class="grid">
+<section class="panel" id="senderPanel">
+<h2>Request a delivery</h2><p class="muted">Tell us what you are sending and where it must go. Your contact details stay private from the public driver feed.</p>
+<form id="courierForm">
+<label for="parcelCategory">PARCEL TYPE</label><select id="parcelCategory" required><option value="documents">Documents</option><option value="small_parcel">Small parcel</option><option value="medium_parcel">Medium parcel</option><option value="large_parcel">Large parcel</option><option value="fragile">Fragile item</option><option value="food">Food</option><option value="other">Other</option></select>
+<label for="parcelDescription">PARCEL DESCRIPTION</label><textarea id="parcelDescription" maxlength="500" required placeholder="Describe the item. Do not include passwords or sensitive information."></textarea>
+<div class="grid" style="margin:0;gap:8px"><div><label for="parcelQuantity">QUANTITY</label><input id="parcelQuantity" type="number" min="1" max="100" value="1" required></div><div><label for="parcelWeight">WEIGHT (KG · OPTIONAL)</label><input id="parcelWeight" type="number" min=".01" max="5000" step=".01"></div></div>
+<label for="senderPhone">YOUR PHONE NUMBER</label><input id="senderPhone" type="tel" maxlength="32" autocomplete="tel" required placeholder="+234…">
+<label for="recipientName">RECIPIENT NAME</label><input id="recipientName" maxlength="120" required>
+<label for="recipientPhone">RECIPIENT PHONE NUMBER</label><input id="recipientPhone" type="tel" maxlength="32" required placeholder="+234…">
+<div class="grid" style="margin:0;gap:8px"><div><label for="pickupState">PICKUP STATE</label><input id="pickupState" maxlength="100" required placeholder="e.g. Ekiti"></div><div><label for="pickupCity">PICKUP CITY / TOWN</label><input id="pickupCity" maxlength="100" required placeholder="e.g. Ado-Ekiti"></div></div>
+<label for="pickupAddress">PICKUP ADDRESS</label><textarea id="pickupAddress" maxlength="500" required placeholder="Full pickup address"></textarea>
+<label for="pickupInstructions">PICKUP INSTRUCTIONS (OPTIONAL)</label><textarea id="pickupInstructions" maxlength="1000"></textarea>
+<div class="grid" style="margin:0;gap:8px"><div><label for="deliveryState">DELIVERY STATE</label><input id="deliveryState" maxlength="100" required></div><div><label for="deliveryCity">DELIVERY CITY / TOWN</label><input id="deliveryCity" maxlength="100" required></div></div>
+<label for="deliveryAddress">DELIVERY ADDRESS</label><textarea id="deliveryAddress" maxlength="500" required placeholder="Full delivery address"></textarea>
+<label for="deliveryInstructions">DELIVERY INSTRUCTIONS (OPTIONAL)</label><textarea id="deliveryInstructions" maxlength="1000"></textarea>
+<label for="declaredValue">DECLARED VALUE IN NAIRA (OPTIONAL)</label><input id="declaredValue" type="number" min="0" step=".01">
+<button class="primary" type="submit" id="createCourierJob">Submit delivery request</button>
+</form><div id="createStatus" class="status" aria-live="polite">Sign in to submit a delivery request.</div>
+</section>
+<section class="panel" id="senderJobsPanel"><h2>My delivery requests</h2><p class="muted">Your requests and driver offers will appear here.</p><button class="light" id="refreshSenderJobs" type="button">Refresh my requests</button><div id="senderJobs" aria-live="polite" class="muted" style="margin-top:10px">No requests loaded yet.</div></section>
+<section class="panel" id="driverFeedPanel"><h2>Courier opportunities</h2><p class="muted">Only approved, available drivers with a current licence can see requests in their operating pickup town. Exact addresses and phone numbers are not shown here.</p><button class="dark" id="refreshDriverFeed" type="button">Refresh opportunities</button><div id="driverFeed" aria-live="polite" class="muted" style="margin-top:10px">Driver opportunities are available to eligible signed-in drivers.</div></section>
+<section class="panel" id="driverOffersPanel"><h2>My courier offers</h2><p class="muted">Manage your offers and respond to sender counteroffers.</p><button class="light" id="refreshDriverOffers" type="button">Refresh my offers</button><div id="driverOffers" aria-live="polite" class="muted" style="margin-top:10px">No offers loaded yet.</div></section><section class="panel" id="driverAssignedPanel"><h2>My assigned deliveries</h2><p class="muted">Manage pickup and delivery handoffs for courier jobs assigned to you.</p><button class="dark" id="refreshAssignedJobs" type="button">Refresh assigned deliveries</button><div id="assignedJobs" aria-live="polite" class="muted" style="margin-top:10px">No assigned deliveries loaded yet.</div></section>
+</div>
+</main>
+<footer>TIMOVO · Every Move, Elevated. · Service availability depends on approved local drivers.</footer>
+<script>
+const SUPABASE_URL="https://xgtqeoeuxlvqwyqyolki.supabase.co";
+const SUPABASE_KEY="sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const preview=location.hostname.startsWith("deploy-preview-")||(location.hostname.endsWith(".timovo.pages.dev")&&location.hostname!=="timovo.pages.dev");
+let user=null;
+const $=id=>document.getElementById(id);
+const setStatus=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+const safe=(value)=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const money=value=>Number(value||0).toLocaleString("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0});
+function btn(label,cls,handler){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",handler);return b;}
+function card(title,body){const el=document.createElement("article");el.className="card";el.innerHTML="<strong>"+safe(title)+"</strong>"+body;return el;}
+function lockPreview(){if(preview){$("previewWarning").classList.remove("hidden");["courierForm","refreshSenderJobs","refreshDriverFeed","refreshDriverOffers","refreshAssignedJobs"].forEach(id=>{const el=$(id);if(el)el.disabled=true;});}}
+async function init(){
+ lockPreview();
+ const {data,error}=await db.auth.getSession();
+ if(error){setStatus("pageNotice","Could not check your sign-in. Refresh and try again.");return;}
+ user=data.session?.user||null;
+ if(!user){setStatus("pageNotice","Sign in to TIMOVO first, then return here to send a parcel or manage courier offers.");$("senderPanel").classList.add("hidden");$("senderJobsPanel").classList.add("hidden");$("driverFeedPanel").classList.add("hidden");$("driverOffersPanel").classList.add("hidden");$("driverAssignedPanel").classList.add("hidden");return;}
+ setStatus("pageNotice","Signed in as "+(user.email||"your TIMOVO account")+". Choose whether you are sending a parcel or handling courier offers.");
+ if(preview)return;
+ await Promise.all([loadSenderJobs(),loadDriverFeed(),loadDriverOffers(),loadAssignedJobs()]);
+}
+async function loadSenderJobs(){
+ const root=$("senderJobs");root.textContent="Loading your requests…";
+ const {data,error}=await db.from("courier_jobs").select("id,status,parcel_category,parcel_description,quantity,pickup_state,pickup_city,pickup_address,delivery_state,delivery_city,delivery_address,quoted_fare,agreed_fare,created_at").eq("sender_id",user.id).order("created_at",{ascending:false}).limit(30);
+ if(error){root.textContent="Could not load your delivery requests. "+error.message;return;}
+ root.replaceChildren();
+ if(!data?.length){root.textContent="You have not submitted a courier request yet.";return;}
+ for(const job of data){
+  const el=card(job.parcel_category.replaceAll("_"," "),"<p>"+safe(job.parcel_description)+"</p><span class='tag'>"+safe(job.status)+"</span><p>"+safe(job.pickup_city)+", "+safe(job.pickup_state)+" → "+safe(job.delivery_city)+", "+safe(job.delivery_state)+"</p><p>"+safe(job.pickup_address)+" → "+safe(job.delivery_address)+"</p><p>Agreed fare: "+(job.agreed_fare?money(job.agreed_fare):"Not agreed")+"</p>");
+  const {data:offers,error:offerError}=await db.rpc("sender_list_courier_offers",{p_job_id:job.id});
+  if(offerError){el.append(document.createTextNode("Offers could not be loaded."));}
+  else for(const offer of offers||[]){
+   const box=document.createElement("div");box.className="offer";
+   box.innerHTML="<b>Driver offer</b> · "+money(offer.offered_fare)+"<br><span class='tag'>"+safe(offer.offer_status)+" / "+safe(offer.negotiation_status)+"</span><p>Driver: "+safe(offer.driver_name)+"<br>Vehicle: "+safe([offer.vehicle_color,offer.vehicle_make,offer.vehicle_model,offer.vehicle_type].filter(Boolean).join(" "))+"<br>Plate: "+safe(offer.vehicle_plate||"Not available")+"</p>"+(offer.passenger_counter_fare?"<br>Counteroffer: "+money(offer.passenger_counter_fare):"")+(offer.driver_counter_fare?"<br>Driver revised fare: "+money(offer.driver_counter_fare):"");
+   if(offer.offer_status==="pending"){
+    const actions=document.createElement("div");actions.className="actions";
+    actions.append(btn("Accept fare","primary",async()=>{const {error}=await db.rpc("sender_accept_courier_offer",{p_offer_id:offer.offer_id});setStatus("createStatus",error?error.message:"Fare accepted and driver assignment submitted.");await loadSenderJobs();}));
+    if(offer.negotiation_status==="none"){
+     actions.append(btn("Counteroffer","light",async()=>{const v=prompt("Enter your counteroffer in naira:");if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<100){alert("Enter a valid amount of at least ₦100.");return;}const {error}=await db.rpc("sender_counter_courier_offer",{p_offer_id:offer.offer_id,p_counter_fare:n});setStatus("createStatus",error?error.message:"Counteroffer sent to driver.");await loadSenderJobs();}));
+    }
+    box.append(actions);
+   }
+   el.append(box);
+  }
+  if(job.status==="delivery_failed"){
+   el.append(btn("Request parcel return","dark",async()=>{
+    const note=prompt("Optional instructions for returning the parcel:");
+    if(note===null)return;
+    const {error}=await db.rpc("customer_request_courier_return",{p_job_id:job.id,p_return_note:note});
+    setStatus("createStatus",error?error.message:"Return requested. Issue a return PIN for the driver.");
+    await loadSenderJobs();
+   }));
+  }
+  if(job.status==="returning"){
+   el.append(btn("Issue return PIN","primary",async()=>{
+    const {data,error}=await db.rpc("customer_issue_courier_return_pin",{p_job_id:job.id});
+    setStatus("createStatus",error?error.message:"Return PIN: "+data.return_pin+" · Expires "+new Date(data.expires_at).toLocaleString());
+   }));
+  }
+  if(job.status!=="requested"&&job.status!=="offered"&&job.status!=="accepted"){
+   el.append(btn("View delivery contact details","light",async()=>{
+    const {data,error}=await db.rpc("courier_get_stage_contacts",{p_job_id:job.id});
+    if(error){setStatus("createStatus",error.message);return;}
+    const contacts=data?.[0];if(!contacts){setStatus("createStatus","Contact details are not available.");return;}
+    const box=document.createElement("div");box.className="status";
+    box.textContent="Your sender phone: "+contacts.sender_phone+" · Recipient: "+contacts.recipient_phone;
+    el.append(box);
+   }));
+  }
+  if(job.status==="assigned"||job.status==="pickup_arrived"){
+   const pinButton=btn("Issue pickup PIN","light",async()=>{const {data,error}=await db.rpc("customer_issue_courier_pickup_pin",{p_job_id:job.id});setStatus("createStatus",error?error.message:"Pickup PIN: "+data.pickup_pin+" · Expires "+new Date(data.expires_at).toLocaleString());});
+   el.append(pinButton);
+  }
+  if(["assigned","pickup_arrived","picked_up","in_transit","delivery_arrived"].includes(job.status)){
+   const deliveryPinButton=btn("Issue delivery PIN","light",async()=>{const {data,error}=await db.rpc("customer_issue_courier_delivery_pin",{p_job_id:job.id});setStatus("createStatus",error?error.message:"Delivery PIN: "+data.delivery_pin+" · Expires "+new Date(data.expires_at).toLocaleString());});
+   el.append(deliveryPinButton);
+  }
+  root.append(el);
+ }
+}
+async function loadDriverFeed(){
+ const root=$("driverFeed");root.textContent="Loading eligible opportunities…";
+ const {data,error}=await db.rpc("driver_list_courier_requests",{p_limit:30});
+ if(error){root.textContent=error.message.includes("approved")||error.message.includes("licence")?"Driver opportunities require an approved, available driver account and a current licence.":error.message;return;}
+ root.replaceChildren();
+ if(!data?.length){root.textContent="No open courier requests are available in your active pickup town right now.";return;}
+ for(const job of data){
+  const el=card(job.parcel_category.replaceAll("_"," "),"<p>"+safe(job.parcel_description)+"</p><p>"+safe(job.pickup_city)+", "+safe(job.pickup_state)+" → "+safe(job.delivery_city)+", "+safe(job.delivery_state)+"</p><p>Quantity: "+safe(job.quantity)+(job.weight_kg?" · Weight: "+safe(job.weight_kg)+" kg":"")+"</p>");
+  el.append(btn("Make a fare offer","dark",async()=>{
+   const {data:vehicles,error:vehicleError}=await db.from("vehicles").select("id,vehicle_type,make,model,plate_number").eq("driver_id",user.id).eq("verification_status","approved");
+   if(vehicleError||!vehicles?.length){alert("You need an approved vehicle with current documents before offering.");return;}
+   const choice=prompt("Choose your vehicle by number:\n"+vehicles.map((v,i)=>(i+1)+". "+[v.make,v.model,v.vehicle_type].filter(Boolean).join(" ")).join("\n"));
+   if(choice===null)return;const vehicle=vehicles[Number(choice)-1];if(!vehicle){alert("Choose a valid vehicle number.");return;}
+   const fare=Number(prompt("Your fare in naira (₦):"));if(!Number.isFinite(fare)||fare<100){alert("Enter a valid fare.");return;}
+   const minimum=Number(prompt("Your private minimum acceptable fare in naira (not shown to the sender):"));if(!Number.isFinite(minimum)||minimum<100||minimum>fare){alert("Enter a valid private minimum no higher than your offer.");return;}
+   const {error}=await db.rpc("driver_submit_courier_offer",{p_job_id:job.job_id,p_offered_fare:fare,p_minimum_fare:minimum,p_vehicle_id:vehicle.id});
+   setStatus("pageNotice",error?error.message:"Your courier fare offer has been submitted.");await Promise.all([loadDriverFeed(),loadDriverOffers(),loadAssignedJobs()]);
+  }));
+  root.append(el);
+ }
+}
+
+async function loadAssignedJobs(){
+ const root=$("assignedJobs");if(!root)return;root.textContent="Loading assigned deliveries…";
+ const {data,error}=await db.from("courier_jobs").select("id,status,parcel_category,parcel_description,quantity,pickup_state,pickup_city,pickup_address,delivery_state,delivery_city,delivery_address,recipient_name,created_at").eq("assigned_driver_id",user.id).order("created_at",{ascending:false}).limit(30);
+ if(error){root.textContent="Could not load assigned deliveries. "+error.message;return;}
+ root.replaceChildren();
+ if(!data?.length){root.textContent="No courier deliveries are assigned to you.";return;}
+ for(const job of data){
+  const el=card(job.parcel_category.replaceAll("_"," "),"<span class='tag'>"+safe(job.status)+"</span><p>"+safe(job.parcel_description)+"</p><p>Pickup: "+safe(job.pickup_address)+", "+safe(job.pickup_city)+", "+safe(job.pickup_state)+"</p><p>Delivery: "+safe(job.delivery_address)+", "+safe(job.delivery_city)+", "+safe(job.delivery_state)+"</p><p>Recipient: "+safe(job.recipient_name)+"</p>");
+  if(["assigned","pickup_arrived","picked_up","in_transit","delivery_arrived"].includes(job.status)){
+   el.append(btn(job.status==="assigned"||job.status==="pickup_arrived"?"Show sender contact":"Show recipient contact","light",async()=>{
+    const {data,error}=await db.rpc("courier_get_stage_contacts",{p_job_id:job.id});
+    if(error){setStatus("pageNotice",error.message);return;}
+    const contacts=data?.[0];if(!contacts){setStatus("pageNotice","Contact details are not available.");return;}
+    const box=document.createElement("div");box.className="status";
+    box.textContent="Sender: "+contacts.sender_phone+(contacts.recipient_phone?" · Recipient: "+contacts.recipient_phone:" · Recipient phone becomes available after pickup.");
+    el.append(box);
+   }));
+  }
+  if(job.status==="assigned")el.append(btn("I have arrived at pickup","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"pickup_arrived"});setStatus("pageNotice",error?error.message:"Pickup arrival recorded. Ask the sender for the pickup PIN.");await loadAssignedJobs();}));
+  if(job.status==="pickup_arrived")el.append(btn("Verify pickup PIN","primary",async()=>{const pin=prompt("Enter the six-digit pickup PIN from the sender:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_pickup_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Pickup PIN response received."));await loadAssignedJobs();}));
+  if(job.status==="picked_up")el.append(btn("Start delivery journey","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"in_transit"});setStatus("pageNotice",error?error.message:"Parcel marked in transit.");await loadAssignedJobs();}));
+  if(job.status==="in_transit")el.append(btn("I have arrived at delivery","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"delivery_arrived"});setStatus("pageNotice",error?error.message:"Delivery arrival recorded. Ask the recipient for the delivery PIN.");await loadAssignedJobs();}));
+  if(job.status==="delivery_arrived")el.append(btn("Verify recipient PIN","primary",async()=>{const pin=prompt("Enter the six-digit delivery PIN from the recipient:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_delivery_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Delivery PIN response received."));await loadAssignedJobs();}));
+  if(job.status==="delivery_arrived")el.append(btn("Report failed delivery","light",async()=>{const reason=prompt("Why could you not complete delivery?");if(reason===null)return;const {error}=await db.rpc("driver_report_courier_delivery_failure",{p_job_id:job.id,p_reason:reason});setStatus("pageNotice",error?error.message:"Failed delivery recorded. The sender can now request a return.");await loadAssignedJobs();}));
+  if(job.status==="returning")el.append(btn("Verify return PIN","primary",async()=>{const pin=prompt("Enter the six-digit return PIN from the sender:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_return_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Return PIN response received."));await loadAssignedJobs();}));
+  root.append(el);
+ }
+}
+async function loadDriverOffers(){
+ const root=$("driverOffers");root.textContent="Loading your offers…";
+ const {data,error}=await db.from("courier_driver_offers").select("id,job_id,offered_fare,passenger_counter_fare,driver_counter_fare,status,negotiation_status,created_at").eq("driver_id",user.id).order("created_at",{ascending:false}).limit(30);
+ if(error){root.textContent="Could not load your offers. "+error.message;return;}
+ root.replaceChildren();
+ if(!data?.length){root.textContent="You have not submitted any courier offers yet.";return;}
+ for(const offer of data){
+  const el=card("Your offer · "+money(offer.offered_fare),"<span class='tag'>"+safe(offer.status)+" / "+safe(offer.negotiation_status)+"</span>"+(offer.passenger_counter_fare?"<p>Sender counteroffer: "+money(offer.passenger_counter_fare)+"</p>":"")+(offer.driver_counter_fare?"<p>Your revised fare: "+money(offer.driver_counter_fare)+"</p>":""));
+  if(offer.status==="pending"&&offer.negotiation_status==="countered"){
+   const actions=document.createElement("div");actions.className="actions";
+   actions.append(btn("Accept counteroffer","primary",async()=>{const {error}=await db.rpc("driver_respond_to_courier_counter",{p_offer_id:offer.id,p_accept:true});setStatus("pageNotice",error?error.message:"Counteroffer accepted; assignment updated.");await Promise.all([loadDriverOffers(),loadDriverFeed()]);}));
+   actions.append(btn("Decline","light",async()=>{const {error}=await db.rpc("driver_respond_to_courier_counter",{p_offer_id:offer.id,p_accept:false});setStatus("pageNotice",error?error.message:"Counteroffer declined.");await loadDriverOffers();}));
+   actions.append(btn("Send revised fare","dark",async()=>{const n=Number(prompt("Enter your revised fare in naira:"));if(!Number.isFinite(n)||n<100)return;const {error}=await db.rpc("driver_counter_sender_courier_offer",{p_offer_id:offer.id,p_counter_fare:n});setStatus("pageNotice",error?error.message:"Revised fare sent to sender.");await loadDriverOffers();}));
+   el.append(actions);
+  }
+  root.append(el);
+ }
+}
+$("courierForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!user){setStatus("createStatus","Sign in to submit a delivery request.");return;}if(preview)return;
+ const n=id=>$(id).value.trim();
+ const job={parcel_category:n("parcelCategory"),parcel_description:n("parcelDescription"),quantity:Number(n("parcelQuantity")),weight_kg:n("parcelWeight")||null,declared_value:n("declaredValue")||null,sender_phone:n("senderPhone"),recipient_name:n("recipientName"),recipient_phone:n("recipientPhone"),pickup_state:n("pickupState"),pickup_city:n("pickupCity"),pickup_address:n("pickupAddress"),pickup_instructions:n("pickupInstructions"),delivery_state:n("deliveryState"),delivery_city:n("deliveryCity"),delivery_address:n("deliveryAddress"),delivery_instructions:n("deliveryInstructions")};
+ const button=$("createCourierJob");button.disabled=true;setStatus("createStatus","Submitting your courier request securely…");
+ try{const {data,error}=await db.rpc("customer_create_courier_job",{p_job:job});if(error)throw error;setStatus("createStatus","Request created. Drivers in your pickup town can now review the parcel summary and submit fares. No driver is assigned until you accept an offer.");$("courierForm").reset();$("parcelQuantity").value="1";await loadSenderJobs();await loadDriverFeed();}
+ catch(error){setStatus("createStatus","Request not submitted: "+(error.message||"Please try again."));}
+ finally{button.disabled=false;}
+});
+$("refreshSenderJobs").addEventListener("click",loadSenderJobs);
+$("refreshDriverFeed").addEventListener("click",loadDriverFeed);
+$("refreshDriverOffers").addEventListener("click",loadDriverOffers);
+$("refreshAssignedJobs").addEventListener("click",loadAssignedJobs);
+init();
+</script>
+</body>
+</html>
