@@ -2805,6 +2805,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverOpenBookings"></div>
   <div id="driverActiveTrips"></div>
   <div id="driverCompletedTrips"></div>
+  <div id="driverEarnings"></div>
 <section class="bookingitem hidden" id="driverAiPanel" style="margin-top:14px">
  <h3>Driver AI co-pilot</h3>
  <p class="muted">Guidance on trip preparation, safe driving, professional conduct and using TIMOVO. Never use the phone while driving. This assistant cannot accept trips or change driver status.</p>
@@ -2817,6 +2818,77 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 
 </section>
 `);
+
+async function loadDriverEarnings(){
+ const area=document.getElementById("driverEarnings");
+ if(!area)return;
+ if(!currentUser){area.innerHTML="";return;}
+ area.innerHTML="<h3>My earnings</h3><p class='muted'>Loading your payment-backed earnings records...</p>";
+ try{
+  const {data,error}=await db.from("driver_earnings_ledger")
+   .select("booking_id,gross_amount,refunded_amount,commission_rate,commission_amount,driver_net_amount,status,completed_at,available_at,paid_at,currency")
+   .eq("driver_id",currentUser.id).order("completed_at",{ascending:false}).limit(100);
+  if(error){
+   area.innerHTML="<h3>My earnings</h3><p class='muted'>The earnings ledger is not available in this release yet. No payout is being promised or processed from this screen.</p>";
+   return;
+  }
+  const rows=data||[];
+  const money=value=>"₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const total=rows.reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
+  const gross=rows.reduce((sum,row)=>sum+Number(row.gross_amount||0),0);
+  const commission=rows.reduce((sum,row)=>sum+Number(row.commission_amount||0),0);
+  const refunded=rows.reduce((sum,row)=>sum+Number(row.refunded_amount||0),0);
+  const pending=rows.filter(row=>row.status==="pending"&&(!row.available_at||new Date(row.available_at).getTime()>Date.now()))
+   .reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
+  const eligible=rows.filter(row=>row.status==="available"||(row.status==="pending"&&row.available_at&&new Date(row.available_at).getTime()<=Date.now()))
+   .reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
+  const paid=rows.filter(row=>row.status==="paid").reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
+  const recovery=rows.filter(row=>row.status==="recovery_required").reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
+  area.innerHTML="<h3>My earnings</h3><p class='muted'>Only confirmed Paystack payments linked to completed trips appear here. A 24-hour clearing hold applies before a trip becomes eligible for payout review.</p>";
+  const summary=document.createElement("div");summary.className="row";
+  const metrics=[
+   ["Net driver earnings",money(total)],
+   ["Eligible after hold",money(eligible)],
+   ["Clearing hold",money(pending)],
+   ["Paid out",money(paid)],
+   ["Gross fares",money(gross)],
+   ["Refunded fares",money(refunded)],
+   ["Platform commission",money(commission)]
+  ];
+  metrics.forEach(([label,value])=>{
+   const card=document.createElement("div");card.className="bookingitem";
+   const title=document.createElement("small");title.className="muted";title.textContent=label;
+   const amount=document.createElement("strong");amount.textContent=value;amount.style.display="block";amount.style.fontSize="18px";
+   card.append(title,amount);summary.appendChild(card);
+  });
+  area.appendChild(summary);
+  if(recovery>0){
+   const warning=document.createElement("p");warning.className="muted";
+   warning.textContent="Refund reconciliation needs payout review: "+money(recovery)+". Do not make a manual transfer until support has reconciled the refund.";
+   warning.style.color="#9b3d2b";area.appendChild(warning);
+  }
+  const note=document.createElement("p");note.className="muted";
+  note.textContent="Eligible does not mean transferred. Driver bank payouts and cash-out controls are not enabled yet.";
+  area.appendChild(note);
+  if(!rows.length){
+   const empty=document.createElement("p");empty.className="muted";
+   empty.textContent="No earnings yet. Your ledger updates only after a trip is completed and its Paystack payment is confirmed.";
+   area.appendChild(empty);return;
+  }
+  const history=document.createElement("div");history.className="bookingitem";
+  const heading=document.createElement("strong");heading.textContent="Recent trip earnings";
+  history.appendChild(heading);
+  rows.slice(0,20).forEach(row=>{
+   const item=document.createElement("p");item.className="muted";
+   const state=row.status==="pending"&&row.available_at&&new Date(row.available_at).getTime()<=Date.now()?"eligible for payout review":row.status.replaceAll("_"," ");
+   item.textContent=new Date(row.completed_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+" · "+money(row.driver_net_amount)+" net · "+state;
+   history.appendChild(item);
+  });
+  area.appendChild(history);
+ }catch(error){
+  area.innerHTML="<h3>My earnings</h3><p class='muted'>Your earnings could not be confirmed. Refresh the driver workspace before relying on these figures.</p>";
+ }
+}
 
 async function loadDriverDashboard() {
   const applicationEntry = window.timovoAccountRole === "passenger";
@@ -2833,6 +2905,7 @@ async function loadDriverDashboard() {
     document.getElementById("driverOpenBookings").innerHTML = "";
     document.getElementById("driverActiveTrips").innerHTML = "";
     document.getElementById("driverCompletedTrips").innerHTML = "";
+    document.getElementById("driverEarnings").innerHTML = "";
     return;
   }
 
@@ -2855,6 +2928,7 @@ async function loadDriverDashboard() {
   if (!driver) {
     document.getElementById("driverAvailability").innerHTML = "";
     document.getElementById("driverOpenBookings").innerHTML = "";
+    document.getElementById("driverEarnings").innerHTML = "";
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
       <h3 class="driver-section-title"><img src="https://tb-static.uber.com/prod/udam-assets/fc82c8e5-ffa4-5cd9-92c2-e67698c39636.jpg" alt="" loading="lazy">Drive with TIMOVO</h3>
@@ -3374,6 +3448,7 @@ async function loadDriverDashboard() {
     else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
     await loadDriverActiveTrips();
     await loadDriverCompletedTrips();
+    await loadDriverEarnings();
   } else {
     const pendingItems = [
       { label: "Driver profile review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Current status: " + String(driver.verification_status || "pending").replace(/_/g," ") + " · awaiting administrator review" },
