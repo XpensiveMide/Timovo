@@ -1022,7 +1022,11 @@ function timovoStartDriverPresence(){
  if(!navigator.geolocation){if(status)status.textContent='Location sharing is not supported by this browser.';return;}
  if(driverPresenceWatchId!==null)return;
  if(status)status.textContent='Requesting location permission…';
- driverPresenceWatchId=navigator.geolocation.watchPosition(timovoWriteDriverPresence,error=>{timovoStopDriverPresenceWatch();if(status)status.textContent=error.code===1?'Location permission denied. Allow location access in browser settings and try again.':'Unable to get your location. Check device location services.';const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Share live location';},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+ const geoOptions={enableHighAccuracy:true,maximumAge:10000,timeout:20000};
+ const locationError=error=>{timovoStopDriverPresenceWatch();if(status)status.textContent=error.code===1?'Location permission denied. Allow location access in browser settings and try again.':'Unable to get your location. Check device location services.';const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Share live location';};
+ driverPresenceWatchId=navigator.geolocation.watchPosition(timovoWriteDriverPresence,locationError,geoOptions);
+ navigator.geolocation.getCurrentPosition(timovoWriteDriverPresence,locationError,geoOptions);
+ driverPresenceHeartbeatId=setInterval(()=>{if(!driverPresenceStopping&&driverPresenceWatchId!==null)navigator.geolocation.getCurrentPosition(timovoWriteDriverPresence,locationError,geoOptions);},30000);
  const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Stop sharing location';
 }
 window.addEventListener('pagehide',timovoStopDriverPresenceWatch);
@@ -2541,9 +2545,24 @@ async function loadBookingsInternal(){
       card.appendChild(vehicleDetails);
     }
     if(item.status==="pending" && offer.status==="pending"){
+      if(offer.negotiation_enabled===true && offer.negotiation_status==="none"){
+        const counterWrap=document.createElement("div");counterWrap.className="inlineactions";
+        const counterInput=document.createElement("input");counterInput.type="number";counterInput.min="100";counterInput.step="50";counterInput.placeholder="Your counteroffer (₦)";counterInput.setAttribute("aria-label","Your counteroffer in naira");counterInput.style.maxWidth="210px";
+        const counterButton=document.createElement("button");counterButton.type="button";counterButton.className="secondary";counterButton.textContent="Make counteroffer";
+        counterButton.onclick=async()=>{const amount=Number(counterInput.value);if(!Number.isFinite(amount)||amount<100||amount>=Number(offer.offered_fare)){message("bookingMessage","Enter a counteroffer of at least ₦100 and lower than the driver's quoted fare.");return;}counterButton.disabled=true;try{const {error}=await db.rpc("customer_counter_driver_offer",{p_offer_id:offer.id,p_counter_fare:amount});if(error){message("bookingMessage",error.message||"Counteroffer could not be sent.");return;}message("bookingMessage","Your counteroffer was sent. The driver must respond before the fare is agreed.");await loadBookings();}catch(_){message("bookingMessage","We could not confirm the counteroffer. Refresh bookings before trying again.");}finally{counterButton.disabled=false;}};
+        counterWrap.append(counterInput,counterButton);card.appendChild(counterWrap);
+      }else if(offer.negotiation_status==="countered"){
+        const pending=document.createElement("p");pending.className="muted";pending.textContent="Your counteroffer: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+" · Waiting for the driver to respond.";card.appendChild(pending);
+      }else if(offer.negotiation_status==="driver_countered"){
+        const revised=document.createElement("p");revised.className="muted";revised.textContent="Driver's revised fare: ₦"+Number(offer.driver_counter_fare).toLocaleString("en-NG");card.appendChild(revised);
+        const decline=document.createElement("button");decline.type="button";decline.className="secondary";decline.textContent="Decline revised fare";
+        decline.onclick=async()=>{decline.disabled=true;try{const {error}=await db.rpc("customer_decline_driver_counteroffer",{p_offer_id:offer.id});if(error){message("bookingMessage",error.message||"Could not decline the revised fare.");return;}message("bookingMessage","Revised fare declined. You may still accept the original driver fare.");await loadBookings();}catch(_){message("bookingMessage","Could not confirm your response. Refresh bookings.");}finally{decline.disabled=false;}};
+        card.appendChild(decline);
+      }
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=vehicle?.verification_status==="approved"?"Accept this driver and fare":"Vehicle details need confirmation";
+      const acceptedFare=offer.negotiation_status==="driver_countered"?offer.driver_counter_fare:offer.offered_fare;
+      accept.textContent=vehicle?.verification_status==="approved"?"Accept driver · ₦"+Number(acceptedFare).toLocaleString("en-NG"):"Vehicle details need confirmation";
       accept.disabled=!vehicle||vehicle.verification_status!=="approved";
       accept.onclick=async()=>{
         if(accept.disabled)return;
@@ -3619,6 +3638,20 @@ async function loadDriverOpenBookings() {
         (existing.driver_counter_fare ? " · Your revised fare: ₦"+Number(existing.driver_counter_fare).toLocaleString() : "") +
         (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
+      if(existing.negotiation_status==="countered"){
+        const passengerOffer=document.createElement("p");passengerOffer.className="muted";passengerOffer.textContent="Passenger counteroffer: ₦"+Number(existing.passenger_counter_fare).toLocaleString("en-NG");
+        const actions=document.createElement("div");actions.className="inlineactions";
+        const acceptCounter=document.createElement("button");acceptCounter.type="button";acceptCounter.className="primary";acceptCounter.textContent="Accept passenger counteroffer";
+        acceptCounter.onclick=async()=>{acceptCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:true});if(error){statusMessage(error.message||"Counteroffer could not be accepted.");return;}statusMessage("Passenger counteroffer accepted. Check your assigned trip.");await loadDriverOpenBookings();}catch(_){statusMessage("Could not confirm acceptance. Refresh requests.");}finally{acceptCounter.disabled=false;}};
+        const declineCounter=document.createElement("button");declineCounter.type="button";declineCounter.className="secondary";declineCounter.textContent="Decline";
+        declineCounter.onclick=async()=>{declineCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:false});if(error){statusMessage(error.message||"Response could not be saved.");return;}statusMessage("Passenger counteroffer declined.");await loadDriverOpenBookings();}catch(_){statusMessage("Could not confirm response. Refresh requests.");}finally{declineCounter.disabled=false;}};
+        const revisedFare=document.createElement("input");revisedFare.type="number";revisedFare.min="100";revisedFare.step="50";revisedFare.placeholder="Your revised fare (₦)";
+        const sendRevised=document.createElement("button");sendRevised.type="button";sendRevised.className="secondary";sendRevised.textContent="Send revised fare";
+        sendRevised.onclick=async()=>{const amount=Number(revisedFare.value);if(!Number.isFinite(amount)||amount<100){statusMessage("Enter a valid revised fare.");return;}sendRevised.disabled=true;try{const {error}=await db.rpc("driver_counter_customer_offer",{p_offer_id:existing.id,p_counter_fare:amount});if(error){statusMessage(error.message||"Revised fare could not be sent.");return;}statusMessage("Your revised fare was sent to the passenger.");await loadDriverOpenBookings();}catch(_){statusMessage("Could not confirm revised fare. Refresh requests.");}finally{sendRevised.disabled=false;}};
+        actions.append(acceptCounter,declineCounter);card.append(passengerOffer,actions,revisedFare,sendRevised);
+      }else if(existing.negotiation_status==="driver_countered"){
+        const revised=document.createElement("p");revised.className="muted";revised.textContent="Your revised fare: ₦"+Number(existing.driver_counter_fare).toLocaleString("en-NG")+" · Waiting for passenger response.";card.appendChild(revised);
+      }
     } else {
       const vehicleSelect=document.createElement("select");
       vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
