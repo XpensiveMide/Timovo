@@ -2449,6 +2449,7 @@ async function loadBookingsInternal(){
    shareButton.className="secondary";shareButton.type="button";shareButton.style.marginTop="8px";
    shareButton.textContent="Share trip with trusted contact";
    shareButton.onclick=async()=>{
+    if(!confirm("This private link can be opened by anyone you send it to. It shows your route, trip status, the driver's first name and verified vehicle details. During an active trip, it may also show the driver's approximate live location if location sharing is enabled. Share it only with someone you trust."))return;
     shareButton.disabled=true;shareButton.textContent="Preparing private trip link...";
     try{
      const {data,error}=await db.rpc("customer_create_trip_share_link",{p_booking_id:item.id});
