@@ -975,6 +975,7 @@ let driverLocationWatchId = null;
 let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
 let driverPresenceWatchId = null;
+let driverPresenceHeartbeatId = null;
 let driverPresenceWriteBusy = false;
 let driverPresenceWritePromise = Promise.resolve();
 let driverPresenceStopping = false;
@@ -995,7 +996,10 @@ async function timovoWriteDriverPresence(position){
  driverPresenceWritePromise=write;
  await write;
 }
-function timovoStopDriverPresenceWatch(){if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}}
+function timovoStopDriverPresenceWatch(){
+ if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}
+ if(driverPresenceHeartbeatId!==null){clearInterval(driverPresenceHeartbeatId);driverPresenceHeartbeatId=null;}
+}
 async function timovoStopDriverPresence(){
  driverPresenceStopping=true;
  timovoStopDriverPresenceWatch();
@@ -1018,7 +1022,13 @@ function timovoStartDriverPresence(){
  if(!navigator.geolocation){if(status)status.textContent='Location sharing is not supported by this browser.';return;}
  if(driverPresenceWatchId!==null)return;
  if(status)status.textContent='Requesting location permission…';
- driverPresenceWatchId=navigator.geolocation.watchPosition(timovoWriteDriverPresence,error=>{timovoStopDriverPresenceWatch();if(status)status.textContent=error.code===1?'Location permission denied. Allow location access in browser settings and try again.':'Unable to get your location. Check device location services.';const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Share live location';},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+ const options={enableHighAccuracy:true,maximumAge:10000,timeout:20000};
+ driverPresenceWatchId=navigator.geolocation.watchPosition(timovoWriteDriverPresence,error=>{timovoStopDriverPresenceWatch();if(status)status.textContent=error.code===1?'Location permission denied. Allow location access in browser settings and try again.':'Unable to get your location. Check device location services.';const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Share live location';},options);
+ // watchPosition may not fire again while a driver is stationary. Refresh the
+ // timestamp periodically so a genuinely online, sharing driver stays discoverable.
+ const refreshPresence=()=>navigator.geolocation.getCurrentPosition(timovoWriteDriverPresence,()=>{},options);
+ refreshPresence();
+ driverPresenceHeartbeatId=setInterval(refreshPresence,30000);
  const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Stop sharing location';
 }
 window.addEventListener('pagehide',timovoStopDriverPresenceWatch);
