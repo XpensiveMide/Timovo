@@ -71,6 +71,40 @@ begin
 end;
 $function$;
 
+create or replace function public.customer_list_trip_share_links(p_booking_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_customer_id uuid := auth.uid();
+  v_booking public.bookings%rowtype;
+  v_links jsonb;
+begin
+  if v_customer_id is null then
+    raise exception 'Sign in as the passenger for this trip';
+  end if;
+
+  select * into v_booking from public.bookings
+  where id = p_booking_id and customer_id = v_customer_id;
+
+  if not found then
+    raise exception 'This trip does not belong to your account';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', l.id, 'created_at', l.created_at,
+    'expires_at', l.expires_at, 'revoked_at', l.revoked_at
+  ) order by l.created_at desc), '[]'::jsonb)
+  into v_links
+  from public.trip_share_links l
+  where l.booking_id = p_booking_id and l.customer_id = v_customer_id;
+
+  return v_links;
+end;
+$function$;
+
 create or replace function public.customer_revoke_trip_share_link(p_share_id uuid)
 returns jsonb
 language plpgsql
@@ -169,10 +203,10 @@ end;
 $function$;
 
 revoke all on function public.customer_create_trip_share_link(uuid) from public, anon;
-revoke all on function public.customer_revoke_trip_share_link(uuid) from public, anon;
+revoke all on function public.customer_revoke_trip_share_link(uuid) from public, anon;\nrevoke all on function public.customer_list_trip_share_links(uuid) from public, anon;
 revoke all on function public.public_get_shared_trip_status(text) from public;
 grant execute on function public.customer_create_trip_share_link(uuid) to authenticated;
-grant execute on function public.customer_revoke_trip_share_link(uuid) to authenticated;
+grant execute on function public.customer_revoke_trip_share_link(uuid) to authenticated;\ngrant execute on function public.customer_list_trip_share_links(uuid) to authenticated;
 grant execute on function public.public_get_shared_trip_status(text) to anon, authenticated;
 
 comment on table public.trip_share_links is
