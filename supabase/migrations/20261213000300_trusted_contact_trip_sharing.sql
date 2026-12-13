@@ -1,0 +1,164 @@
+-- TIMOVO trusted-contact trip sharing.
+-- High-entropy bearer token, stored only as a hash, with passenger revocation.
+
+begin;
+
+create table if not exists public.trip_share_links (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  customer_id uuid not null references auth.users(id) on delete cascade,
+  token_hash text not null unique,
+  created_at timestamptz not null default pg_catalog.now(),
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  last_accessed_at timestamptz,
+  access_count integer not null default 0 check (access_count >= 0),
+  constraint trip_share_expiry_after_creation check (expires_at > created_at)
+);
+
+create index if not exists trip_share_links_owner_booking_idx
+  on public.trip_share_links(customer_id, booking_id, created_at desc);
+
+alter table public.trip_share_links enable row level security;
+revoke all on public.trip_share_links from public, anon, authenticated;
+
+create or replace function public.customer_create_trip_share_link(p_booking_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_customer_id uuid := auth.uid();
+  v_booking public.bookings%rowtype;
+  v_token text;
+  v_share_id uuid;
+  v_expires_at timestamptz;
+begin
+  if v_customer_id is null then
+    raise exception 'Sign in as the passenger for this trip';
+  end if;
+
+  select * into v_booking
+  from public.bookings
+  where id = p_booking_id
+  for update;
+
+  if not found or v_booking.customer_id is distinct from v_customer_id
+     or v_booking.driver_id is null
+     or v_booking.status not in ('accepted','arrived','in_progress') then
+    raise exception 'Trip sharing is available only for your assigned active trip';
+  end if;
+
+  v_token := encode(extensions.gen_random_bytes(32), 'hex');
+  v_expires_at := pg_catalog.now() + interval '12 hours';
+
+  insert into public.trip_share_links(
+    booking_id, customer_id, token_hash, expires_at
+  )
+  values (
+    p_booking_id, v_customer_id,
+    encode(extensions.digest(v_token, 'sha256'), 'hex'),
+    v_expires_at
+  )
+  returning id into v_share_id;
+
+  return jsonb_build_object(
+    'share_id', v_share_id,
+    'share_token', v_token,
+    'expires_at', v_expires_at
+  );
+end;
+$function$;
+
+create or replace function public.customer_revoke_trip_share_link(p_share_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_customer_id uuid := auth.uid();
+  v_updated integer;
+begin
+  if v_customer_id is null then
+    raise exception 'Sign in as the passenger who created this trip link';
+  end if;
+
+  update public.trip_share_links
+  set revoked_at = pg_catalog.now()
+  where id = p_share_id
+    and customer_id = v_customer_id
+    and revoked_at is null;
+
+  get diagnostics v_updated = row_count;
+  return jsonb_build_object('revoked', v_updated = 1);
+end;
+$function$;
+
+create or replace function public.public_get_shared_trip_status(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_share public.trip_share_links%rowtype;
+  v_booking public.bookings%rowtype;
+begin
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
+    return jsonb_build_object('available', false, 'message', 'This trip link is invalid or unavailable');
+  end if;
+
+  select * into v_share
+  from public.trip_share_links
+  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')
+  for update;
+
+  if not found or v_share.revoked_at is not null or v_share.expires_at <= pg_catalog.now() then
+    return jsonb_build_object('available', false, 'message', 'This trip link has expired or was revoked');
+  end if;
+
+  select * into v_booking
+  from public.bookings
+  where id = v_share.booking_id;
+
+  if not found or v_booking.customer_id is distinct from v_share.customer_id
+     or v_booking.status not in ('accepted','arrived','in_progress','completed') then
+    return jsonb_build_object('available', false, 'message', 'Trip details are no longer available');
+  end if;
+
+  update public.trip_share_links
+  set last_accessed_at = pg_catalog.now(),
+      access_count = access_count + 1
+  where id = v_share.id;
+
+  return jsonb_build_object(
+    'available', true,
+    'service_type', v_booking.service_type,
+    'pickup', v_booking.pickup,
+    'destination', v_booking.destination,
+    'city', v_booking.city,
+    'state', v_booking.state,
+    'status', v_booking.status,
+    'scheduled_at', v_booking.scheduled_at,
+    'driver_arrived_at', v_booking.driver_arrived_at,
+    'trip_started_at', v_booking.trip_started_at,
+    'trip_completed_at', v_booking.trip_completed_at,
+    'updated_at', pg_catalog.now(),
+    'expires_at', v_share.expires_at
+  );
+end;
+$function$;
+
+revoke all on function public.customer_create_trip_share_link(uuid) from public, anon;
+revoke all on function public.customer_revoke_trip_share_link(uuid) from public, anon;
+revoke all on function public.public_get_shared_trip_status(text) from public;
+grant execute on function public.customer_create_trip_share_link(uuid) to authenticated;
+grant execute on function public.customer_revoke_trip_share_link(uuid) to authenticated;
+grant execute on function public.public_get_shared_trip_status(text) to anon, authenticated;
+
+comment on table public.trip_share_links is
+  'Private passenger-controlled trip share tokens. Only token hashes are stored; links expire and can be revoked.';
+
+commit;
