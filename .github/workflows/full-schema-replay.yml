@@ -235,6 +235,15 @@ jobs:
               OR has_function_privilege('anon','public.driver_verify_pickup_pin(uuid,text)','EXECUTE') THEN
               RAISE EXCEPTION 'pickup PIN RPC grants are incorrect';
             END IF;
+            IF NOT has_function_privilege('authenticated','public.driver_update_trip_status(uuid,text)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_update_trip_status(uuid,text)','EXECUTE') THEN
+              RAISE EXCEPTION 'driver trip status RPC grants are incorrect';
+            END IF;
+            IF position('gen_random_bytes' in pg_get_functiondef('public.customer_issue_pickup_pin(uuid)'::regprocedure)) = 0
+              OR position('verified_at' in pg_get_functiondef('public.driver_update_trip_status(uuid,text)'::regprocedure)) = 0
+              OR position('in_progress' in pg_get_functiondef('public.driver_update_trip_status(uuid,text)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'pickup PIN cryptographic generation or start gate is missing';
+            END IF;
             IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.driver_offer_private_terms'::regclass) THEN
               RAISE EXCEPTION 'private fare terms must have RLS enabled';
             END IF;
