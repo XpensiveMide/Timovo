@@ -312,6 +312,65 @@ begin
 end;
 $function$;
 
+
+-- Safe courier opportunity feed: only coarse route/parcel information is returned.
+-- Exact pickup/delivery addresses and all contact details remain hidden until assignment.
+create or replace function public.driver_list_courier_requests(p_limit integer default 30)
+returns table (
+  job_id uuid,
+  parcel_category text,
+  parcel_description text,
+  quantity integer,
+  weight_kg numeric,
+  length_cm numeric,
+  width_cm numeric,
+  height_cm numeric,
+  pickup_state text,
+  pickup_city text,
+  delivery_state text,
+  delivery_city text,
+  created_at timestamptz
+)
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_driver_id uuid:=auth.uid();
+  v_driver public.drivers%rowtype;
+begin
+  if v_driver_id is null then raise exception 'Sign in as a driver'; end if;
+  select * into v_driver from public.drivers where id=v_driver_id;
+  if not found or v_driver.verification_status<>'approved'
+    or v_driver.is_available is distinct from true
+    or not public.driver_has_current_license(v_driver_id) then
+    raise exception 'Only approved, available drivers with a current licence can view courier requests';
+  end if;
+  return query
+  select j.id,j.parcel_category,j.parcel_description,j.quantity,j.weight_kg,
+    j.length_cm,j.width_cm,j.height_cm,j.pickup_state,j.pickup_city,
+    j.delivery_state,j.delivery_city,j.created_at
+  from public.courier_jobs j
+  where j.assigned_driver_id is null
+    and j.status in ('requested','offered')
+    and lower(j.pickup_state)=lower(v_driver.operating_state)
+    and lower(j.pickup_city)=lower(v_driver.operating_city)
+    and exists (
+      select 1 from public.service_cities s
+      where lower(s.state)=lower(j.pickup_state)
+        and lower(s.city)=lower(j.pickup_city)
+        and s.country='Nigeria' and s.is_active=true
+    )
+  order by j.created_at desc
+  limit greatest(1,least(coalesce(p_limit,30),50));
+end;
+$function$;
+
+revoke all on function public.driver_list_courier_requests(integer) from public,anon;
+grant execute on function public.driver_list_courier_requests(integer) to authenticated;
+comment on function public.driver_list_courier_requests(integer) is
+  'Lists coarse courier opportunities for an approved available driver in their active pickup city; never returns exact addresses or contact details.';
+
 revoke all on function public.driver_submit_courier_offer(uuid,numeric,numeric,uuid) from public,anon;
 revoke all on function public.sender_counter_courier_offer(uuid,numeric) from public,anon;
 revoke all on function public.driver_respond_to_courier_counter(uuid,boolean) from public,anon;
