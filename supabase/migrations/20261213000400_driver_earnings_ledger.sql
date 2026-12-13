@@ -81,14 +81,14 @@ begin
     return;
   end if;
 
-  v_gross := greatest(0, round(v_payment.amount - coalesce(v_payment.amount_refunded,0),2));
-  v_refunded := greatest(0, round(coalesce(v_payment.amount_refunded,0),2));
-  v_commission := round(v_gross * v_rate,2);
-  v_net := greatest(0, v_gross - v_commission);
+  v_gross := greatest(0, round(v_payment.amount,2));
+  v_refunded := least(v_gross, greatest(0, round(coalesce(v_payment.amount_refunded,0),2)));
+  v_commission := round(greatest(0, v_gross - v_refunded) * v_rate,2);
+  v_net := greatest(0, v_gross - v_refunded - v_commission);
   v_completed_at := coalesce(v_booking.trip_completed_at, pg_catalog.now());
   v_available_at := v_completed_at + interval '24 hours';
   v_status := case
-    when v_gross <= 0 then 'reversed'
+    when v_gross - v_refunded <= 0 then 'reversed'
     when pg_catalog.now() >= v_available_at then 'available'
     else 'pending'
   end;
