@@ -3990,6 +3990,29 @@ refreshAccount = async function () {
     }, () => {
       if (currentUser?.id !== subscribedUserId) return;
       void loadDriverVerificationDocuments();
+      void loadDriverDashboard();
+      void loadAdminDashboard();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "vehicles"
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadDriverVehicles();
+      void loadDriverDashboard();
+      void loadAdminDashboard();
+    })
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "vehicle_verification_documents"
+    }, () => {
+      if (currentUser?.id !== subscribedUserId) return;
+      void loadDriverVehicleDocuments();
+      void loadDriverVehicles();
+      void loadDriverDashboard();
+      void loadAdminDashboard();
     })
     .on("postgres_changes", {
       event: "*",
