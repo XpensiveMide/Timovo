@@ -2,16 +2,20 @@ name: TIMOVO inline JavaScript syntax
 
 on:
   push:
-    branches: [main, feat/vehicle-verification-foundation, integration/fair-fare-on-safe-discovery, feature/pickup-pin-trip-safety, feature/trusted-contact-trip-sharing, feature/driver-earnings-ledger-current]
+    branches: [main, feat/vehicle-verification-foundation, integration/fair-fare-on-safe-discovery, feature/pickup-pin-trip-safety, feature/trusted-contact-trip-sharing, feature/driver-earnings-ledger-current, feature/ai-booking-conversation]
     paths:
       - 'index.html'
       - 'shared-trip.html'
+      - 'functions/api/ai/chat.js'
+      - 'scripts/test_ai_booking_contract.py'
       - 'scripts/check_inline_js.py'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'shared-trip.html'
+      - 'functions/api/ai/chat.js'
+      - 'scripts/test_ai_booking_contract.py'
       - 'scripts/check_inline_js.py'
       - '.github/workflows/inline-js-syntax.yml'
 
@@ -36,3 +40,5 @@ jobs:
         run: |
           python scripts/check_inline_js.py index.html
           python scripts/check_inline_js.py shared-trip.html
+          node --input-type=module --check < functions/api/ai/chat.js
+          python scripts/test_ai_booking_contract.py
