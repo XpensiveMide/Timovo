@@ -203,10 +203,12 @@ end;
 $function$;
 
 revoke all on function public.customer_create_trip_share_link(uuid) from public, anon;
-revoke all on function public.customer_revoke_trip_share_link(uuid) from public, anon;\nrevoke all on function public.customer_list_trip_share_links(uuid) from public, anon;
+revoke all on function public.customer_revoke_trip_share_link(uuid) from public, anon;
+revoke all on function public.customer_list_trip_share_links(uuid) from public, anon;
 revoke all on function public.public_get_shared_trip_status(text) from public;
 grant execute on function public.customer_create_trip_share_link(uuid) to authenticated;
-grant execute on function public.customer_revoke_trip_share_link(uuid) to authenticated;\ngrant execute on function public.customer_list_trip_share_links(uuid) to authenticated;
+grant execute on function public.customer_revoke_trip_share_link(uuid) to authenticated;
+grant execute on function public.customer_list_trip_share_links(uuid) to authenticated;
 grant execute on function public.public_get_shared_trip_status(text) to anon, authenticated;
 
 comment on table public.trip_share_links is
