@@ -529,6 +529,56 @@ def main():
         fail("Original fare was not preserved and assigned after passenger declined driver's revision")
     print("PASS: passenger declines driver's revised fare and can then accept the unchanged original fare")
 
+    # A cancelled booking must invalidate an otherwise pending driver offer.
+    # This is a real RPC rejection using synthetic identities in the disposable local stack.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
+         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
+         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    stale_booking_payload = {**booking_payload,
+        "pickup": "TIMOVO CI stale-offer pickup",
+        "destination": "TIMOVO CI stale-offer destination"}
+    _, stale_booking_insert, _ = rest(
+        "POST", "bookings", users["other"]["token"], stale_booking_payload,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(stale_booking_insert, list) or len(stale_booking_insert) != 1:
+        fail("Passenger could not create the stale-offer test booking")
+    stale_booking_id = stale_booking_insert[0].get("id")
+    _, stale_offer_id, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_booking_id": stale_booking_id, "p_offered_fare": 2000,
+         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
+    )
+    if not isinstance(stale_offer_id, str):
+        fail("Driver could not submit the synthetic stale-offer test fare")
+    _, cancelled_booking, _ = rest(
+        "PATCH", "bookings", users["other"]["token"], {"status": "cancelled"},
+        query=f"id=eq.{stale_booking_id}&select=id,status,driver_id",
+        expected={200}, prefer="return=representation"
+    )
+    if not isinstance(cancelled_booking, list) or len(cancelled_booking) != 1 or cancelled_booking[0].get("status") != "cancelled":
+        fail("Passenger could not cancel the synthetic stale-offer booking")
+    _, stale_accept, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+        {"p_offer_id": stale_offer_id}, expected={400, 403, 409}
+    )
+    _, stale_booking_after, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=f"id=eq.{stale_booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
+    )
+    if not isinstance(stale_booking_after, list) or len(stale_booking_after) != 1:
+        fail("Passenger could not verify the cancelled stale-offer booking")
+    stale_row = stale_booking_after[0]
+    if stale_row.get("status") != "cancelled" or stale_row.get("driver_id") is not None or stale_row.get("agreed_fare") is not None:
+        fail("A stale offer changed or assigned the cancelled booking")
+    print("PASS: cancelled booking invalidates its pending driver offer; stale acceptance is rejected without assignment")
+
     # Exercise the real live-location write trigger and passenger/driver RLS in the
     # disposable local stack. Bypass only the booking/driver lifecycle triggers while
     # seeding an already-approved synthetic driver and an accepted assigned trip.
