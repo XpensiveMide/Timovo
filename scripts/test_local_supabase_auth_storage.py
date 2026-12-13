@@ -5,6 +5,7 @@ Creates only synthetic users and one fake PDF in the local CI Supabase stack.
 Never points at the hosted TIMOVO project.
 """
 import base64
+import concurrent.futures
 import hashlib
 import hmac
 import json
@@ -588,6 +589,78 @@ def main():
     if stale_row.get("status") != "cancelled" or stale_row.get("driver_id") is not None or stale_row.get("agreed_fare") is not None:
         fail("A stale offer changed or assigned the cancelled booking")
     print("PASS: cancelled booking invalidates its pending driver offer; stale acceptance is rejected without assignment")
+
+    # Race the passenger and driver acceptance RPCs against the same
+    # countered offer. Both paths must serialize on the booking row; exactly
+    # one side may win and the agreed fare must match that winning response.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
+         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
+         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    race_booking_payload = {**booking_payload,
+        "pickup": "TIMOVO CI concurrent acceptance pickup",
+        "destination": "TIMOVO CI concurrent acceptance destination"}
+    _, race_booking_insert, _ = rest(
+        "POST", "bookings", users["other"]["token"], race_booking_payload,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(race_booking_insert, list) or len(race_booking_insert) != 1:
+        fail("Passenger could not create the concurrent-acceptance booking")
+    race_booking_id = race_booking_insert[0].get("id")
+    _, race_offer_id, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_booking_id": race_booking_id, "p_offered_fare": 2000,
+         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
+    )
+    if not isinstance(race_offer_id, str):
+        fail("Driver could not submit the concurrent-acceptance offer")
+    request(
+        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+        {"p_offer_id": race_offer_id, "p_counter_fare": 1600}, expected={200}
+    )
+    def race_accept(role):
+        if role == "passenger":
+            return request(
+                "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
+                {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+                {"p_offer_id": race_offer_id}
+            )
+        return request(
+            "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
+            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+            {"p_offer_id": race_offer_id, "p_accept": True}
+        )
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        race_results = list(pool.map(race_accept, ("passenger", "driver")))
+    winners = [(status, payload) for status, payload, _ in race_results if 200 <= status < 300]
+    losers = [(status, payload) for status, payload, _ in race_results if status >= 400]
+    if len(winners) != 1 or len(losers) != 1:
+        fail(f"Concurrent passenger/driver acceptance did not produce exactly one winner (HTTP statuses {[r[0] for r in race_results]})")
+    _, race_booking_after, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=f"id=eq.{race_booking_id}&select=id,status,driver_id,agreed_fare",
+        expected={200}
+    )
+    if not isinstance(race_booking_after, list) or len(race_booking_after) != 1:
+        fail("Passenger could not inspect the concurrently accepted booking")
+    race_row = race_booking_after[0]
+    winning_fare = winners[0][1].get("agreed_fare")
+    if (race_row.get("status") != "accepted" or race_row.get("driver_id") != driver_id
+        or winning_fare is None or float(race_row.get("agreed_fare", 0)) != float(winning_fare)):
+        fail("Concurrent acceptance left a mismatched booking assignment or agreed fare")
+    _, race_offer_state, _ = rest(
+        "GET", "driver_offers", users["other"]["token"],
+        query=f"id=eq.{race_offer_id}&select=id,status", expected={200}
+    )
+    if not isinstance(race_offer_state, list) or len(race_offer_state) != 1 or race_offer_state[0].get("status") != "accepted":
+        fail("Concurrent acceptance did not leave the single offer accepted")
+    print("PASS: concurrent passenger/driver acceptance is serialized; exactly one RPC wins and the booking/offer agree")
+
 
     # Exercise the real live-location write trigger and passenger/driver RLS in the
     # disposable local stack. Bypass only the booking/driver lifecycle triggers while
