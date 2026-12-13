@@ -118,7 +118,8 @@ jobs:
             20261213000200_pickup_pin_verification.sql \
             20261213000300_trusted_contact_trip_sharing.sql \
             20261213000400_driver_earnings_ledger.sql \
-            20261213000500_courier_delivery_foundation.sql
+            20261213000500_courier_delivery_foundation.sql \
+            20261213000600_customer_create_courier_job_rpc.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -193,6 +194,9 @@ jobs:
               IF to_regclass('public.driver_earnings_ledger') IS NULL THEN
                 RAISE EXCEPTION 'Missing driver earnings ledger table';
               END IF;
+              IF to_regprocedure('public.customer_create_courier_job(jsonb)') IS NULL THEN
+                RAISE EXCEPTION 'Missing customer_create_courier_job RPC';
+              END IF;
               IF to_regclass('public.courier_jobs') IS NULL
                 OR to_regclass('public.courier_job_contacts') IS NULL
                 OR to_regclass('public.courier_delivery_secrets') IS NULL
@@ -217,7 +221,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all eighteen pending release migrations succeeded."
+          echo "Baseline restore and all nineteen pending release migrations succeeded."
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
@@ -281,6 +285,15 @@ jobs:
             END IF;
             IF position('driver_has_current_license' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0 THEN
               RAISE EXCEPTION 'shared trip view must require a current approved driver licence';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.customer_create_courier_job(jsonb)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_create_courier_job(jsonb)','EXECUTE') THEN
+              RAISE EXCEPTION 'Courier job creation RPC grants are incorrect';
+            END IF;
+            IF position('courier_job_contacts' in pg_get_functiondef('public.customer_create_courier_job(jsonb)'::regprocedure)) = 0
+              OR position('courier_job_events' in pg_get_functiondef('public.customer_create_courier_job(jsonb)'::regprocedure)) = 0
+              OR position('auth.uid()' in pg_get_functiondef('public.customer_create_courier_job(jsonb)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'Courier creation RPC must authenticate and atomically write contacts and timeline';
             END IF;
             IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.courier_jobs'::regclass)
               OR NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.courier_job_contacts'::regclass)
