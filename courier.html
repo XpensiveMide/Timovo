@@ -83,7 +83,7 @@ async function init(){
  const {data,error}=await db.auth.getSession();
  if(error){setStatus("pageNotice","Could not check your sign-in. Refresh and try again.");return;}
  user=data.session?.user||null;
- if(!user){setStatus("pageNotice","Sign in to TIMOVO first, then return here to send a parcel or manage courier offers.");$("senderPanel").classList.add("hidden");$("senderJobsPanel").classList.add("hidden");$("driverFeedPanel").classList.add("hidden");$("driverOffersPanel").classList.add("hidden");return;}
+ if(!user){setStatus("pageNotice","Sign in to TIMOVO first, then return here to send a parcel or manage courier offers.");$("senderPanel").classList.add("hidden");$("senderJobsPanel").classList.add("hidden");$("driverFeedPanel").classList.add("hidden");$("driverOffersPanel").classList.add("hidden");$("driverAssignedPanel").classList.add("hidden");return;}
  setStatus("pageNotice","Signed in as "+(user.email||"your TIMOVO account")+". Choose whether you are sending a parcel or handling courier offers.");
  if(preview)return;
  await Promise.all([loadSenderJobs(),loadDriverFeed(),loadDriverOffers(),loadAssignedJobs()]);
