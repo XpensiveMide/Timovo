@@ -3614,6 +3614,9 @@ async function loadDriverOpenBookings() {
       state.className = "muted";
       const offeredVehicle=approvedVehicles.find(v=>v.id===existing.vehicle_id);
       state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
+        (existing.negotiation_status ? " · Negotiation: "+existing.negotiation_status.replaceAll("_"," ") : "") +
+        (existing.passenger_counter_fare ? " · Passenger offer: ₦"+Number(existing.passenger_counter_fare).toLocaleString() : "") +
+        (existing.driver_counter_fare ? " · Your revised fare: ₦"+Number(existing.driver_counter_fare).toLocaleString() : "") +
         (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
     } else {
@@ -3646,11 +3649,8 @@ async function loadDriverOpenBookings() {
         if(send.disabled)return;
         send.disabled = true;
         try {
-          const { error: insertError } = await db.from("driver_offers").insert({
-            booking_id: job.id,
-            driver_id: currentUser.id,
-            offered_fare: amount,
-            vehicle_id: vehicleSelect.value
+          const { error: insertError } = await db.rpc("driver_submit_fare_offer",{
+            p_booking_id:job.id,p_offered_fare:amount,p_minimum_fare:minimum,p_vehicle_id:vehicleSelect.value
           });
           if (insertError) {
             if(insertError.code==="23505"){
@@ -3671,7 +3671,7 @@ async function loadDriverOpenBookings() {
           send.disabled = false;
         }
       };
-      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, minimumFare, send);
     }
     area.appendChild(card);
   });
