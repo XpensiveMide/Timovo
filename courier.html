@@ -61,7 +61,7 @@ footer{text-align:center;padding:22px;color:#71807e;font-size:10px}
 </section>
 <section class="panel" id="senderJobsPanel"><h2>My delivery requests</h2><p class="muted">Your requests and driver offers will appear here.</p><button class="light" id="refreshSenderJobs" type="button">Refresh my requests</button><div id="senderJobs" aria-live="polite" class="muted" style="margin-top:10px">No requests loaded yet.</div></section>
 <section class="panel" id="driverFeedPanel"><h2>Courier opportunities</h2><p class="muted">Only approved, available drivers with a current licence can see requests in their operating pickup town. Exact addresses and phone numbers are not shown here.</p><button class="dark" id="refreshDriverFeed" type="button">Refresh opportunities</button><div id="driverFeed" aria-live="polite" class="muted" style="margin-top:10px">Driver opportunities are available to eligible signed-in drivers.</div></section>
-<section class="panel" id="driverOffersPanel"><h2>My courier offers</h2><p class="muted">Manage your offers and respond to sender counteroffers.</p><button class="light" id="refreshDriverOffers" type="button">Refresh my offers</button><div id="driverOffers" aria-live="polite" class="muted" style="margin-top:10px">No offers loaded yet.</div></section>
+<section class="panel" id="driverOffersPanel"><h2>My courier offers</h2><p class="muted">Manage your offers and respond to sender counteroffers.</p><button class="light" id="refreshDriverOffers" type="button">Refresh my offers</button><div id="driverOffers" aria-live="polite" class="muted" style="margin-top:10px">No offers loaded yet.</div></section><section class="panel" id="driverAssignedPanel"><h2>My assigned deliveries</h2><p class="muted">Manage pickup and delivery handoffs for courier jobs assigned to you.</p><button class="dark" id="refreshAssignedJobs" type="button">Refresh assigned deliveries</button><div id="assignedJobs" aria-live="polite" class="muted" style="margin-top:10px">No assigned deliveries loaded yet.</div></section>
 </div>
 </main>
 <footer>TIMOVO · Every Move, Elevated. · Service availability depends on approved local drivers.</footer>
@@ -77,7 +77,7 @@ const safe=(value)=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"
 const money=value=>Number(value||0).toLocaleString("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0});
 function btn(label,cls,handler){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",handler);return b;}
 function card(title,body){const el=document.createElement("article");el.className="card";el.innerHTML="<strong>"+safe(title)+"</strong>"+body;return el;}
-function lockPreview(){if(preview){$("previewWarning").classList.remove("hidden");["courierForm","refreshSenderJobs","refreshDriverFeed","refreshDriverOffers"].forEach(id=>{const el=$(id);if(el)el.disabled=true;});}}
+function lockPreview(){if(preview){$("previewWarning").classList.remove("hidden");["courierForm","refreshSenderJobs","refreshDriverFeed","refreshDriverOffers","refreshAssignedJobs"].forEach(id=>{const el=$(id);if(el)el.disabled=true;});}}
 async function init(){
  lockPreview();
  const {data,error}=await db.auth.getSession();
@@ -86,7 +86,7 @@ async function init(){
  if(!user){setStatus("pageNotice","Sign in to TIMOVO first, then return here to send a parcel or manage courier offers.");$("senderPanel").classList.add("hidden");$("senderJobsPanel").classList.add("hidden");$("driverFeedPanel").classList.add("hidden");$("driverOffersPanel").classList.add("hidden");return;}
  setStatus("pageNotice","Signed in as "+(user.email||"your TIMOVO account")+". Choose whether you are sending a parcel or handling courier offers.");
  if(preview)return;
- await Promise.all([loadSenderJobs(),loadDriverFeed(),loadDriverOffers()]);
+ await Promise.all([loadSenderJobs(),loadDriverFeed(),loadDriverOffers(),loadAssignedJobs()]);
 }
 async function loadSenderJobs(){
  const root=$("senderJobs");root.textContent="Loading your requests…";
@@ -111,6 +111,14 @@ async function loadSenderJobs(){
    }
    el.append(box);
   }
+  if(job.status==="assigned"||job.status==="pickup_arrived"){
+   const pinButton=btn("Issue pickup PIN","light",async()=>{const {data,error}=await db.rpc("customer_issue_courier_pickup_pin",{p_job_id:job.id});setStatus("createStatus",error?error.message:"Pickup PIN: "+data.pickup_pin+" · Expires "+new Date(data.expires_at).toLocaleString());});
+   el.append(pinButton);
+  }
+  if(["assigned","pickup_arrived","picked_up","in_transit","delivery_arrived"].includes(job.status)){
+   const deliveryPinButton=btn("Issue delivery PIN","light",async()=>{const {data,error}=await db.rpc("customer_issue_courier_delivery_pin",{p_job_id:job.id});setStatus("createStatus",error?error.message:"Delivery PIN: "+data.delivery_pin+" · Expires "+new Date(data.expires_at).toLocaleString());});
+   el.append(deliveryPinButton);
+  }
   root.append(el);
  }
 }
@@ -130,8 +138,25 @@ async function loadDriverFeed(){
    const fare=Number(prompt("Your fare in naira (₦):"));if(!Number.isFinite(fare)||fare<100){alert("Enter a valid fare.");return;}
    const minimum=Number(prompt("Your private minimum acceptable fare in naira (not shown to the sender):"));if(!Number.isFinite(minimum)||minimum<100||minimum>fare){alert("Enter a valid private minimum no higher than your offer.");return;}
    const {error}=await db.rpc("driver_submit_courier_offer",{p_job_id:job.job_id,p_offered_fare:fare,p_minimum_fare:minimum,p_vehicle_id:vehicle.id});
-   setStatus("pageNotice",error?error.message:"Your courier fare offer has been submitted.");await Promise.all([loadDriverFeed(),loadDriverOffers()]);
+   setStatus("pageNotice",error?error.message:"Your courier fare offer has been submitted.");await Promise.all([loadDriverFeed(),loadDriverOffers(),loadAssignedJobs()]);
   }));
+  root.append(el);
+ }
+}
+
+async function loadAssignedJobs(){
+ const root=$("assignedJobs");if(!root)return;root.textContent="Loading assigned deliveries…";
+ const {data,error}=await db.from("courier_jobs").select("id,status,parcel_category,parcel_description,quantity,pickup_state,pickup_city,pickup_address,delivery_state,delivery_city,delivery_address,recipient_name,created_at").eq("assigned_driver_id",user.id).order("created_at",{ascending:false}).limit(30);
+ if(error){root.textContent="Could not load assigned deliveries. "+error.message;return;}
+ root.replaceChildren();
+ if(!data?.length){root.textContent="No courier deliveries are assigned to you.";return;}
+ for(const job of data){
+  const el=card(job.parcel_category.replaceAll("_"," "),"<span class='tag'>"+safe(job.status)+"</span><p>"+safe(job.parcel_description)+"</p><p>Pickup: "+safe(job.pickup_address)+", "+safe(job.pickup_city)+", "+safe(job.pickup_state)+"</p><p>Delivery: "+safe(job.delivery_address)+", "+safe(job.delivery_city)+", "+safe(job.delivery_state)+"</p><p>Recipient: "+safe(job.recipient_name)+"</p>");
+  if(job.status==="assigned")el.append(btn("I have arrived at pickup","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"pickup_arrived"});setStatus("pageNotice",error?error.message:"Pickup arrival recorded. Ask the sender for the pickup PIN.");await loadAssignedJobs();}));
+  if(job.status==="pickup_arrived")el.append(btn("Verify pickup PIN","primary",async()=>{const pin=prompt("Enter the six-digit pickup PIN from the sender:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_pickup_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Pickup PIN response received."));await loadAssignedJobs();}));
+  if(job.status==="picked_up")el.append(btn("Start delivery journey","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"in_transit"});setStatus("pageNotice",error?error.message:"Parcel marked in transit.");await loadAssignedJobs();}));
+  if(job.status==="in_transit")el.append(btn("I have arrived at delivery","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"delivery_arrived"});setStatus("pageNotice",error?error.message:"Delivery arrival recorded. Ask the recipient for the delivery PIN.");await loadAssignedJobs();}));
+  if(job.status==="delivery_arrived")el.append(btn("Verify recipient PIN","primary",async()=>{const pin=prompt("Enter the six-digit delivery PIN from the recipient:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_delivery_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Delivery PIN response received."));await loadAssignedJobs();}));
   root.append(el);
  }
 }
@@ -165,6 +190,7 @@ $("courierForm").addEventListener("submit",async e=>{
 $("refreshSenderJobs").addEventListener("click",loadSenderJobs);
 $("refreshDriverFeed").addEventListener("click",loadDriverFeed);
 $("refreshDriverOffers").addEventListener("click",loadDriverOffers);
+$("refreshAssignedJobs").addEventListener("click",loadAssignedJobs);
 init();
 </script>
 </body>
