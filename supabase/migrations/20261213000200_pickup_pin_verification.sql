@@ -32,6 +32,8 @@ declare
   v_pin text;
   v_issued_at timestamptz;
   v_verified_at timestamptz;
+  v_locked_until timestamptz;
+  v_random_value bigint;
 begin
   if v_customer_id is null then
     raise exception 'Sign in as the passenger for this booking';
@@ -48,7 +50,7 @@ begin
     raise exception 'Pickup PIN is available only for your active assigned trip';
   end if;
 
-  select issued_at, verified_at into v_issued_at, v_verified_at
+  select issued_at, verified_at, locked_until into v_issued_at, v_verified_at, v_locked_until
   from public.booking_pickup_verifications
   where booking_id = p_booking_id;
 
@@ -56,11 +58,19 @@ begin
     raise exception 'Pickup has already been verified for this trip';
   end if;
 
+  if v_locked_until is not null and v_locked_until > pg_catalog.now() then
+    raise exception 'Pickup PIN is temporarily locked after repeated incorrect attempts';
+  end if;
+
   if v_issued_at is not null and v_issued_at > pg_catalog.now() - interval '30 seconds' then
     raise exception 'Please wait 30 seconds before requesting a replacement pickup PIN';
   end if;
 
-  v_pin := lpad((100000 + floor(random() * 900000)::integer)::text, 6, '0');
+  v_random_value := (pg_catalog.get_byte(extensions.gen_random_bytes(4),0)::bigint * 16777216)
+    + (pg_catalog.get_byte(extensions.gen_random_bytes(4),1)::bigint * 65536)
+    + (pg_catalog.get_byte(extensions.gen_random_bytes(4),2)::bigint * 256)
+    + pg_catalog.get_byte(extensions.gen_random_bytes(4),3)::bigint;
+  v_pin := lpad((100000 + (v_random_value % 900000)::integer)::text, 6, '0');
 
   insert into public.booking_pickup_verifications (
     booking_id, customer_id, driver_id, pin_hash, issued_at, expires_at,
