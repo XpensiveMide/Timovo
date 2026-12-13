@@ -7,6 +7,7 @@ on:
       - release/safe-driver-discovery
       - integration/fair-fare-on-safe-discovery
       - feature/pickup-pin-trip-safety
+      - feature/trusted-contact-trip-sharing
   workflow_dispatch:
 
 permissions:
@@ -111,7 +112,8 @@ jobs:
             20261212000800_safe_driver_discovery_release.sql \
             20261212000900_hybrid_fare_negotiation.sql \
             20261213000100_allow_iphone_heic_document_uploads.sql \
-            20261213000200_pickup_pin_verification.sql
+            20261213000200_pickup_pin_verification.sql \
+            20261213000300_trusted_contact_trip_sharing.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -174,6 +176,15 @@ jobs:
               IF to_regprocedure('public.driver_verify_pickup_pin(uuid,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing driver_verify_pickup_pin RPC';
               END IF;
+              IF to_regclass('public.trip_share_links') IS NULL THEN
+                RAISE EXCEPTION 'Missing trusted-contact trip share links table';
+              END IF;
+              IF to_regprocedure('public.customer_create_trip_share_link(uuid)') IS NULL
+                OR to_regprocedure('public.customer_list_trip_share_links(uuid)') IS NULL
+                OR to_regprocedure('public.customer_revoke_trip_share_link(uuid)') IS NULL
+                OR to_regprocedure('public.public_get_shared_trip_status(text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing trusted-contact trip sharing RPC';
+              END IF;
               IF to_regclass('public.driver_presence') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.driver_presence';
               END IF;
@@ -188,7 +199,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all fifteen pending release migrations succeeded."
+          echo "Baseline restore and all sixteen pending release migrations succeeded."
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
@@ -218,6 +229,40 @@ jobs:
               OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'UPDATE')
               OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'DELETE') THEN
               RAISE EXCEPTION 'authenticated owner operations are missing';
+            END IF;
+            IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.trip_share_links'::regclass) THEN
+              RAISE EXCEPTION 'trip share links table must have RLS enabled';
+            END IF;
+            IF has_table_privilege('anon','public.trip_share_links','SELECT')
+              OR has_table_privilege('authenticated','public.trip_share_links','SELECT')
+              OR has_table_privilege('authenticated','public.trip_share_links','INSERT')
+              OR has_table_privilege('authenticated','public.trip_share_links','UPDATE')
+              OR has_table_privilege('authenticated','public.trip_share_links','DELETE') THEN
+              RAISE EXCEPTION 'trip share token hashes must not be directly accessible';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.customer_create_trip_share_link(uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_list_trip_share_links(uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_revoke_trip_share_link(uuid)','EXECUTE')
+              OR NOT has_function_privilege('anon','public.public_get_shared_trip_status(text)','EXECUTE') THEN
+              RAISE EXCEPTION 'trusted-contact share RPC grants are incorrect';
+            END IF;
+            IF has_function_privilege('anon','public.customer_create_trip_share_link(uuid)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_revoke_trip_share_link(uuid)','EXECUTE') THEN
+              RAISE EXCEPTION 'anon must not create or revoke trip share links';
+            END IF;
+            IF position('driver_phone' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) > 0 THEN
+              RAISE EXCEPTION 'shared trip status must not expose driver phone';
+            END IF;
+            IF position('driver_locations' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0
+              OR position('interval ''90 seconds''' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0
+              OR position('live_location' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'shared trip view must expose only fresh, approximate active-trip location when available';
+            END IF;
+            IF position('vehicle_has_current_documents' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'shared trip view must require current vehicle documents';
+            END IF;
+            IF position('driver_has_current_license' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'shared trip view must require a current approved driver licence';
             END IF;
             IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.booking_pickup_verifications'::regclass) THEN
               RAISE EXCEPTION 'pickup verification table must have RLS enabled';

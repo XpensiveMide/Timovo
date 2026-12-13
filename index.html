@@ -2445,6 +2445,55 @@ async function loadBookingsInternal(){
    div.appendChild(pinButton);
   }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
+   const shareButton=document.createElement("button");
+   shareButton.className="secondary";shareButton.type="button";shareButton.style.marginTop="8px";
+   shareButton.textContent="Share trip with trusted contact";
+   shareButton.onclick=async()=>{
+    if(!confirm("This private link can be opened by anyone you send it to. It shows your route, trip status, the driver's first name and verified vehicle details. During an active trip, it may also show the driver's approximate live location if location sharing is enabled. Share it only with someone you trust."))return;
+    shareButton.disabled=true;shareButton.textContent="Preparing private trip link...";
+    try{
+     const {data,error}=await db.rpc("customer_create_trip_share_link",{p_booking_id:item.id});
+     if(error||!data?.share_token){message("bookingMessage","A private trip link could not be created. Refresh and try again.");return;}
+     const shareUrl=window.location.origin+"/shared-trip.html?token="+encodeURIComponent(data.share_token);
+     const shareText="I'm sharing my live TIMOVO trip with you. Follow the trip status here: "+shareUrl;
+     if(navigator.share){
+      try{await navigator.share({title:"My TIMOVO trip",text:shareText,url:shareUrl});}
+      catch(shareError){if(shareError?.name!=="AbortError"){if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareUrl);message("bookingMessage","Trip link copied. Send it only to someone you trust.");}else{window.prompt("Copy this private trip link and send it to someone you trust:",shareUrl);}}}
+     }else if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(shareUrl);message("bookingMessage","Trip link copied. Send it only to someone you trust.");
+     }else{
+      window.prompt("Copy this private trip link and send it to someone you trust:",shareUrl);
+     }
+     shareButton.textContent="Create another private trip link";
+    }catch(error){message("bookingMessage","Unable to prepare the trip link. Check your connection and try again.");}
+    finally{shareButton.disabled=false;}
+   };
+   div.appendChild(shareButton);
+   void (async()=>{
+    const {data:links,error:linksError}=await db.rpc("customer_list_trip_share_links",{p_booking_id:item.id});
+    if(linksError||!Array.isArray(links))return;
+    const activeLinks=links.filter(link=>!link.revoked_at&&new Date(link.expires_at).getTime()>Date.now());
+    if(!activeLinks.length)return;
+    const linkPanel=document.createElement("div");linkPanel.className="offeritem";linkPanel.style.marginTop="8px";
+    const linkTitle=document.createElement("strong");linkTitle.textContent="Your active trusted-contact links";
+    linkPanel.appendChild(linkTitle);
+    activeLinks.forEach(link=>{
+     const row=document.createElement("div");row.className="inlineactions";
+     const expiry=document.createElement("small");expiry.className="muted";
+     expiry.textContent="Expires "+new Date(link.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+     const revoke=document.createElement("button");revoke.className="secondary";revoke.type="button";revoke.textContent="Revoke link";
+     revoke.onclick=async()=>{
+      revoke.disabled=true;revoke.textContent="Revoking...";
+      const {data:result,error}=await db.rpc("customer_revoke_trip_share_link",{p_share_id:link.id});
+      if(error||!result?.revoked){revoke.disabled=false;revoke.textContent="Try revoke again";return;}
+      row.textContent="Link revoked. It can no longer be opened.";
+     };
+     row.append(expiry,revoke);linkPanel.appendChild(row);
+    });
+    div.appendChild(linkPanel);
+   })();
+  }
+  if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
    const liveLocation=locationsByBooking.get(item.id);

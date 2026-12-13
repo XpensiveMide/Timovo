@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2a">
+<meta name="description" content="A private TIMOVO trip shared with you by a passenger.">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Shared TIMOVO Trip</title>
+<style>
+:root{--navy:#101b2a;--gold:#d9b76b;--muted:#718096;--line:#e7eaf0}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#172235;font-family:Arial,sans-serif}
+header{background:var(--navy);color:white;padding:20px 6%;font-weight:900;letter-spacing:3px}
+header small{display:block;color:var(--gold);font-size:10px;letter-spacing:2px;margin-top:5px}
+main{max-width:620px;margin:30px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:14px}
+h1{font-size:25px;margin:0 0 8px}h2{font-size:17px;margin:0 0 12px}
+.muted{color:var(--muted);line-height:1.55;font-size:13px}
+.status{display:inline-block;background:#eef5e8;color:#385c20;padding:7px 11px;border-radius:30px;font-weight:700;font-size:12px;text-transform:capitalize}
+.route{display:grid;grid-template-columns:1fr;gap:12px}
+.route div{border-left:3px solid var(--gold);padding:4px 0 4px 12px;overflow-wrap:anywhere}
+.label{display:block;font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+strong{overflow-wrap:anywhere}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<header>TIMOVO<small>EVERY MOVE, ELEVATED.</small></header>
+<main>
+<section class="card">
+<h1>Shared trip status</h1>
+<p class="muted">Someone you trust shared this trip with you. This page shows limited trip details and refreshes automatically. Approximate driver location appears only during an active trip when the driver is sharing it.</p>
+<div id="tripStatus" class="status">Checking secure link…</div>
+<p id="updated" class="muted"></p>
+</section>
+<section class="card" id="tripCard" hidden>
+<h2>Journey details</h2>
+<div class="route">
+<div><span class="label">Pickup</span><strong id="pickup">—</strong></div>
+<div><span class="label">Destination</span><strong id="destination">—</strong></div>
+</div>
+<p class="muted" id="area"></p>
+<p class="muted" id="service"></p>
+</section>
+<section class="card" id="driverCard" hidden>
+<h2>Assigned driver</h2>
+<p id="driverName"></p>
+<p id="vehicle" class="muted"></p>
+</section>
+<section class="card" id="locationCard" hidden>
+<h2>Approximate live location</h2>
+<p class="muted">Shown only while the trip is in progress and the driver is sharing location. The map position is approximate and may be delayed.</p>
+<a id="mapLink" href="#" target="_blank" rel="noopener noreferrer">View approximate driver location</a>
+<p id="locationUpdated" class="muted"></p>
+</section>
+<section class="card">
+<p class="muted">For privacy, this link does not show the passenger's phone number or allow you to change the booking. The passenger can revoke access at any time. If you believe someone is in immediate danger, contact local emergency services directly.</p>
+<p class="muted" id="expiry"></p>
+</section>
+</main>
+<footer>© 2026 TIMOVO · Shared trip view</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=window.supabase.createClient("https://xgtqeoeuxlvqwyqyolki.supabase.co","sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6");
+const token=new URLSearchParams(window.location.search).get("token");
+const el=id=>document.getElementById(id);
+function niceStatus(value){return String(value||"unknown").replaceAll("_"," ");}
+async function refreshTrip(){
+ if(!token){el("tripStatus").textContent="Invalid share link";return;}
+ try{
+  const {data,error}=await db.rpc("public_get_shared_trip_status",{p_token:token});
+  if(error||!data?.available){
+   el("tripStatus").textContent=data?.message||"Trip details are temporarily unavailable";
+   el("tripCard").hidden=true;el("driverCard").hidden=true;return;
+  }
+  el("tripStatus").textContent=niceStatus(data.status);
+  el("pickup").textContent=data.pickup||"Not provided";
+  el("destination").textContent=data.destination||"Not provided";
+  el("area").textContent=[data.city,data.state].filter(Boolean).join(", ");
+  el("service").textContent="Service: "+niceStatus(data.service_type);
+  el("tripCard").hidden=false;
+  if(data.driver_name||data.verified_vehicle){
+   el("driverName").textContent=data.driver_name||"Assigned TIMOVO driver";
+   const v=data.verified_vehicle||{};
+   el("vehicle").textContent=[v.color,v.make,v.model,v.vehicle_type,v.plate_number?"Plate "+v.plate_number:null].filter(Boolean).join(" · ")||"Verified vehicle details unavailable";
+   el("driverCard").hidden=false;
+  }
+  const live=data.live_location;
+  if(live&&Number.isFinite(Number(live.latitude))&&Number.isFinite(Number(live.longitude))
+    &&Number(live.latitude)>=-90&&Number(live.latitude)<=90
+    &&Number(live.longitude)>=-180&&Number(live.longitude)<=180){
+   const lat=Number(live.latitude),lon=Number(live.longitude);
+   el("mapLink").href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(lat)+"&mlon="+encodeURIComponent(lon)+"#map=15/"+encodeURIComponent(lat)+"/"+encodeURIComponent(lon);
+   el("locationUpdated").textContent="Location updated: "+new Date(live.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+   el("locationCard").hidden=false;
+  }else{el("locationCard").hidden=true;}
+  el("updated").textContent="Last updated: "+new Date(data.updated_at||Date.now()).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+  el("expiry").textContent="This private link expires: "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
+ }catch(e){el("tripStatus").textContent="Unable to refresh trip status. Check your connection.";}
+}
+refreshTrip();
+setInterval(refreshTrip,30000);
+</script>
+</body>
+</html>
