@@ -103,9 +103,9 @@ async function loadSenderJobs(){
    box.innerHTML="<b>Driver offer</b> · "+money(offer.offered_fare)+"<br><span class='tag'>"+safe(offer.offer_status)+" / "+safe(offer.negotiation_status)+"</span><p>Driver: "+safe(offer.driver_name)+"<br>Vehicle: "+safe([offer.vehicle_color,offer.vehicle_make,offer.vehicle_model,offer.vehicle_type].filter(Boolean).join(" "))+"<br>Plate: "+safe(offer.vehicle_plate||"Not available")+"</p>"+(offer.passenger_counter_fare?"<br>Counteroffer: "+money(offer.passenger_counter_fare):"")+(offer.driver_counter_fare?"<br>Driver revised fare: "+money(offer.driver_counter_fare):"");
    if(offer.offer_status==="pending"){
     const actions=document.createElement("div");actions.className="actions";
-    actions.append(btn("Accept fare","primary",async()=>{const {error}=await db.rpc("sender_accept_courier_offer",{p_offer_id:offer.id});setStatus("createStatus",error?error.message:"Fare accepted and driver assignment submitted.");await loadSenderJobs();}));
+    actions.append(btn("Accept fare","primary",async()=>{const {error}=await db.rpc("sender_accept_courier_offer",{p_offer_id:offer.offer_id});setStatus("createStatus",error?error.message:"Fare accepted and driver assignment submitted.");await loadSenderJobs();}));
     if(offer.negotiation_status==="none"){
-     actions.append(btn("Counteroffer","light",async()=>{const v=prompt("Enter your counteroffer in naira:");if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<100){alert("Enter a valid amount of at least ₦100.");return;}const {error}=await db.rpc("sender_counter_courier_offer",{p_offer_id:offer.id,p_counter_fare:n});setStatus("createStatus",error?error.message:"Counteroffer sent to driver.");await loadSenderJobs();}));
+     actions.append(btn("Counteroffer","light",async()=>{const v=prompt("Enter your counteroffer in naira:");if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<100){alert("Enter a valid amount of at least ₦100.");return;}const {error}=await db.rpc("sender_counter_courier_offer",{p_offer_id:offer.offer_id,p_counter_fare:n});setStatus("createStatus",error?error.message:"Counteroffer sent to driver.");await loadSenderJobs();}));
     }
     box.append(actions);
    }
