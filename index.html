@@ -3223,6 +3223,22 @@ async function loadDriverDashboard() {
   const driverDocumentValidUntil=document.getElementById("driverDocumentValidUntil");
   const localDateString=()=>nigeriaDateString();
   const futureExpiryMinimum=()=>new Date(Date.parse(localDateString()+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+  // iOS may report an empty or generic MIME type for a genuine HEIC/HEIF file.
+  // In that case, use the filename extension; otherwise trust only supported MIME types.
+  const verificationFileDetails=file=>{
+    if(!file||file.size<=0||file.size>10*1024*1024)return null;
+    const mimeMap={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"};
+    const extensionMap={pdf:"pdf",jpg:"jpg",jpeg:"jpg",png:"png",heic:"heic",heif:"heif"};
+    const declared=(file.type||"").toLowerCase();
+    let extension=mimeMap[declared];
+    if(!extension&&(!declared||declared==="application/octet-stream")){
+      const match=(file.name||"").toLowerCase().match(/\.([a-z0-9]+)$/);
+      extension=match?extensionMap[match[1]]:null;
+    }
+    if(!extension)return null;
+    const contentType=({"pdf":"application/pdf","jpg":"image/jpeg","png":"image/png","heic":"image/heic","heif":"image/heif"})[extension];
+    return {extension,contentType};
+  };
   driverDocumentValidUntil.min=futureExpiryMinimum();
   const updateDriverExpiryRequirement=()=>{
     const required=driverDocumentType.value==="drivers_license";
@@ -3240,23 +3256,23 @@ async function loadDriverDashboard() {
     const file=document.getElementById("driverDocumentFile").files[0];
     const type=driverDocumentType.value;
     const validUntil=driverDocumentValidUntil.value||null;
-    const allowed=["application/pdf","image/jpeg","image/png","image/heic","image/heif"];
+    const fileDetails=verificationFileDetails(file);
     if(type==="drivers_license"&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for your driver's licence.";
       return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
-    if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){
-      status.textContent="Choose a PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";
+    if(!fileDetails){
+      status.textContent="Choose a readable PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";
       return;
     }
-    const extension=({"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"})[file.type];
+    const {extension,contentType}=fileDetails;
     const path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
     const submit=document.querySelector("#driverDocumentForm button[type=submit]");
     submit.disabled=true;
     status.textContent="Uploading your private verification document...";
     try{
-      const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType:file.type,upsert:false});
+      const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType,upsert:false});
       if(uploadError){
         status.textContent="Your document could not be uploaded. Check your connection and file, then try again.";
         return;
@@ -3303,19 +3319,19 @@ async function loadDriverDashboard() {
     const file=document.getElementById("vehicleDocumentFile").files[0];
     const type=vehicleDocumentType.value;
     const validUntil=vehicleDocumentValidUntil.value||null;
-    const allowed=["application/pdf","image/jpeg","image/png","image/heic","image/heif"];
     if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
     if(["insurance","roadworthiness"].includes(type)&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for this document.";return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
-    if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";return;}
-    const extension=({"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"})[file.type];
+    const fileDetails=verificationFileDetails(file);
+    if(!fileDetails){status.textContent="Choose a readable PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";return;}
+    const {extension,contentType}=fileDetails;
     const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
     const submit=vehicleDocumentForm.querySelector("button[type=submit]");
     submit.disabled=true;status.textContent="Uploading private vehicle document...";
     try{
-      const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType:file.type,upsert:false});
+      const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType,upsert:false});
       if(uploadError){
         status.textContent="The vehicle document could not be uploaded. Check your connection and file, then try again.";
         return;
