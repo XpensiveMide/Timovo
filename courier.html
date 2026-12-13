@@ -111,6 +111,16 @@ async function loadSenderJobs(){
    }
    el.append(box);
   }
+  if(job.status!=="requested"&&job.status!=="offered"&&job.status!=="accepted"){
+   el.append(btn("View delivery contact details","light",async()=>{
+    const {data,error}=await db.rpc("courier_get_stage_contacts",{p_job_id:job.id});
+    if(error){setStatus("createStatus",error.message);return;}
+    const contacts=data?.[0];if(!contacts){setStatus("createStatus","Contact details are not available.");return;}
+    const box=document.createElement("div");box.className="status";
+    box.textContent="Your sender phone: "+contacts.sender_phone+" · Recipient: "+contacts.recipient_phone;
+    el.append(box);
+   }));
+  }
   if(job.status==="assigned"||job.status==="pickup_arrived"){
    const pinButton=btn("Issue pickup PIN","light",async()=>{const {data,error}=await db.rpc("customer_issue_courier_pickup_pin",{p_job_id:job.id});setStatus("createStatus",error?error.message:"Pickup PIN: "+data.pickup_pin+" · Expires "+new Date(data.expires_at).toLocaleString());});
    el.append(pinButton);
@@ -152,6 +162,16 @@ async function loadAssignedJobs(){
  if(!data?.length){root.textContent="No courier deliveries are assigned to you.";return;}
  for(const job of data){
   const el=card(job.parcel_category.replaceAll("_"," "),"<span class='tag'>"+safe(job.status)+"</span><p>"+safe(job.parcel_description)+"</p><p>Pickup: "+safe(job.pickup_address)+", "+safe(job.pickup_city)+", "+safe(job.pickup_state)+"</p><p>Delivery: "+safe(job.delivery_address)+", "+safe(job.delivery_city)+", "+safe(job.delivery_state)+"</p><p>Recipient: "+safe(job.recipient_name)+"</p>");
+  if(["assigned","pickup_arrived","picked_up","in_transit","delivery_arrived"].includes(job.status)){
+   el.append(btn(job.status==="assigned"||job.status==="pickup_arrived"?"Show sender contact":"Show recipient contact","light",async()=>{
+    const {data,error}=await db.rpc("courier_get_stage_contacts",{p_job_id:job.id});
+    if(error){setStatus("pageNotice",error.message);return;}
+    const contacts=data?.[0];if(!contacts){setStatus("pageNotice","Contact details are not available.");return;}
+    const box=document.createElement("div");box.className="status";
+    box.textContent="Sender: "+contacts.sender_phone+(contacts.recipient_phone?" · Recipient: "+contacts.recipient_phone:" · Recipient phone becomes available after pickup.");
+    el.append(box);
+   }));
+  }
   if(job.status==="assigned")el.append(btn("I have arrived at pickup","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"pickup_arrived"});setStatus("pageNotice",error?error.message:"Pickup arrival recorded. Ask the sender for the pickup PIN.");await loadAssignedJobs();}));
   if(job.status==="pickup_arrived")el.append(btn("Verify pickup PIN","primary",async()=>{const pin=prompt("Enter the six-digit pickup PIN from the sender:");if(pin===null)return;const {data,error}=await db.rpc("driver_verify_courier_pickup_pin",{p_job_id:job.id,p_pin:pin.trim()});setStatus("pageNotice",error?error.message:(data?.message||"Pickup PIN response received."));await loadAssignedJobs();}));
   if(job.status==="picked_up")el.append(btn("Start delivery journey","dark",async()=>{const {error}=await db.rpc("driver_update_courier_status",{p_job_id:job.id,p_next_status:"in_transit"});setStatus("pageNotice",error?error.message:"Parcel marked in transit.");await loadAssignedJobs();}));
