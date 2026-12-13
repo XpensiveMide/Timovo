@@ -179,7 +179,7 @@ declare
   v_membership_id uuid;
 begin
   if v_actor is null then raise exception 'Sign in to manage corporate members'; end if;
-  if p_role not in ('admin','travel_manager','employee','finance') then
+  if p_role is null or p_role not in ('admin','travel_manager','employee','finance') then
     raise exception 'Invalid corporate member role';
   end if;
   if not exists(select 1 from public.corporate_memberships m
@@ -223,7 +223,7 @@ begin
   end if;
   if p_allowed_services is null or cardinality(p_allowed_services)=0
     or not (p_allowed_services <@ array['city_ride','intercity_ride','courier']::text[])
-    or p_minimum_advance_hours not between 0 and 720
+    or p_minimum_advance_hours is null or p_minimum_advance_hours not between 0 and 720
     or (p_max_fare is not null and p_max_fare<0)
     or (p_approval_threshold is not null and p_approval_threshold<0) then
     raise exception 'Invalid company travel policy';
@@ -345,6 +345,7 @@ declare
   v_request public.corporate_booking_requests%rowtype;
 begin
   if v_actor is null then raise exception 'Sign in to review corporate travel'; end if;
+  if p_approve is null then raise exception 'Choose approve or reject'; end if;
   select * into v_request from public.corporate_booking_requests where id=p_request_id for update;
   if not found or v_request.status<>'pending_approval' then
     raise exception 'This corporate request is no longer awaiting approval';
