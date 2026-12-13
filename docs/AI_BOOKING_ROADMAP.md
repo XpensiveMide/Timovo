@@ -10,6 +10,7 @@ The booking mode currently:
 - Carries a sanitized journey draft between clarification turns so a passenger can provide missing details without repeating the entire request.
 - Validates model output against fixed service and vehicle allow-lists.
 - Prefills the normal booking form and asks the passenger to review it.
+- For signed-in passengers, the journey summary can hand off to the existing authenticated nearby-driver and historical fare-guide check. That check uses the device location (which may differ from the typed pickup) and does not reserve or dispatch a driver.
 - Does not create a booking, choose a driver, set a fare, accept an offer or dispatch a vehicle.
 - Keeps a normal form fallback if AI is unavailable or unsupported by the browser.
 
@@ -17,7 +18,7 @@ The AI endpoint is currently restricted to the production TIMOVO Pages hostname.
 
 ## Remaining work before calling this complete
 
-1. Add authenticated server-side preflight checks for active service area and eligible driver/vehicle availability. Show aggregate counts only; never expose driver IDs or private driver details.
+1. Improve the AI-to-availability handoff so the passenger can verify the selected service area and understand that nearby-driver distance is measured from the device, not automatically from the typed pickup. Show only approved driver/vehicle details already allowed by the discovery RPC.
 2. Return “no eligible driver currently available” honestly when the service area is active but no suitable driver is online.
 3. Add deterministic fare guidance from completed comparable trips only when the minimum sample threshold is met. AI must never invent a fare.
 4. Keep final booking creation behind the existing authenticated passenger form and explicit submit action.
