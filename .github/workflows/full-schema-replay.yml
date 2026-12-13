@@ -253,6 +253,14 @@ jobs:
             IF position('driver_phone' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) > 0 THEN
               RAISE EXCEPTION 'shared trip status must not expose driver phone';
             END IF;
+            IF position('driver_locations' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0
+              OR position('interval ''90 seconds''' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0
+              OR position('live_location' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'shared trip view must expose only fresh, approximate active-trip location when available';
+            END IF;
+            IF position('vehicle_has_current_documents' in pg_get_functiondef('public.public_get_shared_trip_status(text)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'shared trip view must require current vehicle documents';
+            END IF;
             IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.booking_pickup_verifications'::regclass) THEN
               RAISE EXCEPTION 'pickup verification table must have RLS enabled';
             END IF;
