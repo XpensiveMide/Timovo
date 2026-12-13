@@ -128,8 +128,7 @@ begin
   select j.* into v_job from public.courier_jobs j
   join public.courier_driver_offers o on o.job_id=j.id
   where o.id=p_offer_id for update of j;
-  if not found or v_job.sender_id is distinct from v_sender_id
-    or v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
+  if v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
     raise exception 'This courier request is no longer available';
   end if;
   select * into v_offer from public.courier_driver_offers where id=p_offer_id for update;
@@ -173,7 +172,7 @@ begin
     or v_offer.passenger_counter_fare is null then
     raise exception 'There is no active sender counteroffer for this driver';
   end if;
-  if not found or v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
+  if v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
     raise exception 'This courier request is no longer available';
   end if;
   if not p_accept then
@@ -302,6 +301,7 @@ begin
   select job_id into v_job_id from public.courier_driver_offers where id=p_offer_id and driver_id=v_driver_id;
   if not found then raise exception 'There is no active sender counteroffer to revise'; end if;
   select * into v_job from public.courier_jobs where id=v_job_id for update;
+  if not found then raise exception 'This courier request is no longer available'; end if;
   select * into v_offer from public.courier_driver_offers
   where id=p_offer_id and driver_id=v_driver_id and job_id=v_job_id for update;
   if not found or v_offer.status<>'pending' or v_offer.negotiation_status<>'countered' then
