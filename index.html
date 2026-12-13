@@ -2318,7 +2318,16 @@ async function renderTripChat(container,bookingId){
  if(previous)await db.removeChannel(previous);
  const channel=db.channel("trip-chat-"+bookingId)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"trip_messages",filter:"booking_id=eq."+bookingId},()=>void load())
-  .subscribe();
+     .subscribe((status)=>{
+    if(status==="SUBSCRIBED"){
+     void load();
+    }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+     message("bookingMessage","Live trip chat is temporarily disconnected. Messages remain protected; use Refresh chat to check for new messages.");
+     const driverNotice=document.getElementById("driverMessage");
+     if(driverNotice)driverNotice.textContent="Live trip chat is temporarily disconnected. Use Refresh chat to check for new messages.";
+    }
+   });
+
  tripChatChannels.set(bookingId,channel);
 }
 
