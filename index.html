@@ -4561,13 +4561,17 @@ async function loadAdminDriverDocuments(messageBox){
      if(decision==="rejected"&&(!note||note.trim().length<5))return;
      if(!confirm("Mark this document "+decision+"?"))return;
      button.disabled=true;
-     const {error:updateError}=await db.from("driver_verification_documents").update({
-      review_status:decision,review_note:decision==="rejected"?note.trim():null,
-      reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id
-     }).eq("id",doc.id).eq("review_status","pending");
-     if(updateError){button.disabled=false;messageBox.textContent="Document review could not be saved. Refresh the queue before trying again.";return;}
-     messageBox.textContent="Driver document "+decision+". Refreshing the review queue.";
-     await loadAdminDriverDocuments(messageBox);
+     try{
+      const {error:updateError}=await db.rpc("admin_review_driver_document",{
+       p_document_id:doc.id,p_status:decision,
+       p_admin_note:decision==="rejected"?note.trim():null
+      });
+      if(updateError){messageBox.textContent=updateError.message||"Document review could not be confirmed. Refresh the queue and verify its status before retrying.";return;}
+      messageBox.textContent="Driver document "+decision+". Refreshing the review queue.";
+      await loadAdminDriverDocuments(messageBox);
+     }catch(_){
+      messageBox.textContent="The connection was interrupted. Refresh the queue and verify the document status before retrying.";
+     }finally{button.disabled=false;}
     };
     card.appendChild(button);
    });
