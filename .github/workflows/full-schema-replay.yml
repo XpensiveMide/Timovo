@@ -178,6 +178,12 @@ jobs:
               IF to_regprocedure('public.driver_verify_pickup_pin(uuid,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing driver_verify_pickup_pin RPC';
               END IF;
+              IF to_regclass('public.driver_earnings_ledger') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver earnings ledger';
+              END IF;
+              IF to_regprocedure('public.refresh_driver_earning_for_booking(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver earning refresh function';
+              END IF;
               IF to_regclass('public.trip_share_links') IS NULL THEN
                 RAISE EXCEPTION 'Missing trusted-contact trip share links table';
               END IF;
@@ -237,6 +243,33 @@ jobs:
               OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'UPDATE')
               OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'DELETE') THEN
               RAISE EXCEPTION 'authenticated owner operations are missing';
+            END IF;
+            IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.driver_earnings_ledger'::regclass) THEN
+              RAISE EXCEPTION 'driver earnings ledger must have RLS enabled';
+            END IF;
+            IF NOT has_table_privilege('authenticated','public.driver_earnings_ledger','SELECT')
+              OR has_table_privilege('anon','public.driver_earnings_ledger','SELECT')
+              OR has_table_privilege('authenticated','public.driver_earnings_ledger','INSERT')
+              OR has_table_privilege('authenticated','public.driver_earnings_ledger','UPDATE')
+              OR has_table_privilege('authenticated','public.driver_earnings_ledger','DELETE') THEN
+              RAISE EXCEPTION 'driver earnings ledger access grants are incorrect';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_trigger
+              WHERE tgrelid='public.trip_payment_attempts'::regclass
+                AND tgname='trip_payment_attempts_refresh_driver_earning'
+                AND NOT tgisinternal
+            ) OR NOT EXISTS (
+              SELECT 1 FROM pg_trigger
+              WHERE tgrelid='public.bookings'::regclass
+                AND tgname='bookings_refresh_driver_earning'
+                AND NOT tgisinternal
+            ) THEN
+              RAISE EXCEPTION 'driver earnings ledger refresh triggers are missing';
+            END IF;
+            IF position('0.10' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0
+              OR position('amount_refunded' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0 THEN
+              RAISE EXCEPTION 'driver earnings commission or refund reconciliation logic is missing';
             END IF;
             IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.driver_earnings_ledger'::regclass) THEN
               RAISE EXCEPTION 'driver earnings ledger must have RLS enabled';
