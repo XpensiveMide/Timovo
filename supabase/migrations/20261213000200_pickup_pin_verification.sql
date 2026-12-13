@@ -34,6 +34,7 @@ declare
   v_verified_at timestamptz;
   v_locked_until timestamptz;
   v_random_value bigint;
+  v_random_bytes bytea;
 begin
   if v_customer_id is null then
     raise exception 'Sign in as the passenger for this booking';
@@ -66,10 +67,11 @@ begin
     raise exception 'Please wait 30 seconds before requesting a replacement pickup PIN';
   end if;
 
-  v_random_value := (pg_catalog.get_byte(extensions.gen_random_bytes(4),0)::bigint * 16777216)
-    + (pg_catalog.get_byte(extensions.gen_random_bytes(4),1)::bigint * 65536)
-    + (pg_catalog.get_byte(extensions.gen_random_bytes(4),2)::bigint * 256)
-    + pg_catalog.get_byte(extensions.gen_random_bytes(4),3)::bigint;
+  v_random_bytes := extensions.gen_random_bytes(4);
+  v_random_value := (pg_catalog.get_byte(v_random_bytes,0)::bigint * 16777216)
+    + (pg_catalog.get_byte(v_random_bytes,1)::bigint * 65536)
+    + (pg_catalog.get_byte(v_random_bytes,2)::bigint * 256)
+    + pg_catalog.get_byte(v_random_bytes,3)::bigint;
   v_pin := lpad((100000 + (v_random_value % 900000)::integer)::text, 6, '0');
 
   insert into public.booking_pickup_verifications (
