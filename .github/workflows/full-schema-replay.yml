@@ -267,6 +267,20 @@ jobs:
             ) THEN
               RAISE EXCEPTION 'driver earnings ledger refresh triggers are missing';
             END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname='public'
+                AND tablename='driver_earnings_ledger'
+                AND policyname='Drivers read their own earnings ledger'
+                AND qual ILIKE '%driver_id%'
+                AND qual ILIKE '%auth.uid%'
+            ) THEN
+              RAISE EXCEPTION 'driver earnings ledger must restrict reads to the owning driver';
+            END IF;
+            IF has_function_privilege('anon','public.refresh_driver_earning_for_booking(uuid)','EXECUTE')
+              OR has_function_privilege('authenticated','public.refresh_driver_earning_for_booking(uuid)','EXECUTE') THEN
+              RAISE EXCEPTION 'earning refresh function must not be directly callable by clients';
+            END IF;
             IF position('0.10' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0
               OR position('amount_refunded' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0 THEN
               RAISE EXCEPTION 'driver earnings commission or refund reconciliation logic is missing';
