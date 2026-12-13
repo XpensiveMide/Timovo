@@ -2919,7 +2919,7 @@ async function loadDriverDashboard() {
         <option value="roadworthiness">Roadworthiness certificate</option>
       </select></div>
       <div class="field"><label id="vehicleDocumentExpiryLabel">DOCUMENT EXPIRY DATE (REQUIRED FOR INSURANCE AND ROADWORTHINESS)</label><input id="vehicleDocumentValidUntil" type="date" aria-describedby="vehicleDocumentExpiryHelp"><small class="muted" id="vehicleDocumentExpiryHelp">Enter the printed expiry date for insurance and roadworthiness. Registration expiry is optional. Dates must be in the future.</small></div>
-      <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></div>
+      <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif" required></div>
       <button class="primary" type="submit">Upload vehicle document</button>
     </form>
     <div id="driverVehicleDocumentList"></div>
@@ -2941,7 +2941,7 @@ async function loadDriverDashboard() {
         <small class="muted" id="driverDocumentExpiryHelp">A future expiry date is required for a driver's licence. Identity-document expiry is optional when no expiry is printed.</small>
       </div>
       <div class="field"><label>CHOOSE FILE (PDF, JPG OR PNG · MAX 10 MB)</label>
-        <input id="driverDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+        <input id="driverDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif" required>
       </div>
       <button class="primary" type="submit">Upload verification document</button>
     </form>
@@ -3095,7 +3095,7 @@ async function loadDriverDashboard() {
     const file=document.getElementById("driverDocumentFile").files[0];
     const type=driverDocumentType.value;
     const validUntil=driverDocumentValidUntil.value||null;
-    const allowed=["application/pdf","image/jpeg","image/png"];
+    const allowed=["application/pdf","image/jpeg","image/png","image/heic","image/heif"];
     if(type==="drivers_license"&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for your driver's licence.";
       return;
@@ -3105,7 +3105,7 @@ async function loadDriverDashboard() {
       status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";
       return;
     }
-    const extension=file.type==="application/pdf"?"pdf":file.type==="image/jpeg"?"jpg":"png";
+    const extension=({"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"})[file.type];
     const path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
     const submit=document.querySelector("#driverDocumentForm button[type=submit]");
     submit.disabled=true;
@@ -3158,14 +3158,14 @@ async function loadDriverDashboard() {
     const file=document.getElementById("vehicleDocumentFile").files[0];
     const type=vehicleDocumentType.value;
     const validUntil=vehicleDocumentValidUntil.value||null;
-    const allowed=["application/pdf","image/jpeg","image/png"];
+    const allowed=["application/pdf","image/jpeg","image/png","image/heic","image/heif"];
     if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
     if(["insurance","roadworthiness"].includes(type)&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for this document.";return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
     if(!file||!allowed.includes(file.type)||file.size>10*1024*1024){status.textContent="Choose a PDF, JPG or PNG file no larger than 10 MB.";return;}
-    const extension=file.type==="application/pdf"?"pdf":file.type==="image/jpeg"?"jpg":"png";
+    const extension=({"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"})[file.type];
     const path=currentUser.id+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
     const submit=vehicleDocumentForm.querySelector("button[type=submit]");
     submit.disabled=true;status.textContent="Uploading private vehicle document...";
