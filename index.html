@@ -2843,7 +2843,8 @@ async function loadDriverEarnings(){
   const eligible=rows.filter(row=>row.status==="available"||(row.status==="pending"&&row.available_at&&new Date(row.available_at).getTime()<=Date.now()))
    .reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
   const paid=rows.filter(row=>row.status==="paid").reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
-  const recovery=rows.filter(row=>row.status==="recovery_required").reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
+  const recoveryRows=rows.filter(row=>row.status==="recovery_required");
+  const recoveryAmount=recoveryRows.reduce((sum,row)=>sum+Number(row.driver_net_amount||0),0);
   area.innerHTML="<h3>My earnings</h3><p class='muted'>Only confirmed Paystack payments linked to completed trips appear here. A 24-hour clearing hold applies before a trip becomes eligible for payout review.</p>";
   const summary=document.createElement("div");summary.className="row";
   const metrics=[
@@ -2862,9 +2863,9 @@ async function loadDriverEarnings(){
    card.append(title,amount);summary.appendChild(card);
   });
   area.appendChild(summary);
-  if(recovery>0){
+  if(recoveryRows.length>0){
    const warning=document.createElement("p");warning.className="muted";
-   warning.textContent="Refund reconciliation needs payout review: "+money(recovery)+". Do not make a manual transfer until support has reconciled the refund.";
+   warning.textContent=recoveryRows.length+" trip earning record(s) require payment or refund reconciliation"+(recoveryAmount>0?": "+money(recoveryAmount):".")+" Do not make a manual transfer until support has reconciled the record.";
    warning.style.color="#9b3d2b";area.appendChild(warning);
   }
   const note=document.createElement("p");note.className="muted";
@@ -2916,6 +2917,7 @@ async function loadDriverDashboard() {
     .maybeSingle();
 
   if (error) {
+    document.getElementById("driverEarnings").innerHTML = "";
     document.getElementById("driverAiPanel").classList.add("hidden");
     status.textContent = "We could not check your driver status. Check your connection and refresh your driver workspace.";
     application.innerHTML = "";
