@@ -975,6 +975,7 @@ let driverLocationWatchId = null;
 let sharedLocationBookingIds = new Set();
 let lastDriverLocationWriteAt = 0;
 let driverPresenceWatchId = null;
+let driverPresenceHeartbeatId = null;
 let driverPresenceWriteBusy = false;
 let driverPresenceWritePromise = Promise.resolve();
 let driverPresenceStopping = false;
@@ -995,7 +996,10 @@ async function timovoWriteDriverPresence(position){
  driverPresenceWritePromise=write;
  await write;
 }
-function timovoStopDriverPresenceWatch(){if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}}
+function timovoStopDriverPresenceWatch(){
+ if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}
+ if(driverPresenceHeartbeatId!==null){clearInterval(driverPresenceHeartbeatId);driverPresenceHeartbeatId=null;}
+}
 async function timovoStopDriverPresence(){
  driverPresenceStopping=true;
  timovoStopDriverPresenceWatch();
@@ -2332,7 +2336,7 @@ async function loadBookingsInternal(){
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
-  .select("id,booking_id,driver_id,offered_fare,status,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
+  .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
@@ -3573,7 +3577,7 @@ async function loadDriverOpenBookings() {
   }
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status,vehicle_id")
+    .select("id,booking_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,vehicle_id")
     .eq("driver_id", currentUser.id)
     .in("booking_id", ids);
   if (offerError) {
