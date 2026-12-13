@@ -302,6 +302,7 @@ jobs:
             IF position('payment_count <> 1' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0
               OR position('amount_refunded' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0
               OR position('interval ''24 hours''' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0
+              OR position('current_earning.driver_id' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0
               OR position('0.10' in pg_get_functiondef('public.refresh_driver_earning_for_booking(uuid)'::regprocedure)) = 0 THEN
               RAISE EXCEPTION 'earnings calculation, refund safeguards or 24-hour hold are missing';
             END IF;
