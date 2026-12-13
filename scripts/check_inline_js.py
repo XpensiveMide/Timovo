@@ -51,6 +51,20 @@ def main():
     parser.feed(html_source)
     parser.close()
 
+    # Protect the short-lived driver-discovery contract from accidental UI regressions.
+    presence_checks = {
+        "driver location watcher": "navigator.geolocation.watchPosition(timovoWriteDriverPresence",
+        "stationary-driver heartbeat": "driverPresenceHeartbeatId=setInterval(refreshPresence,30000)",
+        "immediate location refresh": "refreshPresence();",
+        "heartbeat cleanup": "clearInterval(driverPresenceHeartbeatId)",
+        "stop-sharing database cleanup": "from('driver_presence').delete()",
+        "automatic page-exit watcher cleanup": "pagehide',timovoStopDriverPresenceWatch",
+    }
+    for label, marker in presence_checks.items():
+        if marker not in html_source:
+            raise SystemExit(f"FAIL: missing {label} in {html_path}")
+        print(f"PASS: {label} is wired")
+
     duplicates = sorted({value for value in parser.ids if parser.ids.count(value) > 1})
     if duplicates:
         raise SystemExit("FAIL: duplicate HTML id(s): " + ", ".join(duplicates))

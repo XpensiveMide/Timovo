@@ -5,6 +5,8 @@ on:
     branches:
       - feat/vehicle-verification-foundation
       - release/safe-driver-discovery
+      - feature/fair-fare-negotiation-mainline
+      - feature/fair-fare-negotiation
   workflow_dispatch:
 
 permissions:
@@ -107,7 +109,8 @@ jobs:
             202612100015_serialize_vehicle_detail_edits.sql \
             202612100016_index_foreign_key_lookups.sql \
             20261212000800_safe_driver_discovery_release.sql \
-            20261213000100_allow_iphone_heic_document_uploads.sql
+            20261213000100_allow_iphone_heic_document_uploads.sql \
+            20261213000200_hybrid_fare_negotiation.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -152,12 +155,31 @@ jobs:
               IF to_regprocedure('public.customer_get_fair_fare_guide(text,text,text,text,text,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing customer_get_fair_fare_guide RPC';
               END IF;
+              IF to_regclass('public.driver_offer_private_terms') IS NULL THEN
+                RAISE EXCEPTION 'Missing private driver fare terms';
+              END IF;
+              IF to_regprocedure('public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)') IS NULL
+                OR to_regprocedure('public.customer_counter_driver_offer(uuid,numeric)') IS NULL
+                OR to_regprocedure('public.driver_respond_to_counteroffer(uuid,boolean)') IS NULL
+                OR to_regprocedure('public.driver_counter_customer_offer(uuid,numeric)') IS NULL
+                OR to_regprocedure('public.customer_decline_driver_counteroffer(uuid)') IS NULL
+                OR to_regprocedure('public.customer_accept_driver_offer(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing hybrid fare negotiation RPCs';
+              END IF;
+              IF NOT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='driver_offers'
+                  AND column_name='driver_counter_fare'
+              ) THEN
+                RAISE EXCEPTION 'Missing driver counter-fare column';
+              END IF;
+          echo "Baseline restore and all thirteen pending release migrations succeeded."
             END
             \$\$;
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all thirteen pending release migrations succeeded."
+          echo "Baseline restore and all fourteen pending release migrations succeeded."
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
@@ -205,6 +227,128 @@ jobs:
             ) INTO discovery_result;
             IF discovery_result ILIKE '%phone%' OR discovery_result ILIKE '%plate%' OR discovery_result ILIKE '%driver_id%' THEN
               RAISE EXCEPTION 'nearby-driver RPC exposes a prohibited identifier or contact field';
+            END IF;
+          END
+          $check$;
+          SQL
+
+      - name: Verify private driver fare floors and negotiation permissions
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            terms_rls boolean;
+            driver_response_definition text;
+          BEGIN
+            SELECT c.relrowsecurity INTO terms_rls
+            FROM pg_class c
+            WHERE c.oid = 'public.driver_offer_private_terms'::regclass;
+            IF terms_rls IS DISTINCT FROM true THEN
+              RAISE EXCEPTION 'Private driver fare terms must have RLS enabled';
+            END IF;
+            IF has_table_privilege('anon','public.driver_offer_private_terms','SELECT')
+              OR has_table_privilege('authenticated','public.driver_offer_private_terms','INSERT')
+              OR has_table_privilege('authenticated','public.driver_offer_private_terms','UPDATE')
+              OR has_table_privilege('authenticated','public.driver_offer_private_terms','DELETE') THEN
+              RAISE EXCEPTION 'Private fare terms expose excess table privileges';
+            END IF;
+            IF NOT has_table_privilege('authenticated','public.driver_offer_private_terms','SELECT') THEN
+              RAISE EXCEPTION 'Drivers must be able to read their own private fare terms';
+            END IF;
+            IF has_function_privilege('anon','public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE')
+              OR has_function_privilege('anon','public.driver_counter_customer_offer(uuid,numeric)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_decline_driver_counteroffer(uuid)','EXECUTE')
+              OR has_function_privilege('anon','public.customer_accept_driver_offer(uuid)','EXECUTE') THEN
+              RAISE EXCEPTION 'Anonymous users must not execute fare negotiation RPCs';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.driver_counter_customer_offer(uuid,numeric)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_decline_driver_counteroffer(uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.customer_accept_driver_offer(uuid)','EXECUTE') THEN
+              RAISE EXCEPTION 'Authenticated fare negotiation RPC grants are missing';
+            END IF;
+            SELECT pg_get_functiondef(
+              'public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure
+            ) INTO driver_response_definition;
+            IF position('if not p_accept' in lower(driver_response_definition)) = 0
+              OR position('select t.minimum_fare' in lower(driver_response_definition)) = 0
+              OR position('if not p_accept' in lower(driver_response_definition))
+                 > position('select t.minimum_fare' in lower(driver_response_definition)) THEN
+              RAISE EXCEPTION 'Drivers must be able to decline a counteroffer below their private minimum';
+            END IF;
+          END
+          $check$;
+          SQL
+
+      - name: Verify fare negotiation state transitions and privacy invariants
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            submit_def text;
+            passenger_counter_def text;
+            driver_response_def text;
+            driver_counter_def text;
+            passenger_decline_def text;
+            passenger_accept_def text;
+          BEGIN
+            SELECT pg_get_functiondef('public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)'::regprocedure) INTO submit_def;
+            SELECT pg_get_functiondef('public.customer_counter_driver_offer(uuid,numeric)'::regprocedure) INTO passenger_counter_def;
+            SELECT pg_get_functiondef('public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure) INTO driver_response_def;
+            SELECT pg_get_functiondef('public.driver_counter_customer_offer(uuid,numeric)'::regprocedure) INTO driver_counter_def;
+            SELECT pg_get_functiondef('public.customer_decline_driver_counteroffer(uuid)'::regprocedure) INTO passenger_decline_def;
+            SELECT pg_get_functiondef('public.customer_accept_driver_offer(uuid)'::regprocedure) INTO passenger_accept_def;
+
+            IF position('p_minimum_fare' in lower(submit_def)) = 0
+              OR position('driver_offer_private_terms' in lower(submit_def)) = 0 THEN
+              RAISE EXCEPTION 'Driver offer submission must persist a private minimum separately';
+            END IF;
+
+            IF position('minimum_fare' in lower(passenger_counter_def)) > 0
+              OR position('update public.bookings' in lower(passenger_counter_def)) > 0
+              OR position('p_counter_fare >= v_offer.offered_fare' in lower(passenger_counter_def)) = 0
+              OR position('negotiation_status = ''countered''' in lower(passenger_counter_def)) = 0 THEN
+              RAISE EXCEPTION 'Passenger counter must not probe the private minimum or assign a trip';
+            END IF;
+
+            IF position('if not p_accept' in lower(driver_response_def)) = 0
+              OR position('if not p_accept' in lower(driver_response_def))
+                 > position('select t.minimum_fare' in lower(driver_response_def)) THEN
+              RAISE EXCEPTION 'Driver must be able to decline before private-minimum validation';
+            END IF;
+            IF position('v_offer.passenger_counter_fare < v_minimum' in lower(driver_response_def)) = 0
+              OR position('agreed_fare = v_fare' in lower(driver_response_def)) = 0 THEN
+              RAISE EXCEPTION 'Driver acceptance must enforce private minimum and assign the agreed counter fare';
+            END IF;
+
+            IF position('select t.minimum_fare' in lower(driver_counter_def)) = 0
+              OR position('p_counter_fare <= v_offer.passenger_counter_fare' in lower(driver_counter_def)) = 0
+              OR position('p_counter_fare >= v_offer.offered_fare' in lower(driver_counter_def)) = 0
+              OR position('negotiation_status = ''driver_countered''' in lower(driver_counter_def)) = 0 THEN
+              RAISE EXCEPTION 'Driver revised fare must respect private minimum and both offer boundaries';
+            END IF;
+
+            IF position('v_booking.customer_id is distinct from v_customer_id' in lower(passenger_decline_def)) = 0
+              OR position('negotiation_status = ''driver_counter_declined''' in lower(passenger_decline_def)) = 0
+              OR position('update public.bookings' in lower(passenger_decline_def)) > 0 THEN
+              RAISE EXCEPTION 'Passenger decline must be owner-only and must not assign a trip';
+            END IF;
+
+            IF position('v_offer.negotiation_status = ''driver_countered''' in lower(passenger_accept_def)) = 0
+              OR position('v_fare := v_offer.driver_counter_fare' in lower(passenger_accept_def)) = 0
+              OR position('v_fare := v_offer.offered_fare' in lower(passenger_accept_def)) = 0
+              OR position('agreed_fare = v_fare' in lower(passenger_accept_def)) = 0 THEN
+              RAISE EXCEPTION 'Passenger acceptance must select the mutually accepted fare and assign it server-side';
             END IF;
           END
           $check$;
