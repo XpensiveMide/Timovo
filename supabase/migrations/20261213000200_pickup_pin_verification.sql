@@ -31,6 +31,7 @@ declare
   v_booking public.bookings%rowtype;
   v_pin text;
   v_issued_at timestamptz;
+  v_verified_at timestamptz;
 begin
   if v_customer_id is null then
     raise exception 'Sign in as the passenger for this booking';
@@ -47,9 +48,13 @@ begin
     raise exception 'Pickup PIN is available only for your active assigned trip';
   end if;
 
-  select issued_at into v_issued_at
+  select issued_at, verified_at into v_issued_at, v_verified_at
   from public.booking_pickup_verifications
   where booking_id = p_booking_id;
+
+  if v_verified_at is not null then
+    raise exception 'Pickup has already been verified for this trip';
+  end if;
 
   if v_issued_at is not null and v_issued_at > pg_catalog.now() - interval '30 seconds' then
     raise exception 'Please wait 30 seconds before requesting a replacement pickup PIN';
@@ -210,7 +215,7 @@ begin
       and v.driver_id = v_driver_id
       and v.customer_id = v_booking.customer_id
       and v.verified_at is not null
-      and v.expires_at > pg_catalog.now()
+      and v.verified_at <= v.expires_at
   ) then
     raise exception 'Verify the passenger pickup PIN before starting the trip';
   end if;
