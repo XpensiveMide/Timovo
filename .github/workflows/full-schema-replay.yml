@@ -259,6 +259,23 @@ jobs:
                 OR has_table_privilege('authenticated','public.corporate_booking_requests','DELETE') THEN
                 RAISE EXCEPTION 'Corporate tables must remain read-only to direct clients';
               END IF;
+              IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_accounts'::regclass)
+                OR NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_cost_centers'::regclass)
+                OR NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid='public.corporate_travel_policies'::regclass) THEN
+                RAISE EXCEPTION 'All corporate tables must enforce RLS';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.corporate_is_member(uuid,text[])','EXECUTE')
+                OR has_function_privilege('anon','public.corporate_is_member(uuid,text[])','EXECUTE') THEN
+                RAISE EXCEPTION 'Corporate membership helper grants are incorrect';
+              END IF;
+              IF position('security definer' in lower(pg_get_functiondef('public.corporate_is_member(uuid,text[])'::regprocedure))) = 0
+                OR position('corporate_is_member' in pg_get_expr((select polqual from pg_policy where polrelid='public.corporate_memberships'::regclass and polname='Corporate members read memberships'), 'public.corporate_memberships'::regclass)) = 0 THEN
+                RAISE EXCEPTION 'Corporate membership RLS must use a security-definer membership helper';
+              END IF;
+              IF position('requester_id=v_actor' in pg_get_functiondef('public.corporate_decide_booking_request(uuid,boolean,text)'::regprocedure)) = 0
+                OR position('role=''owner''' in pg_get_functiondef('public.corporate_add_member(uuid,uuid,text)'::regprocedure)) = 0 THEN
+                RAISE EXCEPTION 'Corporate self-approval or owner-protection guards are missing';
+              END IF;
               IF NOT has_function_privilege('authenticated','public.corporate_create_booking_request(uuid,text,text,text,timestamptz,numeric,uuid,text)','EXECUTE')
                 OR has_function_privilege('anon','public.corporate_create_booking_request(uuid,text,text,text,timestamptz,numeric,uuid,text)','EXECUTE') THEN
                 RAISE EXCEPTION 'Corporate booking request RPC grants are incorrect';
