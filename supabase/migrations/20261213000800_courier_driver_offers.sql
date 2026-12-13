@@ -75,7 +75,7 @@ begin
     raise exception 'Enter a valid offer and private minimum fare';
   end if;
   select * into v_job from public.courier_jobs where id=p_job_id for update;
-  if not found or v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
+  if v_job.status not in ('requested','offered') or v_job.assigned_driver_id is not null then
     raise exception 'This courier request is no longer accepting offers';
   end if;
   select * into v_driver from public.drivers where id=v_driver_id for update;
@@ -166,6 +166,7 @@ begin
   select job_id into v_job_id from public.courier_driver_offers where id=p_offer_id and driver_id=v_driver_id;
   if not found then raise exception 'There is no active sender counteroffer for this driver'; end if;
   select * into v_job from public.courier_jobs where id=v_job_id for update;
+  if not found then raise exception 'This courier request is no longer available'; end if;
   select * into v_offer from public.courier_driver_offers
   where id=p_offer_id and driver_id=v_driver_id and job_id=v_job_id for update;
   if not found or v_offer.status<>'pending' or v_offer.negotiation_status<>'countered'
