@@ -2419,6 +2419,31 @@ async function loadBookingsInternal(){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
+  if(["accepted","arrived"].includes(item.status) && item.driver_id){
+   const pinButton=document.createElement("button");
+   pinButton.className="secondary";pinButton.type="button";pinButton.style.marginTop="8px";
+   pinButton.textContent="Show pickup PIN";
+   pinButton.onclick=async()=>{
+    pinButton.disabled=true;pinButton.textContent="Generating secure PIN...";
+    try{
+     const {data,error}=await db.rpc("customer_issue_pickup_pin",{p_booking_id:item.id});
+     if(error||!data?.pickup_pin){message("bookingMessage","Pickup PIN could not be issued. Refresh your booking and try again.");return;}
+     const pinPanel=document.createElement("div");pinPanel.className="bookingitem";
+     pinPanel.style.marginTop="8px";
+     const pinTitle=document.createElement("strong");pinTitle.textContent="Your one-time pickup PIN";
+     const pinValue=document.createElement("div");pinValue.textContent=data.pickup_pin;
+     pinValue.style.fontSize="28px";pinValue.style.fontWeight="800";pinValue.style.letterSpacing="6px";
+     const pinHint=document.createElement("p");pinHint.className="muted";
+     pinHint.textContent="Give this code only to your assigned TIMOVO driver when you are together at pickup. It expires in 20 minutes.";
+     pinPanel.append(pinTitle,pinValue,pinHint);
+     const existing=div.querySelector("[data-pickup-pin-panel]");if(existing)existing.remove();
+     pinPanel.dataset.pickupPinPanel="true";div.appendChild(pinPanel);
+     pinButton.textContent="Generate replacement PIN";
+    }catch(error){message("bookingMessage","Pickup PIN could not be issued. Refresh your booking and try again.");}
+    finally{pinButton.disabled=false;}
+   };
+   div.appendChild(pinButton);
+  }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted";
@@ -3503,6 +3528,29 @@ async function loadDriverActiveTripsInternal() {
         }
       };
       card.appendChild(cancelTrip);
+    }
+    if(trip.status==="arrived"){
+      const pinLabel=document.createElement("label");pinLabel.textContent="Passenger pickup PIN";
+      pinLabel.style.display="block";pinLabel.style.marginTop="10px";
+      const pinInput=document.createElement("input");pinInput.type="text";pinInput.inputMode="numeric";
+      pinInput.autocomplete="one-time-code";pinInput.maxLength=6;pinInput.placeholder="Enter 6-digit PIN";
+      pinInput.pattern="[0-9]{6}";pinInput.style.maxWidth="220px";
+      const verifyPin=document.createElement("button");verifyPin.className="secondary";
+      verifyPin.type="button";verifyPin.textContent="Verify pickup PIN";
+      verifyPin.onclick=async()=>{
+        const pin=pinInput.value.trim();
+        if(!/^[0-9]{6}$/.test(pin)){statusMessage("Enter the six-digit PIN provided by the passenger.");return;}
+        verifyPin.disabled=true;verifyPin.textContent="Verifying...";
+        try{
+          const {data,error}=await db.rpc("driver_verify_pickup_pin",{p_booking_id:trip.id,p_pin:pin});
+          if(error||!data?.verified){statusMessage(data?.message||"Pickup PIN verification failed. Ask the passenger to check or issue a new PIN.");return;}
+          statusMessage("Pickup PIN verified. You may now start the trip.");
+          pinInput.disabled=true;verifyPin.textContent="Pickup verified";
+          await loadDriverActiveTrips();
+        }catch(error){statusMessage("Pickup PIN verification could not be confirmed. Refresh active trips before retrying.");}
+        finally{verifyPin.disabled=false;}
+      };
+      card.append(pinLabel,pinInput,verifyPin);
     }
     let next = null, label = "";
     if (trip.status === "accepted") { next = "arrived"; label = "I've arrived at pickup"; }
