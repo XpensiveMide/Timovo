@@ -13,6 +13,7 @@ The courier schema is intentionally separate from passenger ride bookings. It es
 - Driver status RPC permits only `assigned → pickup_arrived → picked_up → in_transit → delivery_arrived → delivered`, with pickup and delivery PIN checks at the two handoff gates.
 - A privacy-limited `driver_list_courier_requests` feed returns only parcel and city/state route details to approved, available drivers with a current licence; exact addresses and contact details are withheld.
 - A sender-only `sender_list_courier_offers` RPC returns fare, approved driver name and verified vehicle details (including plate) to the owner of the request, without revealing driver phone or private minimum fare.
+- A stage-aware contact RPC returns contact details only to the sender and assigned driver. The assigned driver sees the sender contact after assignment; the recipient's phone is withheld until pickup is verified. Courier screens request these details only after the user taps a contact button.
 - A mobile-friendly `courier.html` page is linked from the homepage and account centre. It supports sender requests, driver opportunity feed, driver fare offers, counteroffers and sender review of driver/vehicle details.
 - The page also includes assigned-driver handoff controls: sender can issue one-time pickup and delivery PINs, and the assigned driver can record arrival, verify PINs, start transit and confirm delivery.
 - Separate courier driver offers with private driver minimum fares, sender counteroffers, driver accept/decline/revised-fare responses, and sender acceptance.
@@ -24,7 +25,7 @@ The courier schema is intentionally separate from passenger ride bookings. It es
 
 Authenticated users can read only jobs where they are the sender or assigned driver. They cannot create, alter or delete courier jobs directly. The contacts, PIN secrets and proof metadata tables have RLS enabled and no client grants. Event records are readable by job participants but are not client-writable.
 
-No public dispatch, proximity discovery, contact disclosure, proof upload, payment or payout RPC is implemented by this slice. The courier page does not yet include private proof uploads, masked contact relay, notifications or failure/return handling. Future server functions must reveal phone details only when operationally necessary and validate driver/service eligibility.
+No public dispatch, proximity discovery, automated notifications, proof upload, payment or payout RPC is implemented by this slice. Contact reveal is authenticated and stage-aware. The courier page does not yet include private proof uploads, masked contact relay, notifications or failure/return handling. Future server functions must reveal phone details only when operationally necessary and validate driver/service eligibility.
 
 ## Still required before a courier pilot
 
