@@ -45,8 +45,8 @@ begin
   v_delivery_address := pg_catalog.btrim(coalesce(p_job->>'delivery_address',''));
 
   if v_category not in ('documents','small_parcel','medium_parcel','large_parcel','fragile','food','other')
-    or v_description not between '' and repeat('x',500)
-    or pg_catalog.length(v_description) < 3
+    or pg_catalog.length(v_description) not between 3 and 500
+    or pg_catalog.length(pg_catalog.btrim(coalesce(p_job->>'recipient_name',''))) not between 2 and 120
     or v_quantity < 1 or v_quantity > 100
     or pg_catalog.length(v_sender_phone) not between 5 and 32
     or pg_catalog.length(v_recipient_phone) not between 5 and 32
