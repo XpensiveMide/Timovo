@@ -1,0 +1,85 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "https://timovo.pages.dev",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+
+function reply(body: unknown, status = 200, origin = "") {
+  const headers = { ...cors, "Content-Type": "application/json" };
+  if (origin === "https://timovo.pages.dev" || /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") ?? "";
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, "Access-Control-Allow-Origin": origin, "Vary": "Origin" } });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, origin);
+
+  const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!paystackSecret || !supabaseUrl || !anonKey || !serviceKey) {
+    return reply({ error: "Payment verification is not configured yet." }, 503, origin);
+  }
+
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.replace(/^Bearer\\s+/i, "");
+  if (!token || token === authHeader) return reply({ error: "Sign in required." }, 401, origin);
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: userData, error: userError } = await userClient.auth.getUser(token);
+  if (userError || !userData.user?.id) return reply({ error: "Your session could not be verified." }, 401, origin);
+
+  let body: { reference?: string };
+  try { body = await req.json(); } catch { return reply({ error: "Invalid request." }, 400, origin); }
+  const reference = typeof body.reference === "string" ? body.reference.trim() : "";
+  if (!/^TIMOVO_[A-Fa-f0-9]{32}$/.test(reference)) return reply({ error: "Invalid payment reference." }, 400, origin);
+
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: attempt, error: attemptError } = await admin.from("trip_payment_attempts")
+    .select("id,booking_id,payer_id,amount,currency,status,provider_reference")
+    .eq("provider", "paystack")
+    .eq("provider_reference", reference)
+    .eq("payer_id", userData.user.id)
+    .maybeSingle();
+
+  if (attemptError || !attempt) return reply({ error: "Payment reference was not found for this account." }, 404, origin);
+  if (attempt.status === "succeeded") return reply({ status: "succeeded", reference }, 200, origin);
+  if (attempt.status !== "pending") return reply({ status: attempt.status, reference }, 409, origin);
+
+  const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+    headers: { Authorization: `Bearer ${paystackSecret}` },
+  });
+  const verification = await verifyResponse.json().catch(() => ({}));
+  const tx = verification?.data;
+  const expectedKobo = Math.round(Number(attempt.amount) * 100);
+  if (!verifyResponse.ok || !verification.status || tx?.status !== "success" ||
+      tx?.reference !== reference || tx?.currency !== attempt.currency ||
+      Number(tx?.amount) !== expectedKobo ||
+      String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) {
+    return reply({ status: "pending", reference, message: "Paystack has not verified a successful matching payment yet." }, 200, origin);
+  }
+
+  const { data: updated, error: updateError } = await admin.from("trip_payment_attempts")
+    .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
+    .eq("id", attempt.id).eq("status", "pending")
+    .select("id").maybeSingle();
+
+  if (updateError) return reply({ error: "Payment was verified but could not be recorded. Contact TIMOVO support with the reference." }, 500, origin);
+  if (!updated) {
+    const { data: latest } = await admin.from("trip_payment_attempts").select("status").eq("id", attempt.id).maybeSingle();
+    if (latest?.status !== "succeeded") return reply({ error: "Payment status changed unexpectedly. Refresh bookings before retrying." }, 409, origin);
+  }
+  return reply({ status: "succeeded", reference }, 200, origin);
+});

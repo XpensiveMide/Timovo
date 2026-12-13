@@ -2685,11 +2685,35 @@ async function loadBookings(){
  }
 }
 
+async function verifyReturnedPayment(){
+ const params=new URLSearchParams(window.location.search);
+ const reference=params.get("reference")||params.get("trxref");
+ if(!reference){message("bookingMessage","You returned from Paystack, but no payment reference was provided. Refresh bookings to check the latest payment status.");return;}
+ if(!currentUser){message("bookingMessage","Sign in to verify the payment linked to your TIMOVO account.");return;}
+ message("bookingMessage","Verifying your payment securely with Paystack…");
+ try{
+  const {data,error}=await db.functions.invoke("trip-payment-status",{body:{reference}});
+  if(error){message("bookingMessage","We could not verify this payment automatically. It will not be marked paid until Paystack confirms it. Refresh bookings in a moment.");return;}
+  if(data?.status==="succeeded"){
+   message("bookingMessage","Payment verified successfully. Your TIMOVO booking has been updated.");
+   await loadBookings();
+   params.delete("payment");params.delete("reference");params.delete("trxref");
+   const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;
+   window.history.replaceState({},document.title,cleanUrl);
+  }else{
+   message("bookingMessage","Paystack has not confirmed a successful payment yet. Do not pay again immediately; refresh bookings and check the status first.");
+   await loadBookings();
+  }
+ }catch(_){
+  message("bookingMessage","Payment verification was interrupted. No payment is treated as confirmed until the server verifies it. Refresh bookings before retrying.");
+ }
+}
+
 async function start(){
  const paymentReturn=new URLSearchParams(window.location.search).get("payment");
- if(paymentReturn==="return")message("bookingMessage","You returned from payment. Refresh bookings to check the verified payment status. A payment is only confirmed after Paystack verification.");
  await loadCities();
  await refreshAccount();
+ if(paymentReturn==="return")await verifyReturnedPayment();
 }
 
 document.getElementById("driverRecruitmentApply").addEventListener("click",async()=>{
