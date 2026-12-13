@@ -5,6 +5,7 @@
 The courier schema is intentionally separate from passenger ride bookings. It establishes:
 
 - Sender-owned courier jobs with parcel category, description, quantity, optional weight/dimensions/declared value, pickup/delivery addresses and instructions.
+- An authenticated `customer_create_courier_job(jsonb)` RPC that validates required fields and atomically creates the request, private sender/recipient contact record and initial event. It does not quote, assign, dispatch or charge.
 - A courier status vocabulary covering request, offer, assignment, pickup, transit, delivery, failure, return and cancellation.
 - Sender/recipient phone numbers and contact notes in a separate table with no direct client grants.
 - Separate private pickup/delivery PIN hashes, expiry, attempt counters and lockout state. PINs are not stored in plaintext and clients cannot read the hashes.
@@ -19,7 +20,7 @@ No public dispatch, driver search, contact disclosure, status transition, PIN ve
 
 ## Still required before a courier pilot
 
-1. Add authenticated sender job creation and parcel validation.
+1. Add sender-facing courier job form and client integration with `customer_create_courier_job`; the server-side creation RPC is now in place.
 2. Add courier driver eligibility and explicit driver offers/counteroffers; never silently assign a driver.
 3. Add deterministic distance/zone pricing and show the complete price before confirmation.
 4. Implement separate pickup and recipient PIN issue/verify RPCs, with expiry, cooldown and lockout tests.
