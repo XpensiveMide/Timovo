@@ -1935,7 +1935,7 @@ function renderTimovoRoleQuickAccess(role){
     if(section){section.open=true;section.scrollIntoView({behavior:"smooth",block:"start"});}
     return;
    }
-   if(target==="safetySupportPanel"){openTimovoSafetyDestination();return;}
+   if(target==="safetySupportPanel"){openAccountSection("safetySupportPanel");return;}
    if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target)){openAccountSection(target);return;}
    const element=document.getElementById(target);
    if(!element){message("authMessage","This TIMOVO section is not available yet.");return;}
