@@ -3216,9 +3216,9 @@ function addDriverTrustedContactShare(container,trip){
  const contacts=Array.isArray(timovoTrustedContacts)?timovoTrustedContacts:[];
  if(!contacts.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No trusted contacts saved. Add up to five in Account → Safety & Support.";panel.append(heading,note,empty);container.appendChild(panel);return;}
  contacts.forEach(contact=>{
-  const digits=String(contact.phone_e164||"").replace(/\\D/g,"");if(!digits)return;
+  const digits=String(contact.phone_e164||"").replace(/\D/g,"");if(!digits)return;
   const button=document.createElement("a");button.className="secondary";button.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";button.target="_blank";button.rel="noopener noreferrer";
-  const details=["TIMOVO driver trip check-in","Trip reference: "+String(trip.id||"").slice(0,8).toUpperCase(),"Route: "+(trip.pickup||"Pickup not provided")+" → "+(trip.destination||"Destination not provided")+" · "+(trip.city||"")+(trip.state?", "+trip.state:""),"Status: "+String(trip.status||"active").toUpperCase(),"I am sharing this trip snapshot with you. This message does not provide live tracking.","If there is immediate danger or a medical emergency in Nigeria, call 112."].join("\\n");
+  const details=["TIMOVO driver trip check-in","Trip reference: "+String(trip.id||"").slice(0,8).toUpperCase(),"Route: "+(trip.pickup||"Pickup not provided")+" → "+(trip.destination||"Destination not provided")+" · "+(trip.city||"")+(trip.state?", "+trip.state:""),"Status: "+String(trip.status||"active").toUpperCase(),"I am sharing this trip snapshot with you. This message does not provide live tracking.","If there is immediate danger or a medical emergency in Nigeria, call 112."].join("\n");
   button.href="https://wa.me/"+digits+"?text="+encodeURIComponent(details);button.textContent="WhatsApp · "+contact.contact_name;actions.appendChild(button);
  });
  panel.append(heading,note,actions);container.appendChild(panel);
