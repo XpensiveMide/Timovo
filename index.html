@@ -1290,6 +1290,21 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 
 <form id="bookingForm">
 <div class="field">
+<label>JOURNEY TYPE</label>
+<select id="journeyType">
+<option value="local">Local journey · within one town</option>
+<option value="intercity">Intercity journey · between towns or states</option>
+</select>
+<p class="muted">Intercity bookings are matched from your pickup town. Destination-town pickup availability is not guaranteed.</p>
+</div>
+<div id="intercityDestinationArea" class="field hidden">
+<label>DESTINATION STATE / FCT</label>
+<select id="destinationState"><option value="">Choose destination state / FCT</option></select>
+<label for="destinationCity" style="margin-top:10px">DESTINATION TOWN</label>
+<select id="destinationCity" disabled><option value="">Choose destination state first</option></select>
+<p class="muted" id="destinationCoverageNote" aria-live="polite">Choose the town where your intercity journey will end.</p>
+</div>
+<div class="field">
 <label>PICKUP LOCATION</label>
 <input id="pickup" required maxlength="180" autocomplete="street-address" placeholder="e.g. FUTA South Gate">
 <button class="secondary" type="button" id="setPickupLocation">Use my current location as pickup point</button>
@@ -2362,8 +2377,13 @@ async function loadCitiesInternal(){
  stateSelect.disabled=states.length===0;
  stateSelect.value=states.includes("Ekiti")?"Ekiti":"";
  populateCities(stateSelect.value);
+ populateDestinationStates();
  stateSelect.addEventListener("change",()=>populateCities(stateSelect.value));
  citySelect.addEventListener("change",updateCoverageNote);
+ document.getElementById("destinationState")?.addEventListener("change",()=>populateDestinationCities(document.getElementById("destinationState").value));
+ document.getElementById("destinationCity")?.addEventListener("change",updateDestinationCoverageNote);
+ document.getElementById("journeyType")?.addEventListener("change",updateIntercityFields);
+ updateIntercityFields();
 }
 
 async function loadCities(){
@@ -2398,6 +2418,44 @@ function populateCities(state){
  });
  citySelect.disabled=towns.length===0;
  updateCoverageNote();
+}
+function populateDestinationStates(){
+ const select=document.getElementById("destinationState");
+ if(!select)return;
+ const states=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
+ select.innerHTML='<option value="">Choose destination state / FCT</option>';
+ states.forEach(state=>{const option=document.createElement("option");option.value=state;option.textContent=state;select.appendChild(option);});
+ select.disabled=states.length===0;
+}
+function populateDestinationCities(state){
+ const select=document.getElementById("destinationCity");
+ if(!select)return;
+ select.innerHTML='<option value="">Choose destination town</option>';
+ const towns=nationalLocations.filter(x=>x.state===state).sort((a,b)=>a.city.localeCompare(b.city));
+ towns.forEach(item=>{const option=document.createElement("option");option.value=item.city;option.textContent=item.city+(item.is_active?"":" · Local service coming soon");select.appendChild(option);});
+ select.disabled=towns.length===0;
+ updateDestinationCoverageNote();
+}
+function updateDestinationCoverageNote(){
+ const state=document.getElementById("destinationState")?.value||"";
+ const city=document.getElementById("destinationCity")?.value||"";
+ const note=document.getElementById("destinationCoverageNote");
+ if(!note)return;
+ const area=nationalLocations.find(x=>x.state===state&&x.city===city);
+ if(!area){note.textContent="Choose the town where your intercity journey will end.";return;}
+ note.textContent=area.is_active
+  ?"DESTINATION AREA ACTIVE · "+city+", "+state+". Local service may be available there, subject to real driver availability."
+  :"DESTINATION AREA LISTED · "+city+", "+state+". TIMOVO records this destination, but local pickup service there is not active yet.";
+}
+function updateIntercityFields(){
+ const intercity=document.getElementById("journeyType")?.value==="intercity";
+ const panel=document.getElementById("intercityDestinationArea");
+ const state=document.getElementById("destinationState");
+ const city=document.getElementById("destinationCity");
+ panel?.classList.toggle("hidden",!intercity);
+ if(state)state.required=intercity;
+ if(city)city.required=intercity;
+ if(intercity)updateDestinationCoverageNote();
 }
 function updateCoverageNote(){
  const state=document.getElementById("state").value,city=document.getElementById("city").value;
@@ -2679,6 +2737,22 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   document.getElementById("phone").focus();
   return;
  }
+ const journeyType=document.getElementById("journeyType")?.value==="intercity"?"intercity":"local";
+ const destinationState=document.getElementById("destinationState")?.value||null;
+ const destinationCity=document.getElementById("destinationCity")?.value||null;
+ if(journeyType==="intercity"){
+  const destinationArea=nationalLocations.find(item=>item.state===destinationState&&item.city===destinationCity);
+  if(!destinationArea){
+   message("bookingMessage","Choose a valid destination state and town for your intercity journey.");
+   document.getElementById("destinationState").focus();
+   return;
+  }
+  if(destinationState===document.getElementById("state").value&&destinationCity===document.getElementById("city").value){
+   message("bookingMessage","Your intercity destination must be different from your pickup town.");
+   document.getElementById("destinationCity").focus();
+   return;
+  }
+ }
  const selectedArea=nationalLocations.find(item=>item.state===document.getElementById("state").value&&item.city===document.getElementById("city").value);
  if(!selectedArea||!selectedArea.is_active){
   message("bookingMessage","TIMOVO is not accepting bookings in this area yet. Choose an active city to continue.");
@@ -2719,6 +2793,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    destination:cleanedDestination,
    city:document.getElementById("city").value,
    state:document.getElementById("state").value,
+   journey_type:journeyType,
+   destination_city:journeyType==="intercity"?destinationCity:null,
+   destination_state:journeyType==="intercity"?destinationState:null,
    vehicle_type:document.getElementById("vehicle").value,
    customer_offer:null,
    currency:"NGN",
@@ -2736,6 +2813,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
    :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
   document.getElementById("bookingForm").reset();
+  updateIntercityFields();
   selectedPickupCoordinates=null;
   const pickupLocationStatus=document.getElementById("pickupLocationStatus");
   if(pickupLocationStatus)pickupLocationStatus.textContent="Optional: share your device coordinates to help match nearby drivers. Your typed pickup description is still required.";
