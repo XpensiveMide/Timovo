@@ -38,6 +38,17 @@ Deno.serve(async (req) => {
     .eq("id", body.booking_id).maybeSingle();
   if (bookingError || !booking || booking.customer_id !== userData.user.id) return reply({ error: "Booking not found." }, 404, origin);
   if (booking.status !== "accepted" || !booking.driver_id || !booking.agreed_fare || booking.currency !== "NGN") return reply({ error: "This trip is not ready for payment. Payment is available after a driver accepts the fare and before pickup." }, 409, origin);
+  const { data: existingPaid, error: paidLookupError } = await admin.from("trip_payment_attempts")
+    .select("id,status,provider_reference,amount")
+    .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
+    .in("status", ["succeeded", "partially_refunded"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (paidLookupError) return reply({ error: "Could not verify the existing payment. No new charge was started." }, 503, origin);
+  if (existingPaid) return reply({
+    status: "already_paid", reference: existingPaid.provider_reference,
+    amount: Number(existingPaid.amount), currency: "NGN",
+    message: "This booking already has a successful online payment. No second charge was started."
+  }, 200, origin);
   const { data: existingPending } = await admin.from("trip_payment_attempts")
     .select("id,status,provider_reference,checkout_url,created_at")
     .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
