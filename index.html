@@ -1528,7 +1528,7 @@ let timovoTrustedContacts = [];
 
 function normalizeTrustedContactPhone(value){
  const raw=String(value||"").trim();
- const digits=raw.replace(/\\D/g,"");
+ const digits=raw.replace(/\D/g,"");
  if(raw.startsWith("+"))return "+"+digits;
  if(digits.length===11&&digits.startsWith("0"))return "+234"+digits.slice(1);
  if(digits.length===13&&digits.startsWith("234"))return "+"+digits;
@@ -1608,6 +1608,7 @@ async function refreshAccount(){
  setHidden(document.getElementById("loggedIn"),!currentUser);
 
  if(!currentUser){
+  timovoTrustedContacts=[];
   window.timovoAccountRole=null;
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,false);
   setHidden(document.getElementById("passengerBookingsPanel"),true);
@@ -1643,6 +1644,7 @@ async function refreshAccount(){
  const driver=driverResult.data;
  const role=admin?"admin":driver?"driver":"passenger";
  window.timovoAccountRole=role;
+ if(role!=="passenger")timovoTrustedContacts=[];
  await loadPrivacyRequests();
  setHidden(bookingSection,true);
  setHidden(serviceSection,true);
@@ -2799,8 +2801,8 @@ async function loadBookingsInternal(loadId){
        item.scheduled_at?"Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):null,
        mapUrl?"Driver location snapshot (recent): "+mapUrl:"No recent driver-location snapshot was available when this message was prepared.",
        "This is a one-time snapshot, not continuous live tracking. Check the driver and vehicle details in TIMOVO before pickup. Emergency: 112."
-      ].filter(Boolean).join("\\n");
-      const digits=String(contact.phone_e164||"").replace(/\\D/g,"");
+      ].filter(Boolean).join("\n");
+      const digits=String(contact.phone_e164||"").replace(/\D/g,"");
       const url="https://wa.me/"+digits+"?text="+encodeURIComponent(tripText);
       const popup=window.open(url,"_blank");
       if(popup)popup.opener=null;
