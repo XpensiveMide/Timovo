@@ -1944,6 +1944,10 @@ function renderTimovoRoleQuickAccess(role){
     message("adminMessage","Complete administrator two-step verification to open this section.");
     return;
    }
+   if(role==="admin"){
+    const adminNavButton=document.querySelector("#ctControlTowerNav button[data-target-id='"+target+"']");
+    if(adminNavButton){adminNavButton.click();return;}
+   }
    element.scrollIntoView({behavior:"smooth",block:"start"});
   });
   grid.appendChild(button);
