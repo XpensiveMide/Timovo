@@ -3487,7 +3487,7 @@ async function refreshPassengerTripLocations(){
  if(!ids.length)return;
  const sequence=++passengerLocationRefreshSequence;
  const {data,error}=await db.from("driver_locations")
-  .select("booking_id,latitude,longitude,updated_at").in("booking_id",ids);
+  .select("booking_id,latitude,longitude,accuracy_m,speed_mps,heading_deg,updated_at").in("booking_id",ids);
  if(error||sequence!==passengerLocationRefreshSequence||!currentUser)return;
  const byBooking=new Map((data||[]).map(row=>[row.booking_id,row]));
  cards.forEach(card=>{
@@ -3500,11 +3500,16 @@ async function refreshPassengerTripLocations(){
   const valid=row&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&
    Number(row.latitude)>=-90&&Number(row.latitude)<=90&&Number(row.longitude)>=-180&&Number(row.longitude)<=180&&age>=0&&age<=90000;
   if(valid){
-   status.textContent="Driver location is live · Updated "+new Date(row.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+   const details=[];
+   details.push("Updated "+new Date(row.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"}));
+   if(Number.isFinite(Number(row.accuracy_m))&&Number(row.accuracy_m)>0)details.push("GPS accuracy ±"+Math.round(Number(row.accuracy_m))+" m");
+   if(Number.isFinite(Number(row.speed_mps))&&Number(row.speed_mps)>=0.8)details.push((Number(row.speed_mps)*3.6).toFixed(0)+" km/h");
+   status.textContent="Driver location is live · "+details.join(" · ");
    link.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(row.latitude)+"&mlon="+encodeURIComponent(row.longitude)+"#map=16/"+encodeURIComponent(row.latitude)+"/"+encodeURIComponent(row.longitude);
+   link.textContent="View latest driver location on map ↗";
    link.style.display="inline-block";
   }else{
-   status.textContent=row?"Driver's last location is no longer current. The map link is hidden until a fresh update.":"Your driver is assigned. Live location appears when the driver chooses to share it.";
+   status.textContent=row?(age>90000?"Driver's last location is stale. The map link is hidden until a fresh update.":"Driver location timestamp is invalid. Waiting for a verified update."):"Your driver is assigned. Live location appears when the driver chooses to share it.";
    link.removeAttribute("href");link.style.display="none";
   }
  });
