@@ -964,6 +964,15 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #accountSettingsHub #adminDashboard .controltower-layout{max-width:100%}
 #accountSettingsHub #driverDashboard .driver-dashboard-heading{margin-top:0}
 </style>
+
+<style>
+/* Shared role-aware Quick Access: one account home, tools change by permission */
+#accountSettingsHub .timovo-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#accountSettingsHub .timovo-account-tile{width:100%;min-width:0;text-align:left;cursor:pointer;font:inherit}
+#accountSettingsHub .timovo-account-tile:focus-visible{outline:3px solid #8dbb45;outline-offset:2px}
+#accountSettingsHub .timovo-account-tile[hidden]{display:none!important}
+@media(min-width:700px){#accountSettingsHub .timovo-account-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1865,6 +1874,85 @@ async function logout(){
 
 
 
+
+function renderTimovoRoleQuickAccess(role){
+ const grid=document.querySelector("#accountSettingsHub .timovo-account-grid");
+ if(!grid)return;
+ const items={
+  passenger:[
+   ["Book a ride","Choose a service and enter your journey","booking"],
+   ["My bookings","View trip requests and journey history","passengerBookingsPanel"],
+   ["Notifications","Booking and account updates","notificationPanel"],
+   ["Safety & support","Trusted contacts and trip issue reporting","safetySupportPanel"],
+   ["Earn with TIMOVO","Driver and courier registration","driveSection"],
+   ["Communication settings","Choose how TIMOVO may contact you","communicationSettingsPanel"],
+   ["Privacy & account controls","Your data and account preferences","privacyControlsPanel"]
+  ],
+  driver:[
+   ["Driver application","Your driver and onboarding details","driverApplication"],
+   ["My vehicles","Manage registered vehicles and documents","driverVehicles"],
+   ["Availability","Go online or manage your availability","driverAvailability"],
+   ["Weekly goals","Track your real completed trips and goals","driverWeeklyGoals"],
+   ["Trip requests","Review available passenger requests","driverOpenBookings"],
+   ["Active trips","Manage your current journeys","driverActiveTrips"],
+   ["Completed trips","Review completed journeys and payment status","driverCompletedTrips"],
+   ["Driver AI assistant","Guidance for safe and professional service","driverAiPanel"],
+   ["Notifications","Driver and account updates","notificationPanel"],
+   ["Safety & support","Get help and report a trip concern","safetySupportPanel"],
+   ["Account settings","Profile, privacy and communication","profilePanel"]
+  ],
+  admin:[
+   ["Operations overview","Live platform activity and readiness","adminOperationsOverview"],
+   ["Live tracking","Driver and active-trip location oversight","ctTracking"],
+   ["Trips & routes","Passenger booking oversight","adminBookingMonitor"],
+   ["Driver management","Applications and driver records","adminApplications"],
+   ["Passenger accounts","Passenger activity and support","ctPassengers"],
+   ["Platform records","Operational records and audit views","ctRecords"],
+   ["Safety & SOS","Safety reports and incident handling","adminSafetyReports"],
+   ["Compliance","Driver and vehicle verification","adminDriverDocuments"],
+   ["Vendors","Partner and vendor operations","ctVendors"],
+   ["Reports","Platform performance summaries","adminOverviewCards"],
+   ["Security settings","Administrator security and access","timovoSecurityCentre"],
+   ["AI operations","Protected AI administration tools","adminAiPanel"],
+   ["Notifications","Administrator account updates","notificationPanel"],
+   ["Safety & support","Open the administrator safety workspace","safetySupportPanel"],
+   ["Account settings","Profile and account preferences","profilePanel"]
+  ]
+ };
+ const labels=items[role]||items.passenger;
+ grid.replaceChildren();
+ labels.forEach(([name,description,target],index)=>{
+  const button=document.createElement("button");
+  button.type="button";button.className="timovo-account-tile";
+  const number=document.createElement("span");number.className="timovo-account-symbol";number.textContent=String(index+1).padStart(2,"0");
+  const title=document.createElement("strong");title.textContent=name;
+  const note=document.createElement("small");note.textContent=description;
+  button.append(number,title,note);
+  button.addEventListener("click",()=>{
+   if(target==="booking"){openPassengerBooking();return;}
+   if(target==="driveSection"){
+    const section=document.getElementById(target);
+    if(section){section.open=true;section.scrollIntoView({behavior:"smooth",block:"start"});}
+    return;
+   }
+   if(target==="safetySupportPanel"){openTimovoSafetyDestination();return;}
+   if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target)){openAccountSection(target);return;}
+   const element=document.getElementById(target);
+   if(!element){message("authMessage","This TIMOVO section is not available yet.");return;}
+   if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
+    document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+    message("adminMessage","Complete administrator two-step verification to open this section.");
+    return;
+   }
+   element.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  grid.appendChild(button);
+ });
+ const heading=document.querySelector("#accountSettingsHub .timovo-account-heading p");
+ if(heading)heading.textContent=role==="admin"?"Your operations tools, security and account services in one place.":role==="driver"?"Your driving tools, trips, safety and account services in one place.":"Your everyday TIMOVO services, all in one dashboard.";
+ const coming=document.querySelector("#accountSettingsHub .timovo-account-coming");
+ if(coming)coming.hidden=role!=="passenger";
+}
 function moveTimovoRolePanelsIntoAccount(){
  const host=document.getElementById("roleDashboardWorkspace");
  if(!host)return;
@@ -2039,6 +2127,7 @@ async function refreshAccount(){
  const driver=driverResult.data;
  const role=admin?"admin":driver?"driver":"passenger";
  window.timovoAccountRole=role;
+ renderTimovoRoleQuickAccess(role);
  if(role!=="passenger")timovoTrustedContacts=[];
  await loadPrivacyRequests();
  setHidden(bookingSection,true);
