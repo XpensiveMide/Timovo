@@ -3131,6 +3131,10 @@ async function renderAssignedDriverIdentity(container,bookingId){
  const vehicle=document.createElement("p");vehicle.className="muted";
  vehicle.textContent=[data.vehicle_color,data.vehicle_make,data.vehicle_model,data.vehicle_type].filter(Boolean).join(" ")+" · Plate: "+(data.plate_number||"Not provided");
  card.append(title,name,vehicleStatus,vehicle);
+ const identityCheck=document.createElement("p");identityCheck.className="muted";
+ identityCheck.style.cssText="margin:8px 0 0;padding:10px;border-radius:10px;background:#fff8e8;border:1px solid #ead7aa";
+ identityCheck.textContent="Before boarding: match the driver's face to the TIMOVO profile and check the vehicle colour, make/model and number plate against these details. Do not enter a different vehicle or share your pickup code if anything does not match. Use the in-app safety report or contact TIMOVO support.";
+ card.appendChild(identityCheck);
  if(data.driver_phone){
   const phone=document.createElement("a");phone.href="tel:"+data.driver_phone;phone.textContent="Call driver";
   phone.style.display="inline-block";phone.style.marginTop="6px";card.appendChild(phone);
@@ -4888,6 +4892,10 @@ async function loadDriverActiveTripsInternal() {
     route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
     card.append(heading, route);
     void renderTripCounterpartProfile(card,trip.id);
+    const passengerCheck=document.createElement("p");passengerCheck.className="muted";
+    passengerCheck.style.cssText="margin:8px 0;padding:10px;border-radius:10px;background:#f4f6f8";
+    passengerCheck.textContent="Pickup identity check: confirm the person and booking details with the passenger before departure. Start only when the passenger is in the assigned verified vehicle and provides the six-digit pickup code. Never ask for the code in advance.";
+    card.appendChild(passengerCheck);
     card.dataset.tripStatus=trip.status;
     const activelySharing=sharedLocationBookingIds.has(trip.id);
     const hasSavedLocation=locationByTrip.has(trip.id);
