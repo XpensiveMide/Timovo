@@ -1072,7 +1072,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <section class="timovo-profile-overview" id="profileOverview" aria-label="Your TIMOVO profile">
  <div class="timovo-profile-identity">
   <img id="dashboardProfileAvatar" alt="Your profile picture" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E">
-  <div class="timovo-profile-copy"><small>MY TIMOVO ACCOUNT</small><h2 id="dashboardProfileName">Your name</h2><p id="dashboardProfilePhone">Phone number not added</p><p id="dashboardProfileEmail">Email not available</p></div>
+  <div class="timovo-profile-copy"><small>MY TIMOVO ACCOUNT</small><h2 id="dashboardProfileName">Your name</h2><p id="dashboardProfilePhone">Phone number not added</p><p id="dashboardProfileEmail">Sign-in identity unavailable</p></div>
  </div>
  <div class="timovo-profile-actions"><span id="dashboardAccountRole">ACCOUNT</span><button type="button" onclick="openAccountSection('profilePanel')">Edit profile</button></div>
 </section>
@@ -1102,7 +1102,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <section id="profilePanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Your TIMOVO profile</h3>
  <p class="muted">This profile belongs to your signed-in TIMOVO account. Your phone number here is a contact detail only; saving it does not verify the number or change how you sign in.</p>
- <p class="muted" style="margin-top:-6px;font-size:12px">Sign-in email: <strong id="profileLoginEmail">Not available</strong> · Your account role and sign-in identity cannot be changed here.</p>
+ <p class="muted" style="margin-top:-6px;font-size:12px">Sign-in identity: <strong id="profileLoginEmail">Not available</strong> · Your account role and sign-in identity cannot be changed here.</p>
  <div style="display:flex;align-items:center;gap:14px;margin:12px 0">
   <img id="profileAvatarPreview" alt="Profile photo preview" src="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eceff3;border:2px solid #d9b76b">
   <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
@@ -1436,6 +1436,11 @@ function message(id,text){
 }
 
 let currentProfileAvatarUrl="";
+function timovoSignInIdentity(user){
+ if(user?.email)return user.email;
+ if(user?.phone)return user.phone+" (phone sign-in)";
+ return "Sign-in identity unavailable";
+}
 async function loadProfile(){
  const panel=document.getElementById("profilePanel");
  if(!currentUser){panel.classList.add("hidden");return;}
@@ -1445,7 +1450,7 @@ async function loadProfile(){
   const profile=data||{};
  document.getElementById("profileFullName").value=profile.full_name||"";
  document.getElementById("profilePhone").value=profile.phone||"";
- document.getElementById("profileLoginEmail").textContent=currentUser.email||"Not available";
+ document.getElementById("profileLoginEmail").textContent=timovoSignInIdentity(currentUser);
  currentProfileAvatarUrl=profile.avatar_url||"";
   const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
   const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;
@@ -1453,7 +1458,7 @@ async function loadProfile(){
   const displayName=profile.full_name||currentUser.user_metadata?.full_name||currentUser.email?.split("@")[0]||"TIMOVO member";
   document.getElementById("dashboardProfileName").textContent=displayName;
   document.getElementById("dashboardProfilePhone").textContent=profile.phone||"Phone number not added";
-  document.getElementById("dashboardProfileEmail").textContent=currentUser.email||"Email not available";
+  document.getElementById("dashboardProfileEmail").textContent=timovoSignInIdentity(currentUser);
   document.getElementById("dashboardProfileAvatar").src=avatarUrl;
   document.getElementById("dashboardAccountRole").textContent=(window.timovoAccountRole||"account").toUpperCase()+" ACCOUNT";
  }catch(error){message("profileMessage","Your profile could not be loaded. Please refresh and try again.");}
@@ -1692,7 +1697,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   if(preview){preview.src=savedAvatar;preview.onerror=()=>{preview.onerror=null;preview.src=fallbackAvatar;};}
   if(dashboardName)dashboardName.textContent=displayName;
   if(dashboardPhone)dashboardPhone.textContent=displayPhone;
-  if(dashboardEmail)dashboardEmail.textContent=currentUser.email||"Email not available";
+  if(dashboardEmail)dashboardEmail.textContent=timovoSignInIdentity(currentUser);
 
   // Close the editor only after the database confirms the saved profile.
   document.getElementById("profilePanel")?.classList.add("hidden");
