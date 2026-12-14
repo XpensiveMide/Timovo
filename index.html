@@ -2072,6 +2072,53 @@ async function loadNotificationsInternal() {
 
 let notificationsRealtimeChannel=null;
 let notificationsRealtimeUserId=null;
+let dispatchRealtimeChannel=null;
+let dispatchRealtimeKey=null;
+let dispatchRealtimeRefreshTimer=null;
+function queueDispatchRealtimeRefresh(){
+ if(dispatchRealtimeRefreshTimer)clearTimeout(dispatchRealtimeRefreshTimer);
+ dispatchRealtimeRefreshTimer=setTimeout(()=>{
+  dispatchRealtimeRefreshTimer=null;
+  if(!currentUser||document.hidden)return;
+  if(window.timovoAccountRole==="passenger")void loadBookings();
+  else if(window.timovoAccountRole==="driver"){
+   void loadDriverOpenBookings();
+   void loadDriverActiveTrips();
+  }
+ },350);
+}
+async function syncDispatchRealtime(){
+ const userId=currentUser?.id||null;
+ const role=window.timovoAccountRole||null;
+ const key=userId&&role?userId+":"+role:null;
+ if(dispatchRealtimeKey===key&&dispatchRealtimeChannel)return;
+ if(dispatchRealtimeChannel){
+  const old=dispatchRealtimeChannel;
+  dispatchRealtimeChannel=null;dispatchRealtimeKey=null;
+  try{await db.removeChannel(old);}catch(_){}
+ }
+ if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
+ if(!userId||!["passenger","driver"].includes(role))return;
+ let channel=db.channel("timovo-dispatch-"+role+"-"+userId)
+  .on("postgres_changes",{
+   event:"*",schema:"public",table:"bookings",
+   ...(role==="passenger"?{filter:"customer_id=eq."+userId}:{})
+  },queueDispatchRealtimeRefresh);
+ channel=channel.on("postgres_changes",{
+  event:"*",schema:"public",table:"driver_offers",
+  ...(role==="driver"?{filter:"driver_id=eq."+userId}:{})
+ },queueDispatchRealtimeRefresh);
+ dispatchRealtimeKey=key;
+ dispatchRealtimeChannel=channel.subscribe(status=>{
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+   const note=document.getElementById(role==="passenger"?"bookingMessage":"driverMessage");
+   if(note)note.dataset.realtime="disconnected";
+  }else if(status==="SUBSCRIBED"){
+   const note=document.getElementById(role==="passenger"?"bookingMessage":"driverMessage");
+   if(note)delete note.dataset.realtime;
+  }
+ });
+}
 async function syncNotificationsRealtime(){
  const userId=currentUser?.id||null;
  if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
@@ -2485,12 +2532,15 @@ async function refreshPassengerTripLocations(){
  });
 }
 
-async function loadBookingsInternal(){
+let latestPassengerBookingsLoad=0;
+async function loadBookingsInternal(loadId){
  if(!currentUser)return;
+ const userId=currentUser.id;
  const {data,error}=await db.from("bookings")
   .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
+ if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  const history=document.getElementById("bookingHistory");
  if(error){history.textContent="Unable to load your bookings right now. Check your connection and refresh.";return;}
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
@@ -2499,11 +2549,13 @@ async function loadBookingsInternal(){
   .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
+ if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
  const {data:paymentAttempts,error:paymentError}=await db.from("trip_payment_attempts")
   .select("booking_id,status,provider_reference,created_at")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
+ if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  if(paymentError){history.textContent="Your bookings loaded, but payment status could not be checked. Refresh to try again.";return;}
  const paymentByBooking=new Map();
  (paymentAttempts||[]).forEach(attempt=>{if(!paymentByBooking.has(attempt.booking_id))paymentByBooking.set(attempt.booking_id,attempt);});
@@ -2513,6 +2565,7 @@ async function loadBookingsInternal(){
   const {data:rows,error:locationError}=await db.from("driver_locations")
    .select("booking_id,latitude,longitude,updated_at")
    .in("booking_id",activeBookingIds);
+  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
   if(!locationError)locationRows=rows||[];
  }
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
@@ -2827,6 +2880,8 @@ db.auth.onAuthStateChange((event,session)=>{
   lastDriverLocationWriteAt=0;
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
+  if(dispatchRealtimeChannel){void db.removeChannel(dispatchRealtimeChannel);dispatchRealtimeChannel=null;dispatchRealtimeKey=null;}
+  if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
   for(const poller of tripChatPollers.values()) clearInterval(poller);
   tripChatPollers.clear();
  }
@@ -2835,7 +2890,11 @@ db.auth.onAuthStateChange((event,session)=>{
 });
 
 async function loadBookings(){
- try{await loadBookingsInternal();}
+ const loadId=++latestPassengerBookingsLoad;
+ try{
+  await syncDispatchRealtime();
+  await loadBookingsInternal(loadId);
+ }
  catch(_){
   const history=document.getElementById("bookingHistory");
   if(history)history.textContent="Your bookings could not be confirmed because the connection was interrupted. Check your connection and refresh My bookings.";
@@ -3837,6 +3896,7 @@ function bookingVehicleCategory(requestedType) {
 
 let latestDriverOpenBookingsLoad = 0;
 async function loadDriverOpenBookings() {
+  await syncDispatchRealtime();
   const loadId = ++latestDriverOpenBookingsLoad;
   const driverId = currentUser?.id;
   const area = document.getElementById("driverOpenBookings");
