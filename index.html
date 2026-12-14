@@ -1583,7 +1583,7 @@ async function loadPrivacyRequests(){
   if(error){if(history)history.textContent="Your requests could not be loaded. Please refresh and try again.";return;}
   history.innerHTML="";
   if(!data?.length){history.textContent="You have not submitted a privacy request yet.";return;}
-  data.forEach(item=>{
+  [...data].reverse().forEach(item=>{
    const card=document.createElement("article");card.className="offeritem";card.style.margin="8px 0";
    const title=document.createElement("strong");title.textContent=({data_access:"Personal data access",profile_correction:"Profile correction",account_deletion:"Account deletion"}[item.request_type]||"Privacy request");
    const state=document.createElement("p");state.className="muted";state.textContent="Status: "+String(item.status||"pending").replaceAll("_"," ")+" · Submitted "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
@@ -3238,7 +3238,7 @@ async function renderTripChat(container,bookingId){
   const loadId=++latestChatLoad;
   if(!chatHasRendered)list.textContent="Loading messages...";
   const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
-   .eq("booking_id",bookingId).order("created_at",{ascending:true}).limit(50);
+   .eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(50);
   if(loadId!==latestChatLoad)return;
   if(error){chatStatus.textContent="Chat refresh failed. Your existing messages are still shown; try Refresh chat.";return;}
   chatStatus.textContent="";
