@@ -1282,6 +1282,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div class="field">
 <label>PICKUP LOCATION</label>
 <input id="pickup" required maxlength="180" autocomplete="street-address" placeholder="e.g. FUTA South Gate">
+<button class="secondary" type="button" id="setPickupLocation">Use my current location as pickup point</button>
+<p class="muted" id="pickupLocationStatus" aria-live="polite">Optional: share your device coordinates to help match nearby drivers. Your typed pickup description is still required.</p>
 </div>
 <div class="field">
 <label>DESTINATION</label>
@@ -2601,6 +2603,19 @@ async function checkJourneyOptions(){
  finally{button.disabled=false;}
 }
 document.getElementById('checkJourneyOptions').addEventListener('click',checkJourneyOptions);
+let selectedPickupCoordinates=null;
+document.getElementById("setPickupLocation")?.addEventListener("click",()=>{
+ const status=document.getElementById("pickupLocationStatus");
+ if(!navigator.geolocation){status.textContent="Location is not supported on this device.";return;}
+ status.textContent="Requesting your location permission…";
+ navigator.geolocation.getCurrentPosition(position=>{
+  selectedPickupCoordinates={latitude:position.coords.latitude,longitude:position.coords.longitude};
+  status.textContent="Pickup coordinates attached. Check that your typed pickup description matches this location.";
+ },error=>{
+  selectedPickupCoordinates=null;
+  status.textContent=error.code===1?"Location permission was denied. You can still submit the typed pickup address.":"Could not get your location. You can still submit the typed pickup address.";
+ },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+});
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
@@ -2692,7 +2707,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    vehicle_type:document.getElementById("vehicle").value,
    customer_offer:null,
    currency:"NGN",
-   scheduled_at:scheduledAt
+   scheduled_at:scheduledAt,
+   pickup_latitude:selectedPickupCoordinates?.latitude??null,
+   pickup_longitude:selectedPickupCoordinates?.longitude??null
   };
   const {error}=await db.from("bookings").insert(booking);
   if(error){
@@ -2704,6 +2721,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
    :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
   document.getElementById("bookingForm").reset();
+  selectedPickupCoordinates=null;
+  const pickupLocationStatus=document.getElementById("pickupLocationStatus");
+  if(pickupLocationStatus)pickupLocationStatus.textContent="Optional: share your device coordinates to help match nearby drivers. Your typed pickup description is still required.";
   smartBookingFutureIntent=false;
   refreshScheduledBookingLimits();
   await loadBookings();
