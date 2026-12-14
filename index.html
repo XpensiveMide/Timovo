@@ -2468,7 +2468,7 @@ async function loadBookingsInternal(){
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
  history.innerHTML="";
  data.forEach(item=>{
-  const div=document.createElement("div");div.className="bookingitem";div.dataset.bookingId=item.id;
+  const div=document.createElement("div");div.className="bookingitem";div.dataset.bookingId=item.id;div.dataset.tripStatus=item.status;
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
   const details=document.createElement("div");
