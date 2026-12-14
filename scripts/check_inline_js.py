@@ -51,7 +51,7 @@ def check_file(html_path):
             "immediate location refresh": "refreshPresence();",
             "heartbeat cleanup": "clearInterval(driverPresenceHeartbeatId)",
             "stop-sharing database cleanup": "from('driver_presence').delete()",
-            "automatic page-exit watcher cleanup": "pagehide',timovoStopDriverPresenceWatch",
+            "automatic page-exit watcher cleanup": "window.addEventListener('pagehide',()=>{\\n timovoStopDriverPresenceWatch();",
         }
         for label, marker in presence_checks.items():
             if marker not in html_source:
