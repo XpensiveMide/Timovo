@@ -1105,7 +1105,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="muted" style="margin-top:-6px;font-size:12px">Sign-in email: <strong id="profileLoginEmail">Not available</strong> · Your account role and sign-in identity cannot be changed here.</p>
  <div style="display:flex;align-items:center;gap:14px;margin:12px 0">
   <img id="profileAvatarPreview" alt="Profile photo preview" src="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eceff3;border:2px solid #d9b76b">
-  <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
+  <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
  </div>
  <div class="field"><label>FULL NAME</label><input id="profileFullName" type="text" maxlength="100" autocomplete="name" placeholder="Your full name"></div>
  <div class="field"><label>PHONE NUMBER</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+234..."></div>
@@ -1598,23 +1598,61 @@ async function saveCommunicationPreferences(){
  }catch(error){status.textContent="We couldn't confirm that your choices were saved. Please try again.";}
  finally{button.disabled=false;}
 }
+async function timovoPrepareProfilePhoto(file){
+ const heicTypes=["image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
+ if(!heicTypes.includes(String(file.type||"").toLowerCase()))return file;
+ let source=null;
+ const objectUrl=URL.createObjectURL(file);
+ try{
+  if(typeof createImageBitmap==="function"){
+   try{source=await createImageBitmap(file);}catch(_){}
+  }
+  if(!source){
+   const image=new Image();
+   image.src=objectUrl;
+   await image.decode();
+   source=image;
+  }
+  const maxSide=1200;
+  const scale=Math.min(1,maxSide/Math.max(source.width,source.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(source.width*scale));
+  canvas.height=Math.max(1,Math.round(source.height*scale));
+  const context=canvas.getContext("2d");
+  if(!context)throw new Error("Image conversion is unavailable.");
+  context.drawImage(source,0,0,canvas.width,canvas.height);
+  const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.88));
+  if(!jpeg)throw new Error("Image conversion failed.");
+  return new File([jpeg],"timovo-profile-photo.jpg",{type:"image/jpeg",lastModified:Date.now()});
+ }finally{
+  if(source&&typeof source.close==="function")source.close();
+  URL.revokeObjectURL(objectUrl);
+ }
+}
 document.getElementById("profilePhoto").addEventListener("change",async event=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile uploads are disabled here.");event.target.value="";return;}
  const file=event.target.files?.[0];if(!file)return;
  const status=document.getElementById("profileMessage");
- if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){status.textContent="Choose a JPG, PNG or WEBP image under 5MB.";event.target.value="";return;}
- if(!currentUser){status.textContent="Sign in to upload a profile photo.";return;}
- status.textContent="Uploading profile photo...";
- const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
- const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+ const supported=["image/jpeg","image/png","image/webp","image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
+ if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
+ if(!currentUser){status.textContent="Sign in to upload a profile photo.";event.target.value="";return;}
+ status.textContent="Preparing your profile photo...";
  try{
-  const {error}=await db.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:false});
-  if(error){status.textContent="We could not upload that photo. Check your connection and try again.";return;}
+  const uploadFile=await timovoPrepareProfilePhoto(file);
+  const ext=uploadFile.type==="image/jpeg"?"jpg":uploadFile.type==="image/png"?"png":"webp";
+  const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+  status.textContent="Uploading profile photo...";
+  const {error}=await db.storage.from("profile-photos").upload(path,uploadFile,{contentType:uploadFile.type,upsert:false});
+  if(error){status.textContent="The photo could not be uploaded. Please check your connection and try again.";event.target.value="";return;}
   const {data}=db.storage.from("profile-photos").getPublicUrl(path);
   currentProfileAvatarUrl=data.publicUrl;
-  document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl;
-  status.textContent="Photo uploaded. Save your profile to finish.";
- }catch(error){status.textContent="The photo upload could not be confirmed. Please try again.";}
+  const preview=document.getElementById("profileAvatarPreview");
+  preview.src=currentProfileAvatarUrl;
+  status.textContent="Photo uploaded. Tap Save profile to apply it to your account.";
+ }catch(error){
+  status.textContent="This photo format could not be prepared on this device. Please choose a JPG or PNG photo and try again.";
+  event.target.value="";
+ }
 });
 document.getElementById("saveProfile").addEventListener("click",async()=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
@@ -1636,6 +1674,12 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   if(error){status.textContent="Your profile could not be saved. Check your connection and try again.";return;}
   status.textContent="Your TIMOVO profile has been saved.";
   document.getElementById("welcome").textContent="Signed in as "+full_name+" · "+String(window.timovoAccountRole||"account").toUpperCase()+" ACCOUNT";
+  const savedAvatar=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
+  document.getElementById("profileAvatarPreview").src=savedAvatar;
+  document.getElementById("dashboardProfileAvatar").src=savedAvatar;
+  document.getElementById("dashboardProfileName").textContent=full_name;
+  document.getElementById("dashboardProfilePhone").textContent=normalizedPhone||"Phone number not added";
+  document.getElementById("dashboardProfileEmail").textContent=currentUser.email||"Email not available";
  }catch(error){status.textContent="The save response was interrupted. Refresh your profile to verify the saved details before retrying.";}
  finally{button.disabled=false;}
 });
