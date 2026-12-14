@@ -47,10 +47,12 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Trip chat and emergency guidance, including Nigeria emergency number 112.
 - Trip-linked safety reports with incident categories and restricted administrator review.
 - **Six-digit pickup PIN:** generated when a driver is assigned; shown only to the passenger; required by the database before the driver can move a trip from arrived to in-progress. Five incorrect attempts trigger a 15-minute lock. The PIN is stored in a private schema with no direct client table access.
-- **Trusted contacts:** passengers can save up to five private contacts, call them, or manually open a WhatsApp trip-share draft. The message can include a recent one-time driver-location snapshot; the passenger reviews and sends it. No automatic alerts or continuous public tracking are claimed.
+- **Trusted contacts:** passengers can save up to five private contacts, call them, or manually open a WhatsApp trip-share draft. The message can include a recent one-time driver-location snapshot; the passenger reviews and sends it.
+- **Expiring live-trip sharing:** passenger-controlled bearer links use 256-bit random tokens stored only as SHA-256 hashes. Links expire in 60 minutes by default (15–120 minute supported window), are revocable, and stop resolving when the trip ends. A public viewer can see the route/status and only a driver location updated within the last 120 seconds. No passenger account or unrelated trip data is exposed.
 
 ### Still to build
-- Secure trip-sharing links with expiry and restricted location access, so a trusted contact can follow a trip without receiving an unrestricted account or location feed.
+- Route deviation / unusual-stop alerts with configurable thresholds and false-positive safeguards.
+- Secure contact notifications when a passenger explicitly chooses to share, with delivery confirmation and opt-out.
 - Trip anomaly detection for unusual stops or route deviations, with false-positive safeguards.
 - Stronger in-app SOS escalation and a staffed incident-response workflow.
 - Lost-property, complaints, appeals and insurance-provider integrations where available and lawful.
@@ -119,15 +121,16 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Updated passenger booking history to load asynchronously in a valid async loop.
 - Added driver 30-day gross-fare activity summary without misrepresenting it as payout income.
 - Added private trusted-contact management and passenger-controlled WhatsApp trip snapshots.
+- Added secure live-trip share tokens, expiry/revocation controls, a public read-only trip viewer and 15-second polling for fresh location updates.
 - Production hosting: Cloudflare Pages at `https://timovo.pages.dev`; deployment status is verified through the Cloudflare project record.
 - Automated inline-JavaScript syntax workflow passed for the driver fare-summary commit `b16858881d492004e5114c026302e6fccab082cf`.
 - Pickup-code storage was verified in the private schema with RLS enabled and no direct authenticated table SELECT privilege.
 
 ## Next build order
 
-1. Validate pickup-PIN and trusted-contact sharing end-to-end with separate passenger/driver test accounts.
-2. Build expiring, tokenized live-trip sharing and route anomaly detection.
-3. Implement routing/ETA and stronger matching.
+1. Validate pickup PIN and live-trip link end-to-end with separate passenger/driver accounts and real location updates.
+2. Build route anomaly detection and road-route ETA / distance using a reliable routing provider.
+3. Strengthen matching with driver destination preferences and trip reliability.
 4. Build driver earnings ledger and transparent payout accounting.
 5. Complete courier, intercity and freight verticals.
 6. Build incident operations, lost-property and support tooling.
