@@ -3265,7 +3265,7 @@ async function renderTripChat(container,bookingId){
   chatHasRendered=true;
   list.innerHTML="";
   if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
-  data.forEach(item=>{
+  [...data].reverse().forEach(item=>{
    const bubble=document.createElement("div");
    bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
    bubble.style.borderRadius="10px";
