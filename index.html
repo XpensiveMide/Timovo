@@ -938,6 +938,19 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-live-marker.you{background:#2464d8}.timovo-live-marker.driver{background:#159653}
 @media(max-width:650px){.timovo-live-availability{padding:11px;margin:9px 0 12px}.timovo-live-map{height:190px}.timovo-live-driver-list{grid-template-columns:minmax(0,1fr)}}
 </style>
+
+<style>
+/* My TIMOVO Account: keep passenger profile, quick access, safety and notifications together */
+#accountSettingsHub .timovo-profile-overview{margin:0 0 14px}
+#accountSettingsHub .timovo-account-subsections{margin-top:18px;padding-top:15px;border-top:1px solid rgba(185,196,204,.35)}
+#accountSettingsHub .timovo-account-subsection-heading{margin:0 2px 10px}
+#accountSettingsHub .timovo-account-subsection-heading small{color:#789548;font-size:9px;font-weight:900;letter-spacing:1.5px}
+#accountSettingsHub .timovo-account-subsection-heading h4{margin:4px 0 0;color:#102b35;font-size:15px}
+#accountSettingsHub #safetySupportPanel,#accountSettingsHub #notificationPanel{margin:10px 0!important}
+#accountSettingsHub #notificationPanel{padding:14px;border:1px solid #dce6dc;border-radius:14px;background:#fff}
+#accountSettingsHub #safetySupportPanel{padding:14px;border-radius:14px}
+</style>
+
 </head>
 <body>
 <header class="top">
@@ -1032,6 +1045,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="timovo-auth-trust"><span aria-hidden="true">✦</span><span>After creating your account, you can connect a social account in Settings. It will only open the TIMOVO account it was linked to.</span></p>
 </div>
 <div id="loggedIn" class="hidden">
+
+<section class="timovo-settings-card" id="accountSettingsHub" aria-label="My TIMOVO Account">
 <section class="timovo-profile-overview" id="profileOverview" aria-label="Your TIMOVO profile">
  <div class="timovo-profile-identity">
   <img id="dashboardProfileAvatar" alt="Your profile picture" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E">
@@ -1039,9 +1054,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <div class="timovo-profile-actions"><span id="dashboardAccountRole">ACCOUNT</span><button type="button" onclick="openAccountSection('profilePanel')">Edit profile</button></div>
 </section>
-<section class="timovo-settings-card" id="accountSettingsHub" aria-label="My dashboard">
  <div class="timovo-settings-head">
-  <div><small>YOUR SPACE</small><h3>My Dashboard</h3><p>Your trips, account preferences and personal settings.</p></div>
+  <div><small>PASSENGER PROFILE</small><h3>My TIMOVO Account</h3><p>Your profile, trips, safety, notifications and account settings.</p></div>
   <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
  </div>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
@@ -1115,14 +1129,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
  <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
-</div>
-</section>
-<section class="panel hidden" id="passengerBookingsPanel">
- <h2>My bookings</h2>
- <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
- <div id="bookingHistory" class="muted" style="margin-top:12px">Your booking history will appear here.</div>
-</section>
-<section id="safetySupportPanel" class="offeritem hidden" style="margin:14px 0;border:1px solid #e5b7a9;background:#fffaf7">
+
+ <div class="timovo-account-subsections" aria-label="TIMOVO account services">
+  <div class="timovo-account-subsection-heading"><small>YOUR ACCOUNT SERVICES</small><h4>Safety, support & updates</h4></div>
+  <section id="safetySupportPanel" class="offeritem hidden" style="margin:14px 0;border:1px solid #e5b7a9;background:#fffaf7">
  <h3 style="margin-top:0">TIMOVO Safety & Support</h3>
  <p class="muted">Your safety comes first. If you have an issue with a completed or active booking, open My trips and use the report option on that trip. Reports are sent into TIMOVO's restricted safety review workflow.</p>
  <div style="padding:13px;border-radius:12px;background:#fff0eb;border:1px solid #f0c6b8;margin:12px 0">
@@ -1151,6 +1161,19 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <button type="button" class="primary" onclick="openAccountSection('bookingHistory')">Open my trips and reports</button>
  <p class="muted" style="font-size:11px;margin-bottom:0">Never share your password or one-time verification code with anyone claiming to be TIMOVO support.</p>
 </section>
+  <section class="panel hidden" id="notificationPanel">
+  <h2>Notifications <span id="notificationUnread" class="pill">0 unread</span></h2>
+  <div id="notificationList"><p class="muted">Your updates will appear here.</p></div>
+</section>
+ </div>
+</div>
+</section>
+<section class="panel hidden" id="passengerBookingsPanel">
+ <h2>My bookings</h2>
+ <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
+ <div id="bookingHistory" class="muted" style="margin-top:12px">Your booking history will appear here.</div>
+</section>
+
 
 </div>
 
@@ -1168,10 +1191,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
 
 </div></div>
-<section class="panel hidden" id="notificationPanel">
-  <h2>Notifications <span id="notificationUnread" class="pill">0 unread</span></h2>
-  <div id="notificationList"><p class="muted">Your updates will appear here.</p></div>
-</section>
+
 
 <section class="panel hidden">
 <h2>Choose your service</h2>
