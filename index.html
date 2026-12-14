@@ -2573,6 +2573,15 @@ async function loadBookingsInternal(loadId){
   if(!locationError)locationRows=rows||[];
  }
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
+ const pickupCodesByBooking=new Map();
+ const pinEligibleBookings=data.filter(item=>item.driver_id&&["accepted","arrived"].includes(item.status));
+ await Promise.all(pinEligibleBookings.map(async item=>{
+  try{
+   const {data:pin,error:pinError}=await db.rpc("customer_get_pickup_code",{p_booking_id:item.id});
+   if(!pinError&&typeof pin?.pickup_code==="string"&&/^\d{6}$/.test(pin.pickup_code))pickupCodesByBooking.set(item.id,pin.pickup_code);
+  }catch(_){}
+ }));
+ if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  history.innerHTML="";
  data.forEach(item=>{
   const div=document.createElement("div");div.className="bookingitem";div.dataset.bookingId=item.id;div.dataset.tripStatus=item.status;
@@ -2632,6 +2641,15 @@ async function loadBookingsInternal(loadId){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
+  const pickupCode=pickupCodesByBooking.get(item.id);
+  if(pickupCode&&["accepted","arrived"].includes(item.status)){
+   const pinPanel=document.createElement("div");
+   pinPanel.style.cssText="margin:12px 0;padding:14px;border:1px solid #d8c28d;border-radius:12px;background:#fffaf0";
+   const pinLabel=document.createElement("strong");pinLabel.textContent="YOUR TIMOVO PICKUP CODE";pinLabel.style.cssText="display:block;font-size:10px;letter-spacing:1.4px;color:#7d622b";
+   const pinValue=document.createElement("div");pinValue.textContent=pickupCode;pinValue.style.cssText="font-size:28px;font-weight:900;letter-spacing:7px;color:#172235;margin:5px 0";
+   const pinHint=document.createElement("p");pinHint.className="muted";pinHint.style.margin="4px 0 0";pinHint.textContent="Only share this code after you have checked the driver and vehicle details and are safely inside the correct vehicle. The driver must enter it before the trip can start.";
+   pinPanel.append(pinLabel,pinValue,pinHint);div.appendChild(pinPanel);
+  }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
    const assigned=document.createElement("p");
    assigned.className="muted tripLiveLocationStatus";
@@ -3895,13 +3913,25 @@ async function loadDriverActiveTripsInternal() {
       button.textContent = label;
       button.onclick = async () => {
         if(next==="completed" && !confirm("Confirm that this trip has actually finished? This will mark the booking as completed and end active trip location sharing."))return;
-        if(next==="in_progress" && !confirm("Start this trip now? Only continue when the passenger is safely in the vehicle and ready to travel."))return;
+        if(next==="in_progress" && !confirm("Start this trip only after checking the passenger is inside the correct verified vehicle and confirming the pickup code."))return;
+        let pickupCode=null;
+        if(next==="in_progress"){
+          const entered=window.prompt("Ask the passenger for the six-digit TIMOVO pickup code. Never ask for it before the passenger is in the correct vehicle.");
+          if(entered===null)return;
+          pickupCode=entered.trim();
+          if(!/^\d{6}$/.test(pickupCode)){statusMessage("Enter the six-digit pickup code shown in the passenger's TIMOVO booking.");return;}
+        }
         button.disabled = true;
         button.textContent = "Updating...";
         try{
-          const { error: updateError } = await db.rpc("driver_update_trip_status", {
-            p_booking_id: trip.id, p_next_status: next
+          const { data: updateData, error: updateError } = await db.rpc("driver_update_trip_status", {
+            p_booking_id: trip.id, p_next_status: next, p_pickup_code: pickupCode
           });
+          if (!updateError && updateData?.ok === false) {
+            statusMessage(updateData.message || "The pickup code could not be verified. Check it with the passenger.");
+            await loadDriverActiveTrips();
+            return;
+          }
           if (updateError) {
             statusMessage("The trip update could not be confirmed. Refresh active trips and check the current trip status before trying again.");
             await loadDriverActiveTrips();
