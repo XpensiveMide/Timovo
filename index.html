@@ -516,6 +516,82 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 .timovo-phone-coming-soon strong{display:block;color:#102838;font-size:12px;margin-bottom:4px}
 .timovo-phone-coming-soon p{margin:0;font-size:11px;line-height:1.45}
 
+
+/* TIMOVO refined landing layout — spacious canvas, compact content */
+body{min-height:100vh;background:#f3f5f3}
+.top{min-height:58px;padding:9px clamp(16px,4vw,56px)}
+.wrap{width:min(1440px,100%);max-width:none;margin:0 auto;padding:16px clamp(14px,3vw,42px) 28px}
+.timovo-landing-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(340px,.88fr);align-items:stretch;gap:16px;min-height:calc(100svh - 104px)}
+.timovo-landing-showcase,.timovo-landing-account{min-width:0;display:flex;flex-direction:column;gap:12px}
+.timovo-landing-showcase .hero{flex:1;min-height:0;height:auto;padding:clamp(24px,3vw,42px);border-radius:22px;display:flex;flex-direction:column;justify-content:center}
+.timovo-landing-showcase .hero h1{font-size:clamp(34px,4.5vw,62px);max-width:600px}
+.timovo-landing-showcase .hero p{max-width:490px;font-size:13px}
+.timovo-landing-showcase .hero-scene{width:52%;height:57%;right:0;opacity:.88}
+#publicBookRide{width:auto;min-width:150px;max-width:190px;margin-top:8px}
+#publicSmartBookingPanel{margin:0;padding:15px 17px;border-radius:17px;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.78fr);align-items:center;gap:12px}
+#publicSmartBookingPanel h3{font-size:17px;margin:4px 0}
+#publicSmartBookingPanel p{font-size:10px;line-height:1.45;margin:0}
+#publicSmartBookingPanel .timovo-ai-launch-btn{padding:10px 12px}
+.timovo-landing-account>#account{height:100%;margin:0;padding:clamp(16px,2vw,25px);border-radius:22px;display:flex;flex-direction:column;justify-content:center}
+.timovo-auth-shell{width:100%;max-width:520px;margin:0 auto}
+.timovo-auth-brandline{margin-bottom:12px}
+.timovo-auth-intro{margin-bottom:12px}
+.timovo-auth-intro h3{font-size:clamp(22px,2.5vw,30px);margin:5px 0}
+.timovo-auth-intro p{font-size:12px;margin:0}
+.timovo-auth-mode,.timovo-auth-methods{margin:9px 0}
+.timovo-auth-fields .field{margin-bottom:9px}
+.timovo-auth-fields input{margin-top:4px;min-height:42px}
+#authPasswordHint{margin:4px 0;font-size:10px}
+.timovo-auth-trust{font-size:10px;line-height:1.45;margin-top:10px}
+.timovo-landing-account #loggedIn{width:100%}
+.timovo-landing-account .timovo-settings-card{margin:0}
+#driveSection{margin:14px 0 0;padding:0;border-radius:15px}
+#driveSection>summary{padding:13px 16px}
+#driveSection>summary strong{font-size:12px}
+#driveSection>summary small{font-size:10px}
+#driveSection[open]{padding-bottom:12px}
+.timovo-landing-account #account{scroll-margin-top:75px}
+@media(max-width:820px){
+ .wrap{padding:11px 10px 22px}
+ .timovo-landing-grid{grid-template-columns:minmax(0,1fr);gap:10px;min-height:0}
+ .timovo-landing-showcase{gap:9px}
+ .timovo-landing-showcase .hero{min-height:250px;padding:22px 18px;border-radius:17px}
+ .timovo-landing-showcase .hero h1{font-size:clamp(29px,8vw,43px);max-width:85%;margin:9px 0}
+ .timovo-landing-showcase .hero p{font-size:11px;max-width:88%;line-height:1.45}
+ .timovo-landing-showcase .hero-scene{width:78%;height:45%;right:-8%;opacity:.58}
+ #publicBookRide{min-width:130px;padding:9px 13px}
+ #publicSmartBookingPanel{grid-template-columns:minmax(0,1fr) minmax(130px,.75fr);gap:8px;padding:11px 12px}
+ #publicSmartBookingPanel .ai-eyebrow{font-size:8px;letter-spacing:1.2px}
+ #publicSmartBookingPanel h3{font-size:14px}
+ #publicSmartBookingPanel p{font-size:9px}
+ #publicSmartBookingPanel .timovo-ai-launch-btn{gap:7px;padding:8px}
+ #publicSmartBookingPanel .ai-launch-orb{width:30px;height:30px;font-size:16px}
+ #publicSmartBookingPanel .timovo-ai-launch-btn b{font-size:10px}
+ #publicSmartBookingPanel .timovo-ai-launch-btn small{font-size:8px}
+ .timovo-landing-account>#account{padding:15px 13px;border-radius:17px}
+ .timovo-auth-brandline{margin-bottom:8px}
+ .timovo-auth-intro{margin-bottom:8px}
+ .timovo-auth-intro h3{font-size:22px}
+ .timovo-auth-mode,.timovo-auth-methods{margin:7px 0}
+ .timovo-auth-fields .field{margin-bottom:7px}
+ .timovo-auth-fields input{min-height:39px;padding:9px 10px}
+ .timovo-auth-trust{font-size:9px;margin-top:7px}
+ #driveSection{margin-top:11px}
+}
+@media(max-width:390px){
+ #publicSmartBookingPanel{grid-template-columns:minmax(0,1fr)}
+ #publicSmartBookingPanel .timovo-ai-launch-btn{max-width:none}
+ .timovo-landing-showcase .hero{min-height:235px}
+}
+@media(min-width:821px) and (max-height:780px){
+ .timovo-landing-grid{min-height:calc(100svh - 90px)}
+ .timovo-landing-showcase .hero{padding:20px 28px}
+ .timovo-landing-showcase .hero h1{font-size:clamp(32px,4vw,48px);margin:8px 0}
+ .timovo-landing-showcase .hero p{font-size:11px}
+ .timovo-auth-intro h3{font-size:22px}
+ .timovo-auth-fields .field{margin-bottom:6px}
+}
+
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
@@ -693,6 +769,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </header>
 
 <main class="wrap">
+<div class="timovo-landing-grid"><div class="timovo-landing-showcase">
 <section class="hero">
 <small>THE NEXT MOVEMENT STARTS HERE</small>
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
@@ -701,41 +778,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div class="hero-scene" aria-hidden="true"><div class="hero-glow"></div><div class="hero-road"></div><div class="hero-car c1"></div><div class="hero-car c2"></div><div class="hero-car c3"></div><div class="hero-car c4"></div></div>
 </section>
 <section class="timovo-ai-launch" id="publicSmartBookingPanel" aria-label="Public TIMOVO AI booking assistant"><div class="timovo-ai-launch-copy"><span class="ai-eyebrow">PUBLIC JOURNEY ASSISTANT</span><h3>Plan your journey with TIMOVO AI</h3><p>Tell us where you want to go. Our assistant can prepare your journey before you create an account. An account is required before a ride request can be submitted.</p></div><button class="timovo-ai-launch-btn" id="publicOpenTimovoAi" type="button"><span class="ai-launch-orb" aria-hidden="true">✦</span><span><b>Talk to TIMOVO AI</b><small>Ask by voice or chat · No account needed to plan</small></span><span class="ai-launch-arrow">↗</span></button></section>
-<details class="panel drive-opportunities-wrap" id="driveSection">
- <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
- <section id="driverRecruitment">
- <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
- <h2>Earn with TIMOVO in your town</h2>
- <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
- <section class="driver-public-ai" aria-labelledby="driverPublicAiTitle">
-  <div class="driver-public-ai-top"><span class="driver-public-ai-orb" aria-hidden="true">✦</span><div><small>YOUR DRIVER JOURNEY, GUIDED</small><h3 id="driverPublicAiTitle">Meet TIMOVO Driver AI</h3><p>Get clear answers about joining, vehicle arrangements, documents, operating towns and getting ready to drive.</p></div></div>
-  <div class="driver-public-ai-prompts" aria-label="Popular driver questions">
-   <button type="button" data-driver-question="How do I apply to become a TIMOVO driver?">How do I apply?</button>
-   <button type="button" data-driver-question="Can I apply if I do not own a vehicle yet?">No vehicle yet?</button>
-   <button type="button" data-driver-question="Which documents and checks should I prepare?">Documents and checks</button>
-  </div>
-  <div class="driver-public-ai-chat" id="driverPublicAiThread" aria-live="polite"><div class="driver-public-ai-message"><strong>TIMOVO AI GUIDE</strong><p>Welcome. Ask me anything about becoming a TIMOVO driver or courier. I can guide you through the steps, but only TIMOVO's review team can approve an application.</p></div></div>
-  <label for="driverPublicAiPrompt">ASK YOUR DRIVER QUESTION</label>
-  <textarea id="driverPublicAiPrompt" rows="2" maxlength="1200" placeholder="For example: I live in Akure and want to drive a car. What should I do?"></textarea>
-  <div class="driver-public-ai-actions"><span id="driverPublicAiStatus" aria-live="polite">Free guidance · No account needed</span><button type="button" id="driverPublicAiSend">Ask TIMOVO AI <span aria-hidden="true">↗</span></button></div>
-  <p class="driver-public-ai-note">AI guidance only. It cannot submit or approve applications, confirm live trips, or guarantee earnings or activation dates. Never share passwords, OTPs or sensitive identity details here.</p>
- </section>
- <div class="offeritem" style="margin:14px 0">
-  <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
-  <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
-  <details>
-   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Browse towns and cities by state</summary>
-   <div id="universityTownDirectory" class="muted" style="max-height:420px;overflow:auto;margin-top:10px"></div>
-  </details>
- </div>
- <p class="muted">Car, motorcycle, van and truck drivers are welcome. You can apply even if you need to arrange access to a vehicle. Driver identity, licence and vehicle documents must pass review before you can accept trips.</p>
- <button class="primary" type="button" id="driverRecruitmentApply">Apply to drive with TIMOVO</button>
- <button class="secondary" type="button" id="shareDriverOpportunity" style="width:100%;margin-top:9px">Share driver opportunity</button>
- <p class="muted" id="driverShareStatus" aria-live="polite" style="margin-top:8px">Share this opportunity with drivers in your town. The link opens the TIMOVO website.</p>
- <p class="muted" style="margin-top:10px">Already have an account? Sign in, then complete the driver application in the Driver Dashboard. Applications do not guarantee immediate trips; service depends on approved drivers and local demand.</p>
-</section>
-</details>
-
+</div><div class="timovo-landing-account">
 <section class="panel" id="account">
 <div id="authForm" class="timovo-auth-shell">
  <div class="timovo-auth-brandline"><span class="timovo-auth-orbit" aria-hidden="true">T</span><span>TIMOVO <i>·</i> EVERY MOVE, ELEVATED.</span></div>
@@ -915,6 +958,33 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div id="authMessage" class="status">Please sign in or create an account.</div>
 </section>
 
+</div></div>
+<details class="panel drive-opportunities-wrap" id="driveSection">
+ <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
+ <section id="driverRecruitment">
+ <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
+ <h2>Earn with TIMOVO in your town</h2>
+ <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
+ <section class="driver-public-ai" aria-labelledby="driverPublicAiTitle">
+  <div class="driver-public-ai-top"><span class="driver-public-ai-orb" aria-hidden="true">✦</span><div><small>YOUR DRIVER JOURNEY, GUIDED</small><h3 id="driverPublicAiTitle">Meet TIMOVO Driver AI</h3><p>Get clear answers about joining, vehicle arrangements, documents, operating towns and getting ready to drive.</p></div></div>
+  <div class="driver-public-ai-prompts" aria-label="Popular driver questions">
+   <button type="button" data-driver-question="How do I apply to become a TIMOVO driver?">How do I apply?</button>
+   <button type="button" data-driver-question="Can I apply if I do not own a vehicle yet?">No vehicle yet?</button>
+   <button type="button" data-driver-question="Which documents and checks should I prepare?">Documents and checks</button>
+  </div>
+  <div class="driver-public-ai-chat" id="driverPublicAiThread" aria-live="polite"><div class="driver-public-ai-message"><strong>TIMOVO AI GUIDE</strong><p>Welcome. Ask me anything about becoming a TIMOVO driver or courier. I can guide you through the steps, but only TIMOVO's review team can approve an application.</p></div></div>
+  <label for="driverPublicAiPrompt">ASK YOUR DRIVER QUESTION</label>
+  <textarea id="driverPublicAiPrompt" rows="2" maxlength="1200" placeholder="For example: I live in Akure and want to drive a car. What should I do?"></textarea>
+  <div class="driver-public-ai-actions"><span id="driverPublicAiStatus" aria-live="polite">Free guidance · No account needed</span><button type="button" id="driverPublicAiSend">Ask TIMOVO AI <span aria-hidden="true">↗</span></button></div>
+  <p class="driver-public-ai-note">AI guidance only. It cannot submit or approve applications, confirm live trips, or guarantee earnings or activation dates. Never share passwords, OTPs or sensitive identity details here.</p>
+ </section>
+ <div class="offeritem" style="margin:14px 0">
+  <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
+  <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
+  <details>
+   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Browse towns and cities by state</summary>
+   <div id="universityTownDirectory" class="muted" style="max-height:420px;overflow:auto;margin-top:10px"></div>
+  </details>
 <section class="panel hidden" id="notificationPanel">
   <h2>Notifications <span id="notificationUnread" class="pill">0 unread</span></h2>
   <div id="notificationList"><p class="muted">Your updates will appear here.</p></div>
@@ -1025,10 +1095,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
 </div>
 
-<section class="panel">
-<h3>The TIMOVO promise</h3>
-<p class="muted">Fair fares. Better journeys. Driver verification and safe dispatch are planned before public ride operations begin.</p>
-</section>
+<section class="timovo-promise-strip"><strong>THE TIMOVO PROMISE</strong><span>Fair fares · Verified drivers · Safer journeys · Thoughtful service</span></section>
 </main>
 
 <footer>© 2026 TIMOVO · Every Move, Elevated. · Nationwide location directory; service activates area by area</footer>
