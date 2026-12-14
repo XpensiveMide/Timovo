@@ -641,6 +641,44 @@ footer{padding:13px 10px 18px;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){#account *{transition:none!important;animation:none!important}}
 
+
+/* Ultra-compact TIMOVO sign-in panel */
+#account{padding:8px!important;margin-top:0!important;border-radius:16px!important;box-shadow:0 8px 24px rgba(22,39,43,.055)!important}
+#account .timovo-auth-shell{max-width:390px!important;padding:13px 14px 11px!important;border-radius:14px!important;box-shadow:none!important;border-color:#edf0e9!important}
+.timovo-auth-brandline{gap:7px!important;font-size:7px!important;letter-spacing:1.25px!important}
+.timovo-auth-orbit{width:25px!important;height:25px!important;border-radius:8px!important;font-size:12px!important}
+.timovo-auth-intro{margin:9px 0 9px!important}
+.timovo-auth-kicker{font-size:7px!important;letter-spacing:1.4px!important}
+.timovo-auth-intro h3{font-size:23px!important;line-height:1.08!important;letter-spacing:-.8px!important;margin:4px 0 3px!important}
+.timovo-auth-intro p{font-size:10px!important;line-height:1.3!important;margin:0!important}
+.timovo-auth-mode{gap:3px!important;padding:3px!important;border-radius:9px!important}
+.timovo-auth-mode button{min-height:31px!important;border-radius:7px!important;font-size:10px!important}
+.timovo-auth-methods{gap:6px!important;margin:7px 0 8px!important}
+.timovo-auth-methods button{min-height:28px!important;border-radius:7px!important;font-size:9px!important}
+.timovo-auth-fields .field{margin:6px 0!important}
+.timovo-auth-fields label{font-size:7px!important;letter-spacing:1px!important;margin-bottom:3px!important}
+#account .timovo-auth-fields input{min-height:37px!important;padding:8px 10px!important;border-radius:8px!important;font-size:12px!important}
+#authPasswordHint{font-size:8px!important;line-height:1.25!important;margin:3px 0 0!important}
+.timovo-auth-links{margin:0 0 6px!important}
+.timovo-auth-links button{font-size:9px!important}
+#account .timovo-auth-submit{min-height:37px!important;margin-top:0!important;border-radius:8px!important;font-size:11px!important}
+.timovo-auth-switch{margin:7px 0 0!important;font-size:9px!important}
+.timovo-auth-trust{margin-top:8px!important;padding:6px 8px!important;border-radius:8px!important;font-size:8px!important;line-height:1.3!important;gap:5px!important}
+@media(max-width:760px){
+ #account{padding:6px!important;border-radius:14px!important}
+ #account .timovo-auth-shell{max-width:none!important;padding:12px 12px 9px!important}
+ .timovo-auth-intro{margin:8px 0!important}
+ .timovo-auth-intro h3{font-size:22px!important}
+ .timovo-auth-methods{margin:6px 0 7px!important}
+ .timovo-auth-fields .field{margin:5px 0!important}
+ #account .timovo-auth-fields input{min-height:36px!important}
+ .timovo-auth-trust{margin-top:7px!important}
+}
+@media(max-width:360px){
+ #account .timovo-auth-shell{padding:10px 9px 8px!important}
+ .timovo-auth-intro h3{font-size:20px!important}
+}
+
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
