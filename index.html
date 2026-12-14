@@ -3370,6 +3370,14 @@ async function loadBookingsInternal(loadId){
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  if(paymentError){history.textContent="Your bookings loaded, but payment status could not be checked. Refresh to try again.";return;}
+ const {data:refundRequests,error:refundError}=await db.from("trip_refund_requests")
+  .select("booking_id,status,amount,created_at")
+  .in("booking_id",ids).order("created_at",{ascending:false});
+ if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+ if(refundError){history.textContent="Your bookings loaded, but refund status could not be checked. Refresh to try again.";return;}
+ const refundByBooking=new Map();
+ (refundRequests||[]).forEach(request=>{if(!refundByBooking.has(request.booking_id))refundByBooking.set(request.booking_id,request);});
+
  const paymentByBooking=new Map();
  (paymentAttempts||[]).forEach(attempt=>{if(!paymentByBooking.has(attempt.booking_id))paymentByBooking.set(attempt.booking_id,attempt);});
  const activeBookingIds=data.filter(item=>item.driver_id&&["accepted","arrived","in_progress"].includes(item.status)).map(item=>item.id);
@@ -3424,8 +3432,8 @@ async function loadBookingsInternal(loadId){
    fareSummary.textContent="Agreed driver fare: ₦"+Number(item.agreed_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
    div.appendChild(fareSummary);
    const payment=paymentByBooking.get(item.id);
-   if(payment?.status==="succeeded"){
-    const paid=document.createElement("p");paid.className="muted";paid.textContent="Payment received · Reference "+payment.provider_reference;div.appendChild(paid);
+   if(payment?.status==="succeeded"||payment?.status==="partially_refunded"||payment?.status==="refunded"){
+    const paid=document.createElement("p");paid.className="muted";paid.textContent=payment.status==="succeeded"?"Payment received · Reference "+payment.provider_reference:"Payment status: "+payment.status.replaceAll("_"," ");div.appendChild(paid);
    }else if(payment?.status==="pending" && ["accepted","arrived","in_progress"].includes(item.status)){
     const pending=document.createElement("p");pending.className="muted";pending.textContent="Payment awaiting confirmation.";div.appendChild(pending);
    }
@@ -3450,6 +3458,27 @@ async function loadBookingsInternal(loadId){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
+  const refund=refundByBooking.get(item.id);
+  if(item.status==="cancelled"&&["succeeded","partially_refunded"].includes(paymentByBooking.get(item.id)?.status)){
+   if(refund){
+    const refundState=document.createElement("p");refundState.className="muted";
+    refundState.textContent="Refund request: "+refund.status.replaceAll("_"," ")+" · ₦"+Number(refund.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    div.appendChild(refundState);
+   }else{
+    const requestRefund=document.createElement("button");requestRefund.className="secondary";requestRefund.type="button";requestRefund.textContent="Request payment refund";
+    requestRefund.onclick=async()=>{
+     const reason=window.prompt("Why are you requesting a refund? (5–500 characters)");
+     if(reason===null)return;
+     if(reason.trim().length<5||reason.trim().length>500){message("bookingMessage","Please enter a reason between 5 and 500 characters.");return;}
+     requestRefund.disabled=true;requestRefund.textContent="Submitting request...";
+     const {data:result,error:requestError}=await db.rpc("customer_request_trip_refund",{p_booking_id:item.id,p_reason:reason.trim()});
+     if(requestError){requestRefund.disabled=false;requestRefund.textContent="Request payment refund";message("bookingMessage",requestError.message||"Refund request could not be submitted.");return;}
+     message("bookingMessage","Refund request submitted for administrator review. Amount: ₦"+Number(result.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+".");
+     await loadBookings();
+    };
+    div.appendChild(requestRefund);
+   }
+  }
   const pickupCode=pickupCodesByBooking.get(item.id);
   if(pickupCode&&["accepted","arrived"].includes(item.status)){
    const pinPanel=document.createElement("div");
@@ -3936,6 +3965,9 @@ document.getElementById("shareDriverOpportunity").addEventListener("click",async
 });
 
 // TIMOVO DRIVER DASHBOARD
+document.addEventListener("click",event=>{
+ if(event.target?.id==="refreshAdminRefunds")void loadAdminRefundQueue();
+});
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 <section class="panel hidden" id="driverApplicationEntry" aria-labelledby="driverApplicationEntryTitle">
   <h2 id="driverApplicationEntryTitle">Apply to drive with TIMOVO</h2>
@@ -5390,6 +5422,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="adminBookingMonitorStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
     <div id="adminBookingMonitorList"></div>
   </section>
+  <section class="bookingitem" id="adminRefundQueue" style="margin:14px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">Payment refunds</h3><p class="muted" style="margin:5px 0">Review cancelled-trip refund requests. Every approval is recorded before submission to Paystack.</p></div>
+      <button class="secondary" id="refreshAdminRefunds" type="button">Refresh refunds</button>
+    </div>
+    <p class="muted" id="adminRefundStatus" aria-live="polite">Waiting for administrator verification...</p>
+    <div id="adminRefundList"></div>
+  </section>
   <section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
     <h3>Administrator AI operations aide</h3>
     <p class="muted">MFA-protected guidance for recruitment, service readiness, safety procedures and operations planning. It cannot access private records or execute admin actions.</p>
@@ -6659,6 +6699,67 @@ async function loadAdminPassengerSupport(){
  root.append(title,status,summary,note,search,results);render();
 }
 
+async function loadAdminRefundQueue(){
+ const root=document.getElementById("adminRefundList"),status=document.getElementById("adminRefundStatus");
+ if(!root||!status)return;
+ root.innerHTML="";status.textContent="Loading refund requests...";
+ const {data:rows,error}=await db.rpc("admin_list_trip_refund_requests",{p_limit:75});
+ if(error){status.textContent="Refund queue could not be loaded. Confirm administrator MFA and refresh.";return;}
+ if(!rows?.length){status.textContent="No refund requests are awaiting review.";return;}
+ status.textContent=rows.length+" refund request(s) · administrator MFA verified.";
+ for(const item of rows){
+  const card=document.createElement("section");card.className="panel";card.style.margin="10px 0";
+  const heading=document.createElement("strong");heading.textContent="₦"+Number(item.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" · "+String(item.status).replaceAll("_"," ").toUpperCase();
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · Request "+String(item.id).slice(0,8).toUpperCase()+" · "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
+  const reason=document.createElement("p");reason.textContent="Passenger reason: "+item.passenger_reason;
+  const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Required admin decision note (5–500 characters)";
+  card.append(heading,meta,reason);
+  if(item.admin_note){const decision=document.createElement("p");decision.className="muted";decision.textContent="Admin note: "+item.admin_note;card.appendChild(decision);}
+  if(item.status==="requested"){
+   card.appendChild(note);
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+   const approve=document.createElement("button");approve.className="primary";approve.type="button";approve.textContent="Approve & submit refund";
+   const reject=document.createElement("button");reject.className="secondary";reject.type="button";reject.textContent="Reject request";
+   approve.onclick=async()=>{
+    const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
+    approve.disabled=true;reject.disabled=true;
+    const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:true,p_note:decisionNote});
+    if(decisionError){status.textContent="Approval was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
+    await submitAdminTripRefund(item.id,status);await loadAdminRefundQueue();
+   };
+   reject.onclick=async()=>{
+    const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
+    approve.disabled=true;reject.disabled=true;
+    const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:false,p_note:decisionNote});
+    if(decisionError){status.textContent="Rejection was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
+    await loadAdminRefundQueue();
+   };
+   actions.append(approve,reject);card.appendChild(actions);
+  }else if(item.status==="approved"||item.status==="processing"){
+   const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent="Submit / reconcile with Paystack";
+   submit.onclick=async()=>{submit.disabled=true;await submitAdminTripRefund(item.id,status);await loadAdminRefundQueue();};
+   card.appendChild(submit);
+  }else if(item.provider_refund_reference){
+   const ref=document.createElement("p");ref.className="muted";ref.textContent="Paystack refund reference: "+item.provider_refund_reference;card.appendChild(ref);
+  }
+  root.appendChild(card);
+ }
+}
+async function submitAdminTripRefund(requestId,status){
+ status.textContent="Submitting approved refund to Paystack...";
+ const {data:{session}}=await db.auth.getSession();
+ if(!session?.access_token){status.textContent="Your administrator session expired. Sign in and verify MFA again.";return;}
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
+   method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_KEY,"Content-Type":"application/json"},
+   body:JSON.stringify({request_id:requestId})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){status.textContent=result.error||"Paystack did not confirm the refund submission. Check the request before retrying.";return;}
+  status.textContent="Paystack refund status: "+String(result.status||"submitted").replaceAll("_"," ")+". "+(result.message||"");
+ }catch(_){status.textContent="Connection interrupted. The request remains recorded; reconcile its Paystack reference before retrying.";}
+}
+
 async function loadAdminDashboard() {
   const dashboard = document.getElementById("adminDashboard");
   if (!dashboard) return;
@@ -6710,6 +6811,7 @@ async function loadAdminDashboard() {
 
   await loadAdminOperationsOverview();
   await loadAdminBookingMonitor();
+  await loadAdminRefundQueue();
   await loadAdminPassengerSupport();
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
