@@ -781,6 +781,23 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <a href="tel:112" role="button" style="display:inline-block;padding:11px 16px;border-radius:9px;background:#9f2d20;color:#fff;font-weight:800;text-decoration:none" onclick="return confirm('Call Nigeria emergency number 112 now?')">Call 112</a>
  </div>
  <p class="muted">For trip-related concerns such as unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes or property damage, submit a report from the relevant booking so the safety team can identify the trip.</p>
+ <div class="offeritem" style="margin:14px 0;background:#fff;border:1px solid #e5e9ef">
+  <h4 style="margin-top:0">Trusted contacts</h4>
+  <p class="muted">Save up to five people you trust. You choose when to share trip details with them; TIMOVO does not send automatic alerts.</p>
+  <form id="trustedContactForm">
+   <label for="trustedContactName">Contact name</label>
+   <input id="trustedContactName" name="contact_name" type="text" maxlength="80" required placeholder="e.g. Family member">
+   <label for="trustedContactPhone">Phone number with country code</label>
+   <input id="trustedContactPhone" name="phone" type="tel" maxlength="24" required placeholder="+2348012345678">
+   <label for="trustedContactRelationship">Relationship</label>
+   <select id="trustedContactRelationship" name="relationship">
+    <option value="family">Family</option><option value="friend">Friend</option><option value="partner">Partner</option><option value="colleague">Colleague</option><option value="other" selected>Other</option>
+   </select>
+   <button class="primary" id="saveTrustedContact" type="submit" style="margin-top:10px">Save trusted contact</button>
+  </form>
+  <p id="trustedContactsStatus" class="muted" aria-live="polite"></p>
+  <div id="trustedContactsList"></div>
+ </div>
  <button type="button" class="primary" onclick="openAccountSection('bookingHistory')">Open my trips and reports</button>
  <p class="muted" style="font-size:11px;margin-bottom:0">Never share your password or one-time verification code with anyone claiming to be TIMOVO support.</p>
 </section>
@@ -1507,6 +1524,76 @@ function openPassengerBooking(){
  target?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
 
+let timovoTrustedContacts = [];
+
+function normalizeTrustedContactPhone(value){
+ const raw=String(value||"").trim();
+ const digits=raw.replace(/\\D/g,"");
+ if(raw.startsWith("+"))return "+"+digits;
+ if(digits.length===11&&digits.startsWith("0"))return "+234"+digits.slice(1);
+ if(digits.length===13&&digits.startsWith("234"))return "+"+digits;
+ return null;
+}
+
+async function loadTrustedContacts(){
+ const list=document.getElementById("trustedContactsList");
+ const status=document.getElementById("trustedContactsStatus");
+ if(!list||!status)return;
+ if(!currentUser||window.timovoAccountRole!=="passenger"){
+  timovoTrustedContacts=[];list.innerHTML="";status.textContent="";return;
+ }
+ status.textContent="Loading your private contacts...";
+ const {data,error}=await db.rpc("get_my_trusted_contacts");
+ if(error){status.textContent="Trusted contacts could not be loaded. Refresh your account and try again.";return;}
+ timovoTrustedContacts=Array.isArray(data)?data:[];
+ list.innerHTML="";
+ if(!timovoTrustedContacts.length){
+  const empty=document.createElement("p");empty.className="muted";empty.textContent="No trusted contacts saved yet.";list.appendChild(empty);
+ }else{
+  timovoTrustedContacts.forEach(contact=>{
+   const card=document.createElement("div");card.className="offeritem";card.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:10px";
+   const details=document.createElement("div");details.style.minWidth="0";
+   const name=document.createElement("strong");name.textContent=contact.contact_name;
+   const meta=document.createElement("p");meta.className="muted";meta.style.margin="3px 0 0";meta.textContent=contact.phone_e164+" · "+contact.relationship;
+   details.append(name,meta);
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+   const call=document.createElement("a");call.href="tel:"+contact.phone_e164;call.textContent="Call";call.className="secondary";call.style.cssText="padding:8px 10px;border-radius:8px;text-decoration:none;font-size:12px";
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.style.cssText="padding:8px 10px;font-size:12px";
+   remove.onclick=async()=>{
+    if(!confirm("Remove "+contact.contact_name+" from your trusted contacts?"))return;
+    remove.disabled=true;
+    const {error:deleteError}=await db.rpc("delete_my_trusted_contact",{p_contact_id:contact.id});
+    if(deleteError){remove.disabled=false;status.textContent="That contact could not be removed. Try again.";return;}
+    status.textContent="Trusted contact removed.";
+    await loadTrustedContacts();
+    await loadBookings();
+   };
+   actions.append(call,remove);card.append(details,actions);list.appendChild(card);
+  });
+ }
+ status.textContent=timovoTrustedContacts.length+" of 5 trusted contacts saved. Trip sharing is always manual.";
+}
+
+document.getElementById("trustedContactForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!currentUser||window.timovoAccountRole!=="passenger"){message("trustedContactsStatus","Sign in with a passenger account to manage trusted contacts.");return;}
+ const name=document.getElementById("trustedContactName").value.trim();
+ const phone=normalizeTrustedContactPhone(document.getElementById("trustedContactPhone").value);
+ const relationship=document.getElementById("trustedContactRelationship").value;
+ const button=document.getElementById("saveTrustedContact");
+ if(!phone){message("trustedContactsStatus","Enter a valid international number, such as +2348012345678.");return;}
+ button.disabled=true;button.textContent="Saving...";
+ try{
+  const {error}=await db.rpc("save_my_trusted_contact",{p_contact_name:name,p_phone_e164:phone,p_relationship:relationship});
+  if(error){message("trustedContactsStatus",error.message||"The contact could not be saved.");return;}
+  document.getElementById("trustedContactForm").reset();
+  message("trustedContactsStatus","Trusted contact saved securely.");
+  await loadTrustedContacts();
+  await loadBookings();
+ }catch(_){message("trustedContactsStatus","The save could not be confirmed. Refresh your contacts before retrying.");}
+ finally{button.disabled=false;button.textContent="Save trusted contact";}
+});
+
 async function refreshAccount(){
  const {data}=await db.auth.getUser();
  currentUser=data.user;
@@ -1576,6 +1663,7 @@ async function refreshAccount(){
  if(role==="passenger"){
   message("authMessage","Passenger access confirmed. Your passenger services are ready.");
   await loadCommunicationPreferences();
+  await loadTrustedContacts();
   await loadBookings();
   await loadAdminDashboard();
  }else if(role==="driver"){
@@ -2692,6 +2780,38 @@ async function loadBookingsInternal(loadId){
    pinPanel.append(pinLabel,pinValue,pinHint);div.appendChild(pinPanel);
   }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
+   if(timovoTrustedContacts.length){
+    const sharePanel=document.createElement("div");sharePanel.className="offeritem";sharePanel.style.cssText="margin:10px 0;padding:12px";
+    const shareHeading=document.createElement("strong");shareHeading.textContent="Share this trip snapshot";sharePanel.appendChild(shareHeading);
+    const shareNote=document.createElement("p");shareNote.className="muted";shareNote.style.margin="4px 0 8px";shareNote.textContent="Choose a trusted contact. Review the WhatsApp message before sending; this is not continuous live tracking.";sharePanel.appendChild(shareNote);
+    timovoTrustedContacts.forEach(contact=>{
+     const shareButton=document.createElement("button");shareButton.type="button";shareButton.className="secondary";shareButton.style.cssText="margin:3px 5px 3px 0;padding:8px 10px;font-size:12px";shareButton.textContent="Share with "+contact.contact_name;
+     shareButton.onclick=()=>{
+      const row=locationsByBooking.get(item.id);
+      const age=row?Date.now()-new Date(row.updated_at).getTime():Infinity;
+      const fresh=row&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&Number(row.latitude)>=-90&&Number(row.latitude)<=90&&Number(row.longitude)>=-180&&Number(row.longitude)<=180&&age>=0&&age<=90000;
+      const mapUrl=fresh?"https://www.openstreetmap.org/?mlat="+encodeURIComponent(row.latitude)+"&mlon="+encodeURIComponent(row.longitude)+"#map=16/"+encodeURIComponent(row.latitude)+"/"+encodeURIComponent(row.longitude):null;
+      const tripText=[
+       "TIMOVO trip check-in",
+       "Trip reference: "+item.id.slice(0,8).toUpperCase(),
+       "Route: "+item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:""),
+       "Status: "+item.status.toUpperCase(),
+       item.scheduled_at?"Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):null,
+       mapUrl?"Driver location snapshot (recent): "+mapUrl:"No recent driver-location snapshot was available when this message was prepared.",
+       "This is a one-time snapshot, not continuous live tracking. Check the driver and vehicle details in TIMOVO before pickup. Emergency: 112."
+      ].filter(Boolean).join("\\n");
+      const digits=String(contact.phone_e164||"").replace(/\\D/g,"");
+      const url="https://wa.me/"+digits+"?text="+encodeURIComponent(tripText);
+      const popup=window.open(url,"_blank");
+      if(popup)popup.opener=null;
+      else if(navigator.share)void navigator.share({title:"TIMOVO trip check-in",text:tripText}).catch(()=>{});
+      else if(navigator.clipboard?.writeText)void navigator.clipboard.writeText(tripText).then(()=>message("bookingMessage","Trip snapshot copied. Paste it into a message to "+contact.contact_name+"."));
+      else message("bookingMessage","Sharing could not open. Please copy your route and trip reference manually.");
+     };
+     sharePanel.appendChild(shareButton);
+    });
+    div.appendChild(sharePanel);
+   }
    const assigned=document.createElement("p");
    assigned.className="muted tripLiveLocationStatus";
    assigned.dataset.bookingId=item.id;
