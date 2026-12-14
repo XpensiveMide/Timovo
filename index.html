@@ -2815,6 +2815,64 @@ async function loadBookingsInternal(loadId){
     });
     div.appendChild(sharePanel);
    }
+   const liveSharePanel=document.createElement("div");
+   liveSharePanel.className="offeritem";
+   liveSharePanel.style.cssText="margin:10px 0;padding:12px;border:1px solid #d8c28d;background:#fffdf7";
+   const liveTitle=document.createElement("strong");liveTitle.textContent="Private live trip link";
+   const liveNote=document.createElement("p");liveNote.className="muted";liveNote.style.margin="4px 0 9px";liveNote.textContent="Create a private link for family or friends. It expires within two hours, shows only recent driver location, and can be stopped at any time.";
+   const liveStatus=document.createElement("p");liveStatus.className="muted";liveStatus.style.margin="4px 0 8px";liveStatus.textContent="Checking sharing status…";
+   const liveActions=document.createElement("div");liveActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+   const createLiveLink=document.createElement("button");createLiveLink.type="button";createLiveLink.className="primary";createLiveLink.style.cssText="width:auto;padding:10px 12px";createLiveLink.textContent="Create live trip link";
+   const revokeLiveLink=document.createElement("button");revokeLiveLink.type="button";revokeLiveLink.className="secondary";revokeLiveLink.style.cssText="padding:10px 12px;display:none";revokeLiveLink.textContent="Stop sharing";
+   const liveUrl=document.createElement("a");liveUrl.target="_blank";liveUrl.rel="noopener noreferrer";liveUrl.style.cssText="display:none;word-break:break-all;font-size:12px;margin-top:8px;color:#234d79";
+   liveActions.append(createLiveLink,revokeLiveLink);
+   liveSharePanel.append(liveTitle,liveNote,liveStatus,liveActions,liveUrl);
+   const refreshLiveShareStatus=async()=>{
+    const {data,error}=await db.rpc("get_my_trip_share_status",{p_booking_id:item.id});
+    if(error){liveStatus.textContent="Sharing status could not be checked. You can still create a new link.";return;}
+    if(data?.active){
+     liveStatus.textContent="A live link is active until "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+".";
+     revokeLiveLink.style.display="inline-block";
+     createLiveLink.textContent="Create a new link";
+    }else{
+     liveStatus.textContent="No active live-sharing link.";
+     revokeLiveLink.style.display="none";
+     createLiveLink.textContent="Create live trip link";
+    }
+   };
+   createLiveLink.onclick=async()=>{
+    createLiveLink.disabled=true;createLiveLink.textContent="Creating secure link…";liveUrl.style.display="none";
+    try{
+     const {data,error}=await db.rpc("create_my_trip_share",{p_booking_id:item.id,p_duration_minutes:60});
+     if(error||!data?.token){liveStatus.textContent=error?.message||"The live link could not be created. Refresh and try again.";return;}
+     const url=new URL("/trip-share.html",window.location.origin);url.searchParams.set("token",data.token);
+     liveUrl.href=url.toString();liveUrl.textContent=url.toString();liveUrl.style.display="block";
+     liveStatus.textContent="Link created. It expires at "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+".";
+     revokeLiveLink.style.display="inline-block";createLiveLink.textContent="Create a new link";
+     if(navigator.share){
+      try{await navigator.share({title:"TIMOVO live trip",text:"Follow my active TIMOVO trip using this private link. It expires automatically.",url:url.toString()});}
+      catch(_){liveStatus.textContent="Link created. You can copy the link below or share it yourself.";}
+     }else if(navigator.clipboard?.writeText){
+      try{await navigator.clipboard.writeText(url.toString());liveStatus.textContent="Link created and copied. It expires automatically in 60 minutes.";}
+      catch(_){liveStatus.textContent="Link created. Copy the link below to share it.";}
+     }else{liveStatus.textContent="Link created. Copy the link below to share it.";}
+    }catch(_){liveStatus.textContent="The link could not be created. Check your connection and try again.";}
+    finally{createLiveLink.disabled=false;if(createLiveLink.textContent==="Creating secure link…")createLiveLink.textContent="Create live trip link";}
+   };
+   revokeLiveLink.onclick=async()=>{
+    if(!confirm("Stop this live trip link now? Anyone using it will lose access."))return;
+    revokeLiveLink.disabled=true;
+    try{
+     const {data,error}=await db.rpc("revoke_my_trip_share",{p_booking_id:item.id});
+     if(error){liveStatus.textContent="The link could not be stopped. Try again.";return;}
+     liveUrl.style.display="none";liveUrl.removeAttribute("href");
+     liveStatus.textContent=data?.revoked?"Live trip sharing has been stopped.":"There was no active link to stop.";
+     await refreshLiveShareStatus();
+    }catch(_){liveStatus.textContent="The link could not be stopped. Check your connection.";}
+    finally{revokeLiveLink.disabled=false;}
+   };
+   div.appendChild(liveSharePanel);
+   await refreshLiveShareStatus();
    const assigned=document.createElement("p");
    assigned.className="muted tripLiveLocationStatus";
    assigned.dataset.bookingId=item.id;
