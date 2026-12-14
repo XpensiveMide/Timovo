@@ -5053,7 +5053,7 @@ async function loadDriverActiveTrips() {
 async function loadDriverActiveTripsInternal(loadId,driverId) {
   const area = document.getElementById("driverActiveTrips");
   if (!area) return;
-  const isCurrent=()=>loadId===latestDriverActiveTripsLoad&&currentUser?.id===driverId&&currentUser?.role==="driver";
+  const isCurrent=()=>loadId===latestDriverActiveTripsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="driver";
   if (!driverId||!isCurrent()) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
