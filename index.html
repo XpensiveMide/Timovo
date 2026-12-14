@@ -1007,14 +1007,19 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="timovo-auth-trust"><span aria-hidden="true">✦</span><span>After creating your account, you can connect a social account in Settings. It will only open the TIMOVO account it was linked to.</span></p>
 </div>
 <div id="loggedIn" class="hidden">
-<p id="welcome"></p>
-<section class="timovo-settings-card" id="accountSettingsHub" aria-label="Account settings">
+<section class="timovo-profile-overview" id="profileOverview" aria-label="Your TIMOVO profile">
+ <div class="timovo-profile-identity">
+  <img id="dashboardProfileAvatar" alt="Your profile picture" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E">
+  <div class="timovo-profile-copy"><small>MY TIMOVO ACCOUNT</small><h2 id="dashboardProfileName">Your name</h2><p id="dashboardProfilePhone">Phone number not added</p><p id="dashboardProfileEmail">Email not available</p></div>
+ </div>
+ <div class="timovo-profile-actions"><span id="dashboardAccountRole">ACCOUNT</span><button type="button" onclick="openAccountSection('profilePanel')">Edit profile</button></div>
+</section>
+<section class="timovo-settings-card" id="accountSettingsHub" aria-label="My dashboard">
  <div class="timovo-settings-head">
-  <div><small>ACCOUNT & SECURITY</small><h3>Account settings</h3><p>Manage your profile, sign-in methods and privacy in one place.</p></div>
+  <div><small>YOUR SPACE</small><h3>My Dashboard</h3><p>Your trips, account preferences and personal settings.</p></div>
   <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
  </div>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
-  <button type="button" onclick="openAccountSection('profilePanel')">Profile</button>
   <button type="button" onclick="document.querySelector('.timovo-settings-security').open=true;document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
   <button type="button" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
   <button type="button" id="openCommunicationSettings" onclick="openAccountSection('communicationSettingsPanel')">Communication</button>
@@ -1076,7 +1081,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div class="timovo-account-hub" aria-label="Your TIMOVO account services">
  <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Account centre</h3><p>Manage your TIMOVO experience from one place.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
  <div class="timovo-account-grid">
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('profilePanel')"><span class="timovo-account-symbol">01</span><strong>Profile</strong><small>Personal details and photo</small></button>
   <button type="button" class="timovo-account-tile" onclick="openPassengerBooking()"><span class="timovo-account-symbol">02</span><strong>Book a ride</strong><small>Choose a service and enter your journey</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">03</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">04</span><strong>Notifications</strong><small>Updates on your account</small></button>
@@ -1365,7 +1369,15 @@ async function loadProfile(){
  document.getElementById("profilePhone").value=profile.phone||"";
  document.getElementById("profileLoginEmail").textContent=currentUser.email||"Not available";
  currentProfileAvatarUrl=profile.avatar_url||"";
-  document.getElementById("profileAvatarPreview").src=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
+  const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
+  const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;
+  document.getElementById("profileAvatarPreview").src=avatarUrl;
+  const displayName=profile.full_name||currentUser.user_metadata?.full_name||currentUser.email?.split("@")[0]||"TIMOVO member";
+  document.getElementById("dashboardProfileName").textContent=displayName;
+  document.getElementById("dashboardProfilePhone").textContent=profile.phone||"Phone number not added";
+  document.getElementById("dashboardProfileEmail").textContent=currentUser.email||"Email not available";
+  document.getElementById("dashboardProfileAvatar").src=avatarUrl;
+  document.getElementById("dashboardAccountRole").textContent=(window.timovoAccountRole||"account").toUpperCase()+" ACCOUNT";
  }catch(error){message("profileMessage","Your profile could not be loaded. Please refresh and try again.");}
 }
 
@@ -7238,6 +7250,26 @@ footer{color:#d4dfe0}
  #driveSection>summary{min-height:62px;padding:11px 13px}
  #driveSection>summary strong{font-size:10px;letter-spacing:1.6px}
  #driveSection>summary small{font-size:9px}
+}
+
+/* TIMOVO unified member dashboard and profile header */
+.timovo-profile-overview{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;padding:20px 22px;border:1px solid rgba(228,189,105,.32);border-radius:22px;background:radial-gradient(ellipse at 90% 0%,rgba(198,243,106,.13),transparent 34%),linear-gradient(120deg,#071521,#102b39 72%,#183b3d);color:#f7f7ef;box-shadow:0 18px 42px rgba(5,18,29,.13)}
+.timovo-profile-identity{display:flex;align-items:center;gap:15px;min-width:0}
+.timovo-profile-identity img{width:76px;height:76px;flex:0 0 76px;border:2px solid rgba(228,189,105,.8);border-radius:50%;object-fit:cover;background:#1a3440}
+.timovo-profile-copy{min-width:0}
+.timovo-profile-copy small{color:#c6f36a;font-size:9px;font-weight:900;letter-spacing:2px}
+.timovo-profile-copy h2{margin:5px 0 3px;color:#fff;font-size:clamp(18px,3vw,25px);letter-spacing:-.04em}
+.timovo-profile-copy p{margin:2px 0;color:#c5d1d0;font-size:11px;overflow-wrap:anywhere}
+.timovo-profile-actions{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:0 0 auto}
+.timovo-profile-actions span{color:#e5c77f;font-size:9px;font-weight:900;letter-spacing:1px}
+.timovo-profile-actions button{padding:9px 13px;border:1px solid rgba(228,189,105,.48);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:10px}
+.timovo-account-heading h3{font-size:21px}
+@media(max-width:560px){
+ .timovo-profile-overview{align-items:flex-start;flex-direction:column;gap:12px;padding:15px;border-radius:17px}
+ .timovo-profile-identity{gap:11px;width:100%}
+ .timovo-profile-identity img{width:60px;height:60px;flex-basis:60px}
+ .timovo-profile-copy h2{font-size:18px}
+ .timovo-profile-actions{width:100%;flex-direction:row;align-items:center;justify-content:space-between}
 }
 </style>
 
