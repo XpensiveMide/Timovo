@@ -7715,6 +7715,57 @@ button.primary,button.secondary{min-height:38px}
  #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+
+/* TIMOVO second density pass — service chooser, live map, forms and narrow-screen overflow */
+html,body{max-width:100%;overflow-x:clip}
+*,*::before,*::after{box-sizing:border-box}
+main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#driverDashboard,#adminDashboard{min-width:0;max-width:100%}
+#roleDashboardWorkspace .panel,#roleDashboardWorkspace .bookingitem,
+#passengerBookingsPanel .panel,#driverDashboard .panel,#driverDashboard .bookingitem,
+#adminDashboard .panel,#adminDashboard .bookingitem{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#roleDashboardWorkspace input,#roleDashboardWorkspace select,#roleDashboardWorkspace textarea,
+#passengerBookingsPanel input,#passengerBookingsPanel select,#passengerBookingsPanel textarea,
+#driverDashboard input,#driverDashboard select,#driverDashboard textarea,
+#adminDashboard input,#adminDashboard select,#adminDashboard textarea{width:100%;max-width:100%;min-width:0}
+.servicegrid{gap:9px!important}
+.service{min-width:0;padding:8px!important;border-radius:13px!important}
+.service-photo{height:108px!important;border-radius:9px!important}
+.service b{display:block;line-height:1.2;overflow-wrap:anywhere}
+#driverDashboard .driver-dashboard-heading{margin-bottom:5px!important}
+#driverDashboard .driver-photo-sticker{display:none!important}
+#driverDashboard .driver-visual-banner{min-height:104px!important;margin:6px 0 8px!important}
+#driverDashboard .driver-visual-copy{padding:11px 13px!important}
+#driverDashboard .driver-section-title{min-width:0}
+#driverDashboard .driver-section-title img{width:28px!important;height:28px!important;flex-basis:28px!important}
+#passengerLiveAvailability{padding:10px!important;margin:8px 0!important}
+#passengerLiveAvailability .timovo-live-map{height:168px!important;min-height:168px!important}
+#adminDashboard .ct-main{min-width:0;max-width:100%}
+#adminDashboard table{display:block;width:100%;max-width:100%;overflow-x:auto}
+#adminDashboard th,#adminDashboard td{overflow-wrap:anywhere}
+#accountSettingsHub .timovo-account-tile{min-width:0}
+#accountSettingsHub .timovo-account-tile strong,#accountSettingsHub .timovo-account-tile small{overflow-wrap:anywhere}
+@media(max-width:760px){
+ .servicegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .service{padding:7px!important}
+ .service-photo{height:92px!important}
+ .service b{font-size:11px!important}
+ #passengerLiveAvailability{padding:8px!important}
+ #passengerLiveAvailability .timovo-live-map{height:150px!important;min-height:150px!important}
+ #driverDashboard .driver-visual-banner{min-height:88px!important}
+ #driverDashboard .driver-visual-copy{padding:9px 11px!important}
+ #driverDashboard .driver-visual-copy strong{font-size:17px!important}
+ #adminDashboard .ct-main table{font-size:11px}
+ #adminDashboard .ct-main th,#adminDashboard .ct-main td{padding:7px 6px!important}
+}
+@media(max-width:390px){
+ .servicegrid{gap:6px!important}
+ .service-photo{height:78px!important}
+ .service{padding:6px!important}
+ .service b{font-size:10px!important}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-tile{min-height:62px!important;padding:7px!important}
+ #passengerLiveAvailability .timovo-live-map{height:138px!important;min-height:138px!important}
+}
+
 </style>
 
 <script id="timovo-live-availability-script">
