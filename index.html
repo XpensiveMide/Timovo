@@ -4959,10 +4959,25 @@ async function loadDriverOpenBookings() {
   if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   if(vehicleError){area.textContent="We could not check your approved vehicles. Refresh your driver workspace and try again.";return;}
   if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
+  const {data:driverPresence}=await db.from("driver_presence")
+    .select("latitude,longitude,updated_at").eq("driver_id",driverId).maybeSingle();
+  const presenceAge=driverPresence?.updated_at?Date.now()-new Date(driverPresence.updated_at).getTime():Infinity;
+  const hasFreshDriverLocation=Number.isFinite(Number(driverPresence?.latitude))
+    &&Number.isFinite(Number(driverPresence?.longitude))
+    &&Number(driverPresence.latitude)>=-90&&Number(driverPresence.latitude)<=90
+    &&Number(driverPresence.longitude)>=-180&&Number(driverPresence.longitude)<=180
+    &&presenceAge>=0&&presenceAge<=90000;
+  const distanceFromDriverMeters=(latitude,longitude)=>{
+    const rad=value=>value*Math.PI/180;
+    const dLat=rad(Number(latitude)-Number(driverPresence.latitude));
+    const dLon=rad(Number(longitude)-Number(driverPresence.longitude));
+    const a=Math.sin(dLat/2)**2+Math.cos(rad(Number(driverPresence.latitude)))*Math.cos(rad(Number(latitude)))*Math.sin(dLon/2)**2;
+    return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  };
   const dispatchNow=new Date().toISOString();
   const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
   const { data: jobs, error } = await db.from("bookings")
-    .select("id,service_type,vehicle_type,pickup,destination,city,state,status,scheduled_at,created_at")
+    .select("id,service_type,vehicle_type,pickup,destination,city,state,status,scheduled_at,created_at,pickup_latitude,pickup_longitude")
     .eq("status", "pending")
     .ilike("state", driverArea.operating_state)
     .ilike("city", driverArea.operating_city)
@@ -4975,7 +4990,22 @@ async function loadDriverOpenBookings() {
     area.textContent = "Booking requests are temporarily unavailable. Check your connection and refresh.";
     return;
   }
-  if (!jobs || !jobs.length) {
+  const jobsWithDistance=(jobs||[]).map(job=>({
+    ...job,
+    pickupDistanceMeters:hasFreshDriverLocation
+      &&Number.isFinite(Number(job.pickup_latitude))
+      &&Number.isFinite(Number(job.pickup_longitude))
+      ?distanceFromDriverMeters(job.pickup_latitude,job.pickup_longitude):null
+  }));
+  jobsWithDistance.sort((a,b)=>{
+    const aScheduled=a.scheduled_at?new Date(a.scheduled_at).getTime():0;
+    const bScheduled=b.scheduled_at?new Date(b.scheduled_at).getTime():0;
+    if(aScheduled!==bScheduled)return aScheduled-bScheduled;
+    if(a.pickupDistanceMeters!==null&&b.pickupDistanceMeters!==null&&a.pickupDistanceMeters!==b.pickupDistanceMeters)
+      return a.pickupDistanceMeters-b.pickupDistanceMeters;
+    return new Date(a.created_at).getTime()-new Date(b.created_at).getTime();
+  });
+  if (!jobsWithDistance.length) {
     area.innerHTML = "<h3>Available booking requests</h3>";
     const refresh=document.createElement("button");
     refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
@@ -4984,6 +5014,7 @@ async function loadDriverOpenBookings() {
     area.append(refresh,empty);
     return;
   }
+  const jobs=jobsWithDistance;
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
     .select("id,booking_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,vehicle_id")
@@ -5010,6 +5041,19 @@ async function loadDriverOpenBookings() {
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
     route.textContent = job.pickup + " → " + job.destination;
+    if(job.pickupDistanceMeters!==null){
+      const distanceNote=document.createElement("p");distanceNote.className="muted";
+      distanceNote.textContent="Approx. "+(job.pickupDistanceMeters<1000?Math.round(job.pickupDistanceMeters)+" m":(job.pickupDistanceMeters/1000).toFixed(1)+" km")+" straight-line distance from your last live location · not road distance.";
+      card.appendChild(distanceNote);
+    }else if(hasFreshDriverLocation){
+      const distanceNote=document.createElement("p");distanceNote.className="muted";
+      distanceNote.textContent="Pickup distance unavailable: passenger did not share a pickup pin. Review the written pickup address.";
+      card.appendChild(distanceNote);
+    }else{
+      const distanceNote=document.createElement("p");distanceNote.className="muted";
+      distanceNote.textContent="Distance sorting unavailable until your live driver location is refreshed.";
+      card.appendChild(distanceNote);
+    }
     if(job.scheduled_at){
       const pickupTime=document.createElement("p");pickupTime.className="muted";
       pickupTime.textContent="Reserved pickup: "+new Date(job.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
