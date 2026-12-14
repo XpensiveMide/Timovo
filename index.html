@@ -3145,6 +3145,10 @@ function addTripSafetyReport(container,bookingId){
  const choices=[["unsafe_driving","Unsafe driving"],["harassment","Harassment or threatening behaviour"],["identity_mismatch","Driver or passenger identity mismatch"],["vehicle_condition","Unsafe vehicle condition"],["payment_dispute","Payment dispute"],["property_damage","Property damage"],["accident_or_injury","Accident or injury"],["other","Other trip-related issue"]];
  choices.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;category.appendChild(option);});
  const description=document.createElement("textarea");description.rows=3;description.maxLength=2000;description.placeholder="Describe what happened (10–2,000 characters).";description.style.width="100%";description.style.padding="10px";description.style.border="1px solid #dce2e9";description.style.borderRadius="10px";
+ const dangerWrap=document.createElement("label");dangerWrap.style.cssText="display:flex;align-items:flex-start;gap:9px;margin:10px 0;font-weight:700";
+ const danger=document.createElement("input");danger.type="checkbox";danger.style.marginTop="3px";
+ const dangerText=document.createElement("span");dangerText.textContent="Immediate danger: someone is currently at risk or needs urgent help.";
+ dangerWrap.append(danger,dangerText);
  const submit=document.createElement("button");submit.className="secondary";submit.type="button";submit.textContent="Submit confidential report";
  const status=document.createElement("p");status.className="muted";
  submit.onclick=async()=>{
@@ -3153,7 +3157,7 @@ function addTripSafetyReport(container,bookingId){
   if(!confirm("Send this confidential report to TIMOVO's safety team?"))return;
   submit.disabled=true;status.textContent="Submitting confidential report...";
   try{
-   const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details});
+   const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details,p_immediate_danger:danger.checked});
    if(error){
     status.textContent="The report was not confirmed: "+error.message+". If your connection dropped, check with TIMOVO support before submitting again.";
     return;
@@ -3192,7 +3196,7 @@ function addTripSafetyReport(container,bookingId){
    historyList.appendChild(row);
   });
  };
- panel.append(heading,note,category,description,submit,status,history);
+ panel.append(heading,note,category,description,dangerWrap,submit,status,history);
  container.appendChild(panel);
  void loadHistory();
 }
@@ -6163,13 +6167,14 @@ async function loadAdminSafetyReports(messageBox){
  const area=document.getElementById("adminSafetyReports");
  area.textContent="Loading confidential safety reports...";
  const {data:reports,error}=await db.from("trip_safety_reports")
-  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,created_at")
+  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at")
   .order("created_at",{ascending:false}).limit(100);
  if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
  // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
  reports.sort((a,b)=>{
   const aOpen=!["resolved","dismissed"].includes(a.status),bOpen=!["resolved","dismissed"].includes(b.status);
   if(aOpen!==bOpen)return aOpen?-1:1;
+  if(aOpen&&Boolean(a.immediate_danger)!==Boolean(b.immediate_danger))return a.immediate_danger?-1:1;
   return aOpen?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at);
  });
  area.innerHTML="";
@@ -6180,9 +6185,10 @@ async function loadAdminSafetyReports(messageBox){
  }
  const openCount=reports.filter(r=>!["resolved","dismissed"].includes(r.status)).length;
  const reviewCount=reports.filter(r=>r.status==="under_review").length;
+ const urgentCount=reports.filter(r=>r.immediate_danger&&!["resolved","dismissed"].includes(r.status)).length;
  const resolvedCount=reports.filter(r=>r.status==="resolved").length;
  const summary=document.createElement("div");summary.className="ct-metrics-grid";
- [[ "Open reports",openCount ],[ "Under review",reviewCount ],[ "Resolved",resolvedCount ],[ "Loaded",reports.length ]].forEach(([label,value])=>{
+ [[ "Open reports",openCount ],[ "Immediate danger",urgentCount ],[ "Under review",reviewCount ],[ "Resolved",resolvedCount ],[ "Loaded",reports.length ]].forEach(([label,value])=>{
   const tile=document.createElement("div");tile.className="ct-metric-card";
   const number=document.createElement("strong");number.textContent=String(value);
   const caption=document.createElement("span");caption.textContent=label;
@@ -6217,8 +6223,8 @@ async function loadAdminSafetyReports(messageBox){
    const ageHours=Math.floor(ageMs/3600000);
    const ageLabel=ageHours<1?"under 1 hour":ageHours<24?ageHours+"h waiting":Math.floor(ageHours/24)+"d "+Math.floor((ageHours%24))+"h waiting";
    const isOpen=!["resolved","dismissed"].includes(report.status);
-   const agingFlag=isOpen&&ageHours>=72?" · ESCALATE (72H+)":isOpen&&ageHours>=24?" · AGING (24H+)":"";\n   title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"")+agingFlag;
-   const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString();
+   const agingFlag=isOpen&&ageHours>=72?" · ESCALATE (72H+)":isOpen&&ageHours>=24?" · AGING (24H+)":"";\n   title.textContent=(report.immediate_danger&&isOpen?"URGENT · IMMEDIATE DANGER · ":"")+String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"")+agingFlag;
+   const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString()+(report.immediate_danger?" · REPORTER MARKED IMMEDIATE DANGER":"");
    const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
    const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
    card.append(title,meta,parties,body);
