@@ -1334,6 +1334,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <label>CITY / TOWN</label>
 <select id="city" required><option value="">Choose a state first</option></select>
 <p class="muted" id="coverageNote">Select your location. Service availability depends on local driver coverage.</p>
+<p class="muted" id="coverageSummary" aria-live="polite">Loading live service coverage...</p>
 </div>
 <div class="field">
 <label>VEHICLE / DELIVERY</label>
@@ -2412,9 +2413,17 @@ async function loadCitiesInternal(){
   stateSelect.disabled=true;
   citySelect.disabled=true;
   document.getElementById("coverageNote").textContent="TIMOVO could not load the service-area directory. Please refresh before booking.";
+  const coverageSummary=document.getElementById("coverageSummary");if(coverageSummary)coverageSummary.textContent="Live service coverage could not be confirmed. Refresh before booking.";
   return;
  }
  nationalLocations=data||[];
+ const coverageSummary=document.getElementById("coverageSummary");
+ if(coverageSummary){
+  const activeAreas=nationalLocations.filter(item=>item.is_active);
+  const recruitmentAreas=nationalLocations.filter(item=>!item.is_active);
+  const activeRegionCount=new Set(activeAreas.map(item=>item.state)).size;
+  coverageSummary.textContent=activeAreas.length+" towns currently accepting ride requests across "+activeRegionCount+" Nigerian state/FCT areas · "+recruitmentAreas.length+" additional towns are recruitment-only and not yet open for rides. Driver recruitment is nationwide; passenger rides activate area by area.";
+ }
  renderUniversityTownDirectory();
  const states=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
  stateSelect.innerHTML='<option value="">Choose state / FCT</option>';
