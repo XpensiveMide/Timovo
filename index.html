@@ -4600,16 +4600,19 @@ async function loadDriverDashboard() {
   driverState.value=driver.operating_state||"";fillDriverCities();driverCity.value=driver.operating_city||"";
   driverState.onchange=fillDriverCities;
   document.getElementById("saveDriverArea").onclick=async()=>{
+    const actionUserId=currentUser?.id||null;
+    if(!actionUserId||window.timovoAccountRole!=="driver"){status.textContent="Sign in to your driver account again before changing your operating area.";return;}
     if(!driverState.value||!driverCity.value){status.textContent="Choose your state and city.";return;}
     const b=document.getElementById("saveDriverArea");b.disabled=true;
     status.textContent="Saving your operating location...";
     try{
       const {data,error}=await db.rpc("driver_set_service_area",{p_state:driverState.value,p_city:driverCity.value});
+      if(currentUser?.id!==actionUserId||window.timovoAccountRole!=="driver")return;
       if(error||!data){status.textContent="Your operating location could not be saved. Check your connection and try again.";return;}
       status.textContent="Operating location saved: "+data.operating_city+", "+data.operating_state+". Area activation and driver approval are required before going online.";
       await loadDriverDashboard();
     }catch(error){
-      status.textContent="We could not confirm the location update. Refresh your driver workspace before trying again.";
+      if(currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")status.textContent="We could not confirm the location update. Refresh your driver workspace before trying again.";
     }finally{
       b.disabled=false;
     }
@@ -4658,6 +4661,8 @@ async function loadDriverDashboard() {
   updateVehicleArrangementGuidance();
 
   document.getElementById("saveArrangement").onclick=async()=>{
+    const actionUserId=currentUser?.id||null;
+    if(!actionUserId||window.timovoAccountRole!=="driver"){status.textContent="Sign in to your driver account again before changing your vehicle arrangement.";return;}
     const arrangement=vehicleArrangement.value;
     const button=document.getElementById("saveArrangement");
     if(!arrangement){status.textContent="Please choose a vehicle arrangement first.";return;}
@@ -4685,6 +4690,7 @@ async function loadDriverDashboard() {
         p_rental_provider:arrangement==="rented_leased"?rentalProvider:null,
         p_rental_agreement_reference:arrangement==="rented_leased"?(rentalReference||null):null
       });
+      if(currentUser?.id!==actionUserId||window.timovoAccountRole!=="driver")return;
       if(error){status.textContent=error.message||"Your vehicle arrangement could not be saved. Check your details and try again.";return;}
       driver.vehicle_arrangement=data.vehicle_arrangement;
       driver.partner_vehicle_owner_name=data.partner_vehicle_owner_name;
@@ -4698,7 +4704,7 @@ async function loadDriverDashboard() {
         :"Vehicle arrangement saved. Next, register the actual vehicle and submit its required documents when it is available.";
       await loadDriverDashboard();
     }catch(error){
-      status.textContent="We could not confirm the save. Refresh your driver workspace before trying again.";
+      if(currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")status.textContent="We could not confirm the save. Refresh your driver workspace before trying again.";
     }finally{
       button.disabled=false;
     }
