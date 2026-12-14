@@ -1542,6 +1542,7 @@ async function loadTrustedContacts(){
  if(!currentUser||window.timovoAccountRole!=="passenger"){
   timovoTrustedContacts=[];list.innerHTML="";status.textContent="";return;
  }
+ timovoTrustedContacts=[];list.innerHTML="";
  status.textContent="Loading your private contacts...";
  const {data,error}=await db.rpc("get_my_trusted_contacts");
  if(error){status.textContent="Trusted contacts could not be loaded. Refresh your account and try again.";return;}
