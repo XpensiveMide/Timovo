@@ -1670,16 +1670,24 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  }
  const button=document.getElementById("saveProfile");button.disabled=true;status.textContent="Saving profile...";
  try{
-  const {error}=await db.from("profiles").update({full_name,phone:normalizedPhone,avatar_url:currentProfileAvatarUrl,updated_at:new Date().toISOString()}).eq("id",currentUser.id);
+  const {data:savedProfile,error}=await db.from("profiles").update({full_name,phone:normalizedPhone,avatar_url:currentProfileAvatarUrl,updated_at:new Date().toISOString()}).eq("id",currentUser.id).select("id,full_name,phone,avatar_url").maybeSingle();
   if(error){status.textContent="Your profile could not be saved. Check your connection and try again.";return;}
+  if(!savedProfile){status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again.";return;}
+  currentProfileAvatarUrl=savedProfile.avatar_url||"";
   status.textContent="Your TIMOVO profile has been saved.";
-  document.getElementById("welcome").textContent="Signed in as "+full_name+" · "+String(window.timovoAccountRole||"account").toUpperCase()+" ACCOUNT";
+  const welcome=document.getElementById("welcome");
+  if(welcome)welcome.textContent="Signed in as "+full_name+" · "+String(window.timovoAccountRole||"account").toUpperCase()+" ACCOUNT";
   const savedAvatar=currentProfileAvatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
-  document.getElementById("profileAvatarPreview").src=savedAvatar;
-  document.getElementById("dashboardProfileAvatar").src=savedAvatar;
-  document.getElementById("dashboardProfileName").textContent=full_name;
-  document.getElementById("dashboardProfilePhone").textContent=normalizedPhone||"Phone number not added";
-  document.getElementById("dashboardProfileEmail").textContent=currentUser.email||"Email not available";
+  const preview=document.getElementById("profileAvatarPreview");
+  const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
+  const dashboardName=document.getElementById("dashboardProfileName");
+  const dashboardPhone=document.getElementById("dashboardProfilePhone");
+  const dashboardEmail=document.getElementById("dashboardProfileEmail");
+  if(preview)preview.src=savedAvatar;
+  if(dashboardAvatar)dashboardAvatar.src=savedAvatar;
+  if(dashboardName)dashboardName.textContent=savedProfile.full_name||full_name;
+  if(dashboardPhone)dashboardPhone.textContent=savedProfile.phone||"Phone number not added";
+  if(dashboardEmail)dashboardEmail.textContent=currentUser.email||"Email not available";
  }catch(error){status.textContent="The save response was interrupted. Refresh your profile to verify the saved details before retrying.";}
  finally{button.disabled=false;}
 });
