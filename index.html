@@ -973,6 +973,31 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #accountSettingsHub .timovo-account-tile[hidden]{display:none!important}
 @media(min-width:700px){#accountSettingsHub .timovo-account-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+<style id="timovo-compact-safety-support">
+#safetySupportPanel.timovo-safety-panel{padding:13px!important;border:1px solid #ead8d1!important;border-radius:15px!important;background:#fffdfb!important;box-shadow:none!important;display:block}
+#safetySupportPanel.timovo-safety-panel.hidden{display:none!important}
+.timovo-safety-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 10px}
+.timovo-safety-intro small{display:block;font-size:9px;font-weight:800;letter-spacing:1.1px;color:#9a624e;margin-bottom:3px}
+.timovo-safety-intro h3{font-size:16px;line-height:1.2;margin:0!important;color:#23363a}
+.timovo-safety-intro>p{font-size:11px;line-height:1.4;margin:2px 0 0;max-width:190px;text-align:right}
+.timovo-emergency-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #efc7bc;border-radius:11px;background:#fff1ed;margin:0 0 10px}
+.timovo-emergency-strip strong{font-size:12px;color:#7e2c22}
+.timovo-emergency-strip p{font-size:11px;line-height:1.4;margin:4px 0 0;color:#65433e}
+.timovo-emergency-strip a{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:9px 13px!important;border-radius:9px!important;background:#9f2d20!important;color:#fff!important;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
+.timovo-safety-report{padding:0 1px;margin:0 0 10px}
+.timovo-safety-report>strong{font-size:12px;color:#273c40}
+.timovo-safety-report p{font-size:11px;line-height:1.45;margin:4px 0}
+.timovo-safety-report>small{font-size:10px;line-height:1.4;color:#77827d}
+#safetySupportPanel #trustedContactsCard{margin:10px 0!important;padding:11px!important;border-radius:11px!important}
+#safetySupportPanel #safetySupportAction{margin-top:8px;padding:10px 13px;font-size:12px}
+#safetySupportPanel>p:last-child{font-size:10px!important;line-height:1.4;margin-top:8px!important}
+@media(max-width:520px){
+ .timovo-safety-intro{display:block}
+ .timovo-safety-intro>p{text-align:left;max-width:none;margin-top:4px}
+ .timovo-emergency-strip{align-items:flex-start}
+ .timovo-emergency-strip a{padding:9px 11px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1154,15 +1179,20 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 
  <div class="timovo-account-subsections" aria-label="TIMOVO account services">
   <div class="timovo-account-subsection-heading"><small>YOUR ACCOUNT SERVICES</small><h4>Safety, support & updates</h4></div>
-  <section id="safetySupportPanel" class="offeritem hidden" style="margin:14px 0;border:1px solid #e5b7a9;background:#fffaf7">
- <h3 style="margin-top:0">TIMOVO Safety & Support</h3>
- <p class="muted">Your safety comes first. If you have an issue with a completed or active booking, open My trips and use the report option on that trip. Reports are sent into TIMOVO's restricted safety review workflow.</p>
- <div style="padding:13px;border-radius:12px;background:#fff0eb;border:1px solid #f0c6b8;margin:12px 0">
-  <strong>Immediate danger or medical emergency?</strong>
-  <p style="margin:6px 0 10px">Call Nigeria's emergency number 112. TIMOVO does not dispatch emergency responders.</p>
-  <a href="tel:112" role="button" style="display:inline-block;padding:11px 16px;border-radius:9px;background:#9f2d20;color:#fff;font-weight:800;text-decoration:none" onclick="return confirm('Call Nigeria emergency number 112 now?')">Call 112</a>
+  <section id="safetySupportPanel" class="offeritem hidden timovo-safety-panel" style="margin:10px 0">
+ <div class="timovo-safety-intro">
+  <div><small>HELP & PROTECTION</small><h3>TIMOVO Safety & Support</h3></div>
+  <p class="muted">Get help with a trip, report a concern or contact emergency services.</p>
  </div>
- <p class="muted">For trip-related concerns such as unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes or property damage, submit a report from the relevant booking so the safety team can identify the trip.</p>
+ <div class="timovo-emergency-strip">
+  <div><strong>Immediate danger or medical emergency?</strong><p>Call Nigeria's emergency number <b>112</b>. TIMOVO does not dispatch emergency responders.</p></div>
+  <a href="tel:112" role="button" onclick="return confirm('Call Nigeria emergency number 112 now?')">Call 112</a>
+ </div>
+ <div class="timovo-safety-report">
+  <strong>Report a trip concern</strong>
+  <p class="muted">Open the relevant active or completed trip in <b>My trips</b> and use its report option. This sends the trip details to TIMOVO's restricted safety review workflow.</p>
+  <small>Examples: unsafe driving · harassment · identity or vehicle mismatch · payment dispute · property damage</small>
+ </div>
  <div id="trustedContactsCard" class="offeritem" style="margin:14px 0;background:#fff;border:1px solid #e5e9ef">
   <h4 style="margin-top:0">Trusted contacts</h4>
   <p class="muted">Save up to five people you trust. You choose when to share trip details with them; TIMOVO does not send automatic alerts.</p>
