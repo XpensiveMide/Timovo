@@ -5658,6 +5658,7 @@ function enhanceTimovoControlTower(){
   ["Vendors","vendor","ctVendors"],
   ["Reports","report","adminOverviewCards"],
   ["Settings","settings","timovoSecurityCentre"],
+  ["Support Inbox","support","supportCasesPanel"],
   ["AI Operations","spark","adminAiPanel"]
  ];
  const iconPaths={
@@ -5672,12 +5673,19 @@ function enhanceTimovoControlTower(){
   vendor:"M3 7l9-4 9 4-9 4-9-4z M3 7v10l9 4 9-4V7 M12 11v10",
   report:"M4 20V10m6 10V4m6 16v-7m6 7V7",
   settings:"M4 6h16M4 12h16M4 18h16 M8 4v4m8 2v4m-5 2v4",
+  support:"M4 5h16v11H8l-4 4V5z M8 9h8M8 12h5",
   spark:"m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z M19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1 1-2.5z"
  };
  const targets={};
  modules.forEach(([label,symbol,target],idx)=>{
   const btn=document.createElement("button");btn.type="button";btn.innerHTML='<svg class="ct-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+iconPaths[symbol]+'"></path></svg><span>'+label+'</span>';btn.dataset.symbol=symbol;btn.dataset.targetId=target;
   btn.addEventListener("click",()=>{
+   if(target==="supportCasesPanel"){
+    void openSupportCases();
+    nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+    if(window.matchMedia("(max-width:760px)").matches)closeMobileNav();
+    return;
+   }
    let el=document.getElementById(target);
    if(target==="adminAiPanel" && el && getComputedStyle(el).display==="none"){
     el=document.getElementById("adminMfaPanel");
