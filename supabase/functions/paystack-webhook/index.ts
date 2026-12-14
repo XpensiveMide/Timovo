@@ -132,7 +132,14 @@ Deno.serve(async (req) => {
   const { data: attempt, error } = await admin.from("trip_payment_attempts").select("id,booking_id,amount,currency,status")
     .eq("provider", "paystack").eq("provider_reference", reference).maybeSingle();
   if (error || !attempt) return new Response("Unknown payment reference", { status: 404 });
-  if (attempt.status === "succeeded") return new Response("Already processed", { status: 200 });
+  if (["succeeded", "partially_refunded", "refunded"].includes(attempt.status)) {
+    const { error: reconcileError } = await admin.rpc("record_verified_paystack_success", {
+      p_provider_reference: reference,
+      p_paid_at: new Date().toISOString(),
+    });
+    if (reconcileError) return new Response("Payment was already captured but cancellation/refund reconciliation needs retry", { status: 500 });
+    return new Response("Already processed", { status: 200 });
+  }
   // A delayed charge.success can arrive after a local checkout timeout or an
   // initialization/network error marked the attempt failed. Paystack verification,
   // not the local timeout label, is authoritative for whether money was captured.
@@ -146,14 +153,10 @@ Deno.serve(async (req) => {
       tx?.currency !== attempt.currency || Number(tx?.amount) !== expectedKobo ||
       String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) return new Response("Payment verification mismatch", { status: 409 });
 
-  const { data: updated, error: updateError } = await admin.from("trip_payment_attempts")
-    .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
-    .eq("id", attempt.id).in("status", ["pending", "failed"]).select("id").maybeSingle();
-  if (updateError) return new Response("Could not record payment", { status: 500 });
-  if (!updated) {
-    const { data: current, error: currentError } = await admin.from("trip_payment_attempts")
-      .select("status").eq("id", attempt.id).maybeSingle();
-    if (currentError || current?.status !== "succeeded") return new Response("Payment state changed; reconciliation required", { status: 409 });
-  }
+  const { data: recorded, error: updateError } = await admin.rpc("record_verified_paystack_success", {
+    p_provider_reference: reference,
+    p_paid_at: new Date().toISOString(),
+  });
+  if (updateError || !recorded?.payment_status) return new Response("Could not safely record payment and check cancellation refund status", { status: 500 });
   return new Response("OK", { status: 200 });
 });
