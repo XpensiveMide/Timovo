@@ -4991,6 +4991,21 @@ async function loadDriverActiveTripsInternal() {
     const route = document.createElement("p");
     route.textContent = (trip.journey_type==="intercity"?"INTERCITY · ":"") + trip.pickup + " → " + trip.destination + (trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
     card.append(heading, route);
+    const tripOrigin=[trip.pickup,trip.city,trip.state,"Nigeria"].filter(Boolean).join(", ");
+    const tripDestination=[trip.destination,trip.journey_type==="intercity"?trip.destination_city:trip.city,trip.journey_type==="intercity"?trip.destination_state:trip.state,"Nigeria"].filter(Boolean).join(", ");
+    const navigationActions=document.createElement("div");
+    navigationActions.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px";
+    [[tripOrigin,"Navigate to pickup"],[tripDestination,"Navigate to destination"]].forEach(([place,label])=>{
+      const link=document.createElement("a");
+      link.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(place)+"&travelmode=driving";
+      link.target="_blank";link.rel="noopener noreferrer";link.textContent=label+" ↗";
+      link.style.cssText="display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;border:1px solid #cbd5df;border-radius:10px;color:#183b46;font-weight:800;text-decoration:none;background:#f7fafc;font-size:12px";
+      navigationActions.appendChild(link);
+    });
+    card.appendChild(navigationActions);
+    const navigationNote=document.createElement("p");navigationNote.className="muted";
+    navigationNote.textContent="Navigation opens Google Maps for live road directions and its available arrival estimate. TIMOVO does not calculate or guarantee road ETAs yet.";
+    card.appendChild(navigationNote);
     void renderTripCounterpartProfile(card,trip.id);
     const passengerCheck=document.createElement("p");passengerCheck.className="muted";
     passengerCheck.style.cssText="margin:8px 0;padding:10px;border-radius:10px;background:#f4f6f8";
@@ -5248,6 +5263,14 @@ async function loadDriverOpenBookings() {
     fareNote.className = "muted";
     fareNote.textContent = "You choose your own fare based on the route and your operating costs. The passenger compares driver offers and decides. Sending a quote does not assign the trip; wait until the passenger accepts.";
     card.append(title, route, fareNote);
+    const pickupAddress=[job.pickup,job.city,job.state,"Nigeria"].filter(Boolean).join(", ");
+    const pickupNavigation=document.createElement("a");
+    pickupNavigation.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(pickupAddress)+"&travelmode=driving";
+    pickupNavigation.target="_blank";pickupNavigation.rel="noopener noreferrer";
+    pickupNavigation.textContent="Navigate to pickup ↗";
+    pickupNavigation.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin:4px 0 10px;padding:10px 13px;border:1px solid #cbd5df;border-radius:10px;color:#183b46;font-weight:800;text-decoration:none;background:#f7fafc";
+    pickupNavigation.setAttribute("aria-label","Open turn-by-turn directions to passenger pickup in Google Maps");
+    card.appendChild(pickupNavigation);
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
