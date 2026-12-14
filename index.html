@@ -4949,7 +4949,7 @@ async function loadDriverActiveTripsInternal() {
   if (!currentUser) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_arrived_at,trip_started_at")
+    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_arrived_at,trip_started_at,pickup_latitude,pickup_longitude")
     .eq("driver_id", currentUser.id)
     .in("status", ["accepted","arrived","in_progress"])
     .order("created_at", { ascending: true });
@@ -4991,7 +4991,9 @@ async function loadDriverActiveTripsInternal() {
     const route = document.createElement("p");
     route.textContent = (trip.journey_type==="intercity"?"INTERCITY · ":"") + trip.pickup + " → " + trip.destination + (trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
     card.append(heading, route);
-    const tripOrigin=[trip.pickup,trip.city,trip.state,"Nigeria"].filter(Boolean).join(", ");
+    const tripOrigin=trip.pickup_latitude!==null&&trip.pickup_latitude!==undefined&&trip.pickup_longitude!==null&&trip.pickup_longitude!==undefined&&Number.isFinite(Number(trip.pickup_latitude))&&Number.isFinite(Number(trip.pickup_longitude))
+      ?Number(trip.pickup_latitude)+","+Number(trip.pickup_longitude)
+      :[trip.pickup,trip.city,trip.state,"Nigeria"].filter(Boolean).join(", ");
     const tripDestination=[trip.destination,trip.journey_type==="intercity"?trip.destination_city:trip.city,trip.journey_type==="intercity"?trip.destination_state:trip.state,"Nigeria"].filter(Boolean).join(", ");
     const navigationActions=document.createElement("div");
     navigationActions.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px";
@@ -5263,7 +5265,9 @@ async function loadDriverOpenBookings() {
     fareNote.className = "muted";
     fareNote.textContent = "You choose your own fare based on the route and your operating costs. The passenger compares driver offers and decides. Sending a quote does not assign the trip; wait until the passenger accepts.";
     card.append(title, route, fareNote);
-    const pickupAddress=[job.pickup,job.city,job.state,"Nigeria"].filter(Boolean).join(", ");
+    const pickupAddress=job.pickup_latitude!==null&&job.pickup_latitude!==undefined&&job.pickup_longitude!==null&&job.pickup_longitude!==undefined
+      ?Number(job.pickup_latitude)+","+Number(job.pickup_longitude)
+      :[job.pickup,job.city,job.state,"Nigeria"].filter(Boolean).join(", ");
     const pickupNavigation=document.createElement("a");
     pickupNavigation.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(pickupAddress)+"&travelmode=driving";
     pickupNavigation.target="_blank";pickupNavigation.rel="noopener noreferrer";
