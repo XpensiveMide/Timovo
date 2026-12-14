@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
 
   if (event?.event !== "charge.success" || !event?.data?.reference) return new Response("Ignored", { status: 200 });
   const reference = String(event.data.reference);
-  const { data: attempt, error } = await admin.from("trip_payment_attempts").select("id,amount,currency,status")
+  const { data: attempt, error } = await admin.from("trip_payment_attempts").select("id,booking_id,amount,currency,status")
     .eq("provider", "paystack").eq("provider_reference", reference).maybeSingle();
   if (error || !attempt) return new Response("Unknown payment reference", { status: 404 });
   if (attempt.status === "succeeded") return new Response("Already processed", { status: 200 });
@@ -143,7 +143,8 @@ Deno.serve(async (req) => {
   const tx = verification?.data;
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
   if (!verifyResponse.ok || !verification.status || tx?.status !== "success" || tx?.reference !== reference ||
-      tx?.currency !== attempt.currency || Number(tx?.amount) !== expectedKobo) return new Response("Payment verification mismatch", { status: 409 });
+      tx?.currency !== attempt.currency || Number(tx?.amount) !== expectedKobo ||
+      String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) return new Response("Payment verification mismatch", { status: 409 });
 
   const { data: updated, error: updateError } = await admin.from("trip_payment_attempts")
     .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
