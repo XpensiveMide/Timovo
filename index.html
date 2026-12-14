@@ -3483,6 +3483,7 @@ let passengerLocationRefreshSequence=0;
 async function refreshPassengerTripLocations(){
  const history=document.getElementById("bookingHistory");
  if(!history||!currentUser||window.timovoAccountRole!=="passenger")return;
+ const userId=currentUser.id;
  const statuses=new Set(["accepted","arrived","in_progress"]);
  const cards=[...history.querySelectorAll("[data-booking-id]")].filter(card=>statuses.has(card.dataset.tripStatus));
  const ids=cards.map(card=>card.dataset.bookingId).filter(Boolean);
@@ -3494,7 +3495,7 @@ async function refreshPassengerTripLocations(){
    .select("booking_id,latitude,longitude,accuracy_m,speed_mps,heading_deg,updated_at").in("booking_id",ids);
   data=result.data;error=result.error;
  }catch(_){error=new Error("Location refresh interrupted");}
- if(sequence!==passengerLocationRefreshSequence||!currentUser)return;
+ if(sequence!==passengerLocationRefreshSequence||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
  if(error){
   cards.forEach(card=>{
    const status=card.querySelector(".tripLiveLocationStatus");
