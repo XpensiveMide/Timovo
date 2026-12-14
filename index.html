@@ -4096,6 +4096,9 @@ async function loadBookingsInternal(loadId){
   }
   history.appendChild(div);
  }
+ // Fetch the latest trip locations as soon as booking cards exist instead of
+ // making passengers wait for the periodic 15-second refresh.
+ void refreshPassengerTripLocations();
 }
 
 db.auth.onAuthStateChange((event,session)=>{
