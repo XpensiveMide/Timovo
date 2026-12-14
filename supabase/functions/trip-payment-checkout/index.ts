@@ -57,7 +57,48 @@ Deno.serve(async (req) => {
   if (existingPending) {
     const age = Date.now() - new Date(existingPending.created_at).getTime();
     if (age < 30 * 60 * 1000) return reply({ error: "A payment attempt is already being prepared. Please refresh your bookings shortly." }, 409, origin);
-    await admin.from("trip_payment_attempts").update({ status: "failed", failure_code: "checkout_expired" }).eq("id", existingPending.id).eq("status", "pending");
+
+    // Never expire a pending payment locally based only on age. Verify it with
+    // Paystack first, otherwise a delayed customer could be offered a second
+    // checkout while the first transaction is still payable.
+    const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`, {
+      headers: { Authorization: `Bearer ${paystackSecret}` },
+    });
+    const verification = await verifyResponse.json().catch(() => ({}));
+    const tx = verification?.data;
+    const expectedKobo = Math.round(Number(booking.agreed_fare) * 100);
+    if (!verifyResponse.ok || !verification.status || tx?.reference !== existingPending.provider_reference ||
+        tx?.currency !== booking.currency || Number(tx?.amount) !== expectedKobo) {
+      return reply({ error: "We could not safely verify the previous payment attempt. No second checkout was started. Please contact TIMOVO support if this continues." }, 409, origin);
+    }
+    if (tx.status === "success") {
+      const { data: recoveredPayment, error: recoverError } = await admin.from("trip_payment_attempts")
+        .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
+        .eq("id", existingPending.id).eq("status", "pending").select("id").maybeSingle();
+      if (recoverError) return reply({ error: "Payment is confirmed by Paystack but TIMOVO could not update the record yet. Do not pay again; contact support." }, 503, origin);
+      if (!recoveredPayment) {
+        const { data: currentAttempt, error: currentError } = await admin.from("trip_payment_attempts")
+          .select("status").eq("id", existingPending.id).maybeSingle();
+        if (currentError || currentAttempt?.status !== "succeeded") {
+          return reply({ error: "Payment status changed during verification. Do not pay again; contact support." }, 409, origin);
+        }
+      }
+      return reply({ status: "already_paid", reference: existingPending.provider_reference, amount: Number(booking.agreed_fare), currency: "NGN", message: "Your payment is already successful. No second charge was started." }, 200, origin);
+    }
+    if (!["failed", "abandoned"].includes(String(tx.status))) {
+      return reply({ error: "Your previous payment is still being processed. No second checkout was started." }, 409, origin);
+    }
+    const { data: failedAttempt, error: failError } = await admin.from("trip_payment_attempts")
+      .update({ status: "failed", failure_code: `provider_verified_${String(tx.status)}` })
+      .eq("id", existingPending.id).eq("status", "pending").select("id").maybeSingle();
+    if (failError) return reply({ error: "Could not safely close the previous payment attempt. No second checkout was started." }, 503, origin);
+    if (!failedAttempt) {
+      const { data: currentAttempt, error: currentError } = await admin.from("trip_payment_attempts")
+        .select("status").eq("id", existingPending.id).maybeSingle();
+      if (currentError || currentAttempt?.status !== "failed") {
+        return reply({ error: "Payment status changed during verification. No second checkout was started." }, 409, origin);
+      }
+    }
   }
   const amountNaira = Number(booking.agreed_fare);
   const amountKobo = Math.round(amountNaira * 100);
