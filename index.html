@@ -4246,7 +4246,12 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 `);
 moveTimovoRolePanelsIntoAccount();
 
+let latestDriverDashboardLoad=0;
 async function loadDriverDashboard() {
+  const dashboardLoadId=++latestDriverDashboardLoad;
+  const dashboardUserId=currentUser?.id||null;
+  const dashboardRole=window.timovoAccountRole;
+  const dashboardIsCurrent=()=>dashboardLoadId===latestDriverDashboardLoad&&currentUser?.id===dashboardUserId&&window.timovoAccountRole===dashboardRole;
   const applicationEntry = window.timovoAccountRole === "passenger";
   const status = document.getElementById(applicationEntry ? "driverApplicationEntryMessage" : "driverMessage");
   const application = document.getElementById(applicationEntry ? "driverApplicationEntryForm" : "driverApplication");
@@ -4269,6 +4274,8 @@ async function loadDriverDashboard() {
     .select("verification_status,is_available,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city")
     .eq("id", currentUser.id)
     .maybeSingle();
+
+  if(!dashboardIsCurrent())return;
 
   if (error) {
     document.getElementById("driverAiPanel").classList.add("hidden");
@@ -4377,6 +4384,7 @@ async function loadDriverDashboard() {
   document.getElementById("driverAiPanel").classList.remove("hidden");
   document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
   await loadDriverWeeklyGoals();
+  if(!dashboardIsCurrent())return;
 
   application.innerHTML = `
     <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Your operating location</h3>
@@ -4788,6 +4796,7 @@ async function loadDriverDashboard() {
     }
   };
   const driverDocuments=await loadDriverVerificationDocuments();
+  if(!dashboardIsCurrent())return;
   const latestDriverDocument=type=>(driverDocuments||[])
     .filter(d=>d.document_type===type)
     .sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0)||String(b.id||"").localeCompare(String(a.id||"")))[0]||null;
@@ -4796,7 +4805,9 @@ async function loadDriverDashboard() {
   const hasApprovedIdentity=latestIdentityDocument?.review_status==="approved";
   const hasCurrentLicense=latestLicenseDocument?.review_status==="approved"&&!!latestLicenseDocument.valid_until&&latestLicenseDocument.valid_until>=localDateString();
   const approvedVehicleCount=await loadDriverVehicles();
+  if(!dashboardIsCurrent())return;
   await loadDriverVehicleDocuments();
+  if(!dashboardIsCurrent())return;
 
   const availability = document.getElementById("driverAvailability");
   const openJobs = document.getElementById("driverOpenBookings");
@@ -4806,6 +4817,7 @@ async function loadDriverDashboard() {
     const canGoOnline = hasEligibleArrangement && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
+      if(!dashboardIsCurrent())return;
       if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required driver check, approved vehicle document or active operating area is not ready.");}
       else{statusMessage("Your document status needs attention. New offers are blocked until valid documents are confirmed.");}
     }
@@ -4876,6 +4888,7 @@ async function loadDriverDashboard() {
       }
     };
     if (driver.is_available) await loadDriverOpenBookings();
+  if(!dashboardIsCurrent())return;
     else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
     await loadDriverActiveTrips();
     await loadDriverCompletedTrips();
