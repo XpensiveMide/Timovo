@@ -4962,8 +4962,10 @@ async function loadDriverOpenBookings() {
   const {data:driverPresence}=await db.from("driver_presence")
     .select("latitude,longitude,updated_at").eq("driver_id",driverId).maybeSingle();
   const presenceAge=driverPresence?.updated_at?Date.now()-new Date(driverPresence.updated_at).getTime():Infinity;
-  const hasFreshDriverLocation=Number.isFinite(Number(driverPresence?.latitude))
-    &&Number.isFinite(Number(driverPresence?.longitude))
+  const hasFreshDriverLocation=driverPresence?.latitude!==null&&driverPresence?.latitude!==undefined
+    &&driverPresence?.longitude!==null&&driverPresence?.longitude!==undefined
+    &&Number.isFinite(Number(driverPresence.latitude))
+    &&Number.isFinite(Number(driverPresence.longitude))
     &&Number(driverPresence.latitude)>=-90&&Number(driverPresence.latitude)<=90
     &&Number(driverPresence.longitude)>=-180&&Number(driverPresence.longitude)<=180
     &&presenceAge>=0&&presenceAge<=90000;
@@ -4993,6 +4995,8 @@ async function loadDriverOpenBookings() {
   const jobsWithDistance=(jobs||[]).map(job=>({
     ...job,
     pickupDistanceMeters:hasFreshDriverLocation
+      &&job.pickup_latitude!==null&&job.pickup_latitude!==undefined
+      &&job.pickup_longitude!==null&&job.pickup_longitude!==undefined
       &&Number.isFinite(Number(job.pickup_latitude))
       &&Number.isFinite(Number(job.pickup_longitude))
       ?distanceFromDriverMeters(job.pickup_latitude,job.pickup_longitude):null
