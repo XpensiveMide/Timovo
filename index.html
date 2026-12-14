@@ -3642,7 +3642,14 @@ async function loadBookingsInternal(loadId){
  (refundRequests||[]).forEach(request=>{if(!refundByBooking.has(request.booking_id))refundByBooking.set(request.booking_id,request);});
 
  const paymentByBooking=new Map();
- (paymentAttempts||[]).forEach(attempt=>{if(!paymentByBooking.has(attempt.booking_id))paymentByBooking.set(attempt.booking_id,attempt);});
+ const capturedPaymentStates=new Set(["succeeded","partially_refunded","refunded"]);
+ const paymentStatePriority=status=>capturedPaymentStates.has(status)?3:(["created","pending"].includes(status)?2:1);
+ (paymentAttempts||[]).forEach(attempt=>{
+  const current=paymentByBooking.get(attempt.booking_id);
+  if(!current||paymentStatePriority(attempt.status)>paymentStatePriority(current.status)){
+   paymentByBooking.set(attempt.booking_id,attempt);
+  }
+ });
  const activeBookingIds=data.filter(item=>item.driver_id&&["accepted","arrived","in_progress"].includes(item.status)).map(item=>item.id);
  let locationRows=[];
  if(activeBookingIds.length){
@@ -3722,7 +3729,7 @@ async function loadBookingsInternal(loadId){
    }else if(payment?.status==="pending" && ["accepted","arrived","in_progress"].includes(item.status)){
     const pending=document.createElement("p");pending.className="muted";pending.textContent="Payment awaiting confirmation.";div.appendChild(pending);
    }
-   if(item.status==="accepted" && payment?.status!=="succeeded"){
+   if(item.status==="accepted" && !capturedPaymentStates.has(payment?.status)){
     const payButton=document.createElement("button");
     payButton.className="primary";payButton.type="button";payButton.style.marginTop="8px";
     payButton.textContent=payment?.status==="pending"?"Continue payment":"Pay agreed fare securely";
