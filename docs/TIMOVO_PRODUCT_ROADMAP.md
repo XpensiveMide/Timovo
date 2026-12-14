@@ -123,7 +123,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Added driver 30-day gross-fare activity summary without misrepresenting it as payout income.
 - Added private trusted-contact management and passenger-controlled WhatsApp trip snapshots.
 - Added secure live-trip share tokens, expiry/revocation controls, a public read-only trip viewer and 15-second polling for fresh location updates.
-- Added a driver-scoped database RPC and completed-trip UI for verified online payment outcomes, separate from gross agreed fares.
+- Added a driver-scoped database RPC and completed-trip UI for verified online payment outcomes, separate from gross agreed fares.\n- Added private weekly driver-goal storage and authenticated RPCs, with real completed-trip and gross-agreed-fare progress in the driver dashboard.
 - Production hosting: Cloudflare Pages at `https://timovo.pages.dev`; deployment status is verified through the Cloudflare project record.
 - Automated inline-JavaScript syntax workflow passed for the driver fare-summary commit `b16858881d492004e5114c026302e6fccab082cf`.
 - Pickup-code storage was verified in the private schema with RLS enabled and no direct authenticated table SELECT privilege.
