@@ -1295,7 +1295,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <option value="local">Local journey · within one town</option>
 <option value="intercity">Intercity journey · between towns or states</option>
 </select>
-<p class="muted">Intercity bookings are matched from your pickup town. Destination-town pickup availability is not guaranteed.</p>
+<p class="muted">Intercity requests are offered to eligible drivers in your pickup town. The driver quotes for the full route; destination-town local service does not need to be active.</p>
 </div>
 <div id="intercityDestinationArea" class="field hidden">
 <label>DESTINATION STATE / FCT</label>
@@ -3575,7 +3575,7 @@ async function loadBookingsInternal(loadId){
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
   const details=document.createElement("div");
-  details.textContent=(item.journey_type==="intercity"?"INTERCITY · ":"")+item.pickup+" → "+item.destination+(item.journey_type==="intercity"&&item.destination_city?", "+item.destination_city+", "+item.destination_state:" · "+item.city+(item.state?", "+item.state:""));
+  details.textContent=item.journey_type==="intercity"?"INTERCITY · "+item.pickup+", "+item.city+(item.state?", "+item.state:"")+" → "+item.destination+", "+item.destination_city+", "+item.destination_state:item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
   if(item.scheduled_at){
    const pickupTime=document.createElement("p");pickupTime.className="muted";
@@ -5224,7 +5224,7 @@ async function loadDriverOpenBookings() {
     const title = document.createElement("strong");
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
-    route.textContent = (job.journey_type==="intercity"?"INTERCITY · ":"")+job.pickup+" → "+job.destination+(job.journey_type==="intercity"&&job.destination_city?", "+job.destination_city+", "+job.destination_state:"");
+    route.textContent = job.journey_type==="intercity"?"INTERCITY · "+job.pickup+", "+job.city+(job.state?", "+job.state:"")+" → "+job.destination+", "+job.destination_city+", "+job.destination_state:job.pickup+" → "+job.destination;
     if(job.pickupDistanceMeters!==null){
       const distanceNote=document.createElement("p");distanceNote.className="muted";
       distanceNote.textContent="Approx. "+(job.pickupDistanceMeters<1000?Math.round(job.pickupDistanceMeters)+" m":(job.pickupDistanceMeters/1000).toFixed(1)+" km")+" straight-line distance from your last live location · not road distance.";
