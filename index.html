@@ -4166,6 +4166,11 @@ db.auth.onAuthStateChange((event,session)=>{
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
   if(dispatchRealtimeChannel){void db.removeChannel(dispatchRealtimeChannel);dispatchRealtimeChannel=null;dispatchRealtimeKey=null;}
+  // Invalidate and remove account-scoped realtime subscriptions immediately
+  // when the authenticated user changes, including sign-out.
+  dispatchRealtimeSyncSequence++;
+  notificationsRealtimeSyncSequence++;
+  if(notificationsRealtimeChannel){void db.removeChannel(notificationsRealtimeChannel);notificationsRealtimeChannel=null;notificationsRealtimeUserId=null;}
   if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
   for(const poller of tripChatPollers.values()) clearInterval(poller);
   tripChatPollers.clear();
