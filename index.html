@@ -5800,9 +5800,14 @@ if(!window.timovoForegroundRefreshBound){
  window.timovoForegroundRefreshBound=true;
  document.addEventListener("visibilitychange",()=>{
   if(document.hidden||!currentUser)return;
-  if(window.timovoAccountRole==="passenger")void loadBookings();
-  else if(window.timovoAccountRole==="driver")void loadDriverDashboard();
-  else if(window.timovoAccountRole==="admin")void loadAdminDashboard();
+  const userId=currentUser.id;
+  const role=window.timovoAccountRole;
+  // iOS may suspend timers while TIMOVO is in the background. Refresh the
+  // signed-in workspace and notifications when the app returns to foreground.
+  if(role==="passenger")void loadBookings();
+  else if(role==="driver")void loadDriverDashboard();
+  else if(role==="admin")void loadAdminDashboard();
+  if(currentUser?.id===userId&&window.timovoAccountRole===role)void loadNotifications();
  });
 }
 // TIMOVO ADMIN DASHBOARD
