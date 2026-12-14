@@ -7675,11 +7675,14 @@ footer{color:#d4dfe0}
  }
  function start(){
   if(!currentUser||window.timovoAccountRole!=="passenger")return;
+  if(active&&refreshTimer)return;
   active=true;
   if(!navigator.geolocation){el("passengerLiveStatus").textContent="This device or browser does not support location access.";return;}
   refresh();
   if(refreshTimer)clearInterval(refreshTimer);
-  refreshTimer=setInterval(refresh,15000);
+  // Driver presence updates every 30 seconds; match that cadence to avoid
+  // duplicate database reads while keeping the live network current.
+  refreshTimer=setInterval(refresh,30000);
  }
  function stop(){active=false;if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
  window.timovoStartPassengerLiveAvailability=start;
