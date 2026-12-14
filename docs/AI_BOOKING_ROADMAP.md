@@ -1,8 +1,21 @@
 # TIMOVO conversational AI booking — implementation plan
 
-## Current behavior (do not overstate)
+## Current implementation (integrated; live capability is deliberately limited)
 
-The current website includes an early on-device text parser that can prefill simple trip details. It does not call an AI model, check live driver availability, quote a confirmed fare, reserve a trip, or dispatch a driver. Keep that limitation visible until the real integration passes its tests.
+The production website now sends journey-intent messages to the Cloudflare Pages Function at `/api/ai/chat`, which calls the project's Cloudflare Workers AI binding using `@cf/ibm-granite/granite-4.0-h-micro`.
+
+The booking assistant:
+- Interprets natural-language journey requests and extracts pickup, destination, service type, vehicle preference, and scheduled-journey intent.
+- Carries a sanitized journey draft between follow-up messages, so a passenger can add a time or change a vehicle without repeating the route.
+- Does not accept model output as authority: service and vehicle values are allow-listed, text is length-limited, and missing route details remain missing.
+- Can prepare a draft before sign-in. A passenger must sign in, review the booking form, and submit through the existing authenticated booking flow.
+- Does not create a booking, accept a fare, assign a driver, or dispatch anyone from the AI endpoint.
+
+The assistant's voice input/output uses browser speech capabilities where supported; text remains the fallback.
+
+**Not yet implemented:** live route/ETA calculation, live driver discovery from the AI conversation, verified fare quotation, booking-status answers sourced from the passenger's own account, and autonomous dispatch. These must be built with deterministic backend/database checks, not model guesses.
+
+The endpoint's current rate limiter is best-effort and isolate-local. Before broad public growth, move abuse controls to a shared Cloudflare service (for example, a rate-limiting product or durable shared counter) and add operational monitoring.
 
 ## Target passenger experience
 
