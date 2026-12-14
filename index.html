@@ -2079,6 +2079,7 @@ function openTimovoSafetyDestination(){
 function openAccountSection(id){
  const target=document.getElementById(id);
  if(!target){message("authMessage","That account section is not available yet.");return;}
+ if(id==="privacyControlsPanel")void loadPrivacyRequests();
  const settingsIds=["profilePanel","privacyControlsPanel","communicationSettingsPanel"];
  if(settingsIds.includes(id)){
   settingsIds.forEach(panelId=>document.getElementById(panelId)?.classList.add("hidden"));
@@ -2235,7 +2236,6 @@ async function refreshAccount(){
  window.timovoAccountRole=role;
  renderTimovoRoleQuickAccess(role);
  if(role!=="passenger")timovoTrustedContacts=[];
- await loadPrivacyRequests();
  setHidden(bookingSection,true);
  setHidden(serviceSection,true);
  setHidden(document.getElementById("passengerBookingsPanel"),true);
@@ -3828,6 +3828,9 @@ async function loadBookingsInternal(loadId){
 }
 
 db.auth.onAuthStateChange((event,session)=>{
+ // Token refreshes do not change account permissions or workspace data.
+ // Avoid reloading every dashboard and its database records on routine refresh.
+ if(!["SIGNED_IN","SIGNED_OUT","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"].includes(event))return;
  if(event==="PASSWORD_RECOVERY"){
   document.getElementById("passwordResetPanel").classList.remove("hidden");
   message("passwordResetMessage","Enter a new password for your TIMOVO account.");
