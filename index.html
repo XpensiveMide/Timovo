@@ -951,6 +951,19 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #accountSettingsHub #safetySupportPanel{padding:14px;border-radius:14px}
 </style>
 
+
+<style>
+/* Unified account shell for passenger, driver and administrator workspaces */
+#accountSettingsHub .timovo-profile-overview{margin-bottom:14px}
+#roleDashboardWorkspace{display:grid;gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid rgba(185,196,204,.4)}
+#roleDashboardWorkspace>.panel,#roleDashboardWorkspace>#driverDashboard,#roleDashboardWorkspace>#adminDashboard{margin:0;min-width:0}
+#roleDashboardWorkspace #passengerBookingsPanel{margin:0}
+#accountSettingsHub .timovo-settings-nav{display:flex;flex-wrap:wrap;gap:8px}
+#accountSettingsHub .timovo-account-hub{margin-top:14px}
+#accountSettingsHub #safetySupportPanel,#accountSettingsHub #notificationPanel{scroll-margin-top:18px}
+#accountSettingsHub #adminDashboard .controltower-layout{max-width:100%}
+#accountSettingsHub #driverDashboard .driver-dashboard-heading{margin-top:0}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1055,7 +1068,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <div class="timovo-profile-actions"><span id="dashboardAccountRole">ACCOUNT</span><button type="button" onclick="openAccountSection('profilePanel')">Edit profile</button></div>
 </section>
  <div class="timovo-settings-head">
-  <div><small>PASSENGER PROFILE</small><h3>My TIMOVO Account</h3><p>Your profile, trips, safety, notifications and account settings.</p></div>
+  <div><small>ONE ACCOUNT · ROLE-BASED ACCESS</small><h3>My TIMOVO Account</h3><p>Your profile, services, work tools, safety, notifications and settings in one place.</p></div>
   <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
  </div>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
@@ -1119,11 +1132,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div class="timovo-account-hub" aria-label="Your TIMOVO account services">
  <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Quick access</h3><p>Your everyday TIMOVO services, all in one dashboard.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
  <div class="timovo-account-grid">
-  <button type="button" class="timovo-account-tile" onclick="openPassengerBooking()"><span class="timovo-account-symbol">01</span><strong>Book a ride</strong><small>Choose a service and enter your journey</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">02</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
+  <button type="button" id="passengerQuickBook" class="timovo-account-tile" onclick="openPassengerBooking()"><span class="timovo-account-symbol">01</span><strong>Book a ride</strong><small>Choose a service and enter your journey</small></button>
+  <button type="button" id="passengerQuickBookings" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">02</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">03</span><strong>Notifications</strong><small>Updates on your account</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">04</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
-  <a class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
+  <a id="quickDriverRecruitment" class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">06</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">07</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
  </div>
@@ -1141,7 +1154,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <a href="tel:112" role="button" style="display:inline-block;padding:11px 16px;border-radius:9px;background:#9f2d20;color:#fff;font-weight:800;text-decoration:none" onclick="return confirm('Call Nigeria emergency number 112 now?')">Call 112</a>
  </div>
  <p class="muted">For trip-related concerns such as unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes or property damage, submit a report from the relevant booking so the safety team can identify the trip.</p>
- <div class="offeritem" style="margin:14px 0;background:#fff;border:1px solid #e5e9ef">
+ <div id="trustedContactsCard" class="offeritem" style="margin:14px 0;background:#fff;border:1px solid #e5e9ef">
   <h4 style="margin-top:0">Trusted contacts</h4>
   <p class="muted">Save up to five people you trust. You choose when to share trip details with them; TIMOVO does not send automatic alerts.</p>
   <form id="trustedContactForm">
@@ -1158,7 +1171,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <p id="trustedContactsStatus" class="muted" aria-live="polite"></p>
   <div id="trustedContactsList"></div>
  </div>
- <button type="button" class="primary" onclick="openAccountSection('bookingHistory')">Open my trips and reports</button>
+ <button type="button" id="safetySupportAction" class="primary" onclick="openTimovoSafetyDestination()">Open my trips and reports</button>
  <p class="muted" style="font-size:11px;margin-bottom:0">Never share your password or one-time verification code with anyone claiming to be TIMOVO support.</p>
 </section>
   <section class="panel hidden" id="notificationPanel">
@@ -1167,6 +1180,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
  </div>
 </div>
+<div id="roleDashboardWorkspace" class="timovo-role-workspace" aria-label="Your role workspace"></div>
 </section>
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
@@ -1850,6 +1864,24 @@ async function logout(){
 }
 
 
+
+function moveTimovoRolePanelsIntoAccount(){
+ const host=document.getElementById("roleDashboardWorkspace");
+ if(!host)return;
+ ["passengerBookingsPanel","driverApplicationEntry","driverDashboard","adminDashboard"].forEach(id=>{
+  const panel=document.getElementById(id);
+  if(panel&&panel.parentElement!==host)host.appendChild(panel);
+ });
+}
+function openTimovoSafetyDestination(){
+ const role=window.timovoAccountRole;
+ const target=role==="admin"?"adminDashboard":role==="driver"?"driverDashboard":"passengerBookingsPanel";
+ const panel=document.getElementById(target);
+ if(!panel){message("authMessage","That account section is not available yet.");return;}
+ if(target==="adminDashboard"&&panel.hidden){message("authMessage","Complete administrator two-step verification to open safety operations.");document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});return;}
+ panel.classList.remove("hidden");
+ panel.scrollIntoView({behavior:"smooth",block:"start"});
+}
 function openAccountSection(id){
  const target=document.getElementById(id);
  if(!target){message("authMessage","That account section is not available yet.");return;}
@@ -2013,15 +2045,21 @@ async function refreshAccount(){
  setHidden(serviceSection,true);
  setHidden(document.getElementById("passengerBookingsPanel"),true);
  setHidden(accountSection,false);
- setHidden(document.querySelector(".timovo-account-hub"),role!=="passenger");
+ setHidden(document.querySelector(".timovo-account-hub"),false);
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
  setHidden(document.getElementById("profilePanel"),true);
  setHidden(document.getElementById("communicationSettingsPanel"),true);
  setHidden(document.getElementById("privacyControlsPanel"),true);
- setHidden(document.getElementById("openCommunicationSettings"),role==="admin"||role==="driver");
+ setHidden(document.getElementById("openCommunicationSettings"),false);
  setHidden(document.getElementById("openUniversalPrivacyControls"),role==="passenger");
- setHidden(document.getElementById("safetySupportPanel"),role!=="passenger");
- setHidden(notificationSection,role!=="passenger");
+ setHidden(document.getElementById("safetySupportPanel"),false);
+ setHidden(notificationSection,false);
+ setHidden(document.getElementById("trustedContactsCard"),role!=="passenger");
+ setHidden(document.getElementById("passengerQuickBook"),role!=="passenger");
+ setHidden(document.getElementById("passengerQuickBookings"),role!=="passenger");
+ setHidden(document.getElementById("quickDriverRecruitment"),role!=="passenger");
+ const safetyAction=document.getElementById("safetySupportAction");
+ if(safetyAction)safetyAction.textContent=role==="admin"?"Open safety operations":role==="driver"?"Open driver activity":"Open my trips and reports";
  setHidden(driverDashboard,role!=="driver");
  setHidden(document.getElementById("driverApplicationEntry"),true);
  document.getElementById("welcome").textContent="Signed in as "+(currentUser.email||"your TIMOVO account")+" · "+role.toUpperCase()+" ACCOUNT";
@@ -3707,7 +3745,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverApplicationEntryForm"></div>
 </section>
 <section class="panel" id="driverDashboard">
-  <h2 class="driver-dashboard-heading"><span class="driver-photo-sticker"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver beside a vehicle" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ></span>TIMOVO Driver Dashboard</h2>
+  <h2 class="driver-dashboard-heading"><span class="driver-photo-sticker"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver beside a vehicle" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ></span>Driver workspace</h2>
   <div class="driver-visual-banner"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver standing beside a car" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ><div class="driver-visual-copy"><span>THE TIMOVO DRIVER EXPERIENCE</span><strong>Every journey begins with you.</strong><p>Professional service. Safer journeys. A better way to move.</p></div></div><p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
@@ -3729,6 +3767,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 
 </section>
 `);
+moveTimovoRolePanelsIntoAccount();
 
 async function loadDriverDashboard() {
   const applicationEntry = window.timovoAccountRole === "passenger";
@@ -5127,7 +5166,7 @@ if(!window.timovoPassengerLocationTimer){
 // TIMOVO ADMIN DASHBOARD
 document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 <section class="panel" id="adminDashboard" hidden>
-  <h2>Operations Command Centre</h2>
+  <h2>Admin workspace</h2>
   <p class="muted">A live operations workspace for driver approvals, vehicle integrity, safety and nationwide service readiness.</p>
   <div id="adminMessage" class="status">Checking administrator access...</div><p id="adminIdentity" class="muted" hidden></p>
   <section class="bookingitem" id="adminOperationsOverview" style="margin:14px 0">
@@ -5239,7 +5278,7 @@ ered drivers offline.</p>
   <div id="adminServiceAreas"></div>
 </section>
 `);
-
+moveTimovoRolePanelsIntoAccount();
 
 function enhanceTimovoControlTower(){
  const root=document.getElementById("adminDashboard");
@@ -6426,8 +6465,7 @@ async function loadAdminDashboard() {
   const dashboard = document.getElementById("adminDashboard");
   if (!dashboard) return;
   // Keep the Control Tower completely hidden unless this signed-in account is allow-listed.
-  const wasAdminWorkspaceVisible = dashboard.classList.contains("admin-authorized");
-  dashboard.hidden = true;
+   dashboard.hidden = true;
   dashboard.classList.remove("admin-authorized","admin-mfa-gate");
   const messageBox = document.getElementById("adminMessage");
   const identityBox = document.getElementById("adminIdentity");
@@ -6469,7 +6507,6 @@ async function loadAdminDashboard() {
     identityBox.hidden = false;
   }
   messageBox.textContent = "Administrator access confirmed · MFA verified.";
-  if (!wasAdminWorkspaceVisible) dashboard.scrollIntoView({behavior:"smooth",block:"start"});
   document.getElementById("adminAiPanel").style.display = "block";
   document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
 
