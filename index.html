@@ -5193,8 +5193,9 @@ async function loadDriverOpenBookings() {
   if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   if(vehicleError){area.textContent="We could not check your approved vehicles. Refresh your driver workspace and try again.";return;}
   if(!approvedVehicles||!approvedVehicles.length){area.innerHTML="<h3>Available booking requests</h3><p class='muted'>A TIMOVO-approved vehicle is required before you can send fare offers.</p>";return;}
-  const {data:driverPresence}=await db.from("driver_presence")
+  const {data:driverPresence,error:presenceError}=await db.from("driver_presence")
     .select("latitude,longitude,updated_at").eq("driver_id",driverId).maybeSingle();
+  if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   const presenceAge=driverPresence?.updated_at?Date.now()-new Date(driverPresence.updated_at).getTime():Infinity;
   const hasFreshDriverLocation=driverPresence?.latitude!==null&&driverPresence?.latitude!==undefined
     &&driverPresence?.longitude!==null&&driverPresence?.longitude!==undefined
@@ -5265,6 +5266,14 @@ async function loadDriverOpenBookings() {
   }
   const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
   area.innerHTML = "<h3>Available booking requests</h3>";
+  if(presenceError||!hasFreshDriverLocation){
+    const locationNotice=document.createElement("p");
+    locationNotice.className="muted";
+    locationNotice.textContent=presenceError
+      ?"TIMOVO could not verify your latest location. Requests are shown for your saved operating city; distance sorting is unavailable until location sharing updates successfully."
+      :"Your live location is not current. Requests are shown for your saved operating city; share or refresh your location to enable approximate pickup-distance sorting.";
+    area.appendChild(locationNotice);
+  }
   const refresh=document.createElement("button");
   refresh.className="secondary";refresh.type="button";refresh.textContent="Refresh requests";
   refresh.onclick=()=>void loadDriverOpenBookings();
