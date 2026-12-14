@@ -1062,6 +1062,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <div id="authEmailPanel" class="timovo-auth-fields">
   <div class="field">
+   <label for="signupFullName">FULL NAME</label>
+   <input id="signupFullName" type="text" maxlength="100" placeholder="Enter your full name" autocomplete="name" autocapitalize="words">
+  </div>
+  <div class="field">
    <label for="email">EMAIL ADDRESS</label>
    <input id="email" type="email" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false">
   </div>
@@ -1817,15 +1821,17 @@ function timovoPasswordIssue(password){
 
 async function register(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}
+ const fullName=document.getElementById("signupFullName").value.trim().replace(/\s+/g," ");
  const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
  resend.classList.add("hidden");
  const passwordIssue=timovoPasswordIssue(password);
+ if(fullName.length<2||fullName.length>100){message("authMessage","Enter your full name (2–100 characters).");return;}
  if(!email||passwordIssue){message("authMessage",!email?"Enter a valid email address.":passwordIssue);return;}
  message("authMessage","Creating your TIMOVO account...");
  try{
-  const {data,error}=await db.auth.signUp({email,password});
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});
   if(error){message("authMessage","Your account could not be created. Check your details and connection, then try again.");return;}
   if(data.session){currentUser=data.user;await refreshAccount();return;}
   if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
