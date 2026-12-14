@@ -2851,19 +2851,24 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
 });
 
 
+let latestNotificationsLoad=0;
 async function loadNotificationsInternal() {
+ const loadId=++latestNotificationsLoad;
+ const userId=currentUser?.id||null;
  const panel=document.getElementById("notificationPanel");
  const list=document.getElementById("notificationList");
  const unread=document.getElementById("notificationUnread");
- if(!currentUser){panel.classList.add("hidden");return;}
+ if(!userId){panel.classList.add("hidden");return;}
+ const isCurrent=()=>loadId===latestNotificationsLoad&&currentUser?.id===userId;
  panel.classList.remove("hidden");
  list.textContent="Loading notifications...";
  const {data,error}=await db.from("notifications")
   .select("id,title,body,notification_type,booking_id,read_at,created_at")
-  .eq("user_id",currentUser.id)
+  .eq("user_id",userId)
   .order("created_at",{ascending:false})
   .limit(30);
- if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";return;}
+ if(!isCurrent())return;
+ if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";unread.textContent="Unread count unavailable";return;}
  const count=(data||[]).filter(n=>!n.read_at).length;
  unread.textContent=count+" unread";
  list.innerHTML="";
@@ -2879,12 +2884,15 @@ async function loadNotificationsInternal() {
    const read=document.createElement("button");read.className="secondary";read.type="button";
    read.style.marginTop="8px";read.textContent="Mark as read";
    read.onclick=async()=>{
+    if(!isCurrent())return;
     read.disabled=true;read.textContent="Saving...";
     try{
-     const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("user_id",currentUser.id);
+     const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("user_id",userId);
+     if(!isCurrent())return;
      if(readError){read.disabled=false;read.textContent="Mark as read";message("bookingMessage","We could not update this notification. Please refresh and try again.");return;}
      await loadNotifications();
     }catch(error){
+     if(!isCurrent())return;
      read.disabled=false;read.textContent="Mark as read";
      message("bookingMessage","The notification update could not be confirmed. Refresh notifications before trying again.");
     }
