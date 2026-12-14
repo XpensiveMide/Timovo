@@ -1076,22 +1076,22 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <small class="muted">A deletion request is reviewed before action. Some records may need to be retained where law or unresolved safety, payment or dispute obligations require it. TIMOVO does not delete your account automatically from this form.</small>
 </section>
  </div>
-</section>
 
 <div class="timovo-account-hub" aria-label="Your TIMOVO account services">
- <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Account centre</h3><p>Manage your TIMOVO experience from one place.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
+ <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Quick access</h3><p>Your everyday TIMOVO services, all in one dashboard.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
  <div class="timovo-account-grid">
-  <button type="button" class="timovo-account-tile" onclick="openPassengerBooking()"><span class="timovo-account-symbol">02</span><strong>Book a ride</strong><small>Choose a service and enter your journey</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">03</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">04</span><strong>Notifications</strong><small>Updates on your account</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">05</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
-  <a class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">06</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">07</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">08</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openPassengerBooking()"><span class="timovo-account-symbol">01</span><strong>Book a ride</strong><small>Choose a service and enter your journey</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">02</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">03</span><strong>Notifications</strong><small>Updates on your account</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">04</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
+  <a class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">06</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">07</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
  </div>
  <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
  <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 </div>
+</section>
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
  <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
@@ -7270,6 +7270,24 @@ footer{color:#d4dfe0}
  .timovo-profile-identity img{width:60px;height:60px;flex-basis:60px}
  .timovo-profile-copy h2{font-size:18px}
  .timovo-profile-actions{width:100%;flex-direction:row;align-items:center;justify-content:space-between}
+}
+
+/* TIMOVO dashboard consolidation: one unified card */
+#accountSettingsHub{overflow:hidden}
+#accountSettingsHub>.timovo-account-hub{margin:18px 0 0;padding:0;border:0;border-top:1px solid rgba(185,196,204,.35);border-radius:0;background:transparent;box-shadow:none}
+#accountSettingsHub>.timovo-account-hub .timovo-account-heading{padding:16px 2px 10px}
+#accountSettingsHub>.timovo-account-hub .timovo-account-grid{gap:10px}
+#accountSettingsHub>.timovo-account-hub .timovo-account-tile{min-height:104px;padding:14px;border-radius:15px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+#accountSettingsHub>.timovo-account-hub .timovo-account-tile:active{transform:scale(.985)}
+#accountSettingsHub>.timovo-account-hub .timovo-account-symbol{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;font-size:10px}
+#accountSettingsHub>.timovo-account-hub .timovo-account-coming{margin-top:12px}
+@media(max-width:560px){
+ #accountSettingsHub>.timovo-account-hub{margin-top:13px}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-heading{padding:13px 0 8px}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-tile{min-height:100px;padding:11px}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-tile strong{font-size:12px}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-tile small{font-size:10px;line-height:1.35}
 }
 </style>
 
