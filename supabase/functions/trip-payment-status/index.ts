@@ -56,7 +56,14 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   if (attemptError || !attempt) return reply({ error: "Payment reference was not found for this account." }, 404, origin);
-  if (attempt.status === "succeeded") return reply({ status: "succeeded", reference }, 200, origin);
+  if (["succeeded", "partially_refunded", "refunded"].includes(attempt.status)) {
+    const { error: reconcileError } = await admin.rpc("record_verified_paystack_success", {
+      p_provider_reference: reference,
+      p_paid_at: new Date().toISOString(),
+    });
+    if (reconcileError) return reply({ error: "Payment is recorded, but cancellation/refund reconciliation needs retry. Do not pay again; contact support." }, 503, origin);
+    return reply({ status: attempt.status, reference }, 200, origin);
+  }
   if (attempt.status !== "pending") return reply({ status: attempt.status, reference }, 409, origin);
 
   const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
@@ -72,15 +79,13 @@ Deno.serve(async (req) => {
     return reply({ status: "pending", reference, message: "Paystack has not verified a successful matching payment yet." }, 200, origin);
   }
 
-  const { data: updated, error: updateError } = await admin.from("trip_payment_attempts")
-    .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
-    .eq("id", attempt.id).eq("status", "pending")
-    .select("id").maybeSingle();
+  const { data: recorded, error: updateError } = await admin.rpc("record_verified_paystack_success", {
+    p_provider_reference: reference,
+    p_paid_at: new Date().toISOString(),
+  });
 
-  if (updateError) return reply({ error: "Payment was verified but could not be recorded. Contact TIMOVO support with the reference." }, 500, origin);
-  if (!updated) {
-    const { data: latest } = await admin.from("trip_payment_attempts").select("status").eq("id", attempt.id).maybeSingle();
-    if (latest?.status !== "succeeded") return reply({ error: "Payment status changed unexpectedly. Refresh bookings before retrying." }, 409, origin);
+  if (updateError || !recorded?.payment_status) {
+    return reply({ error: "Payment was verified but could not be safely reconciled. Do not pay again; contact TIMOVO support with the reference." }, 503, origin);
   }
   return reply({ status: "succeeded", reference }, 200, origin);
 });
