@@ -3,7 +3,7 @@ create table if not exists private.timovo_trusted_contacts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   contact_name text not null check (char_length(btrim(contact_name)) between 2 and 80),
-  phone_e164 text not null check (phone_e164 ~ '^\\+[1-9][0-9]{7,14}$'),
+  phone_e164 text not null check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
   relationship text not null default 'other'
     check (relationship in ('family','friend','partner','colleague','other')),
   created_at timestamptz not null default now(),
@@ -73,7 +73,7 @@ begin
   if pg_catalog.char_length(v_name) < 2 or pg_catalog.char_length(v_name) > 80 then
     raise exception 'Contact name must be between 2 and 80 characters';
   end if;
-  if v_phone !~ '^\\+[1-9][0-9]{7,14}$' then
+  if v_phone !~ '^\+[1-9][0-9]{7,14}$' then
     raise exception 'Use an international phone number such as +2348012345678';
   end if;
   if v_relationship not in ('family','friend','partner','colleague','other') then
