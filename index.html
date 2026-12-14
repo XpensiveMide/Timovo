@@ -599,6 +599,16 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-account-soon:hover{transform:none;box-shadow:none;border-color:#dce6dc}
 .timovo-account-note{margin:13px 2px 0;color:#64736d;font-size:10px;line-height:1.55}
 @media(min-width:700px){.timovo-account-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.timovo-account-tile{min-height:122px;padding:15px}}
+.timovo-account-tile{min-height:88px;padding:11px;gap:5px}
+.timovo-account-symbol{width:24px;height:22px}
+.timovo-account-tile strong{font-size:12px}
+.timovo-account-tile small{font-size:9px}
+.timovo-account-coming{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:11px 13px;border:1px dashed #d6e1d2;border-radius:12px;background:rgba(255,255,255,.7)}
+.timovo-account-coming strong{font-size:11px;color:#314a3b}
+.timovo-account-coming small{flex:1;color:#6c7b72;font-size:9px;line-height:1.45}
+.timovo-account-coming em{flex:0 0 auto;color:#718b49;font-size:8px;font-style:normal;font-weight:900;letter-spacing:.8px}
+@media(min-width:700px){.timovo-account-tile{min-height:94px;padding:12px}}
+@media(max-width:480px){.timovo-account-coming{align-items:flex-start;flex-direction:column;gap:4px}.timovo-account-coming small{flex:none}}
 @media(prefers-reduced-motion:reduce){.timovo-account-tile{transition:none}.timovo-account-tile:hover{transform:none}}
 </style>
 
@@ -849,14 +859,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">04</span><strong>Notifications</strong><small>Updates on your account</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">05</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
   <a class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">06</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">07</span><strong>Payments</strong><small>Secure payment options · preparing</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">09</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">10</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">11</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">12</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">07</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">08</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
  </div>
- <p class="timovo-account-note">Features marked “Coming soon” are not active yet. TIMOVO will only show payment, membership or shared-account options when they are ready to use.</p>
+ <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
+ <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 </div>
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
