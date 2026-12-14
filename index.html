@@ -6185,7 +6185,7 @@ async function loadAdminSafetyReports(messageBox){
    const ageHours=Math.floor(ageMs/3600000);
    const ageLabel=ageHours<1?"under 1 hour":ageHours<24?ageHours+"h waiting":Math.floor(ageHours/24)+"d "+Math.floor((ageHours%24))+"h waiting";
    const isOpen=!["resolved","dismissed"].includes(report.status);
-   title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"");
+   const agingFlag=isOpen&&ageHours>=72?" · ESCALATE (72H+)":isOpen&&ageHours>=24?" · AGING (24H+)":"";\n   title.textContent=String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"")+agingFlag;
    const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString();
    const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
    const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
@@ -6193,31 +6193,33 @@ async function loadAdminSafetyReports(messageBox){
    if(report.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="Internal review note: "+report.admin_note;card.appendChild(note);}
    if(!["resolved","dismissed"].includes(report.status)){
     const actions=document.createElement("div");actions.className="inlineactions";
+    const noteEditor=document.createElement("div");noteEditor.style.display="none";noteEditor.style.marginTop="10px";
+    const noteInput=document.createElement("textarea");noteInput.rows=3;noteInput.maxLength=2000;noteInput.placeholder="Internal review note (optional, max 2,000 characters)";noteInput.style.width="100%";
+    const noteHint=document.createElement("small");noteHint.className="muted";noteHint.textContent="This note is for authorised administrators, not the reporter.";
+    const noteActions=document.createElement("div");noteActions.className="inlineactions";noteActions.style.marginTop="8px";
+    const saveReview=document.createElement("button");saveReview.type="button";saveReview.className="primary";saveReview.textContent="Save review";
+    const cancelReview=document.createElement("button");cancelReview.type="button";cancelReview.className="secondary";cancelReview.textContent="Cancel";
+    noteActions.append(saveReview,cancelReview);noteEditor.append(noteInput,noteHint,noteActions);
+    let chosenStatus=null;
+    cancelReview.onclick=()=>{noteEditor.style.display="none";chosenStatus=null;noteInput.value="";};
+    saveReview.onclick=async()=>{
+     if(!chosenStatus)return;
+     saveReview.disabled=true;saveReview.textContent="Saving...";
+     try{
+      const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:chosenStatus,p_admin_note:noteInput.value.trim()});
+      if(updateError){if(messageBox)messageBox.textContent="The safety-report review could not be confirmed. Refresh the report queue and verify its status before retrying.";return;}
+      if(messageBox)messageBox.textContent="Safety report updated.";
+      await loadAdminSafetyReports(messageBox);
+     }catch(_){
+      if(messageBox)messageBox.textContent="The connection was interrupted. Refresh the report queue and verify the report status before retrying.";
+     }finally{saveReview.disabled=false;saveReview.textContent="Save review";}
+    };
     [["under_review","Mark under review"],["resolved","Resolve report"],["dismissed","Dismiss report"]].forEach(([status,label])=>{
      const button=document.createElement("button");button.className=status==="resolved"?"primary":"secondary";button.type="button";button.textContent=label;
-     button.onclick=async()=>{
-      const note=prompt("Add an internal review note (optional):");
-      if(note===null)return;
-      if(note.length>2000){if(messageBox)messageBox.textContent="Review note must be no longer than 2,000 characters.";return;}
-      if(!confirm("Update this report to "+status.replaceAll("_"," ")+"?"))return;
-      button.disabled=true;
-      const originalLabel=button.textContent;
-      button.textContent="Saving...";
-      try {
-       const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:status,p_admin_note:note});
-       if(updateError){if(messageBox)messageBox.textContent="The safety-report review could not be confirmed. Refresh the report queue and verify its status before retrying.";return;}
-       if(messageBox)messageBox.textContent="Safety report updated.";
-       await loadAdminSafetyReports(messageBox);
-      } catch (_) {
-       if(messageBox)messageBox.textContent="The connection was interrupted. Refresh the report queue and verify the report status before retrying.";
-      } finally {
-       button.disabled=false;
-       button.textContent=originalLabel;
-      }
-     };
+     button.onclick=()=>{chosenStatus=status;noteEditor.style.display="block";saveReview.textContent="Save as "+status.replaceAll("_"," ");noteInput.focus();};
      actions.appendChild(button);
     });
-    card.appendChild(actions);
+    card.appendChild(actions,noteEditor);
    }
    results.appendChild(card);
   });
