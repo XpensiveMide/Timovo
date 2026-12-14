@@ -133,7 +133,10 @@ Deno.serve(async (req) => {
     .eq("provider", "paystack").eq("provider_reference", reference).maybeSingle();
   if (error || !attempt) return new Response("Unknown payment reference", { status: 404 });
   if (attempt.status === "succeeded") return new Response("Already processed", { status: 200 });
-  if (attempt.status !== "pending") return new Response("Payment is not pending", { status: 409 });
+  // A delayed charge.success can arrive after a local checkout timeout or an
+  // initialization/network error marked the attempt failed. Paystack verification,
+  // not the local timeout label, is authoritative for whether money was captured.
+  if (!["pending", "failed"].includes(attempt.status)) return new Response("Payment is not eligible for recovery", { status: 409 });
 
   const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secretKey}` } });
   const verification = await verifyResponse.json().catch(() => ({}));
@@ -142,9 +145,14 @@ Deno.serve(async (req) => {
   if (!verifyResponse.ok || !verification.status || tx?.status !== "success" || tx?.reference !== reference ||
       tx?.currency !== attempt.currency || Number(tx?.amount) !== expectedKobo) return new Response("Payment verification mismatch", { status: 409 });
 
-  const { error: updateError } = await admin.from("trip_payment_attempts")
+  const { data: updated, error: updateError } = await admin.from("trip_payment_attempts")
     .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
-    .eq("id", attempt.id).eq("status", "pending");
+    .eq("id", attempt.id).in("status", ["pending", "failed"]).select("id").maybeSingle();
   if (updateError) return new Response("Could not record payment", { status: 500 });
+  if (!updated) {
+    const { data: current, error: currentError } = await admin.from("trip_payment_attempts")
+      .select("status").eq("id", attempt.id).maybeSingle();
+    if (currentError || current?.status !== "succeeded") return new Response("Payment state changed; reconciliation required", { status: 409 });
+  }
   return new Response("OK", { status: 200 });
 });
