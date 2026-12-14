@@ -3488,9 +3488,22 @@ async function refreshPassengerTripLocations(){
  const ids=cards.map(card=>card.dataset.bookingId).filter(Boolean);
  if(!ids.length)return;
  const sequence=++passengerLocationRefreshSequence;
- const {data,error}=await db.from("driver_locations")
-  .select("booking_id,latitude,longitude,accuracy_m,speed_mps,heading_deg,updated_at").in("booking_id",ids);
- if(error||sequence!==passengerLocationRefreshSequence||!currentUser)return;
+ let data=null,error=null;
+ try{
+  const result=await db.from("driver_locations")
+   .select("booking_id,latitude,longitude,accuracy_m,speed_mps,heading_deg,updated_at").in("booking_id",ids);
+  data=result.data;error=result.error;
+ }catch(_){error=new Error("Location refresh interrupted");}
+ if(sequence!==passengerLocationRefreshSequence||!currentUser)return;
+ if(error){
+  cards.forEach(card=>{
+   const status=card.querySelector(".tripLiveLocationStatus");
+   const link=card.querySelector(".tripLiveLocationLink");
+   if(status)status.textContent="TIMOVO could not verify the latest driver location. The previous map link has been hidden until a fresh update is confirmed.";
+   if(link){link.removeAttribute("href");link.style.display="none";}
+  });
+  return;
+ }
  const byBooking=new Map((data||[]).map(row=>[row.booking_id,row]));
  cards.forEach(card=>{
   const id=card.dataset.bookingId;
