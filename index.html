@@ -3528,7 +3528,7 @@ async function loadBookingsInternal(loadId){
  if(!currentUser)return;
  const userId=currentUser.id;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
+  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
@@ -3585,6 +3585,28 @@ async function loadBookingsInternal(loadId){
   const details=document.createElement("div");
   details.textContent=item.journey_type==="intercity"?"INTERCITY · "+item.pickup+", "+item.city+(item.state?", "+item.state:"")+" → "+item.destination+", "+item.destination_city+", "+item.destination_state:item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
+  const mapActions=document.createElement("div");
+  mapActions.className="inlineactions";
+  mapActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:9px 0";
+  const pickupLat=Number(item.pickup_latitude),pickupLng=Number(item.pickup_longitude);
+  const hasPickupPin=item.pickup_latitude!==null&&item.pickup_latitude!==undefined&&item.pickup_longitude!==null&&item.pickup_longitude!==undefined&&Number.isFinite(pickupLat)&&Number.isFinite(pickupLng)&&pickupLat>=-90&&pickupLat<=90&&pickupLng>=-180&&pickupLng<=180;
+  const pickupQuery=hasPickupPin?pickupLat+","+pickupLng:[item.pickup,item.city,item.state,"Nigeria"].filter(Boolean).join(", ");
+  if(pickupQuery){
+   const pickupMap=document.createElement("a");
+   pickupMap.className="secondary";pickupMap.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";
+   pickupMap.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(pickupQuery);
+   pickupMap.target="_blank";pickupMap.rel="noopener noreferrer";pickupMap.textContent=hasPickupPin?"Open pickup pin in Maps":"Find pickup in Maps";
+   mapActions.appendChild(pickupMap);
+  }
+  const destinationQuery=[item.destination,item.journey_type==="intercity"?item.destination_city:item.city,item.journey_type==="intercity"?item.destination_state:item.state,"Nigeria"].filter(Boolean).join(", ");
+  if(destinationQuery){
+   const destinationMap=document.createElement("a");
+   destinationMap.className="secondary";destinationMap.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";
+   destinationMap.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(destinationQuery);
+   destinationMap.target="_blank";destinationMap.rel="noopener noreferrer";destinationMap.textContent="Open destination in Maps";
+   mapActions.appendChild(destinationMap);
+  }
+  if(mapActions.childElementCount)div.appendChild(mapActions);
   if(item.scheduled_at){
    const pickupTime=document.createElement("p");pickupTime.className="muted";
    pickupTime.textContent="Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
