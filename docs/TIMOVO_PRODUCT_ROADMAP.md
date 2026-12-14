@@ -47,10 +47,10 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Trip chat and emergency guidance, including Nigeria emergency number 112.
 - Trip-linked safety reports with incident categories and restricted administrator review.
 - **Six-digit pickup PIN:** generated when a driver is assigned; shown only to the passenger; required by the database before the driver can move a trip from arrived to in-progress. Five incorrect attempts trigger a 15-minute lock. The PIN is stored in a private schema with no direct client table access.
+- **Trusted contacts:** passengers can save up to five private contacts, call them, or manually open a WhatsApp trip-share draft. The message can include a recent one-time driver-location snapshot; the passenger reviews and sends it. No automatic alerts or continuous public tracking are claimed.
 
 ### Still to build
-- Passenger-managed trusted contacts.
-- Secure trip-sharing links with expiry and restricted location access.
+- Secure trip-sharing links with expiry and restricted location access, so a trusted contact can follow a trip without receiving an unrestricted account or location feed.
 - Trip anomaly detection for unusual stops or route deviations, with false-positive safeguards.
 - Stronger in-app SOS escalation and a staffed incident-response workflow.
 - Lost-property, complaints, appeals and insurance-provider integrations where available and lawful.
@@ -118,14 +118,15 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Added private pickup-code storage and server-side driver verification.
 - Updated passenger booking history to load asynchronously in a valid async loop.
 - Added driver 30-day gross-fare activity summary without misrepresenting it as payout income.
+- Added private trusted-contact management and passenger-controlled WhatsApp trip snapshots.
 - Production hosting: Cloudflare Pages at `https://timovo.pages.dev`; deployment status is verified through the Cloudflare project record.
 - Automated inline-JavaScript syntax workflow passed for the driver fare-summary commit `b16858881d492004e5114c026302e6fccab082cf`.
 - Pickup-code storage was verified in the private schema with RLS enabled and no direct authenticated table SELECT privilege.
 
 ## Next build order
 
-1. Validate pickup-PIN flow end-to-end with a controlled test booking and separate passenger/driver test accounts.
-2. Finish trusted contacts and secure trip sharing.
+1. Validate pickup-PIN and trusted-contact sharing end-to-end with separate passenger/driver test accounts.
+2. Build expiring, tokenized live-trip sharing and route anomaly detection.
 3. Implement routing/ETA and stronger matching.
 4. Build driver earnings ledger and transparent payout accounting.
 5. Complete courier, intercity and freight verticals.
