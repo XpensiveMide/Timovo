@@ -638,6 +638,42 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .linked-auth-note{margin:11px 1px 0;color:#64736d;font-size:10px;line-height:1.55}
 @media(max-width:430px){.linked-auth-grid{grid-template-columns:1fr}.timovo-linked-auth{padding:13px}}
 </style>
+<style>
+/* Compact, unified account settings */
+.timovo-settings-card{margin:14px 0 18px;padding:clamp(14px,2.2vw,22px);border:1px solid rgba(193,207,194,.65);border-radius:20px;background:linear-gradient(145deg,#fff 0%,#f7faf6 100%);box-shadow:0 12px 30px rgba(9,31,39,.06)}
+.timovo-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.timovo-settings-head>div{min-width:0}
+.timovo-settings-head small{font-size:9px;font-weight:900;letter-spacing:1.8px;color:#66883f}
+.timovo-settings-head h3{margin:5px 0 3px;font-size:clamp(19px,3vw,24px);letter-spacing:-.04em;color:#102b35}
+.timovo-settings-head p{margin:0;color:#65756f;font-size:11px;line-height:1.5}
+.timovo-settings-signout{flex:0 0 auto;padding:9px 13px;background:#102331;color:#f8faf8;font-size:11px}
+.timovo-settings-nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 10px;padding-bottom:12px;border-bottom:1px solid #e4ebe3}
+.timovo-settings-nav button{padding:8px 11px;border:1px solid #dfe8dc;border-radius:999px;background:#fff;color:#385047;font-size:10px}
+.timovo-settings-nav button.is-active{background:#eaf4dc;border-color:#a9c97c;color:#34551d}
+.timovo-settings-security{border:1px solid #e1e9df;border-radius:13px;background:#fff;overflow:hidden}
+.timovo-settings-security>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;cursor:pointer;list-style:none}
+.timovo-settings-security>summary::-webkit-details-marker{display:none}
+.timovo-settings-security>summary span:first-child{display:grid;gap:3px}
+.timovo-settings-security>summary strong{font-size:12px;color:#18313a}
+.timovo-settings-security>summary small{font-size:10px;color:#718078}
+.timovo-settings-chevron{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#eff5e8;color:#567d32;font-size:18px;transition:transform .2s}
+.timovo-settings-security[open] .timovo-settings-chevron{transform:rotate(45deg)}
+.timovo-settings-security .timovo-linked-auth{margin:0;padding:12px;border:0;border-top:1px solid #e8eee5;border-radius:0;background:transparent;box-shadow:none}
+.timovo-settings-panels{margin-top:10px}
+.timovo-settings-panels>#profilePanel,.timovo-settings-panels>#privacyControlsPanel,.timovo-settings-panels>#communicationSettingsPanel{margin:10px 0 0;padding:15px;border:1px solid #e2e9e1;border-radius:14px;background:#fff;box-shadow:none}
+.timovo-settings-panels>#profilePanel h3,.timovo-settings-panels>#privacyControlsPanel h3,.timovo-settings-panels>#communicationSettingsPanel h3{font-size:15px}
+.timovo-settings-panels input,.timovo-settings-panels select,.timovo-settings-panels textarea{padding:11px}
+.timovo-settings-panels #profileAvatarPreview{width:58px!important;height:58px!important}
+.timovo-settings-panels #downloadMyData{width:100%;margin:6px 0!important}
+.timovo-settings-panels #submitPrivacyRequest{margin-top:5px}
+@media(max-width:480px){
+ .timovo-settings-head{align-items:flex-start}
+ .timovo-settings-signout{padding:8px 10px;font-size:10px}
+ .timovo-settings-nav{gap:6px}
+ .timovo-settings-nav button{padding:8px 9px;font-size:9px}
+ .timovo-settings-card{padding:13px}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -738,8 +774,20 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </div>
 <div id="loggedIn" class="hidden">
 <p id="welcome"></p>
-<button class="secondary hidden" id="openUniversalPrivacyControls" type="button" onclick="openAccountSection('privacyControlsPanel')" style="margin:8px 0">Privacy & account controls</button>
-<section class="timovo-linked-auth" id="linkedAuthMethods" aria-label="Connected sign-in methods">
+<section class="timovo-settings-card" id="accountSettingsHub" aria-label="Account settings">
+ <div class="timovo-settings-head">
+  <div><small>ACCOUNT & SECURITY</small><h3>Account settings</h3><p>Manage your profile, sign-in methods and privacy in one place.</p></div>
+  <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
+ </div>
+ <nav class="timovo-settings-nav" aria-label="Account settings sections">
+  <button type="button" onclick="openAccountSection('profilePanel')">Profile</button>
+  <button type="button" onclick="document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
+  <button type="button" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
+  <button type="button" id="openCommunicationSettings" onclick="openAccountSection('communicationSettingsPanel')">Communication</button>
+ </nav>
+ <details class="timovo-settings-security">
+  <summary><span><strong>Connected sign-in methods</strong><small>Google, Facebook, TikTok and X</small></span><span class="timovo-settings-chevron">+</span></summary>
+  <section class="timovo-linked-auth" id="linkedAuthMethods" aria-label="Connected sign-in methods">
  <div class="linked-auth-heading"><div><small>ACCOUNT SECURITY</small><h3>Connected sign-in methods</h3><p>Keep one TIMOVO account and connect extra ways to access it.</p></div></div>
  <div class="linked-auth-grid">
   <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('google')"><span class="auth-provider-mark google-mark">G</span><span><strong>Google</strong><small id="linkedStatusGoogle">Not connected</small></span><b>Connect</b></button>
@@ -749,6 +797,48 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <p class="linked-auth-note" id="linkedAuthMessage" aria-live="polite">Connect a social account here after signing in with your phone number or email.</p>
 </section>
+ </details>
+ <div class="timovo-settings-panels">
+  <section id="profilePanel" class="offeritem hidden" style="margin-top:14px">
+ <h3>Your TIMOVO profile</h3>
+ <p class="muted">This profile belongs to your signed-in TIMOVO account. Your phone number here is a contact detail only; saving it does not verify the number or change how you sign in.</p>
+ <p class="muted" style="margin-top:-6px;font-size:12px">Sign-in email: <strong id="profileLoginEmail">Not available</strong> · Your account role and sign-in identity cannot be changed here.</p>
+ <div style="display:flex;align-items:center;gap:14px;margin:12px 0">
+  <img id="profileAvatarPreview" alt="Profile photo preview" src="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eceff3;border:2px solid #d9b76b">
+  <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
+ </div>
+ <div class="field"><label>FULL NAME</label><input id="profileFullName" type="text" maxlength="100" autocomplete="name" placeholder="Your full name"></div>
+ <div class="field"><label>PHONE NUMBER</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+234..."></div>
+ <button class="primary" id="saveProfile" type="button">Save profile</button>
+ <p id="profileMessage" class="muted"></p>
+</section>
+  <section id="communicationSettingsPanel" class="offeritem hidden" style="margin-top:14px">
+ <h3 style="margin-top:0">Communication settings</h3>
+ <p class="muted">You choose whether TIMOVO may send optional offers, discounts and service promotions. These choices are separate from essential booking, account and security updates.</p>
+ <div style="display:grid;gap:12px;margin:14px 0">
+  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingEmail" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>Email promotions<small class="muted" style="display:block;font-weight:400">Offers, discounts and rewards by email.</small></span></label>
+  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingSms" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>SMS promotions<small class="muted" style="display:block;font-weight:400">Promotional text messages. A verified phone number and an active SMS service will be required.</small></span></label>
+  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingPush" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>Push promotions<small class="muted" style="display:block;font-weight:400">Promotional app or browser notifications when supported.</small></span></label>
+ </div>
+ <button class="primary" id="saveCommunicationPreferences" type="button" onclick="saveCommunicationPreferences()">Save my choices</button>
+ <p id="communicationPreferencesMessage" class="muted" aria-live="polite"></p>
+ <small class="muted">All options start off. You can withdraw your choice here at any time. Promotional campaigns are not active yet; saving a preference does not mean messages will be sent. Essential service and security notices are managed separately.</small>
+</section>
+  <section id="privacyControlsPanel" class="offeritem hidden" style="margin-top:14px">
+ <h3 style="margin-top:0">Privacy & account controls</h3>
+ <p class="muted">You can ask TIMOVO to help you access your personal information, correct profile information, or close your account. These are requests for review—not instant data exports or automatic deletion.</p>
+ <div class="field"><label for="privacyRequestType">WHAT WOULD YOU LIKE TO REQUEST?</label><select id="privacyRequestType"><option value="data_access">Request access to my personal data</option><option value="profile_correction">Request correction of my information</option><option value="account_deletion">Request account deletion</option></select></div>
+ <div class="field"><label for="privacyRequestDetails">DETAILS (OPTIONAL)</label><textarea id="privacyRequestDetails" maxlength="2000" rows="3" placeholder="Tell us what information or correction you are requesting. Do not include passwords or verification codes."></textarea></div>
+ <button class="secondary" id="downloadMyData" type="button" onclick="downloadMyData()" style="margin:8px 0">Download a copy of my TIMOVO data</button>
+ <p id="dataExportMessage" class="muted" aria-live="polite">Your export is assembled securely from your signed-in account and the records your account is permitted to access.</p>
+ <button class="primary" id="submitPrivacyRequest" type="button" onclick="submitPrivacyRequest()">Submit privacy request</button>
+ <p id="privacyRequestMessage" class="muted" aria-live="polite"></p>
+ <div style="margin-top:18px"><strong>My privacy requests</strong><div id="privacyRequestHistory" class="muted" style="margin-top:8px">Your submitted requests will appear here.</div></div>
+ <small class="muted">A deletion request is reviewed before action. Some records may need to be retained where law or unresolved safety, payment or dispute obligations require it. TIMOVO does not delete your account automatically from this form.</small>
+</section>
+ </div>
+</section>
+
 <div class="timovo-account-hub" aria-label="Your TIMOVO account services">
  <div class="timovo-account-heading"><div><small>YOUR MOBILITY, YOUR CONTROL</small><h3>Account centre</h3><p>Manage your TIMOVO experience from one place.</p></div><span class="timovo-account-mark" aria-hidden="true">T</span></div>
  <div class="timovo-account-grid">
@@ -762,8 +852,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">08</span><strong>Saved places</strong><small>Home, work and favourite destinations</small><em>COMING SOON</em></div>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">09</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">10</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">10</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
-  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">11</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">11</span><strong>Promotions</strong><small>Offers and referral rewards</small><em>COMING SOON</em></div>
+  <div class="timovo-account-tile timovo-account-soon"><span class="timovo-account-symbol">12</span><strong>Family & work</strong><small>Shared rides and business travel</small><em>COMING SOON</em></div>
  </div>
  <p class="timovo-account-note">Features marked “Coming soon” are not active yet. TIMOVO will only show payment, membership or shared-account options when they are ready to use.</p>
 </div>
@@ -801,45 +891,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <button type="button" class="primary" onclick="openAccountSection('bookingHistory')">Open my trips and reports</button>
  <p class="muted" style="font-size:11px;margin-bottom:0">Never share your password or one-time verification code with anyone claiming to be TIMOVO support.</p>
 </section>
-<button class="secondary" onclick="logout()">Sign out</button>
+
 </div>
-<section id="profilePanel" class="offeritem hidden" style="margin-top:14px">
- <h3>Your TIMOVO profile</h3>
- <p class="muted">This profile belongs to your signed-in TIMOVO account. Your phone number here is a contact detail only; saving it does not verify the number or change how you sign in.</p>
- <p class="muted" style="margin-top:-6px;font-size:12px">Sign-in email: <strong id="profileLoginEmail">Not available</strong> · Your account role and sign-in identity cannot be changed here.</p>
- <div style="display:flex;align-items:center;gap:14px;margin:12px 0">
-  <img id="profileAvatarPreview" alt="Profile photo preview" src="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eceff3;border:2px solid #d9b76b">
-  <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
- </div>
- <div class="field"><label>FULL NAME</label><input id="profileFullName" type="text" maxlength="100" autocomplete="name" placeholder="Your full name"></div>
- <div class="field"><label>PHONE NUMBER</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+234..."></div>
- <button class="primary" id="saveProfile" type="button">Save profile</button>
- <p id="profileMessage" class="muted"></p>
-</section>
-<section id="communicationSettingsPanel" class="offeritem hidden" style="margin-top:14px">
- <h3 style="margin-top:0">Communication settings</h3>
- <p class="muted">You choose whether TIMOVO may send optional offers, discounts and service promotions. These choices are separate from essential booking, account and security updates.</p>
- <div style="display:grid;gap:12px;margin:14px 0">
-  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingEmail" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>Email promotions<small class="muted" style="display:block;font-weight:400">Offers, discounts and rewards by email.</small></span></label>
-  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingSms" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>SMS promotions<small class="muted" style="display:block;font-weight:400">Promotional text messages. A verified phone number and an active SMS service will be required.</small></span></label>
-  <label style="display:flex;align-items:flex-start;gap:10px;font-weight:700"><input id="marketingPush" type="checkbox" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px"> <span>Push promotions<small class="muted" style="display:block;font-weight:400">Promotional app or browser notifications when supported.</small></span></label>
- </div>
- <button class="primary" id="saveCommunicationPreferences" type="button" onclick="saveCommunicationPreferences()">Save my choices</button>
- <p id="communicationPreferencesMessage" class="muted" aria-live="polite"></p>
- <small class="muted">All options start off. You can withdraw your choice here at any time. Promotional campaigns are not active yet; saving a preference does not mean messages will be sent. Essential service and security notices are managed separately.</small>
-</section>
-<section id="privacyControlsPanel" class="offeritem hidden" style="margin-top:14px">
- <h3 style="margin-top:0">Privacy & account controls</h3>
- <p class="muted">You can ask TIMOVO to help you access your personal information, correct profile information, or close your account. These are requests for review—not instant data exports or automatic deletion.</p>
- <div class="field"><label for="privacyRequestType">WHAT WOULD YOU LIKE TO REQUEST?</label><select id="privacyRequestType"><option value="data_access">Request access to my personal data</option><option value="profile_correction">Request correction of my information</option><option value="account_deletion">Request account deletion</option></select></div>
- <div class="field"><label for="privacyRequestDetails">DETAILS (OPTIONAL)</label><textarea id="privacyRequestDetails" maxlength="2000" rows="3" placeholder="Tell us what information or correction you are requesting. Do not include passwords or verification codes."></textarea></div>
- <button class="secondary" id="downloadMyData" type="button" onclick="downloadMyData()" style="margin:8px 0">Download a copy of my TIMOVO data</button>
- <p id="dataExportMessage" class="muted" aria-live="polite">Your export is assembled securely from your signed-in account and the records your account is permitted to access.</p>
- <button class="primary" id="submitPrivacyRequest" type="button" onclick="submitPrivacyRequest()">Submit privacy request</button>
- <p id="privacyRequestMessage" class="muted" aria-live="polite"></p>
- <div style="margin-top:18px"><strong>My privacy requests</strong><div id="privacyRequestHistory" class="muted" style="margin-top:8px">Your submitted requests will appear here.</div></div>
- <small class="muted">A deletion request is reviewed before action. Some records may need to be retained where law or unresolved safety, payment or dispute obligations require it. TIMOVO does not delete your account automatically from this form.</small>
-</section>
+
+
+
 <div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Choose a new password</h3>
  <p class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol. Enter it twice.</p>
@@ -1072,7 +1128,6 @@ let currentProfileAvatarUrl="";
 async function loadProfile(){
  const panel=document.getElementById("profilePanel");
  if(!currentUser){panel.classList.add("hidden");return;}
- panel.classList.remove("hidden");
  try{
   const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",currentUser.id).maybeSingle();
   if(error){message("profileMessage","Your profile is temporarily unavailable. Check your connection and refresh.");return;}
@@ -1502,6 +1557,15 @@ async function logout(){
 function openAccountSection(id){
  const target=document.getElementById(id);
  if(!target){message("authMessage","That account section is not available yet.");return;}
+ const settingsIds=["profilePanel","privacyControlsPanel","communicationSettingsPanel"];
+ if(settingsIds.includes(id)){
+  settingsIds.forEach(panelId=>document.getElementById(panelId)?.classList.add("hidden"));
+  target.classList.remove("hidden");
+  document.getElementById("accountSettingsHub")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
+  document.querySelectorAll(".timovo-settings-nav button").forEach(button=>button.classList.toggle("is-active",button.getAttribute("onclick")?.includes("'"+id+"'")));
+  return;
+ }
  target.classList.remove("hidden");
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
@@ -1614,7 +1678,7 @@ async function refreshAccount(){
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,false);
   setHidden(document.getElementById("passengerBookingsPanel"),true);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);setHidden(document.getElementById("driverApplicationEntry"),true);
-  document.getElementById("profilePanel").classList.add("hidden");
+  setHidden(document.getElementById("accountSettingsHub"),true);
   setHidden(document.getElementById("communicationSettingsPanel"),true);
   setHidden(document.getElementById("privacyControlsPanel"),true);
   setHidden(document.getElementById("openUniversalPrivacyControls"),true);
@@ -1653,9 +1717,10 @@ async function refreshAccount(){
  setHidden(accountSection,false);
  setHidden(document.querySelector(".timovo-account-hub"),role!=="passenger");
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
- setHidden(document.getElementById("profilePanel"),false);
- setHidden(document.getElementById("communicationSettingsPanel"),role!=="passenger");
- setHidden(document.getElementById("privacyControlsPanel"),false);
+ setHidden(document.getElementById("profilePanel"),true);
+ setHidden(document.getElementById("communicationSettingsPanel"),true);
+ setHidden(document.getElementById("privacyControlsPanel"),true);
+ setHidden(document.getElementById("openCommunicationSettings"),role==="admin"||role==="driver");
  setHidden(document.getElementById("openUniversalPrivacyControls"),role==="passenger");
  setHidden(document.getElementById("safetySupportPanel"),role!=="passenger");
  setHidden(notificationSection,role!=="passenger");
