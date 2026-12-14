@@ -2314,9 +2314,14 @@ async function loadDriverCompletedTrips(){
  if(!currentUser){area.innerHTML="";return;}
  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Loading completed trips...</p>";
  try{
-  const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at")
+  const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,trip_completed_at,agreed_fare,currency")
    .eq("driver_id",currentUser.id).eq("status","completed").order("trip_completed_at",{ascending:false}).limit(50);
   if(error){area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips are temporarily unavailable. Check your connection and refresh your driver workspace.</p>";return;}
+  const {data:paymentStatusRows,error:paymentStatusError}=await db.rpc("driver_get_my_completed_trip_payment_statuses",{p_booking_ids:data.map(trip=>trip.id)});
+  const paymentStatusByBooking=new Map();
+  if(!paymentStatusError&&Array.isArray(paymentStatusRows)){
+   paymentStatusRows.forEach(row=>paymentStatusByBooking.set(row.booking_id,row));
+  }
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3>";
   const {data:summary,error:summaryError}=await db.rpc("get_my_trip_rating_summary");
   if(!summaryError&&summary){
@@ -2371,6 +2376,24 @@ async function loadDriverCompletedTrips(){
    const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
    const route=document.createElement("p");route.className="muted";route.textContent=trip.pickup+" → "+trip.destination+" · "+trip.city+(trip.state?", "+trip.state:"");
    card.append(title,route);
+   if(trip.agreed_fare!==null&&trip.agreed_fare!==undefined){
+    const fare=document.createElement("p");fare.className="muted";
+    fare.textContent="Gross agreed fare: ₦"+Number(trip.agreed_fare).toLocaleString("en-NG",{maximumFractionDigits:0});
+    card.appendChild(fare);
+   }
+   const payment=document.createElement("p");payment.className="muted";
+   const paymentInfo=paymentStatusByBooking.get(trip.id);
+   if(paymentStatusError){
+    payment.textContent="Online payment status is temporarily unavailable.";
+   }else if(!paymentInfo||paymentInfo.online_payment_status==="not_recorded"){
+    payment.textContent="No online payment attempt recorded. Cash collection is not tracked in this status.";
+   }else{
+    const state=paymentInfo.online_payment_status;
+    const labels={succeeded:"Online payment: verified",created:"Online payment: checkout created, not confirmed",pending:"Online payment: pending, not confirmed",failed:"Online payment: failed",cancelled:"Online payment: cancelled",partially_refunded:"Online payment: partially refunded",refunded:"Online payment: refunded"};
+    payment.textContent=(labels[state]||"Online payment: "+state.replaceAll("_"," "))+
+     (Number(paymentInfo.amount_refunded)>0?" · Refunded: ₦"+Number(paymentInfo.amount_refunded).toLocaleString("en-NG",{maximumFractionDigits:0}):"");
+   }
+   card.appendChild(payment);
    area.appendChild(card);
    try{void renderTripCounterpartProfile(card,trip.id);}catch(_){}
    try{await renderTripReview(card,trip.id);}catch(_){}
