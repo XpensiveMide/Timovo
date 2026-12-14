@@ -640,6 +640,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </style>
 <style>
 /* Compact, unified account settings */
+#welcome{margin:0 0 8px;padding:8px 11px;border:1px solid rgba(198,215,195,.7);border-radius:10px;background:rgba(255,255,255,.72);color:#596b64;font-size:10px;font-weight:700;letter-spacing:.02em}
 .timovo-settings-card{margin:14px 0 18px;padding:clamp(14px,2.2vw,22px);border:1px solid rgba(193,207,194,.65);border-radius:20px;background:linear-gradient(145deg,#fff 0%,#f7faf6 100%);box-shadow:0 12px 30px rgba(9,31,39,.06)}
 .timovo-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .timovo-settings-head>div{min-width:0}
@@ -781,7 +782,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
   <button type="button" onclick="openAccountSection('profilePanel')">Profile</button>
-  <button type="button" onclick="document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
+  <button type="button" onclick="document.querySelector('.timovo-settings-security').open=true;document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
   <button type="button" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
   <button type="button" id="openCommunicationSettings" onclick="openAccountSection('communicationSettingsPanel')">Communication</button>
  </nav>
@@ -1687,6 +1688,7 @@ async function refreshAccount(){
   return;
  }
 
+ setHidden(document.getElementById("accountSettingsHub"),false);
  await loadLinkedAuthMethods();
  const [adminResult,driverResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",currentUser.id).maybeSingle(),
