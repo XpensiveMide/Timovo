@@ -2091,25 +2091,52 @@ async function renderTripReview(container,bookingId){
   if(result.error){status.textContent="Review status could not be checked. Refresh to try again.";return;}
   existing=result.data;
  }catch(error){status.textContent="Review status could not be checked. Check your connection and refresh.";return;}
- if(existing){status.textContent="You rated this trip "+existing.rating+"/5. Thank you for your feedback.";return;}
+ if(existing){
+  const stars=document.createElement("div");stars.setAttribute("aria-label",existing.rating+" out of 5 stars");
+  stars.textContent="★".repeat(Number(existing.rating))+"☆".repeat(5-Number(existing.rating));
+  stars.style.fontSize="22px";stars.style.letterSpacing="3px";stars.style.color="#b88632";
+  const saved=document.createElement("p");saved.className="muted";saved.textContent="Your rating: "+existing.rating+"/5 · Thank you for helping improve TIMOVO.";
+  panel.append(stars,saved);return;
+ }
  status.textContent="Your rating is private to the trip participants and helps improve TIMOVO.";
- const rating=document.createElement("select");rating.setAttribute("aria-label","Trip rating");
- [["5","5/5 · Excellent"],["4","4/5 · Good"],["3","3/5 · Average"],["2","2/5 · Needs improvement"],["1","1/5 · Poor"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;rating.appendChild(option);});
+ let selectedRating=5;
+ const ratingGroup=document.createElement("div");
+ ratingGroup.setAttribute("role","group");ratingGroup.setAttribute("aria-label","Choose your trip rating");
+ ratingGroup.style.display="flex";ratingGroup.style.gap="8px";ratingGroup.style.margin="10px 0";
+ const ratingLabel=document.createElement("small");ratingLabel.className="muted";ratingLabel.textContent="5/5 · Excellent";
+ const ratingNames={1:"Poor",2:"Needs improvement",3:"Average",4:"Good",5:"Excellent"};
+ const starButtons=[];
+ const updateStars=()=>{
+  starButtons.forEach((button,index)=>{
+   button.textContent=index<selectedRating?"★":"☆";
+   button.setAttribute("aria-pressed",String(index+1===selectedRating));
+   button.style.color=index<selectedRating?"#b88632":"#77808b";
+  });
+  ratingLabel.textContent=selectedRating+"/5 · "+ratingNames[selectedRating];
+ };
+ for(let value=1;value<=5;value++){
+  const star=document.createElement("button");star.type="button";star.textContent="★";
+  star.setAttribute("aria-label",value+" out of 5 stars");
+  star.style.cssText="font-size:30px;line-height:1;padding:4px;border:0;background:transparent;cursor:pointer";
+  star.onclick=()=>{selectedRating=value;updateStars();};
+  starButtons.push(star);ratingGroup.appendChild(star);
+ }
+ updateStars();
  const comment=document.createElement("textarea");comment.rows=2;comment.maxLength=1000;comment.placeholder="Optional feedback (up to 1,000 characters)";comment.style.width="100%";comment.style.padding="10px";comment.style.marginTop="8px";
  const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent="Submit rating";
  submit.onclick=async()=>{
   if(comment.value.length>1000){status.textContent="Feedback must be no longer than 1,000 characters.";return;}
-  if(!confirm("Submit your "+rating.value+"-star trip rating? Ratings cannot be edited after submission."))return;
+  if(!confirm("Submit your "+selectedRating+"-star trip rating? Ratings cannot be edited after submission."))return;
   submit.disabled=true;status.textContent="Submitting your rating...";
   try{
-   const {error}=await db.rpc("submit_trip_review",{p_booking_id:bookingId,p_rating:Number(rating.value),p_comment:comment.value.trim()||null});
+   const {error}=await db.rpc("submit_trip_review",{p_booking_id:bookingId,p_rating:selectedRating,p_comment:comment.value.trim()||null});
    if(error){status.textContent="Your rating could not be confirmed. Refresh the trip history before trying again.";return;}
    status.textContent="Thank you. Your verified trip rating has been submitted.";
-   rating.disabled=true;comment.disabled=true;submit.remove();
+   ratingGroup.querySelectorAll("button").forEach(button=>button.disabled=true);comment.disabled=true;submit.remove();
   }catch(error){status.textContent="The rating response was interrupted. Refresh the trip history to check whether it was submitted before retrying.";}
   finally{if(submit.isConnected)submit.disabled=false;}
  };
- panel.append(rating,comment,submit);
+ panel.append(ratingGroup,ratingLabel,comment,submit);
 }
 
 async function loadDriverCompletedTrips(){
