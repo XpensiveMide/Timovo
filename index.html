@@ -7593,6 +7593,128 @@ footer{color:#d4dfe0}
  #adminDashboard .ct-topline{align-items:flex-start!important;gap:8px!important;flex-wrap:wrap!important}
 }
 
+
+/* TIMOVO whole-platform layout pass — consistent density across landing, passenger, driver and admin */
+:root{scroll-padding-top:14px}
+main.wrap{padding-bottom:18px}
+.hero{min-height:228px!important;padding:22px clamp(17px,3vw,30px)!important;border-radius:19px!important}
+.hero h1{margin:9px 0 10px!important;line-height:1.04!important}
+.hero p{line-height:1.5!important;margin:7px 0!important}
+.panel{margin-top:10px!important;padding:14px!important;border-radius:15px!important}
+.panel h2{margin-top:0!important;margin-bottom:9px!important}
+.panel h3{margin-top:0}
+.bookingitem{margin-top:8px!important;padding:12px!important;border-radius:13px!important}
+.field{margin:8px 0!important}
+label{margin-bottom:4px!important}
+button.primary,button.secondary{min-height:38px}
+#accountSettingsHub{margin:8px 0 12px!important;padding:13px!important;border-radius:17px!important}
+.timovo-profile-overview{margin:0 0 9px!important;padding:12px 15px!important;border-radius:15px!important;gap:10px!important}
+.timovo-profile-identity{gap:11px!important}
+.timovo-profile-identity img{width:58px!important;height:58px!important;flex-basis:58px!important}
+.timovo-profile-copy small{font-size:8px!important;letter-spacing:1.4px!important}
+.timovo-profile-copy h2{margin:3px 0 2px!important;font-size:19px!important}
+.timovo-profile-copy p{font-size:10px!important;line-height:1.35!important}
+.timovo-profile-actions{gap:6px!important}
+.timovo-profile-actions button{padding:7px 10px!important}
+.timovo-settings-head{gap:8px!important}
+.timovo-settings-head h3{margin:3px 0!important;font-size:19px!important}
+.timovo-settings-head p{font-size:10px!important;line-height:1.35!important}
+.timovo-settings-nav{margin:8px 0 7px!important;padding-bottom:8px!important;gap:6px!important}
+.timovo-settings-nav button{padding:7px 9px!important}
+#accountSettingsHub>.timovo-account-hub{margin-top:9px!important}
+#accountSettingsHub>.timovo-account-hub .timovo-account-heading{padding:10px 2px 7px!important}
+#accountSettingsHub>.timovo-account-hub .timovo-account-grid{gap:8px!important}
+#accountSettingsHub>.timovo-account-hub .timovo-account-tile{min-height:78px!important;padding:10px!important;border-radius:12px!important}
+#accountSettingsHub>.timovo-account-hub .timovo-account-symbol{width:23px!important;height:23px!important}
+#accountSettingsHub .timovo-account-subsections{margin-top:10px!important;padding-top:9px!important}
+#accountSettingsHub .timovo-account-subsection-heading{margin-bottom:7px!important}
+#accountSettingsHub .timovo-account-subsection-heading h4{margin:3px 0!important;font-size:14px!important}
+#accountSettingsHub .timovo-safety-panel{margin:7px 0!important;padding:10px!important}
+#accountSettingsHub #notificationPanel{margin:7px 0!important;padding:10px!important}
+#roleDashboardWorkspace{margin-top:0!important;min-width:0}
+#roleDashboardWorkspace>.panel,#roleDashboardWorkspace>#driverDashboard,#roleDashboardWorkspace>#adminDashboard{margin:0!important;min-width:0}
+#passengerBookingsPanel{padding:12px!important}
+#passengerBookingsPanel #bookingHistory{margin-top:8px!important}
+#driverDashboard{padding:14px!important}
+#driverDashboard .driver-dashboard-heading{gap:9px!important;margin:0 0 8px!important;font-size:20px!important}
+#driverDashboard .driver-photo-sticker{width:42px!important;height:42px!important;flex-basis:42px!important;border-radius:11px!important}
+#driverDashboard .driver-visual-banner{min-height:112px!important;margin:8px 0 10px!important;border-radius:14px!important}
+#driverDashboard .driver-visual-copy{padding:13px!important}
+#driverDashboard .driver-visual-copy strong{font-size:21px!important}
+#driverDashboard .driver-visual-copy p{margin-top:5px!important;font-size:11px!important}
+#driverDashboard>p.muted{margin:5px 0 8px!important;font-size:10px!important;line-height:1.35!important}
+#driverDashboard .driver-section-title{gap:8px!important;margin:12px 0 7px!important}
+#driverDashboard .driver-section-title img{width:34px!important;height:34px!important;flex-basis:34px!important}
+#driverDashboard .bookingitem,#driverDashboard .panel{margin:8px 0!important;padding:11px!important}
+#driverDashboard input,#driverDashboard select,#driverDashboard textarea{max-width:100%}
+#adminDashboard{margin:0!important;padding:12px!important;border-radius:17px!important}
+#adminDashboard .controltower-layout{min-height:0!important}
+#adminDashboard .ct-main{padding:0!important}
+#adminDashboard .ct-topline{margin:0 0 9px!important;gap:7px!important}
+#adminDashboard .ct-topline h2{font-size:22px!important;margin:3px 0!important}
+#adminDashboard .ct-topline p{font-size:10px!important;line-height:1.4!important}
+#adminDashboard .ct-live{padding:5px 8px!important}
+#adminDashboard .ct-section{margin:0!important;padding:0!important}
+#adminDashboard .ct-section>h3{margin:10px 0 7px!important;font-size:15px!important}
+#adminDashboard .ct-main .panel,#adminDashboard .ct-main .bookingitem,#adminDashboard #adminOperationsOverview,#adminDashboard #adminBookingMonitor{margin:8px 0!important;padding:11px!important;border-radius:12px!important}
+#adminDashboard #adminOverviewCards{gap:7px!important}
+#adminDashboard #adminOverviewCards>*{padding:9px!important}
+#adminDashboard .ct-module-heading{margin-bottom:9px!important;gap:8px!important}
+#adminDashboard .ct-vendor-grid{gap:8px!important;margin:10px 0!important}
+#adminDashboard .ct-vendor-card{padding:11px!important}
+#adminDashboard .ct-vendor-process{margin-top:10px!important;padding:12px!important}
+#adminDashboard .ct-vendor-process ol{gap:8px!important}
+#adminDashboard .ct-main table{max-width:100%;overflow-x:auto}
+@media(max-width:760px){
+ main.wrap{padding:8px!important}
+ .hero{min-height:190px!important;padding:17px 14px!important;border-radius:15px!important}
+ .hero h1{font-size:clamp(24px,7vw,32px)!important;margin:7px 0!important}
+ .hero p{font-size:11px!important;line-height:1.4!important}
+ .panel{padding:10px!important;margin-top:8px!important;border-radius:12px!important}
+ .panel h2{font-size:16px!important;margin-bottom:7px!important}
+ .bookingitem{padding:9px!important;margin-top:7px!important}
+ #accountSettingsHub{padding:9px!important;margin:6px 0 9px!important;border-radius:13px!important}
+ .timovo-profile-overview{padding:9px!important;gap:8px!important}
+ .timovo-profile-identity img{width:48px!important;height:48px!important;flex-basis:48px!important}
+ .timovo-profile-copy h2{font-size:16px!important}
+ .timovo-profile-copy p{font-size:9px!important}
+ .timovo-profile-actions button{font-size:9px!important;padding:6px 8px!important}
+ .timovo-settings-head h3{font-size:17px!important}
+ .timovo-settings-head p{font-size:9px!important}
+ .timovo-settings-nav{margin:6px 0!important;padding-bottom:6px!important}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-heading{padding:8px 0 6px!important}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-grid{gap:6px!important}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-tile{min-height:68px!important;padding:8px!important}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-tile strong{font-size:11px!important}
+ #accountSettingsHub>.timovo-account-hub .timovo-account-tile small{font-size:9px!important;line-height:1.25!important}
+ #accountSettingsHub .timovo-account-subsections{margin-top:8px!important;padding-top:7px!important}
+ #accountSettingsHub .timovo-safety-panel,#accountSettingsHub #notificationPanel{padding:8px!important;margin:6px 0!important}
+ #roleDashboardWorkspace{margin-top:0!important}
+ #driverDashboard{padding:9px!important}
+ #driverDashboard .driver-dashboard-heading{font-size:17px!important}
+ #driverDashboard .driver-visual-banner{min-height:92px!important;margin:6px 0 8px!important}
+ #driverDashboard .driver-visual-copy{padding:10px!important}
+ #driverDashboard .driver-visual-copy span{font-size:8px!important;margin-bottom:5px!important}
+ #driverDashboard .driver-visual-copy strong{font-size:18px!important}
+ #driverDashboard .driver-visual-copy p{font-size:9px!important;line-height:1.3!important}
+ #driverDashboard .driver-section-title{margin:9px 0 6px!important}
+ #driverDashboard .driver-section-title img{width:30px!important;height:30px!important;flex-basis:30px!important}
+ #driverDashboard .bookingitem,#driverDashboard .panel{padding:8px!important;margin:6px 0!important}
+ #adminDashboard{padding:8px!important;border-radius:13px!important}
+ #adminDashboard .ct-topline h2{font-size:19px!important}
+ #adminDashboard .ct-topline p{font-size:9px!important}
+ #adminDashboard .ct-main .panel,#adminDashboard .ct-main .bookingitem,#adminDashboard #adminOperationsOverview,#adminDashboard #adminBookingMonitor{padding:8px!important;margin:6px 0!important}
+ #adminDashboard .ct-section>h3{font-size:13px!important;margin:8px 0 5px!important}
+ #adminDashboard #adminOverviewCards{gap:5px!important}
+ #adminDashboard #adminOverviewCards>*{padding:7px!important}
+ #adminDashboard .ct-main input,#adminDashboard .ct-main select,#adminDashboard .ct-main textarea{min-height:38px!important}
+}
+@media(max-width:380px){
+ #accountSettingsHub>.timovo-account-hub .timovo-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #driverDashboard .driver-visual-banner{min-height:86px!important}
+ #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
 </style>
 
 <script id="timovo-live-availability-script">
