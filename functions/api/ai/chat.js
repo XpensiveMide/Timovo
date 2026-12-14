@@ -192,8 +192,8 @@ export async function onRequest({ request, env }) {
       const allowedServices = ["ride", "express", "logistics", "executive", "business"];
       const allowedVehicles = ["Economy car", "Comfort car", "Motorcycle", "Truck", "Executive car", "Van"];
       const cleanText = value => typeof value === "string" ? value.trim().slice(0, 120) : null;
-      const explicitlyImmediate = /\\b(now|right now|right away|immediately|as soon as possible)\\b/i.test(prompt);
-      const explicitlyScheduled = /\\b(tomorrow|next week|next month|scheduled|book for|on (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\\d{1,2}(:\\d{2})?\\s?(am|pm))\\b/i.test(prompt);
+      const explicitlyImmediate = /\b(now|right now|right away|immediately|as soon as possible)\b/i.test(prompt);
+      const explicitlyScheduled = /\b(tomorrow|next week|next month|scheduled|book for|on (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{1,2}(:\d{2})?\s?(am|pm))\b/i.test(prompt);
       const booking = {
         pickup: cleanText(parsed.pickup) || bookingContext?.pickup || null,
         destination: cleanText(parsed.destination) || bookingContext?.destination || null,
