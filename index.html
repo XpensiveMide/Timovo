@@ -3492,17 +3492,32 @@ async function loadBookingsInternal(loadId){
     div.appendChild(refundState);
    }else{
     const requestRefund=document.createElement("button");requestRefund.className="secondary";requestRefund.type="button";requestRefund.textContent="Request payment refund";
-    requestRefund.onclick=async()=>{
-     const reason=window.prompt("Why are you requesting a refund? (5–500 characters)");
-     if(reason===null)return;
-     if(reason.trim().length<5||reason.trim().length>500){message("bookingMessage","Please enter a reason between 5 and 500 characters.");return;}
-     requestRefund.disabled=true;requestRefund.textContent="Submitting request...";
-     const {data:result,error:requestError}=await db.rpc("customer_request_trip_refund",{p_booking_id:item.id,p_reason:reason.trim()});
-     if(requestError){requestRefund.disabled=false;requestRefund.textContent="Request payment refund";message("bookingMessage",requestError.message||"Refund request could not be submitted.");return;}
-     message("bookingMessage","Refund request submitted for administrator review. Amount: ₦"+Number(result.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+".");
-     await loadBookings();
+    const refundForm=document.createElement("div");refundForm.className="offeritem";refundForm.hidden=true;refundForm.style.marginTop="10px";
+    const refundLabel=document.createElement("label");refundLabel.textContent="Why are you requesting a refund? (5–500 characters)";
+    const refundReason=document.createElement("textarea");refundReason.rows=3;refundReason.maxLength=500;refundReason.placeholder="Explain what happened and why you are requesting the refund.";refundReason.style.width="100%";refundReason.style.padding="10px";refundReason.style.border="1px solid #dce2e9";refundReason.style.borderRadius="10px";
+    refundLabel.appendChild(refundReason);
+    const refundActions=document.createElement("div");refundActions.className="inlineactions";
+    const submitRefund=document.createElement("button");submitRefund.className="primary";submitRefund.type="button";submitRefund.textContent="Submit refund request";
+    const cancelRefund=document.createElement("button");cancelRefund.className="secondary";cancelRefund.type="button";cancelRefund.textContent="Cancel";
+    const refundFormStatus=document.createElement("p");refundFormStatus.className="muted";refundFormStatus.setAttribute("aria-live","polite");
+    requestRefund.onclick=()=>{refundForm.hidden=!refundForm.hidden;if(!refundForm.hidden)refundReason.focus();};
+    cancelRefund.onclick=()=>{refundForm.hidden=true;refundReason.value="";refundFormStatus.textContent="";};
+    submitRefund.onclick=async()=>{
+     const reason=refundReason.value.trim();
+     if(reason.length<5||reason.length>500){refundFormStatus.textContent="Please enter a reason between 5 and 500 characters.";refundReason.focus();return;}
+     submitRefund.disabled=true;cancelRefund.disabled=true;refundFormStatus.textContent="Submitting refund request...";
+     try{
+      const {data:result,error:requestError}=await db.rpc("customer_request_trip_refund",{p_booking_id:item.id,p_reason:reason});
+      if(requestError){refundFormStatus.textContent=requestError.message||"Refund request could not be submitted.";return;}
+      if(!result?.request_id){refundFormStatus.textContent="The refund request could not be confirmed. Refresh your bookings before trying again.";return;}
+      message("bookingMessage","Refund request submitted for administrator review. Amount: ₦"+Number(result.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+".");
+      await loadBookings();
+     }catch(_){refundFormStatus.textContent="We could not confirm the request. Refresh your bookings and check its status before submitting again.";}
+     finally{submitRefund.disabled=false;cancelRefund.disabled=false;}
     };
-    div.appendChild(requestRefund);
+    refundActions.append(submitRefund,cancelRefund);
+    refundForm.append(refundLabel,refundActions,refundFormStatus);
+    div.append(requestRefund,refundForm);
    }
   }
   const pickupCode=pickupCodesByBooking.get(item.id);
