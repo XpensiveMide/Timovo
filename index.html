@@ -4989,26 +4989,32 @@ async function stopTripLocationSharing(bookingId) {
   await loadDriverActiveTrips();
 }
 
+let latestDriverActiveTripsLoad=0;
 async function loadDriverActiveTrips() {
   const area = document.getElementById("driverActiveTrips");
   if (!area) return;
+  const loadId=++latestDriverActiveTripsLoad;
+  const driverId=currentUser?.id||null;
   try {
-    await loadDriverActiveTripsInternal();
+    await loadDriverActiveTripsInternal(loadId,driverId);
   } catch (_) {
+    if(loadId!==latestDriverActiveTripsLoad||currentUser?.id!==driverId)return;
     area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Active trips could not be confirmed. Check your connection, refresh the driver workspace and verify each trip's current status before taking action.</p>";
   }
 }
 
-async function loadDriverActiveTripsInternal() {
+async function loadDriverActiveTripsInternal(loadId,driverId) {
   const area = document.getElementById("driverActiveTrips");
   if (!area) return;
-  if (!currentUser) { area.innerHTML = ""; return; }
+  const isCurrent=()=>loadId===latestDriverActiveTripsLoad&&currentUser?.id===driverId&&currentUser?.role==="driver";
+  if (!driverId||!isCurrent()) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
     .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_arrived_at,trip_started_at,pickup_latitude,pickup_longitude")
-    .eq("driver_id", currentUser.id)
+    .eq("driver_id", driverId)
     .in("status", ["accepted","arrived","in_progress"])
     .order("created_at", { ascending: true });
+  if(!isCurrent())return;
   if (error) { area.textContent = "Your active trips are temporarily unavailable. Check your connection and refresh."; return; }
   const activeTripIds=new Set((data||[]).map(trip=>trip.id));
   for (const id of [...sharedLocationBookingIds]) {
@@ -5018,12 +5024,14 @@ async function loadDriverActiveTripsInternal() {
   // Precise driver coordinates are temporary trip data. Remove this driver's
   // saved location rows once their associated trips are no longer active.
   const {data:allLocationRows,error:locationCleanupReadError}=await db.from("driver_locations")
-    .select("booking_id,updated_at").eq("driver_id",currentUser.id).limit(200);
+    .select("booking_id,updated_at").eq("driver_id",driverId).limit(200);
+  if(!isCurrent())return;
   if(!locationCleanupReadError&&allLocationRows?.length){
     const staleLocationIds=allLocationRows.filter(row=>!activeTripIds.has(row.booking_id)).map(row=>row.booking_id);
     if(staleLocationIds.length){
       const {error:locationCleanupError}=await db.from("driver_locations").delete()
-        .eq("driver_id",currentUser.id).in("booking_id",staleLocationIds);
+        .eq("driver_id",driverId).in("booking_id",staleLocationIds);
+      if(!isCurrent())return;
       if(locationCleanupError)statusMessage("A completed trip's last location could not yet be cleared. It will be retried on refresh.");
     }
   }
@@ -5033,8 +5041,10 @@ async function loadDriverActiveTripsInternal() {
     return;
   }
   const tripIds=data.map(trip=>trip.id);
-  const {data:locationRows}=await db.from("driver_locations")
-    .select("booking_id,updated_at").eq("driver_id",currentUser.id).in("booking_id",tripIds);
+  const {data:locationRows, error:activeLocationError}=await db.from("driver_locations")
+    .select("booking_id,updated_at").eq("driver_id",driverId).in("booking_id",tripIds);
+  if(!isCurrent())return;
+  if(activeLocationError){area.textContent="Your active trips loaded, but location-sharing status could not be checked. Refresh before changing sharing settings.";return;}
   const locationByTrip=new Map((locationRows||[]).map(row=>[row.booking_id,row]));
   data.forEach(trip => {
     const card = document.createElement("div");
