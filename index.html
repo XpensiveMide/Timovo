@@ -2308,6 +2308,64 @@ async function renderTripReview(container,bookingId){
  panel.append(ratingGroup,ratingLabel,comment,submit);
 }
 
+async function loadDriverWeeklyGoals(notice=""){
+ const area=document.getElementById("driverWeeklyGoals");
+ if(!area)return;
+ if(!currentUser){area.innerHTML="";return;}
+ area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Loading your real trip activity...</p></section>";
+ try{
+  const {data,error}=await db.rpc("driver_get_my_weekly_goal");
+  if(error||!data){area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Your weekly progress is temporarily unavailable. Refresh your driver workspace to try again.</p></section>";return;}
+  const tripGoal=Math.max(1,Math.min(200,Number(data.weekly_trip_goal)||10));
+  const fareGoal=Math.max(0,Math.min(50000000,Number(data.weekly_gross_fare_goal)||0));
+  const completed=Math.max(0,Number(data.completed_trips)||0);
+  const gross=Math.max(0,Number(data.gross_agreed_fares)||0);
+  const tripPct=Math.min(100,Math.round(completed/tripGoal*100));
+  const farePct=fareGoal>0?Math.min(100,Math.round(gross/fareGoal*100)):0;
+  const money=value=>"₦"+Math.round(value).toLocaleString("en-NG");
+  area.innerHTML=`<section class="panel" aria-labelledby="driverWeeklyGoalsTitle">
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div><small style="color:#829b4c;font-weight:900;letter-spacing:1.8px">DRIVER ADVANTAGE</small><h3 id="driverWeeklyGoalsTitle" style="margin:7px 0">Your weekly goals</h3>
+    <p class="muted">Set a realistic target and track completed trips from your own TIMOVO account. Week resets Monday at 00:00 Nigeria time.</p></div>
+    <span class="pill">REAL ACTIVITY ONLY</span>
+   </div>
+   <div class="bookingitem" style="margin:12px 0">
+    <div style="display:flex;justify-content:space-between;gap:10px"><strong>Completed trips</strong><strong>${completed} / ${tripGoal}</strong></div>
+    <div role="progressbar" aria-label="Weekly completed trip goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${tripPct}" style="height:9px;background:#e7ece6;border-radius:99px;overflow:hidden;margin:9px 0"><div style="height:100%;width:${tripPct}%;background:linear-gradient(90deg,#9fcf4d,#d6ef9c);border-radius:99px"></div></div>
+    <p class="muted">${Math.max(0,tripGoal-completed)} more completed trip(s) to reach your target.</p>
+   </div>
+   <div class="bookingitem" style="margin:12px 0">
+    <div style="display:flex;justify-content:space-between;gap:10px"><strong>Gross agreed fares</strong><strong>${money(gross)}${fareGoal>0?" / "+money(fareGoal):""}</strong></div>
+    ${fareGoal>0?`<div role="progressbar" aria-label="Weekly gross agreed fare goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${farePct}" style="height:9px;background:#e7ece6;border-radius:99px;overflow:hidden;margin:9px 0"><div style="height:100%;width:${farePct}%;background:linear-gradient(90deg,#d3ad60,#f0d99a);border-radius:99px"></div></div><p class="muted">${money(Math.max(0,fareGoal-gross))} remaining to your gross-fare target.</p>`:"<p class='muted'>No gross-fare target set yet.</p>"}
+    <p class="muted">Gross agreed fares are not take-home earnings, platform-fee deductions or confirmed payouts.</p>
+   </div>
+   <div class="row" style="margin-top:14px">
+    <div class="field"><label for="driverWeeklyTripGoal">WEEKLY COMPLETED-TRIP TARGET</label><input id="driverWeeklyTripGoal" type="number" min="1" max="200" step="1" value="${tripGoal}"></div>
+    <div class="field"><label for="driverWeeklyFareGoal">WEEKLY GROSS-FARE TARGET (₦)</label><input id="driverWeeklyFareGoal" type="number" min="0" max="50000000" step="1000" value="${fareGoal}"></div>
+   </div>
+   <button class="primary" type="button" id="saveDriverWeeklyGoals">Save my weekly goals</button>
+   <p class="muted" id="driverWeeklyGoalMessage" aria-live="polite">${notice||"Progress updates from verified completed bookings. No sample trips or estimated income are included."}</p>
+  </section>`;
+  const save=document.getElementById("saveDriverWeeklyGoals");
+  save.onclick=async()=>{
+   const trips=Number(document.getElementById("driverWeeklyTripGoal").value);
+   const fare=Number(document.getElementById("driverWeeklyFareGoal").value);
+   const message=document.getElementById("driverWeeklyGoalMessage");
+   if(!Number.isInteger(trips)||trips<1||trips>200){message.textContent="Choose a weekly trip target from 1 to 200.";return;}
+   if(!Number.isFinite(fare)||fare<0||fare>50000000){message.textContent="Choose a gross-fare target from ₦0 to ₦50,000,000.";return;}
+   save.disabled=true;message.textContent="Saving your weekly goals...";
+   try{
+    const {error:saveError}=await db.rpc("driver_set_my_weekly_goal",{p_weekly_trip_goal:trips,p_weekly_gross_fare_goal:fare});
+    if(saveError){message.textContent="Your goals could not be saved. Check your connection and try again.";return;}
+    await loadDriverWeeklyGoals("Your weekly goals have been saved.");
+   }catch(error){message.textContent="We could not confirm the save. Refresh your driver workspace to check the current goals.";}
+   finally{if(save.isConnected)save.disabled=false;}
+  };
+ }catch(error){
+  area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Weekly progress could not be loaded. Refresh your driver workspace to try again.</p></section>";
+ }
+}
+
 async function loadDriverCompletedTrips(){
  const area=document.getElementById("driverCompletedTrips");
  if(!area)return;
@@ -3292,6 +3350,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
+  <div id="driverWeeklyGoals"></div>
   <div id="driverOpenBookings"></div>
   <div id="driverActiveTrips"></div>
   <div id="driverCompletedTrips"></div>
@@ -3438,6 +3497,7 @@ async function loadDriverDashboard() {
   status.textContent = "Driver verification: " + driver.verification_status.toUpperCase() + ". Availability: " + (driver.is_available ? "Available" : "Unavailable");
   document.getElementById("driverAiPanel").classList.remove("hidden");
   document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
+  await loadDriverWeeklyGoals();
 
   application.innerHTML = `
     <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Your operating location</h3>
