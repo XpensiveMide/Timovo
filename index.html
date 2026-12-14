@@ -5364,7 +5364,7 @@ async function loadDriverOpenBookings() {
   };
   const dispatchNow=new Date().toISOString();
   const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
-  const { data: jobs, error } = await db.from("bookings")
+  const { data: bookingRows, error } = await db.from("bookings")
     .select("id,service_type,vehicle_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,scheduled_at,created_at,pickup_latitude,pickup_longitude")
     .eq("status", "pending")
     .ilike("state", driverArea.operating_state)
@@ -5378,7 +5378,7 @@ async function loadDriverOpenBookings() {
     area.textContent = "Booking requests are temporarily unavailable. Check your connection and refresh.";
     return;
   }
-  const jobsWithDistance=(jobs||[]).map(job=>({
+  const jobsWithDistance=(bookingRows||[]).map(job=>({
     ...job,
     pickupDistanceMeters:hasFreshDriverLocation
       &&job.pickup_latitude!==null&&job.pickup_latitude!==undefined
