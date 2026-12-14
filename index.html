@@ -3365,6 +3365,10 @@ function addEmergencyAssistance(container){
 }
 
 async function renderTripChat(container,bookingId){
+ const chatUserId=currentUser?.id||null;
+ const chatRole=window.timovoAccountRole||null;
+ if(!chatUserId||!["passenger","driver"].includes(chatRole))return;
+ const isChatCurrent=()=>currentUser?.id===chatUserId&&window.timovoAccountRole===chatRole;
  const panel=document.createElement("div");
  panel.className="offeritem";
  const heading=document.createElement("strong");
@@ -3401,9 +3405,10 @@ async function renderTripChat(container,bookingId){
  const load=async()=>{
   const loadId=++latestChatLoad;
   if(!chatHasRendered)list.textContent="Loading messages...";
+  if(!isChatCurrent())return;
   const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
    .eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(50);
-  if(loadId!==latestChatLoad)return;
+  if(loadId!==latestChatLoad||!isChatCurrent())return;
   if(error){chatStatus.textContent="Chat refresh failed. Your existing messages are still shown; try Refresh chat.";return;}
   chatStatus.textContent="";
   chatHasRendered=true;
@@ -3413,9 +3418,9 @@ async function renderTripChat(container,bookingId){
    const bubble=document.createElement("div");
    bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
    bubble.style.borderRadius="10px";
-   bubble.style.background=item.sender_id===currentUser.id?"#edf4ff":"#f4f6f8";
+   bubble.style.background=item.sender_id===chatUserId?"#edf4ff":"#f4f6f8";
    const who=document.createElement("strong");
-   who.textContent=item.sender_id===currentUser.id?"You":"Other trip participant";
+   who.textContent=item.sender_id===chatUserId?"You":"Other trip participant";
    const body=document.createElement("div");body.textContent=item.body;
    const time=document.createElement("small");time.className="muted";
    time.textContent=new Date(item.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
@@ -3426,18 +3431,21 @@ async function renderTripChat(container,bookingId){
  refresh.onclick=()=>void load();
  send.onclick=async()=>{
   const body=input.value.trim();if(!body||send.dataset.sending==="true")return;
+  if(!isChatCurrent()){chatStatus.textContent="Your account changed. Refresh the trip screen before sending a message.";return;}
   send.dataset.sending="true";send.disabled=true;send.textContent="Sending…";
   chatStatus.textContent="Sending your message securely…";
   try{
-   const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:currentUser.id,body});
+   const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:chatUserId,body});
+   if(!isChatCurrent())return;
    if(error){chatStatus.textContent="Message not sent. Your text is still here; check your connection and try again.";return;}
    input.value="";composerCount.textContent="0/1000";
    chatStatus.textContent="Message sent.";
    await load();
-  }catch(error){chatStatus.textContent="We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";}
-  finally{send.dataset.sending="false";send.textContent="Send message";send.disabled=!input.value.trim();}
+  }catch(error){if(isChatCurrent())chatStatus.textContent="We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";}
+  finally{send.dataset.sending="false";send.textContent="Send message";send.disabled=!isChatCurrent()||!input.value.trim();}
  };
  await load();
+ if(!isChatCurrent())return;
  const previous=tripChatChannels.get(bookingId);
  if(previous)await db.removeChannel(previous);
  const previousPoller=tripChatPollers.get(bookingId);
@@ -3459,7 +3467,7 @@ async function renderTripChat(container,bookingId){
  // Realtime is the fast path; polling keeps chat usable when a mobile
  // connection suspends or drops its realtime websocket.
  const poller=setInterval(()=>{
-  if(!document.hidden&&currentUser)void load();
+  if(!document.hidden&&isChatCurrent())void load();
  },20000);
  tripChatPollers.set(bookingId,poller);
 }
