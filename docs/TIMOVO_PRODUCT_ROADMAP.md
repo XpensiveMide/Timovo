@@ -65,6 +65,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Driver availability, service-area selection and live presence controls.
 - Driver active-trip workflow and passenger ratings.
 - **Driver performance summary:** completed trips, gross agreed-fare volume and average gross fare for the last 30 days. It is explicitly not represented as take-home pay or a payout statement.
+- **Completed-trip payment visibility:** drivers can see only the latest online payment state for trips assigned to them, including verified, pending, failed and refunded outcomes. It does not expose payment references or payer details. Cash collection is explicitly not represented as tracked.
 
 ### Still to build
 - Driver earnings ledger showing gross fares, platform fees, adjustments, refunds and actual payouts separately.
@@ -122,13 +123,14 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Added driver 30-day gross-fare activity summary without misrepresenting it as payout income.
 - Added private trusted-contact management and passenger-controlled WhatsApp trip snapshots.
 - Added secure live-trip share tokens, expiry/revocation controls, a public read-only trip viewer and 15-second polling for fresh location updates.
+- Added a driver-scoped database RPC and completed-trip UI for verified online payment outcomes, separate from gross agreed fares.
 - Production hosting: Cloudflare Pages at `https://timovo.pages.dev`; deployment status is verified through the Cloudflare project record.
 - Automated inline-JavaScript syntax workflow passed for the driver fare-summary commit `b16858881d492004e5114c026302e6fccab082cf`.
 - Pickup-code storage was verified in the private schema with RLS enabled and no direct authenticated table SELECT privilege.
 
 ## Next build order
 
-1. Validate pickup PIN and live-trip link end-to-end with separate passenger/driver accounts and real location updates.
+1. Validate pickup PIN, live-trip link and payment visibility end-to-end with separate passenger/driver accounts and test payment events.
 2. Build route anomaly detection and road-route ETA / distance using a reliable routing provider.
 3. Strengthen matching with driver destination preferences and trip reliability.
 4. Build driver earnings ledger and transparent payout accounting.
