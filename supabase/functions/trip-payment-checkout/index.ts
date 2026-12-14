@@ -67,7 +67,27 @@ Deno.serve(async (req) => {
     booking_id: booking.id, payer_id: userData.user.id, provider: "paystack", provider_reference: reference,
     idempotency_key: body.idempotency_key, amount: amountNaira, currency: "NGN", status: "pending",
   }).select("id").single();
-  if (insertError || !attempt) return reply({ error: "Could not create payment record." }, 500, origin);
+  if (insertError || !attempt) {
+    // A parallel request may have reserved this booking or reused the same idempotency key.
+    const { data: recovered, error: recoveryError } = await admin.from("trip_payment_attempts")
+      .select("id,booking_id,payer_id,status,provider_reference,checkout_url,amount,currency")
+      .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
+      .in("status", ["created", "pending", "succeeded", "partially_refunded"])
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!recoveryError && recovered) {
+      if (["succeeded", "partially_refunded"].includes(recovered.status)) {
+        return reply({ status: "already_paid", reference: recovered.provider_reference,
+          amount: Number(recovered.amount), currency: recovered.currency,
+          message: "This booking already has a successful online payment. No second charge was started." }, 200, origin);
+      }
+      if (recovered.checkout_url) {
+        return reply({ authorization_url: recovered.checkout_url, reference: recovered.provider_reference,
+          amount: Number(recovered.amount), currency: recovered.currency, resumed: true }, 200, origin);
+      }
+      return reply({ error: "A payment attempt is already being prepared. Please refresh your bookings shortly." }, 409, origin);
+    }
+    return reply({ error: "Could not create payment record. No new charge was started." }, 500, origin);
+  }
   const allowedOrigin = origin === "https://timovo.pages.dev" || /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
   const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
