@@ -7333,34 +7333,41 @@ async function loadAdminDashboard() {
   const today = nigeriaDateString();
   const [{ data: licenceDocs, error: licenceError }, { data: vehicleRows, error: vehicleRowsError }] = await Promise.all([
     db.from("driver_verification_documents")
-      .select("driver_id,document_type,review_status,valid_until")
+      .select("id,driver_id,document_type,review_status,valid_until,submitted_at")
+      .order("submitted_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(1000),
     db.from("vehicles")
-      .select("id,driver_id,verification_status,vehicle_verification_documents(document_type,review_status,valid_until)")
+      .select("id,driver_id,verification_status,vehicle_verification_documents(id,document_type,review_status,valid_until,submitted_at)")
       .limit(1000)
   ]);
+  const latestReviewDocument = (documents, type) => (documents || [])
+    .filter(doc => doc.document_type === type)
+    .sort((a,b) => new Date(b.submitted_at || 0) - new Date(a.submitted_at || 0) ||
+      String(b.id || "").localeCompare(String(a.id || "")))[0] || null;
   const readinessByDriver = new Map();
-  drivers.forEach(driver => readinessByDriver.set(driver.id, {
-    identity: !licenceError && (licenceDocs || []).some(doc =>
-      doc.driver_id === driver.id && doc.document_type === "identity" &&
-      doc.review_status === "approved"
-    ),
-    licence: !licenceError && (licenceDocs || []).some(doc =>
-      doc.driver_id === driver.id && doc.document_type === "drivers_license" &&
-      doc.review_status === "approved" && !!doc.valid_until && doc.valid_until >= today
-    ),
-    vehicle: !vehicleRowsError && (vehicleRows || []).some(vehicle => {
+  drivers.forEach(driver => {
+    const driverDocs = (licenceDocs || []).filter(doc => doc.driver_id === driver.id);
+    const identityDoc = latestReviewDocument(driverDocs, "identity");
+    const licenceDoc = latestReviewDocument(driverDocs, "drivers_license");
+    const eligibleVehicle = !vehicleRowsError && (vehicleRows || []).some(vehicle => {
       if (vehicle.driver_id !== driver.id || vehicle.verification_status !== "approved") return false;
       const docs = vehicle.vehicle_verification_documents || [];
-      const approved = (type, expiryRequired) => docs.some(doc =>
-        doc.document_type === type && doc.review_status === "approved" &&
-        (expiryRequired ? !!doc.valid_until && doc.valid_until >= today : (!doc.valid_until || doc.valid_until >= today))
-      );
-      const road = docs.filter(doc => doc.document_type === "roadworthiness");
-      return approved("vehicle_registration", false) && approved("insurance", true) &&
-        (!road.length || approved("roadworthiness", true));
-    })
-  }));
+      const registration = latestReviewDocument(docs, "vehicle_registration");
+      const insurance = latestReviewDocument(docs, "insurance");
+      const road = latestReviewDocument(docs, "roadworthiness");
+      const current = (doc, expiryRequired) => !!doc && doc.review_status === "approved" &&
+        (expiryRequired ? !!doc.valid_until && doc.valid_until >= today : (!doc.valid_until || doc.valid_until >= today));
+      return current(registration, false) && current(insurance, true) &&
+        (!road || current(road, true));
+    });
+    readinessByDriver.set(driver.id, {
+      identity: !licenceError && identityDoc?.review_status === "approved",
+      licence: !licenceError && licenceDoc?.review_status === "approved" &&
+        !!licenceDoc.valid_until && licenceDoc.valid_until >= today,
+      vehicle: eligibleVehicle
+    });
+  });
 
   area.innerHTML = "";
 
