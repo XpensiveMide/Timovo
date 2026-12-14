@@ -7479,6 +7479,18 @@ footer{color:#d4dfe0}
  #accountSettingsHub>.timovo-account-hub .timovo-account-tile strong{font-size:12px}
  #accountSettingsHub>.timovo-account-hub .timovo-account-tile small{font-size:10px;line-height:1.35}
 }
+
+/* TIMOVO unified admin account: Quick Access is the sole visible admin navigation */
+#adminDashboard .controltower-layout{display:block!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+#adminDashboard .ct-sidebar{display:none!important}
+#adminDashboard .ct-main{width:100%!important;min-width:0!important;max-width:100%!important}
+#adminDashboard .ct-topline{margin-bottom:14px!important}
+#adminDashboard .ct-section{scroll-margin-top:18px}
+@media(max-width:760px){
+ #adminDashboard .ct-main{padding:0!important}
+ #adminDashboard .ct-topline{align-items:flex-start!important;gap:8px!important;flex-wrap:wrap!important}
+}
+
 </style>
 
 <script id="timovo-live-availability-script">
