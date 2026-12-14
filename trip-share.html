@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2a">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Shared trip · TIMOVO</title>
+<style>
+:root{color-scheme:light;--navy:#101b2a;--gold:#d9b76b;--muted:#718096;--line:#e7eaf0}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#172235;font-family:Arial,sans-serif}
+header{background:var(--navy);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:900;letter-spacing:3px;font-size:22px}.brand small{display:block;color:var(--gold);font-size:10px;letter-spacing:2px;margin-top:5px}
+main{max-width:720px;margin:26px auto;padding:0 16px}.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:20px;margin:14px 0;box-shadow:0 8px 26px rgba(16,27,42,.04)}
+.kicker{font-size:10px;letter-spacing:1.8px;font-weight:800;color:#9a7838}.route{font-size:22px;line-height:1.4;font-weight:800;margin:10px 0}
+.meta{color:var(--muted);font-size:13px;line-height:1.6}.status{display:inline-block;background:#eef5e8;color:#416d27;border-radius:20px;padding:7px 11px;font-size:12px;font-weight:800;text-transform:capitalize}
+button,a.button{display:inline-block;border:0;border-radius:10px;background:var(--navy);color:white;padding:12px 15px;font-weight:700;text-decoration:none}
+.map{display:block;width:100%;height:210px;border:1px solid var(--line);border-radius:13px;background:#f6f8fa;display:grid;place-items:center;text-align:center;padding:18px}
+.map strong{display:block;margin-bottom:8px}.map a{color:#234d79;font-weight:700}
+.warning{background:#fff8e8;border:1px solid #ead6a8;border-radius:12px;padding:13px;color:#695323;font-size:12px;line-height:1.6}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:28px}
+</style>
+</head>
+<body>
+<header><div class="brand">TIMOVO<small>EVERY MOVE, ELEVATED.</small></div><span style="font-size:12px;color:#d9b76b">TRIP SHARING</span></header>
+<main>
+ <section class="card">
+  <div class="kicker">PASSENGER-SHARED LIVE TRIP</div>
+  <h1 style="font-size:24px;margin:8px 0">A TIMOVO journey is being shared with you</h1>
+  <p class="muted">This private link provides limited trip details and a recent driver-location update. It does not give access to the passenger's account or other trips.</p>
+  <div id="message" class="warning">Checking this secure trip link…</div>
+ </section>
+ <section id="tripCard" class="card hidden">
+  <div class="kicker">TRIP <span id="reference"></span></div>
+  <div class="route"><span id="pickup"></span><br><span style="color:#b08a42">↓</span><br><span id="destination"></span></div>
+  <div class="meta" id="area"></div>
+  <p><span id="status" class="status"></span></p>
+  <div class="meta" id="service"></div>
+  <div class="meta" id="schedule"></div>
+ </section>
+ <section id="locationCard" class="card hidden">
+  <div class="kicker">DRIVER LOCATION</div>
+  <p id="locationMessage" class="meta">Waiting for a recent location update…</p>
+  <div class="map">
+   <div><strong id="mapTitle">Location is not available yet</strong><span id="mapHint" class="muted">The map appears when a recent driver update is received.</span></div>
+  </div>
+  <p id="updated" class="muted"></p>
+  <a id="mapLink" class="button hidden" target="_blank" rel="noopener noreferrer">Open location map</a>
+ </section>
+ <section class="card">
+  <div class="warning"><strong>Privacy and safety</strong><br>This link expires automatically within two hours and can be stopped earlier by the passenger. Location is shown only when a recent update is available. Do not use this page as a substitute for emergency services. In Nigeria, call 112 for an emergency.</div>
+  <p class="muted">If the link has expired or been stopped, ask the passenger to create a new one from TIMOVO.</p>
+ </section>
+</main>
+<footer>© 2026 TIMOVO · Every Move, Elevated.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://xgtqeoeuxlvqwyqyolki.supabase.co";
+const SUPABASE_KEY="sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const token=new URLSearchParams(location.search).get("token")||"";
+let stopped=false, timer=null, expiryTimer=null;
+const el=id=>document.getElementById(id);
+function showInvalid(message){stopped=true;if(timer)clearInterval(timer);if(expiryTimer)clearTimeout(expiryTimer);el("message").textContent=message;el("message").className="warning";el("tripCard").classList.add("hidden");el("locationCard").classList.add("hidden");}
+function timeText(value){const date=new Date(value);return Number.isNaN(date.getTime())?"":date.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});}
+async function refresh(){
+ if(stopped)return;
+ const {data,error}=await db.rpc("get_public_trip_share",{p_token:token});
+ if(stopped)return;
+ if(error||!data||data.valid!==true){showInvalid(data?.message||"This trip link could not be verified. It may have expired or been stopped.");return;}
+ const trip=data.trip||{};
+ el("message").textContent="This private link is active until "+timeText(trip.expires_at)+". It will stop working automatically after expiry or when the trip ends.";
+ el("reference").textContent=trip.reference||"";
+ el("pickup").textContent=trip.pickup||"Pickup";
+ el("destination").textContent=trip.destination||"Destination";
+ el("area").textContent=[trip.city,trip.state].filter(Boolean).join(", ");
+ el("status").textContent=String(trip.status||"active").replaceAll("_"," ");
+ el("service").textContent=[trip.service_type,trip.vehicle_type].filter(Boolean).join(" · ");
+ el("schedule").textContent=trip.scheduled_at?"Scheduled pickup: "+timeText(trip.scheduled_at):"";
+ el("tripCard").classList.remove("hidden");el("locationCard").classList.remove("hidden");
+ const location=data.location;
+ if(data.location_fresh&&location&&Number.isFinite(Number(location.latitude))&&Number.isFinite(Number(location.longitude))){
+  const lat=Number(location.latitude),lon=Number(location.longitude);
+  const url="https://www.openstreetmap.org/?mlat="+encodeURIComponent(lat)+"&mlon="+encodeURIComponent(lon)+"#map=16/"+encodeURIComponent(lat)+"/"+encodeURIComponent(lon);
+  el("locationMessage").textContent="A recent driver-location update is available.";
+  el("mapTitle").textContent="Recent driver location received";
+  el("mapHint").textContent="Coordinates: "+lat.toFixed(5)+", "+lon.toFixed(5)+(location.accuracy_m?" · accuracy ±"+Math.round(location.accuracy_m)+" m":"");
+  el("mapLink").href=url;el("mapLink").classList.remove("hidden");
+  el("updated").textContent="Last update: "+timeText(location.updated_at);
+ }else{
+  el("locationMessage").textContent=data.location_message||"No recent driver location update.";
+  el("mapTitle").textContent="Waiting for a fresh location";
+  el("mapHint").textContent="This page checks for new location updates automatically.";
+  el("mapLink").classList.add("hidden");el("updated").textContent="";
+ }
+ if(!timer)timer=setInterval(refresh,15000);
+ if(!expiryTimer){
+  const expires=new Date(trip.expires_at).getTime();
+  const remaining=expires-Date.now();
+  if(Number.isFinite(remaining)&&remaining>0)expiryTimer=setTimeout(()=>showInvalid("This trip link has expired. Ask the passenger to share a new link."),remaining+1000);
+ }
+}
+if(!/^[a-f0-9]{64}$/.test(token)){showInvalid("This trip link is invalid. Ask the passenger to create a new link in TIMOVO.");}
+else refresh();
+window.addEventListener("pagehide",()=>{stopped=true;if(timer)clearInterval(timer);if(expiryTimer)clearTimeout(expiryTimer);});
+</script>
+</body>
+</html>
