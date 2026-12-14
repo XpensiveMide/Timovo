@@ -34,10 +34,25 @@ Deno.serve(async (req) => {
   if (!body.booking_id || !body.idempotency_key || body.idempotency_key.length > 120) return reply({ error: "Booking and idempotency key are required." }, 400, origin);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: booking, error: bookingError } = await admin.from("bookings")
-    .select("id,customer_id,status,agreed_fare,currency,driver_id")
+    .select("id,customer_id,status,agreed_fare,currency,driver_id,vehicle_id")
     .eq("id", body.booking_id).maybeSingle();
   if (bookingError || !booking || booking.customer_id !== userData.user.id) return reply({ error: "Booking not found." }, 404, origin);
   if (booking.status !== "accepted" || !booking.driver_id || !booking.agreed_fare || booking.currency !== "NGN") return reply({ error: "This trip is not ready for payment. Payment is available after a driver accepts the fare and before pickup." }, 409, origin);
+  if (!booking.vehicle_id) return reply({ error: "The assigned vehicle could not be confirmed. No payment was started." }, 409, origin);
+  const [driverResult, vehicleResult, licenceResult, vehicleDocumentsResult] = await Promise.all([
+    admin.from("drivers").select("id,verification_status").eq("id", booking.driver_id).maybeSingle(),
+    admin.from("vehicles").select("id,driver_id,verification_status").eq("id", booking.vehicle_id).eq("driver_id", booking.driver_id).maybeSingle(),
+    admin.rpc("driver_has_current_license", { p_driver_id: booking.driver_id }),
+    admin.rpc("vehicle_has_current_documents", { p_vehicle_id: booking.vehicle_id }),
+  ]);
+  if (driverResult.error || vehicleResult.error || licenceResult.error || vehicleDocumentsResult.error) {
+    return reply({ error: "TIMOVO could not confirm the assigned driver's current approval and documents. No payment was started. Please refresh or contact support." }, 503, origin);
+  }
+  if (!driverResult.data || driverResult.data.verification_status !== "approved" ||
+      !vehicleResult.data || vehicleResult.data.verification_status !== "approved" ||
+      licenceResult.data !== true || vehicleDocumentsResult.data !== true) {
+    return reply({ error: "The assigned driver or vehicle is no longer fully approved with current documents. No payment was started. Contact TIMOVO support for the next step." }, 409, origin);
+  }
   const { data: existingPaid, error: paidLookupError } = await admin.from("trip_payment_attempts")
     .select("id,status,provider_reference,amount")
     .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
