@@ -928,6 +928,35 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
 <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
 <div class="hero-scene" aria-hidden="true"><div class="hero-glow"></div><div class="hero-road"></div><div class="hero-car c1"></div><div class="hero-car c2"></div><div class="hero-car c3"></div><div class="hero-car c4"></div></div>
+
+<details class="panel drive-opportunities-wrap" id="driveSection">
+ <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
+ <section id="driverRecruitment">
+ <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
+ <h2>Earn with TIMOVO in your town</h2>
+ <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
+ <section class="driver-public-ai" aria-labelledby="driverPublicAiTitle">
+  <div class="driver-public-ai-top"><span class="driver-public-ai-orb" aria-hidden="true">✦</span><div><small>YOUR DRIVER JOURNEY, GUIDED</small><h3 id="driverPublicAiTitle">Meet TIMOVO Driver AI</h3><p>Get clear answers about joining, vehicle arrangements, documents, operating towns and getting ready to drive.</p></div></div>
+  <div class="driver-public-ai-prompts" aria-label="Popular driver questions">
+   <button type="button" data-driver-question="How do I apply to become a TIMOVO driver?">How do I apply?</button>
+   <button type="button" data-driver-question="Can I apply if I do not own a vehicle yet?">No vehicle yet?</button>
+   <button type="button" data-driver-question="Which documents and checks should I prepare?">Documents and checks</button>
+  </div>
+  <div class="driver-public-ai-chat" id="driverPublicAiThread" aria-live="polite"><div class="driver-public-ai-message"><strong>TIMOVO AI GUIDE</strong><p>Welcome. Ask me anything about becoming a TIMOVO driver or courier. I can guide you through the steps, but only TIMOVO's review team can approve an application.</p></div></div>
+  <label for="driverPublicAiPrompt">ASK YOUR DRIVER QUESTION</label>
+  <textarea id="driverPublicAiPrompt" rows="2" maxlength="1200" placeholder="For example: I live in Akure and want to drive a car. What should I do?"></textarea>
+  <div class="driver-public-ai-actions"><span id="driverPublicAiStatus" aria-live="polite">Free guidance · No account needed</span><button type="button" id="driverPublicAiSend">Ask TIMOVO AI <span aria-hidden="true">↗</span></button></div>
+  <p class="driver-public-ai-note">AI guidance only. It cannot submit or approve applications, confirm live trips, or guarantee earnings or activation dates. Never share passwords, OTPs or sensitive identity details here.</p>
+ </section>
+ <div class="offeritem" style="margin:14px 0">
+  <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
+  <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
+  <details>
+   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Browse towns and cities by state</summary>
+   <div id="universityTownDirectory" class="muted" style="max-height:420px;overflow:auto;margin-top:10px"></div>
+  </details>
+</section>
+</details>
 </section>
 <section class="timovo-ai-launch" id="publicSmartBookingPanel" aria-label="Public TIMOVO AI booking assistant"><div class="timovo-ai-launch-copy"><span class="ai-eyebrow">PUBLIC JOURNEY ASSISTANT</span><h3>Plan your journey with TIMOVO AI</h3><p>Tell us where you want to go. Our assistant can prepare your journey before you create an account. An account is required before a ride request can be submitted.</p></div><button class="timovo-ai-launch-btn" id="publicOpenTimovoAi" type="button"><span class="ai-launch-orb" aria-hidden="true">✦</span><span><b>Talk to TIMOVO AI</b><small>Ask by voice or chat · No account needed to plan</small></span><span class="ai-launch-arrow">↗</span></button></section>
 </div><div class="timovo-landing-account">
@@ -1111,32 +1140,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
 
 </div></div>
-<details class="panel drive-opportunities-wrap" id="driveSection">
- <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
- <section id="driverRecruitment">
- <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
- <h2>Earn with TIMOVO in your town</h2>
- <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
- <section class="driver-public-ai" aria-labelledby="driverPublicAiTitle">
-  <div class="driver-public-ai-top"><span class="driver-public-ai-orb" aria-hidden="true">✦</span><div><small>YOUR DRIVER JOURNEY, GUIDED</small><h3 id="driverPublicAiTitle">Meet TIMOVO Driver AI</h3><p>Get clear answers about joining, vehicle arrangements, documents, operating towns and getting ready to drive.</p></div></div>
-  <div class="driver-public-ai-prompts" aria-label="Popular driver questions">
-   <button type="button" data-driver-question="How do I apply to become a TIMOVO driver?">How do I apply?</button>
-   <button type="button" data-driver-question="Can I apply if I do not own a vehicle yet?">No vehicle yet?</button>
-   <button type="button" data-driver-question="Which documents and checks should I prepare?">Documents and checks</button>
-  </div>
-  <div class="driver-public-ai-chat" id="driverPublicAiThread" aria-live="polite"><div class="driver-public-ai-message"><strong>TIMOVO AI GUIDE</strong><p>Welcome. Ask me anything about becoming a TIMOVO driver or courier. I can guide you through the steps, but only TIMOVO's review team can approve an application.</p></div></div>
-  <label for="driverPublicAiPrompt">ASK YOUR DRIVER QUESTION</label>
-  <textarea id="driverPublicAiPrompt" rows="2" maxlength="1200" placeholder="For example: I live in Akure and want to drive a car. What should I do?"></textarea>
-  <div class="driver-public-ai-actions"><span id="driverPublicAiStatus" aria-live="polite">Free guidance · No account needed</span><button type="button" id="driverPublicAiSend">Ask TIMOVO AI <span aria-hidden="true">↗</span></button></div>
-  <p class="driver-public-ai-note">AI guidance only. It cannot submit or approve applications, confirm live trips, or guarantee earnings or activation dates. Never share passwords, OTPs or sensitive identity details here.</p>
- </section>
- <div class="offeritem" style="margin:14px 0">
-  <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
-  <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
-  <details>
-   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Browse towns and cities by state</summary>
-   <div id="universityTownDirectory" class="muted" style="max-height:420px;overflow:auto;margin-top:10px"></div>
-  </details>
 <section class="panel hidden" id="notificationPanel">
   <h2>Notifications <span id="notificationUnread" class="pill">0 unread</span></h2>
   <div id="notificationList"><p class="muted">Your updates will appear here.</p></div>
