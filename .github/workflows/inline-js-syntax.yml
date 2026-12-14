@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'trip-share.html'
       - 'scripts/check_inline_js.py'
       - '.github/workflows/inline-js-syntax.yml'
 
