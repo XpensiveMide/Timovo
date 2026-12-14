@@ -3240,7 +3240,10 @@ function addEmergencyAssistance(container){
  title.textContent="Emergency assistance";
  const note=document.createElement("p");
  note.className="muted";
- note.textContent="If you are in immediate danger or there is a medical emergency, call Nigeria's emergency number 112. This opens your phone dialler; TIMOVO does not contact emergency services or dispatch responders.";
+ note.textContent="If anyone is in immediate danger, injured or facing a medical emergency, call Nigeria's emergency number 112 now. TIMOVO does not automatically contact emergency services, track your call or dispatch responders.";
+ const steps=document.createElement("ol");
+ steps.style.cssText="padding-left:20px;margin:8px 0;color:var(--muted,#5d6673)";
+ ["Tell the operator your exact location and the nature of the emergency.","Give the trip route and vehicle number plate if relevant; explain whether anyone is injured.","If it is safe, move to a populated safe place and avoid confronting anyone."].forEach(textValue=>{const li=document.createElement("li");li.textContent=textValue;li.style.margin="5px 0";steps.appendChild(li);});
  const call=document.createElement("a");
  call.href="tel:112";
  call.textContent="Call 112";
@@ -3257,7 +3260,7 @@ function addEmergencyAssistance(container){
    event.preventDefault();
   }
  });
- panel.append(title,note,call);
+ panel.append(title,note,steps,call);
  container.appendChild(panel);
 }
 
