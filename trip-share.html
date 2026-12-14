@@ -69,7 +69,8 @@ async function refresh(){
  if(stopped)return;
  const {data,error}=await db.rpc("get_public_trip_share",{p_token:token});
  if(stopped)return;
- if(error||!data||data.valid!==true){showInvalid(data?.message||"This trip link could not be verified. It may have expired or been stopped.");return;}
+ if(error||!data){el("message").textContent="The live trip could not refresh just now. This page will try again automatically.";el("message").className="warning";if(!timer)timer=setInterval(refresh,15000);return;}
+ if(data.valid!==true){showInvalid(data.message||"This trip link has expired or was stopped by the passenger.");return;}
  const trip=data.trip||{};
  el("message").textContent="This private link is active until "+timeText(trip.expires_at)+". It will stop working automatically after expiry or when the trip ends.";
  el("reference").textContent=trip.reference||"";
