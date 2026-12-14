@@ -1548,7 +1548,7 @@ async function downloadMyData(){
    profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports,driverProfile,vehicles,driverDocuments,vehicleDocuments,adminMembership
   ]=await Promise.all([
    db.from("profiles").select("full_name,phone,role,created_at,avatar_url,updated_at").eq("id",uid).maybeSingle(),
-   db.from("bookings").select("id,service_type,pickup,destination,city,state,vehicle_type,customer_offer,currency,status,driver_id,created_at,driver_arrived_at,trip_started_at,trip_completed_at,cancelled_at,cancelled_by,cancellation_reason,agreed_fare,scheduled_at").or("customer_id.eq."+uid+",driver_id.eq."+uid).order("created_at",{ascending:false}).limit(1000),
+   db.from("bookings").select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,vehicle_type,customer_offer,currency,status,driver_id,created_at,driver_arrived_at,trip_started_at,trip_completed_at,cancelled_at,cancelled_by,cancellation_reason,agreed_fare,scheduled_at").or("customer_id.eq."+uid+",driver_id.eq."+uid).order("created_at",{ascending:false}).limit(1000),
    db.from("notifications").select("booking_id,notification_type,title,body,read_at,created_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(2000),
    db.from("timovo_account_consents").select("terms_version,privacy_version,age_confirmed,marketing_opt_in,accepted_at,marketing_updated_at").eq("user_id",uid).maybeSingle(),
    db.from("timovo_communication_preferences").select("marketing_email,marketing_sms,marketing_push,updated_at").eq("user_id",uid).maybeSingle(),
@@ -3502,7 +3502,7 @@ async function loadBookingsInternal(loadId){
  if(!currentUser)return;
  const userId=currentUser.id;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
+  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
@@ -4930,7 +4930,7 @@ async function loadDriverActiveTripsInternal() {
   if (!currentUser) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,status,driver_arrived_at,trip_started_at")
+    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_arrived_at,trip_started_at")
     .eq("driver_id", currentUser.id)
     .in("status", ["accepted","arrived","in_progress"])
     .order("created_at", { ascending: true });
@@ -4970,7 +4970,7 @@ async function loadDriverActiveTripsInternal() {
     const heading = document.createElement("strong");
     heading.textContent = trip.service_type.toUpperCase() + " · " + trip.status.replace("_"," ").toUpperCase();
     const route = document.createElement("p");
-    route.textContent = trip.pickup + " → " + trip.destination + " · " + trip.city + (trip.state ? ", " + trip.state : "");
+    route.textContent = (trip.journey_type==="intercity"?"INTERCITY · ":"") + trip.pickup + " → " + trip.destination + (trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
     card.append(heading, route);
     void renderTripCounterpartProfile(card,trip.id);
     const passengerCheck=document.createElement("p");passengerCheck.className="muted";
@@ -5141,7 +5141,7 @@ async function loadDriverOpenBookings() {
   const dispatchNow=new Date().toISOString();
   const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
   const { data: jobs, error } = await db.from("bookings")
-    .select("id,service_type,vehicle_type,pickup,destination,city,state,status,scheduled_at,created_at,pickup_latitude,pickup_longitude")
+    .select("id,service_type,vehicle_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,scheduled_at,created_at,pickup_latitude,pickup_longitude")
     .eq("status", "pending")
     .ilike("state", driverArea.operating_state)
     .ilike("city", driverArea.operating_city)
