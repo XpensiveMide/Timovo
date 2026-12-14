@@ -3068,6 +3068,8 @@ async function loadDriverCompletedTrips(){
      (Number(paymentInfo.amount_refunded)>0?" · Refunded: ₦"+Number(paymentInfo.amount_refunded).toLocaleString("en-NG",{maximumFractionDigits:0}):"");
    }
    card.appendChild(payment);
+   // Keep confidential incident reporting available to drivers after a trip is completed.
+   addTripSafetyReport(card,trip.id);
    area.appendChild(card);
    try{void renderTripCounterpartProfile(card,trip.id);}catch(_){}
    try{await renderTripReview(card,trip.id);}catch(_){}
