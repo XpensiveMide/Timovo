@@ -2233,6 +2233,47 @@ async function loadDriverCompletedTrips(){
    reputation.textContent=summary.count>0?"Your passenger rating: "+Number(summary.average).toFixed(2)+" / 5 · "+summary.count+" verified ratings":"Your passenger rating: Not rated yet";
    area.appendChild(reputation);
   }
+  const fareCutoff=new Date(Date.now()-30*24*60*60*1000).toISOString();
+  const {data:fareRows,error:fareError}=await db.from("bookings")
+   .select("agreed_fare,currency")
+   .eq("driver_id",currentUser.id)
+   .eq("status","completed")
+   .gte("trip_completed_at",fareCutoff)
+   .limit(1000);
+  if(!fareError){
+   const totalsByCurrency=new Map();
+   let fareCount=0;
+   (fareRows||[]).forEach(row=>{
+    const amount=Number(row.agreed_fare);
+    if(!Number.isFinite(amount)||amount<=0)return;
+    const currency=String(row.currency||"NGN").toUpperCase();
+    totalsByCurrency.set(currency,(totalsByCurrency.get(currency)||0)+amount);
+    fareCount++;
+   });
+   const formatMoney=(amount,currency)=>currency==="NGN"
+    ?"₦"+amount.toLocaleString("en-NG",{maximumFractionDigits:0})
+    :currency+" "+amount.toLocaleString("en-NG",{maximumFractionDigits:0});
+   const fareVolume=totalsByCurrency.size
+    ?[...totalsByCurrency.entries()].map(([currency,total])=>formatMoney(total,currency)).join(" · ")
+    :"₦0";
+   const averageFare=totalsByCurrency.size===1&&fareCount
+    ?formatMoney([...totalsByCurrency.values()][0]/fareCount,[...totalsByCurrency.keys()][0])
+    :"—";
+   const stats=document.createElement("div");
+   stats.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:12px 0";
+   const addMetric=(label,value)=>{
+    const tile=document.createElement("div");tile.style.cssText="padding:13px;border:1px solid #e7eaf0;border-radius:12px;background:#fbfcfd";
+    const caption=document.createElement("small");caption.textContent=label;caption.style.cssText="display:block;color:#718096;font-size:10px;font-weight:700;letter-spacing:.6px";
+    const number=document.createElement("strong");number.textContent=value;number.style.cssText="display:block;margin-top:6px;font-size:18px;color:#172235;overflow-wrap:anywhere";
+    tile.append(caption,number);stats.appendChild(tile);
+   };
+   addMetric("COMPLETED TRIPS · 30 DAYS",String((fareRows||[]).length));
+   addMetric("GROSS AGREED FARES",fareVolume);
+   addMetric("AVERAGE GROSS FARE",averageFare);
+   const statsHeading=document.createElement("strong");statsHeading.textContent="Driver performance · Last 30 days";statsHeading.style.cssText="display:block;margin-top:12px";
+   const statsNote=document.createElement("p");statsNote.className="muted";statsNote.style.fontSize="11px";statsNote.textContent="Gross agreed fares before platform fees, adjustments or payouts. This is an activity summary, not a payout statement.";
+   area.append(statsHeading,stats,statsNote);
+  }
   if(!data||!data.length){area.innerHTML+="<p class='muted'>Completed trips will appear here when available.</p>";return;}
   for(const trip of data){
    const card=document.createElement("div");card.className="bookingitem";
