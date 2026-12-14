@@ -118,9 +118,9 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Added private pickup-code storage and server-side driver verification.
 - Updated passenger booking history to load asynchronously in a valid async loop.
 - Added driver 30-day gross-fare activity summary without misrepresenting it as payout income.
-- Production deployment: `https://timovo.pages.dev` (Cloudflare Pages).
-- Latest verified deployment at this update: `68419351-5806-4aa8-83f2-37b0eb7f1926`.
-- Automated inline-JavaScript syntax workflow passed for commit `da20d937b5dc63d436833bd4e5d6b7979bad5bf2`.
+- Production hosting: Cloudflare Pages at `https://timovo.pages.dev`; deployment status is verified through the Cloudflare project record.
+- Automated inline-JavaScript syntax workflow passed for the driver fare-summary commit `b16858881d492004e5114c026302e6fccab082cf`.
+- Pickup-code storage was verified in the private schema with RLS enabled and no direct authenticated table SELECT privilege.
 
 ## Next build order
 
