@@ -5181,7 +5181,6 @@ function bookingVehicleCategory(requestedType) {
 
 let latestDriverOpenBookingsLoad = 0;
 async function loadDriverOpenBookings() {
-  await syncDispatchRealtime();
   const loadId = ++latestDriverOpenBookingsLoad;
   const driverId = currentUser?.id;
   const area = document.getElementById("driverOpenBookings");
@@ -5190,6 +5189,8 @@ async function loadDriverOpenBookings() {
     return;
   }
   area.innerHTML = "<h3>Available booking requests</h3><p class='muted'>Loading requests...</p>";
+  await syncDispatchRealtime();
+  if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
   const {data:driverArea,error:areaError}=await db.from("drivers")
     .select("operating_state,operating_city,is_available").eq("id",driverId).single();
   if (loadId !== latestDriverOpenBookingsLoad || currentUser?.id !== driverId) return;
