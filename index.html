@@ -1375,7 +1375,10 @@ function timovoStartDriverPresence(){
  driverPresenceHeartbeatId=setInterval(refreshPresence,30000);
  const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Stop sharing location';
 }
-window.addEventListener('pagehide',timovoStopDriverPresenceWatch);
+window.addEventListener('pagehide',()=>{
+ timovoStopDriverPresenceWatch();
+ driverPresenceStopping=true;
+});
 
 const messages = {
  ride:"Book your ride",
@@ -4326,6 +4329,10 @@ async function loadDriverDashboard() {
         }
         status.textContent = "You are now " + (data?.is_available ? "online and available." : "offline.");
         await loadDriverDashboard();
+        // Going online is the driver's explicit action. Start GPS sharing immediately
+        // so the driver can appear on the passenger live map; the browser still asks
+        // for location permission and the driver can stop sharing at any time.
+        if(data?.is_available)timovoStartDriverPresence();
       } catch (error) {
         status.textContent = "Availability could not be confirmed. Refresh your driver dashboard before trying again.";
       } finally {
