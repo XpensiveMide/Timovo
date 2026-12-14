@@ -66,7 +66,16 @@ Deno.serve(async (req) => {
     if (refundReference) requestQuery = requestQuery.eq("provider_refund_reference", refundReference);
     else if (data.id != null) requestQuery = requestQuery.eq("provider_refund_id", String(data.id));
     else requestQuery = requestQuery.in("status", ["processing", "pending", "needs_attention"]);
-    const { data: requests, error: requestError } = await requestQuery.order("created_at", { ascending: false }).limit(2);
+    let { data: requests, error: requestError } = await requestQuery.order("created_at", { ascending: false }).limit(2);
+    // The first webhook can arrive before the API response has saved Paystack's
+    // refund ID. In that case, fall back to the single open request for the payment.
+    if (!requestError && !requests?.length && !refundReference && data.id != null) {
+      const fallback = await admin.from("trip_refund_requests").select("id,status,amount")
+        .eq("payment_attempt_id", attempt.id).in("status", ["processing", "pending", "needs_attention"])
+        .order("created_at", { ascending: false }).limit(2);
+      requests = fallback.data;
+      requestError = fallback.error;
+    }
     const refundStatus = refundEvents[event.event];
     if (requestError) return new Response("Could not locate refund request", { status: 500 });
     if (!requests?.length) {
