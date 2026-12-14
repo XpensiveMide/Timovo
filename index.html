@@ -3592,8 +3592,10 @@ async function loadBookingsInternal(loadId){
    const createLiveLink=document.createElement("button");createLiveLink.type="button";createLiveLink.className="primary";createLiveLink.style.cssText="width:auto;padding:10px 12px";createLiveLink.textContent="Create live trip link";
    const revokeLiveLink=document.createElement("button");revokeLiveLink.type="button";revokeLiveLink.className="secondary";revokeLiveLink.style.cssText="padding:10px 12px;display:none";revokeLiveLink.textContent="Stop sharing";
    const liveUrl=document.createElement("a");liveUrl.target="_blank";liveUrl.rel="noopener noreferrer";liveUrl.style.cssText="display:none;word-break:break-all;font-size:12px;margin-top:8px;color:#234d79";
+   const trustedShareList=document.createElement("div");trustedShareList.style.cssText="display:none;gap:8px;flex-wrap:wrap;margin-top:10px";
+   const trustedShareHeading=document.createElement("p");trustedShareHeading.className="muted";trustedShareHeading.style.cssText="display:none;margin:10px 0 4px";trustedShareHeading.textContent="Send this private link to a saved trusted contact (WhatsApp opens; you choose whether to send).";
    liveActions.append(createLiveLink,revokeLiveLink);
-   liveSharePanel.append(liveTitle,liveNote,liveStatus,liveActions,liveUrl);
+   liveSharePanel.append(liveTitle,liveNote,liveStatus,liveActions,liveUrl,trustedShareHeading,trustedShareList);
    const refreshLiveShareStatus=async()=>{
     const {data,error}=await db.rpc("get_my_trip_share_status",{p_booking_id:item.id});
     if(error){liveStatus.textContent="Sharing status could not be checked. You can still create a new link.";return;}
@@ -3614,6 +3616,18 @@ async function loadBookingsInternal(loadId){
      if(error||!data?.token){liveStatus.textContent=error?.message||"The live link could not be created. Refresh and try again.";return;}
      const url=new URL("/trip-share.html",window.location.origin);url.searchParams.set("token",data.token);
      liveUrl.href=url.toString();liveUrl.textContent=url.toString();liveUrl.style.display="block";
+     trustedShareList.replaceChildren();
+     const contacts=Array.isArray(timovoTrustedContacts)?timovoTrustedContacts:[];
+     if(contacts.length){
+      trustedShareHeading.style.display="block";trustedShareList.style.display="flex";
+      contacts.forEach(contact=>{
+       const digits=String(contact.phone_e164||"").replace(/\\D/g,"");if(!digits)return;
+       const send=document.createElement("a");send.className="secondary";send.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";send.target="_blank";send.rel="noopener noreferrer";
+       const expiry=new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+       const text="I am sharing my private TIMOVO live trip with you. You can view the trip status and recent driver location until "+expiry+". If this link was not expected, do not open it: "+url.toString();
+       send.href="https://wa.me/"+digits+"?text="+encodeURIComponent(text);send.textContent="WhatsApp · "+contact.contact_name;trustedShareList.appendChild(send);
+      });
+     }else{trustedShareHeading.style.display="none";trustedShareList.style.display="none";}
      liveStatus.textContent="Link created. It expires at "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+".";
      revokeLiveLink.style.display="inline-block";createLiveLink.textContent="Create a new link";
      if(navigator.share){
@@ -3632,7 +3646,7 @@ async function loadBookingsInternal(loadId){
     try{
      const {data,error}=await db.rpc("revoke_my_trip_share",{p_booking_id:item.id});
      if(error){liveStatus.textContent="The link could not be stopped. Try again.";return;}
-     liveUrl.style.display="none";liveUrl.removeAttribute("href");
+     liveUrl.style.display="none";liveUrl.removeAttribute("href");trustedShareList.replaceChildren();trustedShareList.style.display="none";trustedShareHeading.style.display="none";
      liveStatus.textContent=data?.revoked?"Live trip sharing has been stopped.":"There was no active link to stop.";
      await refreshLiveShareStatus();
     }catch(_){liveStatus.textContent="The link could not be stopped. Check your connection.";}
