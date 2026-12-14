@@ -597,6 +597,50 @@ body{min-height:100vh;background:#f3f5f3}
 .timovo-promise-strip strong{font-size:9px;letter-spacing:1.5px;color:#172a36}
 .timovo-promise-strip span{color:#6c7a7e}
 footer{padding:13px 10px 18px;font-size:9px}
+
+/* TIMOVO compact premium account experience — responsive from phone to desktop */
+#account{background:linear-gradient(145deg,#ffffff 0%,#f8faf6 100%)!important;border:1px solid rgba(24,43,48,.08)!important;box-shadow:0 22px 60px rgba(22,39,43,.09)!important}
+#account .timovo-auth-shell{max-width:430px!important;padding:clamp(17px,2.3vw,27px)!important;border:1px solid rgba(20,42,45,.08);border-radius:20px!important;background:rgba(255,255,255,.96);box-shadow:0 12px 34px rgba(20,42,45,.055)}
+.timovo-auth-brandline{display:flex;align-items:center;gap:10px!important;color:#18343a!important;font-size:9px!important;font-weight:800;letter-spacing:1.75px!important}
+.timovo-auth-orbit{display:grid;place-items:center;width:34px!important;height:34px!important;border-radius:11px!important;background:#17343a!important;color:#d9f28b!important;font-size:17px!important;font-weight:800;box-shadow:0 5px 12px rgba(23,52,58,.16)}
+.timovo-auth-intro{margin:19px 0 17px!important}
+.timovo-auth-kicker{color:#718b4b!important;font-size:9px!important;font-weight:800;letter-spacing:2px!important}
+.timovo-auth-intro h3{color:#172d32!important;font-size:clamp(27px,3vw,36px)!important;line-height:1.08!important;letter-spacing:-1.45px!important;margin:8px 0 7px!important}
+.timovo-auth-intro p{color:#718083!important;font-size:13px!important;line-height:1.5!important}
+.timovo-auth-mode{display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important;padding:4px!important;border:1px solid #e8ece6!important;border-radius:12px!important;background:#f2f5f0!important}
+.timovo-auth-mode button{min-height:42px!important;border-radius:9px!important;color:#687775!important;font-size:12px!important;font-weight:700!important}
+.timovo-auth-mode button.is-active{background:#17343a!important;color:#fff!important;box-shadow:0 4px 10px rgba(23,52,58,.14)!important}
+.timovo-auth-methods{display:flex!important;gap:8px!important;margin:13px 0 15px!important}
+.timovo-auth-methods button{flex:1;min-height:37px!important;border:1px solid #e4eae2!important;border-radius:10px!important;background:#fff!important;color:#667572!important;font-size:11px!important;font-weight:700!important}
+.timovo-auth-methods button.is-active{border-color:#c8dca9!important;background:#f1f7e9!important;color:#38552a!important}
+.timovo-auth-fields .field{margin:12px 0!important}
+.timovo-auth-fields label{display:block;margin-bottom:7px!important;color:#536461!important;font-size:9px!important;font-weight:800!important;letter-spacing:1.25px!important}
+#account .timovo-auth-fields input{width:100%;min-height:48px!important;padding:12px 14px!important;border:1px solid #dfe6df!important;border-radius:11px!important;background:#fbfcfa!important;color:#183238!important;font-size:14px!important;outline:none;transition:border-color .18s,box-shadow .18s}
+#account .timovo-auth-fields input:focus{border-color:#9dbb6d!important;box-shadow:0 0 0 4px rgba(157,187,109,.15)!important;background:#fff!important}
+#authPasswordHint{color:#82908b!important;font-size:10px!important;line-height:1.45!important}
+.timovo-auth-links{display:flex;justify-content:flex-end;align-items:center;margin:4px 0 13px!important}
+.timovo-auth-links button{font-size:11px!important;font-weight:700!important;color:#607f3b!important}
+#account .timovo-auth-submit{width:100%;min-height:49px!important;border-radius:11px!important;font-size:13px!important;font-weight:800!important;letter-spacing:.15px}
+#account .timovo-auth-submit.primary{background:linear-gradient(110deg,#d9f39a,#b9df70)!important;color:#183238!important;box-shadow:0 8px 18px rgba(133,174,75,.18)!important}
+.timovo-auth-switch{margin:14px 0 0!important;text-align:center!important;color:#77847f!important;font-size:11px!important}
+.timovo-auth-switch button{font-weight:800!important;color:#4e7131!important}
+.timovo-auth-trust{display:flex;gap:8px;align-items:flex-start;margin-top:17px!important;padding:11px 12px!important;border:1px solid #e8ece4!important;border-radius:11px!important;background:#f5f7f2!important;color:#78847e!important;font-size:9px!important;line-height:1.5!important}
+.timovo-auth-trust span:first-child{color:#8da95b!important}
+@media(max-width:760px){
+ .timovo-landing-grid{grid-template-columns:minmax(0,1fr)!important;min-height:0!important;gap:12px!important}
+ .timovo-landing-account>#account{height:auto!important;padding:10px!important;border-radius:20px!important}
+ #account .timovo-auth-shell{max-width:100%!important;padding:19px 17px 16px!important}
+ .timovo-auth-intro{margin:16px 0 15px!important}
+ .timovo-auth-intro h3{font-size:clamp(28px,8vw,34px)!important}
+ .timovo-auth-trust{margin-top:14px!important}
+}
+@media(max-width:380px){
+ #account .timovo-auth-shell{padding:16px 13px 14px!important}
+ .timovo-auth-brandline{font-size:8px!important;letter-spacing:1.35px!important}
+ .timovo-auth-intro h3{font-size:27px!important}
+}
+@media(prefers-reduced-motion:reduce){#account *{transition:none!important;animation:none!important}}
+
 </style>
 <style>
 /* TIMOVO Control Tower — operations console */
