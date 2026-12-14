@@ -1951,7 +1951,7 @@ function normalizeAuthPhone(value){
  return /^\+[1-9]\d{7,14}$/.test(phone)?phone:null;
 }
 
-async function sendPhoneOtp(){
+async async function sendPhoneOtp(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Phone sign-in is disabled here.");return;}
  const phone=normalizeAuthPhone(document.getElementById("authPhone").value);
  const button=document.getElementById("sendPhoneOtpButton");
@@ -1965,7 +1965,7 @@ async function sendPhoneOtp(){
  finally{button.disabled=false;button.textContent="Send SMS code";}
 }
 
-async function verifyPhoneOtp(){
+async async function verifyPhoneOtp(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Phone sign-in is disabled here.");return;}
  const phone=normalizeAuthPhone(document.getElementById("authPhone").value);
  const token=document.getElementById("phoneOtp").value.trim();
