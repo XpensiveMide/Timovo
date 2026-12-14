@@ -2583,7 +2583,7 @@ async function loadBookingsInternal(loadId){
  }));
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  history.innerHTML="";
- data.forEach(item=>{
+ for(const item of data){
   const div=document.createElement("div");div.className="bookingitem";div.dataset.bookingId=item.id;div.dataset.tripStatus=item.status;
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
@@ -2925,7 +2925,7 @@ async function loadBookingsInternal(loadId){
     div.appendChild(cancel);
   }
   history.appendChild(div);
- });
+ }
 }
 
 db.auth.onAuthStateChange((event,session)=>{
