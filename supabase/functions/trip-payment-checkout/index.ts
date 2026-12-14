@@ -88,16 +88,12 @@ Deno.serve(async (req) => {
       return reply({ error: "We could not safely verify the previous payment attempt. No second checkout was started. Please contact TIMOVO support if this continues." }, 409, origin);
     }
     if (tx.status === "success") {
-      const { data: recoveredPayment, error: recoverError } = await admin.from("trip_payment_attempts")
-        .update({ status: "succeeded", paid_at: new Date().toISOString(), failure_code: null })
-        .eq("id", existingPending.id).eq("status", "pending").select("id").maybeSingle();
-      if (recoverError) return reply({ error: "Payment is confirmed by Paystack but TIMOVO could not update the record yet. Do not pay again; contact support." }, 503, origin);
-      if (!recoveredPayment) {
-        const { data: currentAttempt, error: currentError } = await admin.from("trip_payment_attempts")
-          .select("status").eq("id", existingPending.id).maybeSingle();
-        if (currentError || currentAttempt?.status !== "succeeded") {
-          return reply({ error: "Payment status changed during verification. Do not pay again; contact support." }, 409, origin);
-        }
+      const { data: reconciledPayment, error: recoverError } = await admin.rpc("record_verified_paystack_success", {
+        p_provider_reference: existingPending.provider_reference,
+        p_paid_at: new Date().toISOString(),
+      });
+      if (recoverError || !reconciledPayment?.payment_status) {
+        return reply({ error: "Payment is confirmed by Paystack but TIMOVO could not safely reconcile the record. Do not pay again; contact support." }, 503, origin);
       }
       return reply({ status: "already_paid", reference: existingPending.provider_reference, amount: Number(booking.agreed_fare), currency: "NGN", message: "Your payment is already successful. No second charge was started." }, 200, origin);
     }
