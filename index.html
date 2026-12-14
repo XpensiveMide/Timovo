@@ -4298,7 +4298,7 @@ async function loadDriverDashboard() {
         <ul style="padding-left:20px;margin-bottom:0"></ul>
       </div>
       <button class="secondary" type="button" id="toggleDriverAvailability" ${!driver.is_available && !canGoOnline ? "disabled" : ""}>${driver.is_available ? "Go offline" : "Go online"}</button>
-      ${driver.is_available ? '<div class="bookingitem" style="margin-top:10px"><strong>Live location sharing</strong><p class="muted">Share your current location while online so nearby passengers can discover you. Sharing is optional and requires your permission.</p><button class="secondary" type="button" id="toggleDriverLocationSharing">Share live location</button><p class="muted" id="driverLocationStatus" aria-live="polite">Location sharing is off.</p></div>' : ""}
+      ${driver.is_available ? '<div class="bookingitem" style="margin-top:10px"><strong>Live location sharing</strong><p class="muted">When you go online, TIMOVO asks permission to share your live location so nearby passengers can find you on the map. You can stop sharing at any time; without location sharing, you will not appear on the live driver map.</p><button class="secondary" type="button" id="toggleDriverLocationSharing">Share live location</button><p class="muted" id="driverLocationStatus" aria-live="polite">Location sharing is off.</p></div>' : ""}
     `;
     const checklist = document.querySelector("#driverReadinessChecklist ul");
     readinessItems.forEach(item => {
