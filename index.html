@@ -2457,6 +2457,23 @@ function updateIntercityFields(){
  if(city)city.required=intercity;
  if(intercity)updateDestinationCoverageNote();
 }
+function applyAiJourneyType(booking){
+ if(!booking||typeof booking!=="object")return;
+ const journey=document.getElementById("journeyType");
+ if(booking.journey_type==="local"){journey.value="local";updateIntercityFields();return;}
+ if(booking.journey_type!=="intercity")return;
+ journey.value="intercity";
+ updateIntercityFields();
+ const state=typeof booking.destination_state==="string"?booking.destination_state:"";
+ const city=typeof booking.destination_city==="string"?booking.destination_city:"";
+ const match=nationalLocations.find(item=>item.state.toLowerCase()===state.toLowerCase()&&item.city.toLowerCase()===city.toLowerCase());
+ if(match){
+  document.getElementById("destinationState").value=match.state;
+  populateDestinationCities(match.state);
+  document.getElementById("destinationCity").value=match.city;
+  updateDestinationCoverageNote();
+ }
+}
 function updateCoverageNote(){
  const state=document.getElementById("state").value,city=document.getElementById("city").value;
  const item=nationalLocations.find(x=>x.state===state&&x.city===city);
@@ -2493,7 +2510,7 @@ document.getElementById("scheduledAt").addEventListener("focus",refreshScheduled
 
 function openTimovoAi(){document.getElementById("timovoAiExperience").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>document.getElementById("timovoAiInput").focus(),180);}
 function savePendingAiJourney(booking){const j={pickup:booking?.pickup||document.getElementById("pickup").value,destination:booking?.destination||document.getElementById("destination").value,service:booking?.service||selectedService,vehicle:booking?.vehicle||document.getElementById("vehicle").value,scheduled:booking?.scheduled===true||smartBookingFutureIntent,datePhrase:booking?.date_phrase||"",scheduledAt:document.getElementById("scheduledAt").value,draft:booking||timovoAiDraft||null};try{sessionStorage.setItem("timovo_pending_ai_journey",JSON.stringify(j));}catch(_){}}
-function resumePendingAiJourney(){let j=null;try{j=JSON.parse(sessionStorage.getItem("timovo_pending_ai_journey")||"null");}catch(_){}if(!j||window.timovoAccountRole!=="passenger")return;timovoAiDraft=j.draft||{pickup:j.pickup||null,destination:j.destination||null,service:j.service||null,vehicle:j.vehicle||null,scheduled:j.scheduled===true,date_phrase:j.datePhrase||null};document.getElementById("pickup").value=j.pickup||"";document.getElementById("destination").value=j.destination||"";document.getElementById("vehicle").value=j.vehicle||"Economy car";document.getElementById("scheduledAt").value=j.scheduledAt||"";selectedService=j.service||"ride";smartBookingFutureIntent=j.scheduled===true;document.querySelectorAll(".service").forEach(b=>{const active=b.dataset.service===selectedService;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});document.getElementById("formTitle").textContent=messages[selectedService]||"Book your journey";const pickupText=(j.pickup||"").toLowerCase();const matches=nationalLocations.filter(item=>pickupText.includes(item.city.toLowerCase())).sort((a,b)=>b.city.length-a.city.length);const pickupCity=matches[0]&&(!matches[1]||matches[0].city.length>matches[1].city.length)?matches[0]:null;if(pickupCity){document.getElementById("state").value=pickupCity.state;populateCities(pickupCity.state);document.getElementById("city").value=pickupCity.city;updateCoverageNote();}openPassengerBooking();const scheduleNote=j.scheduled?(j.datePhrase?" TIMOVO AI understood your requested timing as: "+j.datePhrase+". Choose the exact pickup date and time below; it will not guess.":" Select the exact pickup date and time below."):"";const areaNote=pickupCity?"":" Confirm your actual pickup state and active town in the booking form.";message("bookingMessage","Your AI-prepared journey is ready. Review pickup and destination, add your phone number, and confirm the booking."+scheduleNote+areaNote);try{sessionStorage.removeItem("timovo_pending_ai_journey");}catch(_){}}
+function resumePendingAiJourney(){let j=null;try{j=JSON.parse(sessionStorage.getItem("timovo_pending_ai_journey")||"null");}catch(_){}if(!j||window.timovoAccountRole!=="passenger")return;timovoAiDraft=j.draft||{pickup:j.pickup||null,destination:j.destination||null,service:j.service||null,vehicle:j.vehicle||null,scheduled:j.scheduled===true,date_phrase:j.datePhrase||null};applyAiJourneyType(timovoAiDraft);document.getElementById("pickup").value=j.pickup||"";document.getElementById("destination").value=j.destination||"";document.getElementById("vehicle").value=j.vehicle||"Economy car";document.getElementById("scheduledAt").value=j.scheduledAt||"";selectedService=j.service||"ride";smartBookingFutureIntent=j.scheduled===true;document.querySelectorAll(".service").forEach(b=>{const active=b.dataset.service===selectedService;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});document.getElementById("formTitle").textContent=messages[selectedService]||"Book your journey";const pickupText=(j.pickup||"").toLowerCase();const matches=nationalLocations.filter(item=>pickupText.includes(item.city.toLowerCase())).sort((a,b)=>b.city.length-a.city.length);const pickupCity=matches[0]&&(!matches[1]||matches[0].city.length>matches[1].city.length)?matches[0]:null;if(pickupCity){document.getElementById("state").value=pickupCity.state;populateCities(pickupCity.state);document.getElementById("city").value=pickupCity.city;updateCoverageNote();}openPassengerBooking();const scheduleNote=j.scheduled?(j.datePhrase?" TIMOVO AI understood your requested timing as: "+j.datePhrase+". Choose the exact pickup date and time below; it will not guess.":" Select the exact pickup date and time below."):"";const areaNote=pickupCity?"":" Confirm your actual pickup state and active town in the booking form.";message("bookingMessage","Your AI-prepared journey is ready. Review pickup and destination, add your phone number, and confirm the booking."+scheduleNote+areaNote);try{sessionStorage.removeItem("timovo_pending_ai_journey");}catch(_){}}
 
 function closeTimovoAi(){document.getElementById("timovoAiExperience").classList.add("hidden");document.body.style.overflow="";}
 let timovoAiVoiceEnabled=false;
@@ -2537,6 +2554,7 @@ async function interpretSmartBooking(overridePrompt){
   const booking=payload.booking;
   const previousDraft=timovoAiDraft;
   timovoAiDraft=booking;
+  applyAiJourneyType(booking);
   if(booking.pickup)document.getElementById("pickup").value=booking.pickup;
   if(booking.destination)document.getElementById("destination").value=booking.destination;
   if(!booking.pickup||!booking.destination){const clarification=booking.clarification||"Please tell me both your pickup and destination.";addTimovoAiMessage(clarification,"bot");status.textContent="One more detail needed.";return;}
