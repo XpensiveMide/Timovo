@@ -7368,7 +7368,7 @@ footer{color:#d4dfe0}
   });
  }
  async function refresh(){
-  if(!active||requestBusy||!window.currentUser||window.timovoAccountRole!=="passenger")return;
+  if(!active||requestBusy||!currentUser||window.timovoAccountRole!=="passenger")return;
   requestBusy=true;
   const status=el("passengerLiveStatus"),updated=el("passengerLiveUpdated");
   try{
@@ -7376,9 +7376,9 @@ footer{color:#d4dfe0}
    lastPosition=position;
    const L=await ensureMap(position);
    const vehicle=el("vehicle")?.value||"Economy car";
-   const category=typeof window.bookingVehicleCategory==="function"?window.bookingVehicleCategory(vehicle):"car";
+   const category=bookingVehicleCategory(vehicle);
    const state=el("state")?.value||null,city=el("city")?.value||null;
-   const result=await window.db.rpc("customer_find_nearby_drivers",{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category});
+   const result=await db.rpc("customer_find_nearby_drivers",{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category});
    if(result.error)throw result.error;
    const drivers=(result.data||[]).filter(d=>Number.isFinite(Number(d.approximate_latitude))&&Number.isFinite(Number(d.approximate_longitude)));
    const activeIds=new Set();
@@ -7401,7 +7401,7 @@ footer{color:#d4dfe0}
   }finally{requestBusy=false;}
  }
  function start(){
-  if(!window.currentUser||window.timovoAccountRole!=="passenger")return;
+  if(!currentUser||window.timovoAccountRole!=="passenger")return;
   active=true;
   if(!navigator.geolocation){el("passengerLiveStatus").textContent="This device or browser does not support location access.";return;}
   refresh();
