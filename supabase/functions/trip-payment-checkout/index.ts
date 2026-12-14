@@ -68,7 +68,8 @@ Deno.serve(async (req) => {
     const tx = verification?.data;
     const expectedKobo = Math.round(Number(booking.agreed_fare) * 100);
     if (!verifyResponse.ok || !verification.status || tx?.reference !== existingPending.provider_reference ||
-        tx?.currency !== booking.currency || Number(tx?.amount) !== expectedKobo) {
+        tx?.currency !== booking.currency || Number(tx?.amount) !== expectedKobo ||
+        String(tx?.metadata?.booking_id ?? "") !== String(booking.id)) {
       return reply({ error: "We could not safely verify the previous payment attempt. No second checkout was started. Please contact TIMOVO support if this continues." }, 409, origin);
     }
     if (tx.status === "success") {
