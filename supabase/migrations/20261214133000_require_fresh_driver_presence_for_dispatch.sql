@@ -144,8 +144,7 @@ begin
     'agreed_fare',v_fare,'currency','NGN'
   );
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.driver_respond_to_counteroffer(p_offer_id uuid, p_accept boolean)
  RETURNS jsonb
@@ -272,8 +271,7 @@ begin
     'offer_id',p_offer_id,'status','accepted','agreed_fare',v_fare,'currency','NGN'
   );
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.driver_submit_fare_offer(p_booking_id uuid, p_offered_fare numeric, p_minimum_fare numeric, p_vehicle_id uuid)
  RETURNS uuid
