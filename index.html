@@ -2909,13 +2909,15 @@ let notificationsRealtimeUserId=null;
 let dispatchRealtimeChannel=null;
 let dispatchRealtimeKey=null;
 let dispatchRealtimeRefreshTimer=null;
-function queueDispatchRealtimeRefresh(){
+function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expectedRole=window.timovoAccountRole||null){
+ if(!expectedUserId||!["passenger","driver"].includes(expectedRole))return;
  if(dispatchRealtimeRefreshTimer)clearTimeout(dispatchRealtimeRefreshTimer);
  dispatchRealtimeRefreshTimer=setTimeout(()=>{
   dispatchRealtimeRefreshTimer=null;
-  if(!currentUser||document.hidden)return;
-  if(window.timovoAccountRole==="passenger")void loadBookings();
-  else if(window.timovoAccountRole==="driver"){
+  // A delayed event must never refresh another account's workspace.
+  if(document.hidden||currentUser?.id!==expectedUserId||window.timovoAccountRole!==expectedRole)return;
+  if(expectedRole==="passenger")void loadBookings();
+  else if(expectedRole==="driver"){
    void loadDriverOpenBookings();
    void loadDriverActiveTrips();
   }
@@ -2947,7 +2949,11 @@ async function syncDispatchRealtime(){
   if(syncId!==dispatchRealtimeSyncSequence||currentUser?.id!==userId||window.timovoAccountRole!==role)return;
   const note=document.getElementById(role==="passenger"?"bookingMessage":"driverMessage");
   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){if(note)note.dataset.realtime="disconnected";}
-  else if(status==="SUBSCRIBED"&&note)delete note.dataset.realtime;
+  else if(status==="SUBSCRIBED"){
+   if(note)delete note.dataset.realtime;
+   // Reconcile immediately after reconnect in case events were missed offline.
+   queueDispatchRealtimeRefresh(userId,role);
+  }
  });
  if(syncId!==dispatchRealtimeSyncSequence||currentUser?.id!==userId||window.timovoAccountRole!==role){
   try{await db.removeChannel(subscribed);}catch(_){}
