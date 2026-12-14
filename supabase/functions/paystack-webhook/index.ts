@@ -60,14 +60,37 @@ Deno.serve(async (req) => {
       .select("id,provider_reference,currency").eq("provider", "paystack").eq("provider_reference", transactionReference).maybeSingle();
     if (attemptError || !attempt) return new Response("Unknown refund transaction", { status: 404 });
 
-    let requestQuery = admin.from("trip_refund_requests").select("id,status")
+    let requestQuery = admin.from("trip_refund_requests").select("id,status,amount")
       .eq("payment_attempt_id", attempt.id);
     const refundReference = String(data.refund_reference ?? data.reference ?? "");
     if (refundReference) requestQuery = requestQuery.eq("provider_refund_reference", refundReference);
+    else if (data.id != null) requestQuery = requestQuery.eq("provider_refund_id", String(data.id));
     else requestQuery = requestQuery.in("status", ["processing", "pending", "needs_attention"]);
-    const { data: requests, error: requestError } = await requestQuery.order("created_at", { ascending: false }).limit(1);
-    if (requestError || !requests?.length) return new Response("Refund request not found", { status: 404 });
+    const { data: requests, error: requestError } = await requestQuery.order("created_at", { ascending: false }).limit(2);
     const refundStatus = refundEvents[event.event];
+    if (requestError) return new Response("Could not locate refund request", { status: 500 });
+    if (!requests?.length) {
+      // Paystack may omit refund_reference on early events. A repeated processed
+      // event can still be acknowledged safely when its amount matches a prior
+      // processed request for this exact payment.
+      if (refundStatus === "processed" && data.id == null && !refundReference && data.amount != null) {
+        const { data: completedMatch, error: completedMatchError } = await admin.from("trip_refund_requests")
+          .select("id,amount").eq("payment_attempt_id", attempt.id).eq("status", "processed")
+          .order("created_at", { ascending: false }).limit(20);
+        if (completedMatchError) return new Response("Could not verify duplicate refund event", { status: 500 });
+        const eventAmount = Number(data.amount);
+        if ((completedMatch ?? []).filter((row) => Math.round(Number(row.amount) * 100) === eventAmount).length === 1) {
+          return new Response("Already processed", { status: 200 });
+        }
+      }
+      return new Response("Refund request not found", { status: 404 });
+    }
+    if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
+    const request = requests[0];
+    const statusRank: Record<string, number> = { pending: 1, processing: 2, needs_attention: 3, failed: 4, processed: 5 };
+    if ((statusRank[request.status] ?? 0) > (statusRank[refundStatus] ?? 0)) {
+      return new Response("Stale refund event ignored", { status: 200 });
+    }
     const update: Record<string, unknown> = {
       status: refundStatus, provider_status: String(data.status ?? refundStatus),
       updated_at: new Date().toISOString(),
@@ -75,7 +98,8 @@ Deno.serve(async (req) => {
     if (data.id != null) update.provider_refund_id = String(data.id);
     if (refundReference) update.provider_refund_reference = refundReference;
     if (refundStatus === "processed") update.processed_at = data.refunded_at ?? new Date().toISOString();
-    const { error: updateError } = await admin.from("trip_refund_requests").update(update).eq("id", requests[0].id);
+    const { error: updateError } = await admin.from("trip_refund_requests").update(update)
+      .eq("id", request.id).neq("status", "processed");
     if (updateError) return new Response("Could not update refund status", { status: 500 });
 
     if (refundStatus === "processed") {
