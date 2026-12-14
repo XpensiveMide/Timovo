@@ -3159,7 +3159,7 @@ async function loadDriverCompletedTrips(){
   for(const trip of data){
    const card=document.createElement("div");card.className="bookingitem";
    const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
-   const route=document.createElement("p");route.className="muted";route.textContent=trip.pickup+" → "+trip.destination+" · "+trip.city+(trip.state?", "+trip.state:"");
+   const route=document.createElement("p");route.className="muted";route.textContent=(trip.journey_type==="intercity"?"INTERCITY · ":"")+trip.pickup+" → "+trip.destination+(trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
    card.append(title,route);
    if(trip.agreed_fare!==null&&trip.agreed_fare!==undefined){
     const fare=document.createElement("p");fare.className="muted";
@@ -3688,7 +3688,7 @@ async function loadBookingsInternal(loadId){
       const tripText=[
        "TIMOVO trip check-in",
        "Trip reference: "+item.id.slice(0,8).toUpperCase(),
-       "Route: "+item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:""),
+       "Route: "+(item.journey_type==="intercity"?"INTERCITY · ":"")+item.pickup+" → "+item.destination+(item.journey_type==="intercity"&&item.destination_city?", "+item.destination_city+", "+item.destination_state:" · "+item.city+(item.state?", "+item.state:"")),
        "Status: "+item.status.toUpperCase(),
        item.scheduled_at?"Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):null,
        mapUrl?"Driver location snapshot (recent): "+mapUrl:"No recent driver-location snapshot was available when this message was prepared.",
