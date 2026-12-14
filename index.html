@@ -7374,7 +7374,8 @@ footer{color:#d4dfe0}
   try{
    const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:12000,timeout:18000}));
    lastPosition=position;
-   const L=await ensureMap(position);
+   let L=null;
+   try{L=await ensureMap(position);}catch(mapError){const mapPanel=el("passengerLiveMap");if(mapPanel)mapPanel.textContent="The map is temporarily unavailable. Nearby verified drivers will still appear in the list below.";}
    const vehicle=el("vehicle")?.value||"Economy car";
    const category=bookingVehicleCategory(vehicle);
    const state=el("state")?.value||null,city=el("city")?.value||null;
@@ -7383,13 +7384,14 @@ footer{color:#d4dfe0}
    const drivers=(result.data||[]).filter(d=>Number.isFinite(Number(d.approximate_latitude))&&Number.isFinite(Number(d.approximate_longitude)));
    const activeIds=new Set();
    drivers.forEach((driver,index)=>{
+    if(!L)return;
     const id=driver.driver_name+"|"+driver.approximate_latitude+"|"+driver.approximate_longitude;activeIds.add(id);
     const point=[Number(driver.approximate_latitude),Number(driver.approximate_longitude)];
     const popup=document.createElement("div");popup.textContent=[driver.driver_name,driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(" · ");
     if(driverMarkers.has(id))driverMarkers.get(id).setLatLng(point);
     else driverMarkers.set(id,L.marker(point,{icon:markerIcon("driver")}).addTo(map).bindPopup(popup));
    });
-   for(const [id,marker] of driverMarkers){if(!activeIds.has(id)){map.removeLayer(marker);driverMarkers.delete(id);}}
+   if(L)for(const [id,marker] of driverMarkers){if(!activeIds.has(id)){map.removeLayer(marker);driverMarkers.delete(id);}}
    renderDrivers(drivers);
    status.textContent=drivers.length?drivers.length+" verified driver"+(drivers.length===1?"":"s")+" available within 5 km.":"No verified drivers currently available within 5 km.";
    updated.textContent="Updated "+new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
