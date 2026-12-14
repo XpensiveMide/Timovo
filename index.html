@@ -2070,8 +2070,35 @@ async function loadNotificationsInternal() {
 }
 
 
+let notificationsRealtimeChannel=null;
+let notificationsRealtimeUserId=null;
+async function syncNotificationsRealtime(){
+ const userId=currentUser?.id||null;
+ if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
+ if(notificationsRealtimeChannel){
+  const old=notificationsRealtimeChannel;
+  notificationsRealtimeChannel=null;
+  notificationsRealtimeUserId=null;
+  try{await db.removeChannel(old);}catch(_){}
+ }
+ if(!userId)return;
+ notificationsRealtimeUserId=userId;
+ notificationsRealtimeChannel=db.channel("timovo-notifications-"+userId)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+userId},()=>void loadNotificationsInternal())
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"notifications",filter:"user_id=eq."+userId},()=>void loadNotificationsInternal())
+  .subscribe(status=>{
+   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+    const unread=document.getElementById("notificationUnread");
+    if(unread)unread.title="Live updates disconnected; periodic refresh remains active.";
+   }
+  });
+}
+
 async function loadNotifications() {
- try{await loadNotificationsInternal();}
+ try{
+  await loadNotificationsInternal();
+  await syncNotificationsRealtime();
+ }
  catch(_){
   const list=document.getElementById("notificationList");
   if(list)list.textContent="Notifications could not be loaded because the connection was interrupted. Check your connection and refresh.";
