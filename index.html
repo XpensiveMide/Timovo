@@ -6055,6 +6055,28 @@ async function loadAdminServiceAreas(messageBox) {
   renderAreas();
 }
 
+function requestInlineAdminRejection(card,trigger,onSubmit){
+ if(card.querySelector(".admin-inline-rejection"))return;
+ const editor=document.createElement("div");editor.className="admin-inline-rejection";
+ editor.style.marginTop="12px";editor.style.display="grid";editor.style.gap="8px";
+ const label=document.createElement("label");label.textContent="Explain exactly what must be corrected (minimum 5 characters).";
+ const note=document.createElement("textarea");note.rows=3;note.maxLength=500;note.required=true;
+ note.placeholder="Example: The document image is blurred. Upload a clear, complete copy.";
+ note.setAttribute("aria-label","Reason for rejecting this document");
+ const actions=document.createElement("div");actions.style.display="flex";actions.style.flexWrap="wrap";actions.style.gap="8px";
+ const submit=document.createElement("button");submit.type="button";submit.className="secondary";submit.textContent="Submit rejection";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel";
+ submit.onclick=async()=>{
+  const reason=note.value.trim();
+  if(reason.length<5){note.setCustomValidity("Please enter at least 5 characters.");note.reportValidity();return;}
+  note.setCustomValidity("");submit.disabled=true;cancel.disabled=true;trigger.disabled=true;submit.textContent="Saving...";
+  try{await onSubmit(reason,submit);}
+  finally{submit.disabled=false;cancel.disabled=false;trigger.disabled=false;submit.textContent="Submit rejection";}
+ };
+ cancel.onclick=()=>editor.remove();
+ label.appendChild(note);actions.append(submit,cancel);editor.append(label,actions);card.appendChild(editor);
+ note.focus();
+}
 async function loadAdminDriverDocuments(messageBox){
  const area=document.getElementById("adminDriverDocuments");
  area.textContent="Loading the driver document review queue...";
@@ -6108,21 +6130,24 @@ async function loadAdminDriverDocuments(messageBox){
    ["approved","rejected"].forEach(decision=>{
     const button=document.createElement("button");button.className=decision==="approved"?"primary":"secondary";button.type="button";button.style.margin="6px";button.textContent=decision==="approved"?"Approve document":"Reject document";
     button.onclick=async()=>{
-     const note=decision==="rejected"?prompt("Explain what needs to be corrected (at least 5 characters):"):null;
-     if(decision==="rejected"&&(!note||note.trim().length<5))return;
-     if(!confirm("Mark this document "+decision+"?"))return;
+     if(decision==="rejected"){
+      requestInlineAdminRejection(card,button,async reason=>{
+       const {error:updateError}=await db.rpc("admin_review_driver_document",{p_document_id:doc.id,p_status:"rejected",p_admin_note:reason});
+       if(updateError){messageBox.textContent=updateError.message||"Document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
+       messageBox.textContent="Driver document rejected. Refreshing the review queue.";
+       await loadAdminDriverDocuments(messageBox);
+      });
+      return;
+     }
+     if(!confirm("Approve this driver document only after checking authenticity, owner details and expiry?"))return;
      button.disabled=true;
      try{
-      const {error:updateError}=await db.rpc("admin_review_driver_document",{
-       p_document_id:doc.id,p_status:decision,
-       p_admin_note:decision==="rejected"?note.trim():null
-      });
-      if(updateError){messageBox.textContent=updateError.message||"Document review could not be confirmed. Refresh the queue and verify its status before retrying.";return;}
-      messageBox.textContent="Driver document "+decision+". Refreshing the review queue.";
+      const {error:updateError}=await db.rpc("admin_review_driver_document",{p_document_id:doc.id,p_status:"approved",p_admin_note:null});
+      if(updateError){messageBox.textContent=updateError.message||"Document approval could not be confirmed. Refresh the queue and verify its status before retrying.";return;}
+      messageBox.textContent="Driver document approved. Refreshing the review queue.";
       await loadAdminDriverDocuments(messageBox);
-     }catch(_){
-      messageBox.textContent="The connection was interrupted. Refresh the queue and verify the document status before retrying.";
-     }finally{button.disabled=false;}
+     }catch(_){messageBox.textContent="The connection was interrupted. Refresh the queue and verify the document status before retrying.";}
+     finally{button.disabled=false;}
     };
     card.appendChild(button);
    });
@@ -6155,7 +6180,25 @@ async function loadAdminVehicleReviews(messageBox){
    if(doc.review_status==="pending"){
     for(const decision of ["approved","rejected"]){
      const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";
-     button.onclick=async()=>{const note=decision==="rejected"?prompt("Explain what needs correction (at least 5 characters):"):null;if(decision==="rejected"&&(!note||note.trim().length<5))return;if(!confirm("Mark this document "+decision+"?"))return;button.disabled=true;const originalLabel=button.textContent;button.textContent="Saving...";try{const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:decision,p_admin_note:note});if(error){messageBox.textContent="The document review could not be confirmed. Refresh the vehicle queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle document "+decision+".";await loadAdminVehicleReviews(messageBox);}catch(_){messageBox.textContent="The connection was interrupted. Refresh the vehicle queue and verify the document status before retrying.";}finally{button.disabled=false;button.textContent=originalLabel;}};
+     button.onclick=async()=>{
+      if(decision==="rejected"){
+       requestInlineAdminRejection(card,button,async reason=>{
+        const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:"rejected",p_admin_note:reason});
+        if(error){messageBox.textContent=error.message||"Vehicle document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
+        messageBox.textContent="Vehicle document rejected.";
+        await loadAdminVehicleReviews(messageBox);
+       });
+       return;
+      }
+      if(!confirm("Approve this vehicle document only after checking authenticity, vehicle plate and expiry?"))return;
+      button.disabled=true;const originalLabel=button.textContent;button.textContent="Saving...";
+      try{
+       const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:"approved",p_admin_note:null});
+       if(error){messageBox.textContent=error.message||"Vehicle document approval could not be confirmed. Refresh the queue and verify its status.";return;}
+       messageBox.textContent="Vehicle document approved.";await loadAdminVehicleReviews(messageBox);
+      }catch(_){messageBox.textContent="The connection was interrupted. Refresh the vehicle queue and verify the document status before retrying.";}
+      finally{button.disabled=false;button.textContent=originalLabel;}
+     };
      card.appendChild(button);
     }
    }
