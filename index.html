@@ -5801,6 +5801,18 @@ async function loadDriverOpenBookings() {
   }
   const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
   area.innerHTML = "<h3>Available booking requests</h3>";
+  const recentCutoff=Date.now()-5*60*1000;
+  const recentRequestCount=jobs.filter(job=>{
+    const createdAt=new Date(job.created_at).getTime();
+    return Number.isFinite(createdAt)&&createdAt>=recentCutoff;
+  }).length;
+  const requestSummary=document.createElement("p");
+  requestSummary.className="muted";
+  requestSummary.setAttribute("role","status");
+  requestSummary.setAttribute("aria-live","polite");
+  requestSummary.textContent=jobs.length+" request"+(jobs.length===1?"":"s")+" currently available in "+driverArea.operating_city+", "+driverArea.operating_state+". "+
+    (recentRequestCount?recentRequestCount+" received in the last five minutes.":"No requests received in the last five minutes.");
+  area.appendChild(requestSummary);
   if(presenceError||!hasFreshDriverLocation){
     const locationNotice=document.createElement("p");
     locationNotice.className="muted";
@@ -5819,6 +5831,14 @@ async function loadDriverOpenBookings() {
     const compatibleVehicles = approvedVehicles.filter(v => v.vehicle_type === requestedCategory);
     const card = document.createElement("div");
     card.className = "driverjob";
+    const createdAtMs=new Date(job.created_at).getTime();
+    if(Number.isFinite(createdAtMs)&&createdAtMs>=recentCutoff){
+      const freshLabel=document.createElement("span");
+      freshLabel.textContent="NEW REQUEST";
+      freshLabel.style.cssText="display:inline-block;margin:0 0 7px;padding:4px 8px;border-radius:20px;background:#edf5df;color:#36572a;font-size:10px;font-weight:800;letter-spacing:.6px";
+      freshLabel.setAttribute("aria-label","Request received within the last five minutes");
+      card.appendChild(freshLabel);
+    }
     const title = document.createElement("strong");
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
