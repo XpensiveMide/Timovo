@@ -8499,11 +8499,21 @@ async function loadAdminDashboard() {
       return current(registration, false) && current(insurance, true) &&
         (!road || current(road, true));
     });
+    const currentIdentity = !licenceError && identityDoc?.review_status === "approved" &&
+      (!identityDoc.valid_until || identityDoc.valid_until >= today);
+    const currentLicence = !licenceError && licenceDoc?.review_status === "approved" &&
+      !!licenceDoc.valid_until && licenceDoc.valid_until >= today;
+    const eligibleArrangement = ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement);
+    const activeOperatingArea = nationalLocations.some(area =>
+      area.is_active && area.state === driver.operating_state && area.city === driver.operating_city
+    );
     readinessByDriver.set(driver.id, {
-      identity: !licenceError && identityDoc?.review_status === "approved",
-      licence: !licenceError && licenceDoc?.review_status === "approved" &&
-        !!licenceDoc.valid_until && licenceDoc.valid_until >= today,
-      vehicle: eligibleVehicle
+      identity: currentIdentity,
+      licence: currentLicence,
+      vehicle: eligibleVehicle,
+      application: driver.verification_status === "approved",
+      arrangement: eligibleArrangement,
+      location: activeOperatingArea
     });
   });
 
@@ -8664,7 +8674,9 @@ async function loadAdminDashboard() {
       const arrangementMatch = !arrangementSelect.value ||
         (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value);
       const readiness = readinessByDriver.get(driver.id) || { identity: false, licence: false, vehicle: false };
-      const requirementsComplete = !licenceError && !vehicleRowsError && readiness.identity && readiness.licence && readiness.vehicle;
+      const requirementsComplete = !licenceError && !vehicleRowsError &&
+        readiness.application && readiness.identity && readiness.licence && readiness.vehicle &&
+        readiness.arrangement && readiness.location;
       const readinessMatch = !readinessSelect.value ||
         (readinessSelect.value === "complete" ? requirementsComplete : !requirementsComplete);
       const searchMatch = !search || driver.id.toLowerCase().includes(search);
