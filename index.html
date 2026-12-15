@@ -5772,7 +5772,7 @@ async function loadDriverActiveTrips() {
 async function loadDriverActiveTripsInternal(loadId,driverId) {
   const area = document.getElementById("driverActiveTrips");
   if (!area) return;
-  const isCurrent=()=>loadId===latestDriverActiveTripsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="driver";
+  const isCurrent=()=>loadId===latestDriverActiveTripsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="driver"&&area.isConnected;
   if (!driverId||!isCurrent()) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
@@ -5911,10 +5911,14 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     locationButton.style.margin="8px 0";
     locationButton.textContent=activelySharing?"Stop sharing live location":hasSavedLocation?"Resume live location sharing":"Share live location with passenger";
     locationButton.onclick=async()=>{
+      if(!isCurrent()||locationButton.disabled)return;
       locationButton.disabled=true;
-      if(activelySharing) await stopTripLocationSharing(trip.id);
-      else startTripLocationSharing(trip.id);
-      locationButton.disabled=false;
+      try{
+        if(activelySharing) await stopTripLocationSharing(trip.id);
+        else startTripLocationSharing(trip.id);
+      }finally{
+        if(isCurrent()&&locationButton.isConnected)locationButton.disabled=false;
+      }
     };
     card.appendChild(locationButton);
     if(locationByTrip.has(trip.id)){
@@ -5930,12 +5934,14 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       cancelTrip.textContent="Cancel trip";
       cancelTrip.style.margin="8px 0";
       cancelTrip.onclick=async()=>{
+        if(!isCurrent()||cancelTrip.disabled)return;
         const reason=requestCancellationReason("trip");
         if(!reason)return;
         if(!confirm("Cancel this trip and notify the passenger?"))return;
         cancelTrip.disabled=true;
         try{
           const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
+          if(!isCurrent())return;
           if(cancelError){
             statusMessage("Cancellation could not be confirmed. Refresh active trips and check the booking status before trying again.");
             await loadDriverActiveTrips();
@@ -5945,10 +5951,11 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           await loadDriverActiveTrips();
           await loadBookings();
         }catch(error){
+          if(!isCurrent())return;
           statusMessage("We couldn't confirm cancellation. Refresh active trips before trying again.");
           try{await loadDriverActiveTrips();}catch{}
         }finally{
-          cancelTrip.disabled=false;
+          if(isCurrent()&&cancelTrip.isConnected)cancelTrip.disabled=false;
         }
       };
       card.appendChild(cancelTrip);
@@ -5963,6 +5970,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       button.type = "button";
       button.textContent = label;
       button.onclick = async () => {
+        if(!isCurrent()||button.disabled)return;
         if(next==="completed" && !confirm("Confirm that this trip has actually finished? This will mark the booking as completed and end active trip location sharing."))return;
         if(next==="in_progress" && !confirm("Start this trip only after checking the passenger is inside the correct verified vehicle and confirming the pickup code."))return;
         let pickupCode=null;
@@ -5978,6 +5986,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           const { data: updateData, error: updateError } = await db.rpc("driver_update_trip_status", {
             p_booking_id: trip.id, p_next_status: next, p_pickup_code: pickupCode
           });
+          if(!isCurrent())return;
           if (!updateError && updateData?.ok === false) {
             statusMessage(updateData.message || "The pickup code could not be verified. Check it with the passenger.");
             await loadDriverActiveTrips();
@@ -5992,11 +6001,14 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           await loadDriverActiveTrips();
           await loadBookings();
         }catch(error){
+          if(!isCurrent())return;
           statusMessage("We couldn't confirm the trip update. Refresh active trips before trying again.");
           try{await loadDriverActiveTrips();}catch{}
         }finally{
-          button.disabled = false;
-          button.textContent = label;
+          if(isCurrent()&&button.isConnected){
+            button.disabled = false;
+            button.textContent = label;
+          }
         }
       };
       card.appendChild(button);
