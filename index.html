@@ -1311,7 +1311,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
  <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
- <div id="bookingHistory" class="muted" style="margin-top:12px">Your booking history will appear here.</div>
+ <div id="bookingHistory" class="muted" role="region" aria-label="Passenger booking history" aria-live="polite" aria-atomic="false" style="margin-top:12px">Your booking history will appear here.</div>
 </section>
 <section class="panel hidden" id="supportCasesPanel" style="margin-top:14px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><small style="letter-spacing:1px;color:#64833c;font-weight:800">TIMOVO CUSTOMER CARE</small><h2 style="margin:5px 0">Support centre</h2><p class="muted" style="margin:0">Open a case, follow replies and track its status.</p></div><button class="secondary" type="button" onclick="loadSupportCases()">Refresh cases</button></div>
@@ -5052,8 +5052,8 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
   <div id="driverWeeklyGoals"></div>
-  <div id="driverOpenBookings"></div>
-  <div id="driverActiveTrips"></div>
+  <div id="driverOpenBookings" role="region" aria-label="Available driver booking requests" aria-live="polite" aria-atomic="false"></div>
+  <div id="driverActiveTrips" role="region" aria-label="Driver active trips" aria-live="polite" aria-atomic="false"></div>
   <div id="driverCompletedTrips"></div>
 <section class="bookingitem hidden" id="driverAiPanel" style="margin-top:14px">
  <h3>Driver AI co-pilot</h3>
