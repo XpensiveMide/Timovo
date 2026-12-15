@@ -3982,8 +3982,102 @@ async function renderTripChat(container,bookingId){
  const chatStatus=document.createElement("small");chatStatus.className="muted";chatStatus.setAttribute("aria-live","polite");
  panel.append(heading,list,chatStatus);
  const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
+ const voicePanel=document.createElement("div");
+ voicePanel.style.cssText="margin-top:12px;padding-top:12px;border-top:1px solid #e5e9ee";
+ const voiceHeading=document.createElement("strong");voiceHeading.textContent="Voice notes";
+ const voiceHint=document.createElement("p");voiceHint.className="muted";
+ voiceHint.textContent=active?"Record a short voice note for the other person on this trip. Maximum 60 seconds and 5 MB.":"Voice notes from this trip are available here.";
+ const voiceList=document.createElement("div");voiceList.setAttribute("aria-live","polite");
+ const voiceStatus=document.createElement("small");voiceStatus.className="muted";voiceStatus.style.display="block";voiceStatus.style.margin="6px 0";
+ const voiceActions=document.createElement("div");voiceActions.className="inlineactions";
+ const recordButton=document.createElement("button");recordButton.type="button";recordButton.className="secondary";recordButton.textContent="Record voice note";
+ const stopButton=document.createElement("button");stopButton.type="button";stopButton.className="primary";stopButton.textContent="Stop and send";stopButton.disabled=true;
+ const refreshVoiceButton=document.createElement("button");refreshVoiceButton.type="button";refreshVoiceButton.className="secondary";refreshVoiceButton.textContent="Refresh voice notes";
+ voiceActions.append(recordButton,stopButton,refreshVoiceButton);
+ voicePanel.append(voiceHeading,voiceHint,voiceList,voiceStatus);
+ if(active)voicePanel.appendChild(voiceActions);
+ panel.appendChild(voicePanel);
+ let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceLimitTimer=null,voiceBusy=false;
+ const stopVoiceTracks=()=>{if(voiceLimitTimer)clearTimeout(voiceLimitTimer);voiceLimitTimer=null;if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;}};
+ const loadVoiceNotes=async()=>{
+  if(!isChatCurrent()||!container.isConnected)return;
+  voiceList.textContent="Loading voice notes…";
+  try{
+   const root=await db.storage.from("trip-voice-notes").list(bookingId,{limit:30});
+   if(!isChatCurrent()||!container.isConnected)return;
+   if(root.error)throw root.error;
+   const folders=(root.data||[]).filter(item=>item.name&&!item.id);
+   const entries=[];
+   for(const folder of folders){
+    const result=await db.storage.from("trip-voice-notes").list(bookingId+"/"+folder.name,{limit:30,sortBy:{column:"name",order:"desc"}});
+    if(!isChatCurrent()||!container.isConnected)return;
+    if(result.error)throw result.error;
+    for(const file of (result.data||[])){
+     if(file.name&&file.id)entries.push({folder:folder.name,file});
+    }
+   }
+   entries.sort((a,b)=>String(b.file.name).localeCompare(String(a.file.name)));
+   voiceList.innerHTML="";
+   if(!entries.length){voiceList.textContent="No voice notes yet.";return;}
+   for(const entry of entries.slice(0,30)){
+    const path=bookingId+"/"+entry.folder+"/"+entry.file.name;
+    const signed=await db.storage.from("trip-voice-notes").createSignedUrl(path,3600);
+    if(!isChatCurrent()||!container.isConnected)return;
+    if(signed.error)continue;
+    const item=document.createElement("div");item.style.cssText="padding:9px;margin:7px 0;border:1px solid #e5e9ee;border-radius:10px";
+    const label=document.createElement("small");label.className="muted";label.textContent=entry.folder===chatUserId?"Your voice note":"Trip partner's voice note";
+    const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=signed.data.signedUrl;audio.style.cssText="display:block;width:100%;margin-top:6px";
+    item.append(label,audio);voiceList.appendChild(item);
+   }
+   if(!voiceList.children.length)voiceList.textContent="Voice notes couldn't be opened. Refresh to try again.";
+  }catch(error){if(isChatCurrent()&&container.isConnected)voiceList.textContent="Voice notes couldn't be loaded. Check your connection and refresh.";}
+ };
+ refreshVoiceButton.onclick=()=>void loadVoiceNotes();
+ recordButton.onclick=async()=>{
+  if(voiceBusy||!active||!isChatCurrent())return;
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+   voiceStatus.textContent="Voice recording is not supported by this browser. Try the latest Safari or Chrome over HTTPS.";
+   return;
+  }
+  voiceBusy=true;recordButton.disabled=true;voiceStatus.textContent="Requesting microphone permission…";
+  try{
+   voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(!isChatCurrent()||!container.isConnected){stopVoiceTracks();return;}
+   const preferred=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"];
+   const mimeType=preferred.find(type=>MediaRecorder.isTypeSupported(type));
+   voiceRecorder=mimeType?new MediaRecorder(voiceStream,{mimeType}):new MediaRecorder(voiceStream);
+   voiceChunks=[];
+   voiceRecorder.ondataavailable=event=>{if(event.data?.size)voiceChunks.push(event.data);};
+   voiceRecorder.onerror=()=>{voiceStatus.textContent="Recording failed. Check microphone permission and try again.";stopVoiceTracks();voiceBusy=false;recordButton.disabled=false;stopButton.disabled=true;};
+   voiceRecorder.onstop=async()=>{
+    stopVoiceTracks();stopButton.disabled=true;
+    const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});
+    voiceChunks=[];
+    if(!isChatCurrent()||!container.isConnected){voiceBusy=false;return;}
+    if(!blob.size||blob.size>5242880){voiceStatus.textContent=blob.size?"Voice note is larger than 5 MB. Please record a shorter note.":"No audio was captured. Please try again.";voiceBusy=false;recordButton.disabled=false;return;}
+    const ext=blob.type.includes("mp4")?"m4a":blob.type.includes("ogg")?"ogg":blob.type.includes("mpeg")?"mp3":blob.type.includes("wav")?"wav":"webm";
+    const suffix=(window.crypto?.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2));
+    const objectPath=bookingId+"/"+chatUserId+"/"+Date.now()+"-"+suffix+"."+ext;
+    voiceStatus.textContent="Uploading your private voice note…";
+    try{
+     const upload=await db.storage.from("trip-voice-notes").upload(objectPath,blob,{contentType:blob.type||"audio/webm",upsert:false});
+     if(!isChatCurrent())return;
+     if(upload.error)throw upload.error;
+     voiceStatus.textContent="Voice note sent privately.";
+     await loadVoiceNotes();
+    }catch(error){if(isChatCurrent())voiceStatus.textContent="Voice note could not be sent. Check your connection and try again.";}
+    finally{voiceBusy=false;recordButton.disabled=!active||!isChatCurrent();}
+   };
+   voiceRecorder.start(1000);
+   recordButton.disabled=true;stopButton.disabled=false;voiceStatus.textContent="Recording… Stop when you're ready to send.";
+   voiceLimitTimer=setTimeout(()=>{if(voiceRecorder?.state==="recording")voiceRecorder.stop();},60000);
+  }catch(error){stopVoiceTracks();voiceBusy=false;recordButton.disabled=false;voiceStatus.textContent="Microphone permission was denied or unavailable. Allow microphone access in your browser settings and try again.";}
+ };
+ stopButton.onclick=()=>{if(voiceRecorder?.state==="recording"){stopButton.disabled=true;voiceRecorder.stop();}};
+ if(!active){recordButton.remove();stopButton.remove();}
  if(active)panel.append(input,composerMeta,quickReplies,actions);
  container.appendChild(panel);
+ void loadVoiceNotes();
  let latestChatLoad=0,chatHasRendered=false;
  const load=async()=>{
   const loadId=++latestChatLoad;
