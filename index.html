@@ -5906,6 +5906,7 @@ async function loadDriverOpenBookings() {
         }
         if(send.disabled)return;
         send.disabled = true;
+        send.textContent = "Sending offer…";
         try {
           const { error: insertError } = await db.rpc("driver_submit_fare_offer", {
             p_booking_id: job.id,
@@ -5930,7 +5931,10 @@ async function loadDriverOpenBookings() {
         } catch (error) {
           statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
         } finally {
-          if(isCurrent())send.disabled = false;
+          if(isCurrent()){
+            send.disabled = false;
+            send.textContent = "Send fare to passenger";
+          }
         }
       };
       if(compatibleVehicles.length) card.append(vehicleSelect, fare, minimumFare, send);
