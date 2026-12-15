@@ -3351,10 +3351,14 @@ async function renderTripReview(container,bookingId){
 async function loadDriverWeeklyGoals(notice=""){
  const area=document.getElementById("driverWeeklyGoals");
  if(!area)return;
- if(!currentUser){area.innerHTML="";return;}
+ const userId=currentUser?.id||null;
+ const role=window.timovoAccountRole||null;
+ if(!userId){area.innerHTML="";return;}
+ const isCurrent=()=>currentUser?.id===userId&&window.timovoAccountRole===role&&area.isConnected;
  area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Loading your real trip activity...</p></section>";
  try{
   const {data,error}=await db.rpc("driver_get_my_weekly_goal");
+  if(!isCurrent())return;
   if(error||!data){area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Your weekly progress is temporarily unavailable. Refresh your driver workspace to try again.</p></section>";return;}
   const tripGoal=Math.max(1,Math.min(200,Number(data.weekly_trip_goal)||10));
   const fareGoal=Math.max(0,Math.min(50000000,Number(data.weekly_gross_fare_goal)||0));
@@ -3388,6 +3392,7 @@ async function loadDriverWeeklyGoals(notice=""){
   </section>`;
   const save=document.getElementById("saveDriverWeeklyGoals");
   save.onclick=async()=>{
+   if(!isCurrent())return;
    const trips=Number(document.getElementById("driverWeeklyTripGoal").value);
    const fare=Number(document.getElementById("driverWeeklyFareGoal").value);
    const message=document.getElementById("driverWeeklyGoalMessage");
@@ -3396,13 +3401,14 @@ async function loadDriverWeeklyGoals(notice=""){
    save.disabled=true;message.textContent="Saving your weekly goals...";
    try{
     const {error:saveError}=await db.rpc("driver_set_my_weekly_goal",{p_weekly_trip_goal:trips,p_weekly_gross_fare_goal:fare});
+    if(!isCurrent())return;
     if(saveError){message.textContent="Your goals could not be saved. Check your connection and try again.";return;}
     await loadDriverWeeklyGoals("Your weekly goals have been saved.");
-   }catch(error){message.textContent="We could not confirm the save. Refresh your driver workspace to check the current goals.";}
-   finally{if(save.isConnected)save.disabled=false;}
+   }catch(error){if(isCurrent())message.textContent="We could not confirm the save. Refresh your driver workspace to check the current goals.";}
+   finally{if(isCurrent()&&save.isConnected)save.disabled=false;}
   };
  }catch(error){
-  area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Weekly progress could not be loaded. Refresh your driver workspace to try again.</p></section>";
+  if(isCurrent())area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Weekly progress could not be loaded. Refresh your driver workspace to try again.</p></section>";
  }
 }
 
