@@ -998,6 +998,18 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  .timovo-emergency-strip a{padding:9px 11px!important}
 }
 </style>
+<style id="timovo-driver-document-roadmap">
+.driver-document-roadmap{margin:16px 0;padding:16px;border:1px solid #dfe8d9;border-radius:16px;background:linear-gradient(145deg,#f7faf4,#fff)}
+.driver-document-roadmap-head>span{display:block;color:#819568;font-size:9px;font-weight:900;letter-spacing:1.5px}
+.driver-document-roadmap-head>strong{display:block;margin:5px 0;color:#263e35;font-size:16px}
+.driver-document-roadmap-head>p{margin:0;color:#68786d;font-size:11px;line-height:1.6}
+.driver-document-roadmap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+.driver-document-roadmap-grid>div{min-width:0;padding:11px;border:1px solid #e5ebe1;border-radius:11px;background:rgba(255,255,255,.85)}
+.driver-document-roadmap-grid b{display:block;color:#405744;font-size:11px}
+.driver-document-roadmap-grid small{display:block;margin-top:5px;color:#718076;font-size:10px;line-height:1.5}
+.driver-document-roadmap-foot{margin:12px 0 0;padding-top:10px;border-top:1px solid #e4eae0;color:#748174;font-size:10px;line-height:1.55}
+@media(max-width:420px){.driver-document-roadmap{padding:12px}.driver-document-roadmap-grid{gap:6px}.driver-document-roadmap-grid>div{padding:9px}.driver-document-roadmap-grid b{font-size:10px}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -4520,6 +4532,16 @@ async function loadDriverDashboard() {
       <div class="field"><label for="rentalAgreementReference">AGREEMENT REFERENCE (OPTIONAL)</label><input id="rentalAgreementReference" maxlength="100" placeholder="Agreement or contract reference"></div>
     </div>
     <button class="secondary" type="button" id="saveArrangement">Save vehicle arrangement</button>
+    <section class="driver-document-roadmap" aria-label="Vehicle and identity document checklist">
+      <div class="driver-document-roadmap-head"><span>YOUR VERIFICATION CHECKLIST</span><strong>Prepare these before uploading</strong><p>Clear, current documents help our team review your application faster. Upload genuine documents only; submitting them does not mean they are already approved.</p></div>
+      <div class="driver-document-roadmap-grid">
+        <div><b>01 · Identity</b><small>Your own valid identity document, with your name and photo readable.</small></div>
+        <div><b>02 · Driver's licence</b><small>Your current Nigerian driver's licence and its printed expiry date.</small></div>
+        <div><b>03 · Vehicle registration</b><small>Registration for the exact vehicle and plate number you submit.</small></div>
+        <div><b>04 · Insurance</b><small>Current vehicle insurance. Add roadworthiness where it is required for your vehicle.</small></div>
+      </div>
+      <p class="driver-document-roadmap-foot">Accepted formats: PDF, JPG, PNG, HEIC or HEIF · Maximum 10 MB per file. Keep the full document visible and avoid blurry or cropped photos.</p>
+    </section>
     <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Register your vehicle</h3>
     <div class="bookingitem">
       <strong>Only register a real vehicle you can identify and use.</strong>
