@@ -5175,8 +5175,8 @@ async function loadDriverDashboard() {
         status.textContent="Submitting driver application...";
         const {error}=await db.from("drivers").insert({
           id:applicantId,
-          verification_status:"pending",
-          is_available:false,
+          verification_status: "pending",
+          is_available: false,
           operating_state:selectedState,
           operating_city:selectedCity
         });
