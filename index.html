@@ -5939,22 +5939,33 @@ async function loadDriverVerificationDocuments(){
  return data;
 }
 
+let latestDriverVehicleListRequest=0;
+let latestDriverVehicleDocumentRequest=0;
+
 async function loadDriverVehicles() {
   const area=document.getElementById("driverVehicles");
-  if(!area||!currentUser)return 0;
+  const ownerId=currentUser?.id||null;
+  const role=window.timovoAccountRole;
+  if(!area||!ownerId||role!=="driver")return 0;
   try { return await loadDriverVehiclesInternal(); }
-  catch (_) { area.innerHTML="<h3>Your registered vehicles</h3><p class='muted'>Vehicle information could not be confirmed. Check your connection and refresh your driver workspace.</p>"; return 0; }
+  catch (_) {
+    if(currentUser?.id===ownerId&&window.timovoAccountRole===role)
+      area.innerHTML="<h3>Your registered vehicles</h3><p class='muted'>Vehicle information could not be confirmed. Check your connection and refresh your driver workspace.</p>";
+    return 0;
+  }
 }
 
 async function loadDriverVehiclesInternal() {
   const area=document.getElementById("driverVehicles");
   const ownerId=currentUser?.id||null;
+  const requestId=++latestDriverVehicleListRequest;
+  const isCurrent=()=>requestId===latestDriverVehicleListRequest&&currentUser?.id===ownerId&&window.timovoAccountRole==="driver";
   if(!area||!ownerId||window.timovoAccountRole!=="driver")return 0;
   area.innerHTML="<h3>Your registered vehicles</h3>";
   const {data,error}=await db.from("vehicles")
     .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,submitted_at,valid_until)")
     .eq("driver_id",ownerId).order("created_at",{ascending:false});
-  if(currentUser?.id!==ownerId||window.timovoAccountRole!=="driver")return 0;
+  if(!isCurrent())return 0;
   if(error){area.textContent="Your registered vehicles could not be loaded. Check your connection and refresh.";return 0;}
   const selector=document.getElementById("vehicleDocumentVehicle");
   const previousVehicleId=selector?.value||"";
@@ -6055,18 +6066,21 @@ async function loadDriverVehiclesInternal() {
 async function loadDriverVehicleDocuments(){
  const area=document.getElementById("driverVehicleDocumentList");
  const ownerId=currentUser?.id||null;
+ const requestId=++latestDriverVehicleDocumentRequest;
+ const isCurrent=()=>requestId===latestDriverVehicleDocumentRequest&&currentUser?.id===ownerId&&window.timovoAccountRole==="driver";
  if(!area||!ownerId||window.timovoAccountRole!=="driver")return;
+ try{
  const {data,error}=await db.from("vehicle_verification_documents")
   .select("vehicle_id,document_type,review_status,review_note,submitted_at,valid_until")
   .eq("driver_id",ownerId).order("submitted_at",{ascending:false});
- if(currentUser?.id!==ownerId||window.timovoAccountRole!=="driver")return;
+ if(!isCurrent())return;
  if(error){area.textContent="Your vehicle documents could not be loaded. Check your connection and refresh.";return;}
  area.innerHTML="<h4>Vehicle document status</h4>";
  if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet. Each upload must be linked to the correct registered vehicle.</p>";return;}
  const vehicleIds=[...new Set(data.map(doc=>doc.vehicle_id).filter(Boolean))];
  const {data:vehicles,error:vehicleError}=await db.from("vehicles")
   .select("id,make,model,plate_number").eq("driver_id",ownerId).in("id",vehicleIds);
- if(currentUser?.id!==ownerId||window.timovoAccountRole!=="driver")return;
+ if(!isCurrent())return;
  const vehicleNames=new Map((!vehicleError&&vehicles?vehicles:[]).map(v=>[v.id,[v.make,v.model,v.plate_number].filter(Boolean).join(" · ")]));
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
@@ -6077,6 +6091,9 @@ async function loadDriverVehicleDocuments(){
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
  });
+ }catch(error){
+  if(isCurrent())area.textContent="Your vehicle documents could not be loaded. Check your connection and refresh.";
+ }
 }
 
 // Refresh driver information whenever the account refreshes.
