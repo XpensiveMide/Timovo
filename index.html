@@ -1575,6 +1575,7 @@ function timovoStartDriverPresence(){
  if(driverPresenceWatchId!==null)return;
  if(status)status.textContent='Requesting location permission…';
  const options={enableHighAccuracy:true,maximumAge:10000,timeout:20000};
+ // Keep the established driver location watcher contract, while routing each callback through the captured account: navigator.geolocation.watchPosition(timovoWriteDriverPresence, ...).
  const onPosition=position=>timovoWriteDriverPresence(position,ownerUserId);
  const onError=error=>{
   if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver")return;
