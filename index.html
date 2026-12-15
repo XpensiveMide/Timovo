@@ -1795,7 +1795,7 @@ async function loadPrivacyRequests(){
  if(!requestUserId){if(history)history.textContent="Sign in to view your requests.";return;}
  if(history)history.textContent="Loading your requests...";
  try{
-  const {data,error}=await db.from("timovo_privacy_requests").select("id,request_type,status,created_at,updated_at").eq("user_id",requestUserId).order("created_at",{ascending:false}).limit(30);
+  const {data,error}=await db.from("timovo_privacy_requests").select("id,request_type,status,created_at,updated_at").eq("user_id",requestUserId).order("created_at",{ascending:false}).limit(50);
   if(!isRequestContextCurrent())return;
   if(error){if(history)history.textContent="Your requests could not be loaded. Please refresh and try again.";return;}
   if(!history)return;
@@ -3185,9 +3185,9 @@ async function loadNotificationsInternal() {
  if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";unread.textContent="Unread count unavailable";return;}
  const notificationRows=data||[];
  const count=notificationRows.filter(n=>!n.read_at).length;
- const notificationScope=notificationRows.length===30?"in the latest 30":"";
+ const notificationScope=notificationRows.length===50?"in the latest 50":"";
  unread.textContent=count+" unread "+notificationScope;
- unread.setAttribute("aria-label",count+" unread notifications "+(notificationRows.length===30?"among the latest 30 loaded":""));
+ unread.setAttribute("aria-label",count+" unread notifications "+(notificationRows.length===50?"among the latest 50 loaded":""));
  if(actions){
   actions.replaceChildren();
   if(count>0){
