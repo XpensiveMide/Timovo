@@ -3876,6 +3876,7 @@ async function loadBookingsInternal(loadId){
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  history.innerHTML="";
  for(const item of data){
+  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
   const div=document.createElement("div");div.className="bookingitem";div.dataset.bookingId=item.id;div.dataset.tripStatus=item.status;
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
@@ -4221,10 +4222,14 @@ async function loadBookingsInternal(loadId){
     await Promise.all(bookingOffers.map(async offer=>{
       try{
         const {data,error}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
+        if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
         if(!error&&data)offerSummaries.set(offer.id,data);
       }catch(_){}
     }));
   }
+  // Offer-summary RPCs can finish after sign-out or account switching.
+  // Never render a previous passenger's booking cards into the next session.
+  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
   const rankingFares=bookingOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
   const rankingLowestFare=rankingFares.length?Math.min(...rankingFares):null;
   const balancedScores=new Map();
