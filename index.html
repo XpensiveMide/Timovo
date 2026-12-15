@@ -5142,44 +5142,65 @@ async function loadDriverDashboard() {
     newDriverCity.onchange=updateDriverAreaReadiness;
 
     document.getElementById("applyDriver").onclick = async () => {
-      if(!newDriverState.value||!newDriverCity.value){
+      const applicant=currentUser||null;
+      const applicantId=applicant?.id||null;
+      const applicantRole=window.timovoAccountRole||null;
+      const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;
+      if(!applicantId||applicantRole!=="driver"){
+        status.textContent="Sign in to your driver account before submitting an application.";
+        return;
+      }
+      const selectedState=newDriverState.value;
+      const selectedCity=newDriverCity.value;
+      if(!selectedState||!selectedCity){
         status.textContent="Choose your actual operating state and town before applying.";
         return;
       }
-      const selectedArea=nationalLocations.find(x=>x.state===newDriverState.value&&x.city===newDriverCity.value);
+      const selectedArea=nationalLocations.find(x=>x.state===selectedState&&x.city===selectedCity);
       if(!selectedArea){
         status.textContent="Choose a town from the TIMOVO nationwide location directory.";
         return;
       }
       const button=document.getElementById("applyDriver");
+      if(button.disabled)return;
       button.disabled=true;
-      status.textContent = "Submitting driver application...";
+      status.textContent="Confirming your driver account...";
       try{
-        const { error } = await db.from("drivers").insert({
-          id: currentUser.id,
-          verification_status: "pending",
-          is_available: false,
-          operating_state: newDriverState.value,
-          operating_city: newDriverCity.value
+        const authResult=await db.auth.getUser();
+        if(!isApplicantContextCurrent())return;
+        if(authResult.error||authResult.data?.user?.id!==applicantId){
+          status.textContent="Your sign-in could not be confirmed. Sign in again before applying.";
+          return;
+        }
+        status.textContent="Submitting driver application...";
+        const {error}=await db.from("drivers").insert({
+          id:applicantId,
+          verification_status:"pending",
+          is_available:false,
+          operating_state:selectedState,
+          operating_city:selectedCity
         });
-        if (error) {
-          button.disabled=false;
+        if(!isApplicantContextCurrent())return;
+        if(error){
           if(error.code==="23505"){
             status.textContent="A driver application already exists for this account. Refreshing your driver workspace...";
             await refreshAccount();
+            if(!isApplicantContextCurrent())return;
             await loadDriverDashboard();
             return;
           }
           status.textContent="Your application could not be submitted. Check your connection and try again. If this continues, contact TIMOVO support.";
           return;
         }
-        status.textContent = selectedArea.is_active
-          ? "Your driver application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". You remain pending and offline until verification is complete."
-          : "Your nationwide driver-interest application has been submitted for "+newDriverCity.value+", "+newDriverState.value+". This area is not yet open for rides; you remain pending and offline until TIMOVO activates local operations and completes verification.";
+        status.textContent=selectedArea.is_active
+          ?"Your driver application has been submitted for "+selectedCity+", "+selectedState+". You remain pending and offline until verification is complete."
+          :"Your nationwide driver-interest application has been submitted for "+selectedCity+", "+selectedState+". This area is not yet open for rides; you remain pending and offline until TIMOVO activates local operations and completes verification.";
         await refreshAccount();
+        if(!isApplicantContextCurrent())return;
         await loadDriverDashboard();
       }catch(error){
-        status.textContent="We could not confirm the application result. Refresh this page before trying again.";
+        if(isApplicantContextCurrent())status.textContent="We could not confirm the application result. Refresh this page before trying again.";
+      }finally{
         button.disabled=false;
       }
     };
