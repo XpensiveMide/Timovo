@@ -1646,6 +1646,8 @@ async function loadProfile(){
  const profileUser=currentUser||null;
  const profileUserId=profileUser?.id||null;
  const profileRole=window.timovoAccountRole||null;
+ // Never carry a previous account's photo into a newly loaded profile.
+ currentProfileAvatarUrl="";
  const isProfileCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId&&window.timovoAccountRole===profileRole;
  if(!profileUserId){if(panel)panel.classList.add("hidden");return;}
  try{
