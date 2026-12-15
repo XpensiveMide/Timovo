@@ -6899,13 +6899,24 @@ async function loadDriverOpenBookings() {
       freshLabel.setAttribute("aria-label","Request received within the last five minutes");
       card.appendChild(freshLabel);
     }
+    const journeyBadge=document.createElement("span");
+    journeyBadge.textContent=job.journey_type==="intercity"?"INTERCITY JOURNEY":"LOCAL JOURNEY";
+    journeyBadge.style.cssText="display:inline-flex;align-items:center;width:max-content;margin:0 0 7px;padding:4px 9px;border-radius:20px;background:#f1eee6;color:#66512c;font-size:10px;font-weight:800;letter-spacing:.6px";
     const title = document.createElement("strong");
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
-    route.textContent = job.journey_type==="intercity"?"INTERCITY · "+job.pickup+", "+job.city+(job.state?", "+job.state:"")+" → "+job.destination+", "+job.destination_city+", "+job.destination_state:job.pickup+" → "+job.destination;
+    route.style.cssText="font-weight:700;line-height:1.55;margin:5px 0 8px;overflow-wrap:anywhere";
+    route.textContent = job.journey_type==="intercity"?"PICKUP · "+job.pickup+", "+job.city+(job.state?", "+job.state:"")+"  →  DESTINATION · "+job.destination+", "+job.destination_city+", "+job.destination_state:"PICKUP · "+job.pickup+"  →  DESTINATION · "+job.destination;
     const requestDetails=document.createElement("p");requestDetails.className="muted";
-    requestDetails.textContent="Requested vehicle: "+(job.vehicle_type||"Not specified")+" · Pickup pin: "+(job.pickup_latitude!==null&&job.pickup_latitude!==undefined&&job.pickup_longitude!==null&&job.pickup_longitude!==undefined?"Available":"Address only")+" · Destination pin: "+(job.destination_latitude!==null&&job.destination_latitude!==undefined&&job.destination_longitude!==null&&job.destination_longitude!==undefined?"Available":"Address only");
-    card.appendChild(requestDetails);
+    requestDetails.style.cssText="margin:7px 0;padding:9px 10px;border-radius:9px;background:#f7f8fa;line-height:1.65";
+    const pickupPinAvailable=job.pickup_latitude!==null&&job.pickup_latitude!==undefined&&job.pickup_longitude!==null&&job.pickup_longitude!==undefined;
+    const destinationPinAvailable=job.destination_latitude!==null&&job.destination_latitude!==undefined&&job.destination_longitude!==null&&job.destination_longitude!==undefined;
+    requestDetails.textContent="Vehicle requested: "+(job.vehicle_type||"Not specified")+"\nPickup map pin: "+(pickupPinAvailable?"Available":"Address only")+" · Destination map pin: "+(destinationPinAvailable?"Available":"Address only");
+    requestDetails.style.whiteSpace="pre-line";
+    const requestAge=document.createElement("small");requestAge.className="muted";
+    const requestAgeMinutes=Math.max(0,Math.floor((Date.now()-new Date(job.created_at).getTime())/60000));
+    requestAge.textContent="Request received "+(requestAgeMinutes<1?"just now":requestAgeMinutes<60?requestAgeMinutes+" min ago":Math.floor(requestAgeMinutes/60)+" hr "+(requestAgeMinutes%60)+" min ago");
+    card.append(journeyBadge,title,route,requestDetails,requestAge);
     if(job.pickupDistanceMeters!==null){
       const distanceNote=document.createElement("p");distanceNote.className="muted";
       distanceNote.textContent="Approx. "+(job.pickupDistanceMeters<1000?Math.round(job.pickupDistanceMeters)+" m":(job.pickupDistanceMeters/1000).toFixed(1)+" km")+" straight-line distance from your last live location · not road distance.";
