@@ -6679,7 +6679,7 @@ async function loadDriverVehiclesInternal() {
   if(!area||!ownerId||window.timovoAccountRole!=="driver")return 0;
   area.innerHTML="<h3>Your registered vehicles</h3>";
   const {data,error}=await db.from("vehicles")
-    .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,submitted_at,valid_until)")
+    .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,review_note,submitted_at,valid_until)")
     .eq("driver_id",ownerId).order("created_at",{ascending:false});
   if(!isCurrent())return 0;
   if(error){area.textContent="Your registered vehicles could not be loaded. Check your connection and refresh.";return 0;}
@@ -6702,12 +6702,28 @@ async function loadDriverVehiclesInternal() {
     item.append(title,detail);
     const docs=v.vehicle_verification_documents||[];
     const latest=type=>docs.filter(d=>d.document_type===type).sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0))[0];
-    const documentLine=document.createElement("p");documentLine.className="muted";
-    documentLine.textContent=["vehicle_registration","insurance","roadworthiness"].map(type=>{
+    const documentStatusList=document.createElement("div");documentStatusList.style.cssText="display:grid;gap:6px;margin:10px 0";
+    ["vehicle_registration","insurance","roadworthiness"].forEach(type=>{
       const doc=latest(type);
-      return type.replaceAll("_"," ")+": "+(doc?doc.review_status.toUpperCase():"NOT SUBMITTED")+(doc?.valid_until?" · "+documentExpiryLabel(doc.valid_until):"");
-    }).join("  |  ");
-    item.appendChild(documentLine);
+      const line=document.createElement("div");line.className="muted";
+      const statusText=doc?doc.review_status.toUpperCase():"NOT SUBMITTED";
+      const expiryText=doc?.valid_until?" · "+documentExpiryLabel(doc.valid_until):"";
+      line.textContent=type.replaceAll("_"," ")+": "+statusText+expiryText;
+      documentStatusList.appendChild(line);
+      if(doc?.review_status==="rejected"&&String(doc.review_note||"").trim()){
+        const feedback=document.createElement("p");feedback.className="muted";
+        feedback.style.cssText="margin:0 0 4px 10px;padding-left:9px;border-left:2px solid #c98b75";
+        feedback.textContent="What needs correcting: "+String(doc.review_note).trim();
+        documentStatusList.appendChild(feedback);
+      }
+      if(doc?.review_status==="approved"&&doc.valid_until&&doc.valid_until<localDateString()){
+        const expiry=document.createElement("p");expiry.className="muted";
+        expiry.style.cssText="margin:0 0 4px 10px";
+        expiry.textContent="Expired — upload a current replacement and wait for approval.";
+        documentStatusList.appendChild(expiry);
+      }
+    });
+    item.appendChild(documentStatusList);
     const edit=document.createElement("details");
     const summary=document.createElement("summary");summary.textContent="Edit vehicle details";edit.appendChild(summary);
     const fields={color:"Vehicle colour",make:"Make",model:"Model",plate_number:"Plate number"};
