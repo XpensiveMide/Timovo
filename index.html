@@ -2992,7 +2992,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   message("bookingMessage","We couldn't confirm the booking response. Refresh My bookings before trying again, so you don't accidentally submit a duplicate request.");
  }finally{
   bookingSubmissionInProgress=false;
-  if(isBookingSessionCurrent()&&submitButton){submitButton.disabled=false;submitButton.textContent=originalButtonText;}
+  if(submitButton){submitButton.disabled=false;submitButton.textContent=originalButtonText;}
  }
 });
 
