@@ -1031,6 +1031,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-trip-progress li.is-cancelled:before,.timovo-trip-progress li.is-cancelled:after{display:none}
 @media(max-width:430px){.timovo-trip-progress{gap:2px}.timovo-trip-progress li{font-size:8px;padding-left:1px;padding-right:1px}}
 </style>
+<style id="timovo-notification-trip-focus">
+.timovo-notification-focus{animation:timovoTripFocus 1.8s ease-out;border-color:#c39b4a!important;box-shadow:0 0 0 3px rgba(195,155,74,.22)!important}
+@keyframes timovoTripFocus{0%,35%{background:#fff8e7}100%{background:inherit}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -2978,6 +2982,32 @@ async function loadNotificationsInternal() {
   const body=document.createElement("p");body.className="muted";body.textContent=n.body;
   const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
   card.append(title,body,time);
+  if(n.booking_id&&["passenger","driver"].includes(window.timovoAccountRole)){
+   const openTrip=document.createElement("button");
+   openTrip.type="button";openTrip.className="secondary";
+   openTrip.style.marginTop="8px";openTrip.textContent="View this trip";
+   openTrip.onclick=async()=>{
+    const role=window.timovoAccountRole;const uid=currentUser?.id;
+    openTrip.disabled=true;openTrip.textContent="Opening trip…";
+    try{
+     if(role==="passenger")await loadBookings();
+     else await loadDriverActiveTrips();
+     if(currentUser?.id!==uid||window.timovoAccountRole!==role)return;
+     const targetId=role==="passenger"?"bookingHistory":"driverActiveTrips";
+     const target=document.getElementById(targetId)?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
+     if(target){
+      target.scrollIntoView({behavior:"smooth",block:"center"});
+      target.classList.remove("timovo-notification-focus");
+      void target.offsetWidth;
+      target.classList.add("timovo-notification-focus");
+     }else{
+      message("bookingMessage","This trip is not currently visible in your active trip list. Check its latest status or your booking history.");
+     }
+    }catch(_){message("bookingMessage","We couldn't open this trip. Refresh your bookings and try again.");}
+    finally{openTrip.disabled=false;openTrip.textContent="View this trip";}
+   };
+   card.appendChild(openTrip);
+  }
   if(!n.read_at){
    const read=document.createElement("button");read.className="secondary";read.type="button";
    read.style.marginTop="8px";read.textContent="Mark as read";
@@ -5262,6 +5292,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   data.forEach(trip => {
     const card = document.createElement("div");
     card.className = "driverjob";
+    card.dataset.bookingId=trip.id;
     const heading = document.createElement("strong");
     heading.textContent = trip.service_type.toUpperCase() + " · " + trip.status.replace("_"," ").toUpperCase();
     const route = document.createElement("p");
