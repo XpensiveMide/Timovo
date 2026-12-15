@@ -3188,7 +3188,7 @@ async function loadNotificationsInternal() {
    .select("id,title,body,notification_type,booking_id,read_at,created_at")
    .eq("user_id",userId)
    .order("created_at",{ascending:false})
-   .limit(30);
+   .limit(50);
  }catch(_){
   if(!isCurrent())return;
   list.textContent="Notifications could not be reached. Check your connection and refresh.";
