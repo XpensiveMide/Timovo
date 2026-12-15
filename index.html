@@ -3873,7 +3873,7 @@ async function loadBookingsInternal(loadId){
    liveSharePanel.className="offeritem";
    liveSharePanel.style.cssText="margin:10px 0;padding:12px;border:1px solid #d8c28d;background:#fffdf7";
    const liveTitle=document.createElement("strong");liveTitle.textContent="Private live trip link";
-   const liveNote=document.createElement("p");liveNote.className="muted";liveNote.style.margin="4px 0 9px";liveNote.textContent="Create a private link for family or friends. It expires within two hours, shows only recent driver location, and can be stopped at any time.";
+   const liveNote=document.createElement("p");liveNote.className="muted";liveNote.style.margin="4px 0 9px";liveNote.textContent="Create a private link for family or friends. It expires automatically after 60 minutes, shows trip status and recent driver location (not continuous GPS), and can be stopped at any time.";
    const liveStatus=document.createElement("p");liveStatus.className="muted";liveStatus.style.margin="4px 0 8px";liveStatus.textContent="Checking sharing status…";
    const liveActions=document.createElement("div");liveActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
    const createLiveLink=document.createElement("button");createLiveLink.type="button";createLiveLink.className="primary";createLiveLink.style.cssText="width:auto;padding:10px 12px";createLiveLink.textContent="Create live trip link";
