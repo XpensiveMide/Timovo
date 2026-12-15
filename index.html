@@ -3951,6 +3951,10 @@ async function renderTripChat(container,bookingId){
  const actions=document.createElement("div");actions.className="inlineactions";
  const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="Send message";send.disabled=true;
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh chat";
+ const callRequest=document.createElement("button");callRequest.type="button";callRequest.className="secondary";callRequest.textContent="Request a phone call";
+ callRequest.title="Ask the other trip participant to arrange a call without exposing either phone number.";
+ const callHint=document.createElement("small");callHint.className="muted";callHint.style.display="block";callHint.style.marginTop="6px";
+ callHint.textContent="A call request sends a chat message only; it does not start a live call or reveal phone numbers.";
  const composerMeta=document.createElement("div");composerMeta.style.display="flex";composerMeta.style.justifyContent="space-between";composerMeta.style.gap="8px";composerMeta.style.marginTop="5px";
  const composerHint=document.createElement("small");composerHint.className="muted";composerHint.textContent="Send when ready. Never share your pickup code, password or payment details in chat.";
  const composerCount=document.createElement("small");composerCount.className="muted";composerCount.textContent="0/1000";
@@ -3978,7 +3982,17 @@ async function renderTripChat(container,bookingId){
  input.addEventListener("keydown",event=>{
   if(event.key==="Enter"&&(event.ctrlKey||event.metaKey)){event.preventDefault();if(!send.disabled)send.click();}
  });
- actions.append(send,refresh);
+ actions.append(send,refresh,callRequest);
+ callRequest.addEventListener("click",()=>{
+  if(!isChatCurrent()||!active)return;
+  input.value=chatRole==="passenger"
+   ?"📞 Call request: Please arrange a quick phone call with me through TIMOVO when you're available."
+   :"📞 Call request: I would like to arrange a quick phone call with you through TIMOVO. Please let me know when you're available.";
+  composerCount.textContent=input.value.length+"/1000";
+  send.disabled=!input.value.trim()||send.dataset.sending==="true";
+  input.focus();
+  chatStatus.textContent="Review the call request and tap Send message. No phone number is shared.";
+ });
  const chatStatus=document.createElement("small");chatStatus.className="muted";chatStatus.setAttribute("aria-live","polite");
  panel.append(heading,list,chatStatus);
  const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
@@ -4075,7 +4089,7 @@ async function renderTripChat(container,bookingId){
  };
  stopButton.onclick=()=>{if(voiceRecorder?.state==="recording"){stopButton.disabled=true;voiceRecorder.stop();}};
  if(!active){recordButton.remove();stopButton.remove();}
- if(active)panel.append(input,composerMeta,quickReplies,actions);
+ if(active)panel.append(input,composerMeta,quickReplies,actions,callHint);
  container.appendChild(panel);
  void loadVoiceNotes();
  let latestChatLoad=0,chatHasRendered=false;
