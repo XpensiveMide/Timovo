@@ -4337,7 +4337,31 @@ async function loadBookingsInternal(loadId){
    mapLink.target="_blank";mapLink.rel="noopener noreferrer";
    mapLink.textContent="View driver's live location";
    mapLink.style.display="none";mapLink.style.marginTop="6px";
-   div.append(assigned,mapLink);
+   const refreshLocation=document.createElement("button");
+   refreshLocation.type="button";
+   refreshLocation.className="secondary";
+   refreshLocation.textContent="Refresh driver location";
+   refreshLocation.setAttribute("aria-label","Refresh the latest location for this trip");
+   refreshLocation.style.cssText="display:inline-block;margin:8px 8px 0 0;padding:9px 12px;font-size:13px";
+   const locationHint=document.createElement("small");
+   locationHint.className="muted";
+   locationHint.textContent="Location is shown only when the driver's update is recent and valid.";
+   locationHint.style.cssText="display:block;margin-top:5px";
+   refreshLocation.addEventListener("click",async()=>{
+    const refreshUserId=currentUser?.id;
+    if(!refreshUserId||refreshUserId!==userId||window.timovoAccountRole!=="passenger")return;
+    refreshLocation.disabled=true;
+    refreshLocation.textContent="Refreshing…";
+    assigned.textContent="Checking for a fresh driver location…";
+    try{await refreshPassengerTripLocations();}
+    finally{
+     if(currentUser?.id===refreshUserId&&window.timovoAccountRole==="passenger"){
+      refreshLocation.disabled=false;
+      refreshLocation.textContent="Refresh driver location";
+     }
+    }
+   });
+   div.append(assigned,refreshLocation,mapLink,locationHint);
   }
   if(item.status==="arrived" && item.driver_arrived_at){
    const arrived=document.createElement("small");
