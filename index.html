@@ -5049,7 +5049,7 @@ async function loadDriverDashboard() {
     }catch(error){
       if(currentUser?.id===formUserId&&window.timovoAccountRole==="driver")status.textContent="Vehicle registration could not be confirmed. Refresh your vehicle list before trying again.";
     }finally{
-      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")submit.disabled=false;
+      if(currentUser?.id===formUserId&&window.timovoAccountRole==="driver")submit.disabled=false;
     }
   };
 
