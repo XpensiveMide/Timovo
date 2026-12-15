@@ -3447,8 +3447,21 @@ async function renderAssignedDriverIdentity(container,bookingId){
  identityCheck.textContent="Before boarding: match the driver's face to the TIMOVO profile and check the vehicle colour, make/model and number plate against these details. Do not enter a different vehicle or share your pickup code if anything does not match. Use the in-app safety report or contact TIMOVO support.";
  card.appendChild(identityCheck);
  if(data.driver_phone){
-  const phone=document.createElement("a");phone.href="tel:"+data.driver_phone;phone.textContent="Call driver";
-  phone.style.display="inline-block";phone.style.marginTop="6px";card.appendChild(phone);
+  const safePhone=String(data.driver_phone).replace(/[^+0-9]/g,"");
+  const digitCount=safePhone.replace(/\D/g,"").length;
+  if(digitCount>=7&&digitCount<=15&&/^\+?\d+$/.test(safePhone)){
+   const phone=document.createElement("a");
+   phone.href="tel:"+safePhone;
+   phone.textContent="Call driver";
+   phone.className="secondary";
+   phone.setAttribute("aria-label","Call your assigned TIMOVO driver");
+   phone.style.cssText="display:inline-block;margin-top:8px;padding:10px 14px;border-radius:9px;text-decoration:none";
+   const callNote=document.createElement("small");
+   callNote.className="muted";
+   callNote.style.cssText="display:block;margin-top:5px";
+   callNote.textContent="Opens your phone app. Your mobile carrier may charge; your number may be visible to the driver.";
+   card.append(phone,callNote);
+  }
  }
 }
 
