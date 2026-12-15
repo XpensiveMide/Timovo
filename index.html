@@ -1707,21 +1707,29 @@ async function loadCommunicationPreferences(){
 }
 async function loadPrivacyRequests(){
  const history=document.getElementById("privacyRequestHistory");
- if(!currentUser){if(history)history.textContent="Sign in to view your requests.";return;}
+ const requestUser=currentUser||null;
+ const requestUserId=requestUser?.id||null;
+ const requestRole=window.timovoAccountRole||null;
+ const isRequestContextCurrent=()=>!!requestUserId&&currentUser?.id===requestUserId&&window.timovoAccountRole===requestRole;
+ if(!requestUserId){if(history)history.textContent="Sign in to view your requests.";return;}
  if(history)history.textContent="Loading your requests...";
  try{
-  const {data,error}=await db.from("timovo_privacy_requests").select("id,request_type,status,created_at,updated_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+  const {data,error}=await db.from("timovo_privacy_requests").select("id,request_type,status,created_at,updated_at").eq("user_id",requestUserId).order("created_at",{ascending:false}).limit(30);
+  if(!isRequestContextCurrent())return;
   if(error){if(history)history.textContent="Your requests could not be loaded. Please refresh and try again.";return;}
-  history.innerHTML="";
+  if(!history)return;
+  if(!isRequestContextCurrent())return;
+  history.replaceChildren();
   if(!data?.length){history.textContent="You have not submitted a privacy request yet.";return;}
   [...data].reverse().forEach(item=>{
+   if(!isRequestContextCurrent())return;
    const card=document.createElement("article");card.className="offeritem";card.style.margin="8px 0";
    const title=document.createElement("strong");title.textContent=({data_access:"Personal data access",profile_correction:"Profile correction",account_deletion:"Account deletion"}[item.request_type]||"Privacy request");
    const state=document.createElement("p");state.className="muted";state.textContent="Status: "+String(item.status||"pending").replaceAll("_"," ")+" · Submitted "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
    const ref=document.createElement("small");ref.className="muted";ref.textContent="Reference: "+item.id;
    card.append(title,state,ref);history.appendChild(card);
   });
- }catch(error){if(history)history.textContent="Your requests could not be loaded. Please refresh and try again.";}
+ }catch(error){if(isRequestContextCurrent()&&history)history.textContent="Your requests could not be loaded. Please refresh and try again.";}
 }
 async function submitPrivacyRequest(){
  if(IS_DEPLOY_PREVIEW){message("privacyRequestMessage","Development preview only. Privacy requests are disabled here.");return;}
