@@ -1035,6 +1035,22 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-notification-focus{animation:timovoTripFocus 1.8s ease-out;border-color:#c39b4a!important;box-shadow:0 0 0 3px rgba(195,155,74,.22)!important}
 @keyframes timovoTripFocus{0%,35%{background:#fff8e7}100%{background:inherit}}
 </style>
+<style id="timovo-mobile-notification-polish">
+#notificationPanel .timovo-notification-actions{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}
+#notificationPanel .timovo-notification-actions button{min-height:40px;padding:9px 13px;font-size:12px}
+#notificationPanel #notificationUnread{display:inline-flex;align-items:center;justify-content:center;min-height:26px;margin-left:7px;padding:4px 10px;border-radius:999px;background:#edf3e8;color:#345b35;font-size:11px;font-weight:800;vertical-align:middle}
+#notificationPanel #notificationList .bookingitem{overflow-wrap:anywhere}
+#notificationPanel #notificationList .bookingitem button{min-height:40px;margin-right:6px}
+@media(max-width:520px){
+ #notificationPanel{padding:12px!important}
+ #notificationPanel h2{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:18px}
+ #notificationPanel #notificationUnread{margin-left:auto;white-space:nowrap}
+ #notificationPanel .timovo-notification-actions{justify-content:stretch}
+ #notificationPanel .timovo-notification-actions button{width:100%;min-height:44px}
+ #notificationPanel #notificationList .bookingitem{padding:12px!important;margin:9px 0!important}
+ #notificationPanel #notificationList .bookingitem button{width:100%;margin:8px 0 0!important;min-height:44px}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1262,8 +1278,9 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="muted" style="font-size:11px;margin-bottom:0">Never share your password or one-time verification code with anyone claiming to be TIMOVO support.</p>
 </section>
   <section class="panel hidden" id="notificationPanel">
-  <h2>Notifications <span id="notificationUnread" class="pill">0 unread</span></h2>
-  <div id="notificationList"><p class="muted">Your updates will appear here.</p></div>
+  <h2>Notifications <span id="notificationUnread" class="pill" aria-live="polite" aria-atomic="true">0 unread</span></h2>
+  <div id="notificationActions" class="timovo-notification-actions"></div>
+  <div id="notificationList" aria-live="polite" aria-relevant="additions text"><p class="muted">Your updates will appear here.</p></div>
 </section>
  </div>
 </div>
@@ -2960,7 +2977,8 @@ async function loadNotificationsInternal() {
  const panel=document.getElementById("notificationPanel");
  const list=document.getElementById("notificationList");
  const unread=document.getElementById("notificationUnread");
- if(!userId){panel.classList.add("hidden");return;}
+ const actions=document.getElementById("notificationActions");
+ if(!userId){panel.classList.add("hidden");if(actions)actions.replaceChildren();return;}
  const isCurrent=()=>loadId===latestNotificationsLoad&&currentUser?.id===userId;
  panel.classList.remove("hidden");
  list.textContent="Loading notifications...";
@@ -2973,6 +2991,33 @@ async function loadNotificationsInternal() {
  if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";unread.textContent="Unread count unavailable";return;}
  const count=(data||[]).filter(n=>!n.read_at).length;
  unread.textContent=count+" unread";
+ unread.setAttribute("aria-label",count+" unread notifications");
+ if(actions){
+  actions.replaceChildren();
+  if(count>0){
+   const markAll=document.createElement("button");
+   markAll.type="button";markAll.className="secondary";
+   markAll.textContent="Mark all as read";
+   markAll.setAttribute("aria-label","Mark all "+count+" notifications as read");
+   markAll.onclick=async()=>{
+    if(!isCurrent())return;
+    markAll.disabled=true;markAll.textContent="Updating…";
+    try{
+     const {error:markError}=await db.from("notifications")
+      .update({read_at:new Date().toISOString()})
+      .eq("user_id",userId).is("read_at",null);
+     if(!isCurrent())return;
+     if(markError){markAll.disabled=false;markAll.textContent="Mark all as read";message("bookingMessage","We couldn't update all notifications. Please refresh and try again.");return;}
+     await loadNotificationsInternal();
+    }catch(_){
+     if(!isCurrent())return;
+     markAll.disabled=false;markAll.textContent="Mark all as read";
+     message("bookingMessage","The notification update could not be confirmed. Refresh notifications before trying again.");
+    }
+   };
+   actions.appendChild(markAll);
+  }
+ }
  list.innerHTML="";
  if(!data || !data.length){list.innerHTML="<p class='muted'>No notifications yet. Booking and trip updates will appear here.</p>";return;}
  data.forEach(n=>{
