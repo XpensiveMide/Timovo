@@ -1521,6 +1521,7 @@ let driverPresenceHeartbeatId = null;
 let driverPresenceWriteBusy = false;
 let driverPresenceWritePromise = Promise.resolve();
 let driverPresenceStopping = false;
+let driverPresenceUserEnabled = false;
 async function timovoWriteDriverPresence(position,expectedUserId=currentUser?.id){
  const userId=expectedUserId;
  if(!userId||currentUser?.id!==userId||window.timovoAccountRole!=="driver"||driverPresenceStopping||driverPresenceWriteBusy||Date.now()-lastDriverPresenceWriteAt<20000)return;
@@ -1547,6 +1548,7 @@ function timovoStopDriverPresenceWatch(){
 }
 async function timovoStopDriverPresence(){
  const ownerUserId=currentUser?.id||null;
+ driverPresenceUserEnabled=false;
  driverPresenceStopping=true;
  timovoStopDriverPresenceWatch();
  await driverPresenceWritePromise;
@@ -1568,6 +1570,7 @@ async function timovoStopDriverPresence(){
 function timovoStartDriverPresence(){
  const ownerUserId=currentUser?.id||null;
  if(!ownerUserId||window.timovoAccountRole!=="driver")return;
+ driverPresenceUserEnabled=true;
  driverPresenceStopping=false;
  lastDriverPresenceWriteAt=0;
  const status=document.getElementById('driverLocationStatus');
@@ -1580,6 +1583,7 @@ function timovoStartDriverPresence(){
  const onError=async error=>{
   if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver"||driverPresenceStopping)return;
   // A failed GPS fix must not leave an old position looking like a live driver.
+  driverPresenceUserEnabled=false;
   driverPresenceStopping=true;
   timovoStopDriverPresenceWatch();
   await driverPresenceWritePromise;
@@ -1607,8 +1611,16 @@ function timovoStartDriverPresence(){
  const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Stop sharing location';
 }
 window.addEventListener('pagehide',()=>{
+ // iOS may suspend this page without running timers. Stop local GPS work but
+ // preserve the driver's explicit sharing choice for a safe resume.
  timovoStopDriverPresenceWatch();
  driverPresenceStopping=true;
+});
+window.addEventListener('pageshow',()=>{
+ if(document.visibilityState==='visible'&&driverPresenceUserEnabled&&currentUser?.id&&window.timovoAccountRole==='driver')timovoStartDriverPresence();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&driverPresenceUserEnabled&&currentUser?.id&&window.timovoAccountRole==='driver'&&driverPresenceWatchId===null)timovoStartDriverPresence();
 });
 
 const messages = {
