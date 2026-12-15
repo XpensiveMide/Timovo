@@ -4358,9 +4358,10 @@ async function loadBookingsInternal(loadId){
       accept.className="primary";accept.type="button";
       accept.textContent=vehicle?.verification_status==="approved"?(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare"):"Vehicle details need confirmation";
       accept.disabled=!vehicle||vehicle.verification_status!=="approved";
+      const acceptLabel=vehicle?.verification_status==="approved"?(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare"):"Vehicle details need confirmation";
       accept.onclick=async()=>{
         if(accept.disabled)return;
-        accept.disabled=true;accept.textContent="Confirming...";
+        accept.disabled=true;accept.textContent="Accepting offer…";
         try{
           const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(acceptError){
@@ -4374,14 +4375,14 @@ async function loadBookingsInternal(loadId){
           message("bookingMessage","We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
           try{await loadBookings();}catch{}
         }finally{
-          accept.disabled=false;accept.textContent="Accept this driver and fare";
+          accept.disabled=false;accept.textContent=acceptLabel;
         }
       };
       card.appendChild(accept);
       if(offer.negotiation_enabled===true && offer.negotiation_status==="none"){
         const counterInput=document.createElement("input");counterInput.type="number";counterInput.min="100";counterInput.max=String(Math.max(100,Number(offer.offered_fare)-1));counterInput.step="50";counterInput.placeholder="Your counteroffer (₦)";counterInput.setAttribute("aria-label","Your counteroffer in naira");
         const counterButton=document.createElement("button");counterButton.className="secondary";counterButton.type="button";counterButton.textContent="Send counteroffer";
-        counterButton.onclick=async()=>{const value=Number(counterInput.value);if(!Number.isFinite(value)||value<100||value>=Number(offer.offered_fare)){message("bookingMessage","Enter a counteroffer of at least ₦100 and lower than the driver's fare.");return;}counterButton.disabled=true;try{const {error}=await db.rpc("customer_counter_driver_offer",{p_offer_id:offer.id,p_counter_fare:value});if(error){message("bookingMessage",error.message?.includes("below the driver")?"That amount is below the driver's acceptable fare. Try a higher counteroffer or accept the original fare.":"We could not send that counteroffer. Refresh your bookings and try again.");return;}message("bookingMessage","Counteroffer sent. The driver must accept it before the trip is assigned.");await loadBookings();}finally{counterButton.disabled=false;}};
+        counterButton.onclick=async()=>{const value=Number(counterInput.value);if(!Number.isFinite(value)||value<100||value>=Number(offer.offered_fare)){message("bookingMessage","Enter a counteroffer of at least ₦100 and lower than the driver's fare.");return;}if(counterButton.disabled)return;counterButton.disabled=true;counterButton.textContent="Sending counteroffer…";try{const {error}=await db.rpc("customer_counter_driver_offer",{p_offer_id:offer.id,p_counter_fare:value});if(error){message("bookingMessage",error.message?.includes("below the driver")?"That amount is below the driver's acceptable fare. Try a higher counteroffer or accept the original fare.":"We could not send that counteroffer. Refresh your bookings and try again.");return;}message("bookingMessage","Counteroffer sent. The driver must accept it before the trip is assigned.");await loadBookings();}finally{counterButton.disabled=false;counterButton.textContent="Send counteroffer";}};
         card.append(counterInput,counterButton);
       } else if(offer.negotiation_status==="countered"){
         const note=document.createElement("p");note.className="muted";note.textContent="Counteroffer sent: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+". Waiting for the driver. You can still accept the original fare.";card.appendChild(note);
