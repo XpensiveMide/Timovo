@@ -1401,6 +1401,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div class="field">
 <label>DESTINATION</label>
 <input id="destination" required maxlength="180" placeholder="Where are you going?">
+<button class="secondary" type="button" id="setDestinationPin" style="margin-top:8px;width:100%">Choose destination pin on map</button>
+<div id="destinationPinMap" class="hidden" style="height:260px;margin-top:9px;border:1px solid #dce4df;border-radius:12px;overflow:hidden" aria-label="Map to choose your destination"></div>
+<p class="muted" id="destinationPinStatus" aria-live="polite">Optional: place a pin on the map for more accurate route planning. Your typed destination is still required.</p>
+<button class="secondary hidden" type="button" id="clearDestinationPin" style="margin-top:6px">Clear destination pin</button>
 </div>
 <div class="row">
 <div class="field">
@@ -3091,6 +3095,57 @@ async function checkJourneyOptions(){
 }
 document.getElementById('checkJourneyOptions').addEventListener('click',checkJourneyOptions);
 let selectedPickupCoordinates=null;
+let selectedDestinationCoordinates=null;
+let destinationMap=null;
+let destinationMarker=null;
+let destinationLeafletPromise=null;
+function loadDestinationLeaflet(){
+ if(window.L)return Promise.resolve(window.L);
+ if(destinationLeafletPromise)return destinationLeafletPromise;
+ destinationLeafletPromise=new Promise((resolve,reject)=>{
+  if(!document.getElementById("timovo-destination-leaflet-css")){
+   const link=document.createElement("link");link.id="timovo-destination-leaflet-css";link.rel="stylesheet";link.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(link);
+  }
+  const script=document.createElement("script");script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  script.onload=()=>resolve(window.L);script.onerror=()=>{destinationLeafletPromise=null;reject(new Error("Map library unavailable"));};document.head.appendChild(script);
+ });
+ return destinationLeafletPromise;
+}
+document.getElementById("setDestinationPin")?.addEventListener("click",async()=>{
+ const mapElement=document.getElementById("destinationPinMap");
+ const status=document.getElementById("destinationPinStatus");
+ const clearButton=document.getElementById("clearDestinationPin");
+ mapElement.classList.remove("hidden");
+ status.textContent="Loading map… move the map to your destination and tap the exact point.";
+ try{
+  const L=await loadDestinationLeaflet();
+  if(!destinationMap){
+   const initial=selectedPickupCoordinates?[selectedPickupCoordinates.latitude,selectedPickupCoordinates.longitude]:[9.082,8.6753];
+   destinationMap=L.map(mapElement,{scrollWheelZoom:false}).setView(initial,selectedPickupCoordinates?13:6);
+   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(destinationMap);
+   destinationMap.on("click",event=>{
+    selectedDestinationCoordinates={latitude:event.latlng.lat,longitude:event.latlng.lng};
+    if(destinationMarker)destinationMarker.setLatLng(event.latlng);
+    else destinationMarker=L.marker(event.latlng).addTo(destinationMap);
+    status.textContent="Destination pin saved: "+event.latlng.lat.toFixed(6)+", "+event.latlng.lng.toFixed(6)+". Confirm that it matches your typed destination.";
+    clearButton.classList.remove("hidden");
+   });
+  }
+  setTimeout(()=>destinationMap&&destinationMap.invalidateSize(),180);
+  if(selectedDestinationCoordinates){
+   const point=[selectedDestinationCoordinates.latitude,selectedDestinationCoordinates.longitude];
+   destinationMap.setView(point,15);
+   if(destinationMarker)destinationMarker.setLatLng(point);
+   else destinationMarker=L.marker(point).addTo(destinationMap);
+  }
+ }catch(_){status.textContent="The map could not load. You can still submit the typed destination without a pin.";}
+});
+document.getElementById("clearDestinationPin")?.addEventListener("click",()=>{
+ selectedDestinationCoordinates=null;
+ if(destinationMarker&&destinationMap){destinationMap.removeLayer(destinationMarker);destinationMarker=null;}
+ document.getElementById("clearDestinationPin").classList.add("hidden");
+ document.getElementById("destinationPinStatus").textContent="Destination pin cleared. Your typed destination remains saved in the booking form.";
+});
 document.getElementById("setPickupLocation")?.addEventListener("click",()=>{
  const status=document.getElementById("pickupLocationStatus");
  if(!navigator.geolocation){status.textContent="Location is not supported on this device.";return;}
@@ -3219,7 +3274,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    currency:"NGN",
    scheduled_at:scheduledAt,
    pickup_latitude:selectedPickupCoordinates?.latitude??null,
-   pickup_longitude:selectedPickupCoordinates?.longitude??null
+   pickup_longitude:selectedPickupCoordinates?.longitude??null,
+   destination_latitude:selectedDestinationCoordinates?.latitude??null,
+   destination_longitude:selectedDestinationCoordinates?.longitude??null
   };
   const {error}=await db.from("bookings").insert(booking);
   if(!isBookingSessionCurrent())return;
@@ -3234,6 +3291,12 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   document.getElementById("bookingForm").reset();
   updateIntercityFields();
   selectedPickupCoordinates=null;
+  selectedDestinationCoordinates=null;
+  if(destinationMarker&&destinationMap){destinationMap.removeLayer(destinationMarker);destinationMarker=null;}
+  document.getElementById("destinationPinMap")?.classList.add("hidden");
+  document.getElementById("clearDestinationPin")?.classList.add("hidden");
+  const destinationPinStatus=document.getElementById("destinationPinStatus");
+  if(destinationPinStatus)destinationPinStatus.textContent="Optional: place a pin on the map for more accurate route planning. Your typed destination is still required.";
   const pickupLocationStatus=document.getElementById("pickupLocationStatus");
   if(pickupLocationStatus)pickupLocationStatus.textContent="Optional: share your device coordinates to help match nearby drivers. Your typed pickup description is still required.";
   smartBookingFutureIntent=false;
@@ -4356,7 +4419,7 @@ async function loadBookingsInternal(loadId){
  if(!currentUser)return;
  const userId=currentUser.id;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude")
+  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
@@ -4539,7 +4602,8 @@ async function loadBookingsInternal(loadId){
    pickupMap.target="_blank";pickupMap.rel="noopener noreferrer";pickupMap.textContent=hasPickupPin?"Open pickup pin in Maps":"Find pickup in Maps";
    mapActions.appendChild(pickupMap);
   }
-  const destinationQuery=[item.destination,item.journey_type==="intercity"?item.destination_city:item.city,item.journey_type==="intercity"?item.destination_state:item.state,"Nigeria"].filter(Boolean).join(", ");
+  const hasDestinationPin=Number.isFinite(Number(item.destination_latitude))&&Number.isFinite(Number(item.destination_longitude))&&item.destination_latitude!==null&&item.destination_longitude!==null&&Number(item.destination_latitude)>=-90&&Number(item.destination_latitude)<=90&&Number(item.destination_longitude)>=-180&&Number(item.destination_longitude)<=180;
+  const destinationQuery=hasDestinationPin?Number(item.destination_latitude)+","+Number(item.destination_longitude):[item.destination,item.journey_type==="intercity"?item.destination_city:item.city,item.journey_type==="intercity"?item.destination_state:item.state,"Nigeria"].filter(Boolean).join(", ");
   if(destinationQuery){
    const destinationMap=document.createElement("a");
    destinationMap.className="secondary";destinationMap.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";
