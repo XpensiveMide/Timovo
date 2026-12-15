@@ -4587,6 +4587,34 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 moveTimovoRolePanelsIntoAccount();
 
 let latestDriverDashboardLoad=0;
+function driverChecklistTarget(label){
+  const value=String(label||"").toLowerCase();
+  if(value.includes("identity")||value.includes("licence"))return "driverDocumentForm";
+  if(value.includes("vehicle access arrangement"))return "vehicleArrangement";
+  if(value.includes("vehicle"))return "vehicleForm";
+  if(value.includes("location"))return "driverState";
+  return "driverApplication";
+}
+function addDriverChecklistAction(entry,item){
+  if(item.ready)return;
+  const targetId=driverChecklistTarget(item.label);
+  const action=document.createElement("button");
+  action.type="button";
+  action.className="secondary";
+  action.textContent="Go to step";
+  action.style.cssText="min-height:36px;margin-top:7px;padding:7px 11px;font-size:11px";
+  action.setAttribute("aria-label","Go to "+item.label);
+  action.onclick=()=>{
+    const target=document.getElementById(targetId);
+    if(!target)return;
+    target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+    const control=target.matches("input,select,button,textarea")?target:target.querySelector("input,select,button,textarea");
+    if(control&&!control.disabled)control.focus({preventScroll:true});
+  };
+  entry.appendChild(document.createElement("br"));
+  entry.appendChild(action);
+}
+
 async function loadDriverDashboard() {
   const dashboardLoadId=++latestDriverDashboardLoad;
   const dashboardUserId=currentUser?.id||null;
@@ -5244,6 +5272,7 @@ async function loadDriverDashboard() {
       detail.className = "muted";
       detail.textContent = item.detail;
       entry.append(title, document.createElement("br"), detail);
+      addDriverChecklistAction(entry,item);
       checklist.appendChild(entry);
     });
     const locationShareButton=document.getElementById('toggleDriverLocationSharing');
@@ -5313,6 +5342,7 @@ async function loadDriverDashboard() {
       detail.className = "muted";
       detail.textContent = item.detail;
       entry.append(title, document.createElement("br"), detail);
+      addDriverChecklistAction(entry,item);
       checklist.appendChild(entry);
     });
     openJobs.innerHTML = "<p class='muted'>Trip requests will appear here only after approval and when your account is eligible to go online.</p>";
