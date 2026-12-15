@@ -5151,7 +5151,7 @@ async function loadDriverDashboard() {
     }catch(error){
       if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")status.textContent="Upload could not be confirmed. Check your document list before retrying.";
     }finally{
-      submit.disabled=false;
+      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&submit.isConnected)submit.disabled=false;
     }
   };
   const vehicleDocumentForm=document.getElementById("vehicleDocumentForm");
