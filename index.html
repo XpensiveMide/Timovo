@@ -6621,7 +6621,8 @@ async function loadAdminSafetyReports(messageBox){
    const ageHours=Math.floor(ageMs/3600000);
    const ageLabel=ageHours<1?"under 1 hour":ageHours<24?ageHours+"h waiting":Math.floor(ageHours/24)+"d "+Math.floor((ageHours%24))+"h waiting";
    const isOpen=!["resolved","dismissed"].includes(report.status);
-   const agingFlag=isOpen&&ageHours>=72?" · ESCALATE (72H+)":isOpen&&ageHours>=24?" · AGING (24H+)":"";\n   title.textContent=(report.immediate_danger&&isOpen?"URGENT · IMMEDIATE DANGER · ":"")+String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"")+agingFlag;
+   const agingFlag=isOpen&&ageHours>=72?" · ESCALATE (72H+)":isOpen&&ageHours>=24?" · AGING (24H+)":"";
+   title.textContent=(report.immediate_danger&&isOpen?"URGENT · IMMEDIATE DANGER · ":"")+String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"")+agingFlag;
    const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString()+(report.immediate_danger?" · REPORTER MARKED IMMEDIATE DANGER":"");
    const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
    const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
