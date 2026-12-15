@@ -1058,6 +1058,13 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-arrival-notice small{display:block;margin-top:9px;color:#725d37;font-size:11px}
 .timovo-trip-active-note{margin:10px 0;padding:11px 12px;border-radius:10px;background:#edf5ed;border:1px solid #d4e4d2;color:#31573a;font-size:12px;line-height:1.5}
 </style>
+<style id="timovo-driver-trip-guidance">
+.timovo-driver-arrival-guidance{margin:12px 0;padding:13px;border:1px solid #e5c98d;border-left:4px solid #b88632;border-radius:12px;background:#fff8e9;color:#293b3b}
+.timovo-driver-arrival-guidance strong{display:block;color:#6b4a16;font-size:14px}
+.timovo-driver-arrival-guidance p{margin:7px 0 0;font-size:12px;line-height:1.55}
+.timovo-driver-arrival-guidance small{display:block;margin-top:8px;color:#725d37;font-size:11px}
+.timovo-driver-trip-guidance{margin:10px 0;padding:10px 12px;border:1px solid #dbe3e8;border-radius:10px;background:#f5f8fa;font-size:12px;line-height:1.5}
+</style>
 </head>
 <body>
 <header class="top">
@@ -5397,6 +5404,33 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     passengerCheck.style.cssText="margin:8px 0;padding:10px;border-radius:10px;background:#f4f6f8";
     passengerCheck.textContent="Pickup identity check: confirm the person and booking details with the passenger before departure. Start only when the passenger is in the assigned verified vehicle and provides the six-digit pickup code. Never ask for the code in advance.";
     card.appendChild(passengerCheck);
+    if(trip.status==="arrived"){
+      const arrivalGuidance=document.createElement("section");
+      arrivalGuidance.className="timovo-driver-arrival-guidance";
+      arrivalGuidance.setAttribute("role","status");
+      arrivalGuidance.setAttribute("aria-live","polite");
+      const arrivalTitle=document.createElement("strong");
+      arrivalTitle.textContent="Pickup arrival recorded";
+      const arrivalText=document.createElement("p");
+      arrivalText.textContent="Remain at the agreed pickup point and keep your approved vehicle identifiable. Allow the passenger to check your name, vehicle and plate number before entering. Do not request or enter the six-digit pickup code until the passenger is safely inside the correct vehicle.";
+      arrivalGuidance.append(arrivalTitle,arrivalText);
+      if(trip.driver_arrived_at){
+        const arrivalTime=document.createElement("small");
+        arrivalTime.textContent="Arrival recorded: "+new Date(trip.driver_arrived_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Lagos"});
+        arrivalGuidance.appendChild(arrivalTime);
+      }
+      card.appendChild(arrivalGuidance);
+    }else if(trip.status==="accepted"){
+      const enRouteGuidance=document.createElement("p");
+      enRouteGuidance.className="timovo-driver-trip-guidance";
+      enRouteGuidance.textContent="You are assigned to this passenger. Navigate to the pickup point and update the trip to arrived only when you are physically there.";
+      card.appendChild(enRouteGuidance);
+    }else if(trip.status==="in_progress"){
+      const underwayGuidance=document.createElement("p");
+      underwayGuidance.className="timovo-driver-trip-guidance";
+      underwayGuidance.textContent="Trip in progress. Follow the agreed destination and use TIMOVO safety support if an issue arises. Mark completed only after the passenger has reached the destination.";
+      card.appendChild(underwayGuidance);
+    }
     card.dataset.tripStatus=trip.status;
     const activelySharing=sharedLocationBookingIds.has(trip.id);
     const hasSavedLocation=locationByTrip.has(trip.id);
