@@ -5657,6 +5657,20 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     }
   }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Live location is optional. When enabled, it is shared only with the passenger on that active trip. Location records are cleared after a trip leaves active status.</p>";
+  const refreshTrips=document.createElement("button");
+  refreshTrips.type="button";refreshTrips.className="secondary";
+  refreshTrips.textContent="Refresh trip status";
+  refreshTrips.setAttribute("aria-label","Refresh your latest assigned trip statuses");
+  refreshTrips.addEventListener("click",async()=>{
+    if(refreshTrips.disabled||!isCurrent())return;
+    refreshTrips.disabled=true;refreshTrips.textContent="Checking latest status…";
+    try{await loadDriverActiveTrips();}
+    finally{if(refreshTrips.isConnected){refreshTrips.disabled=false;refreshTrips.textContent="Refresh trip status";}}
+  });
+  const statusChecked=document.createElement("small");
+  statusChecked.className="muted";statusChecked.style.display="block";statusChecked.style.marginTop="6px";
+  statusChecked.textContent="Trip status checked "+new Date().toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Lagos"})+".";
+  area.append(refreshTrips,statusChecked);
   if (!data || !data.length) {
     area.innerHTML += "<p class='muted'>No active trips assigned to you.</p>";
     return;
