@@ -1218,8 +1218,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <img id="profileAvatarPreview" alt="Profile photo preview" src="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eceff3;border:2px solid #d9b76b">
   <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
  </div>
- <div class="field"><label>FULL NAME</label><input id="profileFullName" type="text" maxlength="100" autocomplete="name" placeholder="Your full name"></div>
- <div class="field"><label>PHONE NUMBER</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+234..."></div>
+ <div class="field"><label for="profileFullName">FULL NAME</label><input id="profileFullName" type="text" maxlength="100" autocomplete="name" placeholder="Your full name"></div>
+ <div class="field"><label for="profilePhone">PHONE NUMBER</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+234..."></div>
  <button class="primary" id="saveProfile" type="button">Save profile</button>
  <p id="profileMessage" class="muted"></p>
 </section>
@@ -1681,7 +1681,7 @@ async function loadProfile(){
   applyAvatar(avatarPreview);
   const displayName=profile.full_name||authProfile.full_name||profileUser.email?.split("@")[0]||"TIMOVO member";
   if(dashboardName)dashboardName.textContent=displayName;
-  if(dashboardPhone)dashboardPhone.textContent=profile.phone||"Phone number not added";
+  if(dashboardPhone)dashboardPhone.textContent=profile.phone||authProfile.phone||"Phone number not added";
   if(dashboardEmail)dashboardEmail.textContent=timovoSignInIdentity(profileUser);
   applyAvatar(dashboardAvatar);
   if(dashboardRole)dashboardRole.textContent=(profileRole||"account").toUpperCase()+" ACCOUNT";
@@ -2003,7 +2003,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
   const savedAvatar=currentProfileAvatarUrl||fallbackAvatar;
   const displayName=savedProfile.full_name||full_name;
-  const displayPhone=savedProfile.phone||"Phone number not added";
+  const displayPhone=savedProfile.phone||normalizedPhone||"Phone number not added";
   const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
   const dashboardName=document.getElementById("dashboardProfileName");
   const dashboardPhone=document.getElementById("dashboardProfilePhone");
