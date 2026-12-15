@@ -5056,15 +5056,18 @@ async function loadBookingsInternal(loadId){
     const driverAvatar=document.createElement("img");driverAvatar.alt="Driver profile photo";
     driverAvatar.style.cssText="width:44px;height:44px;border-radius:50%;object-fit:cover;background:#eceff3;flex-shrink:0";
     driverAvatar.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eceff3'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23aab3bf'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23aab3bf'/%3E%3C/svg%3E";
-    const driverMeta=document.createElement("div");driverMeta.style.minWidth="0";
+    const driverMeta=document.createElement("div");driverMeta.style.minWidth="0";driverMeta.style.flex="1";
     const driverName=document.createElement("strong");driverName.textContent="Checking driver profile...";
+    const driverBadge=document.createElement("span");driverBadge.className="pill";driverBadge.style.marginLeft="7px";driverBadge.textContent="CHECKING";
     const driverRating=document.createElement("p");driverRating.className="muted";driverRating.style.margin="3px 0 0";
-    driverMeta.append(driverName,driverRating);driverPanel.append(driverAvatar,driverMeta);card.appendChild(driverPanel);
+    const driverIdentityLine=document.createElement("div");driverIdentityLine.style.display="flex";driverIdentityLine.style.alignItems="center";driverIdentityLine.style.flexWrap="wrap";driverIdentityLine.append(driverName,driverBadge);
+    driverMeta.append(driverIdentityLine,driverRating);driverPanel.append(driverAvatar,driverMeta);card.appendChild(driverPanel);
     const renderDriverSummary=summary=>{
-      if(!summary){driverName.textContent="Driver profile unavailable";driverRating.textContent="Identity and rating summary could not be loaded.";return;}
+      if(!summary){driverName.textContent="Driver profile unavailable";driverBadge.textContent="NOT CONFIRMED";driverBadge.setAttribute("aria-label","Driver verification could not be confirmed");driverRating.textContent="Identity and rating summary could not be loaded.";return;}
       driverName.textContent=summary.full_name||"TIMOVO driver";
-      driverRating.textContent=(summary.verified_driver?"Verified driver":"Driver verification not confirmed")+" · "+
-        (Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet");
+      driverBadge.textContent=summary.verified_driver?"VERIFIED DRIVER":"NOT VERIFIED";
+      driverBadge.setAttribute("aria-label",summary.verified_driver?"TIMOVO verified driver":"Driver verification not confirmed");
+      driverRating.textContent=Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet";
       if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
     };
     if(offerSummaries.has(offer.id))renderDriverSummary(offerSummaries.get(offer.id));
@@ -5080,10 +5083,11 @@ async function loadBookingsInternal(loadId){
     const offerEligible=driverVerification&&vehicle?.verification_status==="approved";
     const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
     if(vehicle){
-      const identity=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ");
-      vehicleDetails.textContent="Offered vehicle: "+(identity||"Vehicle details not supplied")+
-        (vehicle.plate_number?" · Plate: "+vehicle.plate_number:"");
+      const identity=[vehicle.color,vehicle.make,vehicle.model].filter(Boolean).join(" ");
+      vehicleDetails.textContent="Vehicle: "+(identity||vehicle.vehicle_type||"Details not supplied")+
+        (vehicle.vehicle_type&&identity?" · "+vehicle.vehicle_type:"");
       card.appendChild(vehicleDetails);
+      const plate=document.createElement("p");plate.className="muted";plate.textContent="Registration plate: "+(vehicle.plate_number||"Not supplied");card.appendChild(plate);
       const verification=document.createElement("p");verification.className="muted";
       verification.textContent=vehicle.verification_status==="approved"?"TIMOVO vehicle verification: Approved":"TIMOVO vehicle verification: Not confirmed";
       card.appendChild(verification);
