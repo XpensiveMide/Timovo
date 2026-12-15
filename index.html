@@ -1837,23 +1837,38 @@ async function submitPrivacyRequest(){
 }
 async function saveCommunicationPreferences(){
  if(IS_DEPLOY_PREVIEW){message("communicationPreferencesMessage","Development preview only. Preference changes are disabled here.");return;}
- if(!currentUser){message("communicationPreferencesMessage","Sign in to manage your communication choices.");return;}
+ const preferenceUser=currentUser||null;
+ const preferenceUserId=preferenceUser?.id||null;
+ const preferenceRole=window.timovoAccountRole||null;
+ const isPreferenceContextCurrent=()=>!!preferenceUserId&&currentUser?.id===preferenceUserId&&window.timovoAccountRole===preferenceRole;
  const button=document.getElementById("saveCommunicationPreferences");
  const status=document.getElementById("communicationPreferencesMessage");
+ const emailField=document.getElementById("marketingEmail");
+ const smsField=document.getElementById("marketingSms");
+ const pushField=document.getElementById("marketingPush");
+ if(!preferenceUserId){if(status)status.textContent="Sign in to manage your communication choices.";return;}
+ if(!button||!status||!emailField||!smsField||!pushField){if(status)status.textContent="The preference controls are unavailable. Refresh and try again.";return;}
+ if(button.disabled)return;
  const preferences={
-  user_id:currentUser.id,
-  marketing_email:document.getElementById("marketingEmail").checked,
-  marketing_sms:document.getElementById("marketingSms").checked,
-  marketing_push:document.getElementById("marketingPush").checked,
+  user_id:preferenceUserId,
+  marketing_email:emailField.checked,
+  marketing_sms:smsField.checked,
+  marketing_push:pushField.checked,
   updated_at:new Date().toISOString()
  };
- button.disabled=true;status.textContent="Saving your choices...";
+ button.disabled=true;status.textContent="Confirming your account...";
  try{
+  const authResult=await db.auth.getUser();
+  if(!isPreferenceContextCurrent())return;
+  if(authResult.error||authResult.data?.user?.id!==preferenceUserId){status.textContent="Your sign-in could not be confirmed. Sign in again and retry.";return;}
+  status.textContent="Saving your choices...";
   const {error}=await db.from("timovo_communication_preferences").upsert(preferences,{onConflict:"user_id"});
+  if(!isPreferenceContextCurrent())return;
   if(error){status.textContent="We couldn't save your choices. Please try again.";return;}
   status.textContent="Your choices are saved. You can change or withdraw them here anytime. Promotional campaigns are not active yet.";
- }catch(error){status.textContent="We couldn't confirm that your choices were saved. Please try again.";}
- finally{button.disabled=false;}
+ }catch(error){
+  if(isPreferenceContextCurrent())status.textContent="We couldn't confirm that your choices were saved. Check your saved choices before trying again.";
+ }finally{button.disabled=false;}
 }
 async function timovoPrepareProfilePhoto(file){
  const heicTypes=["image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
