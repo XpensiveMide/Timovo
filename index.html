@@ -3261,6 +3261,23 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
     :"Your account role is still being confirmed. Refresh the page and try again once your passenger workspace is ready.");
   return;
  }
+ const reviewLines=[
+  "Please review your TIMOVO journey:",
+  "",
+  "Journey: "+(journeyType==="intercity"?"Intercity":"Local"),
+  "Pickup: "+cleanedPickup,
+  "Destination: "+cleanedDestination,
+  "Pickup town: "+document.getElementById("city").value+", "+document.getElementById("state").value,
+  ...(journeyType==="intercity"?["Destination town: "+destinationCity+", "+destinationState]:[]),
+  "Vehicle: "+document.getElementById("vehicle").value,
+  "Pickup time: "+(scheduledAt?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"}).format(new Date(scheduledAt))+" WAT":"As soon as an eligible driver accepts"),
+  "Phone ending: "+normalizedPhone.slice(-4),
+  "Pickup pin: "+(selectedPickupCoordinates?"Attached":"Not attached"),
+  "Destination pin: "+(selectedDestinationCoordinates?"Attached":"Not attached"),
+  "",
+  "Your request will not dispatch a driver automatically. Continue?"
+ ];
+ if(!window.confirm(reviewLines.join("\\n")))return;
  const bookingUserId=currentUser.id;
  const bookingRole=window.timovoAccountRole;
  const isBookingSessionCurrent=()=>currentUser?.id===bookingUserId&&window.timovoAccountRole===bookingRole&&bookingRole==="passenger";
