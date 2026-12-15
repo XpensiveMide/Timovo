@@ -1643,27 +1643,43 @@ function timovoSignInIdentity(user){
 }
 async function loadProfile(){
  const panel=document.getElementById("profilePanel");
- if(!currentUser){panel.classList.add("hidden");return;}
+ const profileUser=currentUser||null;
+ const profileUserId=profileUser?.id||null;
+ const profileRole=window.timovoAccountRole||null;
+ const isProfileCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId&&window.timovoAccountRole===profileRole;
+ if(!profileUserId){if(panel)panel.classList.add("hidden");return;}
  try{
-  const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",currentUser.id).maybeSingle();
+  const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",profileUserId).maybeSingle();
+  if(!isProfileCurrent())return;
   if(error){message("profileMessage","Your profile is temporarily unavailable. Check your connection and refresh.");return;}
   const profile=data||{};
- document.getElementById("profileFullName").value=profile.full_name||"";
- document.getElementById("profilePhone").value=profile.phone||"";
- document.getElementById("profileLoginEmail").textContent=timovoSignInIdentity(currentUser);
- currentProfileAvatarUrl=profile.avatar_url||"";
+  const fullName=document.getElementById("profileFullName");
+  const phone=document.getElementById("profilePhone");
+  const loginEmail=document.getElementById("profileLoginEmail");
+  const avatarPreview=document.getElementById("profileAvatarPreview");
+  const dashboardName=document.getElementById("dashboardProfileName");
+  const dashboardPhone=document.getElementById("dashboardProfilePhone");
+  const dashboardEmail=document.getElementById("dashboardProfileEmail");
+  const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
+  const dashboardRole=document.getElementById("dashboardAccountRole");
+  if(!isProfileCurrent())return;
+  if(fullName)fullName.value=profile.full_name||"";
+  if(phone)phone.value=profile.phone||"";
+  if(loginEmail)loginEmail.textContent=timovoSignInIdentity(profileUser);
+  currentProfileAvatarUrl=profile.avatar_url||"";
   const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
   const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;
-  document.getElementById("profileAvatarPreview").src=avatarUrl;
-  const displayName=profile.full_name||currentUser.user_metadata?.full_name||currentUser.email?.split("@")[0]||"TIMOVO member";
-  document.getElementById("dashboardProfileName").textContent=displayName;
-  document.getElementById("dashboardProfilePhone").textContent=profile.phone||"Phone number not added";
-  document.getElementById("dashboardProfileEmail").textContent=timovoSignInIdentity(currentUser);
-  document.getElementById("dashboardProfileAvatar").src=avatarUrl;
-  document.getElementById("dashboardAccountRole").textContent=(window.timovoAccountRole||"account").toUpperCase()+" ACCOUNT";
- }catch(error){message("profileMessage","Your profile could not be loaded. Please refresh and try again.");}
+  if(avatarPreview)avatarPreview.src=avatarUrl;
+  const displayName=profile.full_name||profileUser.user_metadata?.full_name||profileUser.email?.split("@")[0]||"TIMOVO member";
+  if(dashboardName)dashboardName.textContent=displayName;
+  if(dashboardPhone)dashboardPhone.textContent=profile.phone||"Phone number not added";
+  if(dashboardEmail)dashboardEmail.textContent=timovoSignInIdentity(profileUser);
+  if(dashboardAvatar)dashboardAvatar.src=avatarUrl;
+  if(dashboardRole)dashboardRole.textContent=(profileRole||"account").toUpperCase()+" ACCOUNT";
+ }catch(error){
+  if(isProfileCurrent())message("profileMessage","Your profile could not be loaded. Please refresh and try again.");
+ }
 }
-
 async function loadCommunicationPreferences(){
  const status=document.getElementById("communicationPreferencesMessage");
  if(!currentUser){if(status)status.textContent="Sign in to manage your communication choices.";return;}
