@@ -5021,7 +5021,7 @@ async function loadDriverDashboard() {
     }catch(error){
       if(currentUser?.id===formUserId&&window.timovoAccountRole==="driver")status.textContent="Vehicle registration could not be confirmed. Refresh your vehicle list before trying again.";
     }finally{
-      submit.disabled=false;
+      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")submit.disabled=false;
     }
   };
 
@@ -5178,7 +5178,7 @@ async function loadDriverDashboard() {
     }catch(error){
       if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")status.textContent="Upload could not be confirmed. Check your vehicle document list before retrying.";
     }finally{
-      submit.disabled=false;
+      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")submit.disabled=false;
     }
   };
   const driverDocuments=await loadDriverVerificationDocuments();
@@ -5887,11 +5887,13 @@ function documentReplacementLabel(doc,allDocs,ownerField){
 
 async function loadDriverVerificationDocuments(){
  const area=document.getElementById("driverDocumentList");
- if(!area||!currentUser)return;
+ const ownerId=currentUser?.id||null;
+ if(!area||!ownerId||window.timovoAccountRole!=="driver")return;
  area.innerHTML="<p class='muted'>Loading your submitted documents...</p>";
  const {data,error}=await db.from("driver_verification_documents")
   .select("id,document_type,review_status,review_note,submitted_at,valid_until")
-  .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
+  .eq("driver_id",ownerId).order("submitted_at",{ascending:false});
+ if(currentUser?.id!==ownerId||window.timovoAccountRole!=="driver")return null;
  if(error){area.textContent="Your verification documents could not be loaded. Check your connection and refresh.";return null;}
  area.innerHTML="<h4>Your submitted documents</h4>";
  if(!data||!data.length){area.innerHTML+="<p class='muted'>No verification documents submitted yet.</p>";return [];}
@@ -5916,12 +5918,14 @@ async function loadDriverVehicles() {
 
 async function loadDriverVehiclesInternal() {
   const area=document.getElementById("driverVehicles");
-  if(!area||!currentUser)return 0;
+  const ownerId=currentUser?.id||null;
+  if(!area||!ownerId||window.timovoAccountRole!=="driver")return 0;
   area.innerHTML="<h3>Your registered vehicles</h3>";
   const {data,error}=await db.from("vehicles")
     .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,submitted_at,valid_until)")
-    .eq("driver_id",currentUser.id).order("created_at",{ascending:false});
-  if(error){area.textContent="Your registered vehicles could not be loaded. Check your connection and refresh.";return 0;}
+    .eq("driver_id",ownerId).order("created_at",{ascending:false});
+  if(currentUser?.id!==ownerId||window.timovoAccountRole!=="driver")return 0;
+  if(error){area.textContent="Your registered vehicles could not be loaded. Check your connection and refresh;return 0;}
   const selector=document.getElementById("vehicleDocumentVehicle");
   const previousVehicleId=selector?.value||"";
   if(selector)selector.innerHTML='<option value="">Choose a registered vehicle</option>';
@@ -6020,16 +6024,19 @@ async function loadDriverVehiclesInternal() {
 
 async function loadDriverVehicleDocuments(){
  const area=document.getElementById("driverVehicleDocumentList");
- if(!area||!currentUser)return;
+ const ownerId=currentUser?.id||null;
+ if(!area||!ownerId||window.timovoAccountRole!=="driver")return;
  const {data,error}=await db.from("vehicle_verification_documents")
   .select("vehicle_id,document_type,review_status,review_note,submitted_at,valid_until")
-  .eq("driver_id",currentUser.id).order("submitted_at",{ascending:false});
+  .eq("driver_id",ownerId).order("submitted_at",{ascending:false});
+ if(currentUser?.id!==ownerId||window.timovoAccountRole!=="driver")return;
  if(error){area.textContent="Your vehicle documents could not be loaded. Check your connection and refresh.";return;}
  area.innerHTML="<h4>Vehicle document status</h4>";
  if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet. Each upload must be linked to the correct registered vehicle.</p>";return;}
  const vehicleIds=[...new Set(data.map(doc=>doc.vehicle_id).filter(Boolean))];
  const {data:vehicles,error:vehicleError}=await db.from("vehicles")
-  .select("id,make,model,plate_number").eq("driver_id",currentUser.id).in("id",vehicleIds);
+  .select("id,make,model,plate_number").eq("driver_id",ownerId).in("id",vehicleIds);
+ if(currentUser?.id!==ownerId||window.timovoAccountRole!=="driver")return;
  const vehicleNames=new Map((!vehicleError&&vehicles?vehicles:[]).map(v=>[v.id,[v.make,v.model,v.plate_number].filter(Boolean).join(" · ")]));
  data.forEach(doc=>{
   const row=document.createElement("div");row.className="bookingitem";
