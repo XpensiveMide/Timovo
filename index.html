@@ -3151,6 +3151,7 @@ let dispatchRealtimeChannel=null;
 let dispatchRealtimeKey=null;
 let dispatchRealtimeRefreshTimer=null;
 let dispatchRealtimeFallbackTimer=null;
+let driverRequestPollTimer=null;
 function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expectedRole=window.timovoAccountRole||null){
  if(!expectedUserId||!["passenger","driver"].includes(expectedRole))return;
  if(dispatchRealtimeRefreshTimer)clearTimeout(dispatchRealtimeRefreshTimer);
@@ -3179,12 +3180,18 @@ async function syncDispatchRealtime(){
   try{await db.removeChannel(old);}catch(_){}
  }
  if(dispatchRealtimeFallbackTimer){clearInterval(dispatchRealtimeFallbackTimer);dispatchRealtimeFallbackTimer=null;}
+ if(driverRequestPollTimer){clearInterval(driverRequestPollTimer);driverRequestPollTimer=null;}
  if(syncId!==dispatchRealtimeSyncSequence||currentUser?.id!==userId||window.timovoAccountRole!==role)return;
  if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
  if(!userId||!["passenger","driver"].includes(role))return;
- let channel=db.channel("timovo-dispatch-"+role+"-"+userId)
-  .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:(role==="passenger"?"customer_id":"driver_id")+"=eq."+userId},
-   ()=>{if(syncId===dispatchRealtimeSyncSequence&&currentUser?.id===userId&&window.timovoAccountRole===role)queueDispatchRealtimeRefresh();});
+ let channel=db.channel("timovo-dispatch-"+role+"-"+userId);
+ if(role==="driver"){
+  // New passenger requests are unassigned, so they have no driver_id yet.
+  channel=channel.on("postgres_changes",{event:"INSERT",schema:"public",table:"bookings"},
+   ()=>{if(syncId===dispatchRealtimeSyncSequence&&currentUser?.id===userId&&window.timovoAccountRole===role)queueDispatchRealtimeRefresh(userId,role);});
+ }
+ channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:(role==="passenger"?"customer_id":"driver_id")+"=eq."+userId},
+  ()=>{if(syncId===dispatchRealtimeSyncSequence&&currentUser?.id===userId&&window.timovoAccountRole===role)queueDispatchRealtimeRefresh(userId,role);});
  channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"driver_offers",...(role==="driver"?{filter:"driver_id=eq."+userId}:{})},
   ()=>{if(syncId===dispatchRealtimeSyncSequence&&currentUser?.id===userId&&window.timovoAccountRole===role)queueDispatchRealtimeRefresh();});
  dispatchRealtimeKey=key;
@@ -3210,6 +3217,13 @@ async function syncDispatchRealtime(){
   const note=document.getElementById(role==="passenger"?"bookingMessage":"driverMessage");
   if(note?.dataset.realtime==="disconnected")queueDispatchRealtimeRefresh(userId,role);
  },30000);
+ // Reconcile incoming requests every 30 seconds while a driver dashboard is visible.
+ if(role==="driver"){
+  driverRequestPollTimer=setInterval(()=>{
+   if(document.hidden||currentUser?.id!==userId||window.timovoAccountRole!=="driver")return;
+   void loadDriverOpenBookings();
+  },30000);
+ }
 }
 async function syncNotificationsRealtime(){
  const syncId=++notificationsRealtimeSyncSequence;
