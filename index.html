@@ -3042,20 +3042,31 @@ let latestNotificationsLoad=0;
 async function loadNotificationsInternal() {
  const loadId=++latestNotificationsLoad;
  const userId=currentUser?.id||null;
+ const role=window.timovoAccountRole||null;
  const panel=document.getElementById("notificationPanel");
  const list=document.getElementById("notificationList");
  const unread=document.getElementById("notificationUnread");
  const actions=document.getElementById("notificationActions");
+ if(!panel||!list||!unread)return;
  if(!userId){panel.classList.add("hidden");if(actions)actions.replaceChildren();return;}
- const isCurrent=()=>loadId===latestNotificationsLoad&&currentUser?.id===userId;
+ const isCurrent=()=>loadId===latestNotificationsLoad&&currentUser?.id===userId&&window.timovoAccountRole===role;
  panel.classList.remove("hidden");
  list.textContent="Loading notifications...";
- const {data,error}=await db.from("notifications")
-  .select("id,title,body,notification_type,booking_id,read_at,created_at")
-  .eq("user_id",userId)
-  .order("created_at",{ascending:false})
-  .limit(30);
+ let result;
+ try{
+  result=await db.from("notifications")
+   .select("id,title,body,notification_type,booking_id,read_at,created_at")
+   .eq("user_id",userId)
+   .order("created_at",{ascending:false})
+   .limit(30);
+ }catch(_){
+  if(!isCurrent())return;
+  list.textContent="Notifications could not be reached. Check your connection and refresh.";
+  unread.textContent="Unread count unavailable";
+  return;
+ }
  if(!isCurrent())return;
+ const {data,error}=result;
  if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";unread.textContent="Unread count unavailable";return;}
  const count=(data||[]).filter(n=>!n.read_at).length;
  unread.textContent=count+" unread";
