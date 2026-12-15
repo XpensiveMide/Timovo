@@ -45,6 +45,17 @@ def check_file(html_path):
                 raise SystemExit("FAIL: missing mobile document-upload support: " + required)
         print("PASS: driver and vehicle document inputs support iPhone HEIC/HEIF")
 
+        onboarding_safety_checks = {
+            "new driver applications start pending": 'verification_status: "pending"',
+            "new driver applications start offline": "is_available: false",
+            "driver fare submission uses the guarded database RPC": 'db.rpc("driver_submit_fare_offer"',
+            "passenger offer acceptance uses the guarded database RPC": 'db.rpc("customer_accept_driver_offer"',
+        }
+        for label, marker in onboarding_safety_checks.items():
+            if marker not in html_source:
+                raise SystemExit(f"FAIL: missing {label} in {html_path}")
+            print(f"PASS: {label}")
+
         presence_checks = {
             "driver location watcher": "navigator.geolocation.watchPosition(timovoWriteDriverPresence",
             "stationary-driver heartbeat": "driverPresenceHeartbeatId=setInterval(refreshPresence,30000)",
