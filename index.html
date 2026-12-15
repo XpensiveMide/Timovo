@@ -5572,7 +5572,8 @@ async function loadDriverDashboard() {
   documentForm.onsubmit=async event=>{
     event.preventDefault();
     const uploadUserId=currentUser?.id||null;
-    if(!uploadUserId||window.timovoAccountRole!=="driver"){
+    const isDriverUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver";
+    if(!isDriverUploadContextCurrent()){
       status.textContent="Sign in to your driver account again before uploading verification documents.";
       return;
     }
@@ -5580,51 +5581,87 @@ async function loadDriverDashboard() {
     const type=driverDocumentType.value;
     const validUntil=driverDocumentValidUntil.value||null;
     const fileDetails=verificationFileDetails(file);
+    if(!["identity","drivers_license"].includes(type)){status.textContent="Choose a valid driver document type.";return;}
     if(type==="drivers_license"&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for your driver's licence.";
       return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
-    if(!fileDetails){
-      status.textContent="Choose a readable PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";
-      return;
-    }
+    if(!fileDetails){status.textContent="Choose a readable PDF, JPG, PNG, HEIC or HEIF file no larger than 10 MB.";return;}
+    const submit=document.querySelector("#driverDocumentForm button[type=submit]");
+    if(submit.disabled)return;
+    const lockedControls=[...documentForm.querySelectorAll("input,select,textarea,button")];
+    const previousDisabledStates=lockedControls.map(control=>control.disabled);
+    lockedControls.forEach(control=>{control.disabled=true;});
+    documentForm.setAttribute("aria-busy","true");
     const {extension,contentType}=fileDetails;
     const path=uploadUserId+"/"+crypto.randomUUID()+"."+extension;
-    const submit=document.querySelector("#driverDocumentForm button[type=submit]");
-    submit.disabled=true;
-    status.textContent="Uploading your private verification document...";
+    let storageObjectCreated=false;
     try{
+      const authResult=await db.auth.getUser();
+      if(!isDriverUploadContextCurrent())return;
+      if(authResult.error||authResult.data?.user?.id!==uploadUserId){
+        status.textContent="Your sign-in could not be confirmed. Sign in again before uploading documents.";
+        return;
+      }
+      const {data:latestDocs,error:latestError}=await db.from("driver_verification_documents")
+        .select("review_status,valid_until,submitted_at")
+        .eq("driver_id",uploadUserId).eq("document_type",type)
+        .order("submitted_at",{ascending:false}).limit(1);
+      if(!isDriverUploadContextCurrent())return;
+      if(latestError){status.textContent="Your document status could not be checked. Refresh the list and try again.";return;}
+      const latest=latestDocs?.[0];
+      if(latest?.review_status==="pending"){
+        status.textContent="A document of this type is already awaiting review. Please wait for the administrator's decision before submitting another copy.";
+        return;
+      }
+      if(latest?.review_status==="approved"&&(!latest.valid_until||latest.valid_until>=localDateString())){
+        status.textContent="Your latest document of this type is already approved and current. A replacement is only needed if it is rejected or expires.";
+        return;
+      }
+      status.textContent=latest?.review_status==="rejected"?"Uploading your corrected replacement document...":"Uploading your private verification document...";
       const {error:uploadError}=await db.storage.from("driver-documents").upload(path,file,{contentType,upsert:false});
       if(uploadError){
-        if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")status.textContent="Your document could not be uploaded. Check your connection and file, then try again.";
+        if(isDriverUploadContextCurrent())status.textContent="Your document could not be uploaded. Check your connection and file, then try again.";
         return;
       }
-      if(currentUser?.id!==uploadUserId||window.timovoAccountRole!=="driver"){
-        // Do not attach an upload started by one account to a different signed-in account.
+      storageObjectCreated=true;
+      if(!isDriverUploadContextCurrent()){
+        await db.storage.from("driver-documents").remove([path]);storageObjectCreated=false;return;
+      }
+      const confirmedAuth=await db.auth.getUser();
+      if(!isDriverUploadContextCurrent()){
+        await db.storage.from("driver-documents").remove([path]);storageObjectCreated=false;return;
+      }
+      if(confirmedAuth.error||confirmedAuth.data?.user?.id!==uploadUserId){
+        await db.storage.from("driver-documents").remove([path]);storageObjectCreated=false;
+        status.textContent="Your sign-in changed during upload. The unsubmitted file was discarded; sign in again to continue.";
         return;
       }
-      const {error:recordError}=await db.from("driver_verification_documents").insert({
-        driver_id:uploadUserId,document_type:type,object_path:path,valid_until:validUntil
-      });
+      const {error:recordError}=await db.from("driver_verification_documents").insert({driver_id:uploadUserId,document_type:type,object_path:path,valid_until:validUntil});
       if(recordError){
-        if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")await db.storage.from("driver-documents").remove([path]);
-        if(currentUser?.id!==uploadUserId||window.timovoAccountRole!=="driver")return;
+        await db.storage.from("driver-documents").remove([path]);storageObjectCreated=false;
+        if(!isDriverUploadContextCurrent())return;
         status.textContent=recordError.code==="23505"
-          ?"This document file has already been submitted. Choose the current file again only if you are submitting a new copy."
+          ?"A document of this type is already awaiting review. Refresh your document list before retrying."
           :"The document upload could not be completed. Please refresh your document list before retrying.";
         return;
       }
-      if(currentUser?.id!==uploadUserId||window.timovoAccountRole!=="driver")return;
+      storageObjectCreated=false;
+      if(!isDriverUploadContextCurrent())return;
       documentForm.reset();
       driverDocumentValidUntil.min=futureExpiryMinimum();
       updateDriverExpiryRequirement();
-      status.textContent="Document uploaded securely. It is awaiting administrator review.";
+      status.textContent=latest?.review_status==="rejected"?"Corrected replacement uploaded securely. It is awaiting administrator review; your previous rejected record remains on file.":"Document uploaded securely. It is awaiting administrator review.";
       await loadDriverVerificationDocuments();
     }catch(error){
-      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")status.textContent="Upload could not be confirmed. Check your document list before retrying.";
+      if(storageObjectCreated){try{await db.storage.from("driver-documents").remove([path]);}catch(cleanupError){}}
+      if(isDriverUploadContextCurrent())status.textContent="Upload could not be confirmed. Check your document list before retrying.";
     }finally{
-      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&submit.isConnected)submit.disabled=false;
+      if(isDriverUploadContextCurrent()){
+        lockedControls.forEach((control,index)=>{control.disabled=previousDisabledStates[index];});
+        documentForm.removeAttribute("aria-busy");
+      }
     }
   };
   const vehicleDocumentForm=document.getElementById("vehicleDocumentForm");
@@ -5691,7 +5728,22 @@ async function loadDriverDashboard() {
         status.textContent="That vehicle could not be confirmed under your driver account. Refresh your vehicle list and select one of your registered vehicles.";
         return;
       }
-      status.textContent="Uploading private vehicle document...";
+      const {data:latestDocs,error:latestError}=await db.from("vehicle_verification_documents")
+        .select("review_status,valid_until,submitted_at")
+        .eq("vehicle_id",vehicleId).eq("document_type",type)
+        .order("submitted_at",{ascending:false}).limit(1);
+      if(!isVehicleUploadContextCurrent())return;
+      if(latestError){status.textContent="This vehicle document status could not be checked. Refresh the list and try again.";return;}
+      const latest=latestDocs?.[0];
+      if(latest?.review_status==="pending"){
+        status.textContent="A document of this type for this vehicle is already awaiting review. Please wait for the administrator's decision before submitting another copy.";
+        return;
+      }
+      if(latest?.review_status==="approved"&&(!latest.valid_until||latest.valid_until>=localDateString())){
+        status.textContent="This vehicle already has an approved, current document of this type. Submit a replacement only if it is rejected or expires.";
+        return;
+      }
+      status.textContent=latest?.review_status==="rejected"?"Uploading your corrected replacement vehicle document...":"Uploading private vehicle document...";
       const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType,upsert:false});
       if(uploadError){
         if(isVehicleUploadContextCurrent())status.textContent="The vehicle document could not be uploaded. Check your connection and file, then try again.";
@@ -5730,7 +5782,7 @@ async function loadDriverDashboard() {
       vehicleDocumentForm.reset();
       vehicleDocumentValidUntil.min=futureExpiryMinimum();
       updateVehicleExpiryRequirement();
-      status.textContent="Vehicle document uploaded securely and is awaiting review.";
+      status.textContent=latest?.review_status==="rejected"?"Corrected replacement vehicle document uploaded securely. It is awaiting review; the previous rejected record remains on file.":"Vehicle document uploaded securely and is awaiting review.";
       await loadDriverVehicleDocuments();
     }catch(error){
       if(storageObjectCreated){
