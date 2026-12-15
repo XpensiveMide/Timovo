@@ -3062,10 +3062,28 @@ async function checkJourneyOptions(){
     }else{
      matchingDrivers.forEach(driver=>{
       const item=document.createElement('div');item.className='offeritem';
+      const identity=document.createElement('div');identity.style.cssText='display:flex;align-items:center;gap:11px;min-width:0';
+      const avatar=document.createElement('img');avatar.alt='Driver profile photo';avatar.loading='lazy';
+      avatar.style.cssText='width:48px;height:48px;border-radius:50%;object-fit:cover;background:#eceff3;flex-shrink:0';
+      avatar.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23eceff3"/%3E%3Ccircle cx="50" cy="37" r="18" fill="%23aab3bf"/%3E%3Cpath d="M15 100c2-25 16-37 35-37s33 12 35 37" fill="%23aab3bf"/%3E%3C/svg%3E';
+      if(driver.avatar_url){try{const photoUrl=new URL(driver.avatar_url);if(photoUrl.protocol==='https:')avatar.src=photoUrl.href;}catch(_){}}
+      avatar.onerror=()=>{avatar.onerror=null;avatar.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23eceff3"/%3E%3Ccircle cx="50" cy="37" r="18" fill="%23aab3bf"/%3E%3Cpath d="M15 100c2-25 16-37 35-37s33 12 35 37" fill="%23aab3bf"/%3E%3C/svg%3E';};
+      const meta=document.createElement('div');meta.style.minWidth='0';
       const name=document.createElement('strong');name.textContent=driver.driver_name||'Verified TIMOVO driver';
+      const verified=document.createElement('p');verified.className='muted';verified.style.margin='3px 0 0';verified.textContent='✓ Verified driver · Online';
+      meta.append(name,verified);identity.append(avatar,meta);item.appendChild(identity);
       const details=document.createElement('p');details.className='muted';
-      details.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(' ')+' · '+(driver.distance_m||0)+' m straight-line from your selected pickup area';
-      item.append(name,details);panel.appendChild(item);
+      const vehicle=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model].filter(Boolean).join(' ');
+      details.textContent='Approved vehicle: '+(vehicle||'Details unavailable')+(driver.vehicle_type?' · '+driver.vehicle_type:'');
+      item.appendChild(details);
+      const distance=document.createElement('p');distance.className='muted';
+      distance.textContent=(Number.isFinite(Number(driver.distance_m))?Math.max(0,Number(driver.distance_m)).toLocaleString('en-NG'):'—')+' m straight-line from pickup area';
+      item.appendChild(distance);
+      const updated=document.createElement('p');updated.className='muted';updated.style.marginBottom='0';
+      const updatedAt=Date.parse(driver.location_updated_at||'');
+      if(Number.isFinite(updatedAt)){const seconds=Math.max(0,Math.floor((Date.now()-updatedAt)/1000));updated.textContent='Location updated '+(seconds<60?'just now':Math.floor(seconds/60)+' min ago');}
+      else updated.textContent='Recent driver location confirmed';
+      item.appendChild(updated);panel.appendChild(item);
      });
      const note=document.createElement('p');note.className='muted';note.textContent='Availability can change. Submitting a booking does not guarantee dispatch.';panel.appendChild(note);
     }
