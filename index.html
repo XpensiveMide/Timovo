@@ -1065,6 +1065,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-driver-arrival-guidance small{display:block;margin-top:8px;color:#725d37;font-size:11px}
 .timovo-driver-trip-guidance{margin:10px 0;padding:10px 12px;border:1px solid #dbe3e8;border-radius:10px;background:#f5f8fa;font-size:12px;line-height:1.5}
 </style>
+<style id="timovo-chat-quick-replies">
+.timovo-chat-quick-replies{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.timovo-chat-quick-replies button{font-size:12px;line-height:1.35;padding:9px 11px;min-height:40px;white-space:normal;text-align:left}
+@media(max-width:600px){.timovo-chat-quick-replies button{flex:1 1 100%;min-height:44px}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -3597,6 +3602,25 @@ async function renderTripChat(container,bookingId){
  const composerHint=document.createElement("small");composerHint.className="muted";composerHint.textContent="Tip: press Ctrl + Enter to send.";
  const composerCount=document.createElement("small");composerCount.className="muted";composerCount.textContent="0/1000";
  composerMeta.append(composerHint,composerCount);
+ const quickReplies=document.createElement("div");
+ quickReplies.className="timovo-chat-quick-replies";
+ quickReplies.setAttribute("aria-label","Quick trip messages");
+ const quickReplyTexts=chatRole==="passenger"
+  ?["I'm at the pickup point.","Please confirm your vehicle colour and number plate.","I'm safely inside the vehicle."]
+  :["I'm on my way to the pickup point.","I've arrived at the pickup point.","Please confirm when you're safely inside the correct vehicle."];
+ quickReplyTexts.forEach(text=>{
+  const quickButton=document.createElement("button");
+  quickButton.type="button";quickButton.className="secondary";
+  quickButton.textContent=text;
+  quickButton.addEventListener("click",()=>{
+   if(!isChatCurrent())return;
+   input.value=text;
+   composerCount.textContent=input.value.length+"/1000";
+   send.disabled=!input.value.trim()||send.dataset.sending==="true";
+   input.focus();
+  });
+  quickReplies.appendChild(quickButton);
+ });
  input.addEventListener("input",()=>{composerCount.textContent=input.value.length+"/1000";send.disabled=!input.value.trim()||send.dataset.sending==="true";});
  input.addEventListener("keydown",event=>{
   if(event.key==="Enter"&&(event.ctrlKey||event.metaKey)){event.preventDefault();if(!send.disabled)send.click();}
@@ -3605,7 +3629,7 @@ async function renderTripChat(container,bookingId){
  const chatStatus=document.createElement("small");chatStatus.className="muted";chatStatus.setAttribute("aria-live","polite");
  panel.append(heading,list,chatStatus);
  const active=["accepted","arrived","in_progress"].includes(container.dataset.tripStatus||"");
- if(active)panel.append(input,composerMeta,actions);
+ if(active)panel.append(input,composerMeta,quickReplies,actions);
  container.appendChild(panel);
  let latestChatLoad=0,chatHasRendered=false;
  const load=async()=>{
