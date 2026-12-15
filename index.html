@@ -1636,6 +1636,7 @@ function message(id,text){
 }
 
 let currentProfileAvatarUrl="";
+let profilePhotoUploadInProgress=false;
 function timovoSignInIdentity(user){
  if(user?.email)return user.email;
  if(user?.phone)return user.phone+" (phone sign-in)";
@@ -1943,6 +1944,10 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
  if(!uploadUserId){if(status)status.textContent="Sign in to upload a profile photo.";event.target.value="";return;}
  if(event.target.disabled)return;
+ const saveButton=document.getElementById("saveProfile");
+ const saveButtonWasDisabled=!!saveButton?.disabled;
+ profilePhotoUploadInProgress=true;
+ if(saveButton)saveButton.disabled=true;
  event.target.disabled=true;
  if(status)status.textContent="Confirming your account...";
  try{
@@ -1975,6 +1980,8 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
   }
  }finally{
   event.target.disabled=false;
+  profilePhotoUploadInProgress=false;
+  if(saveButton&&!saveButtonWasDisabled)saveButton.disabled=false;
  }
 });
 document.getElementById("saveProfile").addEventListener("click",async()=>{
@@ -1989,6 +1996,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  const phoneField=document.getElementById("profilePhone");
  if(!profileUserId){if(status)status.textContent="Sign in to update your profile.";return;}
  if(!status||!button||!nameField||!phoneField){if(status)status.textContent="The profile form is unavailable. Refresh and try again.";return;}
+ if(profilePhotoUploadInProgress){status.textContent="Please wait for your profile photo to finish uploading before saving.";return;}
  if(button.disabled)return;
  const full_name=nameField.value.trim();
  const phone=phoneField.value.trim();
@@ -2012,6 +2020,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   if(!isProfileContextCurrent())return;
   if(error){status.textContent="Your profile could not be saved. Check your connection and try again.";return;}
   if(!savedProfile||savedProfile.id!==profileUserId){status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again.";return;}
+  if((savedProfile.avatar_url||"")!==avatarUrl){status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again.";return;}
 
   currentProfileAvatarUrl=savedProfile.avatar_url||"";
   // Keep a secondary copy in Auth user metadata so the account can still
