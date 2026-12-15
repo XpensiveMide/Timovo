@@ -3928,6 +3928,24 @@ async function loadBookingsInternal(loadId){
    }
   }
   div.appendChild(tripProgress);
+  const tripMilestones=[
+   ["Driver arrived",item.driver_arrived_at],
+   ["Trip started",item.trip_started_at],
+   ["Trip completed",item.trip_completed_at]
+  ].filter(([,timestamp])=>timestamp);
+  if(tripMilestones.length){
+   const milestoneList=document.createElement("ul");
+   milestoneList.className="muted";
+   milestoneList.style.cssText="margin:6px 0 10px;padding-left:18px;font-size:12px";
+   milestoneList.setAttribute("aria-label","Recorded trip status times");
+   tripMilestones.forEach(([label,timestamp])=>{
+    const milestone=document.createElement("li");
+    const parsedTime=new Date(timestamp);
+    milestone.textContent=label+": "+(Number.isNaN(parsedTime.getTime())?"time unavailable":parsedTime.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    milestoneList.appendChild(milestone);
+   });
+   div.appendChild(milestoneList);
+  }
   const mapActions=document.createElement("div");
   mapActions.className="inlineactions";
   mapActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:9px 0";
@@ -5584,9 +5602,20 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       assignmentNotice.append(assignmentTitle,enRouteGuidance);
       card.appendChild(assignmentNotice);
     }else if(trip.status==="in_progress"){
-      const underwayGuidance=document.createElement("p");
+      const underwayGuidance=document.createElement("section");
       underwayGuidance.className="timovo-driver-trip-guidance";
-      underwayGuidance.textContent="Trip in progress. Follow the agreed destination and use TIMOVO safety support if an issue arises. Mark completed only after the passenger has reached the destination.";
+      underwayGuidance.setAttribute("role","status");
+      underwayGuidance.setAttribute("aria-live","polite");
+      const underwayTitle=document.createElement("strong");
+      underwayTitle.textContent="TRIP IN PROGRESS";
+      const underwayText=document.createElement("p");
+      underwayText.textContent="Follow the agreed destination and use TIMOVO safety support if an issue arises. Mark completed only after the passenger has reached the destination.";
+      underwayGuidance.append(underwayTitle,underwayText);
+      if(trip.trip_started_at){
+        const startedTime=document.createElement("small");
+        startedTime.textContent="Trip started: "+new Date(trip.trip_started_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Lagos"});
+        underwayGuidance.appendChild(startedTime);
+      }
       card.appendChild(underwayGuidance);
     }
     card.dataset.tripStatus=trip.status;
