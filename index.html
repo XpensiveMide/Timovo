@@ -1648,7 +1648,7 @@ async function loadProfile(){
  const expectedUserId=currentUser?.id||null;
  const expectedRole=window.timovoAccountRole||null;
  const panel=document.getElementById("profilePanel");
- const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId&&window.timovoAccountRole===expectedRole;
+ const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId;
  if(!expectedUserId){if(panel)panel.classList.add("hidden");return;}
  try{
   // refreshAccount has already verified this account and loaded its user.
@@ -2549,6 +2549,10 @@ async function refreshAccount(){
  }
 
  setHidden(document.getElementById("accountSettingsHub"),false);
+ // Restore personal profile data as soon as the authenticated user is known.
+ // Profile loading must not wait for separate role/driver permission lookups.
+ await loadProfile();
+ if(!isCurrentAccount())return;
  await loadLinkedAuthMethods();
  if(!isCurrentAccount())return;
  const [adminResult,driverResult] = await Promise.all([
@@ -2599,8 +2603,9 @@ async function refreshAccount(){
  setHidden(driverDashboard,role!=="driver");
  setHidden(document.getElementById("driverApplicationEntry"),true);
  document.getElementById("welcome").textContent="Signed in as "+(currentUser.email||"your TIMOVO account")+" · "+role.toUpperCase()+" ACCOUNT";
- await loadProfile();
-  if(!isCurrentAccount())return;
+ const dashboardRole=document.getElementById("dashboardAccountRole");
+ if(dashboardRole)dashboardRole.textContent=role.toUpperCase()+" ACCOUNT";
+ if(!isCurrentAccount())return;
  if(role==="passenger"){
   message("authMessage","Passenger access confirmed. Your passenger services are ready.");
   await loadCommunicationPreferences();
