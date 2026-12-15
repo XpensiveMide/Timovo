@@ -3005,24 +3005,75 @@ async function checkJourneyOptions(){
  const state=document.getElementById('state').value,city=document.getElementById('city').value;
  const pickup=document.getElementById('pickup').value.trim(),destination=document.getElementById('destination').value.trim();
  if(!state||!city){panel.textContent='Choose your state and town first.';return;}
- button.disabled=true;panel.textContent='Checking your location and available options…';
+ button.disabled=true;panel.textContent='Checking your journey options…';
+ const requestedVehicleCategory=bookingVehicleCategory(document.getElementById('vehicle').value);
+ const hasRoute=pickup.length>=3&&destination.length>=3;
+ const farePromise=hasRoute
+  ?db.rpc('customer_get_fair_fare_guide_v2',{p_pickup:pickup,p_destination:destination,p_city:city,p_state:state,p_service_type:selectedService,p_vehicle_type:document.getElementById('vehicle').value,p_journey_type:document.getElementById('journeyType')?.value==='intercity'?'intercity':'local',p_destination_city:document.getElementById('destinationCity')?.value||null,p_destination_state:document.getElementById('destinationState')?.value||null}).catch(error=>({data:null,error}))
+  :Promise.resolve({data:null,error:null});
+ const positionPromise=new Promise(resolve=>{
+  if(!navigator.geolocation){resolve({position:null,error:{code:0}});return;}
+  navigator.geolocation.getCurrentPosition(
+   position=>resolve({position,error:null}),
+   error=>resolve({position:null,error}),
+   {enableHighAccuracy:true,maximumAge:15000,timeout:20000}
+  );
+ });
  try{
-  const farePromise=pickup.length>=3&&destination.length>=3?db.rpc('customer_get_fair_fare_guide_v2',{p_pickup:pickup,p_destination:destination,p_city:city,p_state:state,p_service_type:selectedService,p_vehicle_type:document.getElementById('vehicle').value,p_journey_type:document.getElementById('journeyType')?.value==='intercity'?'intercity':'local',p_destination_city:document.getElementById('destinationCity')?.value||null,p_destination_state:document.getElementById('destinationState')?.value||null}):Promise.resolve({data:null,error:null});
-  const position=await new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('Location is not supported by this browser.'));return;}navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:15000,timeout:20000});});
-  const requestedVehicleCategory=bookingVehicleCategory(document.getElementById('vehicle').value);
-  const nearbyPromise=db.rpc('customer_find_nearby_drivers',{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:requestedVehicleCategory});
-  const [nearby,fare]=await Promise.all([nearbyPromise,farePromise]);
+  const [fareResult,locationResult]=await Promise.all([farePromise,positionPromise]);
   panel.textContent='';
-  const heading=document.createElement('strong');heading.textContent='Nearby verified drivers';panel.appendChild(heading);
-  const locationBasis=document.createElement('p');locationBasis.className='muted';locationBasis.textContent='Distance is a straight-line GPS measurement from this device, not road distance or the typed pickup address. No booking is created by this check.';panel.appendChild(locationBasis);
-  const matchingDrivers=(nearby.data||[]).filter(driver=>bookingVehicleCategory(driver.vehicle_type)===requestedVehicleCategory);
-  if(nearby.error){const note=document.createElement('p');note.textContent='Driver availability could not be checked right now. Please try again later.';panel.appendChild(note);}else if(matchingDrivers.length===0){const note=document.createElement('p');note.textContent='No online, verified drivers with the selected vehicle category were found within 5 km of your current location. Try another vehicle category or check again later. This is not a booking and no driver has been dispatched.';panel.appendChild(note);}else{
-   matchingDrivers.forEach(driver=>{const item=document.createElement('div');item.className='offeritem';const name=document.createElement('strong');name.textContent=driver.driver_name||'Verified TIMOVO driver';const details=document.createElement('p');details.className='muted';details.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(' ')+' · '+(driver.distance_m||0)+' m straight-line from your GPS';item.append(name,details);panel.appendChild(item);});
-   const note=document.createElement('p');note.className='muted';note.textContent='These nearby drivers have the selected vehicle category. Availability can change; submitting a booking does not guarantee dispatch.';panel.appendChild(note);
+  const heading=document.createElement('strong');heading.textContent='Journey options';panel.appendChild(heading);
+  const locationBasis=document.createElement('p');locationBasis.className='muted';
+  locationBasis.textContent='Checking GPS can help find nearby verified drivers. Your typed route can still receive fare guidance without location access. This check never creates a booking or dispatches a driver.';
+  panel.appendChild(locationBasis);
+  if(locationResult.position){
+   let nearby;
+   try{
+    nearby=await db.rpc('customer_find_nearby_drivers',{p_latitude:locationResult.position.coords.latitude,p_longitude:locationResult.position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:requestedVehicleCategory});
+   }catch(error){nearby={data:null,error};}
+   const driverHeading=document.createElement('strong');driverHeading.textContent='Nearby verified drivers';panel.appendChild(driverHeading);
+   if(nearby.error){
+    const note=document.createElement('p');note.textContent='Driver availability could not be checked right now. Your fare guide is shown separately when available.';panel.appendChild(note);
+   }else{
+    const matchingDrivers=(nearby.data||[]).filter(driver=>bookingVehicleCategory(driver.vehicle_type)===requestedVehicleCategory);
+    if(matchingDrivers.length===0){
+     const note=document.createElement('p');note.textContent='No online, verified drivers with the selected vehicle category were found within 5 km of your current location. Try another vehicle category or check again later. No booking has been created.';panel.appendChild(note);
+    }else{
+     matchingDrivers.forEach(driver=>{
+      const item=document.createElement('div');item.className='offeritem';
+      const name=document.createElement('strong');name.textContent=driver.driver_name||'Verified TIMOVO driver';
+      const details=document.createElement('p');details.className='muted';
+      details.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(' ')+' · '+(driver.distance_m||0)+' m straight-line from your GPS';
+      item.append(name,details);panel.appendChild(item);
+     });
+     const note=document.createElement('p');note.className='muted';note.textContent='Availability can change. Submitting a booking does not guarantee dispatch.';panel.appendChild(note);
+    }
+   }
+  }else{
+   const note=document.createElement('p');note.className='muted';
+   note.textContent=locationResult.error?.code===1
+    ?'Location permission was denied. You can still use the typed pickup and destination for fare guidance; allow location access if you also want to check nearby drivers.'
+    :'Your device location is unavailable. You can still use the typed route for fare guidance; nearby-driver results require location access.';
+   panel.appendChild(note);
   }
-  if(pickup.length<3||destination.length<3){const note=document.createElement('p');note.className='muted';note.textContent='Enter both pickup and destination to check historical route fare guidance.';panel.appendChild(note);}else if(fare.error){const note=document.createElement('p');note.textContent='Route fare guidance is temporarily unavailable.';panel.appendChild(note);}else if(fare.data&&fare.data.length){const guide=fare.data[0];const fareBox=document.createElement('div');fareBox.className='offeritem';const title=document.createElement('strong');title.textContent='Historical route fare guide';const details=document.createElement('p');details.className='muted';details.textContent=guide.available?'Typical ₦'+Number(guide.typical_fare).toLocaleString('en-NG')+' · usual range ₦'+Number(guide.lower_fare).toLocaleString('en-NG')+'–₦'+Number(guide.upper_fare).toLocaleString('en-NG')+' · based on '+guide.sample_count+' completed trips':'Not enough comparable completed trips yet ('+guide.sample_count+' of 10 required).';fareBox.append(title,details);panel.appendChild(fareBox);}
- }catch(error){panel.textContent=error.code===1?'Location permission was denied. Allow location access to check nearby drivers.':'We could not check your location or journey options. Please try again.';}
- finally{button.disabled=false;}
+  if(!hasRoute){
+   const note=document.createElement('p');note.className='muted';note.textContent='Enter both pickup and destination to check historical route fare guidance.';panel.appendChild(note);
+  }else if(fareResult.error){
+   const note=document.createElement('p');note.textContent='Route fare guidance is temporarily unavailable.';panel.appendChild(note);
+  }else if(fareResult.data&&fareResult.data.length){
+   const guide=fareResult.data[0];const fareBox=document.createElement('div');fareBox.className='offeritem';
+   const title=document.createElement('strong');title.textContent='Historical route fare guide';
+   const details=document.createElement('p');details.className='muted';
+   details.textContent=guide.available?'Typical ₦'+Number(guide.typical_fare).toLocaleString('en-NG')+' · usual range ₦'+Number(guide.lower_fare).toLocaleString('en-NG')+'–₦'+Number(guide.upper_fare).toLocaleString('en-NG')+' · based on '+guide.sample_count+' completed trips':'Not enough comparable completed trips yet ('+guide.sample_count+' of 10 required).';
+   fareBox.append(title,details);panel.appendChild(fareBox);
+  }else{
+   const note=document.createElement('p');note.className='muted';note.textContent='No historical fare guide is available for this route yet.';panel.appendChild(note);
+  }
+ }catch(error){
+  panel.textContent='We could not check journey options. Please try again.';
+ }finally{
+  button.disabled=false;
+ }
 }
 document.getElementById('checkJourneyOptions').addEventListener('click',checkJourneyOptions);
 let selectedPickupCoordinates=null;
