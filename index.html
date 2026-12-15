@@ -6796,6 +6796,9 @@ async function loadDriverOpenBookings() {
     title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
     const route = document.createElement("div");
     route.textContent = job.journey_type==="intercity"?"INTERCITY · "+job.pickup+", "+job.city+(job.state?", "+job.state:"")+" → "+job.destination+", "+job.destination_city+", "+job.destination_state:job.pickup+" → "+job.destination;
+    const requestDetails=document.createElement("p");requestDetails.className="muted";
+    requestDetails.textContent="Requested vehicle: "+(job.vehicle_type||"Not specified")+" · Pickup pin: "+(job.pickup_latitude!==null&&job.pickup_latitude!==undefined&&job.pickup_longitude!==null&&job.pickup_longitude!==undefined?"Available":"Address only")+" · Destination pin: "+(job.destination_latitude!==null&&job.destination_latitude!==undefined&&job.destination_longitude!==null&&job.destination_longitude!==undefined?"Available":"Address only");
+    card.appendChild(requestDetails);
     if(job.pickupDistanceMeters!==null){
       const distanceNote=document.createElement("p");distanceNote.className="muted";
       distanceNote.textContent="Approx. "+(job.pickupDistanceMeters<1000?Math.round(job.pickupDistanceMeters)+" m":(job.pickupDistanceMeters/1000).toFixed(1)+" km")+" straight-line distance from your last live location · not road distance.";
@@ -6818,7 +6821,8 @@ async function loadDriverOpenBookings() {
     fareNote.className = "muted";
     fareNote.textContent = "You choose your own fare based on the route and your operating costs. The passenger compares driver offers and decides. Sending a quote does not assign the trip; wait until the passenger accepts.";
     card.append(title, route, fareNote);
-    const pickupAddress=job.pickup_latitude!==null&&job.pickup_latitude!==undefined&&job.pickup_longitude!==null&&job.pickup_longitude!==undefined
+    const validMapPoint=(latitude,longitude)=>latitude!==null&&latitude!==undefined&&longitude!==null&&longitude!==undefined&&Number.isFinite(Number(latitude))&&Number.isFinite(Number(longitude))&&Number(latitude)>=-90&&Number(latitude)<=90&&Number(longitude)>=-180&&Number(longitude)<=180;
+    const pickupAddress=validMapPoint(job.pickup_latitude,job.pickup_longitude)
       ?Number(job.pickup_latitude)+","+Number(job.pickup_longitude)
       :[job.pickup,job.city,job.state,"Nigeria"].filter(Boolean).join(", ");
     const pickupNavigation=document.createElement("a");
@@ -6838,6 +6842,13 @@ async function loadDriverOpenBookings() {
     destinationNavigation.style.cssText=pickupNavigation.style.cssText;
     destinationNavigation.setAttribute("aria-label","Open passenger destination in Google Maps");
     card.appendChild(destinationNavigation);
+    const fullRoutePreview=document.createElement("a");
+    fullRoutePreview.href="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pickupAddress)+"&destination="+encodeURIComponent(destinationAddress)+"&travelmode=driving";
+    fullRoutePreview.target="_blank";fullRoutePreview.rel="noopener noreferrer";
+    fullRoutePreview.textContent="Preview full journey ↗";
+    fullRoutePreview.style.cssText=pickupNavigation.style.cssText;
+    fullRoutePreview.setAttribute("aria-label","Preview the passenger journey from pickup to destination in Google Maps");
+    card.appendChild(fullRoutePreview);
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
