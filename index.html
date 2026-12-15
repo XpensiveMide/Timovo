@@ -4318,6 +4318,36 @@ async function loadBookingsInternal(loadId){
   referenceValue.textContent=String(item.id||"").toUpperCase();
   referenceValue.style.cssText="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;user-select:all";
   bookingReference.append(referenceLabel,referenceValue);
+  const copyReference=document.createElement("button");
+  copyReference.type="button";
+  copyReference.className="secondary";
+  copyReference.textContent="Copy reference";
+  copyReference.style.cssText="margin-left:8px;padding:5px 9px;font-size:11px";
+  copyReference.setAttribute("aria-label","Copy TIMOVO booking reference");
+  copyReference.addEventListener("click",async()=>{
+   const reference=String(item.id||"").toUpperCase();
+   if(!reference)return;
+   try{
+    if(navigator.clipboard&&window.isSecureContext){
+     await navigator.clipboard.writeText(reference);
+    }else{
+     const temporary=document.createElement("textarea");
+     temporary.value=reference;
+     temporary.setAttribute("readonly","");
+     temporary.style.position="fixed";temporary.style.opacity="0";
+     document.body.appendChild(temporary);temporary.select();
+     const copied=document.execCommand("copy");
+     temporary.remove();
+     if(!copied)throw new Error("Copy unavailable");
+    }
+    copyReference.textContent="Copied";
+    copyReference.setAttribute("aria-label","Booking reference copied");
+   }catch(_){
+    copyReference.textContent="Select reference above";
+    referenceValue.focus?.();
+   }
+  });
+  bookingReference.appendChild(copyReference);
   if(item.created_at){
    const createdAt=new Date(item.created_at);
    if(!Number.isNaN(createdAt.getTime())){
