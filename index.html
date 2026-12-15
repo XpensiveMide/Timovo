@@ -1733,25 +1733,36 @@ async function loadPrivacyRequests(){
 }
 async function submitPrivacyRequest(){
  if(IS_DEPLOY_PREVIEW){message("privacyRequestMessage","Development preview only. Privacy requests are disabled here.");return;}
- if(!currentUser){message("privacyRequestMessage","Sign in to submit a privacy request.");return;}
- const type=document.getElementById("privacyRequestType").value;
- const details=document.getElementById("privacyRequestDetails").value.trim();
+ const requestUser=currentUser||null;
+ const requestUserId=requestUser?.id||null;
+ const requestRole=window.timovoAccountRole||null;
+ const isSubmissionContextCurrent=()=>!!requestUserId&&currentUser?.id===requestUserId&&window.timovoAccountRole===requestRole;
  const status=document.getElementById("privacyRequestMessage");
  const button=document.getElementById("submitPrivacyRequest");
+ const typeField=document.getElementById("privacyRequestType");
+ const detailsField=document.getElementById("privacyRequestDetails");
+ if(!requestUserId){if(status)status.textContent="Sign in to submit a privacy request.";return;}
+ if(!typeField||!detailsField||!button||!status){if(status)status.textContent="The request form is unavailable. Refresh and try again.";return;}
+ const type=typeField.value;
+ const details=detailsField.value.trim();
  if(!["data_access","profile_correction","account_deletion"].includes(type)){status.textContent="Choose a valid request type.";return;}
  if(details.length>2000){status.textContent="Please shorten your details to 2,000 characters.";return;}
  if(type==="account_deletion"&&!confirm("Submit an account deletion request for review? Your account will not be deleted immediately."))return;
+ if(button.disabled)return;
  button.disabled=true;status.textContent="Submitting your request...";
  try{
-  const {data,error}=await db.from("timovo_privacy_requests").insert({user_id:currentUser.id,request_type:type,details}).select("id").single();
-  if(error){status.textContent="Your request could not be submitted. Please try again.";return;}
+  const {data,error}=await db.from("timovo_privacy_requests").insert({user_id:requestUserId,request_type:type,details}).select("id").single();
+  if(!isSubmissionContextCurrent())return;
+  if(error||!data?.id){status.textContent="Your request could not be submitted. Please try again.";return;}
   status.textContent="Your request has been recorded. Reference: "+data.id+". It is pending review; no account or data has been deleted.";
-  document.getElementById("privacyRequestDetails").value="";
+  if(isSubmissionContextCurrent())detailsField.value="";
   await loadPrivacyRequests();
- }catch(error){status.textContent="We could not confirm submission. Refresh your request history before trying again.";}
- finally{button.disabled=false;}
+ }catch(error){
+  if(isSubmissionContextCurrent())status.textContent="We could not confirm submission. Refresh your request history before trying again.";
+ }finally{
+  button.disabled=false;
+ }
 }
-
 async function saveCommunicationPreferences(){
  if(IS_DEPLOY_PREVIEW){message("communicationPreferencesMessage","Development preview only. Preference changes are disabled here.");return;}
  if(!currentUser){message("communicationPreferencesMessage","Sign in to manage your communication choices.");return;}
