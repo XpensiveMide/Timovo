@@ -3399,9 +3399,17 @@ async function loadDriverCompletedTrips(){
    const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
    const route=document.createElement("p");route.className="muted";route.textContent=(trip.journey_type==="intercity"?"INTERCITY · ":"")+trip.pickup+" → "+trip.destination+(trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
    card.append(title,route);
+   if(trip.trip_completed_at){
+    const completedAt=document.createElement("p");completedAt.className="muted";
+    const completedDate=new Date(trip.trip_completed_at);
+    completedAt.textContent="Completed: "+(Number.isNaN(completedDate.getTime())?"time unavailable":completedDate.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    card.appendChild(completedAt);
+   }
    if(trip.agreed_fare!==null&&trip.agreed_fare!==undefined){
     const fare=document.createElement("p");fare.className="muted";
-    fare.textContent="Gross agreed fare: ₦"+Number(trip.agreed_fare).toLocaleString("en-NG",{maximumFractionDigits:0});
+    const currency=String(trip.currency||"NGN").toUpperCase();
+    const amount=Number(trip.agreed_fare);
+    fare.textContent="Gross agreed fare: "+(currency==="NGN"?"₦":currency+" ")+(Number.isFinite(amount)?amount.toLocaleString("en-NG",{maximumFractionDigits:0}):"Not available");
     card.appendChild(fare);
    }
    const payment=document.createElement("p");payment.className="muted";
@@ -4239,11 +4247,24 @@ async function loadBookingsInternal(loadId){
    reason.textContent="Cancellation reason: "+item.cancellation_reason;
    div.appendChild(reason);
   }
-  if(item.status==="completed" && item.trip_completed_at){
-   const completed=document.createElement("small");
-   completed.className="muted";
-   completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
-   div.appendChild(completed);
+  if(item.status==="completed"){
+   const completionNotice=document.createElement("section");
+   completionNotice.className="timovo-trip-completion";
+   completionNotice.setAttribute("role","status");
+   completionNotice.setAttribute("aria-live","polite");
+   completionNotice.style.cssText="margin:10px 0;padding:12px;border:1px solid #c9dfd2;border-radius:12px;background:#f2f8f4";
+   const completionTitle=document.createElement("strong");
+   completionTitle.textContent="JOURNEY COMPLETED";
+   const completionCopy=document.createElement("p");
+   completionCopy.style.margin="5px 0 0";
+   completionCopy.textContent="Your trip is marked complete. Thank you for travelling with TIMOVO. Review the trip details below and share an optional rating to help improve the service.";
+   completionNotice.append(completionTitle,completionCopy);
+   if(item.trip_completed_at){
+    const completed=document.createElement("small");
+    completed.textContent="Completed: "+new Date(item.trip_completed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    completionNotice.appendChild(completed);
+   }
+   div.appendChild(completionNotice);
   }
   if(item.status==="completed" && item.driver_id){
    void renderTripReview(div,item.id);
