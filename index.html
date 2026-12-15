@@ -1705,6 +1705,78 @@ async function loadCommunicationPreferences(){
   if(isPreferenceCurrent()&&status)status.textContent="Your settings could not be loaded. Please refresh and try again.";
  }
 }
+async function downloadMyData(){
+ if(IS_DEPLOY_PREVIEW){message("dataExportMessage","Development preview only. Personal data exports are disabled here.");return;}
+ const exportUser=currentUser||null;
+ const exportUserId=exportUser?.id||null;
+ const exportRole=window.timovoAccountRole||null;
+ const isExportCurrent=()=>!!exportUserId&&currentUser?.id===exportUserId&&window.timovoAccountRole===exportRole;
+ const button=document.getElementById("downloadMyData");
+ const status=document.getElementById("dataExportMessage");
+ if(!exportUserId){if(status)status.textContent="Sign in to download your TIMOVO data.";return;}
+ if(!button||!status){return;}
+ if(button.disabled)return;
+ button.disabled=true;status.textContent="Preparing your personal data export...";
+ try{
+  const authResult=await db.auth.getUser();
+  if(!isExportCurrent())return;
+  if(authResult.error||authResult.data?.user?.id!==exportUserId){status.textContent="Your sign-in could not be confirmed. Sign in again and retry.";return;}
+  const runOwn=async(table,query)=>{const result=await query;if(!isExportCurrent())return null;if(result.error)throw new Error("Could not securely retrieve "+table+".");return result.data||[];};
+  const [profile,preferences,privacyRequests,passengerBookings,driverBookings,notifications,driverProfile,reviews,safetyReports]=await Promise.all([
+   runOwn("profile",db.from("profiles").select("*").eq("id",exportUserId).maybeSingle()),
+   runOwn("communication preferences",db.from("timovo_communication_preferences").select("*").eq("user_id",exportUserId).maybeSingle()),
+   runOwn("privacy requests",db.from("timovo_privacy_requests").select("*").eq("user_id",exportUserId).order("created_at",{ascending:false}).limit(200)),
+   runOwn("passenger bookings",db.from("bookings").select("*").eq("customer_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   runOwn("driver bookings",db.from("bookings").select("*").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   runOwn("notifications",db.from("notifications").select("*").eq("user_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   runOwn("driver profile",db.from("drivers").select("*").eq("id",exportUserId).maybeSingle()),
+   runOwn("trip reviews",db.from("trip_reviews").select("*").eq("reviewer_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   runOwn("safety reports",db.from("trip_safety_reports").select("*").eq("reporter_id",exportUserId).order("created_at",{ascending:false}).limit(200))
+  ]);
+  if(!isExportCurrent())return;
+  const bookings=[...(passengerBookings||[]),...(driverBookings||[])];
+  const bookingIds=[...new Set(bookings.map(item=>item.id).filter(Boolean))];
+  let tripMessages=[];
+  if(bookingIds.length){
+   tripMessages=await runOwn("trip messages",db.from("trip_messages").select("*").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(2000));
+   if(!isExportCurrent())return;
+  }
+  const vehicles=await runOwn("registered vehicles",db.from("vehicles").select("*").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(100));
+  if(!isExportCurrent())return;
+  const payload={
+   export_name:"TIMOVO personal data export",
+   generated_at:new Date().toISOString(),
+   account:{id:exportUserId,email:authResult.data.user.email||null,role:exportRole},
+   note:"This export contains records returned for your signed-in account under TIMOVO access policies. Private identity-document files and other users' account records are not included.",
+   data:{
+    profile:profile||null,
+    communication_preferences:preferences||null,
+    privacy_requests:privacyRequests||[],
+    passenger_bookings:passengerBookings||[],
+    driver_bookings:driverBookings||[],
+    driver_profile:driverProfile||null,
+    registered_vehicles:vehicles||[],
+    notifications:notifications||[],
+    trip_reviews:reviews||[],
+    safety_reports:safetyReports||[],
+    trip_messages:tripMessages||[]
+   }
+  };
+  if(!isExportCurrent())return;
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="timovo-personal-data-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  status.textContent="Your personal data export is ready. Keep the downloaded file private; it may contain trip and account information.";
+ }catch(error){
+  if(isExportCurrent()&&status)status.textContent="Your data export could not be completed securely. Check your connection and try again.";
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
 async function loadPrivacyRequests(){
  const history=document.getElementById("privacyRequestHistory");
  const requestUser=currentUser||null;
