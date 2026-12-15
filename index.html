@@ -4972,7 +4972,10 @@ async function loadBookingsInternal(loadId){
   // Offer-summary RPCs can finish after sign-out or account switching.
   // Never render a previous passenger's booking cards into the next session.
   if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
-  const rankingFares=bookingOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
+  const eligibleOffers=bookingOffers.filter(offer=>
+    offerSummaries.get(offer.id)?.verified_driver===true&&offer.vehicle?.verification_status==="approved"
+  );
+  const rankingFares=eligibleOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
   const rankingLowestFare=rankingFares.length?Math.min(...rankingFares):null;
   const balancedScores=new Map();
   bookingOffers.forEach(offer=>{
@@ -5015,7 +5018,7 @@ async function loadBookingsInternal(loadId){
       :"This is the fare from the driver selected for this trip.";
     compareHeading.append(compareTitle,compareNote);div.appendChild(compareHeading);
   }
-  const validOfferFares=bookingOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
+  const validOfferFares=eligibleOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
   const lowestFare=item.status==="pending"&&validOfferFares.length?Math.min(...validOfferFares):null;
   bookingOffers.forEach(offer=>{
     const activeDriverFare=offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare);
