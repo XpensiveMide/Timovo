@@ -7032,6 +7032,22 @@ async function loadDriverOpenBookings() {
           statusMessage("Set your private minimum at ₦100 or more, and not above your quoted fare.");
           return;
         }
+        const selectedVehicle=compatibleVehicles.find(vehicle=>vehicle.id===vehicleSelect.value);
+        if(!selectedVehicle){statusMessage("Choose a valid approved vehicle before sending your fare.");return;}
+        const vehicleSummary=[selectedVehicle.color,selectedVehicle.make,selectedVehicle.model,selectedVehicle.vehicle_type].filter(Boolean).join(" · ");
+        const fareReview=[
+          "REVIEW YOUR FARE OFFER",
+          "",
+          "Passenger route: "+job.pickup+" → "+job.destination,
+          "Vehicle: "+(vehicleSummary||"Approved vehicle selected"),
+          "Quoted fare: ₦"+amount.toLocaleString("en-NG"),
+          "",
+          "Your private minimum fare is not shared with the passenger.",
+          "The booking is not assigned until the passenger accepts your offer.",
+          "",
+          "Send this fare offer?"
+        ].join("\\n");
+        if(!window.confirm(fareReview))return;
         if(send.disabled)return;
         send.disabled = true;
         send.textContent = "Sending offer…";
