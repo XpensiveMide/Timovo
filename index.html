@@ -9924,7 +9924,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    const vehicle=el("vehicle")?.value||"Economy car";
    const category=bookingVehicleCategory(vehicle);
    const state=el("state")?.value||null,city=el("city")?.value||null;
-   const result=await db.rpc("customer_find_nearby_drivers",{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:null,p_city:null,p_vehicle_category:category});
+   const result=await db.rpc("customer_find_nearby_drivers",{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category});
    if(result.error)throw result.error;
    const drivers=(result.data||[]).filter(d=>Number.isFinite(Number(d.approximate_latitude))&&Number.isFinite(Number(d.approximate_longitude)));
    const activeIds=new Set();
