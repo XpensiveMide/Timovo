@@ -4329,10 +4329,16 @@ async function loadBookingsInternal(loadId){
   if(bookingOffers.length){
     const compareHeading=document.createElement("div");compareHeading.style.margin="14px 0 8px";
     const compareTitle=document.createElement("strong");
-    compareTitle.textContent=item.status==="pending"?"Compare available driver offers ("+bookingOffers.length+")":"Selected driver offer";
+    const eligibleOfferCount=bookingOffers.filter(offer=>
+      offerSummaries.get(offer.id)?.verified_driver===true&&offer.vehicle?.verification_status==="approved"
+    ).length;
+    const awaitingVerificationCount=bookingOffers.length-eligibleOfferCount;
+    compareTitle.textContent=item.status==="pending"
+      ?"Compare driver offers · "+eligibleOfferCount+" eligible"+(awaitingVerificationCount?" · "+awaitingVerificationCount+" not yet eligible":"")
+      :"Selected driver offer";
     const compareNote=document.createElement("p");compareNote.className="muted";compareNote.style.margin="4px 0 0";
     compareNote.textContent=item.status==="pending"
-      ?"TIMOVO ranks eligible offers using a transparent balance: 60% established driver rating (with a fair starting baseline for new drivers) and 40% fare value. Verified vehicle status is required. You can still choose any eligible driver or negotiate."
+      ?"TIMOVO identifies offers from verified drivers with approved vehicles. Eligible offers are ranked using a balance of driver rating and fare value; new drivers receive a fair starting baseline. You can choose any eligible driver or negotiate. Offers awaiting verification cannot be recommended."
       :"This is the fare from the driver selected for this trip.";
     compareHeading.append(compareTitle,compareNote);div.appendChild(compareHeading);
   }
