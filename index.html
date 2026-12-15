@@ -1067,8 +1067,11 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </style>
 <style id="timovo-chat-quick-replies">
 .timovo-chat-quick-replies{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
-.timovo-chat-quick-replies button{font-size:12px;line-height:1.35;padding:9px 11px;min-height:40px;white-space:normal;text-align:left}
-@media(max-width:600px){.timovo-chat-quick-replies button{flex:1 1 100%;min-height:44px}}
+.timovo-chat-quick-replies button{font-size:12px;line-height:1.35;padding:9px 11px;min-height:44px;white-space:normal;text-align:left}
+@media(max-width:600px){
+ .timovo-chat-quick-replies{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 1px 8px;scroll-snap-type:x proximity}
+ .timovo-chat-quick-replies button{flex:0 0 auto;max-width:84%;min-height:44px;scroll-snap-align:start}
+}
 </style>
 </head>
 <body>
@@ -3666,14 +3669,20 @@ async function renderTripChat(container,bookingId){
   if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
   [...data].reverse().forEach(item=>{
    const bubble=document.createElement("div");
-   bubble.style.padding="8px 10px";bubble.style.margin="6px 0";
-   bubble.style.borderRadius="10px";
-   bubble.style.background=item.sender_id===chatUserId?"#edf4ff":"#f4f6f8";
+   const isOwnMessage=item.sender_id===chatUserId;
+   bubble.style.padding="9px 11px";bubble.style.margin="7px 0";
+   bubble.style.maxWidth="88%";bubble.style.marginLeft=isOwnMessage?"auto":"0";
+   bubble.style.borderRadius="12px";
+   bubble.style.overflowWrap="anywhere";bubble.style.whiteSpace="pre-wrap";
+   bubble.style.background=isOwnMessage?"#edf4ff":"#f4f6f8";
+   bubble.style.border=isOwnMessage?"1px solid #d7e5fb":"1px solid #e5e9ee";
    const who=document.createElement("strong");
-   who.textContent=item.sender_id===chatUserId?"You":"Other trip participant";
+   who.textContent=isOwnMessage?"You":"Other trip participant";
    const body=document.createElement("div");body.textContent=item.body;
    const time=document.createElement("small");time.className="muted";
-   time.textContent=new Date(item.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
+   time.style.display="block";time.style.marginTop="5px";
+   const messageDate=new Date(item.created_at);
+   time.textContent=Number.isNaN(messageDate.getTime())?"":messageDate.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
    bubble.append(who,body,time);list.appendChild(bubble);
   });
   list.scrollTop=list.scrollHeight;
