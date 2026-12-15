@@ -3901,8 +3901,11 @@ async function refreshPassengerTripLocations(){
   if(!status||!link)return;
   const row=byBooking.get(id);
   const age=row?Date.now()-new Date(row.updated_at).getTime():Infinity;
-  const valid=row&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&
-   Number(row.latitude)>=-90&&Number(row.latitude)<=90&&Number(row.longitude)>=-180&&Number(row.longitude)<=180&&age>=0&&age<=90000;
+  const valid=row&&row.latitude!==null&&row.latitude!==undefined&&String(row.latitude).trim()!==""&&
+   row.longitude!==null&&row.longitude!==undefined&&String(row.longitude).trim()!==""&&
+   Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&
+   Number(row.latitude)>=-90&&Number(row.latitude)<=90&&Number(row.longitude)>=-180&&Number(row.longitude)<=180&&
+   Number.isFinite(age)&&age>=0&&age<=90000;
   if(valid){
    const details=[];
    details.push("Updated "+new Date(row.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"}));
@@ -4229,7 +4232,7 @@ async function loadBookingsInternal(loadId){
      shareButton.onclick=()=>{
       const row=locationsByBooking.get(item.id);
       const age=row?Date.now()-new Date(row.updated_at).getTime():Infinity;
-      const fresh=row&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&Number(row.latitude)>=-90&&Number(row.latitude)<=90&&Number(row.longitude)>=-180&&Number(row.longitude)<=180&&age>=0&&age<=90000;
+      const fresh=row&&row.latitude!==null&&row.latitude!==undefined&&String(row.latitude).trim()!==""&&row.longitude!==null&&row.longitude!==undefined&&String(row.longitude).trim()!==""&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&Number(row.latitude)>=-90&&Number(row.latitude)<=90&&Number(row.longitude)>=-180&&Number(row.longitude)<=180&&Number.isFinite(age)&&age>=0&&age<=90000;
       const mapUrl=fresh?"https://www.openstreetmap.org/?mlat="+encodeURIComponent(row.latitude)+"&mlon="+encodeURIComponent(row.longitude)+"#map=16/"+encodeURIComponent(row.latitude)+"/"+encodeURIComponent(row.longitude):null;
       const tripText=[
        "TIMOVO trip check-in",
