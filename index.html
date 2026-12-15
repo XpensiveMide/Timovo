@@ -4445,20 +4445,32 @@ async function loadBookingsInternal(loadId){
       accept.onclick=async()=>{
         if(accept.disabled)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
+        let assignmentConfirmed=false;
         try{
           const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(acceptError){
-            message("bookingMessage","We could not confirm the driver offer. Refresh My bookings to check its current status before trying again.");
-            await loadBookings();
+            const detail=String(acceptError.message||"").toLowerCase();
+            const lostRace=detail.includes("no longer available")||detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
+            message("bookingMessage",lostRace
+              ?"This booking or offer has just changed, possibly because another driver was assigned. Refresh My bookings to see the confirmed result."
+              :"We could not accept this offer. Refresh My bookings to check its current status before trying again.");
+            try{await loadBookings();}catch(_){}
             return;
           }
-          message("bookingMessage","Driver offer accepted. Your booking is now assigned.");
-          await loadBookings();
+          assignmentConfirmed=true;
+          accept.disabled=true;
+          accept.textContent="Driver assigned";
+          message("bookingMessage","Driver assigned successfully. Your booking is now confirmed with this driver.");
+          try{await loadBookings();}catch(_){
+            message("bookingMessage","Your driver assignment was confirmed. Refresh My bookings to load the latest trip details.");
+          }
         }catch(error){
-          message("bookingMessage","We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
-          try{await loadBookings();}catch{}
+          message("bookingMessage",assignmentConfirmed
+            ?"Your driver assignment was confirmed. Refresh My bookings to load the latest trip details."
+            :"We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
+          if(!assignmentConfirmed){try{await loadBookings();}catch(_){}}
         }finally{
-          accept.disabled=false;accept.textContent=acceptLabel;
+          if(!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
         }
       };
       card.appendChild(accept);
