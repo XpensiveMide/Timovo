@@ -1430,8 +1430,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" required placeholder="08012345678">
 </div>
 <div class="field">
-<label>Pickup date and time (Nigeria time · WAT · optional)</label>
-<input id="scheduledAt" type="datetime-local">
+<label for="scheduledAt">Pickup date and time (Nigeria time · WAT · optional)</label>
+<input id="scheduledAt" type="datetime-local" step="60" autocomplete="off">
 <p class="muted">Leave this blank for an immediate request. Reservations can be made 1 hour to 30 days ahead. Drivers receive scheduled requests within 30 minutes of pickup.</p>
 </div>
 <button class="secondary" type="button" id="checkJourneyOptions">Check nearby drivers &amp; fare guide</button>
