@@ -3527,6 +3527,10 @@ async function loadDriverCompletedTrips(){
 }
 
 async function renderTripCounterpartProfile(container,bookingId){
+ const profileUserId=currentUser?.id||null;
+ const profileRole=window.timovoAccountRole||null;
+ const isProfileCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId&&window.timovoAccountRole===profileRole&&container?.isConnected;
+ if(!isProfileCurrent())return;
  const panel=document.createElement("div");panel.className="offeritem";
  panel.style.display="flex";panel.style.alignItems="center";panel.style.gap="12px";
  const avatar=document.createElement("img");avatar.alt="Trip partner profile photo";
@@ -3536,15 +3540,22 @@ async function renderTripCounterpartProfile(container,bookingId){
  const name=document.createElement("strong");name.textContent="Loading trip partner...";
  const meta=document.createElement("p");meta.className="muted";meta.style.margin="4px 0 0";
  details.append(name,meta);panel.append(avatar,details);container.appendChild(panel);
- const {data,error}=await db.rpc("get_trip_counterpart_profile",{p_booking_id:bookingId});
- if(error||!data){name.textContent="Trip partner profile unavailable";meta.textContent="Profile details are limited to assigned trip participants.";return;}
- name.textContent=data.full_name||"TIMOVO user";
+ try{
+  const {data,error}=await db.rpc("get_trip_counterpart_profile",{p_booking_id:bookingId});
+  if(!isProfileCurrent())return;
+  if(error||!data){name.textContent="Trip partner profile unavailable";meta.textContent="Profile details are limited to assigned trip participants.";return;}
+  name.textContent=data.full_name||"TIMOVO user";
  if(data.avatar_url){try{const url=new URL(data.avatar_url);if(url.protocol==="https:")avatar.src=url.href;}catch(_){}}
  const parts=[];
  if(data.verified_driver)parts.push("Verified TIMOVO driver");
  else parts.push(data.role==="driver"?"Driver":"Passenger");
  parts.push(data.rating_count>0?Number(data.rating_average).toFixed(2)+" / 5 · "+data.rating_count+" verified ratings":"New to TIMOVO · No ratings yet");
- meta.textContent=parts.join(" · ");
+  meta.textContent=parts.join(" · ");
+ }catch(_){
+  if(!isProfileCurrent())return;
+  name.textContent="Trip partner profile unavailable";
+  meta.textContent="Check your connection and refresh the trip history to try again.";
+ }
 }
 
 async function renderAssignedDriverIdentity(container,bookingId,identityResult){
