@@ -4108,8 +4108,9 @@ async function loadBookingsInternal(loadId){
   const mapActions=document.createElement("div");
   mapActions.className="inlineactions";
   mapActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:9px 0";
-  const pickupLat=Number(item.pickup_latitude),pickupLng=Number(item.pickup_longitude);
-  const hasPickupPin=item.pickup_latitude!==null&&item.pickup_latitude!==undefined&&item.pickup_longitude!==null&&item.pickup_longitude!==undefined&&Number.isFinite(pickupLat)&&Number.isFinite(pickupLng)&&pickupLat>=-90&&pickupLat<=90&&pickupLng>=-180&&pickupLng<=180;
+  const hasPickupCoordinates=item.pickup_latitude!==null&&item.pickup_latitude!==undefined&&String(item.pickup_latitude).trim()!==""&&item.pickup_longitude!==null&&item.pickup_longitude!==undefined&&String(item.pickup_longitude).trim()!=="";
+  const pickupLat=hasPickupCoordinates?Number(item.pickup_latitude):NaN,pickupLng=hasPickupCoordinates?Number(item.pickup_longitude):NaN;
+  const hasPickupPin=Number.isFinite(pickupLat)&&Number.isFinite(pickupLng)&&pickupLat>=-90&&pickupLat<=90&&pickupLng>=-180&&pickupLng<=180;
   const pickupQuery=hasPickupPin?pickupLat+","+pickupLng:[item.pickup,item.city,item.state,"Nigeria"].filter(Boolean).join(", ");
   if(pickupQuery){
    const pickupMap=document.createElement("a");
