@@ -3784,6 +3784,11 @@ async function renderTripChat(container,bookingId){
   const body=input.value.trim();if(!body||send.dataset.sending==="true")return;
   if(!isChatCurrent()){chatStatus.textContent="Your account changed. Refresh the trip screen before sending a message.";return;}
   send.dataset.sending="true";send.disabled=true;send.textContent="Sending…";
+  // Keep the submitted text stable while the network request is in flight.
+  // Otherwise a passenger or driver could type a second draft that is cleared
+  // when the first message succeeds.
+  input.disabled=true;
+  quickReplies.querySelectorAll("button").forEach(button=>button.disabled=true);
   chatStatus.textContent="Sending your message securely…";
   let previousMatchingMessageId=null,matchingMessageBaselineKnown=false;
   try{
@@ -3830,7 +3835,12 @@ async function renderTripChat(container,bookingId){
     if(confirmed){input.value="";composerCount.textContent="0/1000";chatStatus.textContent="Message saved and delivery confirmed.";await load();}
     else chatStatus.textContent="We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";
    }
-  }finally{send.dataset.sending="false";send.textContent="Send message";send.disabled=!isChatCurrent()||!input.value.trim();}
+  }finally{
+   send.dataset.sending="false";send.textContent="Send message";
+   input.disabled=!isChatCurrent();
+   quickReplies.querySelectorAll("button").forEach(button=>button.disabled=!isChatCurrent());
+   send.disabled=!isChatCurrent()||!input.value.trim();
+  }
  };
  await load();
  if(!isChatCurrent())return;
