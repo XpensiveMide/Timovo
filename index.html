@@ -3127,7 +3127,7 @@ async function syncDispatchRealtime(){
  if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
  if(!userId||!["passenger","driver"].includes(role))return;
  let channel=db.channel("timovo-dispatch-"+role+"-"+userId)
-  .on("postgres_changes",{event:"*",schema:"public",table:"bookings",...(role==="passenger"?{filter:"customer_id=eq."+userId}:{})},
+  .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:(role==="passenger"?"customer_id":"driver_id")+"=eq."+userId},
    ()=>{if(syncId===dispatchRealtimeSyncSequence&&currentUser?.id===userId&&window.timovoAccountRole===role)queueDispatchRealtimeRefresh();});
  channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"driver_offers",...(role==="driver"?{filter:"driver_id=eq."+userId}:{})},
   ()=>{if(syncId===dispatchRealtimeSyncSequence&&currentUser?.id===userId&&window.timovoAccountRole===role)queueDispatchRealtimeRefresh();});
@@ -6095,7 +6095,7 @@ if(!window.timovoDispatchRefreshTimer){
  window.timovoDispatchRefreshTimer=setInterval(()=>{
   if(!currentUser||document.hidden)return;
   void loadNotifications();
-  if(window.timovoAccountRole==="driver")void loadDriverOpenBookings();
+  if(window.timovoAccountRole==="driver"){void loadDriverOpenBookings();void loadDriverActiveTrips();}
   else if(window.timovoAccountRole==="passenger"){void loadBookings();void refreshPassengerTripLocations();}
   else if(window.timovoAccountRole==="admin")void loadAdminDashboard();
  },60000);
