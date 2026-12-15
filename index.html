@@ -1051,6 +1051,13 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  #notificationPanel #notificationList .bookingitem button{width:100%;margin:8px 0 0!important;min-height:44px}
 }
 </style>
+<style id="timovo-passenger-arrival-notice">
+.timovo-arrival-notice{margin:12px 0;padding:14px;border:1px solid #e5c98d;border-left:4px solid #b88632;border-radius:12px;background:#fff8e9;color:#293b3b}
+.timovo-arrival-notice strong{display:block;font-size:15px;color:#6b4a16}
+.timovo-arrival-notice p{margin:7px 0 0;font-size:13px;line-height:1.5}
+.timovo-arrival-notice small{display:block;margin-top:9px;color:#725d37;font-size:11px}
+.timovo-trip-active-note{margin:10px 0;padding:11px 12px;border-radius:10px;background:#edf5ed;border:1px solid #d4e4d2;color:#31573a;font-size:12px;line-height:1.5}
+</style>
 </head>
 <body>
 <header class="top">
@@ -3898,6 +3905,7 @@ async function loadBookingsInternal(loadId){
    }
   }
   div.dataset.tripStatus=item.status;
+  div.dataset.bookingId=item.id;
   const progress=document.createElement("p");
   progress.className="muted";
   const progressLabels={
@@ -3910,6 +3918,30 @@ async function loadBookingsInternal(loadId){
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
   div.appendChild(progress);
+  if(item.status==="arrived"){
+   const arrivalNotice=document.createElement("section");
+   arrivalNotice.className="timovo-arrival-notice";
+   arrivalNotice.setAttribute("role","status");
+   arrivalNotice.setAttribute("aria-live","polite");
+   const arrivalHeading=document.createElement("strong");
+   arrivalHeading.textContent="Your driver has arrived";
+   const arrivalCopy=document.createElement("p");
+   arrivalCopy.textContent="Before entering, check that the driver's name, vehicle colour, vehicle details and number plate match the information shown in TIMOVO.";
+   const arrivalSafety=document.createElement("p");
+   arrivalSafety.textContent="If anything does not match, do not enter the vehicle. Use the safety and support options in your account.";
+   arrivalNotice.append(arrivalHeading,arrivalCopy,arrivalSafety);
+   if(item.driver_arrived_at){
+    const arrivedTime=document.createElement("small");
+    arrivedTime.textContent="Arrival reported: "+new Date(item.driver_arrived_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Lagos"});
+    arrivalNotice.appendChild(arrivedTime);
+   }
+   div.appendChild(arrivalNotice);
+  }else if(item.status==="in_progress"){
+   const tripNotice=document.createElement("p");
+   tripNotice.className="timovo-trip-active-note";
+   tripNotice.textContent="Your trip is underway. Share your trip link with someone you trust and use TIMOVO safety support if you need help.";
+   div.appendChild(tripNotice);
+  }
   const refund=refundByBooking.get(item.id);
   if(item.status==="cancelled"&&["succeeded","partially_refunded"].includes(paymentByBooking.get(item.id)?.status)){
    if(refund){
