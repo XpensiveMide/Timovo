@@ -1642,40 +1642,38 @@ function timovoSignInIdentity(user){
  if(user?.phone)return user.phone+" (phone sign-in)";
  return "Sign-in identity unavailable";
 }
+let latestProfileLoad=0;
 async function loadProfile(){
+ const loadId=++latestProfileLoad;
+ const expectedUserId=currentUser?.id||null;
+ const expectedRole=window.timovoAccountRole||null;
  const panel=document.getElementById("profilePanel");
- const profileUser=currentUser||null;
- const profileUserId=profileUser?.id||null;
- const profileRole=window.timovoAccountRole||null;
- // Clear previous account details immediately while the new profile loads.
- currentProfileAvatarUrl="";
- const loadingFallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
- const loadingPreview=document.getElementById("profileAvatarPreview");
- const loadingDashboardAvatar=document.getElementById("dashboardProfileAvatar");
- const loadingFullName=document.getElementById("profileFullName");
- const loadingPhone=document.getElementById("profilePhone");
- const loadingDashboardName=document.getElementById("dashboardProfileName");
- const loadingDashboardPhone=document.getElementById("dashboardProfilePhone");
- const loadingLoginEmail=document.getElementById("profileLoginEmail");
- const loadingDashboardEmail=document.getElementById("dashboardProfileEmail");
- const loadingDashboardRole=document.getElementById("dashboardAccountRole");
- if(loadingPreview)loadingPreview.src=loadingFallbackAvatar;
- if(loadingDashboardAvatar)loadingDashboardAvatar.src=loadingFallbackAvatar;
- if(loadingFullName)loadingFullName.value="";
- if(loadingPhone)loadingPhone.value="";
- if(loadingDashboardName)loadingDashboardName.textContent="Loading profile...";
- if(loadingDashboardPhone)loadingDashboardPhone.textContent="";
- if(loadingLoginEmail)loadingLoginEmail.textContent="Loading sign-in identity...";
- if(loadingDashboardEmail)loadingDashboardEmail.textContent="";
- if(loadingDashboardRole)loadingDashboardRole.textContent="LOADING";
- const isProfileCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId&&window.timovoAccountRole===profileRole;
- if(!profileUserId){if(panel)panel.classList.add("hidden");return;}
+ const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId&&window.timovoAccountRole===expectedRole;
+ if(!expectedUserId){if(panel)panel.classList.add("hidden");return;}
  try{
-  const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",profileUserId).maybeSingle();
+  // Reconfirm the signed-in identity before loading profile data after a page reload.
+  const {data:authData,error:authError}=await db.auth.getUser();
   if(!isProfileCurrent())return;
-  if(error){message("profileMessage","Your profile database record could not be loaded. Restoring the saved account details where available.");}
+  const profileUser=authData?.user||null;
+  if(authError||profileUser?.id!==expectedUserId){
+   message("profileMessage","TIMOVO could not confirm your sign-in. Your saved profile has not been changed; refresh or sign in again.");
+   return;
+  }
+  const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",expectedUserId).maybeSingle();
+  if(!isProfileCurrent())return;
   const profile=data||{};
   const authProfile=profileUser.user_metadata||{};
+  if(error)message("profileMessage","Your saved account details are being restored from your secure sign-in profile.");
+  const fullNameValue=profile.full_name||authProfile.full_name||authProfile.name||profileUser.email?.split("@")[0]||"TIMOVO member";
+  const phoneValue=profile.phone||authProfile.phone||"";
+  currentProfileAvatarUrl=profile.avatar_url||authProfile.avatar_url||authProfile.picture||"";
+  const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
+  const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;
+  const applyAvatar=image=>{
+   if(!image)return;
+   image.onerror=()=>{image.onerror=null;image.src=fallbackAvatar;};
+   image.src=avatarUrl;
+  };
   const fullName=document.getElementById("profileFullName");
   const phone=document.getElementById("profilePhone");
   const loginEmail=document.getElementById("profileLoginEmail");
@@ -1686,29 +1684,17 @@ async function loadProfile(){
   const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
   const dashboardRole=document.getElementById("dashboardAccountRole");
   if(!isProfileCurrent())return;
-  if(fullName)fullName.value=profile.full_name||authProfile.full_name||"";
-  if(phone)phone.value=profile.phone||authProfile.phone||"";
+  if(fullName)fullName.value=fullNameValue;
+  if(phone)phone.value=phoneValue;
   if(loginEmail)loginEmail.textContent=timovoSignInIdentity(profileUser);
-  currentProfileAvatarUrl=profile.avatar_url||authProfile.avatar_url||authProfile.picture||"";
-  const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
-  const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;
-  const applyAvatar=(image)=>{
-   if(!image)return;
-   image.onerror=()=>{
-    image.onerror=null;
-    image.src=fallbackAvatar;
-   };
-   image.src=avatarUrl;
-  };
-  applyAvatar(avatarPreview);
-  const displayName=profile.full_name||authProfile.full_name||profileUser.email?.split("@")[0]||"TIMOVO member";
-  if(dashboardName)dashboardName.textContent=displayName;
-  if(dashboardPhone)dashboardPhone.textContent=profile.phone||authProfile.phone||"Phone number not added";
+  if(dashboardName)dashboardName.textContent=fullNameValue;
+  if(dashboardPhone)dashboardPhone.textContent=phoneValue||"Phone number not added";
   if(dashboardEmail)dashboardEmail.textContent=timovoSignInIdentity(profileUser);
+  if(dashboardRole)dashboardRole.textContent=(expectedRole||"account").toUpperCase()+" ACCOUNT";
+  applyAvatar(avatarPreview);
   applyAvatar(dashboardAvatar);
-  if(dashboardRole)dashboardRole.textContent=(profileRole||"account").toUpperCase()+" ACCOUNT";
  }catch(error){
-  if(isProfileCurrent())message("profileMessage","Your profile could not be loaded. Please refresh and try again.");
+  if(isProfileCurrent())message("profileMessage","Your saved profile could not be loaded just now. Your account details remain saved; refresh and try again.");
  }
 }
 async function loadCommunicationPreferences(){
