@@ -3775,15 +3775,51 @@ async function renderTripChat(container,bookingId){
   if(!isChatCurrent()){chatStatus.textContent="Your account changed. Refresh the trip screen before sending a message.";return;}
   send.dataset.sending="true";send.disabled=true;send.textContent="Sending…";
   chatStatus.textContent="Sending your message securely…";
+  let previousMatchingMessageId=null;
   try{
+   // Record the latest identical message before sending. If the response is
+   // lost after the insert commits, reconcile before suggesting a retry.
+   const before=await db.from("trip_messages").select("id")
+    .eq("booking_id",bookingId).eq("sender_id",chatUserId).eq("body",body)
+    .order("created_at",{ascending:false}).limit(1);
+   if(!isChatCurrent())return;
+   if(!before.error&&before.data?.length)previousMatchingMessageId=before.data[0].id;
+   const confirmSaved=async()=>{
+    if(!isChatCurrent())return false;
+    const check=await db.from("trip_messages").select("id")
+     .eq("booking_id",bookingId).eq("sender_id",chatUserId).eq("body",body)
+     .order("created_at",{ascending:false}).limit(1);
+    if(!isChatCurrent()||check.error||!check.data?.length)return false;
+    return check.data[0].id!==previousMatchingMessageId;
+   };
    const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:chatUserId,body});
    if(!isChatCurrent())return;
-   if(error){chatStatus.textContent="Message not sent. Your text is still here; check your connection and try again.";return;}
+   if(error){
+    if(await confirmSaved()){
+     input.value="";composerCount.textContent="0/1000";
+     chatStatus.textContent="Message saved and delivery confirmed.";
+     await load();return;
+    }
+    chatStatus.textContent="Message could not be confirmed. Your text is still here; refresh chat before retrying.";
+    return;
+   }
    input.value="";composerCount.textContent="0/1000";
    chatStatus.textContent="Message sent.";
    await load();
-  }catch(error){if(isChatCurrent())chatStatus.textContent="We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";}
-  finally{send.dataset.sending="false";send.textContent="Send message";send.disabled=!isChatCurrent()||!input.value.trim();}
+  }catch(error){
+   if(isChatCurrent()){
+    let confirmed=false;
+    try{
+     const check=await db.from("trip_messages").select("id")
+      .eq("booking_id",bookingId).eq("sender_id",chatUserId).eq("body",body)
+      .order("created_at",{ascending:false}).limit(1);
+     confirmed=!check.error&&!!check.data?.length&&check.data[0].id!==previousMatchingMessageId;
+    }catch(_){}
+    if(!isChatCurrent())return;
+    if(confirmed){input.value="";composerCount.textContent="0/1000";chatStatus.textContent="Message saved and delivery confirmed.";await load();}
+    else chatStatus.textContent="We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";
+   }
+  }finally{send.dataset.sending="false";send.textContent="Send message";send.disabled=!isChatCurrent()||!input.value.trim();}
  };
  await load();
  if(!isChatCurrent())return;
