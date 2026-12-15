@@ -1655,12 +1655,18 @@ async function loadProfile(){
  const loadingPhone=document.getElementById("profilePhone");
  const loadingDashboardName=document.getElementById("dashboardProfileName");
  const loadingDashboardPhone=document.getElementById("dashboardProfilePhone");
+ const loadingLoginEmail=document.getElementById("profileLoginEmail");
+ const loadingDashboardEmail=document.getElementById("dashboardProfileEmail");
+ const loadingDashboardRole=document.getElementById("dashboardAccountRole");
  if(loadingPreview)loadingPreview.src=loadingFallbackAvatar;
  if(loadingDashboardAvatar)loadingDashboardAvatar.src=loadingFallbackAvatar;
  if(loadingFullName)loadingFullName.value="";
  if(loadingPhone)loadingPhone.value="";
  if(loadingDashboardName)loadingDashboardName.textContent="Loading profile...";
  if(loadingDashboardPhone)loadingDashboardPhone.textContent="";
+ if(loadingLoginEmail)loadingLoginEmail.textContent="Loading sign-in identity...";
+ if(loadingDashboardEmail)loadingDashboardEmail.textContent="";
+ if(loadingDashboardRole)loadingDashboardRole.textContent="LOADING";
  const isProfileCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId&&window.timovoAccountRole===profileRole;
  if(!profileUserId){if(panel)panel.classList.add("hidden");return;}
  try{
