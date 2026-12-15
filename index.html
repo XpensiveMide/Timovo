@@ -4608,6 +4608,25 @@ async function loadBookingsInternal(loadId){
    }
   }
   div.appendChild(tripProgress);
+  const passengerStatusGuidance={
+   pending:{title:"Waiting for a driver",detail:"Your request has been received. TIMOVO is waiting for an eligible driver to accept it. Keep your phone available; no driver has been assigned yet."},
+   accepted:{title:"A driver has accepted",detail:"Review the assigned driver's identity and approved vehicle details in this booking before pickup. Do not enter a vehicle unless its details match TIMOVO."},
+   arrived:{title:"Your driver has arrived",detail:"Confirm the driver's name and vehicle plate against this booking. Use the pickup code only to confirm the correct driver at pickup; never share it with anyone else."},
+   in_progress:{title:"Your trip is in progress",detail:"Your journey is underway. Use the in-app trip tools if you need help or want to share your trip status."},
+   completed:{title:"Trip completed",detail:"Your journey is marked complete. You can review the trip and submit a rating from your completed bookings."},
+   cancelled:{title:"This booking was cancelled",detail:item.cancellation_reason?"Reason recorded: "+String(item.cancellation_reason).slice(0,240):"This booking is no longer active. You can create a new request if you still need a ride."}
+  };
+  const guidance=passengerStatusGuidance[item.status];
+  if(guidance){
+   const statusNote=document.createElement("div");
+   statusNote.className="timovo-booking-status-guidance";
+   const statusTitle=document.createElement("strong");
+   statusTitle.textContent=guidance.title;
+   const statusDetail=document.createElement("p");
+   statusDetail.textContent=guidance.detail;
+   statusNote.append(statusTitle,statusDetail);
+   div.appendChild(statusNote);
+  }
   const tripMilestones=[
    ["Driver arrived",item.driver_arrived_at],
    ["Trip started",item.trip_started_at],
