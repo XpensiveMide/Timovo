@@ -4001,7 +4001,22 @@ async function loadBookingsInternal(loadId){
    cancelled:"This booking was cancelled."
   };
   progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
+  progress.setAttribute("role","status");
+  progress.setAttribute("aria-live","polite");
   div.appendChild(progress);
+  if(item.status==="pending"&&!item.driver_id){
+   const refreshBooking=document.createElement("button");
+   refreshBooking.className="secondary";refreshBooking.type="button";
+   refreshBooking.textContent="Refresh booking status";
+   refreshBooking.setAttribute("aria-label","Refresh status and check for new driver offers");
+   refreshBooking.onclick=async()=>{
+    if(refreshBooking.disabled)return;
+    refreshBooking.disabled=true;refreshBooking.textContent="Checking for driver offers…";
+    try{await loadBookings();}
+    catch(_){refreshBooking.disabled=false;refreshBooking.textContent="Refresh booking status";message("bookingMessage","We couldn't refresh this booking. Check your connection and try again.");}
+   };
+   div.appendChild(refreshBooking);
+  }
   if(item.status==="arrived"){
    const arrivalNotice=document.createElement("section");
    arrivalNotice.className="timovo-arrival-notice";
