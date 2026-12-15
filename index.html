@@ -3238,11 +3238,11 @@ async function loadNotificationsInternal() {
  list.innerHTML="";
  if(!data || !data.length){list.innerHTML="<p class='muted'>No notifications yet. Booking and trip updates will appear here.</p>";return;}
  data.forEach(n=>{
-  const card=document.createElement("div");card.className="bookingitem";
+  const card=document.createElement("article");card.className="bookingitem";
   if(!n.read_at)card.style.background="#fffaf0";
-  const title=document.createElement("strong");title.textContent=n.title;
+  const title=document.createElement("h3");title.style.cssText="font-size:1rem;margin:0 0 6px";title.textContent=n.title;
   const body=document.createElement("p");body.className="muted";body.textContent=n.body;
-  const time=document.createElement("small");time.className="muted";time.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
+  const time=document.createElement("time");time.className="muted";time.dateTime=n.created_at;time.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
   card.append(title,body,time);
   if(n.booking_id&&["passenger","driver"].includes(window.timovoAccountRole)){
    const openTrip=document.createElement("button");
