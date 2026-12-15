@@ -1010,6 +1010,13 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .driver-document-roadmap-foot{margin:12px 0 0;padding-top:10px;border-top:1px solid #e4eae0;color:#748174;font-size:10px;line-height:1.55}
 @media(max-width:420px){.driver-document-roadmap{padding:12px}.driver-document-roadmap-grid{gap:6px}.driver-document-roadmap-grid>div{padding:9px}.driver-document-roadmap-grid b{font-size:10px}}
 </style>
+<style id="timovo-booking-safety-note">
+#timovo-before-confirming{grid-column:1/-1;margin:2px 0 0;padding:13px 14px;border:1px solid #e4e9dd;border-left:3px solid #9ab66b;border-radius:12px;background:#f8faf5;color:#526257}
+#timovo-before-confirming strong{display:block;color:#344b3d;font-size:12px;letter-spacing:.1px}
+#timovo-before-confirming ul{margin:8px 0 7px;padding-left:17px}
+#timovo-before-confirming li{margin:4px 0;font-size:10px;line-height:1.5}
+#timovo-before-confirming p{margin:0;padding-top:7px;border-top:1px solid #e6ebdf;font-size:10px;line-height:1.5;color:#68766b}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1374,6 +1381,16 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div id="journeyOptions" class="status" aria-live="polite">You can check for verified, online drivers near your current location and see route fare guidance when enough completed trips exist.</div>
 <button class="primary" type="submit">Submit booking request →</button>
 <p class="muted">Submitting requires a signed-in customer account. This does not automatically dispatch a driver.</p>
+<div id="timovo-before-confirming" class="booking-safety-note" role="note">
+ <strong>Before you confirm your journey</strong>
+ <ul>
+  <li>Check that your pickup point and destination are accurate.</li>
+  <li>Your request may remain pending while an eligible driver is being matched.</li>
+  <li>Before entering a vehicle, confirm the driver's name, vehicle details and number plate shown in TIMOVO.</li>
+  <li>Never share your account password or verification codes with a driver.</li>
+ </ul>
+ <p>Only begin your trip after the driver and vehicle details match. If anything looks different, do not board and contact TIMOVO support.</p>
+</div>
 </form>
 <div id="bookingMessage" class="status">Your booking updates will appear here.</div>
 </section>
