@@ -1682,84 +1682,29 @@ async function loadProfile(){
 }
 async function loadCommunicationPreferences(){
  const status=document.getElementById("communicationPreferencesMessage");
- if(!currentUser){if(status)status.textContent="Sign in to manage your communication choices.";return;}
+ const preferenceUser=currentUser||null;
+ const preferenceUserId=preferenceUser?.id||null;
+ const preferenceRole=window.timovoAccountRole||null;
+ const isPreferenceCurrent=()=>!!preferenceUserId&&currentUser?.id===preferenceUserId&&window.timovoAccountRole===preferenceRole;
+ if(!preferenceUserId){if(status)status.textContent="Sign in to manage your communication choices.";return;}
  if(status)status.textContent="Loading your saved choices...";
  try{
-  const {data,error}=await db.from("timovo_communication_preferences").select("marketing_email,marketing_sms,marketing_push").eq("user_id",currentUser.id).maybeSingle();
+  const {data,error}=await db.from("timovo_communication_preferences").select("marketing_email,marketing_sms,marketing_push").eq("user_id",preferenceUserId).maybeSingle();
+  if(!isPreferenceCurrent())return;
   if(error){if(status)status.textContent="Your settings could not be loaded. Please refresh and try again.";return;}
   const prefs=data||{};
-  document.getElementById("marketingEmail").checked=!!prefs.marketing_email;
-  document.getElementById("marketingSms").checked=!!prefs.marketing_sms;
-  document.getElementById("marketingPush").checked=!!prefs.marketing_push;
+  const email=document.getElementById("marketingEmail");
+  const sms=document.getElementById("marketingSms");
+  const push=document.getElementById("marketingPush");
+  if(!isPreferenceCurrent())return;
+  if(email)email.checked=!!prefs.marketing_email;
+  if(sms)sms.checked=!!prefs.marketing_sms;
+  if(push)push.checked=!!prefs.marketing_push;
   if(status)status.textContent="Your saved choices are shown below. All are off unless you selected them.";
- }catch(error){if(status)status.textContent="Your settings could not be loaded. Please refresh and try again.";}
+ }catch(error){
+  if(isPreferenceCurrent()&&status)status.textContent="Your settings could not be loaded. Please refresh and try again.";
+ }
 }
-
-async function downloadMyData(){
- if(IS_DEPLOY_PREVIEW){message("dataExportMessage","Data export is disabled in development preview.");return;}
- if(!currentUser){message("dataExportMessage","Sign in to download your account data.");return;}
- const button=document.getElementById("downloadMyData");
- const status=document.getElementById("dataExportMessage");
- button.disabled=true;status.textContent="Preparing your personal data export...";
- try{
-  const uid=currentUser.id;
-  const [
-   profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports,driverProfile,vehicles,driverDocuments,vehicleDocuments,adminMembership
-  ]=await Promise.all([
-   db.from("profiles").select("full_name,phone,role,created_at,avatar_url,updated_at").eq("id",uid).maybeSingle(),
-   db.from("bookings").select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,vehicle_type,customer_offer,currency,status,driver_id,created_at,driver_arrived_at,trip_started_at,trip_completed_at,cancelled_at,cancelled_by,cancellation_reason,agreed_fare,scheduled_at").or("customer_id.eq."+uid+",driver_id.eq."+uid).order("created_at",{ascending:false}).limit(1000),
-   db.from("notifications").select("booking_id,notification_type,title,body,read_at,created_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(2000),
-   db.from("timovo_account_consents").select("terms_version,privacy_version,age_confirmed,marketing_opt_in,accepted_at,marketing_updated_at").eq("user_id",uid).maybeSingle(),
-   db.from("timovo_communication_preferences").select("marketing_email,marketing_sms,marketing_push,updated_at").eq("user_id",uid).maybeSingle(),
-   db.from("timovo_privacy_requests").select("id,request_type,details,status,created_at,updated_at,reviewed_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(100),
-   db.from("trip_reviews").select("booking_id,reviewer_id,reviewee_id,rating,comment,created_at").or("reviewer_id.eq."+uid+",reviewee_id.eq."+uid).order("created_at",{ascending:false}).limit(1000),
-   db.from("trip_safety_reports").select("booking_id,category,description,status,created_at,reviewed_at").eq("reporter_id",uid).order("created_at",{ascending:false}).limit(500),
-   db.from("drivers").select("verification_status,is_available,created_at,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city").eq("id",uid).maybeSingle(),
-   db.from("vehicles").select("id,vehicle_type,make,model,plate_number,created_at,color,verification_status,review_note,reviewed_at,verified_at").eq("driver_id",uid).limit(100),
-   db.from("driver_verification_documents").select("id,document_type,review_status,submitted_at,reviewed_at,valid_until").eq("driver_id",uid).limit(100),
-   db.from("vehicle_verification_documents").select("id,vehicle_id,document_type,review_status,submitted_at,reviewed_at,valid_until").eq("driver_id",uid).limit(100),
-   db.from("admin_users").select("created_at").eq("user_id",uid).maybeSingle()
-  ]);
-  const results=[profile,bookings,notifications,consents,preferences,privacyRequests,reviews,safetyReports,driverProfile,vehicles,driverDocuments,vehicleDocuments,adminMembership];
-  const failed=results.find(r=>r.error);
-  if(failed){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
-  const bookingIds=(bookings.data||[]).map(x=>x.id);
-  const offerQuery=db.from("driver_offers").select("booking_id,offered_fare,status,created_at").order("created_at",{ascending:false}).limit(3000);
-  const offerResult=bookingIds.length?await offerQuery.or("driver_id.eq."+uid+",booking_id.in.("+bookingIds.join(",")+")"):await offerQuery.eq("driver_id",uid);
-  if(offerResult.error){status.textContent="We could not safely complete the export. No partial file was created. Please try again later.";return;}
-  const offers=offerResult.data||[];
-  const exportData={
-   export_name:"TIMOVO personal data export",
-   generated_at:new Date().toISOString(),
-   account:{id:uid,email:currentUser.email||null,created_at:currentUser.created_at||null},
-   notice:"This file contains personal data available to this signed-in account at export time. Some operational, security, payment, legal-retention or third-party records may not be included. Keep this file private.",
-   profile:profile.data||null,
-   bookings:bookings.data||[],
-   driver_offers_for_my_bookings:offers,
-   notifications:notifications.data||[],
-   account_consents:consents.data||null,
-   communication_preferences:preferences.data||null,
-   privacy_requests:privacyRequests.data||[],
-   trip_reviews_involving_my_account:reviews.data||[],
-   safety_reports_submitted_by_me:safetyReports.data||[],
-   driver_profile:driverProfile.data||null,
-   vehicles:vehicles.data||[],
-   driver_verification_document_records:driverDocuments.data||[],
-   vehicle_verification_document_records:vehicleDocuments.data||[],
-   administrator_membership:adminMembership.data||null
-  };
-  const blob=new Blob([JSON.stringify(exportData,null,2)],{type:"application/json;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement("a");
-  link.href=url;
-  link.download="timovo-my-data-"+new Date().toISOString().slice(0,10)+".json";
-  document.body.appendChild(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
-  status.textContent="Your data export is ready. Keep the downloaded JSON file private. The export includes up to 1,000 bookings, 2,000 notifications and the recent records listed in the file.";
- }catch(error){status.textContent="We could not prepare the export. Please check your connection and try again.";}
- finally{button.disabled=false;}
-}
-
 async function loadPrivacyRequests(){
  const history=document.getElementById("privacyRequestHistory");
  if(!currentUser){if(history)history.textContent="Sign in to view your requests.";return;}
