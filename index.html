@@ -4715,19 +4715,53 @@ async function loadBookingsInternal(loadId){
   }
   div.dataset.tripStatus=item.status;
   div.dataset.bookingId=item.id;
-  const progress=document.createElement("p");
-  progress.className="muted";
-  const progressLabels={
-   pending:item.scheduled_at?"Reservation saved · Driver offers open within 30 minutes of pickup.":"Waiting for a driver to send a fare.",
-   accepted:"Driver assigned · Waiting for pickup arrival.",
-   arrived:"Driver has arrived at your pickup point.",
-   in_progress:"Your trip is in progress.",
-   completed:"Trip completed.",
-   cancelled:"This booking was cancelled."
-  };
-  progress.textContent=progressLabels[item.status]||"Booking status: "+item.status;
+  const progress=document.createElement("section");
+  progress.className="timovo-booking-progress";
+  progress.style.cssText="margin:12px 0;padding:12px;border:1px solid #e2e6eb;border-radius:12px;background:#fff";
   progress.setAttribute("role","status");
   progress.setAttribute("aria-live","polite");
+  const progressHeading=document.createElement("strong");
+  progressHeading.textContent=item.status==="cancelled"?"BOOKING CANCELLED":"YOUR JOURNEY PROGRESS";
+  progress.appendChild(progressHeading);
+  const progressSteps=[
+   ["Request received","TIMOVO has saved your booking request."],
+   ["Driver assigned","A driver has accepted your journey."],
+   ["Driver arrived","Your driver has reported arrival at pickup."],
+   ["Journey started","Your trip is underway."],
+   ["Journey completed","Your trip has been marked complete."]
+  ];
+  const progressIndex={pending:0,accepted:1,arrived:2,in_progress:3,completed:4};
+  if(item.status==="cancelled"){
+   const cancelled=document.createElement("p");cancelled.className="muted";
+   cancelled.textContent="This booking is cancelled. No driver should collect you for this request.";
+   progress.appendChild(cancelled);
+  }else{
+   const activeStep=progressIndex[item.status]??0;
+   const progressNote=document.createElement("p");progressNote.className="muted";
+   progressNote.style.cssText="margin:5px 0 10px";
+   progressNote.textContent=item.status==="pending"
+    ?(item.scheduled_at?"Your reservation is saved. Driver offers open within 30 minutes of pickup.":"Your request is saved. Eligible drivers can now send fare offers.")
+    :progressSteps[activeStep][1];
+   progress.appendChild(progressNote);
+   const stepList=document.createElement("ol");
+   stepList.style.cssText="list-style:none;padding:0;margin:0;display:grid;gap:9px";
+   progressSteps.forEach(([label,detail],index)=>{
+    const step=document.createElement("li");
+    step.style.cssText="display:flex;align-items:flex-start;gap:9px;min-width:0";
+    const marker=document.createElement("span");
+    const done=index<activeStep, current=index===activeStep;
+    marker.textContent=done?"✓":current?"●":"○";
+    marker.setAttribute("aria-hidden","true");
+    marker.style.cssText="display:inline-flex;align-items:center;justify-content:center;flex:0 0 23px;width:23px;height:23px;border-radius:50%;font-weight:800;background:"+(done||current?"#172235":"#eef1f4")+";color:"+(done||current?"#fff":"#788391");
+    const copy=document.createElement("div");copy.style.minWidth="0";
+    const title=document.createElement("strong");title.textContent=label;
+    title.style.cssText="display:block;font-size:13px;color:"+(index<=activeStep?"#172235":"#7b8490");
+    const sub=document.createElement("small");sub.className="muted";sub.textContent=detail;
+    sub.style.cssText="display:block;font-size:11px";
+    copy.append(title,sub);step.append(marker,copy);stepList.appendChild(step);
+   });
+   progress.appendChild(stepList);
+  }
   div.appendChild(progress);
   if(item.status==="pending"&&!item.driver_id){
    const refreshBooking=document.createElement("button");
