@@ -5466,10 +5466,15 @@ async function loadDriverDashboard() {
       status.textContent="Save an own, partner, or rented/leased vehicle arrangement before registering a vehicle. If you do not have access to one yet, keep your no-vehicle choice and return later.";
       return;
     }
+    const vehicleType=document.getElementById("driverVehicleType").value;
     const make=document.getElementById("driverMake").value.trim().replace(/\s+/g," ");
     const model=document.getElementById("driverModel").value.trim().replace(/\s+/g," ");
     const color=document.getElementById("driverVehicleColor").value.trim().replace(/\s+/g," ");
     const plate=document.getElementById("driverPlate").value.trim().toUpperCase().replace(/\s+/g," ");
+    if(!["car","motorcycle","van","truck"].includes(vehicleType)){
+      status.textContent="Choose a valid vehicle type before submitting.";
+      return;
+    }
     if(make.length<2||make.length>50||model.length<1||model.length>50||color.length<2||color.length>40){
       status.textContent="Check the vehicle make, model and colour. Please enter complete details within the field limits.";
       return;
@@ -5479,7 +5484,10 @@ async function loadDriverDashboard() {
       return;
     }
     if(submit.disabled)return;
-    submit.disabled=true;
+    const lockedControls=[...form.querySelectorAll("input,select,textarea,button")];
+    const previousDisabledStates=lockedControls.map(control=>control.disabled);
+    lockedControls.forEach(control=>{control.disabled=true;});
+    form.setAttribute("aria-busy","true");
     status.textContent="Confirming your driver account...";
     try{
       const authResult=await db.auth.getUser();
@@ -5491,7 +5499,7 @@ async function loadDriverDashboard() {
       status.textContent="Saving vehicle details...";
       const {error}=await db.from("vehicles").insert({
         driver_id:formUserId,
-        vehicle_type:document.getElementById("driverVehicleType").value,
+        vehicle_type:vehicleType,
         make,
         model,
         plate_number:plate,
@@ -5512,7 +5520,10 @@ async function loadDriverDashboard() {
     }catch(error){
       if(isVehicleFormContextCurrent())status.textContent="Vehicle registration could not be confirmed. Refresh your vehicle list before trying again.";
     }finally{
-      if(isVehicleFormContextCurrent())submit.disabled=false;
+      if(isVehicleFormContextCurrent()){
+        lockedControls.forEach((control,index)=>{control.disabled=previousDisabledStates[index];});
+        form.removeAttribute("aria-busy");
+      }
     }
   };
 
