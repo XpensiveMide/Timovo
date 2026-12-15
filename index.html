@@ -3506,13 +3506,16 @@ async function renderTripCounterpartProfile(container,bookingId){
  meta.textContent=parts.join(" · ");
 }
 
-async function renderAssignedDriverIdentity(container,bookingId){
+async function renderAssignedDriverIdentity(container,bookingId,identityResult){
  const card=document.createElement("div");
  card.className="offeritem";
- card.textContent="Loading verified driver details...";
- container.appendChild(card);
- const {data,error}=await db.rpc("customer_get_assigned_driver_details",{p_booking_id:bookingId});
- if(error||!data){card.textContent="Driver identity details are temporarily unavailable. Contact TIMOVO support if you need assistance.";return;}
+ card.setAttribute("aria-live","polite");
+ const passengerId=currentUser?.id||null;
+ if(!passengerId||window.timovoAccountRole!=="passenger"){card.textContent="Sign in to your passenger account to view assigned driver details.";container.appendChild(card);return;}
+ const result=identityResult||await db.rpc("customer_get_assigned_driver_details",{p_booking_id:bookingId});
+ if(currentUser?.id!==passengerId||window.timovoAccountRole!=="passenger"||!container.isConnected)return;
+ const {data,error}=result;
+ if(error||!data){card.textContent="Driver identity details are temporarily unavailable. Do not board or share your pickup code until TIMOVO confirms the driver and vehicle. Contact TIMOVO support for help.";container.appendChild(card);return;}
  card.innerHTML="";
  const title=document.createElement("strong");
  title.textContent=data.verified?"Verified TIMOVO driver":"Driver details";
@@ -3975,12 +3978,20 @@ async function loadBookingsInternal(loadId){
  }
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
  const pickupCodesByBooking=new Map();
- const pinEligibleBookings=data.filter(item=>item.driver_id&&item.status==="arrived");
- await Promise.all(pinEligibleBookings.map(async item=>{
+ const driverIdentityByBooking=new Map();
+ const assignedActiveBookings=data.filter(item=>item.driver_id&&["accepted","arrived","in_progress"].includes(item.status));
+ await Promise.all(assignedActiveBookings.map(async item=>{
   try{
-   const {data:pin,error:pinError}=await db.rpc("customer_get_pickup_code",{p_booking_id:item.id});
-   if(!pinError&&typeof pin?.pickup_code==="string"&&/^\d{6}$/.test(pin.pickup_code))pickupCodesByBooking.set(item.id,pin.pickup_code);
-  }catch(_){}
+   const identity=await db.rpc("customer_get_assigned_driver_details",{p_booking_id:item.id});
+   if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+   driverIdentityByBooking.set(item.id,identity);
+   // Reveal pickup credentials only after both the assigned driver and the
+   // exact vehicle bound to this booking are confirmed as approved.
+   if(item.status==="arrived"&&!identity.error&&identity.data?.verified===true&&identity.data?.vehicle_verified===true){
+    const {data:pin,error:pinError}=await db.rpc("customer_get_pickup_code",{p_booking_id:item.id});
+    if(!pinError&&typeof pin?.pickup_code==="string"&&/^\d{6}$/.test(pin.pickup_code))pickupCodesByBooking.set(item.id,pin.pickup_code);
+   }
+  }catch(_){driverIdentityByBooking.set(item.id,{data:null,error:true});}
  }));
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  history.innerHTML="";
@@ -4190,7 +4201,17 @@ async function loadBookingsInternal(loadId){
    }
   }
   const pickupCode=pickupCodesByBooking.get(item.id);
-  if(pickupCode&&item.status==="arrived"){
+  if(item.status==="arrived"&&!pickupCode){
+    const pinHold=document.createElement("section");
+    pinHold.className="timovo-arrival-notice";
+    pinHold.setAttribute("role","status");
+    pinHold.setAttribute("aria-live","polite");
+    const holdTitle=document.createElement("strong");holdTitle.textContent="Pickup code temporarily withheld";
+    const holdCopy=document.createElement("p");
+    holdCopy.textContent="TIMOVO must confirm both the assigned driver's approval and the exact vehicle's approval before showing your pickup code. Do not board or share a code if the driver or vehicle details do not match. Contact TIMOVO support for assistance.";
+    pinHold.append(holdTitle,holdCopy);div.appendChild(pinHold);
+   }
+   if(pickupCode&&item.status==="arrived"){
    const pinPanel=document.createElement("div");
    pinPanel.style.cssText="margin:12px 0;padding:14px;border:1px solid #d8c28d;border-radius:12px;background:#fffaf0";
    const pinLabel=document.createElement("strong");pinLabel.textContent="YOUR TIMOVO PICKUP CODE";pinLabel.style.cssText="display:block;font-size:10px;letter-spacing:1.4px;color:#7d622b";
@@ -4358,7 +4379,7 @@ async function loadBookingsInternal(loadId){
   if(item.driver_id && ["accepted","arrived","in_progress","completed"].includes(item.status)){
    void renderTripCounterpartProfile(div,item.id);
    if(["accepted","arrived","in_progress"].includes(item.status)){
-    void renderAssignedDriverIdentity(div,item.id);
+    void renderAssignedDriverIdentity(div,item.id,driverIdentityByBooking.get(item.id));
     addEmergencyAssistance(div);
     void renderTripChat(div,item.id);
    }
