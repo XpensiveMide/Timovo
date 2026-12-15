@@ -3045,24 +3045,26 @@ async function checkJourneyOptions(){
    panel.appendChild(routeLink);
    const routeNote=document.createElement('p');routeNote.className='muted';routeNote.textContent='Road distance and live arrival estimates are provided by Google Maps after it opens. TIMOVO does not yet calculate or store road-route distance or ETA.';panel.appendChild(routeNote);
   }
-  if(locationResult.position){
+  const matchingPickupPoint=selectedPickupCoordinates||(locationResult.position?{latitude:locationResult.position.coords.latitude,longitude:locationResult.position.coords.longitude}:null);
+  if(matchingPickupPoint){
    let nearby;
    try{
-    nearby=await db.rpc('customer_find_nearby_drivers',{p_latitude:locationResult.position.coords.latitude,p_longitude:locationResult.position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:requestedVehicleCategory});
+    nearby=await db.rpc('customer_find_nearby_drivers',{p_latitude:matchingPickupPoint.latitude,p_longitude:matchingPickupPoint.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:requestedVehicleCategory});
    }catch(error){nearby={data:null,error};}
    const driverHeading=document.createElement('strong');driverHeading.textContent='Nearby verified drivers';panel.appendChild(driverHeading);
+   const matchingBasis=document.createElement('p');matchingBasis.className='muted';matchingBasis.textContent=selectedPickupCoordinates?'Matching within 5 km of your selected pickup pin.':'Matching within 5 km of your current GPS location.';panel.appendChild(matchingBasis);
    if(nearby.error){
     const note=document.createElement('p');note.textContent='Driver availability could not be checked right now. Your fare guide is shown separately when available.';panel.appendChild(note);
    }else{
     const matchingDrivers=(nearby.data||[]).filter(driver=>bookingVehicleCategory(driver.vehicle_type)===requestedVehicleCategory);
     if(matchingDrivers.length===0){
-     const note=document.createElement('p');note.textContent='No online, verified drivers with the selected vehicle category were found within 5 km of your current location. Try another vehicle category or check again later. No booking has been created.';panel.appendChild(note);
+     const note=document.createElement('p');note.textContent='No online, verified drivers with the selected vehicle category were found within 5 km of your selected pickup area. Try another vehicle category or check again later. No booking has been created.';panel.appendChild(note);
     }else{
      matchingDrivers.forEach(driver=>{
       const item=document.createElement('div');item.className='offeritem';
       const name=document.createElement('strong');name.textContent=driver.driver_name||'Verified TIMOVO driver';
       const details=document.createElement('p');details.className='muted';
-      details.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(' ')+' · '+(driver.distance_m||0)+' m straight-line from your GPS';
+      details.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(' ')+' · '+(driver.distance_m||0)+' m straight-line from your selected pickup area';
       item.append(name,details);panel.appendChild(item);
      });
      const note=document.createElement('p');note.className='muted';note.textContent='Availability can change. Submitting a booking does not guarantee dispatch.';panel.appendChild(note);
