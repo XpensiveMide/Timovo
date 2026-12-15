@@ -5067,7 +5067,7 @@ async function loadBookingsInternal(loadId){
   // Never render a previous passenger's booking cards into the next session.
   if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
   const eligibleOffers=bookingOffers.filter(offer=>
-    offerSummaries.get(offer.id)?.verified_driver===true&&offer.vehicle?.verification_status==="approved"
+    offerSummaries.get(offer.id)?.verified_driver===true&&offerSummaries.get(offer.id)?.dispatch_ready===true&&offer.vehicle?.verification_status==="approved"
   );
   const rankingFares=eligibleOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
   const rankingLowestFare=rankingFares.length?Math.min(...rankingFares):null;
@@ -5075,7 +5075,7 @@ async function loadBookingsInternal(loadId){
   bookingOffers.forEach(offer=>{
     const summary=offerSummaries.get(offer.id);
     const fare=offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare);
-    if(!summary?.verified_driver||offer.vehicle?.verification_status!=="approved"||!rankingLowestFare||!Number.isFinite(fare)||fare<=0)return;
+    if(!summary?.verified_driver||summary?.dispatch_ready!==true||offer.vehicle?.verification_status!=="approved"||!rankingLowestFare||!Number.isFinite(fare)||fare<=0)return;
     const count=Math.max(0,Number(summary.rating_count)||0);
     const average=count>0?Math.min(5,Math.max(0,Number(summary.rating_average)||0)):4;
     const adjustedRating=((average*count)+(4*5))/(count+5);
@@ -5100,7 +5100,7 @@ async function loadBookingsInternal(loadId){
     const compareHeading=document.createElement("div");compareHeading.style.margin="14px 0 8px";
     const compareTitle=document.createElement("strong");
     const eligibleOfferCount=bookingOffers.filter(offer=>
-      offerSummaries.get(offer.id)?.verified_driver===true&&offer.vehicle?.verification_status==="approved"
+      offerSummaries.get(offer.id)?.verified_driver===true&&offerSummaries.get(offer.id)?.dispatch_ready===true&&offer.vehicle?.verification_status==="approved"
     ).length;
     const awaitingVerificationCount=bookingOffers.length-eligibleOfferCount;
     compareTitle.textContent=item.status==="pending"
@@ -5159,8 +5159,8 @@ async function loadBookingsInternal(loadId){
     const renderDriverSummary=summary=>{
       if(!summary){driverName.textContent="Driver profile unavailable";driverBadge.textContent="NOT CONFIRMED";driverBadge.setAttribute("aria-label","Driver verification could not be confirmed");driverRating.textContent="Identity and rating summary could not be loaded.";return;}
       driverName.textContent=summary.full_name||"TIMOVO driver";
-      driverBadge.textContent=summary.verified_driver?"VERIFIED DRIVER":"NOT VERIFIED";
-      driverBadge.setAttribute("aria-label",summary.verified_driver?"TIMOVO verified driver":"Driver verification not confirmed");
+      driverBadge.textContent=!summary.verified_driver?"NOT VERIFIED":(summary.dispatch_ready?"VERIFIED · ONLINE":"VERIFIED · OFFLINE");
+      driverBadge.setAttribute("aria-label",!summary.verified_driver?"Driver verification not confirmed":(summary.dispatch_ready?"Verified driver is currently available":"Verified driver is not currently dispatch-ready"));
       driverRating.textContent=Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet";
       if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
     };
@@ -5173,8 +5173,10 @@ async function loadBookingsInternal(loadId){
       }catch(_){renderDriverSummary(null);}
     })();
     const vehicle=offer.vehicle;
-    const driverVerification=offerSummaries.get(offer.id)?.verified_driver===true;
-    const offerEligible=driverVerification&&vehicle?.verification_status==="approved";
+    const driverSummary=offerSummaries.get(offer.id);
+    const driverVerification=driverSummary?.verified_driver===true;
+    const dispatchReady=driverSummary?.dispatch_ready===true;
+    const offerEligible=driverVerification&&dispatchReady&&vehicle?.verification_status==="approved";
     if(item.status==="pending"&&offerEligible&&lowestFare!==null&&activeDriverFare>lowestFare){
       const fareComparison=document.createElement("p");fareComparison.className="muted";
       const difference=activeDriverFare-lowestFare;
@@ -5203,8 +5205,10 @@ async function loadBookingsInternal(loadId){
       if(!offerEligible){
         const eligibilityNote=document.createElement("p");eligibilityNote.className="muted";
         eligibilityNote.textContent=!driverVerification
-          ?"Driver verification is not confirmed yet. You can review this offer, but acceptance and negotiation are locked until TIMOVO confirms the driver."
-          :"The offered vehicle is not approved. Acceptance and negotiation are locked until an approved vehicle is confirmed.";
+          ?"Driver identity, licence or vehicle verification is not confirmed. Acceptance and negotiation are locked."
+          :!dispatchReady
+            ?"This driver is verified but is currently offline, has an outdated location, or is already on an active trip. Acceptance and negotiation are locked until the driver is available again."
+            :"The offered vehicle is not approved. Acceptance and negotiation are locked until an approved vehicle is confirmed.";
         card.appendChild(eligibilityNote);
       }
       const accept=document.createElement("button");
