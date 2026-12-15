@@ -1651,14 +1651,11 @@ async function loadProfile(){
  const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId&&window.timovoAccountRole===expectedRole;
  if(!expectedUserId){if(panel)panel.classList.add("hidden");return;}
  try{
-  // Reconfirm the signed-in identity before loading profile data after a page reload.
-  const {data:authData,error:authError}=await db.auth.getUser();
-  if(!isProfileCurrent())return;
-  const profileUser=authData?.user||null;
-  if(authError||profileUser?.id!==expectedUserId){
-   message("profileMessage","TIMOVO could not confirm your sign-in. Your saved profile has not been changed; refresh or sign in again.");
-   return;
-  }
+  // refreshAccount has already verified this account and loaded its user.
+  // Reuse that verified identity instead of making a second Auth request here:
+  // a transient second request could abort profile restoration after a reload.
+  const profileUser=currentUser;
+  if(!isProfileCurrent()||!profileUser?.id||profileUser.id!==expectedUserId)return;
   const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",expectedUserId).maybeSingle();
   if(!isProfileCurrent())return;
   const profile=data||{};
