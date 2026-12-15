@@ -3415,19 +3415,25 @@ async function loadDriverWeeklyGoals(notice=""){
 async function loadDriverCompletedTrips(){
  const area=document.getElementById("driverCompletedTrips");
  if(!area)return;
- if(!currentUser){area.innerHTML="";return;}
+ const driverId=currentUser?.id||null;
+ const role=window.timovoAccountRole||null;
+ if(!driverId){area.innerHTML="";return;}
+ const isCurrent=()=>currentUser?.id===driverId&&window.timovoAccountRole===role&&role==="driver"&&area.isConnected;
  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Loading completed trips...</p>";
  try{
   const {data,error}=await db.from("bookings").select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,trip_completed_at,agreed_fare,currency")
-   .eq("driver_id",currentUser.id).eq("status","completed").order("trip_completed_at",{ascending:false}).limit(50);
+   .eq("driver_id",driverId).eq("status","completed").order("trip_completed_at",{ascending:false}).limit(50);
+  if(!isCurrent())return;
   if(error){area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips are temporarily unavailable. Check your connection and refresh your driver workspace.</p>";return;}
-  const {data:paymentStatusRows,error:paymentStatusError}=await db.rpc("driver_get_my_completed_trip_payment_statuses",{p_booking_ids:data.map(trip=>trip.id)});
+  const {data:paymentStatusRows,error:paymentStatusError}=await db.rpc("driver_get_my_completed_trip_payment_statuses",{p_booking_ids:(data||[]).map(trip=>trip.id)});
+  if(!isCurrent())return;
   const paymentStatusByBooking=new Map();
   if(!paymentStatusError&&Array.isArray(paymentStatusRows)){
    paymentStatusRows.forEach(row=>paymentStatusByBooking.set(row.booking_id,row));
   }
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3>";
   const {data:summary,error:summaryError}=await db.rpc("get_my_trip_rating_summary");
+  if(!isCurrent())return;
   if(!summaryError&&summary){
    const reputation=document.createElement("p");reputation.className="muted";
    reputation.textContent=summary.count>0?"Your passenger rating: "+Number(summary.average).toFixed(2)+" / 5 · "+summary.count+" verified ratings":"Your passenger rating: Not rated yet";
@@ -3436,10 +3442,11 @@ async function loadDriverCompletedTrips(){
   const fareCutoff=new Date(Date.now()-30*24*60*60*1000).toISOString();
   const {data:fareRows,error:fareError}=await db.from("bookings")
    .select("agreed_fare,currency")
-   .eq("driver_id",currentUser.id)
+   .eq("driver_id",driverId)
    .eq("status","completed")
    .gte("trip_completed_at",fareCutoff)
    .limit(1000);
+  if(!isCurrent())return;
   if(!fareError){
    const totalsByCurrency=new Map();
    let fareCount=0;
@@ -3476,6 +3483,7 @@ async function loadDriverCompletedTrips(){
   }
   if(!data||!data.length){area.innerHTML+="<p class='muted'>Completed trips will appear here when available.</p>";return;}
   for(const trip of data){
+   if(!isCurrent())return;
    const card=document.createElement("div");card.className="bookingitem";
    const title=document.createElement("strong");title.textContent=trip.service_type.toUpperCase()+" · Completed";
    const route=document.createElement("p");route.className="muted";route.textContent=(trip.journey_type==="intercity"?"INTERCITY · ":"")+trip.pickup+" → "+trip.destination+(trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
@@ -3511,9 +3519,10 @@ async function loadDriverCompletedTrips(){
    area.appendChild(card);
    try{void renderTripCounterpartProfile(card,trip.id);}catch(_){}
    try{await renderTripReview(card,trip.id);}catch(_){}
+   if(!isCurrent())return;
   }
  }catch(_){
-  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips could not be confirmed. Refresh your driver workspace and try again.</p>";
+  if(isCurrent())area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Completed trips could not be confirmed. Refresh your driver workspace and try again.</p>";
  }
 }
 
