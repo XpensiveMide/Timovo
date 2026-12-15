@@ -3599,7 +3599,7 @@ async function renderTripChat(container,bookingId){
  const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="Send message";send.disabled=true;
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh chat";
  const composerMeta=document.createElement("div");composerMeta.style.display="flex";composerMeta.style.justifyContent="space-between";composerMeta.style.gap="8px";composerMeta.style.marginTop="5px";
- const composerHint=document.createElement("small");composerHint.className="muted";composerHint.textContent="Tip: press Ctrl + Enter to send.";
+ const composerHint=document.createElement("small");composerHint.className="muted";composerHint.textContent="Send when ready. Never share your pickup code, password or payment details in chat.";
  const composerCount=document.createElement("small");composerCount.className="muted";composerCount.textContent="0/1000";
  composerMeta.append(composerHint,composerCount);
  const quickReplies=document.createElement("div");
@@ -3636,8 +3636,15 @@ async function renderTripChat(container,bookingId){
   const loadId=++latestChatLoad;
   if(!chatHasRendered)list.textContent="Loading messages...";
   if(!isChatCurrent())return;
-  const {data,error}=await db.from("trip_messages").select("id,sender_id,body,created_at")
-   .eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(50);
+  let data,error;
+  try{
+   const result=await db.from("trip_messages").select("id,sender_id,body,created_at")
+    .eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(50);
+   data=result.data;error=result.error;
+  }catch(loadError){
+   if(loadId===latestChatLoad&&isChatCurrent())chatStatus.textContent="Chat connection interrupted. Your existing messages are still shown; try Refresh chat when you're back online.";
+   return;
+  }
   if(loadId!==latestChatLoad||!isChatCurrent())return;
   if(error){chatStatus.textContent="Chat refresh failed. Your existing messages are still shown; try Refresh chat.";return;}
   chatStatus.textContent="";
@@ -3687,9 +3694,7 @@ async function renderTripChat(container,bookingId){
     if(status==="SUBSCRIBED"){
      void load();
     }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
-     message("bookingMessage","Live trip chat is temporarily disconnected. Messages remain protected; use Refresh chat to check for new messages.");
-     const driverNotice=document.getElementById("driverMessage");
-     if(driverNotice)driverNotice.textContent="Live trip chat is temporarily disconnected. Use Refresh chat to check for new messages.";
+     if(isChatCurrent())chatStatus.textContent="Live updates are temporarily disconnected. Your messages remain private; tap Refresh chat to check for new messages.";
     }
    });
 
