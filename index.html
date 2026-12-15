@@ -3469,6 +3469,8 @@ async function renderAssignedDriverIdentity(container,bookingId){
 }
 
 function addTripSafetyReport(container,bookingId){
+ const reporterId=currentUser?.id||null;
+ const isReportCurrent=()=>Boolean(reporterId&&currentUser?.id===reporterId&&["passenger","driver"].includes(window.timovoAccountRole));
  const panel=document.createElement("div");panel.className="offeritem";
  const heading=document.createElement("strong");heading.textContent="Report a safety or service issue";
  const note=document.createElement("p");note.className="muted";note.textContent="Use this for unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes, property damage or another trip-related concern. For immediate danger, call 112.";
@@ -3483,12 +3485,14 @@ function addTripSafetyReport(container,bookingId){
  const submit=document.createElement("button");submit.className="secondary";submit.type="button";submit.textContent="Submit confidential report";
  const status=document.createElement("p");status.className="muted";
  submit.onclick=async()=>{
+  if(!isReportCurrent()){status.textContent="Your account changed. Refresh the trip screen before submitting a report.";return;}
   const details=description.value.trim();
   if(details.length<10||details.length>2000){status.textContent="Please describe the issue in at least 10 characters.";return;}
   if(!confirm("Send this confidential report to TIMOVO's safety team?"))return;
   submit.disabled=true;status.textContent="Submitting confidential report...";
   try{
    const {data,error}=await db.rpc("submit_trip_safety_report",{p_booking_id:bookingId,p_category:category.value,p_description:details,p_immediate_danger:danger.checked});
+   if(!isReportCurrent())return;
    if(error){
     status.textContent="The report was not confirmed: "+error.message+". If your connection dropped, check with TIMOVO support before submitting again.";
     return;
@@ -3503,7 +3507,7 @@ function addTripSafetyReport(container,bookingId){
   }catch(error){
    status.textContent="We couldn't confirm whether the report was received. Keep your description and contact TIMOVO support before submitting again, to avoid duplicate reports.";
   }finally{
-   submit.disabled=false;
+   if(isReportCurrent())submit.disabled=false;
   }
  };
  const history=document.createElement("div");history.className="bookingitem";history.style.marginTop="12px";
@@ -3511,11 +3515,12 @@ function addTripSafetyReport(container,bookingId){
  const historyList=document.createElement("div");historyList.className="muted";historyList.textContent="Loading report history...";
  history.append(historyTitle,historyList);
  const loadHistory=async()=>{
-  if(!currentUser?.id){historyList.textContent="Sign in to view your submitted reports.";return;}
+  if(!isReportCurrent()){historyList.textContent="Your account changed. Refresh the trip screen to view report history.";return;}
   const {data,error}=await db.from("trip_safety_reports")
    .select("id,category,status,created_at,reviewed_at")
-   .eq("booking_id",bookingId).eq("reporter_id",currentUser.id)
+   .eq("booking_id",bookingId).eq("reporter_id",reporterId)
    .order("created_at",{ascending:false}).limit(10);
+  if(!isReportCurrent())return;
   historyList.innerHTML="";
   if(error){historyList.textContent="Your report history is temporarily unavailable. Refresh the trip to try again.";return;}
   if(!data?.length){historyList.textContent="No reports submitted for this trip yet.";return;}
