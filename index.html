@@ -3775,7 +3775,7 @@ async function renderTripChat(container,bookingId){
   if(!isChatCurrent()){chatStatus.textContent="Your account changed. Refresh the trip screen before sending a message.";return;}
   send.dataset.sending="true";send.disabled=true;send.textContent="Sending…";
   chatStatus.textContent="Sending your message securely…";
-  let previousMatchingMessageId=null;
+  let previousMatchingMessageId=null,matchingMessageBaselineKnown=false;
   try{
    // Record the latest identical message before sending. If the response is
    // lost after the insert commits, reconcile before suggesting a retry.
@@ -3783,13 +3783,14 @@ async function renderTripChat(container,bookingId){
     .eq("booking_id",bookingId).eq("sender_id",chatUserId).eq("body",body)
     .order("created_at",{ascending:false}).limit(1);
    if(!isChatCurrent())return;
-   if(!before.error&&before.data?.length)previousMatchingMessageId=before.data[0].id;
+   matchingMessageBaselineKnown=!before.error;
+   if(matchingMessageBaselineKnown&&before.data?.length)previousMatchingMessageId=before.data[0].id;
    const confirmSaved=async()=>{
     if(!isChatCurrent())return false;
     const check=await db.from("trip_messages").select("id")
      .eq("booking_id",bookingId).eq("sender_id",chatUserId).eq("body",body)
      .order("created_at",{ascending:false}).limit(1);
-    if(!isChatCurrent()||check.error||!check.data?.length)return false;
+    if(!isChatCurrent()||!matchingMessageBaselineKnown||check.error||!check.data?.length)return false;
     return check.data[0].id!==previousMatchingMessageId;
    };
    const {error}=await db.from("trip_messages").insert({booking_id:bookingId,sender_id:chatUserId,body});
@@ -3813,7 +3814,7 @@ async function renderTripChat(container,bookingId){
      const check=await db.from("trip_messages").select("id")
       .eq("booking_id",bookingId).eq("sender_id",chatUserId).eq("body",body)
       .order("created_at",{ascending:false}).limit(1);
-     confirmed=!check.error&&!!check.data?.length&&check.data[0].id!==previousMatchingMessageId;
+     confirmed=matchingMessageBaselineKnown&&!check.error&&!!check.data?.length&&check.data[0].id!==previousMatchingMessageId;
     }catch(_){}
     if(!isChatCurrent())return;
     if(confirmed){input.value="";composerCount.textContent="0/1000";chatStatus.textContent="Message saved and delivery confirmed.";await load();}
