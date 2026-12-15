@@ -3138,6 +3138,7 @@ let notificationsRealtimeUserId=null;
 let dispatchRealtimeChannel=null;
 let dispatchRealtimeKey=null;
 let dispatchRealtimeRefreshTimer=null;
+let dispatchRealtimeFallbackTimer=null;
 function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expectedRole=window.timovoAccountRole||null){
  if(!expectedUserId||!["passenger","driver"].includes(expectedRole))return;
  if(dispatchRealtimeRefreshTimer)clearTimeout(dispatchRealtimeRefreshTimer);
@@ -3165,6 +3166,7 @@ async function syncDispatchRealtime(){
   dispatchRealtimeChannel=null;dispatchRealtimeKey=null;
   try{await db.removeChannel(old);}catch(_){}
  }
+ if(dispatchRealtimeFallbackTimer){clearInterval(dispatchRealtimeFallbackTimer);dispatchRealtimeFallbackTimer=null;}
  if(syncId!==dispatchRealtimeSyncSequence||currentUser?.id!==userId||window.timovoAccountRole!==role)return;
  if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
  if(!userId||!["passenger","driver"].includes(role))return;
@@ -3189,6 +3191,13 @@ async function syncDispatchRealtime(){
   return;
  }
  dispatchRealtimeChannel=subscribed;
+ // Realtime can disconnect on mobile networks or when iOS suspends a tab.
+ // Poll only while disconnected, and never refresh a hidden or switched account.
+ dispatchRealtimeFallbackTimer=setInterval(()=>{
+  if(document.hidden||currentUser?.id!==userId||window.timovoAccountRole!==role)return;
+  const note=document.getElementById(role==="passenger"?"bookingMessage":"driverMessage");
+  if(note?.dataset.realtime==="disconnected")queueDispatchRealtimeRefresh(userId,role);
+ },30000);
 }
 async function syncNotificationsRealtime(){
  const syncId=++notificationsRealtimeSyncSequence;
