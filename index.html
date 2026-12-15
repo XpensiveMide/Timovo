@@ -5572,10 +5572,17 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       }
       card.appendChild(arrivalGuidance);
     }else if(trip.status==="accepted"){
+      const assignmentNotice=document.createElement("section");
+      assignmentNotice.className="timovo-driver-trip-guidance";
+      assignmentNotice.setAttribute("role","status");
+      assignmentNotice.setAttribute("aria-live","polite");
+      assignmentNotice.style.cssText="margin:10px 0;padding:12px;border-radius:12px;border:1px solid #b9d2c7;background:#f1f7f3";
+      const assignmentTitle=document.createElement("strong");
+      assignmentTitle.textContent="BOOKING CONFIRMED · Passenger accepted your fare";
       const enRouteGuidance=document.createElement("p");
-      enRouteGuidance.className="timovo-driver-trip-guidance";
-      enRouteGuidance.textContent="You are assigned to this passenger. Navigate to the pickup point and update the trip to arrived only when you are physically there.";
-      card.appendChild(enRouteGuidance);
+      enRouteGuidance.textContent="This booking is now assigned to you. Check the pickup address and passenger details, then navigate to the pickup point. Tap “I've arrived at pickup” only when you are physically at the agreed location. The passenger must enter the correct approved vehicle and provide the six-digit pickup code before you start the trip.";
+      assignmentNotice.append(assignmentTitle,enRouteGuidance);
+      card.appendChild(assignmentNotice);
     }else if(trip.status==="in_progress"){
       const underwayGuidance=document.createElement("p");
       underwayGuidance.className="timovo-driver-trip-guidance";
