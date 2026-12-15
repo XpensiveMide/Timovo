@@ -3182,9 +3182,11 @@ async function loadNotificationsInternal() {
  if(!isCurrent())return;
  const {data,error}=result;
  if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";unread.textContent="Unread count unavailable";return;}
- const count=(data||[]).filter(n=>!n.read_at).length;
- unread.textContent=count+" unread";
- unread.setAttribute("aria-label",count+" unread notifications");
+ const notificationRows=data||[];
+ const count=notificationRows.filter(n=>!n.read_at).length;
+ const notificationScope=notificationRows.length===30?"in the latest 30":"";
+ unread.textContent=count+" unread "+notificationScope;
+ unread.setAttribute("aria-label",count+" unread notifications "+(notificationRows.length===30?"among the latest 30 loaded":""));
  if(actions){
   actions.replaceChildren();
   if(count>0){
