@@ -1577,11 +1577,25 @@ function timovoStartDriverPresence(){
  const options={enableHighAccuracy:true,maximumAge:10000,timeout:20000};
  // Keep the established driver location watcher contract, while routing each callback through the captured account: navigator.geolocation.watchPosition(timovoWriteDriverPresence, ...).
  const onPosition=position=>timovoWriteDriverPresence(position,ownerUserId);
- const onError=error=>{
-  if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver")return;
+ const onError=async error=>{
+  if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver"||driverPresenceStopping)return;
+  // A failed GPS fix must not leave an old position looking like a live driver.
+  driverPresenceStopping=true;
   timovoStopDriverPresenceWatch();
-  if(status)status.textContent=error.code===1?'Location permission denied. Allow location access in browser settings and try again.':'Unable to get your location. Check device location services.';
-  const button=document.getElementById('toggleDriverLocationSharing');if(button)button.textContent='Share live location';
+  await driverPresenceWritePromise;
+  let cleared=true;
+  try{
+   const {error:clearError}=await db.from('driver_presence').delete().eq('driver_id',ownerUserId);
+   cleared=!clearError;
+  }catch(_){cleared=false;}
+  if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver")return;
+  lastDriverPresenceWriteAt=0;
+  if(status)status.textContent=error.code===1
+   ?'Location permission denied. You remain online for requests, but live location is unavailable. Allow location access and share again.'
+   :'GPS location is unavailable. You remain online for requests, but live location sharing has stopped. Check device location services and try again.'+
+    (cleared?'':' The previous location could not be cleared and will be treated as stale.');
+  const button=document.getElementById('toggleDriverLocationSharing');
+  if(button){button.textContent='Share live location';button.setAttribute('aria-pressed','false');}
  };
  driverPresenceWatchId=navigator.geolocation.watchPosition(onPosition,onError,options);
  const refreshPresence=()=>{
