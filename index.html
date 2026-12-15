@@ -4389,18 +4389,22 @@ async function loadDriverDashboard() {
     document.getElementById("driverOpenBookings").innerHTML = "";
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
-      <h3 class="driver-section-title"><img src="https://tb-static.uber.com/prod/udam-assets/fc82c8e5-ffa4-5cd9-92c2-e67698c39636.jpg" alt="" loading="lazy">Drive with TIMOVO</h3>
-      <p class="muted">Start with the state and town where you genuinely intend to work. Recruitment interest is accepted nationwide, while ride operations open town by town as verified drivers and local support become ready.</p>
-      <div class="bookingitem" aria-label="Driver onboarding steps">
-        <strong>Your driver onboarding journey</strong>
-        <ol class="muted" style="padding-left:20px;line-height:1.8">
-          <li>Choose your real operating town and submit your application.</li>
-          <li>Complete your driver details and tell us how you will access a vehicle.</li>
-          <li>Register the vehicle and submit the required private documents.</li>
-          <li>Wait for TIMOVO review and local-area activation before accepting trips.</li>
+      <section class="driver-onboarding-intro" aria-labelledby="driverOnboardingTitle">
+        <div class="driver-onboarding-kicker">DRIVER PARTNER PROGRAMME</div>
+        <h3 id="driverOnboardingTitle" class="driver-onboarding-title">Drive with TIMOVO</h3>
+        <p class="driver-onboarding-lead">Build your driving schedule around your life. Deliver dependable service, earn from completed trips and help people move with confidence.</p>
+        <p class="driver-onboarding-region">Open for driver applications across Nigeria. Ride requests become available in each town as local operations and verified driver capacity are ready.</p>
+      </section>
+      <section class="driver-onboarding-steps" aria-label="Driver onboarding steps">
+        <div class="driver-onboarding-section-head"><strong>Your path to the road</strong><span>4 simple stages</span></div>
+        <ol class="driver-step-list">
+          <li><span class="driver-step-number">01</span><span><strong>Choose your location</strong><small>Select the state and town where you genuinely plan to work.</small></span></li>
+          <li><span class="driver-step-number">02</span><span><strong>Complete your driver profile</strong><small>Tell us about yourself and how you will access a vehicle.</small></span></li>
+          <li><span class="driver-step-number">03</span><span><strong>Register your vehicle and documents</strong><small>Submit the required identity, licence, vehicle and insurance documents for review.</small></span></li>
+          <li><span class="driver-step-number">04</span><span><strong>Get verified before going online</strong><small>Our team reviews your application. You can accept trips only after approval and local activation.</small></span></li>
         </ol>
-        <p class="muted">You can apply even if you do not own or currently have a vehicle. You can record a partner, rental/lease or future vehicle arrangement later in your Driver Dashboard.</p>
-      </div>
+        <div class="driver-onboarding-note"><strong>No vehicle yet? You can still apply.</strong><span>Choose a partner, rental or lease arrangement, or tell us you are arranging a vehicle. You must register and get the vehicle approved before accepting trips.</span></div>
+      </section>
       <div class="field"><label for="newDriverState">YOUR OPERATING STATE / FCT</label><select id="newDriverState" required><option value="">Choose state / FCT</option></select></div>
       <div class="field"><label for="newDriverCity">YOUR OPERATING TOWN</label><select id="newDriverCity" required disabled><option value="">Choose state first</option></select><p class="muted" id="driverAreaReadiness" aria-live="polite">Select your intended operating town to see whether rides are active there or recruitment interest only.</p></div>
       <button class="primary" id="applyDriver" type="button" disabled>Choose your operating town to continue</button>
@@ -8437,6 +8441,26 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  #passengerLiveAvailability .timovo-live-map{height:138px!important;min-height:138px!important}
 }
 
+
+/* TIMOVO driver onboarding: calm, clear, phone-first application experience */
+.driver-onboarding-intro{margin:12px 0 14px;padding:22px 20px;border:1px solid rgba(42,67,60,.12);border-radius:18px;background:linear-gradient(135deg,#f5f7f0 0%,#edf2e8 100%);color:#233c35}
+.driver-onboarding-kicker{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#6c8455}
+.driver-onboarding-title{margin:7px 0 8px;font-size:25px;line-height:1.15;letter-spacing:-.5px;color:#203a33}
+.driver-onboarding-lead{max-width:620px;margin:0;color:#43574f;font-size:14px;line-height:1.65}
+.driver-onboarding-region{margin:13px 0 0;padding-top:11px;border-top:1px solid rgba(42,67,60,.12);color:#66776c;font-size:11px;line-height:1.55}
+.driver-onboarding-steps{margin:0 0 16px;padding:17px;border:1px solid rgba(42,67,60,.12);border-radius:16px;background:#fff}
+.driver-onboarding-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;color:#263e35;font-size:14px}
+.driver-onboarding-section-head span{color:#7a887e;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.driver-step-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.driver-step-list li{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid rgba(42,67,60,.09)}
+.driver-step-list li:last-child{border-bottom:0}
+.driver-step-number{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:#edf3e7;color:#536f3f;font-size:11px;font-weight:800}
+.driver-step-list li>span:last-child{display:grid;gap:3px;min-width:0}
+.driver-step-list strong{color:#30473d;font-size:12px}
+.driver-step-list small{color:#748078;font-size:11px;line-height:1.5}
+.driver-onboarding-note{display:grid;gap:4px;margin-top:12px;padding:12px 13px;border-left:3px solid #8ba56b;border-radius:0 10px 10px 0;background:#f4f7f0;color:#607064;font-size:11px;line-height:1.55}
+.driver-onboarding-note strong{color:#344c3d;font-size:11px}
+@media(max-width:560px){.driver-onboarding-intro{padding:18px 16px;border-radius:15px}.driver-onboarding-title{font-size:22px}.driver-onboarding-lead{font-size:13px}.driver-onboarding-steps{padding:14px}.driver-step-list li{gap:10px;padding:10px 0}}
 </style>
 
 <script id="timovo-live-availability-script">
