@@ -2934,6 +2934,9 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
     :"Your account role is still being confirmed. Refresh the page and try again once your passenger workspace is ready.");
   return;
  }
+ const bookingUserId=currentUser.id;
+ const bookingRole=window.timovoAccountRole;
+ const isBookingSessionCurrent=()=>currentUser?.id===bookingUserId&&window.timovoAccountRole===bookingRole&&bookingRole==="passenger";
  bookingSubmissionInProgress=true;
  const submitButton=event.currentTarget.querySelector('button[type="submit"]');
  const originalButtonText=submitButton?.textContent||"Submit booking request →";
@@ -2942,7 +2945,8 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
  try{
   const {error:profileError}=await db.from("profiles")
    .update({phone:normalizedPhone})
-   .eq("id",currentUser.id);
+   .eq("id",bookingUserId);
+  if(!isBookingSessionCurrent())return;
   if(profileError){
    message("bookingMessage","Your phone number could not be saved. Check the number and your connection, then try again.");
    return;
@@ -2950,7 +2954,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   document.getElementById("pickup").value=cleanedPickup;
   document.getElementById("destination").value=cleanedDestination;
   const booking={
-   customer_id:currentUser.id,
+   customer_id:bookingUserId,
    service_type:selectedService,
    pickup:cleanedPickup,
    destination:cleanedDestination,
@@ -2967,6 +2971,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    pickup_longitude:selectedPickupCoordinates?.longitude??null
   };
   const {error}=await db.from("bookings").insert(booking);
+  if(!isBookingSessionCurrent())return;
   if(error){
    message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
    return;
@@ -2987,7 +2992,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   message("bookingMessage","We couldn't confirm the booking response. Refresh My bookings before trying again, so you don't accidentally submit a duplicate request.");
  }finally{
   bookingSubmissionInProgress=false;
-  if(submitButton){submitButton.disabled=false;submitButton.textContent=originalButtonText;}
+  if(isBookingSessionCurrent()&&submitButton){submitButton.disabled=false;submitButton.textContent=originalButtonText;}
  }
 });
 
