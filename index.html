@@ -6412,10 +6412,14 @@ async function loadDriverOpenBookings() {
   await syncDispatchRealtime();
   if (!isCurrent()) return;
   const {data:driverArea,error:areaError}=await db.from("drivers")
-    .select("operating_state,operating_city,is_available").eq("id",driverId).single();
+    .select("operating_state,operating_city,is_available,verification_status").eq("id",driverId).single();
   if (!isCurrent()) return;
   if(areaError||!driverArea?.operating_state||!driverArea?.operating_city){
     area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Save your operating state and city to see local requests.</p>";
+    return;
+  }
+  if(driverArea.verification_status!=="approved"){
+    area.innerHTML="<h3>Available booking requests</h3><p class='muted'>Your driver application is still awaiting TIMOVO approval. You can complete your profile and submit any outstanding documents, but booking requests and fare offers remain locked until your driver identity and current licence are approved.</p>";
     return;
   }
   if(driverArea.is_available!==true){
