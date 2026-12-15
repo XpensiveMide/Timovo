@@ -5457,6 +5457,7 @@ async function loadDriverDashboard() {
     const form=document.getElementById("vehicleForm");
     const submit=form.querySelector('button[type="submit"]');
     const formUserId=currentUser?.id||null;
+    const isVehicleFormContextCurrent=()=>!!formUserId&&currentUser?.id===formUserId&&window.timovoAccountRole==="driver";
     if(!formUserId||window.timovoAccountRole!=="driver"){
       status.textContent="Sign in to your driver account again before registering a vehicle.";
       return;
@@ -5477,20 +5478,27 @@ async function loadDriverDashboard() {
       status.textContent="Enter a valid plate number using letters, numbers, spaces or hyphens.";
       return;
     }
+    if(submit.disabled)return;
     submit.disabled=true;
-    status.textContent="Saving vehicle details...";
+    status.textContent="Confirming your driver account...";
     try{
-      if(currentUser?.id!==formUserId||window.timovoAccountRole!=="driver")return;
-      const { error } = await db.from("vehicles").insert({
-        driver_id: formUserId,
-        vehicle_type: document.getElementById("driverVehicleType").value,
+      const authResult=await db.auth.getUser();
+      if(!isVehicleFormContextCurrent())return;
+      if(authResult.error||authResult.data?.user?.id!==formUserId){
+        status.textContent="Your sign-in could not be confirmed. Sign in again before registering a vehicle.";
+        return;
+      }
+      status.textContent="Saving vehicle details...";
+      const {error}=await db.from("vehicles").insert({
+        driver_id:formUserId,
+        vehicle_type:document.getElementById("driverVehicleType").value,
         make,
         model,
         plate_number:plate,
         color
       });
-      if(currentUser?.id!==formUserId||window.timovoAccountRole!=="driver")return;
-      if (error) {
+      if(!isVehicleFormContextCurrent())return;
+      if(error){
         if(error.code==="23505"){
           status.textContent="This vehicle may already be registered to your TIMOVO account. Refresh your vehicle list before trying again.";
         }else{
@@ -5502,11 +5510,12 @@ async function loadDriverDashboard() {
       form.reset();
       await loadDriverDashboard();
     }catch(error){
-      if(currentUser?.id===formUserId&&window.timovoAccountRole==="driver")status.textContent="Vehicle registration could not be confirmed. Refresh your vehicle list before trying again.";
+      if(isVehicleFormContextCurrent())status.textContent="Vehicle registration could not be confirmed. Refresh your vehicle list before trying again.";
     }finally{
-      if(currentUser?.id===formUserId&&window.timovoAccountRole==="driver")submit.disabled=false;
+      if(isVehicleFormContextCurrent())submit.disabled=false;
     }
   };
+
 
   const documentForm=document.getElementById("driverDocumentForm");
   const driverDocumentType=document.getElementById("driverDocumentType");
