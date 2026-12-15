@@ -5637,7 +5637,8 @@ async function loadDriverDashboard() {
   vehicleDocumentForm.onsubmit=async event=>{
     event.preventDefault();
     const uploadUserId=currentUser?.id||null;
-    if(!uploadUserId||window.timovoAccountRole!=="driver"){
+    const isVehicleUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver";
+    if(!isVehicleUploadContextCurrent()){
       status.textContent="Sign in to your driver account again before uploading vehicle documents.";
       return;
     }
@@ -5646,6 +5647,9 @@ async function loadDriverDashboard() {
     const type=vehicleDocumentType.value;
     const validUntil=vehicleDocumentValidUntil.value||null;
     if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
+    if(!["vehicle_registration","insurance","roadworthiness"].includes(type)){
+      status.textContent="Choose a valid vehicle document type.";return;
+    }
     if(["insurance","roadworthiness"].includes(type)&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for this document.";return;
     }
@@ -5655,33 +5659,81 @@ async function loadDriverDashboard() {
     const {extension,contentType}=fileDetails;
     const path=uploadUserId+"/"+vehicleId+"/"+crypto.randomUUID()+"."+extension;
     const submit=vehicleDocumentForm.querySelector("button[type=submit]");
-    submit.disabled=true;status.textContent="Uploading private vehicle document...";
+    if(submit.disabled)return;
+    const lockedControls=[...vehicleDocumentForm.querySelectorAll("input,select,textarea,button")];
+    const previousDisabledStates=lockedControls.map(control=>control.disabled);
+    lockedControls.forEach(control=>{control.disabled=true;});
+    vehicleDocumentForm.setAttribute("aria-busy","true");
+    status.textContent="Confirming your driver account and vehicle...";
+    let storageObjectCreated=false;
     try{
-      const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType,upsert:false});
-      if(uploadError){
-        if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")status.textContent="The vehicle document could not be uploaded. Check your connection and file, then try again.";
+      const authResult=await db.auth.getUser();
+      if(!isVehicleUploadContextCurrent())return;
+      if(authResult.error||authResult.data?.user?.id!==uploadUserId){
+        status.textContent="Your sign-in could not be confirmed. Sign in again before uploading documents.";
         return;
       }
-      if(currentUser?.id!==uploadUserId||window.timovoAccountRole!=="driver")return;
+      const {data:ownedVehicle,error:vehicleError}=await db.from("vehicles")
+        .select("id")
+        .eq("id",vehicleId)
+        .eq("driver_id",uploadUserId)
+        .maybeSingle();
+      if(!isVehicleUploadContextCurrent())return;
+      if(vehicleError||!ownedVehicle){
+        status.textContent="That vehicle could not be confirmed under your driver account. Refresh your vehicle list and select one of your registered vehicles.";
+        return;
+      }
+      status.textContent="Uploading private vehicle document...";
+      const {error:uploadError}=await db.storage.from("vehicle-documents").upload(path,file,{contentType,upsert:false});
+      if(uploadError){
+        if(isVehicleUploadContextCurrent())status.textContent="The vehicle document could not be uploaded. Check your connection and file, then try again.";
+        return;
+      }
+      storageObjectCreated=true;
+      if(!isVehicleUploadContextCurrent()){
+        await db.storage.from("vehicle-documents").remove([path]);
+        storageObjectCreated=false;
+        return;
+      }
+      const confirmedAuth=await db.auth.getUser();
+      if(!isVehicleUploadContextCurrent()) {
+        await db.storage.from("vehicle-documents").remove([path]);
+        storageObjectCreated=false;
+        return;
+      }
+      if(confirmedAuth.error||confirmedAuth.data?.user?.id!==uploadUserId){
+        await db.storage.from("vehicle-documents").remove([path]);
+        storageObjectCreated=false;
+        status.textContent="Your sign-in changed during upload. The unsubmitted file was discarded; sign in again to continue.";
+        return;
+      }
       const {error:recordError}=await db.from("vehicle_verification_documents").insert({vehicle_id:vehicleId,driver_id:uploadUserId,document_type:type,object_path:path,valid_until:validUntil});
       if(recordError){
-        if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")await db.storage.from("vehicle-documents").remove([path]);
-        if(currentUser?.id!==uploadUserId||window.timovoAccountRole!=="driver")return;
+        await db.storage.from("vehicle-documents").remove([path]);
+        storageObjectCreated=false;
+        if(!isVehicleUploadContextCurrent())return;
         status.textContent=recordError.code==="23505"
           ?"This document file has already been submitted. Refresh the vehicle document list before retrying."
           :"The vehicle document could not be recorded. Refresh the document list before retrying.";
         return;
       }
-      if(currentUser?.id!==uploadUserId||window.timovoAccountRole!=="driver")return;
+      storageObjectCreated=false;
+      if(!isVehicleUploadContextCurrent())return;
       vehicleDocumentForm.reset();
       vehicleDocumentValidUntil.min=futureExpiryMinimum();
       updateVehicleExpiryRequirement();
       status.textContent="Vehicle document uploaded securely and is awaiting review.";
       await loadDriverVehicleDocuments();
     }catch(error){
-      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")status.textContent="Upload could not be confirmed. Check your vehicle document list before retrying.";
+      if(storageObjectCreated){
+        try{await db.storage.from("vehicle-documents").remove([path]);}catch(cleanupError){}
+      }
+      if(isVehicleUploadContextCurrent())status.textContent="Upload could not be confirmed. Check your vehicle document list before retrying.";
     }finally{
-      if(currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver")submit.disabled=false;
+      if(isVehicleUploadContextCurrent()){
+        lockedControls.forEach((control,index)=>{control.disabled=previousDisabledStates[index];});
+        vehicleDocumentForm.removeAttribute("aria-busy");
+      }
     }
   };
   const driverDocuments=await loadDriverVerificationDocuments();
