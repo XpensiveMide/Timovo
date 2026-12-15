@@ -3743,11 +3743,18 @@ async function renderTripChat(container,bookingId){
     .eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(50);
    data=result.data;error=result.error;
   }catch(loadError){
-   if(loadId===latestChatLoad&&isChatCurrent())chatStatus.textContent="Chat connection interrupted. Your existing messages are still shown; try Refresh chat when you're back online.";
+   if(loadId===latestChatLoad&&isChatCurrent()){
+    if(!chatHasRendered)list.textContent="Messages couldn't be loaded. Check your connection and tap Refresh chat to try again.";
+    chatStatus.textContent="Chat connection interrupted. Your existing messages are still shown; try Refresh chat when you're back online.";
+   }
    return;
   }
   if(loadId!==latestChatLoad||!isChatCurrent())return;
-  if(error){chatStatus.textContent="Chat refresh failed. Your existing messages are still shown; try Refresh chat.";return;}
+  if(error){
+   if(!chatHasRendered)list.textContent="Messages couldn't be loaded. Check your connection and tap Refresh chat to try again.";
+   chatStatus.textContent="Chat refresh failed. Your existing messages are still shown; try Refresh chat.";
+   return;
+  }
   chatStatus.textContent="";
   chatHasRendered=true;
   list.innerHTML="";
