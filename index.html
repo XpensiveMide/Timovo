@@ -5867,7 +5867,14 @@ async function loadDriverOpenBookings() {
   requestSummary.className="muted";
   requestSummary.setAttribute("role","status");
   requestSummary.setAttribute("aria-live","polite");
+  const compatibleRequestCount=jobs.filter(job=>{
+    const requestedCategory=bookingVehicleCategory(job.vehicle_type);
+    return approvedVehicles.some(vehicle=>vehicle.vehicle_type===requestedCategory);
+  }).length;
+  const incompatibleRequestCount=jobs.length-compatibleRequestCount;
   requestSummary.textContent=jobs.length+" request"+(jobs.length===1?"":"s")+" currently available in "+driverArea.operating_city+", "+driverArea.operating_state+". "+
+    compatibleRequestCount+" match your approved vehicle"+(compatibleRequestCount===1?"":"s")+
+    (incompatibleRequestCount?" · "+incompatibleRequestCount+" need a different approved vehicle":"")+". "+
     (recentRequestCount?recentRequestCount+" received in the last five minutes.":"No requests received in the last five minutes.");
   area.appendChild(requestSummary);
   if(presenceError||!hasFreshDriverLocation){
