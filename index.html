@@ -3035,9 +3035,10 @@ async function checkJourneyOptions(){
   if(hasRoute){
    const routeLink=document.createElement('a');routeLink.className='secondary';routeLink.target='_blank';routeLink.rel='noopener noreferrer';
    const journeyType=document.getElementById('journeyType')?.value==='intercity'?'intercity':'local';
-   const origin=[pickup,city,state].filter(Boolean).join(', ');
+   const pickupPoint=selectedPickupCoordinates||(locationResult.position?{latitude:locationResult.position.coords.latitude,longitude:locationResult.position.coords.longitude}:null);
+   const origin=pickupPoint?pickupPoint.latitude+','+pickupPoint.longitude:[pickup,city,state].filter(Boolean).join(', ');
    const destinationParts=journeyType==='intercity'?[destination,document.getElementById('destinationCity')?.value,document.getElementById('destinationState')?.value]:[destination,city,state];
-   const routeDestination=destinationParts.filter(Boolean).join(', ');
+   const routeDestination=selectedDestinationCoordinates?selectedDestinationCoordinates.latitude+','+selectedDestinationCoordinates.longitude:destinationParts.filter(Boolean).join(', ');
    routeLink.href='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(routeDestination)+'&travelmode=driving';
    routeLink.textContent='Open road route & live ETA in Google Maps ↗';
    routeLink.style.display='inline-flex';routeLink.style.margin='6px 0';
@@ -6378,7 +6379,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   if (!driverId||!isCurrent()) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_arrived_at,trip_started_at,pickup_latitude,pickup_longitude")
+    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_arrived_at,trip_started_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
     .eq("driver_id", driverId)
     .in("status", ["accepted","arrived","in_progress"])
     .order("created_at", { ascending: true });
@@ -6440,7 +6441,9 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     const tripOrigin=trip.pickup_latitude!==null&&trip.pickup_latitude!==undefined&&trip.pickup_longitude!==null&&trip.pickup_longitude!==undefined&&Number.isFinite(Number(trip.pickup_latitude))&&Number.isFinite(Number(trip.pickup_longitude))
       ?Number(trip.pickup_latitude)+","+Number(trip.pickup_longitude)
       :[trip.pickup,trip.city,trip.state,"Nigeria"].filter(Boolean).join(", ");
-    const tripDestination=[trip.destination,trip.journey_type==="intercity"?trip.destination_city:trip.city,trip.journey_type==="intercity"?trip.destination_state:trip.state,"Nigeria"].filter(Boolean).join(", ");
+    const tripDestination=trip.destination_latitude!==null&&trip.destination_latitude!==undefined&&trip.destination_longitude!==null&&trip.destination_longitude!==undefined&&Number.isFinite(Number(trip.destination_latitude))&&Number.isFinite(Number(trip.destination_longitude))&&Number(trip.destination_latitude)>=-90&&Number(trip.destination_latitude)<=90&&Number(trip.destination_longitude)>=-180&&Number(trip.destination_longitude)<=180
+      ?Number(trip.destination_latitude)+","+Number(trip.destination_longitude)
+      :[trip.destination,trip.journey_type==="intercity"?trip.destination_city:trip.city,trip.journey_type==="intercity"?trip.destination_state:trip.state,"Nigeria"].filter(Boolean).join(", ");
     const navigationActions=document.createElement("div");
     navigationActions.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px";
     [[tripOrigin,"Navigate to pickup"],[tripDestination,"Navigate to destination"]].forEach(([place,label])=>{
@@ -6687,7 +6690,7 @@ async function loadDriverOpenBookings() {
   const dispatchNow=new Date().toISOString();
   const dispatchCutoff=new Date(Date.now()+30*60*1000).toISOString();
   const { data: bookingRows, error } = await db.from("bookings")
-    .select("id,service_type,vehicle_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,scheduled_at,created_at,pickup_latitude,pickup_longitude")
+    .select("id,service_type,vehicle_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,scheduled_at,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
     .eq("status", "pending")
     .ilike("state", driverArea.operating_state)
     .ilike("city", driverArea.operating_city)
@@ -6820,6 +6823,16 @@ async function loadDriverOpenBookings() {
     pickupNavigation.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin:4px 0 10px;padding:10px 13px;border:1px solid #cbd5df;border-radius:10px;color:#183b46;font-weight:800;text-decoration:none;background:#f7fafc";
     pickupNavigation.setAttribute("aria-label","Open turn-by-turn directions to passenger pickup in Google Maps");
     card.appendChild(pickupNavigation);
+    const destinationAddress=job.destination_latitude!==null&&job.destination_latitude!==undefined&&job.destination_longitude!==null&&job.destination_longitude!==undefined&&Number.isFinite(Number(job.destination_latitude))&&Number.isFinite(Number(job.destination_longitude))&&Number(job.destination_latitude)>=-90&&Number(job.destination_latitude)<=90&&Number(job.destination_longitude)>=-180&&Number(job.destination_longitude)<=180
+      ?Number(job.destination_latitude)+","+Number(job.destination_longitude)
+      :[job.destination,job.journey_type==="intercity"?job.destination_city:job.city,job.journey_type==="intercity"?job.destination_state:job.state,"Nigeria"].filter(Boolean).join(", ");
+    const destinationNavigation=document.createElement("a");
+    destinationNavigation.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(destinationAddress)+"&travelmode=driving";
+    destinationNavigation.target="_blank";destinationNavigation.rel="noopener noreferrer";
+    destinationNavigation.textContent="View destination ↗";
+    destinationNavigation.style.cssText=pickupNavigation.style.cssText;
+    destinationNavigation.setAttribute("aria-label","Open passenger destination in Google Maps");
+    card.appendChild(destinationNavigation);
     if (existing) {
       const state = document.createElement("p");
       state.className = "muted";
