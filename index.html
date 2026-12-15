@@ -1434,7 +1434,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <input id="scheduledAt" type="datetime-local" step="60" autocomplete="off">
 <p class="muted">Leave this blank for an immediate request. Reservations can be made 1 hour to 30 days ahead. Drivers receive scheduled requests within 30 minutes of pickup.</p>
 </div>
-<button class="secondary" type="button" id="checkJourneyOptions">Check nearby drivers &amp; fare guide</button>
+<button class="secondary" type="button" id="checkJourneyOptions">Check nearby drivers, fare &amp; road route</button>
 <div id="journeyOptions" class="status" aria-live="polite">You can check for verified, online drivers near your current location and see route fare guidance when enough completed trips exist.</div>
 <button class="primary" type="submit">Submit booking request →</button>
 <p class="muted">Submitting requires a signed-in customer account. This does not automatically dispatch a driver.</p>
@@ -3028,6 +3028,18 @@ async function checkJourneyOptions(){
   const locationBasis=document.createElement('p');locationBasis.className='muted';
   locationBasis.textContent='Checking GPS can help find nearby verified drivers. Your typed route can still receive fare guidance without location access. This check never creates a booking or dispatches a driver.';
   panel.appendChild(locationBasis);
+  if(hasRoute){
+   const routeLink=document.createElement('a');routeLink.className='secondary';routeLink.target='_blank';routeLink.rel='noopener noreferrer';
+   const journeyType=document.getElementById('journeyType')?.value==='intercity'?'intercity':'local';
+   const origin=[pickup,city,state].filter(Boolean).join(', ');
+   const destinationParts=journeyType==='intercity'?[destination,document.getElementById('destinationCity')?.value,document.getElementById('destinationState')?.value]:[destination,city,state];
+   const routeDestination=destinationParts.filter(Boolean).join(', ');
+   routeLink.href='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(routeDestination)+'&travelmode=driving';
+   routeLink.textContent='Open road route & live ETA in Google Maps ↗';
+   routeLink.style.display='inline-flex';routeLink.style.margin='6px 0';
+   panel.appendChild(routeLink);
+   const routeNote=document.createElement('p');routeNote.className='muted';routeNote.textContent='Road distance and live arrival estimates are provided by Google Maps after it opens. TIMOVO does not yet calculate or store road-route distance or ETA.';panel.appendChild(routeNote);
+  }
   if(locationResult.position){
    let nearby;
    try{
