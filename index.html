@@ -5285,7 +5285,7 @@ async function loadDriverDashboard() {
         <ul style="padding-left:20px;margin-bottom:0"></ul>
       </div>
       <button class="secondary" type="button" id="toggleDriverAvailability" ${!driver.is_available && !canGoOnline ? "disabled" : ""}>${driver.is_available ? "Go offline" : "Go online"}</button>
-      ${driver.is_available ? '<div class="bookingitem" style="margin-top:10px"><strong>Live location sharing</strong><p class="muted">When you go online, TIMOVO asks permission to share your live location so nearby passengers can find you on the map. You can stop sharing at any time; without location sharing, you will not appear on the live driver map.</p><button class="secondary" type="button" id="toggleDriverLocationSharing">Share live location</button><p class="muted" id="driverLocationStatus" aria-live="polite">Location sharing is off.</p></div>' : ""}
+      ${driver.is_available ? '<div class="bookingitem" style="margin-top:10px"><strong>Online status and live location</strong><p class="muted">Online means you are eligible to receive trip requests. Live location is a separate control: passengers can see your live map position only while location sharing is active. Turning location sharing off does not take you offline, but you will not appear on the live driver map.</p><button class="secondary" type="button" id="toggleDriverLocationSharing" aria-pressed="false">Share live location</button><p class="muted" id="driverLocationStatus" aria-live="polite">You are online. Live location sharing is currently off.</p></div>' : ""}
     `;
     const checklist = document.querySelector("#driverReadinessChecklist ul");
     readinessItems.forEach(item => {
@@ -5301,7 +5301,26 @@ async function loadDriverDashboard() {
       checklist.appendChild(entry);
     });
     const locationShareButton=document.getElementById('toggleDriverLocationSharing');
-    if(locationShareButton)locationShareButton.onclick=async()=>{if(driverPresenceWatchId!==null)await timovoStopDriverPresence();else timovoStartDriverPresence();};
+    if(locationShareButton){
+      const locationIsActive=driverPresenceWatchId!==null&&!driverPresenceStopping;
+      locationShareButton.textContent=locationIsActive?'Stop sharing location':'Share live location';
+      locationShareButton.setAttribute('aria-pressed',String(locationIsActive));
+      if(locationIsActive){const locationStatus=document.getElementById('driverLocationStatus');if(locationStatus)locationStatus.textContent='Location sharing is active. Your map position updates while this page is allowed to use location.';}
+      locationShareButton.onclick=async()=>{
+        if(locationShareButton.disabled)return;
+        locationShareButton.disabled=true;
+        try{
+          if(driverPresenceWatchId!==null)await timovoStopDriverPresence();
+          else timovoStartDriverPresence();
+          if(!dashboardIsCurrent()||currentUser?.id!==driver.id||!locationShareButton.isConnected)return;
+          const active=driverPresenceWatchId!==null&&!driverPresenceStopping;
+          locationShareButton.textContent=active?'Stop sharing location':'Share live location';
+          locationShareButton.setAttribute('aria-pressed',String(active));
+        }finally{
+          if(dashboardIsCurrent()&&currentUser?.id===driver.id&&locationShareButton.isConnected)locationShareButton.disabled=false;
+        }
+      };
+    }
     document.getElementById("toggleDriverAvailability").onclick = async () => {
       const button = document.getElementById("toggleDriverAvailability");
       const actionUserId=currentUser?.id;
