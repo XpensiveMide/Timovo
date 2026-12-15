@@ -6583,7 +6583,7 @@ async function loadDriverVerificationDocuments(){
   const submitted=doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"}):"date unavailable";
   status.textContent="Review status: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data);
   row.append(name,status);
-  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Administrator note: "+doc.review_note;row.appendChild(note);}
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=(doc.review_status==="rejected"?"What needs correcting: ":"Administrator note: ")+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
  });
  return isCurrent()?data:null;
@@ -6746,7 +6746,7 @@ async function loadDriverVehicleDocuments(){
   const submitted=doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"}):"date unavailable";
   status.textContent="Review: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data,"vehicle_id");
   row.append(title,vehicle,status);
-  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Administrator note: "+doc.review_note;row.appendChild(note);}
+  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=(doc.review_status==="rejected"?"What needs correcting: ":"Administrator note: ")+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
  });
  }catch(error){
@@ -7554,7 +7554,7 @@ async function loadAdminVehicleReviews(messageBox){
   }
   if(vehicle.verification_status!=="rejected"){
    const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Reject vehicle";
-   reject.onclick=async()=>{const note=prompt("Explain what needs correction (at least 5 characters):");if(!note||note.trim().length<5)return;if(!confirm("Reject this vehicle and take its driver offline?"))return;reject.disabled=true;reject.textContent="Checking...";try{const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:note.trim()});if(error){messageBox.textContent="Vehicle rejection could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle rejected; driver taken offline.";await loadAdminVehicleReviews(messageBox);}catch(_){messageBox.textContent="The connection was interrupted. Refresh the review queue and verify vehicle status before retrying.";}finally{reject.disabled=false;reject.textContent="Reject vehicle";}};
+   reject.onclick=async()=>{requestInlineAdminRejection(card,reject,async reason=>{if(!confirm("Reject this vehicle and take its driver offline?"))return;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:reason});if(error){messageBox.textContent="Vehicle rejection could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle rejected; the driver has been taken offline. The correction reason is saved for the driver.";await loadAdminVehicleReviews(messageBox);});};
    card.appendChild(reject);
   }
   area.appendChild(card);
