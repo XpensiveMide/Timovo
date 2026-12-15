@@ -5076,6 +5076,8 @@ async function loadBookingsInternal(loadId){
       }catch(_){renderDriverSummary(null);}
     })();
     const vehicle=offer.vehicle;
+    const driverVerification=offerSummaries.get(offer.id)?.verified_driver===true;
+    const offerEligible=driverVerification&&vehicle?.verification_status==="approved";
     const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
     if(vehicle){
       const identity=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ");
@@ -5090,11 +5092,18 @@ async function loadBookingsInternal(loadId){
       card.appendChild(vehicleDetails);
     }
     if(item.status==="pending" && offer.status==="pending"){
+      if(!offerEligible){
+        const eligibilityNote=document.createElement("p");eligibilityNote.className="muted";
+        eligibilityNote.textContent=!driverVerification
+          ?"Driver verification is not confirmed yet. You can review this offer, but acceptance and negotiation are locked until TIMOVO confirms the driver."
+          :"The offered vehicle is not approved. Acceptance and negotiation are locked until an approved vehicle is confirmed.";
+        card.appendChild(eligibilityNote);
+      }
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=vehicle?.verification_status==="approved"?(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare"):"Vehicle details need confirmation";
-      accept.disabled=!vehicle||vehicle.verification_status!=="approved";
-      const acceptLabel=vehicle?.verification_status==="approved"?(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare"):"Vehicle details need confirmation";
+      accept.textContent=!offerEligible?"Verification required":(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare");
+      accept.disabled=!offerEligible;
+      const acceptLabel=!offerEligible?"Verification required":(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare");
       accept.onclick=async()=>{
         if(accept.disabled)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
@@ -5127,7 +5136,7 @@ async function loadBookingsInternal(loadId){
         }
       };
       card.appendChild(accept);
-      if(offer.negotiation_enabled===true && offer.negotiation_status==="none"){
+      if(offerEligible&&offer.negotiation_enabled===true && offer.negotiation_status==="none"){
         const counterInput=document.createElement("input");counterInput.type="number";counterInput.min="100";counterInput.max=String(Math.max(100,Number(offer.offered_fare)-1));counterInput.step="50";counterInput.placeholder="Your counteroffer (₦)";counterInput.setAttribute("aria-label","Your counteroffer in naira");
         const counterButton=document.createElement("button");counterButton.className="secondary";counterButton.type="button";counterButton.textContent="Send counteroffer";
         counterButton.onclick=async()=>{const value=Number(counterInput.value);if(!Number.isFinite(value)||value<100||value>=Number(offer.offered_fare)){message("bookingMessage","Enter a counteroffer of at least ₦100 and lower than the driver's fare.");return;}if(counterButton.disabled)return;counterButton.disabled=true;counterButton.textContent="Sending counteroffer…";try{const {error}=await db.rpc("customer_counter_driver_offer",{p_offer_id:offer.id,p_counter_fare:value});if(error){message("bookingMessage",error.message?.includes("below the driver")?"That amount is below the driver's acceptable fare. Try a higher counteroffer or accept the original fare.":"We could not send that counteroffer. Refresh your bookings and try again.");return;}message("bookingMessage","Counteroffer sent. The driver must accept it before the trip is assigned.");await loadBookings();}finally{counterButton.disabled=false;counterButton.textContent="Send counteroffer";}};
