@@ -5175,6 +5175,16 @@ async function loadBookingsInternal(loadId){
     const vehicle=offer.vehicle;
     const driverVerification=offerSummaries.get(offer.id)?.verified_driver===true;
     const offerEligible=driverVerification&&vehicle?.verification_status==="approved";
+    if(item.status==="pending"&&offerEligible&&lowestFare!==null&&activeDriverFare>lowestFare){
+      const fareComparison=document.createElement("p");fareComparison.className="muted";
+      const difference=activeDriverFare-lowestFare;
+      fareComparison.textContent="₦"+difference.toLocaleString("en-NG")+" above the lowest eligible verified-driver offer for this booking.";
+      card.appendChild(fareComparison);
+    }else if(item.status==="pending"&&offerEligible&&lowestFare!==null&&activeDriverFare===lowestFare){
+      const fareComparison=document.createElement("p");fareComparison.className="muted";
+      fareComparison.textContent="This is currently the lowest fare among eligible verified-driver offers.";
+      card.appendChild(fareComparison);
+    }
     const vehicleDetails=document.createElement("p");vehicleDetails.className="muted";
     if(vehicle){
       const identity=[vehicle.color,vehicle.make,vehicle.model].filter(Boolean).join(" ");
