@@ -4309,6 +4309,24 @@ async function loadBookingsInternal(loadId){
   const details=document.createElement("div");
   details.textContent=item.journey_type==="intercity"?"INTERCITY · "+item.pickup+", "+item.city+(item.state?", "+item.state:"")+" → "+item.destination+", "+item.destination_city+", "+item.destination_state:item.pickup+" → "+item.destination+" · "+item.city+(item.state?", "+item.state:"");
   div.append(heading,details);
+  const bookingReference=document.createElement("p");
+  bookingReference.className="muted";
+  bookingReference.style.cssText="margin:7px 0 2px;font-size:11px;overflow-wrap:anywhere";
+  const referenceLabel=document.createElement("span");
+  referenceLabel.textContent="TIMOVO booking reference: ";
+  const referenceValue=document.createElement("strong");
+  referenceValue.textContent=String(item.id||"").toUpperCase();
+  referenceValue.style.cssText="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;user-select:all";
+  bookingReference.append(referenceLabel,referenceValue);
+  if(item.created_at){
+   const createdAt=new Date(item.created_at);
+   if(!Number.isNaN(createdAt.getTime())){
+    const created=document.createElement("span");
+    created.textContent=" · Booked "+createdAt.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    bookingReference.appendChild(created);
+   }
+  }
+  div.appendChild(bookingReference);
   const tripProgress=document.createElement("ol");
   tripProgress.className="timovo-trip-progress";
   tripProgress.setAttribute("aria-label","Trip progress");
