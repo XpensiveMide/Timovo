@@ -3856,7 +3856,7 @@ async function loadBookingsInternal(loadId){
  }
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
  const pickupCodesByBooking=new Map();
- const pinEligibleBookings=data.filter(item=>item.driver_id&&["accepted","arrived"].includes(item.status));
+ const pinEligibleBookings=data.filter(item=>item.driver_id&&item.status==="arrived");
  await Promise.all(pinEligibleBookings.map(async item=>{
   try{
    const {data:pin,error:pinError}=await db.rpc("customer_get_pickup_code",{p_booking_id:item.id});
@@ -4037,12 +4037,12 @@ async function loadBookingsInternal(loadId){
    }
   }
   const pickupCode=pickupCodesByBooking.get(item.id);
-  if(pickupCode&&["accepted","arrived"].includes(item.status)){
+  if(pickupCode&&item.status==="arrived"){
    const pinPanel=document.createElement("div");
    pinPanel.style.cssText="margin:12px 0;padding:14px;border:1px solid #d8c28d;border-radius:12px;background:#fffaf0";
    const pinLabel=document.createElement("strong");pinLabel.textContent="YOUR TIMOVO PICKUP CODE";pinLabel.style.cssText="display:block;font-size:10px;letter-spacing:1.4px;color:#7d622b";
    const pinValue=document.createElement("div");pinValue.textContent=pickupCode;pinValue.style.cssText="font-size:28px;font-weight:900;letter-spacing:7px;color:#172235;margin:5px 0";
-   const pinHint=document.createElement("p");pinHint.className="muted";pinHint.style.margin="4px 0 0";pinHint.textContent="Only share this code after you have checked the driver and vehicle details and are safely inside the correct vehicle. The driver must enter it before the trip can start.";
+   const pinHint=document.createElement("p");pinHint.className="muted";pinHint.style.margin="4px 0 0";pinHint.textContent="Keep this code private while the driver is travelling. First match the driver and vehicle details, then enter the correct vehicle and share the code with the driver only when you are safely inside. The driver must enter it before the trip can start.";
    pinPanel.append(pinLabel,pinValue,pinHint);div.appendChild(pinPanel);
   }
   if(["accepted","arrived","in_progress"].includes(item.status) && item.driver_id){
