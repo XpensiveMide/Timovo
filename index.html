@@ -2301,14 +2301,29 @@ async function login(){
 }
 
 async function logout(){
- if(typeof window.timovoStopPassengerLiveAvailability==="function")window.timovoStopPassengerLiveAvailability();
- clearAdminMfaSetup();
- await db.auth.signOut();
- currentUser=null;
- const adminDashboard=document.getElementById("adminDashboard");if(adminDashboard){adminDashboard.hidden=true;adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");}
- const adminIdentity=document.getElementById("adminIdentity");if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
- await refreshAccount();
- message("authMessage","You have signed out.");
+ const signOutButton=document.querySelector(".timovo-settings-signout");
+ if(signOutButton?.disabled)return;
+ if(signOutButton)signOutButton.disabled=true;
+ try{
+  if(typeof window.timovoStopPassengerLiveAvailability==="function")window.timovoStopPassengerLiveAvailability();
+  clearAdminMfaSetup();
+  const {error}=await db.auth.signOut();
+  if(error){
+   message("authMessage","TIMOVO could not confirm sign-out. Check your connection and try again.");
+   await refreshAccount();
+   return;
+  }
+  currentUser=null;
+  const adminDashboard=document.getElementById("adminDashboard");if(adminDashboard){adminDashboard.hidden=true;adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");}
+  const adminIdentity=document.getElementById("adminIdentity");if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
+  await refreshAccount();
+  message("authMessage","You have signed out.");
+ }catch(error){
+  message("authMessage","Sign-out could not be confirmed. Check your connection and try again.");
+  try{await refreshAccount();}catch(_){}
+ }finally{
+  if(signOutButton)signOutButton.disabled=false;
+ }
 }
 
 
