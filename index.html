@@ -1205,7 +1205,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
    <button id="forgotPasswordLink" class="hidden" type="button" onclick="sendPasswordReset()">Forgot password?</button>
    <button id="resendConfirmation" class="hidden" type="button" onclick="resendConfirmation()">Resend confirmation</button>
   </div>
-  <button id="authEmailPrimary" class="primary timovo-auth-submit" type="button" onclick="register()">Create account</button>
+  <button id="authEmailPrimary" class="primary timovo-auth-submit" type="button">Create account</button>
   <p id="authEmailSwitch" class="timovo-auth-switch">Already have an account? <button type="button" onclick="setAuthMode('login')">Sign in</button></p>
  </div>
  <div id="authPhonePanel" class="timovo-auth-fields hidden">
@@ -2213,7 +2213,9 @@ async function resendConfirmation(){
  }catch(error){message("authMessage","The confirmation-email request could not be confirmed. Check your connection and try again.");}
 }
 
+let timovoAuthMode="signup";
 function setAuthMode(mode){
+ timovoAuthMode=mode==="login"?"login":"signup";
  const signup=mode!=="login";
  const signupTab=document.getElementById("authSignupTab");
  const loginTab=document.getElementById("authLoginTab");
@@ -2235,7 +2237,7 @@ function setAuthMode(mode){
  const passwordHint=document.getElementById("authPasswordHint");
  if(passwordHint)passwordHint.classList.toggle("hidden",!signup);
  if(subheading)subheading.textContent=signup?"One account for every ride, delivery and journey.":"Sign in to continue your journey.";
- if(primary){primary.textContent=signup?"Create account":"Sign in";primary.onclick=signup?register:login;}
+ if(primary){primary.textContent=signup?"Create account":"Sign in";}
  if(switchLine)switchLine.innerHTML=signup?'Already have a TIMOVO account? <button type="button" onclick="setAuthMode(\'login\')">Sign in</button>':'New to TIMOVO? <button type="button" onclick="setAuthMode(\'signup\')">Create an account</button>';
 }
 function setAuthMethod(method){
@@ -2381,6 +2383,11 @@ async function login(){
   if(button){button.disabled=false;button.removeAttribute("aria-busy");button.textContent="Sign in";}
  }
 }
+
+document.getElementById("authEmailPrimary")?.addEventListener("click",()=>{
+ if(timovoAuthMode==="login")void login();
+ else void register();
+});
 
 async function logout(){
  const signOutButton=document.querySelector(".timovo-settings-signout");
