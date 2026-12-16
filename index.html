@@ -7457,13 +7457,15 @@ function nigeriaDateString(date=new Date()){
  const part=type=>parts.find(item=>item.type===type)?.value||"";
  return part("year")+"-"+part("month")+"-"+part("day");
 }
-function documentExpiryLabel(validUntil){
+function documentExpiryLabel(validUntil,documentType,vehicleDocument){
  if(!validUntil)return "Expiry: not recorded";
  const today=nigeriaDateString();
  const expiryMs=Date.parse(validUntil+"T00:00:00");
  const todayMs=Date.parse(today+"T00:00:00");
  const daysRemaining=Math.floor((expiryMs-todayMs)/86400000);
- const state=daysRemaining<0?" · EXPIRED":daysRemaining<=30?" · EXPIRING SOON":" · Current";
+ const requiresFuture=vehicleDocument===true||documentType==="drivers_license";
+ const expired=requiresFuture?daysRemaining<=0:daysRemaining<0;
+ const state=expired?" · EXPIRED":daysRemaining<=30?" · EXPIRING SOON":" · Current";
  return "Expires: "+new Date(validUntil+"T00:00:00Z").toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+state;
 }
 function documentRenewalGuidance(docs,ownerField){
@@ -7475,8 +7477,9 @@ function documentRenewalGuidance(docs,ownerField){
   if(!previous||new Date(doc.submitted_at||0)>new Date(previous.submitted_at||0))latestByType.set(key,doc);
  });
  const approved=[...latestByType.values()].filter(doc=>doc.review_status==="approved"&&doc.valid_until);
- const expired=approved.filter(doc=>doc.valid_until<today);
- const soon=approved.map(doc=>({...doc,days:Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(today+"T00:00:00"))/86400000)})).filter(doc=>doc.days>=0&&doc.days<=30).sort((a,b)=>a.days-b.days);
+ const requiresFuture=doc=>!!ownerField||doc.document_type==="drivers_license";
+ const expired=approved.filter(doc=>requiresFuture(doc)?doc.valid_until<=today:doc.valid_until<today);
+ const soon=approved.map(doc=>({...doc,days:Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(today+"T00:00:00"))/86400000)})).filter(doc=>requiresFuture(doc)?doc.days>0&&doc.days<=30:doc.days>=0&&doc.days<=30).sort((a,b)=>a.days-b.days);
  if(expired.length)return "RENEWAL REQUIRED: "+expired.length+" approved document(s) have expired. Upload current replacements and wait for approval before accepting trips.";
  if(soon.length)return "RENEWAL REMINDER: "+soon.map(doc=>(doc.document_type||"Document").replaceAll("_"," ")+" expires in "+doc.days+" day(s)").join("; ")+". Arrange a replacement early; it must be reviewed before it can be used.";
  return "Renewal check: no approved document expiry within the next 30 days is currently recorded.";
@@ -7537,7 +7540,7 @@ async function loadDriverVerificationDocuments(){
   const status=document.createElement("p");status.className="muted";
   const reviewStatus=(doc.review_status||"status unavailable").replaceAll("_"," ").toUpperCase();
   const submitted=doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"}):"date unavailable";
-  status.textContent="Review status: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data);
+  status.textContent="Review status: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,false)+documentReplacementLabel(doc,data);
   row.append(name,status);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=(doc.review_status==="rejected"?"What needs correcting: ":"Administrator note: ")+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
@@ -7597,7 +7600,7 @@ async function loadDriverVehiclesInternal() {
       const doc=latest(type);
       const line=document.createElement("div");line.className="muted";
       const statusText=doc?doc.review_status.toUpperCase():"NOT SUBMITTED";
-      const expiryText=doc?.valid_until?" · "+documentExpiryLabel(doc.valid_until):"";
+      const expiryText=doc?.valid_until?" · "+documentExpiryLabel(doc.valid_until,type,true):"";
       line.textContent=type.replaceAll("_"," ")+": "+statusText+expiryText;
       documentStatusList.appendChild(line);
       if(doc?.review_status==="rejected"&&String(doc.review_note||"").trim()){
@@ -7719,7 +7722,7 @@ async function loadDriverVehicleDocuments(){
   const status=document.createElement("p");status.className="muted";
   const reviewStatus=(doc.review_status||"status unavailable").replaceAll("_"," ").toUpperCase();
   const submitted=doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"}):"date unavailable";
-  status.textContent="Review: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until)+documentReplacementLabel(doc,data,"vehicle_id");
+  status.textContent="Review: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,true)+documentReplacementLabel(doc,data,"vehicle_id");
   row.append(title,vehicle,status);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=(doc.review_status==="rejected"?"What needs correcting: ":"Administrator note: ")+doc.review_note;row.appendChild(note);}
   area.appendChild(row);
@@ -8436,7 +8439,7 @@ async function loadAdminDriverDocuments(messageBox){
   const title=document.createElement("strong");
   title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"driver_id")+adminDocumentExpiryAttention(doc,docs,"driver_id");
   const driver=document.createElement("p");driver.className="muted";
-  driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString()+" · "+documentExpiryLabel(doc.valid_until);
+  driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString()+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,!!doc.vehicle_id);
   const view=document.createElement("button");view.className="secondary";view.type="button";view.textContent="View private document";
   view.onclick=async()=>{
    view.disabled=true;
