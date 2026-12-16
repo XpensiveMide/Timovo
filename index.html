@@ -6602,7 +6602,7 @@ async function loadDriverDashboard() {
         return "Rejected. Upload a corrected replacement."+ (note?" Administrator feedback: "+note:"");
       }
       if(doc.review_status==="approved"){
-        if(doc.valid_until&&doc.valid_until<localDateString())return "Expired. Upload a current replacement and await approval.";
+        if(doc.valid_until&&(expiryRequired?doc.valid_until<=localDateString():doc.valid_until<localDateString()))return "Expired. Upload a current replacement and await approval.";
         if(expiryRequired&&!doc.valid_until)return "Expiry date missing. Submit a current licence showing its expiry date.";
         return "Approved and current.";
       }
