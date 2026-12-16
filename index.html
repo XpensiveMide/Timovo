@@ -2360,8 +2360,8 @@ async function login(){
    else{message("authMessage","Sign-in is temporarily unavailable. Check your connection and try again.");}
    return;
   }
-  resend.classList.add("hidden");currentUser=data.user;await refreshAccount();
- }catch(error){message("authMessage","Sign-in could not be confirmed. Check your connection and try again.");}
+  resend.classList.add("hidden");currentUser=data.user;message("authMessage","Your sign-in was accepted. Opening your TIMOVO account...");await refreshAccount(data.user);
+ }catch(error){console.error("TIMOVO sign-in handoff failed",error);message("authMessage","Your sign-in may have succeeded, but TIMOVO could not finish opening your account. Refresh the page; do not create another account.");}
 }
 
 async function logout(){
@@ -2630,9 +2630,9 @@ async function acceptExistingAccountConsent(){
 }
 
 let latestAccountRefresh=0;
-async function refreshAccount(){
+async function refreshAccount(knownUser=null){
  const refreshId=++latestAccountRefresh;
- const {data}=await db.auth.getUser();
+ const data=knownUser?.id?{user:knownUser}:(await db.auth.getUser()).data;
  if(refreshId!==latestAccountRefresh)return;
  currentUser=data.user;
  const refreshUserId=currentUser?.id||null;
@@ -2676,6 +2676,7 @@ async function refreshAccount(){
   if(gateMessage)gateMessage.textContent="We could not verify your account consent. Your private workspace remains locked. Please refresh and try again.";
   const gateButton=document.getElementById("timovoConsentGateButton");
   if(gateButton)gateButton.disabled=true;
+  consentGate?.scrollIntoView({behavior:"smooth",block:"center"});
   return;
  }
  if(!consentRecord){
@@ -2687,6 +2688,7 @@ async function refreshAccount(){
   if(gateMessage)gateMessage.textContent="This one-time confirmation is required before you can access your existing TIMOVO account.";
   const gateButton=document.getElementById("timovoConsentGateButton");
   if(gateButton)gateButton.disabled=false;
+  consentGate?.scrollIntoView({behavior:"smooth",block:"center"});
   return;
  }
  setHidden(authForm,true);
@@ -5625,7 +5627,7 @@ db.auth.onAuthStateChange((event,session)=>{
   tripChatPollers.clear();
  }
  currentUser=nextUser;
- setTimeout(()=>refreshAccount(),0);
+ if(event!=="SIGNED_IN"){setTimeout(()=>{refreshAccount(nextUser).catch(error=>{console.error("TIMOVO account refresh failed",error);message("authMessage","Your sign-in was accepted, but TIMOVO could not finish opening your account. Refresh the page; your account and data are safe.");});},0);}
 });
 
 async function loadBookings(){
