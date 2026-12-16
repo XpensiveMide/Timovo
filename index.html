@@ -8209,6 +8209,11 @@ async function loadAdminSafetyReports(messageBox){
  const reviewCount=reports.filter(r=>r.status==="under_review").length;
  const urgentCount=reports.filter(r=>r.immediate_danger&&!["resolved","dismissed"].includes(r.status)).length;
  const resolvedCount=reports.filter(r=>r.status==="resolved").length;
+ const triageNotice=document.createElement("div");
+ triageNotice.className="ct-module-note";
+ triageNotice.style.cssText="margin:12px 0;padding:12px;border-left:4px solid #b45309;background:#fff8eb";
+ triageNotice.textContent="URGENT REPORTS: A reporter's immediate-danger flag requests priority human review; it is not independently verified evidence or an emergency-service alert. Follow approved contact procedures. For an active emergency, call 112. This dashboard does not dispatch responders.";
+ area.appendChild(triageNotice);
  const summary=document.createElement("div");summary.className="ct-metrics-grid";
  [[ "Open reports",openCount ],[ "Immediate danger",urgentCount ],[ "Under review",reviewCount ],[ "Resolved",resolvedCount ],[ "Loaded",reports.length ]].forEach(([label,value])=>{
   const tile=document.createElement("div");tile.className="ct-metric-card";
@@ -8222,7 +8227,7 @@ async function loadAdminSafetyReports(messageBox){
  if(window.matchMedia("(max-width:760px)").matches)toolbar.style.gridTemplateColumns="minmax(0,1fr)";
  const search=document.createElement("input");search.type="search";search.placeholder="Search report, booking, account or description";search.setAttribute("aria-label","Search safety reports");
  const filter=document.createElement("select");filter.setAttribute("aria-label","Filter safety reports");
- [["open","Open reports"],["all","All loaded reports"],["under_review","Under review"],["resolved","Resolved"],["dismissed","Dismissed"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;filter.appendChild(option);});
+ [["open","Open reports"],["immediate_danger","Immediate danger · open"],["all","All loaded reports"],["under_review","Under review"],["resolved","Resolved"],["dismissed","Dismissed"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;filter.appendChild(option);});
  filter.value="open";
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh reports";refresh.onclick=()=>void loadAdminSafetyReports(messageBox);
  toolbar.append(search,filter,refresh);area.appendChild(toolbar);
@@ -8232,7 +8237,8 @@ async function loadAdminSafetyReports(messageBox){
   const query=search.value.trim().toLowerCase();
   const selected=filter.value;
   const visible=reports.filter(report=>{
-   const statusMatch=selected==="all"||(selected==="open"?!["resolved","dismissed"].includes(report.status):report.status===selected);
+   const reportOpen= !["resolved","dismissed"].includes(report.status);
+   const statusMatch=selected==="all"||(selected==="open"&&reportOpen)||(selected==="immediate_danger"&&reportOpen&&Boolean(report.immediate_danger))||(selected!=="open"&&selected!=="all"&&selected!=="immediate_danger"&&report.status===selected);
    const haystack=[report.id,report.booking_id,report.reporter_id,report.reported_user_id,report.category,report.description,report.admin_note].join(" ").toLowerCase();
    return statusMatch&&(!query||haystack.includes(query));
   });
@@ -8247,7 +8253,7 @@ async function loadAdminSafetyReports(messageBox){
    const isOpen=!["resolved","dismissed"].includes(report.status);
    const agingFlag=isOpen&&ageHours>=72?" · ESCALATE (72H+)":isOpen&&ageHours>=24?" · AGING (24H+)":"";
    title.textContent=(report.immediate_danger&&isOpen?"URGENT · IMMEDIATE DANGER · ":"")+String(report.category||"safety report").replaceAll("_"," ").toUpperCase()+" · "+String(report.status||"unknown").replaceAll("_"," ").toUpperCase()+(isOpen?" · "+ageLabel.toUpperCase():"")+agingFlag;
-   const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString()+(report.immediate_danger?" · REPORTER MARKED IMMEDIATE DANGER":"");
+   const meta=document.createElement("p");meta.className="muted";meta.textContent="Report: "+report.id+" · Booking: "+report.booking_id+" · Submitted: "+new Date(report.created_at).toLocaleString()+(report.immediate_danger?" · REPORTER FLAGGED IMMEDIATE DANGER (VERIFY DETAILS)":"");
    const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
    const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
    card.append(title,meta,parties,body);
