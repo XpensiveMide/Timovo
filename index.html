@@ -1181,6 +1181,16 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div>
  <p class="timovo-auth-trust"><span aria-hidden="true">✦</span><span>After creating your account, you can connect a social account in Settings. It will only open the TIMOVO account it was linked to.</span></p>
 </div>
+<div id="timovoConsentGate" class="timovo-auth-shell hidden" aria-labelledby="timovoConsentGateTitle">
+ <div class="timovo-auth-intro">
+  <span class="timovo-auth-kicker">ONE QUICK ACCOUNT CHECK</span>
+  <h3 id="timovoConsentGateTitle">Before you continue</h3>
+  <p>To keep TIMOVO for adults only, please confirm your age and acknowledge the current account terms.</p>
+ </div>
+ <label class="timovo-consent-row"><input id="existingAccountConsentAccepted" type="checkbox"><span>I confirm that I am 18 years of age or older, agree to TIMOVO's <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>, and acknowledge the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</span></label>
+ <p id="timovoConsentGateMessage" class="muted" aria-live="polite">This confirmation is required once before accessing your account.</p>
+ <button id="timovoConsentGateButton" class="primary timovo-auth-submit" type="button" onclick="acceptExistingAccountConsent()">Confirm and continue</button>
+</div>
 <div id="loggedIn" class="hidden">
 
 <section class="timovo-settings-card" id="accountSettingsHub" aria-label="My TIMOVO Account">
@@ -2553,6 +2563,32 @@ document.getElementById("trustedContactForm")?.addEventListener("submit",async e
  finally{button.disabled=false;button.textContent="Save trusted contact";}
 });
 
+async function acceptExistingAccountConsent(){
+ if(IS_DEPLOY_PREVIEW){message("timovoConsentGateMessage","Account consent is disabled in this development preview.");return;}
+ if(!currentUser?.id){message("timovoConsentGateMessage","Your sign-in could not be confirmed. Sign in again.");return;}
+ const checkbox=document.getElementById("existingAccountConsentAccepted");
+ const button=document.getElementById("timovoConsentGateButton");
+ const note=document.getElementById("timovoConsentGateMessage");
+ if(!checkbox?.checked){if(note)note.textContent="Please confirm that you are 18 or older and accept the Terms of Service and Privacy Notice.";return;}
+ if(button){button.disabled=true;button.textContent="Saving confirmation…";}
+ if(note)note.textContent="Recording your confirmation securely…";
+ try{
+  const {error}=await db.rpc("timovo_accept_existing_account_consent",{
+   p_age_confirmed:true,
+   p_terms_accepted:true,
+   p_terms_version:TIMOVO_TERMS_VERSION,
+   p_privacy_version:TIMOVO_PRIVACY_VERSION
+  });
+  if(error){if(note)note.textContent="We could not save your confirmation. Your account remains protected; please try again.";return;}
+  checkbox.checked=false;
+  await refreshAccount();
+ }catch(_){
+  if(note)note.textContent="We could not confirm that your response was saved. Refresh your account before retrying.";
+ }finally{
+  if(button){button.disabled=false;button.textContent="Confirm and continue";}
+ }
+}
+
 let latestAccountRefresh=0;
 async function refreshAccount(){
  const refreshId=++latestAccountRefresh;
@@ -2568,10 +2604,13 @@ async function refreshAccount(){
  const driverDashboard=document.getElementById("driverDashboard");
  const setHidden=(element,hidden)=>{if(element)element.classList.toggle("hidden",hidden);};
 
- setHidden(document.getElementById("authForm"),!!currentUser);
- setHidden(document.getElementById("loggedIn"),!currentUser);
-
+ const authForm=document.getElementById("authForm");
+ const loggedIn=document.getElementById("loggedIn");
+ const consentGate=document.getElementById("timovoConsentGate");
  if(!currentUser){
+  setHidden(authForm,false);
+  setHidden(loggedIn,true);
+  setHidden(consentGate,true);
   timovoTrustedContacts=[];
   window.timovoAccountRole=null;
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,false);
@@ -2587,7 +2626,32 @@ async function refreshAccount(){
   return;
  }
 
- setHidden(document.getElementById("accountSettingsHub"),false);
+ const {data:consentRecord,error:consentLookupError}=await db.from("timovo_account_consents").select("user_id").eq("user_id",refreshUserId).maybeSingle();
+ if(!isCurrentAccount())return;
+ if(consentLookupError){
+  setHidden(authForm,true);setHidden(loggedIn,true);setHidden(consentGate,false);
+  setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(notificationSection,true);setHidden(driverDashboard,true);
+  setHidden(document.getElementById("driverApplicationEntry"),true);
+  const gateMessage=document.getElementById("timovoConsentGateMessage");
+  if(gateMessage)gateMessage.textContent="We could not verify your account consent. Your private workspace remains locked. Please refresh and try again.";
+  const gateButton=document.getElementById("timovoConsentGateButton");
+  if(gateButton)gateButton.disabled=true;
+  return;
+ }
+ if(!consentRecord){
+  setHidden(authForm,true);setHidden(loggedIn,true);setHidden(consentGate,false);
+  setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(notificationSection,true);setHidden(driverDashboard,true);
+  setHidden(document.getElementById("driverApplicationEntry"),true);
+  setHidden(document.getElementById("passengerBookingsPanel"),true);
+  const gateMessage=document.getElementById("timovoConsentGateMessage");
+  if(gateMessage)gateMessage.textContent="This one-time confirmation is required before you can access your existing TIMOVO account.";
+  const gateButton=document.getElementById("timovoConsentGateButton");
+  if(gateButton)gateButton.disabled=false;
+  return;
+ }
+ setHidden(authForm,true);
+ setHidden(consentGate,true);
+ setHidden(loggedIn,false);
  // Restore personal profile data as soon as the authenticated user is known.
  // Profile loading must not wait for separate role/driver permission lookups.
  await loadProfile();
