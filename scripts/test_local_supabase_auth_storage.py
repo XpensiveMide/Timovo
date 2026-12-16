@@ -224,10 +224,39 @@ def main():
         check=False, capture_output=True, text=True, timeout=20
     )
     if vehicle_policy_probe.returncode != 0:
+        # Isolate whether the vehicle policy's lookup of the caller's own
+        # drivers row is being affected by drivers-table RLS. This comparison
+        # disables drivers RLS only inside the disposable CI transaction,
+        # keeps vehicles RLS enabled, and rolls back the synthetic insert.
+        driver_rls_probe_sql = f"""
+        BEGIN;
+        ALTER TABLE public.vehicles DISABLE TRIGGER guard_vehicle_review_fields_trigger;
+        ALTER TABLE public.drivers DISABLE ROW LEVEL SECURITY;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles
+          (driver_id, vehicle_type, make, model, color, plate_number)
+        VALUES
+          ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:7].upper()}C')
+        RETURNING driver_id;
+        ROLLBACK;
+        """
+        driver_rls_probe = subprocess.run(
+            ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", driver_rls_probe_sql],
+            check=False, capture_output=True, text=True, timeout=20
+        )
+        diagnosis = (
+            "The vehicle INSERT succeeds only when drivers-table RLS is disabled "
+                       if driver_rls_probe.returncode == 0 else
+            "The vehicle INSERT still fails when drivers-table RLS is disabled"
+        )
         fail(
-            "Vehicle INSERT failed under a direct authenticated PostgreSQL session; "
-            f"stdout={vehicle_policy_probe.stdout.strip()!r}; "
-            f"stderr={vehicle_policy_probe.stderr.strip()!r}"
+            f"Vehicle INSERT failed under the normal authenticated PostgreSQL session. {diagnosis}; "
+            f"normal_stdout={vehicle_policy_probe.stdout.strip()!r}; "
+            f"normal_stderr={vehicle_policy_probe.stderr.strip()!r}; "
+            f"isolated_stdout={driver_rls_probe.stdout.strip()!r}; "
+            f"isolated_stderr={driver_rls_probe.stderr.strip()!r}"
         )
 
     vehicle_payload = {
