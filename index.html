@@ -3933,7 +3933,8 @@ function addTripSafetyReport(container,bookingId){
  const reporterId=currentUser?.id||null;
  const isReportCurrent=()=>Boolean(reporterId&&currentUser?.id===reporterId&&["passenger","driver"].includes(window.timovoAccountRole));
  const panel=document.createElement("div");panel.className="offeritem";
- const heading=document.createElement("strong");heading.textContent="Trip safety & emergency help";
+ panel.id="tripSafetyReport-"+String(bookingId);
+ const heading=document.createElement("strong");heading.textContent="Trip issue, safety & emergency help";
  const emergency=document.createElement("section");
  emergency.setAttribute("role","note");
  emergency.style.cssText="margin:10px 0 14px;padding:12px;border:1px solid #efc7bc;border-radius:12px;background:#fff1ed";
@@ -5077,6 +5078,22 @@ async function loadBookingsInternal(loadId){
     completionNotice.appendChild(completed);
    }
    div.appendChild(completionNotice);
+   const issueButton=document.createElement("button");
+   issueButton.type="button";
+   issueButton.className="secondary";
+   issueButton.textContent="Something wrong with this trip? Report an issue";
+   issueButton.style.cssText="margin:8px 0 4px";
+   issueButton.addEventListener("click",()=>{
+    const reportPanel=document.getElementById("tripSafetyReport-"+String(item.id));
+    if(reportPanel){
+     reportPanel.scrollIntoView({behavior:"smooth",block:"center"});
+     const reportDescription=reportPanel.querySelector("textarea");
+     if(reportDescription)setTimeout(()=>reportDescription.focus({preventScroll:true}),350);
+    }else{
+     message("bookingMessage","The trip report form is not available yet. Refresh your bookings and try again.");
+    }
+   });
+   div.appendChild(issueButton);
   }
   if(item.status==="completed" && item.driver_id){
    void renderTripReview(div,item.id);
