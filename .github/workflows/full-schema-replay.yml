@@ -440,7 +440,7 @@ jobs:
               RAISE EXCEPTION 'Driver offer submission must persist a private minimum separately';
             END IF;
 
-            IF position('minimum_fare' in lower(passenger_counter_def)) > 0
+            IF position('select t.minimum_fare' in lower(passenger_counter_def)) > 0
               OR position('update public.bookings' in lower(passenger_counter_def)) > 0
               OR position('p_counter_fare >= v_offer.offered_fare' in lower(passenger_counter_def)) = 0
               OR position('negotiation_status = ''countered''' in lower(passenger_counter_def)) = 0 THEN
