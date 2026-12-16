@@ -251,12 +251,70 @@ def main():
                        if driver_rls_probe.returncode == 0 else
             "The vehicle INSERT still fails when drivers-table RLS is disabled"
         )
+        # Narrow down the WITH CHECK expression by rebuilding it incrementally.
+        # All DDL and synthetic INSERT attempts run in one disposable transaction
+        # and are rolled back. This does not touch hosted TIMOVO.
+        policy_clause_probe_sql = f"""
+        BEGIN;
+        ALTER TABLE public.vehicles DISABLE TRIGGER USER;
+        ALTER TABLE public.drivers DISABLE ROW LEVEL SECURITY;
+        DROP POLICY IF EXISTS "Registered non-admin drivers add own vehicles" ON public.vehicles;
+        CREATE POLICY "Registered non-admin drivers add own vehicles"
+          ON public.vehicles FOR INSERT TO authenticated
+          WITH CHECK (driver_id = (SELECT auth.uid()));
+        SAVEPOINT clause_one;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number)
+          VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:7].upper()}D');
+        ROLLBACK TO SAVEPOINT clause_one;
+        RESET ROLE;
+        DROP POLICY "Registered non-admin drivers add own vehicles" ON public.vehicles;
+        CREATE POLICY "Registered non-admin drivers add own vehicles"
+          ON public.vehicles FOR INSERT TO authenticated
+          WITH CHECK (
+            driver_id = (SELECT auth.uid())
+            AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = (SELECT auth.uid()))
+          );
+        SAVEPOINT clause_two;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number)
+          VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:7].upper()}E');
+        ROLLBACK TO SAVEPOINT clause_two;
+        RESET ROLE;
+        DROP POLICY "Registered non-admin drivers add own vehicles" ON public.vehicles;
+        CREATE POLICY "Registered non-admin drivers add own vehicles"
+          ON public.vehicles FOR INSERT TO authenticated
+          WITH CHECK (
+            driver_id = (SELECT auth.uid())
+            AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = (SELECT auth.uid()))
+            AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = (SELECT auth.uid()))
+          );
+        SAVEPOINT clause_three;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number)
+          VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:7].upper()}F');
+        ROLLBACK TO SAVEPOINT clause_three;
+        RESET ROLE;
+        ROLLBACK;
+        """
+        clause_probe = subprocess.run(
+            ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=0", "-c", policy_clause_probe_sql],
+            check=False, capture_output=True, text=True, timeout=20
+        )
         fail(
             f"Vehicle INSERT failed under the normal authenticated PostgreSQL session. {diagnosis}; "
             f"normal_stdout={vehicle_policy_probe.stdout.strip()!r}; "
             f"normal_stderr={vehicle_policy_probe.stderr.strip()!r}; "
-            f"isolated_stdout={driver_rls_probe.stdout.strip()!r}; "
-            f"isolated_stderr={driver_rls_probe.stderr.strip()!r}"
+            f"drivers_rls_stdout={driver_rls_probe.stdout.strip()!r}; "
+            f"drivers_rls_stderr={driver_rls_probe.stderr.strip()!r}; "
+            f"incremental_policy_stdout={clause_probe.stdout.strip()!r}; "
+            f"incremental_policy_stderr={clause_probe.stderr.strip()!r}"
         )
 
     vehicle_payload = {
