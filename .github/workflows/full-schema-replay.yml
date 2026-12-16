@@ -7,6 +7,7 @@ on:
       - release/safe-driver-discovery
       - feature/fair-fare-negotiation-mainline
       - feature/fair-fare-negotiation
+      - feature/dual-workspace-account-foundation
   workflow_dispatch:
 
 permissions:
@@ -111,6 +112,7 @@ jobs:
             20261212000800_safe_driver_discovery_release.sql \
             20261213000100_allow_iphone_heic_document_uploads.sql \
             20261213000200_hybrid_fare_negotiation.sql
+            20261216190000_dual_workspace_passenger_capabilities.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -179,6 +181,79 @@ jobs:
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
           echo "Baseline restore and all fourteen pending release migrations succeeded."
+
+      - name: Verify dual-workspace passenger and driver boundaries
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            booking_insert_check text;
+            rpc regprocedure;
+            rpc_definition text;
+            passenger_rpcs regprocedure[] := ARRAY[
+              'public.customer_accept_driver_offer(uuid)'::regprocedure,
+              'public.customer_cancel_assigned_booking(uuid,text)'::regprocedure,
+              'public.customer_cancel_pending_booking(uuid,text)'::regprocedure,
+              'public.customer_counter_driver_offer(uuid,numeric)'::regprocedure,
+              'public.customer_decline_driver_offer(uuid)'::regprocedure,
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure,
+              'public.customer_get_assigned_driver_details(uuid)'::regprocedure,
+              'public.customer_get_driver_offer_summary(uuid,uuid)'::regprocedure,
+              'public.customer_request_trip_refund(uuid,text)'::regprocedure
+            ];
+          BEGIN
+            SELECT with_check INTO booking_insert_check
+            FROM pg_policies
+            WHERE schemaname='public' AND tablename='bookings'
+              AND policyname='Passenger accounts create their own pending bookings'
+              AND cmd='INSERT';
+            IF booking_insert_check IS NULL
+              OR booking_insert_check NOT ILIKE '%customer_id%'
+              OR booking_insert_check NOT ILIKE '%admin_users%'
+              OR booking_insert_check ILIKE '%drivers%' THEN
+              RAISE EXCEPTION 'Passenger booking INSERT policy must preserve owner/pending/admin checks without excluding driver-record holders';
+            END IF;
+
+            FOREACH rpc IN ARRAY passenger_rpcs LOOP
+              SELECT pg_get_functiondef(rpc) INTO rpc_definition;
+              IF rpc_definition IS NULL
+                OR rpc_definition NOT ILIKE '%auth.uid%'
+                OR rpc_definition NOT ILIKE '%admin_users%' THEN
+                RAISE EXCEPTION 'Passenger RPC % is missing authenticated identity or explicit administrator exclusion', rpc;
+              END IF;
+              IF has_function_privilege('anon', rpc, 'EXECUTE')
+                OR NOT has_function_privilege('authenticated', rpc, 'EXECUTE') THEN
+                RAISE EXCEPTION 'Passenger RPC % has incorrect execution grants', rpc;
+              END IF;
+            END LOOP;
+
+            SELECT pg_get_functiondef(
+              'public.customer_accept_driver_offer(uuid)'::regprocedure
+            ) INTO rpc_definition;
+            IF rpc_definition NOT ILIKE '%driver_has_current_license%'
+              OR rpc_definition NOT ILIKE '%vehicle_has_current_documents%'
+              OR rpc_definition NOT ILIKE '%driver_presence%'
+              OR rpc_definition NOT ILIKE '%verification_status%'
+              OR rpc_definition NOT ILIKE '%is_available%'
+              OR rpc_definition NOT ILIKE '%service_cities%' THEN
+              RAISE EXCEPTION 'Passenger offer acceptance must retain driver, vehicle, licence, location and service-area readiness checks';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure
+            ) INTO rpc_definition;
+            IF rpc_definition NOT ILIKE '%driver_has_current_license%'
+              OR rpc_definition NOT ILIKE '%vehicle_has_current_documents%'
+              OR rpc_definition NOT ILIKE '%driver_presence%'
+              OR rpc_definition NOT ILIKE '%service_cities%' THEN
+              RAISE EXCEPTION 'Nearby-driver discovery must retain verified driver, vehicle, licence, fresh location and active-area checks';
+            END IF;
+          END
+          $check$;
+          SQL
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
