@@ -95,8 +95,18 @@ begin
     raise exception 'This driver offer is no longer available';
   end if;
 
-  -- Strict driver-set pricing: the accepted amount is always the original quote.
-  v_fare := v_offer.offered_fare;
+  -- A passenger may accept the original driver quote, or a revised driver
+  -- counteroffer. A passenger counter awaiting a driver response is not final.
+  if v_offer.negotiation_status = 'driver_countered' then
+    if v_offer.driver_counter_fare is null then
+      raise exception 'The revised driver fare is no longer available';
+    end if;
+    v_fare := v_offer.driver_counter_fare;
+  elsif v_offer.negotiation_status = 'none' then
+    v_fare := v_offer.offered_fare;
+  else
+    raise exception 'This offer is awaiting a negotiation response';
+  end if;
 
   v_vehicle_id := v_offer.vehicle_id;
   if v_vehicle_id is null then
@@ -137,7 +147,15 @@ begin
   where id = v_booking_id;
 
   update public.driver_offers
-  set status = case when id = p_offer_id then 'accepted' else 'rejected' end
+  set status = case when id = p_offer_id then 'accepted' else 'rejected' end,
+      negotiation_status = case
+        when id = p_offer_id and negotiation_status = 'driver_countered' then 'accepted'
+        else negotiation_status
+      end,
+      counter_response_at = case
+        when id = p_offer_id and negotiation_status = 'driver_countered' then pg_catalog.now()
+        else counter_response_at
+      end
   where booking_id = v_booking_id and status = 'pending';
 
   update public.driver_offers set status = 'rejected'
