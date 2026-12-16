@@ -3695,10 +3695,14 @@ async function loadDriverWeeklyGoals(notice=""){
   const tripPct=Math.min(100,Math.round(completed/tripGoal*100));
   const farePct=fareGoal>0?Math.min(100,Math.round(gross/fareGoal*100)):0;
   const money=value=>"₦"+Math.round(value).toLocaleString("en-NG");
+  const weekStart=data.week_starts_at?new Date(data.week_starts_at):null;
+  const weekEnd=weekStart&&!Number.isNaN(weekStart.getTime())?new Date(weekStart.getTime()+6*24*60*60*1000):null;
+  const dateLabel=value=>value.toLocaleDateString("en-NG",{timeZone:"Africa/Lagos",day:"numeric",month:"short",year:"numeric"});
+  const weekPeriod=weekStart&&weekEnd&&!Number.isNaN(weekStart.getTime())?"Week: "+dateLabel(weekStart)+" – "+dateLabel(weekEnd)+" · Nigeria time":"Week resets Monday at 00:00 Nigeria time.";
   area.innerHTML=`<section class="panel" aria-labelledby="driverWeeklyGoalsTitle">
    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
     <div><small style="color:#829b4c;font-weight:900;letter-spacing:1.8px">DRIVER ADVANTAGE</small><h3 id="driverWeeklyGoalsTitle" style="margin:7px 0">Your weekly goals</h3>
-    <p class="muted">Set a realistic target and track completed trips from your own TIMOVO account. Week resets Monday at 00:00 Nigeria time.</p></div>
+    <p class="muted">Set a realistic target and track completed trips from your own TIMOVO account. ${weekPeriod}</p></div>
     <span class="pill">REAL ACTIVITY ONLY</span>
    </div>
    <div class="bookingitem" style="margin:12px 0">
@@ -3709,7 +3713,7 @@ async function loadDriverWeeklyGoals(notice=""){
    <div class="bookingitem" style="margin:12px 0">
     <div style="display:flex;justify-content:space-between;gap:10px"><strong>Gross agreed fares</strong><strong>${money(gross)}${fareGoal>0?" / "+money(fareGoal):""}</strong></div>
     ${fareGoal>0?`<div role="progressbar" aria-label="Weekly gross agreed fare goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${farePct}" style="height:9px;background:#e7ece6;border-radius:99px;overflow:hidden;margin:9px 0"><div style="height:100%;width:${farePct}%;background:linear-gradient(90deg,#d3ad60,#f0d99a);border-radius:99px"></div></div><p class="muted">${money(Math.max(0,fareGoal-gross))} remaining to your gross-fare target.</p>`:"<p class='muted'>No gross-fare target set yet.</p>"}
-    <p class="muted">Gross agreed fares are not take-home earnings, platform-fee deductions or confirmed payouts.</p>
+    <p class="muted">This total uses completed trips' agreed fares, whether or not the passenger paid online. It is not take-home earnings, platform-fee deductions or confirmed payouts.</p>
    </div>
    <div class="row" style="margin-top:14px">
     <div class="field"><label for="driverWeeklyTripGoal">WEEKLY COMPLETED-TRIP TARGET</label><input id="driverWeeklyTripGoal" type="number" min="1" max="200" step="1" value="${tripGoal}"></div>
