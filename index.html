@@ -7169,16 +7169,23 @@ async function loadDriverOpenBookings() {
         }
         const selectedVehicle=compatibleVehicles.find(vehicle=>vehicle.id===vehicleSelect.value);
         if(!selectedVehicle){statusMessage("Choose a valid approved vehicle before sending your fare.");return;}
-        const vehicleSummary=[selectedVehicle.color,selectedVehicle.make,selectedVehicle.model,selectedVehicle.vehicle_type].filter(Boolean).join(" · ");
+        const vehicleSummary=[selectedVehicle.color,selectedVehicle.make,selectedVehicle.model,selectedVehicle.vehicle_type,selectedVehicle.plate_number].filter(Boolean).join(" · ");
+        const pickupSummary=job.journey_type==="intercity"?job.pickup+", "+job.city+", "+job.state:job.pickup+", "+job.city+", "+job.state;
+        const destinationSummary=job.journey_type==="intercity"?job.destination+", "+job.destination_city+", "+job.destination_state:job.destination+", "+job.city+", "+job.state;
+        const scheduledSummary=job.scheduled_at?new Date(job.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"AS SOON AS ACCEPTED";
         const fareReview=[
           "REVIEW YOUR FARE OFFER",
           "",
-          "Passenger route: "+job.pickup+" → "+job.destination,
-          "Vehicle: "+(vehicleSummary||"Approved vehicle selected"),
-          "Quoted fare: ₦"+amount.toLocaleString("en-NG"),
+          "Service: "+String(job.service_type||"Ride").toUpperCase()+" · "+(job.journey_type==="intercity"?"INTERCITY":"LOCAL"),
+          "Pickup: "+pickupSummary,
+          "Destination: "+destinationSummary,
+          "Pickup timing: "+scheduledSummary,
+          "Vehicle you selected: "+(vehicleSummary||"Approved vehicle selected"),
+          "Your quoted fare: ₦"+amount.toLocaleString("en-NG"),
           "",
           "Your private minimum fare is not shared with the passenger.",
-          "The booking is not assigned until the passenger accepts your offer.",
+          "The passenger will see your selected vehicle and quoted fare.",
+          "Sending this offer does not assign the trip. Assignment happens only after passenger acceptance.",
           "",
           "Send this fare offer?"
         ].join("\\n");
