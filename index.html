@@ -3445,15 +3445,24 @@ async function loadNotificationsInternal() {
      if(role==="passenger")await loadBookings();
      else await loadDriverActiveTrips();
      if(currentUser?.id!==uid||window.timovoAccountRole!==role)return;
-     const targetId=role==="passenger"?"bookingHistory":"driverActiveTrips";
-     const target=document.getElementById(targetId)?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
+     let target=role==="passenger"
+      ?document.getElementById("bookingHistory")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]')
+      :document.getElementById("driverActiveTrips")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
+     if(!target&&role==="driver"){
+      // Fare-counteroffer notifications refer to pending requests, not active trips.
+      await loadDriverOpenBookings();
+      if(currentUser?.id!==uid||window.timovoAccountRole!==role)return;
+      target=document.getElementById("driverOpenBookings")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
+     }
      if(target){
       target.scrollIntoView({behavior:"smooth",block:"center"});
       target.classList.remove("timovo-notification-focus");
       void target.offsetWidth;
       target.classList.add("timovo-notification-focus");
      }else{
-      message("bookingMessage","This trip is not currently visible in your active trip list. Check its latest status or your booking history.");
+      message("bookingMessage",role==="driver"
+       ?"This request is not currently available in your active trips or eligible booking requests. Check your driver availability and refresh."
+       :"This trip is not currently visible in your booking history. Refresh your bookings to check its latest status.");
      }
     }catch(_){message("bookingMessage","We couldn't open this trip. Refresh your bookings and try again.");}
     finally{openTrip.disabled=false;openTrip.textContent="View this trip";}
@@ -6706,6 +6715,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   data.forEach(trip => {
     const card = document.createElement("div");
     card.className = "driverjob";
+    card.dataset.bookingId=job.id;
     card.dataset.bookingId=trip.id;
     const heading = document.createElement("strong");
     heading.textContent = trip.service_type.toUpperCase() + " · " + trip.status.replace("_"," ").toUpperCase();
