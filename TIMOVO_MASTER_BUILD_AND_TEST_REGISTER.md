@@ -147,3 +147,13 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 - Fare negotiation state-transition, local Auth/TOTP, and private Storage tests have not yet passed; they must run after the ACL check is green.
 - Profile-photo persistence after a real iPhone refresh still requires user-device verification.
 - Do not treat this register as evidence that unchecked features are implemented.
+
+## Latest replay result (16 December 2026)
+
+- Workflow run `49897145470` completed with **failure** at “Verify fare negotiation state transitions and privacy invariants”.
+- Passed: live schema-only export, Storage settings/policy capture, disposable Supabase startup, schema restore, migration replay, expected feature objects, dual-workspace passenger/driver boundaries, driver-location privacy/RPC permissions, and private fare-terms ACL/permissions.
+- Skipped: local Auth/TOTP MFA and private Storage runtime tests, because the preceding fare-state assertion failed.
+- Read-only comparison of live RPC definitions shows the live `customer_accept_driver_offer` currently uses the original `offered_fare` only and does not complete a `driver_countered` offer using `driver_counter_fare`. The feature migration's replacement acceptance function also currently lacks that negotiated-fare branch. This is a real incomplete workflow, not merely a test regex issue.
+- The passenger counteroffer function in the feature migration also needs to remain compatible with dual-role accounts; the live version checks `profiles.role='customer'`, which would block a dual-role account if not replaced by the migration.
+- Next required fix: implement and test the full acceptance state transition (original offer OR mutually accepted driver counteroffer), retain ownership/admin checks, ensure only the driver reads their private minimum, and confirm fare-floor enforcement. Then rerun schema replay and proceed to Auth/TOTP and private Storage tests.
+- Production database, live deployment, and PR merge remain untouched. Do not mark fare negotiation or release readiness complete.
