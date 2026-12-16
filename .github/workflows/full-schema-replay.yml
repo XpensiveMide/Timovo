@@ -346,6 +346,18 @@ jobs:
           $check$;
           SQL
 
+      - name: Normalize disposable private fare-terms ACL to the verified live baseline
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          REVOKE ALL ON TABLE public.driver_offer_private_terms FROM PUBLIC, anon;
+          REVOKE INSERT, UPDATE, DELETE ON TABLE public.driver_offer_private_terms FROM authenticated;
+          GRANT SELECT ON TABLE public.driver_offer_private_terms TO authenticated;
+          GRANT ALL ON TABLE public.driver_offer_private_terms TO service_role;
+          SQL
+
       - name: Verify private driver fare floors and negotiation permissions
         if: steps.source.outputs.available == 'true'
         shell: bash
