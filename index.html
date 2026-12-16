@@ -5398,7 +5398,10 @@ async function loadBookingsInternal(loadId){
       const pickLabel=document.createElement("span");pickLabel.className="pill";pickLabel.style.marginLeft="6px";pickLabel.textContent="TIMOVO BALANCED PICK";
       card.appendChild(pickLabel);
     }
-    if(activeDriverFare===lowestFare){
+    if(activeDriverFare===lowestFare
+      &&offerSummaries.get(offer.id)?.verified_driver===true
+      &&offerSummaries.get(offer.id)?.dispatch_ready===true
+      &&offer.vehicle?.verification_status==="approved"){
       const lowLabel=document.createElement("span");lowLabel.className="pill";lowLabel.style.marginLeft="6px";lowLabel.textContent="LOWEST AVAILABLE FARE";
       card.appendChild(lowLabel);
     }
