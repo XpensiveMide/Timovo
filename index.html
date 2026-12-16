@@ -2360,7 +2360,7 @@ async function login(){
    else{message("authMessage","Sign-in is temporarily unavailable. Check your connection and try again.");}
    return;
   }
-  resend.classList.add("hidden");currentUser=data.user;await refreshAccount();
+  resend.classList.add("hidden");currentUser=data.user;await refreshAccount(data.user);
  }catch(error){message("authMessage","Sign-in could not be confirmed. Check your connection and try again.");}
 }
 
@@ -2621,7 +2621,7 @@ async function acceptExistingAccountConsent(){
   });
   if(error){if(note)note.textContent="We could not save your confirmation. Your account remains protected; please try again.";return;}
   checkbox.checked=false;
-  await refreshAccount();
+  await refreshAccount(currentUser);
  }catch(_){
   if(note)note.textContent="We could not confirm that your response was saved. Refresh your account before retrying.";
  }finally{
@@ -2630,9 +2630,9 @@ async function acceptExistingAccountConsent(){
 }
 
 let latestAccountRefresh=0;
-async function refreshAccount(){
+async function refreshAccount(knownUser=null){
  const refreshId=++latestAccountRefresh;
- const {data}=await db.auth.getUser();
+ const data=knownUser?.id?{user:knownUser}:(await db.auth.getUser()).data;
  if(refreshId!==latestAccountRefresh)return;
  currentUser=data.user;
  const refreshUserId=currentUser?.id||null;
@@ -2676,6 +2676,7 @@ async function refreshAccount(){
   if(gateMessage)gateMessage.textContent="We could not verify your account consent. Your private workspace remains locked. Please refresh and try again.";
   const gateButton=document.getElementById("timovoConsentGateButton");
   if(gateButton)gateButton.disabled=true;
+  consentGate?.scrollIntoView({behavior:"smooth",block:"center"});
   return;
  }
  if(!consentRecord){
@@ -2687,6 +2688,7 @@ async function refreshAccount(){
   if(gateMessage)gateMessage.textContent="This one-time confirmation is required before you can access your existing TIMOVO account.";
   const gateButton=document.getElementById("timovoConsentGateButton");
   if(gateButton)gateButton.disabled=false;
+  consentGate?.scrollIntoView({behavior:"smooth",block:"center"});
   return;
  }
  setHidden(authForm,true);
@@ -5625,7 +5627,7 @@ db.auth.onAuthStateChange((event,session)=>{
   tripChatPollers.clear();
  }
  currentUser=nextUser;
- setTimeout(()=>refreshAccount(),0);
+ setTimeout(()=>refreshAccount(nextUser),0);
 });
 
 async function loadBookings(){
