@@ -6484,7 +6484,7 @@ async function loadDriverDashboard() {
         status.textContent="A document of this type for this vehicle is already awaiting review. Please wait for the administrator's decision before submitting another copy.";
         return;
       }
-      if(latest?.review_status==="approved"&&(!latest.valid_until||latest.valid_until>=localDateString())){
+      if(latest?.review_status==="approved"&&(type==="vehicle_registration"?(!latest.valid_until||latest.valid_until>localDateString()):!!latest.valid_until&&latest.valid_until>localDateString())){
         status.textContent="This vehicle already has an approved, current document of this type. Submit a replacement only if it is rejected or expires.";
         return;
       }
@@ -6549,7 +6549,7 @@ async function loadDriverDashboard() {
   const latestIdentityDocument=latestDriverDocument("identity");
   const latestLicenseDocument=latestDriverDocument("drivers_license");
   const hasApprovedIdentity=latestIdentityDocument?.review_status==="approved"&&(!latestIdentityDocument.valid_until||latestIdentityDocument.valid_until>=localDateString());
-  const hasCurrentLicense=latestLicenseDocument?.review_status==="approved"&&!!latestLicenseDocument.valid_until&&latestLicenseDocument.valid_until>=localDateString();
+  const hasCurrentLicense=latestLicenseDocument?.review_status==="approved"&&!!latestLicenseDocument.valid_until&&latestLicenseDocument.valid_until>localDateString();
   const approvedVehicleCount=await loadDriverVehicles();
   if(!dashboardIsCurrent())return;
   await loadDriverVehicleDocuments();
@@ -7677,7 +7677,7 @@ async function loadDriverVehiclesInternal() {
     const insurance=latest("insurance");
     const road=latest("roadworthiness");
     const current=(doc,expiryRequired)=>!!doc&&doc.review_status==="approved"
-      &&(expiryRequired?!!doc.valid_until&&doc.valid_until>=today:(!doc.valid_until||doc.valid_until>=today));
+      &&(expiryRequired?!!doc.valid_until&&doc.valid_until>today:(!doc.valid_until||doc.valid_until>today));
     return current(registration,false)
       && current(insurance,true)
       && (!road||current(road,true));
@@ -9462,14 +9462,14 @@ async function loadAdminDashboard() {
       const insurance = latestReviewDocument(docs, "insurance");
       const road = latestReviewDocument(docs, "roadworthiness");
       const current = (doc, expiryRequired) => !!doc && doc.review_status === "approved" &&
-        (expiryRequired ? !!doc.valid_until && doc.valid_until >= today : (!doc.valid_until || doc.valid_until >= today));
+        (expiryRequired ? !!doc.valid_until && doc.valid_until > today : (!doc.valid_until || doc.valid_until > today));
       return current(registration, false) && current(insurance, true) &&
         (!road || current(road, true));
     });
     const currentIdentity = !licenceError && identityDoc?.review_status === "approved" &&
       (!identityDoc.valid_until || identityDoc.valid_until >= today);
     const currentLicence = !licenceError && licenceDoc?.review_status === "approved" &&
-      !!licenceDoc.valid_until && licenceDoc.valid_until >= today;
+      !!licenceDoc.valid_until && licenceDoc.valid_until > today;
     const eligibleArrangement = ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement);
     const arrangementDetailsReady = driver.vehicle_arrangement === "own_vehicle" ||
       (driver.vehicle_arrangement === "partner_vehicle" &&
