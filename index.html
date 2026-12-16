@@ -4439,6 +4439,15 @@ async function renderTripChat(container,bookingId){
  // Realtime is the fast path; polling keeps chat usable when a mobile
  // connection suspends or drops its realtime websocket.
  const poller=setInterval(()=>{
+  // Booking cards are rebuilt during refreshes. Stop this chat's background
+  // work when its card has been removed, even if the same user stays signed in.
+  if(!container.isConnected){
+   clearInterval(poller);
+   if(tripChatPollers.get(bookingId)===poller)tripChatPollers.delete(bookingId);
+   const staleChannel=tripChatChannels.get(bookingId);
+   if(staleChannel){tripChatChannels.delete(bookingId);void db.removeChannel(staleChannel);}
+   return;
+  }
   if(!document.hidden&&isChatCurrent())void load();
  },20000);
  tripChatPollers.set(bookingId,poller);
