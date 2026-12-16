@@ -180,7 +180,7 @@ def main():
     # local authenticated JWT context before exercising PostgREST. This makes
     # policy-fixture failures distinguishable from API/schema failures.
     vehicle_policy_check = subprocess.run(
-        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+        ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c",
          "BEGIN; SET LOCAL ROLE authenticated; "
          f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
          f"SELECT (auth.uid()::text = '{driver_id}') "
