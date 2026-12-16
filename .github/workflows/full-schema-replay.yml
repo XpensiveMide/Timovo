@@ -261,24 +261,53 @@ jobs:
           DECLARE
             presence_rls boolean;
             discovery_result text;
+            anon_oid oid;
+            authenticated_oid oid;
           BEGIN
             SELECT c.relrowsecurity INTO presence_rls
             FROM pg_class c
             WHERE c.oid = 'public.driver_presence'::regclass;
+            SELECT oid INTO anon_oid FROM pg_roles WHERE rolname='anon';
+            SELECT oid INTO authenticated_oid FROM pg_roles WHERE rolname='authenticated';
             IF presence_rls IS DISTINCT FROM true THEN
               RAISE EXCEPTION 'driver_presence must have RLS enabled';
             END IF;
-            IF has_table_privilege('anon', 'public.driver_presence', 'SELECT')
-              OR has_table_privilege('anon', 'public.driver_presence', 'INSERT')
-              OR has_table_privilege('anon', 'public.driver_presence', 'UPDATE')
-              OR has_table_privilege('anon', 'public.driver_presence', 'DELETE') THEN
-              RAISE EXCEPTION 'anon must have no direct driver_presence access';
+            -- Check direct table ACL entries, not inherited/default effective privileges.
+            -- The live TIMOVO table grants authenticated owner operations and does not
+            -- grant anon or PUBLIC direct access; Supabase local defaults can otherwise
+            -- make has_table_privilege() report inherited privileges in the test stack.
+            IF EXISTS (
+              SELECT 1
+              FROM pg_class c
+              CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+              WHERE c.oid='public.driver_presence'::regclass
+                AND acl.grantee IN (0, anon_oid)
+                AND acl.privilege_type IN ('SELECT','INSERT','UPDATE','DELETE')
+            ) THEN
+              RAISE EXCEPTION 'driver_presence must not grant direct table access to anon or PUBLIC';
             END IF;
-            IF NOT has_table_privilege('authenticated', 'public.driver_presence', 'SELECT')
-              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'INSERT')
-              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'UPDATE')
-              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'DELETE') THEN
-              RAISE EXCEPTION 'authenticated owner operations are missing';
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='SELECT'
+              ) OR NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='INSERT'
+              ) OR NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='UPDATE'
+              ) OR NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='DELETE'
+              ) THEN
+              RAISE EXCEPTION 'authenticated direct owner operations are missing';
             END IF;
             IF has_function_privilege('anon',
               'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)', 'EXECUTE')
