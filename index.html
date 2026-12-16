@@ -5509,9 +5509,16 @@ db.auth.onAuthStateChange((event,session)=>{
    document.getElementById("newPassword").value="";
    document.getElementById("confirmNewPassword").value="";
   }
+  // Stop both online-presence GPS and active-trip GPS immediately on identity change.
   timovoStopDriverPresenceWatch();
+  stopDriverTripLocationWatch();
   driverPresenceStopping=true;
+  driverPresenceUserEnabled=false;
   lastDriverPresenceWriteAt=0;
+  lastDriverTripLocationWriteAt=0;
+  sharedLocationBookingIds.clear();
+  passengerLocationRefreshSequence++;
+  latestDriverActiveTripsLoad++;
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
   if(dispatchRealtimeChannel){void db.removeChannel(dispatchRealtimeChannel);dispatchRealtimeChannel=null;dispatchRealtimeKey=null;}
