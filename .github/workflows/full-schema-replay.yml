@@ -111,7 +111,7 @@ jobs:
             202612100016_index_foreign_key_lookups.sql \
             20261212000800_safe_driver_discovery_release.sql \
             20261213000100_allow_iphone_heic_document_uploads.sql \
-            20261213000200_hybrid_fare_negotiation.sql
+            20261213000200_hybrid_fare_negotiation.sql \\
             20261216190000_dual_workspace_passenger_capabilities.sql
           do
             echo "Applying $migration to disposable local database"
@@ -151,7 +151,7 @@ jobs:
               IF to_regclass('public.driver_presence') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.driver_presence';
               END IF;
-              IF to_regprocedure('public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)') IS NULL THEN
+              IF to_regprocedure('public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing customer_find_nearby_drivers RPC';
               END IF;
               IF to_regprocedure('public.customer_get_fair_fare_guide(text,text,text,text,text,text)') IS NULL THEN
@@ -180,7 +180,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all fourteen pending release migrations succeeded."
+          echo "Baseline restore and all fifteen pending release migrations succeeded."
 
       - name: Verify dual-workspace passenger and driver boundaries
         if: steps.source.outputs.available == 'true'
@@ -202,7 +202,9 @@ jobs:
               'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure,
               'public.customer_get_assigned_driver_details(uuid)'::regprocedure,
               'public.customer_get_driver_offer_summary(uuid,uuid)'::regprocedure,
-              'public.customer_request_trip_refund(uuid,text)'::regprocedure
+              'public.customer_request_trip_refund(uuid,text)'::regprocedure,
+              'public.customer_get_fair_fare_guide(text,text,text,text,text,text)'::regprocedure,
+              'public.customer_get_fair_fare_guide_v2(text,text,text,text,text,text,text,text,text)'::regprocedure
             ];
           BEGIN
             SELECT with_check INTO booking_insert_check
@@ -221,7 +223,9 @@ jobs:
               SELECT pg_get_functiondef(rpc) INTO rpc_definition;
               IF rpc_definition IS NULL
                 OR rpc_definition NOT ILIKE '%auth.uid%'
-                OR rpc_definition NOT ILIKE '%admin_users%' THEN
+                OR rpc_definition NOT ILIKE '%admin_users%'
+                OR rpc_definition ILIKE '%p.role = ''customer''%'
+                OR rpc_definition ILIKE '%p.role=''customer''%' THEN
                 RAISE EXCEPTION 'Passenger RPC % is missing authenticated identity or explicit administrator exclusion', rpc;
               END IF;
               IF has_function_privilege('anon', rpc, 'EXECUTE')
@@ -285,19 +289,19 @@ jobs:
               RAISE EXCEPTION 'authenticated owner operations are missing';
             END IF;
             IF has_function_privilege('anon',
-              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)', 'EXECUTE')
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)', 'EXECUTE')
               OR has_function_privilege('anon',
               'public.customer_get_fair_fare_guide(text,text,text,text,text,text)', 'EXECUTE') THEN
               RAISE EXCEPTION 'anon must not execute passenger RPCs';
             END IF;
             IF NOT has_function_privilege('authenticated',
-              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)', 'EXECUTE')
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)', 'EXECUTE')
               OR NOT has_function_privilege('authenticated',
               'public.customer_get_fair_fare_guide(text,text,text,text,text,text)', 'EXECUTE') THEN
               RAISE EXCEPTION 'authenticated passenger RPC grants are missing';
             END IF;
             SELECT pg_get_function_result(
-              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)'::regprocedure
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure
             ) INTO discovery_result;
             IF discovery_result ILIKE '%phone%' OR discovery_result ILIKE '%plate%' OR discovery_result ILIKE '%driver_id%' THEN
               RAISE EXCEPTION 'nearby-driver RPC exposes a prohibited identifier or contact field';
