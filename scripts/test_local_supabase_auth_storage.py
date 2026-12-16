@@ -191,6 +191,20 @@ def main():
       (auth.uid()::text = '{driver_id}') AS driver_id_matches,
       EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) AS own_driver_visible,
       NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()) AS not_admin;
+    SELECT
+      (('{driver_id}'::uuid = (SELECT auth.uid()))) AS exact_driver_match,
+      EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = (SELECT auth.uid())) AS exact_driver_exists,
+      NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = (SELECT auth.uid())) AS exact_not_admin;
+    SELECT json_agg(json_build_object(
+      'name', policyname, 'command', cmd, 'roles', roles,
+      'permissive', permissive, 'using', qual, 'with_check', with_check
+    )) FROM pg_policies WHERE schemaname='public' AND tablename='vehicles';
+    SELECT json_build_object(
+      'rls', c.relrowsecurity, 'force_rls', c.relforcerowsecurity,
+      'triggers', (SELECT json_agg(json_build_object('name', t.tgname, 'definition', pg_get_triggerdef(t.oid)))
+                   FROM pg_trigger t WHERE t.tgrelid=c.oid AND NOT t.tgisinternal)
+    ) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='public' AND c.relname='vehicles';
     INSERT INTO public.vehicles
       (driver_id, vehicle_type, make, model, color, plate_number)
     VALUES
