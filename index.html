@@ -7238,7 +7238,7 @@ function documentRenewalGuidance(docs,ownerField){
  });
  const approved=[...latestByType.values()].filter(doc=>doc.review_status==="approved"&&doc.valid_until);
  const expired=approved.filter(doc=>doc.valid_until<today);
- const soon=approved.map(doc=>({...doc,days:Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(today+"T00:00:00"))/86400000)}).filter(doc=>doc.days>=0&&doc.days<=30).sort((a,b)=>a.days-b.days);
+ const soon=approved.map(doc=>({...doc,days:Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(today+"T00:00:00"))/86400000)})).filter(doc=>doc.days>=0&&doc.days<=30).sort((a,b)=>a.days-b.days);
  if(expired.length)return "RENEWAL REQUIRED: "+expired.length+" approved document(s) have expired. Upload current replacements and wait for approval before accepting trips.";
  if(soon.length)return "RENEWAL REMINDER: "+soon.map(doc=>(doc.document_type||"Document").replaceAll("_"," ")+" expires in "+doc.days+" day(s)").join("; ")+". Arrange a replacement early; it must be reviewed before it can be used.";
  return "Renewal check: no approved document expiry within the next 30 days is currently recorded.";
