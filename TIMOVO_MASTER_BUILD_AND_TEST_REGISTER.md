@@ -1,0 +1,149 @@
+# TIMOVO Master Build and Test Register
+
+This is the source-of-truth checklist for the TIMOVO product. Every item must remain tracked until it is implemented, tested, and verified. A screen or database object alone does not count as complete.
+
+## Release rules
+
+- Preserve existing users, profiles, driver records, vehicles, bookings, messages, verification records, ratings, and payment history.
+- Build on feature branches and isolated test environments first.
+- Never apply a production database migration, merge to main, enable live payments, or launch without explicit owner approval.
+- Never weaken an authorization, privacy, fraud, fare-floor, or safety test simply to obtain a green build.
+- Test passenger-only, driver-only, dual passenger/driver, pending driver, approved driver, and admin accounts separately.
+- Record test evidence and unresolved defects. Do not mark untested behaviour complete.
+
+## Product identity and principles
+
+- [ ] TIMOVO identity, design system, accessible mobile-first interface, and “Every Move, Elevated.”
+- [ ] Nigeria-first operation: local landmarks, clear address guidance, cash-aware flows, weak-network resilience, and transparent service-area availability.
+- [ ] Distinct product strategy: learn from competitors without copying their workflows or branding.
+- [ ] Fairness and accountability for both passengers and drivers.
+- [ ] One customer account with separate passenger and driver workspaces; admin remains isolated.
+
+## Accounts, profiles, access, and onboarding
+
+- [ ] Sign-up, login, logout, email verification, password reset, session restoration.
+- [ ] Profile name, phone, avatar upload, persistence after refresh/re-login, and safe fallback.
+- [ ] Passenger workspace available to every eligible non-admin account, including accounts with driver records.
+- [ ] Driver application, document upload, review, approval, rejection, expiry, and resubmission.
+- [ ] Workspace switching, default workspace, persisted selection, and race-safe data loading.
+- [ ] Admin access isolation, MFA enforcement, role/permission boundaries.
+- [ ] Account deletion/export and privacy/consent flows where legally required.
+
+## Passenger journeys
+
+- [ ] Local ride booking and service/vehicle selection.
+- [ ] Driver-first fare quote, passenger accept/reject/counter, and clear final fare lock.
+- [ ] Fair-fare guidance with minimum sample thresholds and privacy protection.
+- [ ] Pickup and destination landmarks, map pin correction, and address confirmation.
+- [ ] Immediate and scheduled bookings, dispatch window, edits, cancellations, and clear rules.
+- [ ] Offer comparison with verified driver and vehicle information.
+- [ ] Assigned driver name, contact method, vehicle make/model/type/color/plate, and verification indicators.
+- [ ] Pickup PIN/code, trip status, trip completion, receipts, ratings, and issue reporting.
+- [ ] Booking history, cancellations, refunds, and support case status.
+
+## Driver journeys and operations
+
+- [ ] Driver profile, vehicle registration, licence, required documents, verification, and expiry handling.
+- [ ] Availability, service city/area, GPS freshness, online/offline state, and active-trip locking.
+- [ ] Driver receives relevant offers and can quote a fare with a private minimum.
+- [ ] Driver can accept or decline passenger counteroffers without exposing private minimum fare.
+- [ ] Driver can counter passenger offers; passenger can accept or decline.
+- [ ] Offer expiry, duplicate submission protection, concurrency/locking, and stale-state recovery.
+- [ ] Arrived, pickup confirmation, in-progress, completed, cancellation, and dispute states.
+- [ ] Earnings ledger, commissions/fees, payout eligibility, payout history, and reconciliation.
+- [ ] Driver reliability, punctuality, cancellations, service quality, and fair incentives.
+
+## Safety, trust, and conduct
+
+- [ ] Identity and document verification; clear distinction between verified person and verified vehicle.
+- [ ] Pickup PIN and vehicle/driver identity matching instructions.
+- [ ] Live trip location, safe trip sharing, token expiry/revocation, and privacy limits.
+- [ ] Emergency contacts, SOS workflow, incident reporting, escalation, and human support.
+- [ ] Clear Nigeria emergency guidance; do not imply TIMOVO dispatches emergency services unless actually integrated and tested.
+- [ ] Two-sided ratings and conduct standards, anti-harassment, respectful communication, and appeal process.
+- [ ] Women-focused safety controls designed and reviewed without making unsupported safety guarantees.
+- [ ] Location minimisation, access control, retention, abuse monitoring, and audit trail.
+
+## Communication and notifications
+
+- [ ] In-app passenger/driver text chat with participant-only access.
+- [ ] Voice notes, file/type/size limits, safe playback, and retention.
+- [ ] Voice calling and video calling, consent, privacy, and fallback.
+- [ ] In-app notifications, realtime updates, polling fallback, unread state, and delivery diagnostics.
+- [ ] Browser/mobile push notifications and permission handling; disclose limits when app is closed.
+- [ ] No private phone/location exposure through public APIs or logs.
+
+## Mobility and delivery services
+
+- [ ] Motorcycle rides and bike delivery.
+- [ ] Parcel/courier booking, recipient details, proof of pickup/delivery, and prohibited-item policy.
+- [ ] Business transport and scheduled multi-trip workflows.
+- [ ] Intercity rides with origin/destination city/state, fare logic, and driver eligibility.
+- [ ] Freight/logistics and truck services with vehicle/cargo suitability and delivery tracking.
+- [ ] Service-city coverage is explicit; an enabled city must not be presented as having available drivers without live supply.
+
+## Payments, refunds, and finance
+
+- [ ] Cash flow and payment-method clarity.
+- [ ] Paystack test-mode end-to-end checkout and webhook signature validation.
+- [ ] Server-derived amount, idempotency, payment verification, webhook replay protection.
+- [ ] Payment state reconciliation, failed/abandoned checkout, duplicate payment prevention.
+- [ ] Refund request, approval, provider refund, partial refund, and reconciliation.
+- [ ] Driver earnings and payouts tested separately from passenger payments.
+- [ ] Live payment keys and live transactions remain disabled until owner approval and full test evidence.
+
+## AI, intelligence, and differentiation
+
+- [ ] AI-assisted booking with user confirmation before committing.
+- [ ] Route/demand intelligence and transparent driver opportunity insights.
+- [ ] Fare guidance that avoids collusion, price manipulation, and disclosure of private driver floors.
+- [ ] Fraud/abuse signals with human review and appeal; no opaque automatic punishment.
+- [ ] Nigeria-specific reliability features for weak network, landmarks, cash, and service availability.
+- [ ] Business accounts, multiple authorised riders, receipts, and expense controls.
+
+## Admin, support, and compliance
+
+- [ ] Admin dashboard, MFA, least privilege, and audit logs.
+- [ ] Driver/document/listing verification queues and moderation.
+- [ ] Complaints, incident handling, refunds, disputes, and escalation SLAs.
+- [ ] Service-area configuration and accurate availability reporting.
+- [ ] Terms, privacy notice, consent, data retention, and regulatory review before launch.
+- [ ] Backups and tested restore procedure, including Storage objects and policies.
+
+## Engineering, quality, and operations
+
+- [ ] Responsive iPhone-first UI and Android/desktop checks.
+- [ ] Accessibility, loading/empty/error states, input validation, and offline/retry states.
+- [ ] Database migrations replay from a verified schema-only baseline in disposable Supabase.
+- [ ] RLS, grants, RPC authorization, MFA/admin boundaries, and private Storage tests.
+- [ ] Unit, integration, end-to-end, concurrency, abuse, and regression tests.
+- [ ] No secrets in client code, logs, commits, or public artifacts.
+- [ ] Observability: actionable logs, error reporting, uptime, and operational alerts.
+- [ ] Deployment preview smoke tests; rollback procedure; production release approval.
+
+## Test account matrix
+
+- [ ] Passenger-only account.
+- [ ] Driver applicant (pending).
+- [ ] Approved driver with approved vehicle and current documents.
+- [ ] Driver with expired/rejected document.
+- [ ] Dual passenger/driver account.
+- [ ] Admin account with MFA.
+- [ ] Unauthenticated/anonymous visitor.
+- [ ] Two passengers competing for the same offer/booking.
+- [ ] Two drivers competing for a booking.
+- [ ] Weak-network, stale GPS, denied location, and interrupted session cases.
+
+## Current verified checkpoint (16 December 2026)
+
+- Dual-workspace feature branch: `feature/dual-workspace-account-foundation`.
+- Draft PR: https://github.com/XpensiveMide/Timovo/pull/29.
+- Schema-only live export and Storage settings capture succeeded in the disposable replay workflow.
+- Dual-workspace migration replay succeeded in the disposable database.
+- Dual-workspace passenger/driver boundary checks passed.
+- Driver location privacy and RPC permission checks passed.
+- Private fare-terms ACL test exposed a difference in disposable test database grants; live read-only inspection confirms the intended live ACL is RLS enabled, authenticated SELECT only, no anon access, and no authenticated write access.
+- A workflow-only disposable ACL normalisation step has been added to reproduce that verified live ACL before testing. It does not modify production.
+- Fare negotiation state-transition, local Auth/TOTP, and private Storage tests have not yet passed; they must run after the ACL check is green.
+- Profile-photo persistence after a real iPhone refresh still requires user-device verification.
+- Do not treat this register as evidence that unchecked features are implemented.
