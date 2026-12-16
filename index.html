@@ -6747,7 +6747,14 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       button.textContent = label;
       button.onclick = async () => {
         if(!isCurrent()||button.disabled)return;
-        if(next==="completed" && !confirm("Confirm that this trip has actually finished? This will mark the booking as completed and end active trip location sharing."))return;
+        if(next==="completed"){
+          if(!confirm("Before completing: confirm the passenger has safely reached the agreed destination, is no longer relying on this trip, and any immediate safety concern has been handled. Completing ends active trip location sharing."))return;
+          const completionCheck=window.prompt("To prevent accidental completion, type COMPLETE only if the passenger has safely reached the agreed destination.");
+          if(completionCheck===null||completionCheck.trim().toUpperCase()!=="COMPLETE"){
+            statusMessage("Trip not completed. Confirm the passenger has safely reached the destination before trying again.");
+            return;
+          }
+        }
         if(next==="in_progress" && !confirm("Start this trip only after checking the passenger is inside the correct verified vehicle and confirming the pickup code."))return;
         let pickupCode=null;
         if(next==="in_progress"){
