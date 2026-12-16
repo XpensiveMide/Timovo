@@ -791,4 +791,31 @@ AS $function$
 $function$;
 
 
+
+-- Normalize passenger RPC grants for dual-workspace accounts. In particular,
+-- customer_counter_driver_offer previously lacked the authenticated EXECUTE grant.
+REVOKE ALL ON FUNCTION public.customer_accept_driver_offer(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_cancel_assigned_booking(uuid,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_cancel_pending_booking(uuid,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_counter_driver_offer(uuid,numeric) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_decline_driver_offer(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_get_assigned_driver_details(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_get_driver_offer_summary(uuid,uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_request_trip_refund(uuid,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_get_fair_fare_guide(text,text,text,text,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_get_fair_fare_guide_v2(text,text,text,text,text,text,text,text,text) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.customer_accept_driver_offer(uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_cancel_assigned_booking(uuid,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_cancel_pending_booking(uuid,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_counter_driver_offer(uuid,numeric) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_decline_driver_offer(uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_get_assigned_driver_details(uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_get_driver_offer_summary(uuid,uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_request_trip_refund(uuid,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_get_fair_fare_guide(text,text,text,text,text,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_get_fair_fare_guide_v2(text,text,text,text,text,text,text,text,text) TO authenticated, service_role;
+
 COMMIT;
