@@ -7330,10 +7330,19 @@ async function loadDriverOpenBookings() {
       const state = document.createElement("p");
       state.className = "muted";
       const offeredVehicle=approvedVehicles.find(v=>v.id===existing.vehicle_id);
-      state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
+      const offerStateLabel=existing.status==="pending"?"AWAITING PASSENGER":existing.status==="accepted"?"ACCEPTED":existing.status==="rejected"?"DECLINED":"CLOSED";
+      state.textContent = "Your fare quote: ₦" + Number(existing.offered_fare).toLocaleString("en-NG") + " · " + offerStateLabel +
         (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
-      const fareRule=document.createElement("p");fareRule.className="muted";fareRule.textContent="Your quoted fare is sent to the passenger as your offer. The passenger can accept or decline it; fares cannot be negotiated or changed after submission.";card.appendChild(fareRule);
+      const fareRule=document.createElement("p");fareRule.className="muted";
+      fareRule.textContent=existing.status==="rejected"
+        ?"This quote was declined or another driver was selected. It is closed and cannot be changed or sent again. You can submit a fare on another available booking."
+        :existing.status==="accepted"
+          ?"The passenger accepted your final fare. This booking is assigned to you; check your active trips for the latest trip details."
+          :existing.status==="pending"
+            ?"Your final fare is with the passenger for review. Wait for the passenger to accept or decline; you cannot revise this quote."
+            :"This fare offer is closed. It cannot be changed or submitted again.";
+      card.appendChild(fareRule);
     } else {
       const vehicleSelect=document.createElement("select");
       vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
