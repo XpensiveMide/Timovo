@@ -5508,6 +5508,37 @@ async function loadBookingsInternal(loadId){
       };
       card.appendChild(accept);
 
+      const decline=document.createElement("button");
+      decline.className="secondary";
+      decline.type="button";
+      decline.textContent="Decline this fare";
+      decline.style.marginTop="8px";
+      decline.onclick=async()=>{
+        if(decline.disabled)return;
+        if(!window.confirm("Decline this driver's fare quote? This will not cancel your booking or affect other pending driver offers."))return;
+        decline.disabled=true;
+        decline.textContent="Declining offer…";
+        try{
+          const {error:declineError}=await db.rpc("customer_decline_driver_offer",{p_offer_id:offer.id});
+          if(declineError){
+            message("bookingMessage","We could not decline this offer. It may have changed or the booking may already be assigned. Refresh My bookings to check its current status.");
+            try{await loadBookings();}catch(_){}
+            return;
+          }
+          message("bookingMessage","Fare offer declined. Your booking remains open for other driver offers.");
+          try{await loadBookings();}catch(_){
+            message("bookingMessage","Your decline was recorded. Refresh My bookings to load the latest offers.");
+          }
+        }catch(error){
+          message("bookingMessage","We couldn't confirm the decline. Refresh My bookings before trying again.");
+          try{await loadBookings();}catch(_){}
+        }finally{
+          decline.disabled=false;
+          decline.textContent="Decline this fare";
+        }
+      };
+      card.appendChild(decline);
+
     }
     div.appendChild(card);
   });
