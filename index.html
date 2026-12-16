@@ -3582,7 +3582,7 @@ async function loadNotificationsInternal() {
       ?document.getElementById("bookingHistory")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]')
       :document.getElementById("driverActiveTrips")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
      if(!target&&role==="driver"){
-      // Fare-counteroffer notifications refer to pending requests, not active trips.
+      // Fare notifications refer to pending driver quotes, not active trips.
       await loadDriverOpenBookings();
       if(currentUser?.id!==uid||window.timovoAccountRole!==role)return;
       target=document.getElementById("driverOpenBookings")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
@@ -5394,15 +5394,6 @@ async function loadBookingsInternal(loadId){
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
     card.append(fare,offerStatus);
-    if(offer.negotiation_status==="countered" && Number(offer.passenger_counter_fare)>0){
-      const counterState=document.createElement("p");counterState.className="muted";
-      counterState.textContent=item.status==="pending"
-        ? "Your counteroffer: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+" · Waiting for the driver to respond."
-        : "You accepted the original fare. The pending counteroffer is now closed.";
-      card.appendChild(counterState);
-    } else if(offer.negotiation_status==="rejected"){
-      const counterState=document.createElement("p");counterState.className="muted";counterState.textContent="The driver declined your counteroffer. The original fare is still available.";card.appendChild(counterState);
-    }
     if(offer.id===recommendedOfferId){
       const pickLabel=document.createElement("span");pickLabel.className="pill";pickLabel.style.marginLeft="6px";pickLabel.textContent="TIMOVO BALANCED PICK";
       card.appendChild(pickLabel);
