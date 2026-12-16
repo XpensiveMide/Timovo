@@ -6329,8 +6329,24 @@ async function loadDriverDashboard() {
   const openJobs = document.getElementById("driverOpenBookings");
   if (driver.verification_status === "approved") {
     const hasEligibleArrangement = ["own_vehicle", "partner_vehicle", "rented_leased"].includes(driver.vehicle_arrangement);
+    const hasArrangementDetails = driver.vehicle_arrangement === "own_vehicle" ||
+      (driver.vehicle_arrangement === "partner_vehicle" &&
+        !!String(driver.partner_vehicle_owner_name || "").trim() &&
+        !!String(driver.partner_vehicle_owner_phone || "").trim() &&
+        driver.partner_vehicle_permission === true) ||
+      (driver.vehicle_arrangement === "rented_leased" &&
+        !!String(driver.rental_provider || "").trim());
+    const arrangementReadinessDetail = driver.vehicle_arrangement === "own_vehicle"
+      ? "Own vehicle selected; register the real vehicle and submit its documents."
+      : driver.vehicle_arrangement === "partner_vehicle"
+        ? (hasArrangementDetails ? "Owner name, phone and permission confirmation recorded." : "Add the owner's full name and phone number, then confirm permission.")
+        : driver.vehicle_arrangement === "rented_leased"
+          ? (hasArrangementDetails ? "Rental or leasing provider recorded." : "Enter the rental or leasing provider.")
+          : driver.vehicle_arrangement === "no_vehicle"
+            ? "No vehicle arranged yet. You can continue preparing, but cannot go online until you arrange and verify one."
+            : "Choose how you will access a vehicle.";
     const hasOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
-    const canGoOnline = hasEligibleArrangement && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
+    const canGoOnline = hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
       if(!dashboardIsCurrent())return;
@@ -6339,7 +6355,9 @@ async function loadDriverDashboard() {
     }
     const readinessMessage = !hasEligibleArrangement
       ? "Choose a vehicle arrangement before going online."
-      : !hasOperatingLocation
+      : !hasArrangementDetails
+        ? arrangementReadinessDetail
+        : !hasOperatingLocation
         ? "Save your actual operating state and town. The town must also be activated by TIMOVO before trips can be received."
         : !hasApprovedIdentity
           ? "Upload an identity document and wait for approval before going online."
@@ -6364,7 +6382,7 @@ async function loadDriverDashboard() {
       { label: "Driver application review", ready: driver.verification_status === "approved", detail: driver.verification_status === "approved" ? "Approved" : "Awaiting administrator approval" },
       { label: "Identity document", ready: hasApprovedIdentity, detail: driverDocumentReadinessDetail(latestIdentityDocument,"identity document",false) },
       { label: "Current driver's licence", ready: hasCurrentLicense, detail: driverDocumentReadinessDetail(latestLicenseDocument,"driver's licence",true) },
-      { label: "Vehicle access arrangement", ready: hasEligibleArrangement, detail: hasEligibleArrangement ? "Arrangement recorded" : "Select own, partner, or rented/leased vehicle" },
+      { label: "Vehicle access arrangement", ready: hasEligibleArrangement && hasArrangementDetails, detail: arrangementReadinessDetail },
       { label: "Approved vehicle and documents", ready: approvedVehicleCount > 0, detail: approvedVehicleCount > 0 ? approvedVehicleCount + " approved vehicle(s) available" : "Vehicle registration and insurance must be approved" },
       { label: "Operating location", ready: hasOperatingLocation, detail: hasOperatingLocation ? driver.operating_city + ", " + driver.operating_state + " · rides enabled" : driver.operating_state && driver.operating_city ? driver.operating_city + ", " + driver.operating_state + " · area not active; choose an enabled town" : "Save your actual operating state and town" }
     ];
