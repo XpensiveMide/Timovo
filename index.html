@@ -1363,7 +1363,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <button class="primary" id="updatePasswordButton" type="button" onclick="updatePassword()">Update password</button>
  <p id="passwordResetMessage" class="muted" aria-live="polite"></p>
 </div>
-<div id="authMessage" class="status">Please sign in or create an account.</div>
+<div id="authMessage" class="status hidden" aria-live="polite"></div>
 </section>
 
 </div></div>
@@ -1663,7 +1663,10 @@ const messages = {
 };
 
 function message(id,text){
- document.getElementById(id).textContent=text;
+ const target=document.getElementById(id);
+ if(!target)return;
+ target.textContent=text;
+ if(id==="authMessage")target.classList.remove("hidden");
 }
 
 let currentProfileAvatarUrl="";
