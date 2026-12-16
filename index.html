@@ -3417,12 +3417,21 @@ async function loadNotificationsInternal() {
   }
  }
  list.innerHTML="";
- if(!data || !data.length){list.innerHTML="<p class='muted'>No notifications yet. Booking and trip updates will appear here.</p>";return;}
- data.forEach(n=>{
+ if(!notificationRows.length){list.innerHTML="<p class='muted'>No notifications yet. Booking and trip updates will appear here.</p>";return;}
+ // Keep unread items visible first, with newest items first inside each group.
+ notificationRows.sort((a,b)=>Number(!!a.read_at)-Number(!!b.read_at)||Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
+ const orderingNote=document.createElement("p");orderingNote.className="muted";orderingNote.textContent=count>0?"Unread updates are shown first.":"Showing your latest updates.";
+ list.appendChild(orderingNote);
+ notificationRows.forEach(n=>{
   const card=document.createElement("article");card.className="bookingitem";
+  card.setAttribute("aria-label",(n.read_at?"Read notification: ":"Unread notification: ")+(n.title||"TIMOVO update"));
   if(!n.read_at)card.style.background="#fffaf0";
-  const title=document.createElement("h3");title.style.cssText="font-size:1rem;margin:0 0 6px";title.textContent=n.title;
-  const body=document.createElement("p");body.className="muted";body.textContent=n.body;
+  const title=document.createElement("h3");title.style.cssText="font-size:1rem;margin:0 0 6px";title.textContent=n.title||"TIMOVO update";
+  if(!n.read_at){
+   const newLabel=document.createElement("span");newLabel.textContent="NEW · UNREAD";newLabel.style.cssText="display:inline-block;margin:0 0 8px;padding:4px 8px;border-radius:999px;background:#f5e8c9;color:#6b4a16;font-size:10px;font-weight:800;letter-spacing:.5px";
+   card.appendChild(newLabel);
+  }
+  const body=document.createElement("p");body.className="muted";body.textContent=n.body||"Open TIMOVO to review this update.";
   const time=document.createElement("time");time.className="muted";time.dateTime=n.created_at;time.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
   card.append(title,body,time);
   if(n.booking_id&&["passenger","driver"].includes(window.timovoAccountRole)){
