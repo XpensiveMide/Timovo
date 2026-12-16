@@ -2454,7 +2454,8 @@ async function switchTimovoWorkspace(workspace){
  if(workspace==="driver"&&!capabilities.driverAllowed)return;
  if(workspace==="passenger"&&!capabilities.passengerAllowed)return;
  if(!["passenger","driver"].includes(workspace))return;
- try{sessionStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){try{localStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(__){}}
+ try{sessionStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){}
+ try{localStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){} 
  message("authMessage","Switching to your "+workspace+" workspace…");
  await refreshAccount(user);
  if(currentUser?.id===userId&&window.timovoAccountRole===workspace){
