@@ -4404,7 +4404,9 @@ async function refreshPassengerTripLocations(){
    Number.isFinite(age)&&age>=0&&age<=90000;
   if(valid){
    const details=[];
-   details.push("Updated "+new Date(row.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"}));
+   const ageSeconds=Math.max(0,Math.floor(age/1000));
+   details.push(ageSeconds<5?"updated just now":"updated "+ageSeconds+" seconds ago");
+   details.push(new Date(row.updated_at).toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"}));
    if(Number.isFinite(Number(row.accuracy_m))&&Number(row.accuracy_m)>0)details.push("GPS accuracy ±"+Math.round(Number(row.accuracy_m))+" m");
    if(Number.isFinite(Number(row.speed_mps))&&Number(row.speed_mps)>=0.8)details.push((Number(row.speed_mps)*3.6).toFixed(0)+" km/h");
    status.textContent="Driver location is live · "+details.join(" · ");
@@ -4996,10 +4998,24 @@ async function loadBookingsInternal(loadId){
    });
    div.append(assigned,refreshLocation,mapLink,locationHint);
   }
-  if(item.status==="arrived" && item.driver_arrived_at){
-   const arrived=document.createElement("small");
-   arrived.className="muted";
-   arrived.textContent="Arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+  if(item.status==="arrived"){
+   const arrived=document.createElement("section");
+   arrived.className="timovo-driver-arrival";
+   arrived.setAttribute("role","status");
+   arrived.setAttribute("aria-live","polite");
+   arrived.style.cssText="margin:10px 0;padding:12px;border:1px solid #d9c79d;border-radius:12px;background:#fbf8ef";
+   const arrivalTitle=document.createElement("strong");
+   arrivalTitle.textContent="DRIVER MARKED AS ARRIVED";
+   const arrivalCopy=document.createElement("p");
+   arrivalCopy.style.margin="5px 0 0";
+   arrivalCopy.textContent="Your driver has reported arrival. Before entering, confirm the driver's identity, vehicle details and number plate shown in your booking.";
+   arrived.append(arrivalTitle,arrivalCopy);
+   if(item.driver_arrived_at){
+    const arrivalTime=document.createElement("small");
+    arrivalTime.className="muted";
+    arrivalTime.textContent="Arrival recorded: "+new Date(item.driver_arrived_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    arrived.appendChild(arrivalTime);
+   }
    div.appendChild(arrived);
   }
   if(item.status==="in_progress" && item.trip_started_at){
