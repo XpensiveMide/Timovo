@@ -16,7 +16,7 @@ async function getAuthoritativeProcessedRefundTotal(secret: string, paymentRefer
   const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(paymentReference)}`, { headers: { Authorization: `Bearer ${secret}` } });
   const txResult = await txResponse.json().catch(() => ({}));
   const tx = txResult?.data;
-  if (!txResponse.ok || !txResult?.status || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
+  if (!txResponse.ok || !txResult?.status || tx?.status !== "success" || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
       Number(tx?.amount) !== expectedAmountKobo || !Number.isSafeInteger(Number(tx?.id))) throw new Error("Paystack transaction verification failed");
   let totalKobo = 0, latestUpdatedAt = "", page = 1, pageCount = 1;
   do {
@@ -130,9 +130,20 @@ Deno.serve(async (req) => {
     }
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
-    const statusRank: Record<string, number> = { pending: 1, processing: 2, needs_attention: 3, failed: 4, processed: 5 };
-    if ((statusRank[request.status] ?? 0) > (statusRank[refundStatus] ?? 0)) {
-      return new Response("Stale refund event ignored", { status: 200 });
+    // needs_attention can return to processing after a Paystack retry.
+    // Processed remains terminal; stale pending events cannot roll states back.
+    const allowedRefundTransitions: Record<string, string[]> = {
+      requested: ["pending", "processing", "needs_attention", "failed", "processed"],
+      approved: ["pending", "processing", "needs_attention", "failed", "processed"],
+      processing: ["needs_attention", "failed", "processed"],
+      pending: ["processing", "needs_attention", "failed", "processed"],
+      needs_attention: ["processing", "failed", "processed"],
+      failed: ["processed"],
+      processed: [],
+    };
+    if (request.status !== refundStatus &&
+        !(allowedRefundTransitions[request.status] ?? []).includes(refundStatus)) {
+      return new Response("Stale or invalid refund event ignored", { status: 200 });
     }
     const update: Record<string, unknown> = {
       status: refundStatus, provider_status: String(data.status ?? refundStatus),
