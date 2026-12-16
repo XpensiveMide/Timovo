@@ -8451,7 +8451,7 @@ async function loadAdminDriverDocuments(messageBox){
   };
   card.append(title,driver,view);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Previous review note: "+doc.review_note;card.appendChild(note);}
-  if(doc.review_status==="pending"){
+  if(doc.review_status==="pending"&&adminDocumentExpiryPriority(doc,docs,"driver_id")===0){
    ["approved","rejected"].forEach(decision=>{
     const button=document.createElement("button");button.className=decision==="approved"?"primary":"secondary";button.type="button";button.style.margin="6px";button.textContent=decision==="approved"?"Approve document":"Reject document";
     button.onclick=async()=>{
@@ -8505,7 +8505,7 @@ async function loadAdminVehicleReviews(messageBox){
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
    view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
-   if(doc.review_status==="pending"){
+   if(doc.review_status==="pending"&&adminDocumentExpiryPriority(doc,docs,"vehicle_id")===0){
     for(const decision of ["approved","rejected"]){
      const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";
      button.onclick=async()=>{
