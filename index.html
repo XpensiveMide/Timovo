@@ -1122,6 +1122,17 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   line-height:1.4!important;
 }
 </style>
+
+<style id="timovo-password-visibility">
+.timovo-password-control{position:relative;width:100%;display:block}
+.timovo-password-control>input{width:100%;padding-right:54px!important}
+.timovo-password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;min-width:40px;padding:8px;border:0;border-radius:10px;background:transparent;color:#52636b;cursor:pointer;z-index:2}
+.timovo-password-toggle:hover{transform:translateY(-50%);background:#eef3ed}
+.timovo-password-toggle:focus-visible{outline:3px solid rgba(119,153,83,.35);outline-offset:1px}
+.timovo-password-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.timovo-password-toggle[aria-pressed="true"]{color:#426a2d;background:#f0f6e9}
+</style>
+
 </head>
 <body>
 <header class="top">
@@ -1195,7 +1206,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   </div>
   <div class="field">
    <label for="password">PASSWORD</label>
-   <input id="password" type="password" minlength="12" maxlength="72" placeholder="Create a strong password" autocomplete="new-password">
+   <div class="timovo-password-control"><input id="password" type="password" minlength="12" maxlength="72" placeholder="Create a strong password" autocomplete="new-password"><button class="timovo-password-toggle" type="button" aria-label="Show password" aria-controls="password" aria-pressed="false" onclick="toggleTimovoPassword(\'password\',this)" onmousedown="event.preventDefault()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
    <p id="authPasswordHint" class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
   </div>
   <div id="signupConsent" class="timovo-signup-consent">
@@ -1384,8 +1395,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Choose a new password</h3>
  <p class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol. Enter it twice.</p>
- <div class="field"><label for="newPassword">NEW PASSWORD</label><input id="newPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="12+ characters, mixed types"></div>
- <div class="field"><label for="confirmNewPassword">CONFIRM NEW PASSWORD</label><input id="confirmNewPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Enter the same password again"></div>
+ <div class="field"><label for="newPassword">NEW PASSWORD</label><div class="timovo-password-control"><input id="newPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="12+ characters, mixed types"><button class="timovo-password-toggle" type="button" aria-label="Show new password" aria-controls="newPassword" aria-pressed="false" onclick="toggleTimovoPassword(\'newPassword\',this)" onmousedown="event.preventDefault()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+ <div class="field"><label for="confirmNewPassword">CONFIRM NEW PASSWORD</label><div class="timovo-password-control"><input id="confirmNewPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Enter the same password again"><button class="timovo-password-toggle" type="button" aria-label="Show confirmation password" aria-controls="confirmNewPassword" aria-pressed="false" onclick="toggleTimovoPassword(\'confirmNewPassword\',this)" onmousedown="event.preventDefault()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
  <button class="primary" id="updatePasswordButton" type="button" onclick="updatePassword()">Update password</button>
  <p id="passwordResetMessage" class="muted" aria-live="polite"></p>
 </div>
@@ -10709,6 +10720,22 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b940f2552f16401980fb7bc7e22ec398"}'></script><!-- End Cloudflare Web Analytics -->
+
+<script id="timovo-password-visibility-script">
+function toggleTimovoPassword(inputId,button){
+ const input=document.getElementById(inputId);
+ if(!input||!button)return;
+ const reveal=input.type==="password";
+ input.type=reveal?"text":"password";
+ button.setAttribute("aria-pressed",String(reveal));
+ button.setAttribute("aria-label",(reveal?"Hide ":"Show ")+
+  (inputId==="confirmNewPassword"?"confirmation password":inputId==="newPassword"?"new password":"password"));
+ button.innerHTML=reveal
+  ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 004-.8"/></svg>'
+  :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+</script>
+
 </body>
 </html>
 
