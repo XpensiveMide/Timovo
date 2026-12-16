@@ -2046,7 +2046,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   status.textContent="Saving your profile...";
   const {data:savedProfile,error}=await db.from("profiles").update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle();
   if(!isProfileContextCurrent())return;
-  if(error){status.textContent="Your profile could not be saved. Check your connection and try again.";return;}
+  if(error){status.textContent=error.code==="23505"?"That phone number is already linked to another TIMOVO account. Use a different number or leave it blank.":"Your profile could not be saved. Check your connection and try again.";return;}
   if(!savedProfile||savedProfile.id!==profileUserId){status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again.";return;}
   if((savedProfile.avatar_url||"")!==avatarUrl){status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again.";return;}
 
