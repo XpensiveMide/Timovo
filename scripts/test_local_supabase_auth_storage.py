@@ -184,6 +184,8 @@ def main():
     # behavior from any PostgREST request-header or API-layer difference.
     vehicle_policy_probe_sql = f"""
     BEGIN;
+    SELECT '--- trigger-disabled INSERT probe ---';
+    ALTER TABLE public.vehicles DISABLE TRIGGER guard_vehicle_review_fields_trigger;
     SET LOCAL ROLE authenticated;
     SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
     SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
@@ -199,17 +201,22 @@ def main():
       'name', policyname, 'command', cmd, 'roles', roles,
       'permissive', permissive, 'using', qual, 'with_check', with_check
     )) FROM pg_policies WHERE schemaname='public' AND tablename='vehicles';
-    SELECT json_build_object(
-      'rls', c.relrowsecurity, 'force_rls', c.relforcerowsecurity,
-      'triggers', (SELECT json_agg(json_build_object('name', t.tgname, 'definition', pg_get_triggerdef(t.oid)))
-                   FROM pg_trigger t WHERE t.tgrelid=c.oid AND NOT t.tgisinternal)
-    ) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname='public' AND c.relname='vehicles';
     INSERT INTO public.vehicles
       (driver_id, vehicle_type, make, model, color, plate_number)
     VALUES
-      ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:8].upper()}')
-    RETURNING id;
+      ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:7].upper()}A')
+    RETURNING driver_id, verification_status;
+    RESET ROLE;
+    ALTER TABLE public.vehicles ENABLE TRIGGER guard_vehicle_review_fields_trigger;
+    SELECT '--- trigger-enabled INSERT probe ---';
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+    INSERT INTO public.vehicles
+      (driver_id, vehicle_type, make, model, color, plate_number)
+    VALUES
+      ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:7].upper()}B')
+    RETURNING driver_id, verification_status;
     ROLLBACK;
     """
     vehicle_policy_probe = subprocess.run(
