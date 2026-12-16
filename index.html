@@ -1605,8 +1605,8 @@ function timovoStartDriverPresence(){
   if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver")return;
   lastDriverPresenceWriteAt=0;
   if(status)status.textContent=error.code===1
-   ?'Location permission denied. You remain online for requests, but live location is unavailable. Allow location access and share again.'
-   :'GPS location is unavailable. You remain online for requests, but live location sharing has stopped. Check device location services and try again.'+
+   ?'Location permission denied. Your driver account may still show online, but TIMOVO will not match you for new requests without fresh GPS. Allow location access and share again.'
+   :'GPS location is unavailable. Your driver account may still show online, but TIMOVO will not match you for new requests until fresh GPS resumes. Check device location services and share again.'+
     (cleared?'':' The previous location could not be cleared and will be treated as stale.');
   const button=document.getElementById('toggleDriverLocationSharing');
   if(button){button.textContent='Share live location';button.setAttribute('aria-pressed','false');}
