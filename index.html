@@ -7307,9 +7307,7 @@ async function loadDriverVerificationDocuments(){
  const summary=document.createElement("p");summary.className="muted";
  summary.textContent="Document overview: "+countStatus("approved")+" approved · "+countStatus("pending")+" pending review · "+countStatus("rejected")+" rejected";
  area.appendChild(summary);
- const renewalNotice=document.createElement("p");renewalNotice.className="bookingitem";renewalNotice.textContent=documentRenewalGuidance(data,"vehicle_id");
- area.appendChild(renewalNotice);
- const renewalNotice=document.createElement("p");renewalNotice.className="bookingitem";renewalNotice.textContent=documentRenewalGuidance(data,null);
+ const renewalNotice=document.createElement("p");renewalNotice.className="bookingitem";renewalNotice.textContent="Driver identity and licence documents: "+documentRenewalGuidance(data,null);
  area.appendChild(renewalNotice);
  data.forEach(doc=>{
   if(!isCurrent())return;
@@ -7484,6 +7482,9 @@ async function loadDriverVehicleDocuments(){
  const summary=document.createElement("p");summary.className="muted";
  summary.textContent="Document overview: "+countStatus("approved")+" approved · "+countStatus("pending")+" pending review · "+countStatus("rejected")+" rejected";
  area.appendChild(summary);
+ const renewalNotice=document.createElement("p");renewalNotice.className="bookingitem";
+ renewalNotice.textContent="Registered vehicle documents: "+documentRenewalGuidance(data,"vehicle_id");
+ area.appendChild(renewalNotice);
  const vehicleIds=[...new Set(data.map(doc=>doc.vehicle_id).filter(Boolean))];
  const {data:vehicles,error:vehicleError}=await db.from("vehicles")
   .select("id,make,model,plate_number").eq("driver_id",ownerId).in("id",vehicleIds);
