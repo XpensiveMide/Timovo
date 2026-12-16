@@ -7073,7 +7073,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
             await loadDriverActiveTrips();
             return;
           }
-          statusMessage(next === "completed" ? "Trip marked as completed." : "Trip status updated.");
+          statusMessage(next === "completed" ? "Trip completed. Your account remains offline for safety. When you are ready for another request, refresh your location and choose Go online manually." : "Trip status updated.");
           await loadDriverActiveTrips();
           await loadBookings();
         }catch(error){
