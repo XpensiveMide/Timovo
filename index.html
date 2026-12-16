@@ -5673,7 +5673,9 @@ async function verifyReturnedPayment(){
 async function start(){
  const paymentReturn=new URLSearchParams(window.location.search).get("payment");
  await loadCities();
- await refreshAccount();
+ // Do not let a delayed page-start refresh replace the account refresh started
+ // by a sign-in that completed while the city list was loading.
+ if(!currentUser)await refreshAccount();
  if(paymentReturn==="return")await verifyReturnedPayment();
 }
 
@@ -10661,3 +10663,5 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 </html>
 
 <!-- TIMOVO login-handoff preview validation -->
+
+<!-- TIMOVO startup-refresh race preview check -->
