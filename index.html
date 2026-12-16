@@ -9041,7 +9041,7 @@ async function loadAdminDashboard() {
 
   const { data: drivers, error } = await db
     .from("drivers")
-    .select("id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city,created_at")
+    .select("id,verification_status,is_available,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,operating_state,operating_city,created_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -9087,6 +9087,13 @@ async function loadAdminDashboard() {
     const currentLicence = !licenceError && licenceDoc?.review_status === "approved" &&
       !!licenceDoc.valid_until && licenceDoc.valid_until >= today;
     const eligibleArrangement = ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement);
+    const arrangementDetailsReady = driver.vehicle_arrangement === "own_vehicle" ||
+      (driver.vehicle_arrangement === "partner_vehicle" &&
+        !!String(driver.partner_vehicle_owner_name || "").trim() &&
+        !!String(driver.partner_vehicle_owner_phone || "").trim() &&
+        driver.partner_vehicle_permission === true) ||
+      (driver.vehicle_arrangement === "rented_leased" &&
+        !!String(driver.rental_provider || "").trim());
     const activeOperatingArea = nationalLocations.some(area =>
       area.is_active && area.state === driver.operating_state && area.city === driver.operating_city
     );
@@ -9095,7 +9102,8 @@ async function loadAdminDashboard() {
       licence: currentLicence,
       vehicle: eligibleVehicle,
       application: driver.verification_status === "approved",
-      arrangement: eligibleArrangement,
+      arrangement: eligibleArrangement && arrangementDetailsReady,
+      arrangementDetailsReady,
       location: activeOperatingArea
     });
   });
@@ -9335,11 +9343,21 @@ async function loadAdminDashboard() {
         const readiness = readinessByDriver.get(driver.id) || { identity: false, licence: false, vehicle: false };
         const checks = document.createElement("p");
         checks.className = "muted";
+        const arrangementStatus = driver.vehicle_arrangement === "own_vehicle"
+          ? "own vehicle declared"
+          : driver.vehicle_arrangement === "partner_vehicle"
+            ? (readiness.arrangementDetailsReady ? "partner permission and owner details recorded" : "partner owner details / permission incomplete")
+            : driver.vehicle_arrangement === "rented_leased"
+              ? (readiness.arrangementDetailsReady ? "rental provider recorded" : "rental provider missing")
+              : driver.vehicle_arrangement === "no_vehicle"
+                ? "no vehicle arranged yet"
+                : "not selected";
         checks.textContent = "Readiness checklist: Identity " +
           (licenceError ? "not checked (load error)" : readiness.identity ? "approved" : "missing or awaiting approval") +
           " · Driver's licence " +
           (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
-          " · Approved vehicle with required documents " +
+          " · Vehicle access " + arrangementStatus +
+          " · Approved vehicle with current documents " +
           (vehicleRowsError ? "not checked (load error)" : readiness.vehicle ? "ready" : "missing, pending or expired");
         card.appendChild(checks);
 
