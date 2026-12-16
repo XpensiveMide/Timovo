@@ -160,3 +160,13 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 
 - Follow-up development fix committed as `d577c5fad50f9b8d2a8207c7967137f17d7eb4d9`: passenger acceptance now selects the original driver fare when negotiation status is `none`, or the mutually offered `driver_counter_fare` when status is `driver_countered`; other negotiation states are rejected. The accepted revised counter is marked `accepted`. This is a feature-branch change only and is awaiting replay verification.
 - New schema replay run: `49897862983` (queued at the time of this update). Do not claim the fix passed until this run completes.
+
+
+## Latest replay result (16 December 2026, run 49900257609)
+
+- Passed: schema-only live export, Storage configuration/policy capture, disposable Supabase startup, schema restore, feature migration replay, expected feature objects, dual-workspace boundaries, driver-location privacy/RPC permissions, private fare-terms permissions, and fare-negotiation state-transition/privacy assertions.
+- Local Auth created synthetic users; password sign-in succeeded; profile owner read/update and cross-user denial passed; driver application ownership and cross-user denial passed.
+- Failed at vehicle registration before PostgREST: a direct SQL INSERT under `authenticated` role returned RLS violation. The diagnostic confirmed `auth.uid()` matched the synthetic driver, the driver's own row was visible, and the user was not an admin. This means the three apparent policy predicates pass independently but the actual row check still fails.
+- TOTP/MFA and private Storage runtime tests were not reached. Do not mark Auth/TOTP or Storage complete.
+- Follow-up diagnostic commit `2567c111ed62c449e983842e176ebde247b86545` adds exact policy-expression, local policy catalog, RLS flag, and trigger diagnostics before the disposable vehicle insert. Replay run `49901016774` is queued.
+- No production schema, existing accounts, live Storage objects, deployment, payment keys, or PR merge were changed.
