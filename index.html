@@ -5492,6 +5492,8 @@ db.auth.onAuthStateChange((event,session)=>{
  }
  const nextUser=session?.user || null;
  if(currentUser?.id!==nextUser?.id){
+  // Lock and clear all account-scoped content before another identity is loaded.
+  clearAccountScopedWorkspace();
   // Lock and clear administrator-only content synchronously before any new account data loads.
   adminDashboardLoadSequence++;
   clearAdminMfaSetup();
@@ -9050,6 +9052,54 @@ function clearAdminPrivatePanels() {
   if (adminAiPanel) adminAiPanel.style.display = "none";
   const mfaPanel = document.getElementById("adminMfaPanel");
   if (mfaPanel) mfaPanel.style.display = "block";
+}
+
+function clearAccountScopedWorkspace() {
+  // Invalidate in-flight reads before removing the previous account's rendered data.
+  latestProfileLoad++;
+  latestNotificationsLoad++;
+  latestChatLoad++;
+  latestPassengerBookingsLoad++;
+  latestDriverDashboardLoad++;
+  latestDriverActiveTripsLoad++;
+  latestDriverOpenBookingsLoad++;
+  latestDriverVerificationDocumentRequest++;
+  latestDriverVehicleListRequest++;
+  latestDriverVehicleDocumentRequest++;
+
+  timovoTrustedContacts = [];
+  currentProfileAvatarUrl = "";
+  sharedLocationBookingIds = new Set();
+
+  [
+    "passengerBookingsPanel","notificationPanel","driverDashboard",
+    "profilePanel","accountSettingsHub","communicationSettingsPanel",
+    "privacyControlsPanel","safetySupportPanel","trustedContactsCard",
+    "passengerQuickBook","passengerQuickBookings","quickDriverRecruitment",
+    "driverApplicationEntry"
+  ].forEach(id => {
+    const element = document.getElementById(id);
+    if (element) element.classList.add("hidden");
+  });
+
+  [
+    "bookingHistory","notificationList","notificationActions",
+    "driverVehicles","driverAvailability","driverOpenBookings",
+    "driverActiveTrips","driverCompletedTrips","driverVerificationDocuments",
+    "driverVehicleDocuments","trustedContactsList"
+  ].forEach(id => {
+    const element = document.getElementById(id);
+    if (element) element.replaceChildren();
+  });
+
+  const unread = document.getElementById("notificationUnread");
+  if (unread) unread.textContent = "";
+  const profileName = document.getElementById("dashboardProfileName");
+  if (profileName) profileName.textContent = "";
+  const profilePhone = document.getElementById("dashboardProfilePhone");
+  if (profilePhone) profilePhone.textContent = "";
+  const avatar = document.getElementById("profileAvatarPreview");
+  if (avatar) avatar.removeAttribute("src");
 }
 
 async function loadAdminPassengerSupport(){
