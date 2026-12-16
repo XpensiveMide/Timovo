@@ -7,6 +7,40 @@ const cors = {
   "Vary": "Origin",
 };
 
+
+async function getAuthoritativeProcessedRefundTotal(secret: string, paymentReference: string, expectedCurrency: string, expectedAmountKobo: number) {
+  const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(paymentReference)}`, { headers: { Authorization: `Bearer ${secret}` } });
+  const txResult = await txResponse.json().catch(() => ({}));
+  const tx = txResult?.data;
+  if (!txResponse.ok || !txResult?.status || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
+      Number(tx?.amount) !== expectedAmountKobo || !Number.isSafeInteger(Number(tx?.id))) throw new Error("Paystack transaction verification failed");
+  let totalKobo = 0, latestUpdatedAt = "", page = 1, pageCount = 1;
+  do {
+    const url = new URL("https://api.paystack.co/refund");
+    url.searchParams.set("transaction", String(tx.id)); url.searchParams.set("perPage", "100"); url.searchParams.set("page", String(page));
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${secret}` } });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result?.status || !Array.isArray(result?.data)) throw new Error("Paystack refund history unavailable");
+    pageCount = Number(result?.meta?.pageCount ?? page);
+    if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > 100) throw new Error("Unsafe refund pagination result");
+    for (const refund of result.data) {
+      const refundTransaction = typeof refund?.transaction === "object" ? refund.transaction?.id : refund?.transaction;
+      if (String(refundTransaction) !== String(tx.id)) continue;
+      if (refund?.currency !== expectedCurrency) throw new Error("Refund currency mismatch");
+      if (String(refund?.status).toLowerCase() === "processed") {
+        const amount = Number(refund?.amount);
+        if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Invalid processed refund amount");
+        totalKobo += amount;
+      }
+      const updated = String(refund?.updatedAt ?? refund?.updated_at ?? refund?.refunded_at ?? "");
+      if (updated && (!latestUpdatedAt || updated > latestUpdatedAt)) latestUpdatedAt = updated;
+    }
+    page += 1;
+  } while (page <= pageCount);
+  if (totalKobo > expectedAmountKobo) throw new Error("Refund total exceeds original payment");
+  return { totalKobo, updatedAt: latestUpdatedAt ? new Date(latestUpdatedAt).toISOString() : new Date().toISOString() };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   const headers = { ...cors, "Content-Type": "application/json" };
@@ -54,22 +88,40 @@ Deno.serve(async (req) => {
 
   if (!paystackResponse) return new Response(JSON.stringify({ status: "processing", message: "Submission outcome is being reconciled. Do not submit another refund." }), { status: 202, headers });
   const result = await paystackResponse.json().catch(() => ({}));
-  if (!paystackResponse.ok || !result?.status || !result?.data) {
-    await admin.from("trip_refund_requests").update({ status: "failed", provider_status: "submission_failed", updated_at: new Date().toISOString() })
-      .eq("id", claim.request_id).eq("status", "processing");
-    return new Response(JSON.stringify({ error: "Paystack did not accept the refund request. Review the request before retrying." }), { status: 502, headers });
+  let refundData = result?.data;
+  if (!paystackResponse.ok || !result?.status || !refundData) {
+    const lookupUrl = new URL("https://api.paystack.co/refund");
+    lookupUrl.searchParams.set("reference", claim.refund_reference);
+    const lookupResponse = await fetch(lookupUrl, { headers: { Authorization: `Bearer ${secret}` } }).catch(() => null);
+    const lookup = lookupResponse ? await lookupResponse.json().catch(() => ({})) : {};
+    const existing = Array.isArray(lookup?.data) ? lookup.data.find((item: any) => String(item?.reference ?? "") === claim.refund_reference) : null;
+    if (lookupResponse?.ok && lookup?.status && existing) {
+      const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(claim.payment_reference)}`, { headers: { Authorization: `Bearer ${secret}` } }).catch(() => null);
+      const txResult = txResponse ? await txResponse.json().catch(() => ({})) : {};
+      const txId = txResult?.data?.id;
+      const refundTxId = typeof existing.transaction === "object" ? existing.transaction?.id : existing.transaction;
+      if (!txResponse?.ok || !txResult?.status || txResult?.data?.reference !== claim.payment_reference ||
+          String(refundTxId) !== String(txId) || existing.currency !== "NGN" || Number(existing.amount) !== Number(claim.amount_kobo)) {
+        await admin.from("trip_refund_requests").update({ status: "needs_attention", provider_status: "duplicate_reference_unverified", updated_at: new Date().toISOString() }).eq("id", claim.request_id).eq("status", "processing");
+        return new Response(JSON.stringify({ status: "needs_attention", message: "Paystack may already hold this refund. TIMOVO has paused retries pending verification." }), { status: 202, headers });
+      }
+      refundData = existing;
+    } else {
+      await admin.from("trip_refund_requests").update({ status: "needs_attention", provider_status: "submission_outcome_unconfirmed", updated_at: new Date().toISOString() }).eq("id", claim.request_id).eq("status", "processing");
+      return new Response(JSON.stringify({ status: "needs_attention", message: "Paystack's response could not confirm whether the refund was accepted. TIMOVO has paused retries to prevent a duplicate refund." }), { status: 202, headers });
+    }
   }
 
-  const providerStatus = String(result.data.status ?? "pending").toLowerCase();
+  const providerStatus = String(refundData.status ?? "pending").toLowerCase();
   const allowed = ["pending", "processing", "processed", "failed"];
   const status = providerStatus === "needs-attention" ? "needs_attention" :
     allowed.includes(providerStatus) ? providerStatus : "pending";
   const { data: saved, error: saveError } = await admin.from("trip_refund_requests").update({
     status, provider_status: providerStatus,
-    provider_refund_id: result.data.id == null ? null : String(result.data.id),
-    provider_refund_reference: String(result.data.reference ?? claim.refund_reference),
+    provider_refund_id: refundData.id == null ? null : String(refundData.id),
+    provider_refund_reference: String(refundData.reference ?? claim.refund_reference),
     updated_at: new Date().toISOString(),
-    processed_at: status === "processed" ? (result.data.refunded_at ?? new Date().toISOString()) : null,
+    processed_at: status === "processed" ? (refundData.refunded_at ?? new Date().toISOString()) : null,
   }).eq("id", claim.request_id).eq("status", "processing")
     .select("payment_attempt_id").maybeSingle();
 
@@ -85,15 +137,14 @@ Deno.serve(async (req) => {
       }
       paymentAttemptId = currentRequest.payment_attempt_id;
     }
-    const { data: completed, error: sumError } = await admin.from("trip_refund_requests")
-      .select("amount").eq("payment_attempt_id", paymentAttemptId).eq("status", "processed");
-    if (sumError) return new Response(JSON.stringify({ error: "Refund was processed but totals need reconciliation.", reference: claim.refund_reference }), { status: 202, headers });
-    const refundedKobo = Math.round((completed ?? []).reduce((sum, row) => sum + Number(row.amount), 0) * 100);
+    const { data: paymentAttempt, error: paymentLookupError } = await admin.from("trip_payment_attempts").select("amount,currency").eq("id", paymentAttemptId).maybeSingle();
+    if (paymentLookupError || !paymentAttempt) return new Response(JSON.stringify({ error: "Refund was processed but payment details need reconciliation.", reference: claim.refund_reference }), { status: 202, headers });
+    let providerTotals;
+    try { providerTotals = await getAuthoritativeProcessedRefundTotal(secret, claim.payment_reference, paymentAttempt.currency, Math.round(Number(paymentAttempt.amount) * 100)); }
+    catch { return new Response(JSON.stringify({ error: "Refund was processed but Paystack refund history could not be reconciled.", reference: claim.refund_reference }), { status: 202, headers }); }
     const { error: reconcileError } = await admin.rpc("reconcile_paystack_refund_totals", {
-      p_provider_reference: claim.payment_reference,
-      p_amount_refunded_kobo: refundedKobo,
-      p_currency: "NGN",
-      p_provider_updated_at: new Date().toISOString(),
+      p_provider_reference: claim.payment_reference, p_amount_refunded_kobo: providerTotals.totalKobo,
+      p_currency: paymentAttempt.currency, p_provider_updated_at: providerTotals.updatedAt,
     });
     if (reconcileError) return new Response(JSON.stringify({ error: "Refund was processed but payment totals need reconciliation.", reference: claim.refund_reference }), { status: 202, headers });
   }
