@@ -8501,7 +8501,7 @@ async function loadAdminVehicleReviews(messageBox){
    ||new Date(a.submitted_at||0)-new Date(b.submitted_at||0));
   if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
   for(const doc of docs){
-   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"vehicle_id")+adminDocumentExpiryAttention(doc,docs,"vehicle_id")+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
+   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"vehicle_id")+adminDocumentExpiryAttention(doc,docs,"vehicle_id")+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,!!doc.vehicle_id);card.appendChild(line);
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
    view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
