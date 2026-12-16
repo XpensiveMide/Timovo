@@ -4799,36 +4799,6 @@ async function loadBookingsInternal(loadId){
    }
   }
   div.appendChild(bookingReference);
-  const tripProgress=document.createElement("ol");
-  tripProgress.className="timovo-trip-progress";
-  tripProgress.setAttribute("aria-label","Trip progress");
-  if(item.status==="cancelled"){
-   const cancelled=document.createElement("li");
-   cancelled.className="is-cancelled";
-   cancelled.textContent="Booking cancelled";
-   tripProgress.appendChild(cancelled);
-  }else{
-   const tripStages=[
-    ["Request received","pending"],
-    ["Driver assigned","accepted"],
-    ["Driver arrived","arrived"],
-    ["Trip in progress","in_progress"],
-    ["Trip completed","completed"]
-   ];
-   const currentStage=tripStages.findIndex(stage=>stage[1]===item.status);
-   tripStages.forEach(([label,status],index)=>{
-    const step=document.createElement("li");
-    step.textContent=label;
-    if(currentStage>=0&&index<currentStage)step.classList.add("is-done");
-    if(index===currentStage)step.classList.add("is-current");
-    tripProgress.appendChild(step);
-   });
-   if(currentStage<0){
-    const pending=tripProgress.firstElementChild;
-    if(pending)pending.classList.add("is-current");
-   }
-  }
-  div.appendChild(tripProgress);
   const scheduledDate=item.scheduled_at?new Date(item.scheduled_at):null;
   const isFutureScheduled=scheduledDate&&Number.isFinite(scheduledDate.getTime())&&scheduledDate.getTime()>Date.now()+5*60*1000;
   const scheduledLabel=isFutureScheduled?scheduledDate.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"";
