@@ -152,7 +152,7 @@ begin
     'agreed_fare',v_fare,'currency','NGN'
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_cancel_assigned_booking(p_booking_id uuid, p_reason text)
@@ -193,7 +193,7 @@ BEGIN
 
   RETURN pg_catalog.jsonb_build_object('booking_id',p_booking_id,'status','cancelled');
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_cancel_pending_booking(p_booking_id uuid, p_reason text DEFAULT 'Customer cancelled before driver assignment'::text)
@@ -234,7 +234,7 @@ BEGIN
 
   RETURN pg_catalog.jsonb_build_object('booking_id',p_booking_id,'status','cancelled');
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_counter_driver_offer(p_offer_id uuid, p_counter_fare numeric)
@@ -271,7 +271,7 @@ BEGIN
   UPDATE public.driver_offers SET passenger_counter_fare=p_counter_fare,negotiation_status='countered',countered_at=pg_catalog.now(),counter_response_at=NULL WHERE id=p_offer_id;
   RETURN pg_catalog.jsonb_build_object('offer_id',p_offer_id,'negotiation_status','countered');
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_decline_driver_offer(p_offer_id uuid)
@@ -345,7 +345,7 @@ begin
     'status', 'rejected'
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_find_nearby_drivers(p_latitude double precision, p_longitude double precision, p_radius_m integer, p_state text, p_city text, p_vehicle_category text)
@@ -427,7 +427,7 @@ AS $function$
     and e.distance_m <= p_radius_m
   order by e.distance_m asc, e.driver_id asc
   limit 30;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_get_assigned_driver_details(p_booking_id uuid)
@@ -516,7 +516,7 @@ begin
   end if;
   return v_result;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_get_driver_offer_summary(p_booking_id uuid, p_driver_id uuid)
@@ -622,7 +622,7 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_request_trip_refund(p_booking_id uuid, p_reason text)
@@ -686,7 +686,7 @@ begin
 exception when unique_violation then
  raise exception 'A refund request is already open for this payment';
 end
-$function$
+$function$;
 
 
 
@@ -734,7 +734,7 @@ AS $function$
   from stats s
   where auth.uid() is not null
     and exists (select 1 from public.profiles p where p.id = auth.uid() and not exists (select 1 from public.admin_users a where a.user_id = auth.uid()));
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.customer_get_fair_fare_guide_v2(p_pickup text, p_destination text, p_city text, p_state text, p_service_type text, p_vehicle_type text, p_journey_type text, p_destination_city text, p_destination_state text)
@@ -788,7 +788,7 @@ AS $function$
     AND EXISTS (
       SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid())
     );
-$function$
+$function$;
 
 
 COMMIT;
