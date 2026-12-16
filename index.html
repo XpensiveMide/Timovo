@@ -3832,15 +3832,25 @@ async function loadDriverCompletedTrips(){
    const payment=document.createElement("p");payment.className="muted";
    const paymentInfo=paymentStatusByBooking.get(trip.id);
    if(paymentStatusError){
-    payment.textContent="Online payment status is temporarily unavailable.";
+    payment.textContent="Passenger online payment status is temporarily unavailable. This does not confirm whether a driver payout has been made.";
    }else if(!paymentInfo||paymentInfo.online_payment_status==="not_recorded"){
-    payment.textContent="No online payment attempt recorded. Cash collection is not tracked in this status.";
+    payment.textContent="No online payment attempt is recorded for this trip. Cash collection is not recorded here, so this screen cannot confirm a cash payment or driver payout.";
    }else{
     const state=paymentInfo.online_payment_status;
     const labels={succeeded:"Passenger online payment: confirmed",created:"Passenger online payment: checkout created, not confirmed",pending:"Passenger online payment: pending, not confirmed",failed:"Passenger online payment: failed",cancelled:"Passenger online payment: cancelled",partially_refunded:"Passenger online payment: partially refunded",refunded:"Passenger online payment: refunded"};
-    payment.textContent=(labels[state]||"Passenger online payment: "+state.replaceAll("_"," "))+
-     (Number(paymentInfo.amount_refunded)>0?" · Refunded: ₦"+Number(paymentInfo.amount_refunded).toLocaleString("en-NG",{maximumFractionDigits:0}):"")+
-     " · This is the passenger payment record, not confirmation of a driver payout.";
+    const currency=String(paymentInfo.currency||trip.currency||"NGN").toUpperCase();
+    const money=value=>(currency==="NGN"?"₦":currency+" ")+Number(value).toLocaleString("en-NG",{maximumFractionDigits:0});
+    const confirmed=["succeeded","partially_refunded","refunded"].includes(state);
+    const amount=Number(paymentInfo.online_payment_amount);
+    const details=[labels[state]||"Passenger online payment: "+state.replaceAll("_"," ")];
+    if(Number.isFinite(amount)&&amount>0)details.push((confirmed?"Recorded online payment: ":"Checkout amount (not confirmed): ")+money(amount));
+    if(Number(paymentInfo.amount_refunded)>0)details.push("Refunded: "+money(paymentInfo.amount_refunded));
+    if(confirmed&&paymentInfo.paid_at){
+     const paidAt=new Date(paymentInfo.paid_at);
+     if(!Number.isNaN(paidAt.getTime()))details.push("Payment recorded: "+paidAt.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    }
+    details.push("Passenger payment record only — it does not confirm a driver payout.");
+    payment.textContent=details.join(" · ");
    }
    card.appendChild(payment);
    // Keep confidential incident reporting available to drivers after a trip is completed.
