@@ -6747,6 +6747,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       button.textContent = label;
       button.onclick = async () => {
         if(!isCurrent()||button.disabled)return;
+        if(next==="arrived" && !confirm("Only mark yourself as arrived when you are physically at the passenger's agreed pickup point. Do not mark arrival while still travelling or at a different location."))return;
         if(next==="completed"){
           if(!confirm("Before completing: confirm the passenger has safely reached the agreed destination, is no longer relying on this trip, and any immediate safety concern has been handled. Completing ends active trip location sharing."))return;
           const completionCheck=window.prompt("To prevent accidental completion, type COMPLETE only if the passenger has safely reached the agreed destination.");
