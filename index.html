@@ -4655,9 +4655,12 @@ async function loadBookingsInternal(loadId){
    }
   }
   div.appendChild(tripProgress);
+  const scheduledDate=item.scheduled_at?new Date(item.scheduled_at):null;
+  const isFutureScheduled=scheduledDate&&Number.isFinite(scheduledDate.getTime())&&scheduledDate.getTime()>Date.now()+5*60*1000;
+  const scheduledLabel=isFutureScheduled?scheduledDate.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"";
   const passengerStatusGuidance={
-   pending:{title:"Waiting for a driver",detail:"Your request has been received. TIMOVO is waiting for an eligible driver to accept it. Keep your phone available; no driver has been assigned yet."},
-   accepted:{title:"A driver has accepted",detail:"Review the assigned driver's identity and approved vehicle details in this booking before pickup. Do not enter a vehicle unless its details match TIMOVO."},
+   pending:{title:isFutureScheduled?"Scheduled booking received":"Waiting for a driver",detail:isFutureScheduled?"Your request is saved for "+scheduledLabel+". Driver assignment may happen closer to pickup. Keep your phone available and check this booking for updates. Do not submit another booking for the same journey.":"Your request has been received. No driver has accepted it yet, so no driver is assigned. Keep your phone available and check this booking for updates. Do not submit another booking for the same journey; refresh your bookings to confirm its latest status. TIMOVO does not promise a pickup time until a driver accepts."},
+   accepted:{title:"A driver has accepted",detail:"A driver has accepted this request. Review the assigned driver's identity and approved vehicle details in this booking before pickup. Do not enter a vehicle unless its details match TIMOVO. If the details do not match, do not board and contact support."},
    arrived:{title:"Your driver has arrived",detail:"Confirm the driver's name and vehicle plate against this booking. Use the pickup code only to confirm the correct driver at pickup; never share it with anyone else."},
    in_progress:{title:"Your trip is in progress",detail:"Your journey is underway. Use the in-app trip tools if you need help or want to share your trip status."},
    completed:{title:"Trip completed",detail:"Your journey is marked complete. You can review the trip and submit a rating from your completed bookings."},
