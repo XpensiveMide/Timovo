@@ -3763,7 +3763,7 @@ async function loadDriverCompletedTrips(){
   if(!paymentStatusError&&Array.isArray(paymentStatusRows)){
    paymentStatusRows.forEach(row=>paymentStatusByBooking.set(row.booking_id,row));
   }
-  area.innerHTML="<h3>Completed trips · Passenger ratings</h3>";
+  area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Showing your latest 50 completed trips. The 30-day activity summary above is calculated separately.</p>";
   const {data:summary,error:summaryError}=await db.rpc("get_my_trip_rating_summary");
   if(!isCurrent())return;
   if(!summaryError&&summary){
@@ -3773,10 +3773,11 @@ async function loadDriverCompletedTrips(){
   }
   const fareCutoff=new Date(Date.now()-30*24*60*60*1000).toISOString();
   const {data:fareRows,error:fareError}=await db.from("bookings")
-   .select("agreed_fare,currency")
+   .select("agreed_fare,currency,trip_completed_at")
    .eq("driver_id",driverId)
    .eq("status","completed")
    .gte("trip_completed_at",fareCutoff)
+   .order("trip_completed_at",{ascending:false})
    .limit(1000);
   if(!isCurrent())return;
   if(!fareError){
@@ -3806,11 +3807,11 @@ async function loadDriverCompletedTrips(){
     const number=document.createElement("strong");number.textContent=value;number.style.cssText="display:block;margin-top:6px;font-size:18px;color:#172235;overflow-wrap:anywhere";
     tile.append(caption,number);stats.appendChild(tile);
    };
-   addMetric("COMPLETED TRIPS · 30 DAYS",String((fareRows||[]).length));
+   addMetric("COMPLETED TRIPS · 30 DAYS",(fareRows||[]).length===1000?"1,000+":String((fareRows||[]).length));
    addMetric("GROSS AGREED FARES",fareVolume);
    addMetric("AVERAGE GROSS FARE",averageFare);
    const statsHeading=document.createElement("strong");statsHeading.textContent="Driver performance · Last 30 days";statsHeading.style.cssText="display:block;margin-top:12px";
-   const statsNote=document.createElement("p");statsNote.className="muted";statsNote.style.fontSize="11px";statsNote.textContent="Gross agreed fares before platform fees, adjustments or payouts. This is an activity summary, not a payout statement.";
+   const statsNote=document.createElement("p");statsNote.className="muted";statsNote.style.fontSize="11px";statsNote.textContent="Gross agreed fares before platform fees, adjustments or payouts. This is an activity summary, not a payout statement. The summary reads the latest 1,000 completed trips in the last 30 days; 1,000 shown means at least 1,000.";
    area.append(statsHeading,stats,statsNote);
   }
   if(!data||!data.length){area.innerHTML+="<p class='muted'>Completed trips will appear here when available.</p>";return;}
