@@ -1550,7 +1550,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const PREVIEW_HOST = window.location.hostname;
 const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
 if(IS_DEPLOY_PREVIEW){
@@ -5617,7 +5617,7 @@ async function loadBookingsInternal(loadId){
 db.auth.onAuthStateChange((event,session)=>{
  // Token refreshes do not change account permissions or workspace data.
  // Avoid reloading every dashboard and its database records on routine refresh.
- if(!["SIGNED_IN","SIGNED_OUT","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"].includes(event))return;
+ if(!["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"].includes(event))return;
  if(event==="PASSWORD_RECOVERY"){
   timovoPasswordRecoveryActive=true;
   document.getElementById("passwordResetPanel").classList.remove("hidden");
@@ -5718,9 +5718,14 @@ async function verifyReturnedPayment(){
 async function start(){
  const paymentReturn=new URLSearchParams(window.location.search).get("payment");
  await loadCities();
- // Do not let a delayed page-start refresh replace the account refresh started
- // by a sign-in that completed while the city list was loading.
- if(!currentUser)await refreshAccount();
+ // Restore the browser's persisted Supabase session before rendering the signed-out
+ // state. getSession() reads the saved session locally; refreshAccount(user) then
+ // restores the existing workspace without creating a new login or account.
+ if(!currentUser){
+  const {data:{session},error}=await db.auth.getSession();
+  if(error)throw error;
+  await refreshAccount(session?.user||null);
+ }
  if(paymentReturn==="return")await verifyReturnedPayment();
 }
 
