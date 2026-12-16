@@ -2085,10 +2085,15 @@ async function updatePassword(){
   status.textContent="Open the latest password-reset link from your email before choosing a new password.";
   return;
  }
- const {data:recoveryUser,error:recoveryError}=await db.auth.getUser();
- if(recoveryError||!recoveryUser?.user){
-  timovoPasswordRecoveryActive=false;
-  status.textContent="Your password-reset session is no longer valid. Request a new reset link and open it from your email.";
+ try{
+  const {data:recoveryUser,error:recoveryError}=await db.auth.getUser();
+  if(recoveryError||!recoveryUser?.user){
+   timovoPasswordRecoveryActive=false;
+   status.textContent="Your password-reset session is no longer valid. Request a new reset link and open it from your email.";
+   return;
+  }
+ }catch(_){
+  status.textContent="Your password-reset session could not be checked. Check your connection and try again.";
   return;
  }
  const button=document.getElementById("updatePasswordButton");
