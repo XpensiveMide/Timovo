@@ -176,6 +176,22 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # Prove the exact vehicle INSERT policy predicate under the driver's
+    # local authenticated JWT context before exercising PostgREST. This makes
+    # policy-fixture failures distinguishable from API/schema failures.
+    vehicle_policy_check = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; SET LOCAL ROLE authenticated; "
+         f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
+         f"SELECT (auth.uid()::text = '{driver_id}') "
+         "AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) "
+         "AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()); "
+         "ROLLBACK;"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip().splitlines()
+    if not vehicle_policy_check or vehicle_policy_check[-1].strip() != "t":
+        fail(f"Vehicle INSERT policy prerequisites were false for the driver's authenticated session: {vehicle_policy_check!r}")
+
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
         "model": "Corolla", "color": "Silver",
