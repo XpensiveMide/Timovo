@@ -2685,6 +2685,7 @@ async function refreshAccount(knownUser=null){
   return;
  }
 
+ timovoAccountHandoffStage="checking your one-time account confirmation";
  message("authMessage","Sign-in successful. Checking your one-time account confirmation...");
  const {data:consentRecord,error:consentLookupError}=await db.from("timovo_account_consents").select("user_id").eq("user_id",refreshUserId).maybeSingle();
  if(!isCurrentAccount())return;
@@ -2716,11 +2717,13 @@ async function refreshAccount(knownUser=null){
  setHidden(loggedIn,false);
  // Restore personal profile data as soon as the authenticated user is known.
  // Profile loading must not wait for separate role/driver permission lookups.
+ timovoAccountHandoffStage="restoring your saved profile";
  message("authMessage","Account confirmed. Restoring your saved profile...");
  await loadProfile();
  if(!isCurrentAccount())return;
  await loadLinkedAuthMethods();
  if(!isCurrentAccount())return;
+ timovoAccountHandoffStage="checking your passenger, driver or administrator access";
  message("authMessage","Profile restored. Checking your passenger, driver or administrator access...");
  const [adminResult,driverResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",refreshUserId).maybeSingle(),
