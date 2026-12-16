@@ -15,7 +15,17 @@ function reply(body: unknown, status = 200, origin = "") {
 }
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
-  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, "Access-Control-Allow-Origin": origin, "Vary": "Origin" } });
+  if (req.method === "OPTIONS") {
+    const allowedOrigin = origin === "https://timovo.pages.dev" ||
+      /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
+    return new Response("ok", {
+      headers: {
+        ...cors,
+        ...(allowedOrigin ? { "Access-Control-Allow-Origin": origin } : {}),
+        "Vary": "Origin",
+      },
+    });
+  }
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, origin);
   const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
