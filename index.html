@@ -4441,14 +4441,21 @@ async function renderTripChat(container,bookingId){
  const poller=setInterval(()=>{
   // Booking cards are rebuilt during refreshes. Stop this chat's background
   // work when its card has been removed, even if the same user stays signed in.
-  if(!container.isConnected){
+  if(!container.isConnected||!isChatCurrent()){
    clearInterval(poller);
    if(tripChatPollers.get(bookingId)===poller)tripChatPollers.delete(bookingId);
    const staleChannel=tripChatChannels.get(bookingId);
    if(staleChannel){tripChatChannels.delete(bookingId);void db.removeChannel(staleChannel);}
+   // Stop any active microphone capture when this chat is removed or its
+   // account context changes; do not leave recording in the background.
+   if(voiceRecorder?.state==="recording"){
+    try{voiceRecorder.stop();}catch(_){}
+   }
+   stopVoiceTracks();
+   voiceList.querySelectorAll("audio").forEach(audio=>{audio.pause();audio.removeAttribute("src");audio.load();});
    return;
   }
-  if(!document.hidden&&isChatCurrent())void load();
+  if(!document.hidden)void load();
  },20000);
  tripChatPollers.set(bookingId,poller);
 }
