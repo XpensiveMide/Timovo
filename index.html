@@ -2647,6 +2647,7 @@ async function refreshAccount(knownUser=null){
  const authForm=document.getElementById("authForm");
  const loggedIn=document.getElementById("loggedIn");
  const consentGate=document.getElementById("timovoConsentGate");
+ if(currentUser){message("authMessage","Your password was accepted. Checking your TIMOVO account access...");}
  if(!currentUser){
   setHidden(authForm,false);
   setHidden(loggedIn,true);
