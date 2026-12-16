@@ -1513,6 +1513,7 @@ if(IS_DEPLOY_PREVIEW){
 }
 
 let currentUser = null;
+let adminDashboardLoadSequence = 0;
 let selectedService = "ride";
 let bookingSubmissionInProgress = false;
 let smartBookingFutureIntent = false;
@@ -5491,6 +5492,15 @@ db.auth.onAuthStateChange((event,session)=>{
  }
  const nextUser=session?.user || null;
  if(currentUser?.id!==nextUser?.id){
+  // Lock and clear administrator-only content synchronously before any new account data loads.
+  adminDashboardLoadSequence++;
+  clearAdminMfaSetup();
+  const adminDashboard=document.getElementById("adminDashboard");
+  if(adminDashboard){adminDashboard.hidden=true;adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");}
+  const adminIdentity=document.getElementById("adminIdentity");
+  if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
+  clearAdminPrivatePanels();
+  window.timovoAccountRole=null;
   if(event!=="PASSWORD_RECOVERY"){
    timovoPasswordRecoveryActive=false;
    document.getElementById("passwordResetPanel").classList.add("hidden");
@@ -8221,6 +8231,7 @@ async function loadAdminServiceAreas(messageBox) {
           }
           messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
           await loadAdminServiceAreas(messageBox);
+  if (!isCurrentAdminLoad()) return;
         } catch (_) {
           messageBox.textContent = "The connection was interrupted. Refresh the area list and verify its status before retrying.";
         } finally {
@@ -8322,6 +8333,7 @@ async function loadAdminDriverDocuments(messageBox){
        if(updateError){messageBox.textContent=updateError.message||"Document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
        messageBox.textContent="Driver document rejected. Refreshing the review queue.";
        await loadAdminDriverDocuments(messageBox);
+  if (!isCurrentAdminLoad()) return;
       });
       return;
      }
@@ -8375,6 +8387,7 @@ async function loadAdminVehicleReviews(messageBox){
         if(error){messageBox.textContent=error.message||"Vehicle document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
         messageBox.textContent="Vehicle document rejected.";
         await loadAdminVehicleReviews(messageBox);
+  if (!isCurrentAdminLoad()) return;
        });
        return;
       }
@@ -8497,6 +8510,7 @@ async function loadAdminSafetyReports(messageBox){
       if(updateError){if(messageBox)messageBox.textContent="The safety-report review could not be confirmed. Refresh the report queue and verify its status before retrying.";return;}
       if(messageBox)messageBox.textContent="Safety report updated.";
       await loadAdminSafetyReports(messageBox);
+  if (!isCurrentAdminLoad()) return;
      }catch(_){
       if(messageBox)messageBox.textContent="The connection was interrupted. Refresh the report queue and verify the report status before retrying.";
      }finally{saveReview.disabled=false;saveReview.textContent="Save review";}
@@ -9139,6 +9153,7 @@ async function loadAdminRefundQueue(){
     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:false,p_note:decisionNote});
     if(decisionError){status.textContent="Rejection was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
     await loadAdminRefundQueue();
+  if (!isCurrentAdminLoad()) return;
    };
    actions.append(approve,reject);card.appendChild(actions);
   }else if(item.status==="approved"||item.status==="processing"){
@@ -9167,6 +9182,10 @@ async function submitAdminTripRefund(requestId,status){
 }
 
 async function loadAdminDashboard() {
+  const loadSequence = ++adminDashboardLoadSequence;
+  const expectedAdminUserId = currentUser?.id || null;
+  const isCurrentAdminLoad = () => loadSequence === adminDashboardLoadSequence &&
+    (currentUser?.id || null) === expectedAdminUserId;
   const dashboard = document.getElementById("adminDashboard");
   if (!dashboard) return;
   // Keep the Control Tower completely hidden unless this signed-in account is allow-listed.
@@ -9189,6 +9208,7 @@ async function loadAdminDashboard() {
     .eq("user_id", currentUser.id)
     .maybeSingle();
 
+  if (!isCurrentAdminLoad()) return;
   if (adminError || !admin) {
     messageBox.textContent = "Administrator access only.";
     clearAdminPrivatePanels();
@@ -9199,6 +9219,7 @@ async function loadAdminDashboard() {
   dashboard.classList.add("admin-mfa-gate");
 
   const mfaReady = await prepareAdminMfa(messageBox);
+  if (!isCurrentAdminLoad()) return;
   if (!mfaReady) {
     messageBox.textContent = "Administrator account recognised. Complete two-step verification below to unlock the Control Tower.";
     clearAdminPrivatePanels();
@@ -9216,9 +9237,12 @@ async function loadAdminDashboard() {
   document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
 
   await loadAdminOperationsOverview();
+  if (!isCurrentAdminLoad()) return;
   await loadAdminBookingMonitor();
+  if (!isCurrentAdminLoad()) return;
   await loadAdminRefundQueue();
   await loadAdminPassengerSupport();
+  if (!isCurrentAdminLoad()) return;
   await loadAdminDriverDocuments(messageBox);
   await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
@@ -9229,6 +9253,7 @@ async function loadAdminDashboard() {
     .select("id,verification_status,is_available,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,operating_state,operating_city,created_at")
     .order("created_at", { ascending: false });
 
+  if (!isCurrentAdminLoad()) return;
   if (error) {
     area.textContent = "Driver applications are temporarily unavailable. Refresh the Control Tower and try again.";
     return;
@@ -9247,6 +9272,7 @@ async function loadAdminDashboard() {
       .select("id,driver_id,verification_status,vehicle_verification_documents(id,document_type,review_status,valid_until,submitted_at)")
       .limit(1000)
   ]);
+  if (!isCurrentAdminLoad()) return;
   const latestReviewDocument = (documents, type) => (documents || [])
     .filter(doc => doc.document_type === type)
     .sort((a,b) => new Date(b.submitted_at || 0) - new Date(a.submitted_at || 0) ||
@@ -9317,6 +9343,7 @@ async function loadAdminDashboard() {
     .order("next_follow_up_at", { ascending: true })
     .limit(200);
 
+  if (!isCurrentAdminLoad()) return;
   const queuePanel = document.createElement("section");
   queuePanel.className = "panel";
   queuePanel.style.margin = "12px 0";
