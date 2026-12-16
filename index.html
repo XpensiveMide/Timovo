@@ -744,7 +744,24 @@ footer{padding:13px 10px 18px;font-size:9px}
  #bookingForm input,#bookingForm select{min-height:37px;height:37px}
 }
 
-.timovo-signup-consent{display:grid;gap:11px;margin:14px 0 17px;padding:16px;border:1px solid var(--line,rgba(24,50,56,.12));border-radius:14px;background:rgba(248,250,246,.78);font-size:13px;line-height:1.5}.timovo-consent-heading{margin:0 0 2px;color:#203b39;font-size:12px;font-weight:800;letter-spacing:.2px}.timovo-consent-row{display:flex;align-items:flex-start;gap:10px;cursor:pointer;color:#344a46}.timovo-consent-row input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:var(--accent,#78984e)}.timovo-signup-consent a{color:#567b37;font-weight:700;text-decoration:underline;text-underline-offset:2px}.timovo-required-tag{display:inline-block;margin-left:4px;color:#748078;font-size:9px;font-style:normal;font-weight:700;text-transform:uppercase;letter-spacing:.5px}.timovo-privacy-note{margin:1px 0 2px 27px;padding:10px 11px;border-left:2px solid #b7cc91;border-radius:0 8px 8px 0;background:#f0f4eb;color:#68766e;font-size:11px;line-height:1.55}.timovo-privacy-note strong{display:block;margin-bottom:2px;color:#344a40;font-size:11px}.timovo-privacy-note a{white-space:nowrap}.timovo-marketing-row{padding-top:10px;border-top:1px solid rgba(24,50,56,.1)}.timovo-auth-links button.hidden{display:none!important}@media(max-width:560px){.timovo-signup-consent{padding:13px;gap:10px}.timovo-privacy-note{margin-left:0}}</style>
+/* Compact legal consent sits directly beneath signup fields without a separate card. */
+.timovo-signup-consent{display:block;margin:5px 0 9px;padding:0;border:0;border-radius:0;background:transparent;font-size:10px;line-height:1.35}
+.timovo-consent-heading{display:none}
+.timovo-consent-row{display:flex;align-items:flex-start;gap:7px;cursor:pointer;color:#52615c;font-size:10px;line-height:1.4}
+.timovo-consent-row input{width:14px;height:14px;flex:0 0 14px;margin:1px 0 0;accent-color:var(--accent,#78984e)}
+.timovo-signup-consent a{color:#567b37;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.timovo-required-tag{display:none}
+.timovo-marketing-row{display:none!important}
+.timovo-auth-links button.hidden{display:none!important}
+#timovoConsentGate{max-width:440px!important;padding:12px 14px!important;border-radius:14px!important;box-shadow:none!important}
+#timovoConsentGate .timovo-auth-intro{margin:0 0 7px!important}
+#timovoConsentGate .timovo-auth-kicker{display:none}
+#timovoConsentGate .timovo-auth-intro h3{font-size:16px!important;margin:0 0 3px!important;letter-spacing:-.2px}
+#timovoConsentGate .timovo-auth-intro p{font-size:10px;line-height:1.35;margin:0}
+#timovoConsentGate .timovo-consent-row{font-size:10px;line-height:1.4}
+#timovoConsentGate #timovoConsentGateMessage{font-size:9px;margin:5px 0}
+#timovoConsentGate .timovo-auth-submit{min-height:34px!important;padding:7px 12px!important;font-size:10px!important}
+</style>
 <style>
 /* TIMOVO Control Tower — operations console */
 #adminDashboard{padding:0!important;border-radius:28px!important}
@@ -1156,9 +1173,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
    <p id="authPasswordHint" class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
   </div>
   <div id="signupConsent" class="timovo-signup-consent">
-   <p class="timovo-consent-heading">Before you join TIMOVO</p>
-   <label class="timovo-consent-row"><input id="signupConsentAccepted" type="checkbox" required><span>I confirm that I am 18 years of age or older, agree to TIMOVO's <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>, and acknowledge the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>. <small class="timovo-required-tag">Required</small></span></label>
-   <label class="timovo-consent-row timovo-marketing-row"><input id="signupMarketingOptIn" type="checkbox"><span>Send me occasional TIMOVO news, product updates and special offers. <small class="timovo-required-tag">Optional</small><br><span class="muted">You can change this choice at any time.</span></span></label>
+   <label class="timovo-consent-row"><input id="signupConsentAccepted" type="checkbox" required><span>I'm 18+ and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</span></label>
+   <input id="signupMarketingOptIn" type="checkbox" class="hidden" aria-hidden="true" tabindex="-1">
   </div>
   <div class="timovo-auth-links">
    <button id="forgotPasswordLink" class="hidden" type="button" onclick="sendPasswordReset()">Forgot password?</button>
@@ -1182,14 +1198,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="timovo-auth-trust"><span aria-hidden="true">✦</span><span>After creating your account, you can connect a social account in Settings. It will only open the TIMOVO account it was linked to.</span></p>
 </div>
 <div id="timovoConsentGate" class="timovo-auth-shell hidden" aria-labelledby="timovoConsentGateTitle">
- <div class="timovo-auth-intro">
-  <span class="timovo-auth-kicker">ONE QUICK ACCOUNT CHECK</span>
-  <h3 id="timovoConsentGateTitle">Before you continue</h3>
-  <p>To keep TIMOVO for adults only, please confirm your age and acknowledge the current account terms.</p>
- </div>
- <label class="timovo-consent-row"><input id="existingAccountConsentAccepted" type="checkbox"><span>I confirm that I am 18 years of age or older, agree to TIMOVO's <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>, and acknowledge the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</span></label>
- <p id="timovoConsentGateMessage" class="muted" aria-live="polite">This confirmation is required once before accessing your account.</p>
- <button id="timovoConsentGateButton" class="primary timovo-auth-submit" type="button" onclick="acceptExistingAccountConsent()">Confirm and continue</button>
+ <p id="timovoConsentGateTitle" class="timovo-consent-row" style="margin:0 0 7px;font-weight:700">One quick account confirmation</p>
+ <label class="timovo-consent-row"><input id="existingAccountConsentAccepted" type="checkbox"><span>I'm 18+ and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</span></label>
+ <p id="timovoConsentGateMessage" class="muted" aria-live="polite">Required once before accessing your account.</p>
+ <button id="timovoConsentGateButton" class="primary timovo-auth-submit" type="button" onclick="acceptExistingAccountConsent()">Confirm</button>
 </div>
 <div id="loggedIn" class="hidden">
 
