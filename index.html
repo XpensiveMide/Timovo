@@ -3859,6 +3859,16 @@ async function renderTripCounterpartProfile(container,bookingId){
  const name=document.createElement("strong");name.textContent="Loading trip partner...";
  const meta=document.createElement("p");meta.className="muted";meta.style.margin="4px 0 0";
  details.append(name,meta);panel.append(avatar,details);container.appendChild(panel);
+ const identityGuidance=document.createElement("p");
+ identityGuidance.className="muted";
+ identityGuidance.style.cssText="flex-basis:100%;width:100%;margin:0;padding:10px 12px;border:1px solid #d9e2e8;border-radius:10px;background:#f7fafc";
+ identityGuidance.textContent=profileRole==="passenger"
+  ?"Identity check: use this profile photo as a reference only. Match the driver's face in person, then compare the approved vehicle colour, make/model and number plate in your booking. A profile photo or rating alone does not prove who is present."
+  :profileRole==="driver"
+  ?"Identity check: confirm the passenger's name and booking details before pickup. Do not request or enter the six-digit pickup code until the passenger is inside your assigned approved vehicle. Never collect passwords, bank details or unrelated identity documents."
+  :"Check the trip partner's identity and booking details in person before proceeding.";
+ panel.style.flexWrap="wrap";
+ panel.appendChild(identityGuidance);
  try{
   const {data,error}=await db.rpc("get_trip_counterpart_profile",{p_booking_id:bookingId});
   if(!isProfileCurrent())return;
