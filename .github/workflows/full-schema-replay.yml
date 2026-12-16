@@ -92,6 +92,21 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-application-schema.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
 
+      - name: Normalize disposable driver-presence ACL to the verified live baseline
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The production TIMOVO table ACL was checked read-only:
+          # postgres=owner, service_role=full access, authenticated=owner operations,
+          # with no direct anon or PUBLIC table grants. Reproduce that exact app-role
+          # boundary in the disposable test database before running security checks.
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          REVOKE ALL ON TABLE public.driver_presence FROM PUBLIC, anon;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.driver_presence TO authenticated;
+          GRANT ALL ON TABLE public.driver_presence TO service_role;
+          SQL
+
       - name: Replay only feature migrations not present in live schema
         if: steps.source.outputs.available == 'true'
         shell: bash
