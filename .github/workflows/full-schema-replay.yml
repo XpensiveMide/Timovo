@@ -111,7 +111,7 @@ jobs:
             202612100016_index_foreign_key_lookups.sql \
             20261212000800_safe_driver_discovery_release.sql \
             20261213000100_allow_iphone_heic_document_uploads.sql \
-            20261213000200_hybrid_fare_negotiation.sql \\
+            20261213000200_hybrid_fare_negotiation.sql \
             20261216190000_dual_workspace_passenger_capabilities.sql
           do
             echo "Applying $migration to disposable local database"
