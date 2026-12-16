@@ -818,4 +818,22 @@ GRANT EXECUTE ON FUNCTION public.customer_request_trip_refund(uuid,text) TO auth
 GRANT EXECUTE ON FUNCTION public.customer_get_fair_fare_guide(text,text,text,text,text,text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.customer_get_fair_fare_guide_v2(text,text,text,text,text,text,text,text,text) TO authenticated, service_role;
 
+
+-- Secure fare-negotiation RPCs and expose them only to signed-in clients.
+-- The SECURITY DEFINER functions retain their own passenger/driver ownership,
+-- verification, availability, and private-minimum checks.
+REVOKE ALL ON FUNCTION public.driver_submit_fare_offer(uuid,numeric,numeric,uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_counter_driver_offer(uuid,numeric) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.driver_respond_to_counteroffer(uuid,boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.driver_counter_customer_offer(uuid,numeric) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_decline_driver_counteroffer(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_accept_driver_offer(uuid) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.driver_submit_fare_offer(uuid,numeric,numeric,uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_counter_driver_offer(uuid,numeric) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.driver_respond_to_counteroffer(uuid,boolean) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.driver_counter_customer_offer(uuid,numeric) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_decline_driver_counteroffer(uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.customer_accept_driver_offer(uuid) TO authenticated, service_role;
+
 COMMIT;
