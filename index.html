@@ -2756,6 +2756,10 @@ async function refreshAccount(knownUser=null){
  const role=admin?"admin":driver?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
+ // Rehydrate the profile once the account role is confirmed. This second, role-aware
+ // read makes the signed-in overview authoritative after the account handoff completes.
+ await loadProfile();
+ if(!isCurrentAccount())return;
  message("authMessage","Your TIMOVO account is ready.");
  renderTimovoRoleQuickAccess(role);
  if(role!=="passenger")timovoTrustedContacts=[];
