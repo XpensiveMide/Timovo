@@ -157,3 +157,6 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 - The passenger counteroffer function in the feature migration also needs to remain compatible with dual-role accounts; the live version checks `profiles.role='customer'`, which would block a dual-role account if not replaced by the migration.
 - Next required fix: implement and test the full acceptance state transition (original offer OR mutually accepted driver counteroffer), retain ownership/admin checks, ensure only the driver reads their private minimum, and confirm fare-floor enforcement. Then rerun schema replay and proceed to Auth/TOTP and private Storage tests.
 - Production database, live deployment, and PR merge remain untouched. Do not mark fare negotiation or release readiness complete.
+
+- Follow-up development fix committed as `d577c5fad50f9b8d2a8207c7967137f17d7eb4d9`: passenger acceptance now selects the original driver fare when negotiation status is `none`, or the mutually offered `driver_counter_fare` when status is `driver_countered`; other negotiation states are rejected. The accepted revised counter is marked `accepted`. This is a feature-branch change only and is awaiting replay verification.
+- New schema replay run: `49897862983` (queued at the time of this update). Do not claim the fix passed until this run completes.
