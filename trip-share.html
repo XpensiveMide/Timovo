@@ -61,14 +61,16 @@ const SUPABASE_URL="https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY="sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 const token=new URLSearchParams(location.search).get("token")||"";
-let stopped=false, timer=null, expiryTimer=null;
+let stopped=false, timer=null, expiryTimer=null, refreshSequence=0;
 const el=id=>document.getElementById(id);
 function showInvalid(message){stopped=true;if(timer)clearInterval(timer);if(expiryTimer)clearTimeout(expiryTimer);el("message").textContent=message;el("message").className="warning";el("tripCard").classList.add("hidden");el("locationCard").classList.add("hidden");}
 function timeText(value){const date=new Date(value);return Number.isNaN(date.getTime())?"":date.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});}
 async function refresh(){
  if(stopped)return;
+ const requestSequence=++refreshSequence;
  const {data,error}=await db.rpc("get_public_trip_share",{p_token:token});
- if(stopped)return;
+ // Ignore late responses so an older active result cannot overwrite a newer revoked/ended result.
+ if(stopped||requestSequence!==refreshSequence)return;
  if(error||!data){el("message").textContent="The live trip could not refresh just now. This page will try again automatically.";el("message").className="warning";if(!timer)timer=setInterval(refresh,15000);return;}
  if(data.valid!==true){showInvalid(data.message||"This trip link has expired or was stopped by the passenger.");return;}
  const trip=data.trip||{};
