@@ -3923,8 +3923,27 @@ function addTripSafetyReport(container,bookingId){
  const reporterId=currentUser?.id||null;
  const isReportCurrent=()=>Boolean(reporterId&&currentUser?.id===reporterId&&["passenger","driver"].includes(window.timovoAccountRole));
  const panel=document.createElement("div");panel.className="offeritem";
- const heading=document.createElement("strong");heading.textContent="Report a safety or service issue";
- const note=document.createElement("p");note.className="muted";note.textContent="Use this for unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes, property damage or another trip-related concern. For immediate danger, call 112.";
+ const heading=document.createElement("strong");heading.textContent="Trip safety & emergency help";
+ const emergency=document.createElement("section");
+ emergency.setAttribute("role","note");
+ emergency.style.cssText="margin:10px 0 14px;padding:12px;border:1px solid #efc7bc;border-radius:12px;background:#fff1ed";
+ const emergencyTitle=document.createElement("strong");
+ emergencyTitle.textContent="IMMEDIATE DANGER OR MEDICAL EMERGENCY?";
+ emergencyTitle.style.color="#7e2c22";
+ const emergencyCopy=document.createElement("p");
+ emergencyCopy.className="muted";
+ emergencyCopy.style.cssText="margin:5px 0 9px;color:#65433e";
+ emergencyCopy.textContent="Call Nigeria's emergency number 112 first. TIMOVO does not dispatch emergency responders. If it is safe, tell the operator your exact location and whether anyone is injured.";
+ const emergencyCall=document.createElement("a");
+ emergencyCall.href="tel:112";
+ emergencyCall.textContent="Call emergency services · 112";
+ emergencyCall.setAttribute("role","button");
+ emergencyCall.style.cssText="display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:9px;background:#9f2d20;color:#fff;text-decoration:none;font-weight:800";
+ emergencyCall.addEventListener("click",event=>{
+  if(!confirm("Call Nigeria's emergency number 112 now?"))event.preventDefault();
+ });
+ emergency.append(emergencyTitle,emergencyCopy,emergencyCall);
+ const note=document.createElement("p");note.className="muted";note.textContent="For non-emergency concerns or after contacting emergency services, submit a confidential trip report below. Examples: unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes or property damage.";
  const category=document.createElement("select");category.setAttribute("aria-label","Report category");
  const choices=[["unsafe_driving","Unsafe driving"],["harassment","Harassment or threatening behaviour"],["identity_mismatch","Driver or passenger identity mismatch"],["vehicle_condition","Unsafe vehicle condition"],["payment_dispute","Payment dispute"],["property_damage","Property damage"],["accident_or_injury","Accident or injury"],["other","Other trip-related issue"]];
  choices.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;category.appendChild(option);});
@@ -3983,7 +4002,7 @@ function addTripSafetyReport(container,bookingId){
    historyList.appendChild(row);
   });
  };
- panel.append(heading,note,category,description,dangerWrap,submit,status,history);
+ panel.append(heading,emergency,note,category,description,dangerWrap,submit,status,history);
  container.appendChild(panel);
  void loadHistory();
 }
