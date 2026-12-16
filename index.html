@@ -4864,10 +4864,23 @@ async function loadBookingsInternal(loadId){
   if(item.status==="cancelled"&&["succeeded","partially_refunded"].includes(paymentByBooking.get(item.id)?.status)){
    if(refund){
     const refundState=document.createElement("p");refundState.className="muted";
-    refundState.textContent="Refund request: "+refund.status.replaceAll("_"," ")+" · ₦"+Number(refund.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const refundLabels={
+     requested:"Received · awaiting administrator review",
+     approved:"Approved · awaiting submission to payment provider",
+     processing:"Being processed by the payment provider",
+     pending:"Pending · bank processing may take additional time",
+     needs_attention:"Needs attention · contact TIMOVO support",
+     rejected:"Not approved · review the decision or contact TIMOVO support",
+     failed:"Could not be completed · contact TIMOVO support",
+     processed:"Processed by the payment provider · your bank may take additional time"
+    };
+    refundState.textContent="Refund status: "+(refundLabels[refund.status]||refund.status.replaceAll("_"," "))+" · ₦"+Number(refund.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
     div.appendChild(refundState);
-   }else{
-    const requestRefund=document.createElement("button");requestRefund.className="secondary";requestRefund.type="button";requestRefund.textContent="Request payment refund";
+   }
+   const canRequestAnotherRefund=!refund||["rejected","failed"].includes(refund.status);
+   if(canRequestAnotherRefund){
+    const requestRefund=document.createElement("button");requestRefund.className="secondary";requestRefund.type="button";
+    requestRefund.textContent=refund?"Submit a new refund request":"Request payment refund";
     const refundForm=document.createElement("div");refundForm.className="offeritem";refundForm.hidden=true;refundForm.style.marginTop="10px";
     const refundLabel=document.createElement("label");refundLabel.textContent="Why are you requesting a refund? (5–500 characters)";
     const refundReason=document.createElement("textarea");refundReason.rows=3;refundReason.maxLength=500;refundReason.placeholder="Explain what happened and why you are requesting the refund.";refundReason.style.width="100%";refundReason.style.padding="10px";refundReason.style.border="1px solid #dce2e9";refundReason.style.borderRadius="10px";
