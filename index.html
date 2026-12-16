@@ -6469,14 +6469,27 @@ async function loadDriverDashboard() {
     const hasActiveOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
     const driverReviewStatus = String(driver.verification_status || "pending").toLowerCase();
     const driverReviewDetail = driverReviewStatus === "approved"
-      ? "Approved"
+      ? "Your driver application has been approved. You must still meet the document, vehicle and active-area requirements before going online."
       : driverReviewStatus === "rejected"
-        ? "Application rejected · contact TIMOVO support for the next steps before submitting anything again"
-        : "Pending · awaiting administrator review";
+        ? "Your driver application was rejected. Contact TIMOVO support for the review outcome and next steps. Do not create another account or submit duplicate applications."
+        : driverReviewStatus === "pending"
+          ? "Your application is awaiting administrator review. Keep your contact details available and check this page for updates."
+          : "Your application status needs clarification. Contact TIMOVO support before attempting to go online.";
+    const pendingDocumentDetail = (doc,label,expiryRequired) => {
+      if(!doc)return "Not submitted. Upload your "+label+" and wait for review.";
+      if(doc.review_status==="pending")return "Submitted · awaiting administrator review.";
+      if(doc.review_status==="rejected")return "Rejected · upload a corrected replacement."+(String(doc.review_note||"").trim()?" Review feedback: "+String(doc.review_note).trim():"");
+      if(doc.review_status==="approved"){
+        if(doc.valid_until&&doc.valid_until<localDateString())return "Expired · upload a current replacement and wait for approval.";
+        if(expiryRequired&&!doc.valid_until)return "Expiry date missing · submit a current document showing its expiry date.";
+        return "Approved and current.";
+      }
+      return "Status unavailable · refresh your document list or contact support.";
+    };
     const pendingItems = [
       { label: "Driver profile review", ready: driverReviewStatus === "approved", detail: driverReviewDetail },
-      { label: "Identity document", ready: hasApprovedIdentity, detail: hasApprovedIdentity ? "Identity evidence approved" : "Upload your identity document and wait for administrator review" },
-      { label: "Current driver's licence", ready: hasCurrentLicense, detail: hasCurrentLicense ? "Current and approved" : "Upload a current licence and wait for administrator review" },
+      { label: "Identity document", ready: hasApprovedIdentity, detail: pendingDocumentDetail(latestIdentityDocument,"identity document",false) },
+      { label: "Current driver's licence", ready: hasCurrentLicense, detail: pendingDocumentDetail(latestLicenseDocument,"driver's licence",true) },
       { label: "Vehicle access arrangement", ready: ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement), detail: ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement) ? "Arrangement recorded" : "Choose own, partner, or rented/leased vehicle" },
       { label: "Approved vehicle and documents", ready: approvedVehicleCount > 0, detail: approvedVehicleCount > 0 ? approvedVehicleCount + " approved vehicle(s) available" : "Register a vehicle and submit its required documents for approval" },
       { label: "Operating location", ready: hasActiveOperatingLocation, detail: !driver.operating_state || !driver.operating_city ? "Save your actual operating state and town" : hasActiveOperatingLocation ? driver.operating_city + ", " + driver.operating_state + " · rides enabled" : driver.operating_city + ", " + driver.operating_state + " · recruitment only; this area is not open for trips yet" }
@@ -6484,12 +6497,20 @@ async function loadDriverDashboard() {
     availability.innerHTML = `
       <h3>Driver application progress</h3>
       <p class="muted">Your account is not yet cleared for online trips. Complete the items below; administrator approval and an activated operating area are still required before you can receive requests.</p>
+      <div class="bookingitem" id="driverApplicationStatusCard" style="margin:10px 0" aria-live="polite"></div>
       <div class="bookingitem" id="driverPendingChecklist" style="margin:10px 0">
         <strong>What you need before going online</strong>
         <ul style="padding-left:20px;margin-bottom:0"></ul>
       </div>
       <p class="muted">Online availability remains locked while your driver verification is pending.</p>
     `;
+    const applicationStatusCard=document.getElementById("driverApplicationStatusCard");
+    const applicationStatusTitle=document.createElement("strong");
+    applicationStatusTitle.textContent=driverReviewStatus==="pending"?"APPLICATION UNDER REVIEW":driverReviewStatus==="rejected"?"APPLICATION REJECTED":driverReviewStatus==="approved"?"APPLICATION APPROVED":"APPLICATION STATUS: "+driverReviewStatus.toUpperCase();
+    const applicationStatusText=document.createElement("p");
+    applicationStatusText.className="muted";
+    applicationStatusText.textContent=driverReviewDetail;
+    applicationStatusCard.append(applicationStatusTitle,applicationStatusText);
     const checklist = document.querySelector("#driverPendingChecklist ul");
     pendingItems.forEach(item => {
       const entry = document.createElement("li");
