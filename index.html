@@ -1157,9 +1157,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   </div>
   <div id="signupConsent" class="timovo-signup-consent">
    <p class="timovo-consent-heading">Before you join TIMOVO</p>
-   <label class="timovo-consent-row"><input id="signupAgeConfirmed" type="checkbox" required><span>I confirm that I am 18 years of age or older. <small class="timovo-required-tag">Required</small></span></label>
-   <label class="timovo-consent-row"><input id="signupTermsAccepted" type="checkbox" required><span>I have read and agree to TIMOVO's <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>. <small class="timovo-required-tag">Required</small></span></label>
-   <p class="timovo-privacy-note"><strong>Your privacy matters.</strong> Please read our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a> to understand how TIMOVO collects, uses and protects your information.</p>
+   <label class="timovo-consent-row"><input id="signupConsentAccepted" type="checkbox" required><span>I confirm that I am 18 years of age or older, agree to TIMOVO's <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>, and acknowledge the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>. <small class="timovo-required-tag">Required</small></span></label>
    <label class="timovo-consent-row timovo-marketing-row"><input id="signupMarketingOptIn" type="checkbox"><span>Send me occasional TIMOVO news, product updates and special offers. <small class="timovo-required-tag">Optional</small><br><span class="muted">You can change this choice at any time.</span></span></label>
   </div>
   <div class="timovo-auth-links">
@@ -2130,16 +2128,14 @@ async function register(){
  const fullName=document.getElementById("signupFullName").value.trim().replace(/\s+/g," ");
  const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
- const ageConfirmed=document.getElementById("signupAgeConfirmed").checked;
- const termsAccepted=document.getElementById("signupTermsAccepted").checked;
+ const consentAccepted=document.getElementById("signupConsentAccepted").checked;
  const marketingOptIn=document.getElementById("signupMarketingOptIn").checked;
  const resend=document.getElementById("resendConfirmation");
  resend.classList.add("hidden");
  const passwordIssue=timovoPasswordIssue(password);
  if(fullName.length<2||fullName.length>100){message("authMessage","Enter your full name (2–100 characters).");return;}
  if(!email||passwordIssue){message("authMessage",!email?"Enter a valid email address.":passwordIssue);return;}
- if(!ageConfirmed){message("authMessage","You must confirm that you are at least 18 years old to create a TIMOVO account.");return;}
- if(!termsAccepted){message("authMessage","Please read and accept the Terms of Service before creating your account.");return;}
+ if(!consentAccepted){message("authMessage","Confirm that you are 18 or older and accept the Terms of Service and Privacy Notice before creating your TIMOVO account.");return;}
  message("authMessage","Creating your TIMOVO account...");
  try{
   const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName,timovo_consent:{age_confirmed:true,terms_accepted:true,terms_version:TIMOVO_TERMS_VERSION,privacy_version:TIMOVO_PRIVACY_VERSION,marketing_opt_in:marketingOptIn}}}});
