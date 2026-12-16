@@ -7279,6 +7279,24 @@ function documentRenewalGuidance(docs,ownerField){
  return "Renewal check: no approved document expiry within the next 30 days is currently recorded.";
 }
 
+function adminDocumentExpiryPriority(doc,allDocs,ownerField){
+ const sameType=(allDocs||[]).filter(other=>other.document_type===doc.document_type
+  &&(!ownerField||other[ownerField]===doc[ownerField]));
+ const latest=sameType.sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0))[0];
+ if(latest&&latest.id!==doc.id)return 5;
+ if(doc.review_status==="pending")return 0;
+ if(doc.review_status!=="approved"||!doc.valid_until)return 4;
+ const days=Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(nigeriaDateString()+"T00:00:00"))/86400000);
+ return days<0?1:days<=30?2:3;
+}
+function adminDocumentExpiryAttention(doc,allDocs,ownerField){
+ const priority=adminDocumentExpiryPriority(doc,allDocs,ownerField);
+ if(priority===1)return " · ADMIN ALERT: EXPIRED — replacement required";
+ if(priority===2)return " · ADMIN ALERT: EXPIRING WITHIN 30 DAYS";
+ if(priority===0)return " · ADMIN ACTION: AWAITING REVIEW";
+ return "";
+}
+
 function documentReplacementLabel(doc,allDocs,ownerField){
  const hasEarlier=allDocs.some(other=>other.document_type===doc.document_type
   &&(!ownerField||other[ownerField]===doc[ownerField])
@@ -8190,6 +8208,8 @@ async function loadAdminDriverDocuments(messageBox){
  const pending=pendingResult.data||[];
  const seen=new Set(pending.map(doc=>doc.id));
  const docs=[...pending,...(recentResult.data||[]).filter(doc=>!seen.has(doc.id))];
+ docs.sort((a,b)=>adminDocumentExpiryPriority(a,docs,"driver_id")-adminDocumentExpiryPriority(b,docs,"driver_id")
+  ||new Date(a.submitted_at||0)-new Date(b.submitted_at||0));
  area.innerHTML="";
  const summary=document.createElement("div");summary.className="ct-metrics-grid";
  [[ "Awaiting review",pendingResult.count??pending.length ],[ "Pending loaded",pending.length ],[ "Recent records loaded",docs.length ]].forEach(([label,value])=>{
@@ -8210,7 +8230,7 @@ async function loadAdminDriverDocuments(messageBox){
  docs.forEach(doc=>{
   const card=document.createElement("div");card.className="bookingitem";
   const title=document.createElement("strong");
-  title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"driver_id");
+  title.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"driver_id")+adminDocumentExpiryAttention(doc,docs,"driver_id");
   const driver=document.createElement("p");driver.className="muted";
   driver.textContent="Driver account: "+doc.driver_id+" · "+new Date(doc.submitted_at).toLocaleString()+" · "+documentExpiryLabel(doc.valid_until);
   const view=document.createElement("button");view.className="secondary";view.type="button";view.textContent="View private document";
@@ -8269,9 +8289,11 @@ async function loadAdminVehicleReviews(messageBox){
   card.append(heading,meta);
   if(vehicle.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Vehicle note: "+vehicle.review_note;card.appendChild(note);}
   const docs=vehicle.vehicle_verification_documents||[];
+  docs.sort((a,b)=>adminDocumentExpiryPriority(a,docs,"vehicle_id")-adminDocumentExpiryPriority(b,docs,"vehicle_id")
+   ||new Date(a.submitted_at||0)-new Date(b.submitted_at||0));
   if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
   for(const doc of docs){
-   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs)+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
+   const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"vehicle_id")+adminDocumentExpiryAttention(doc,docs,"vehicle_id")+" · "+documentExpiryLabel(doc.valid_until);card.appendChild(line);
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
    view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
