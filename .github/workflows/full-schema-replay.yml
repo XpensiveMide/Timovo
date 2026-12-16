@@ -460,7 +460,7 @@ jobs:
             IF position('select t.minimum_fare' in lower(driver_counter_def)) = 0
               OR position('p_counter_fare <= v_offer.passenger_counter_fare' in lower(driver_counter_def)) = 0
               OR position('p_counter_fare >= v_offer.offered_fare' in lower(driver_counter_def)) = 0
-              OR lower(driver_counter_def) !~ 'negotiation_status\\s*=\\s*''driver_countered''' THEN
+              OR lower(driver_counter_def) !~ 'negotiation_status\s*=\s*''driver_countered''' THEN
               RAISE EXCEPTION 'Driver revised fare must respect private minimum and both offer boundaries';
             END IF;
 
