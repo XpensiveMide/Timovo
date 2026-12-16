@@ -689,4 +689,106 @@ end
 $function$
 
 
+
+-- Fare guidance is available in the passenger workspace for any non-admin account,
+-- including accounts that also have a driver record.
+
+CREATE OR REPLACE FUNCTION public.customer_get_fair_fare_guide(p_pickup text, p_destination text, p_city text, p_state text, p_service_type text, p_vehicle_type text)
+ RETURNS TABLE(available boolean, sample_count integer, lower_fare numeric, typical_fare numeric, upper_fare numeric, currency text, sample_window_days integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  with comparable as (
+    select b.agreed_fare
+    from public.bookings b
+    where b.status = 'completed'
+      and b.agreed_fare is not null
+      and b.currency = 'NGN'
+      and b.trip_completed_at >= pg_catalog.now() - interval '90 days'
+      and lower(regexp_replace(trim(b.pickup), '[[:space:]]+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_pickup), '[[:space:]]+', ' ', 'g'))
+      and lower(regexp_replace(trim(b.destination), '[[:space:]]+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_destination), '[[:space:]]+', ' ', 'g'))
+      and lower(b.city) = lower(p_city)
+      and lower(coalesce(b.state, '')) = lower(coalesce(p_state, ''))
+      and b.service_type = p_service_type
+      and lower(coalesce(b.vehicle_type, '')) = lower(coalesce(p_vehicle_type, ''))
+  ), stats as (
+    select count(*)::integer as n,
+      percentile_cont(0.25) within group (order by agreed_fare) as q1,
+      percentile_cont(0.50) within group (order by agreed_fare) as med,
+      percentile_cont(0.75) within group (order by agreed_fare) as q3
+    from comparable
+  )
+  select
+    (s.n >= 10 and auth.uid() is not null and exists (
+      select 1 from public.profiles p where p.id = auth.uid() and not exists (select 1 from public.admin_users a where a.user_id = auth.uid())
+    )) as available,
+    s.n,
+    case when s.n >= 10 then round(s.q1::numeric, 2) else null end,
+    case when s.n >= 10 then round(s.med::numeric, 2) else null end,
+    case when s.n >= 10 then round(s.q3::numeric, 2) else null end,
+    'NGN'::text,
+    90
+  from stats s
+  where auth.uid() is not null
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and not exists (select 1 from public.admin_users a where a.user_id = auth.uid()));
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.customer_get_fair_fare_guide_v2(p_pickup text, p_destination text, p_city text, p_state text, p_service_type text, p_vehicle_type text, p_journey_type text, p_destination_city text, p_destination_state text)
+ RETURNS TABLE(available boolean, sample_count integer, lower_fare numeric, typical_fare numeric, upper_fare numeric, currency text, sample_window_days integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  WITH comparable AS (
+    SELECT b.agreed_fare
+    FROM public.bookings b
+    WHERE b.status = 'completed'
+      AND b.agreed_fare IS NOT NULL
+      AND b.currency = 'NGN'
+      AND b.trip_completed_at >= pg_catalog.now() - interval '90 days'
+      AND lower(regexp_replace(trim(b.pickup), '[[:space:]]+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_pickup), '[[:space:]]+', ' ', 'g'))
+      AND lower(regexp_replace(trim(b.destination), '[[:space:]]+', ' ', 'g')) =
+          lower(regexp_replace(trim(p_destination), '[[:space:]]+', ' ', 'g'))
+      AND lower(b.city) = lower(p_city)
+      AND lower(coalesce(b.state, '')) = lower(coalesce(p_state, ''))
+      AND b.service_type = p_service_type
+      AND lower(coalesce(b.vehicle_type, '')) = lower(coalesce(p_vehicle_type, ''))
+      AND b.journey_type = p_journey_type
+      AND lower(coalesce(b.destination_city, '')) = lower(coalesce(p_destination_city, ''))
+      AND lower(coalesce(b.destination_state, '')) = lower(coalesce(p_destination_state, ''))
+  ),
+  stats AS (
+    SELECT count(*)::integer AS n,
+      percentile_cont(0.25) within group (order by agreed_fare) AS q1,
+      percentile_cont(0.50) within group (order by agreed_fare) AS med,
+      percentile_cont(0.75) within group (order by agreed_fare) AS q3
+    FROM comparable
+  )
+  SELECT
+    (s.n >= 10 AND auth.uid() IS NOT NULL AND EXISTS (
+      SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid())
+    )) AS available,
+    s.n,
+    CASE WHEN s.n >= 10 THEN round(s.q1::numeric, 2) ELSE NULL END,
+    CASE WHEN s.n >= 10 THEN round(s.med::numeric, 2) ELSE NULL END,
+    CASE WHEN s.n >= 10 THEN round(s.q3::numeric, 2) ELSE NULL END,
+    'NGN'::text,
+    90
+  FROM stats s
+  WHERE auth.uid() IS NOT NULL
+    AND p_journey_type IN ('local', 'intercity')
+    AND (p_journey_type <> 'intercity'
+      OR (NULLIF(BTRIM(p_destination_city), '') IS NOT NULL
+          AND NULLIF(BTRIM(p_destination_state), '') IS NOT NULL))
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid())
+    );
+$function$
+
+
 COMMIT;
