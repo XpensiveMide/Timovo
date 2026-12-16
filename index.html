@@ -2075,11 +2075,22 @@ async function sendPasswordReset(){
  }catch(error){message("authMessage","The password-reset request could not be confirmed. Check your connection before trying again.");}
 }
 
+let timovoPasswordRecoveryActive=false;
 async function updatePassword(){
  if(IS_DEPLOY_PREVIEW){message("passwordResetMessage","Development preview only. Password changes are disabled here.");return;}
  const password=document.getElementById("newPassword").value;
  const confirmation=document.getElementById("confirmNewPassword").value;
  const status=document.getElementById("passwordResetMessage");
+ if(!timovoPasswordRecoveryActive){
+  status.textContent="Open the latest password-reset link from your email before choosing a new password.";
+  return;
+ }
+ const {data:recoveryUser,error:recoveryError}=await db.auth.getUser();
+ if(recoveryError||!recoveryUser?.user){
+  timovoPasswordRecoveryActive=false;
+  status.textContent="Your password-reset session is no longer valid. Request a new reset link and open it from your email.";
+  return;
+ }
  const button=document.getElementById("updatePasswordButton");
  const passwordIssue=timovoPasswordIssue(password);
  if(passwordIssue){status.textContent=passwordIssue;return;}
@@ -2091,6 +2102,7 @@ async function updatePassword(){
   document.getElementById("newPassword").value="";
   document.getElementById("confirmNewPassword").value="";
   document.getElementById("passwordResetPanel").classList.add("hidden");
+  timovoPasswordRecoveryActive=false;
   message("authMessage","Your password has been changed successfully.");
  }catch(error){status.textContent="The password update could not be confirmed. Check your connection and sign in again before retrying.";}
  finally{button.disabled=false;}
@@ -5468,11 +5480,18 @@ db.auth.onAuthStateChange((event,session)=>{
  // Avoid reloading every dashboard and its database records on routine refresh.
  if(!["SIGNED_IN","SIGNED_OUT","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"].includes(event))return;
  if(event==="PASSWORD_RECOVERY"){
+  timovoPasswordRecoveryActive=true;
   document.getElementById("passwordResetPanel").classList.remove("hidden");
   message("passwordResetMessage","Enter a new password for your TIMOVO account.");
  }
  const nextUser=session?.user || null;
  if(currentUser?.id!==nextUser?.id){
+  if(event!=="PASSWORD_RECOVERY"){
+   timovoPasswordRecoveryActive=false;
+   document.getElementById("passwordResetPanel").classList.add("hidden");
+   document.getElementById("newPassword").value="";
+   document.getElementById("confirmNewPassword").value="";
+  }
   timovoStopDriverPresenceWatch();
   driverPresenceStopping=true;
   lastDriverPresenceWriteAt=0;
