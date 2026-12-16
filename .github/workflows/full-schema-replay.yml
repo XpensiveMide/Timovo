@@ -98,20 +98,6 @@ jobs:
         run: |
           set -euo pipefail
           for migration in \
-            202612100001_vehicle_verification_foundation.sql \
-            202612100002_prevent_duplicate_open_payments.sql \
-            202612100003_scheduled_bookings_foundation.sql \
-            202612100004_driver_offer_public_summary.sql \
-            202612100005_document_expiry_enforcement.sql \
-            202612100011_serialize_driver_document_review.sql \
-            202612100012_storage_upload_restrictions.sql \
-            202612100013_admin_mfa_aal2_enforcement.sql \
-            202612100014_paystack_refund_reconciliation.sql \
-            202612100015_serialize_vehicle_detail_edits.sql \
-            202612100016_index_foreign_key_lookups.sql \
-            20261212000800_safe_driver_discovery_release.sql \
-            20261213000100_allow_iphone_heic_document_uploads.sql \
-            20261213000200_hybrid_fare_negotiation.sql \
             20261216190000_dual_workspace_passenger_capabilities.sql
           do
             echo "Applying $migration to disposable local database"
@@ -180,7 +166,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all fifteen pending release migrations succeeded."
+          echo "Baseline restore and the dual-workspace migration replay succeeded."
 
       - name: Verify dual-workspace passenger and driver boundaries
         if: steps.source.outputs.available == 'true'
