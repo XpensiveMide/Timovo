@@ -150,8 +150,20 @@ Deno.serve(async (req) => {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.status || !result.data?.authorization_url) {
-    await admin.from("trip_payment_attempts").update({ status: "failed", failure_code: "provider_initialization_failed" }).eq("id", attempt.id).eq("status", "pending");
-    return reply({ error: "Payment provider could not start checkout. No charge was made." }, 502, origin);
+    // Only close an attempt when Paystack returned a definite client-side
+    // rejection. A timeout, 5xx, or malformed response may hide a successful
+    // initialization; keep it pending so the next request verifies the same
+    // reference instead of creating a second payable checkout.
+    const definitiveRejection = response.status >= 400 && response.status < 500 && result?.status === false;
+    if (definitiveRejection) {
+      await admin.from("trip_payment_attempts").update({
+        status: "failed", failure_code: "provider_initialization_rejected"
+      }).eq("id", attempt.id).eq("status", "pending");
+      return reply({ error: "Paystack rejected this checkout request. No payment was started." }, 502, origin);
+    }
+    return reply({
+      error: "We could not confirm whether Paystack started this checkout. Do not try to pay again yet; refresh your bookings shortly or contact TIMOVO support."
+    }, 503, origin);
   }
   await admin.from("trip_payment_attempts").update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id);
   return reply({ authorization_url: result.data.authorization_url, reference, amount: amountNaira, currency: "NGN", message: "Continue to Paystack to complete payment." }, 200, origin);
