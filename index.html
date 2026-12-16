@@ -2360,8 +2360,8 @@ async function login(){
    else{message("authMessage","Sign-in is temporarily unavailable. Check your connection and try again.");}
    return;
   }
-  resend.classList.add("hidden");currentUser=data.user;await refreshAccount(data.user);
- }catch(error){message("authMessage","Sign-in could not be confirmed. Check your connection and try again.");}
+  resend.classList.add("hidden");currentUser=data.user;message("authMessage","Your sign-in was accepted. Opening your TIMOVO account...");await refreshAccount(data.user);
+ }catch(error){console.error("TIMOVO sign-in handoff failed",error);message("authMessage","Your sign-in may have succeeded, but TIMOVO could not finish opening your account. Refresh the page; do not create another account.");}
 }
 
 async function logout(){
@@ -5655,7 +5655,7 @@ db.auth.onAuthStateChange((event,session)=>{
   tripChatPollers.clear();
  }
  currentUser=nextUser;
- setTimeout(()=>refreshAccount(nextUser),0);
+ if(event!=="SIGNED_IN"){setTimeout(()=>{refreshAccount(nextUser).catch(error=>{console.error("TIMOVO account refresh failed",error);message("authMessage","Your sign-in was accepted, but TIMOVO could not finish opening your account. Refresh the page; your account and data are safe.");});},0);}
 });
 
 async function loadBookings(){
