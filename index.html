@@ -8485,7 +8485,7 @@ async function loadAdminVehicleReviews(messageBox){
  const area=document.getElementById("adminVehicleReviews");
  area.textContent="Loading registered vehicles...";
  const {data:vehicles,error}=await db.from("vehicles")
-  .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
+  .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
   .order("created_at",{ascending:false}).limit(100);
  if(error){area.textContent="The vehicle review queue could not be loaded. Refresh and try again.";return;}
  area.innerHTML="";
