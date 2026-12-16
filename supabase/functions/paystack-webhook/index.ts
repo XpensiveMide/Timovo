@@ -16,7 +16,7 @@ async function getAuthoritativeProcessedRefundTotal(secret: string, paymentRefer
   const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(paymentReference)}`, { headers: { Authorization: `Bearer ${secret}` } });
   const txResult = await txResponse.json().catch(() => ({}));
   const tx = txResult?.data;
-  if (!txResponse.ok || !txResult?.status || tx?.status !== "success" || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
+  if (!txResponse.ok || !txResult?.status || !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase()) || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
       Number(tx?.amount) !== expectedAmountKobo || !Number.isSafeInteger(Number(tx?.id))) throw new Error("Paystack transaction verification failed");
   let totalKobo = 0, latestUpdatedAt = "", page = 1, pageCount = 1;
   do {
