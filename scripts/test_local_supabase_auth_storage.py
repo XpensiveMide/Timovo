@@ -179,18 +179,35 @@ def main():
     # Prove the exact vehicle INSERT policy predicate under the driver's
     # local authenticated JWT context before exercising PostgREST. This makes
     # policy-fixture failures distinguishable from API/schema failures.
-    vehicle_policy_check = subprocess.run(
-        ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; SET LOCAL ROLE authenticated; "
-         f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
-         f"SELECT (auth.uid()::text = '{driver_id}') "
-         "AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) "
-         "AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()); "
-         "ROLLBACK;"],
-        check=True, capture_output=True, text=True, timeout=20
-    ).stdout.strip().splitlines()
-    if not vehicle_policy_check or vehicle_policy_check[-1].strip() != "t":
-        fail(f"Vehicle INSERT policy prerequisites were false for the driver's authenticated session: {vehicle_policy_check!r}")
+    # Reproduce the vehicle INSERT policy using the same local JWT claim shape
+    # as PostgREST, then roll back the synthetic row. This separates policy/RLS
+    # behavior from any PostgREST request-header or API-layer difference.
+    vehicle_policy_probe_sql = f"""
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+    SELECT auth.uid()::text, current_user, auth.role(),
+      (auth.uid()::text = '{driver_id}') AS driver_id_matches,
+      EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) AS own_driver_visible,
+      NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()) AS not_admin;
+    INSERT INTO public.vehicles
+      (driver_id, vehicle_type, make, model, color, plate_number)
+    VALUES
+      ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:8].upper()}')
+    RETURNING id;
+    ROLLBACK;
+    """
+    vehicle_policy_probe = subprocess.run(
+        ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", vehicle_policy_probe_sql],
+        check=False, capture_output=True, text=True, timeout=20
+    )
+    if vehicle_policy_probe.returncode != 0:
+        fail(
+            "Vehicle INSERT failed under a direct authenticated PostgreSQL session; "
+            f"stdout={vehicle_policy_probe.stdout.strip()!r}; "
+            f"stderr={vehicle_policy_probe.stderr.strip()!r}"
+        )
 
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
