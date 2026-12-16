@@ -2345,23 +2345,38 @@ async function verifyPhoneOtp(){
  finally{button.disabled=false;button.textContent="Verify phone and continue";}
 }
 
+let timovoLoginInProgress=false;
 async function login(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here; please do not enter account details.");return;}
+ if(timovoLoginInProgress)return;
  const email=document.getElementById("email").value.trim().toLowerCase();
  const password=document.getElementById("password").value;
  const resend=document.getElementById("resendConfirmation");
+ const button=document.getElementById("authEmailPrimary");
  if(!email||!password){message("authMessage","Enter your email and password to sign in.");return;}
- message("authMessage","Signing in...");
+ timovoLoginInProgress=true;
+ if(button){button.disabled=true;button.setAttribute("aria-busy","true");button.textContent="Signing in...";}
+ message("authMessage","Connecting securely to TIMOVO...");
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});
   if(error){
    if(/not confirmed/i.test(error.message)){resend.classList.remove("hidden");message("authMessage","Your email address is not confirmed yet. Check Gmail Inbox, Spam and Promotions, or tap Resend confirmation email.");}
    else if(/invalid login credentials/i.test(error.message)){message("authMessage","Email or password is incorrect. If you already created this account, check your password and try again.");}
-   else{message("authMessage","Sign-in is temporarily unavailable. Check your connection and try again.");}
+   else{console.error("TIMOVO authentication request failed",error);message("authMessage","TIMOVO could not complete the sign-in request. Check your connection and try again.");}
    return;
   }
-  resend.classList.add("hidden");currentUser=data.user;message("authMessage","Your sign-in was accepted. Opening your TIMOVO account...");await refreshAccount(data.user);
- }catch(error){console.error("TIMOVO sign-in handoff failed",error);message("authMessage","Your sign-in may have succeeded, but TIMOVO could not finish opening your account. Refresh the page; do not create another account.");}
+  if(!data?.user)throw new Error("The sign-in service returned no account identity.");
+  resend.classList.add("hidden");
+  currentUser=data.user;
+  message("authMessage","Sign-in successful. Verifying your TIMOVO account access...");
+  await refreshAccount(data.user);
+ }catch(error){
+  console.error("TIMOVO sign-in handoff failed",error);
+  message("authMessage","Your sign-in succeeded, but TIMOVO could not finish loading your account. Your account and data are safe. Refresh the page; do not create another account.");
+ }finally{
+  timovoLoginInProgress=false;
+  if(button){button.disabled=false;button.removeAttribute("aria-busy");button.textContent="Sign in";}
+ }
 }
 
 async function logout(){
@@ -2667,6 +2682,7 @@ async function refreshAccount(knownUser=null){
   return;
  }
 
+ message("authMessage","Sign-in successful. Checking your one-time account confirmation...");
  const {data:consentRecord,error:consentLookupError}=await db.from("timovo_account_consents").select("user_id").eq("user_id",refreshUserId).maybeSingle();
  if(!isCurrentAccount())return;
  if(consentLookupError){
@@ -2697,10 +2713,12 @@ async function refreshAccount(knownUser=null){
  setHidden(loggedIn,false);
  // Restore personal profile data as soon as the authenticated user is known.
  // Profile loading must not wait for separate role/driver permission lookups.
+ message("authMessage","Account confirmed. Restoring your saved profile...");
  await loadProfile();
  if(!isCurrentAccount())return;
  await loadLinkedAuthMethods();
  if(!isCurrentAccount())return;
+ message("authMessage","Profile restored. Checking your passenger, driver or administrator access...");
  const [adminResult,driverResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",refreshUserId).maybeSingle(),
   db.from("drivers").select("id").eq("id",refreshUserId).maybeSingle()
@@ -2725,6 +2743,7 @@ async function refreshAccount(knownUser=null){
  const role=admin?"admin":driver?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
+ message("authMessage","Your TIMOVO account is ready.");
  renderTimovoRoleQuickAccess(role);
  if(role!=="passenger")timovoTrustedContacts=[];
  setHidden(bookingSection,true);
