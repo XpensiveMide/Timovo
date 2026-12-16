@@ -2025,6 +2025,14 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
     return;
    }
    currentProfileAvatarUrl=savedAvatar.avatar_url;
+   // Keep the photo in Auth metadata as a secondary recovery source as well as
+   // the authoritative profiles.avatar_url field, so a temporary profile read
+   // issue after refresh does not make a successfully saved photo disappear.
+   try{
+    const {error:metadataError}=await db.auth.updateUser({data:{avatar_url:currentProfileAvatarUrl}});
+    if(!isUploadContextCurrent())return;
+    if(metadataError)console.warn("TIMOVO profile photo metadata backup was not updated.");
+   }catch(_){}
    const preview=document.getElementById("profileAvatarPreview");
    const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
    if(preview)preview.src=currentProfileAvatarUrl;
