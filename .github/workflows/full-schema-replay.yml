@@ -443,7 +443,7 @@ jobs:
             IF position('select t.minimum_fare' in lower(passenger_counter_def)) > 0
               OR position('update public.bookings' in lower(passenger_counter_def)) > 0
               OR position('p_counter_fare >= v_offer.offered_fare' in lower(passenger_counter_def)) = 0
-              OR lower(passenger_counter_def) !~ 'negotiation_status\\s*=\\s*''countered''' THEN
+              OR lower(passenger_counter_def) !~ 'negotiation_status\s*=\s*''countered''' THEN
               RAISE EXCEPTION 'Passenger counter must not probe the private minimum or assign a trip';
             END IF;
 
