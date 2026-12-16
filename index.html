@@ -5278,8 +5278,10 @@ async function loadBookingsInternal(loadId){
    if(["accepted","arrived","in_progress"].includes(item.status)){
     void renderAssignedDriverIdentity(div,item.id,driverIdentityByBooking.get(item.id));
     addEmergencyAssistance(div);
-    void renderTripChat(div,item.id);
    }
+   // Keep completed-trip chat and voice notes available as read-only history.
+   // renderTripChat hides the composer and recorder when the trip is no longer active.
+   void renderTripChat(div,item.id);
    addTripSafetyReport(div,item.id);
   }
   const allBookingOffers=(offers||[]).filter(offer=>offer.booking_id===item.id);
