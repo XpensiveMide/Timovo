@@ -3837,9 +3837,10 @@ async function loadDriverCompletedTrips(){
     payment.textContent="No online payment attempt recorded. Cash collection is not tracked in this status.";
    }else{
     const state=paymentInfo.online_payment_status;
-    const labels={succeeded:"Online payment: verified",created:"Online payment: checkout created, not confirmed",pending:"Online payment: pending, not confirmed",failed:"Online payment: failed",cancelled:"Online payment: cancelled",partially_refunded:"Online payment: partially refunded",refunded:"Online payment: refunded"};
-    payment.textContent=(labels[state]||"Online payment: "+state.replaceAll("_"," "))+
-     (Number(paymentInfo.amount_refunded)>0?" · Refunded: ₦"+Number(paymentInfo.amount_refunded).toLocaleString("en-NG",{maximumFractionDigits:0}):"");
+    const labels={succeeded:"Passenger online payment: confirmed",created:"Passenger online payment: checkout created, not confirmed",pending:"Passenger online payment: pending, not confirmed",failed:"Passenger online payment: failed",cancelled:"Passenger online payment: cancelled",partially_refunded:"Passenger online payment: partially refunded",refunded:"Passenger online payment: refunded"};
+    payment.textContent=(labels[state]||"Passenger online payment: "+state.replaceAll("_"," "))+
+     (Number(paymentInfo.amount_refunded)>0?" · Refunded: ₦"+Number(paymentInfo.amount_refunded).toLocaleString("en-NG",{maximumFractionDigits:0}):"")+
+     " · This is the passenger payment record, not confirmation of a driver payout.";
    }
    card.appendChild(payment);
    // Keep confidential incident reporting available to drivers after a trip is completed.
