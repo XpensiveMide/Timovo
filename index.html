@@ -6158,7 +6158,7 @@ async function loadDriverDashboard() {
         status.textContent="A document of this type is already awaiting review. Please wait for the administrator's decision before submitting another copy.";
         return;
       }
-      if(latest?.review_status==="approved"&&(!latest.valid_until||latest.valid_until>=localDateString())){
+      if(latest?.review_status==="approved"&&(type==="drivers_license"?(!!latest.valid_until&&latest.valid_until>localDateString()):(!latest.valid_until||latest.valid_until>=localDateString()))){
         status.textContent="Your latest document of this type is already approved and current. A replacement is only needed if it is rejected or expires.";
         return;
       }
