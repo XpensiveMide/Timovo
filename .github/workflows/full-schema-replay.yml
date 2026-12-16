@@ -214,8 +214,14 @@ jobs:
                 OR rpc_definition ILIKE '%p.role=''customer''%' THEN
                 RAISE EXCEPTION 'Passenger RPC % is missing authenticated identity or explicit administrator exclusion', rpc;
               END IF;
-              IF has_function_privilege('anon', rpc, 'EXECUTE')
-                OR NOT has_function_privilege('authenticated', rpc, 'EXECUTE') THEN
+              IF EXISTS (
+                SELECT 1
+                FROM pg_proc f
+                CROSS JOIN LATERAL aclexplode(COALESCE(f.proacl, acldefault('f', f.proowner))) acl
+                WHERE f.oid = rpc
+                  AND acl.privilege_type = 'EXECUTE'
+                  AND acl.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname='anon'))
+              ) OR NOT has_function_privilege('authenticated', rpc, 'EXECUTE') THEN
                 RAISE EXCEPTION 'Passenger RPC % has incorrect execution grants', rpc;
               END IF;
             END LOOP;
