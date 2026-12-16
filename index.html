@@ -4687,7 +4687,7 @@ async function loadBookingsInternal(loadId){
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
  const ids=data.map(item=>item.id);
  const {data:offers,error:offersError}=await db.from("driver_offers")
-  .select("id,booking_id,driver_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
+  .select("id,booking_id,driver_id,offered_fare,status,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
@@ -5336,12 +5336,12 @@ async function loadBookingsInternal(loadId){
   const eligibleOffers=bookingOffers.filter(offer=>
     offerSummaries.get(offer.id)?.verified_driver===true&&offerSummaries.get(offer.id)?.dispatch_ready===true&&offer.vehicle?.verification_status==="approved"
   );
-  const rankingFares=eligibleOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
+  const rankingFares=eligibleOffers.map(offer=>Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
   const rankingLowestFare=rankingFares.length?Math.min(...rankingFares):null;
   const balancedScores=new Map();
   bookingOffers.forEach(offer=>{
     const summary=offerSummaries.get(offer.id);
-    const fare=offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare);
+    const fare=Number(offer.offered_fare);
     if(!summary?.verified_driver||summary?.dispatch_ready!==true||offer.vehicle?.verification_status!=="approved"||!rankingLowestFare||!Number.isFinite(fare)||fare<=0)return;
     const count=Math.max(0,Number(summary.rating_count)||0);
     const average=count>0?Math.min(5,Math.max(0,Number(summary.rating_average)||0)):4;
@@ -5359,8 +5359,8 @@ async function loadBookingsInternal(loadId){
       if(scoreB===undefined)return -1;
       if(scoreA!==scoreB)return scoreB-scoreA;
     }
-    const fareA=a.negotiation_status==="driver_countered"&&Number(a.driver_counter_fare)>0?Number(a.driver_counter_fare):Number(a.offered_fare);
-    const fareB=b.negotiation_status==="driver_countered"&&Number(b.driver_counter_fare)>0?Number(b.driver_counter_fare):Number(b.offered_fare);
+    const fareA=Number(a.offered_fare);
+    const fareB=Number(b.offered_fare);
     return fareA-fareB;
   });
   if(bookingOffers.length){
@@ -5375,14 +5375,14 @@ async function loadBookingsInternal(loadId){
       :"Selected driver offer";
     const compareNote=document.createElement("p");compareNote.className="muted";compareNote.style.margin="4px 0 0";
     compareNote.textContent=item.status==="pending"
-      ?"TIMOVO identifies offers from verified drivers with approved vehicles. Eligible offers are ranked using a balance of driver rating and fare value; new drivers receive a fair starting baseline. You can choose any eligible driver or negotiate. Offers awaiting verification cannot be recommended."
+      ?"TIMOVO identifies offers from verified drivers with approved vehicles. Eligible offers are ranked using a balance of driver rating and fare value; new drivers receive a fair starting baseline. Compare each driver’s quoted fare, rating and vehicle. Offers awaiting verification cannot be recommended."
       :"This is the fare from the driver selected for this trip.";
     compareHeading.append(compareTitle,compareNote);div.appendChild(compareHeading);
   }
-  const validOfferFares=eligibleOffers.map(offer=>offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
+  const validOfferFares=eligibleOffers.map(offer=>Number(offer.offered_fare)).filter(value=>Number.isFinite(value)&&value>0);
   const lowestFare=item.status==="pending"&&validOfferFares.length?Math.min(...validOfferFares):null;
   bookingOffers.forEach(offer=>{
-    const activeDriverFare=offer.negotiation_status==="driver_countered"&&Number(offer.driver_counter_fare)>0?Number(offer.driver_counter_fare):Number(offer.offered_fare);
+    const activeDriverFare=Number(offer.offered_fare);
     const card=document.createElement("div");card.className="offeritem";
     if(offer.id===recommendedOfferId){card.style.borderColor="#91b85a";card.style.boxShadow="0 0 0 1px rgba(145,184,90,.18)";}
     const fare=document.createElement("strong");
@@ -5390,9 +5390,7 @@ async function loadBookingsInternal(loadId){
     const agreedCounter=offer.status==="accepted" && Number.isFinite(agreedFare) && agreedFare>0;
     fare.textContent=agreedCounter
       ? "Agreed fare: ₦"+agreedFare.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})
-      : offer.negotiation_status==="driver_countered"
-        ? "Driver's revised fare: ₦"+activeDriverFare.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})
-        : "Driver's fare: ₦"+activeDriverFare.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+      : "Driver's fare: ₦"+activeDriverFare.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
     const offerStatus=document.createElement("span");offerStatus.className="pill";offerStatus.style.marginLeft="8px";
     offerStatus.textContent=offer.status.toUpperCase();
     card.append(fare,offerStatus);
@@ -5472,17 +5470,17 @@ async function loadBookingsInternal(loadId){
       if(!offerEligible){
         const eligibilityNote=document.createElement("p");eligibilityNote.className="muted";
         eligibilityNote.textContent=!driverVerification
-          ?"Driver identity, licence or vehicle verification is not confirmed. Acceptance and negotiation are locked."
+          ?"Driver identity, licence or vehicle verification is not confirmed. Acceptance is locked."
           :!dispatchReady
-            ?"This driver is verified but is currently offline, has an outdated location, or is already on an active trip. Acceptance and negotiation are locked until the driver is available again."
-            :"The offered vehicle is not approved. Acceptance and negotiation are locked until an approved vehicle is confirmed.";
+            ?"This driver is verified but is currently offline, has an outdated location, or is already on an active trip. Acceptance is locked until the driver is available again."
+            :"The offered vehicle is not approved. Acceptance is locked until an approved vehicle is confirmed.";
         card.appendChild(eligibilityNote);
       }
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=!offerEligible?"Verification required":(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare");
+      accept.textContent=!offerEligible?"Verification required":"Accept this driver and fare";
       accept.disabled=!offerEligible;
-      const acceptLabel=!offerEligible?"Verification required":(offer.negotiation_status==="driver_countered"?"Accept driver’s revised fare":"Accept this driver and fare");
+      const acceptLabel=!offerEligible?"Verification required":"Accept this driver and fare";
       accept.onclick=async()=>{
         if(accept.disabled)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
@@ -5515,25 +5513,7 @@ async function loadBookingsInternal(loadId){
         }
       };
       card.appendChild(accept);
-      if(offerEligible&&offer.negotiation_enabled===true && offer.negotiation_status==="none"){
-        const counterInput=document.createElement("input");counterInput.type="number";counterInput.min="100";counterInput.max=String(Math.max(100,Number(offer.offered_fare)-1));counterInput.step="50";counterInput.placeholder="Your counteroffer (₦)";counterInput.setAttribute("aria-label","Your counteroffer in naira");
-        const counterButton=document.createElement("button");counterButton.className="secondary";counterButton.type="button";counterButton.textContent="Send counteroffer";
-        counterButton.onclick=async()=>{const value=Number(counterInput.value);if(!Number.isFinite(value)||value<100||value>=Number(offer.offered_fare)){message("bookingMessage","Enter a counteroffer of at least ₦100 and lower than the driver's fare.");return;}if(counterButton.disabled)return;counterButton.disabled=true;counterButton.textContent="Sending counteroffer…";try{const {error}=await db.rpc("customer_counter_driver_offer",{p_offer_id:offer.id,p_counter_fare:value});if(error){message("bookingMessage",error.message?.includes("below the driver")?"That amount is below the driver's acceptable fare. Try a higher counteroffer or accept the original fare.":"We could not send that counteroffer. Refresh your bookings and try again.");return;}message("bookingMessage","Counteroffer sent. The driver must accept it before the trip is assigned.");await loadBookings();}finally{counterButton.disabled=false;counterButton.textContent="Send counteroffer";}};
-        card.append(counterInput,counterButton);
-      } else if(offer.negotiation_status==="countered"){
-        const note=document.createElement("p");note.className="muted";note.textContent="Counteroffer sent: ₦"+Number(offer.passenger_counter_fare).toLocaleString("en-NG")+". Waiting for the driver. You can still accept the original fare.";card.appendChild(note);
-      } else if(offer.negotiation_status==="driver_countered" && Number(offer.driver_counter_fare)>0){
-        const revised=document.createElement("p");revised.className="muted";
-        revised.textContent="Driver’s revised fare: ₦"+Number(offer.driver_counter_fare).toLocaleString("en-NG")+". Accept the revised fare above or decline it to keep the original fare available.";
-        card.appendChild(revised);
-        const decline=document.createElement("button");decline.className="secondary";decline.type="button";decline.textContent="Decline driver’s counter";
-        decline.onclick=async()=>{decline.disabled=true;try{const {error}=await db.rpc("customer_decline_driver_counteroffer",{p_offer_id:offer.id});if(error){message("bookingMessage","We could not decline this revised fare. Refresh your bookings and try again.");return;}message("bookingMessage","Driver’s counteroffer declined. The original fare is available again.");await loadBookings();}finally{decline.disabled=false;}};
-        card.appendChild(decline);
-      } else if(offer.negotiation_status==="driver_counter_declined"){
-        const note=document.createElement("p");note.className="muted";note.textContent="You declined the driver’s revised fare. The original fare remains available.";card.appendChild(note);
-      } else if(offer.negotiation_status==="rejected"){
-        const note=document.createElement("p");note.className="muted";note.textContent="The driver declined your counteroffer. You can still accept the original fare.";card.appendChild(note);
-      }
+
     }
     div.appendChild(card);
   });
@@ -7198,7 +7178,7 @@ async function loadDriverOpenBookings() {
   const jobs=jobsWithDistance;
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status,negotiation_status,negotiation_enabled,passenger_counter_fare,driver_counter_fare,vehicle_id")
+    .select("id,booking_id,offered_fare,status,vehicle_id")
     .eq("driver_id", driverId)
     .in("booking_id", ids);
   if (!isCurrent()) return;
@@ -7328,27 +7308,7 @@ async function loadDriverOpenBookings() {
       state.textContent = "Your offer: ₦" + Number(existing.offered_fare).toLocaleString() + " · " + existing.status.toUpperCase() +
         (offeredVehicle ? " · Vehicle: "+[offeredVehicle.color,offeredVehicle.make,offeredVehicle.model,offeredVehicle.plate_number].filter(Boolean).join(" ") : "");
       card.appendChild(state);
-      if(existing.negotiation_status==="countered" && Number(existing.passenger_counter_fare)>0){
-        const counter=document.createElement("p");counter.className="muted";
-        counter.textContent="Passenger counteroffer: ₦"+Number(existing.passenger_counter_fare).toLocaleString("en-NG");
-        card.appendChild(counter);
-        const driverCounterInput=document.createElement("input");driverCounterInput.type="number";driverCounterInput.min="100";driverCounterInput.max=String(Math.max(100,Number(existing.offered_fare)-1));driverCounterInput.step="50";driverCounterInput.placeholder="Your revised fare (₦)";driverCounterInput.setAttribute("aria-label","Your revised fare in naira");
-        const driverCounterButton=document.createElement("button");driverCounterButton.className="secondary";driverCounterButton.type="button";driverCounterButton.textContent="Send revised fare";
-        driverCounterButton.onclick=async()=>{const value=Number(driverCounterInput.value);if(!Number.isFinite(value)||value<100||value<=Number(existing.passenger_counter_fare)||value>=Number(existing.offered_fare)){statusMessage("Enter a revised fare above the passenger’s offer and below your original fare.");return;}driverCounterButton.disabled=true;try{const {error}=await db.rpc("driver_counter_customer_offer",{p_offer_id:existing.id,p_counter_fare:value});if(error){statusMessage("We could not send your revised fare. Check your private minimum and refresh the request.");return;}statusMessage("Your revised fare was sent to the passenger. The trip is not assigned until they accept.");await loadDriverOpenBookings();}finally{driverCounterButton.disabled=false;}};
-        card.append(driverCounterInput,driverCounterButton);
-        const respond=document.createElement("div");respond.className="inlineactions";
-        const acceptCounter=document.createElement("button");acceptCounter.className="primary";acceptCounter.type="button";acceptCounter.textContent="Accept counteroffer";
-        const rejectCounter=document.createElement("button");rejectCounter.className="secondary";rejectCounter.type="button";rejectCounter.textContent="Decline counteroffer";
-        acceptCounter.onclick=async()=>{acceptCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:true});if(error){statusMessage("We could not accept this counteroffer. Refresh your requests and check the booking status.");return;}statusMessage("Counteroffer accepted. The trip is now assigned to you.");await loadDriverOpenBookings();}finally{acceptCounter.disabled=false;}};
-        rejectCounter.onclick=async()=>{rejectCounter.disabled=true;try{const {error}=await db.rpc("driver_respond_to_counteroffer",{p_offer_id:existing.id,p_accept:false});if(error){statusMessage("We could not update this counteroffer. Refresh your requests and try again.");return;}statusMessage("Counteroffer declined. Your original fare remains available to the passenger.");await loadDriverOpenBookings();}finally{rejectCounter.disabled=false;}};
-        respond.append(acceptCounter,rejectCounter);card.appendChild(respond);
-      } else if(existing.negotiation_status==="driver_countered"){
-        const note=document.createElement("p");note.className="muted";note.textContent="Your revised fare of ₦"+Number(existing.driver_counter_fare).toLocaleString("en-NG")+" is waiting for the passenger.";card.appendChild(note);
-      } else if(existing.negotiation_status==="driver_counter_declined"){
-        const note=document.createElement("p");note.className="muted";note.textContent="The passenger declined your revised fare. Your original fare remains available.";card.appendChild(note);
-      } else if(existing.negotiation_status==="rejected"){
-        const note=document.createElement("p");note.className="muted";note.textContent="You declined the passenger counteroffer. Your original fare is still available.";card.appendChild(note);
-      }
+      const fareRule=document.createElement("p");fareRule.className="muted";fareRule.textContent="Your quoted fare is sent to the passenger as your offer. The passenger can accept or decline it; fares cannot be negotiated or changed after submission.";card.appendChild(fareRule);
     } else {
       const vehicleSelect=document.createElement("select");
       vehicleSelect.setAttribute("aria-label","Choose the vehicle for this trip");
@@ -7364,11 +7324,6 @@ async function loadDriverOpenBookings() {
       fare.min = "100";
       fare.step = "50";
       fare.placeholder = "Your fare quote (₦)";
-      const minimumFare = document.createElement("input");
-      minimumFare.type = "number";
-      minimumFare.min = "100";
-      minimumFare.step = "50";
-      minimumFare.placeholder = "Your private minimum acceptable fare (₦)";
       const send = document.createElement("button");
       send.className = "primary";
       send.type = "button";
@@ -7377,13 +7332,8 @@ async function loadDriverOpenBookings() {
         if(!compatibleVehicles.length){statusMessage("You need an approved "+requestedCategory+" vehicle for this request.");return;}
         const amount = Number(fare.value);
         if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
-        const minimum = Number(minimumFare.value);
         if (!Number.isFinite(amount) || amount < 100) {
           statusMessage("Enter a valid fare of at least ₦100.");
-          return;
-        }
-        if (!Number.isFinite(minimum) || minimum < 100 || minimum > amount) {
-          statusMessage("Set your private minimum at ₦100 or more, and not above your quoted fare.");
           return;
         }
         const selectedVehicle=compatibleVehicles.find(vehicle=>vehicle.id===vehicleSelect.value);
@@ -7402,7 +7352,6 @@ async function loadDriverOpenBookings() {
           "Vehicle you selected: "+(vehicleSummary||"Approved vehicle selected"),
           "Your quoted fare: ₦"+amount.toLocaleString("en-NG"),
           "",
-          "Your private minimum fare is not shared with the passenger.",
           "The passenger will see your selected vehicle and quoted fare.",
           "Sending this offer does not assign the trip. Assignment happens only after passenger acceptance.",
           "",
@@ -7416,7 +7365,7 @@ async function loadDriverOpenBookings() {
           const { error: insertError } = await db.rpc("driver_submit_fare_offer", {
             p_booking_id: job.id,
             p_offered_fare: amount,
-            p_minimum_fare: minimum,
+            p_minimum_fare: amount,
             p_vehicle_id: vehicleSelect.value
           });
           if(!isCurrent())return;
@@ -7442,7 +7391,7 @@ async function loadDriverOpenBookings() {
           }
         }
       };
-      if(compatibleVehicles.length) card.append(vehicleSelect, fare, minimumFare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
     }
     area.appendChild(card);
   });
