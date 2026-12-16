@@ -6894,7 +6894,6 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   data.forEach(trip => {
     const card = document.createElement("div");
     card.className = "driverjob";
-    card.dataset.bookingId=job.id;
     card.dataset.bookingId=trip.id;
     const heading = document.createElement("strong");
     heading.textContent = trip.service_type.toUpperCase() + " · " + trip.status.replace("_"," ").toUpperCase();
