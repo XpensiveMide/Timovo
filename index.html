@@ -2346,6 +2346,7 @@ async function verifyPhoneOtp(){
 }
 
 let timovoLoginInProgress=false;
+let timovoAccountHandoffStage="idle";
 async function login(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here; please do not enter account details.");return;}
  if(timovoLoginInProgress)return;
@@ -2356,6 +2357,7 @@ async function login(){
  if(!email||!password){message("authMessage","Enter your email and password to sign in.");return;}
  timovoLoginInProgress=true;
  if(button){button.disabled=true;button.setAttribute("aria-busy","true");button.textContent="Signing in...";}
+ timovoAccountHandoffStage="contacting authentication service";
  message("authMessage","Connecting securely to TIMOVO...");
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});
@@ -2368,11 +2370,12 @@ async function login(){
   if(!data?.user)throw new Error("The sign-in service returned no account identity.");
   resend.classList.add("hidden");
   currentUser=data.user;
+  timovoAccountHandoffStage="loading your existing TIMOVO account";
   message("authMessage","Sign-in successful. Verifying your TIMOVO account access...");
   await refreshAccount(data.user);
  }catch(error){
   console.error("TIMOVO sign-in handoff failed",error);
-  message("authMessage","Your sign-in succeeded, but TIMOVO could not finish loading your account. Your account and data are safe. Refresh the page; do not create another account.");
+  message("authMessage","Your sign-in was accepted, but TIMOVO stopped while "+timovoAccountHandoffStage+". Your account and data are safe. Please refresh the page; do not create another account.");
  }finally{
   timovoLoginInProgress=false;
   if(button){button.disabled=false;button.removeAttribute("aria-busy");button.textContent="Sign in";}
@@ -5606,6 +5609,14 @@ db.auth.onAuthStateChange((event,session)=>{
   message("passwordResetMessage","Enter a new password for your TIMOVO account.");
  }
  const nextUser=session?.user || null;
+ // A previous browser session can emit SIGNED_OUT while a fresh password login is
+ // being committed. Do not let that stale event clear the new identity or run the
+ // account-cleanup path inside Supabase's auth notification callback. The login()
+ // function owns the verified handoff and calls refreshAccount(data.user) directly.
+ if(timovoLoginInProgress&&(event==="SIGNED_IN"||event==="SIGNED_OUT")){
+  if(event==="SIGNED_IN")currentUser=nextUser;
+  return;
+ }
  if(currentUser?.id!==nextUser?.id){
   // Lock and clear all account-scoped content before another identity is loaded.
   clearAccountScopedWorkspace();
