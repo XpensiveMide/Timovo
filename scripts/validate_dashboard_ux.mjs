@@ -114,6 +114,11 @@ if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 ||
     (vehicleReviews.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 7) {
   throw new Error("Vehicle previews and approval/rejection actions must remain bound to the initiating administrator identity.");
 }
+if (!vehicleReviews.includes('The vehicle rejection request was interrupted. Refresh the review queue and verify its status before retrying.') ||
+    !vehicleReviews.includes('The private document link request was interrupted. Refresh the vehicle queue and try again.') ||
+    !vehicleReviews.includes('finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())view.disabled=false;}')) {
+  throw new Error("Vehicle rejection and private document preview actions must recover safely from interrupted requests.");
+}
 
 for (const [name,nextName] of [
   ["loadAdminBookingMonitor","loadAdminPassengerSupport"],
