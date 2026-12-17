@@ -15,6 +15,9 @@ for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Do
 for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & support", "Earn with TIMOVO", "Communication settings", "Privacy & account controls"]) {
   if (!html.includes("<strong>" + label + "</strong>")) throw new Error("Missing passenger quick action: " + label);
 }
+if (!html.includes('<details class="timovo-account-settings">') || !html.includes("<summary>Account settings</summary>")) {
+  throw new Error("Passenger account settings must be grouped below core ride actions.");
+}
 if (/timovo-account-tile:nth-child\\(6\\)[\\s\\S]{0,120}display:none/i.test(html)) {
   throw new Error("Passenger communication/privacy controls must not be hidden by position.");
 }
