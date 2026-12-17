@@ -2,20 +2,22 @@
 
 ## Critical restore-compatibility blocker — do not run
 
-The current database export step uses raw `pg_dump` custom format. Supabase's current documentation warns that raw dumps include Supabase-managed internal schemas and can fail during restoration because of managed ownership and permissions. The read-only `pg_restore --list` check proves only that the archive is readable; it does not prove that it is safe or restorable on another Supabase project.
+The current workflow still uses raw `pg_dump` custom format. Supabase explicitly warns that raw `pg_dump` includes Supabase-managed internals and can cause permission errors during restore. This implementation is therefore **not approved for production export**.
 
-The documented Supabase CLI dump filters managed schemas, but its standard behavior also excludes managed `auth` and `storage` schemas. Therefore, a CLI-only dump is not by itself a complete TIMOVO recovery: account records and Storage bucket metadata/object bytes need a separately validated recovery path.
+The official Supabase CLI backup-and-restore guide documents a safer database export sequence: separate role, schema, and data SQL dumps using `supabase db dump`, then restore with `psql` into a new project. The guide confirms that the resulting database dump includes `auth.users` and related data, and that Storage metadata lives in the database. It separately requires Storage object bytes to be transferred. The CLI excludes managed internal schemas from schema export and provides Supabase-specific filtering; do not substitute raw `pg_dump`.
 
-**Fail-closed control:** the GitHub Actions job now requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. Do not add it until all of the following are demonstrated on a disposable target:
+This is a correction to the earlier wording: Auth user records are not simply unavailable through the documented CLI recovery flow. The documented full data export includes `auth.users`; the exact TIMOVO dump must still be validated to confirm that Auth identities and Storage metadata are present and restorable for this project.
 
-1. The application database schema, rows, RLS policies, functions, triggers, and grants restore correctly.
-2. Auth user records and related identity data can be recovered without copying unsafe Supabase-managed internals or losing account access.
-3. Storage bucket definitions, policies, object bytes, and object metadata are restored and verified.
-4. Required project settings, Auth providers, secrets, Edge Functions, and Realtime configuration are separately inventoried and reproducible.
-5. Passenger/driver sign-in, profile access, booking history, and file access pass end-to-end checks.
+**Fail-closed control:** the GitHub Actions job requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. Before changing the workflow from raw `pg_dump` to the documented CLI flow or approving a live export, validate all of the following on a disposable target:
 
-No production export or restore is approved by this runbook. Do not run raw `pg_dump` against the production project as a recovery backup until the managed-schema issue is resolved.
+1. Export roles, schema, and data using the documented Supabase CLI commands, with Supabase-managed filtering.
+2. Confirm the data export contains the required Auth records (including users and identities) and Storage metadata (buckets and objects), without dumping unsafe managed internals.
+3. Restore the SQL files into a clean isolated Supabase project and verify schema, RLS, functions, triggers, grants, Auth records, and Storage metadata.
+4. Restore Storage object bytes and verify object counts and SHA-256 hashes against the manifest.
+5. Recreate and verify project settings, Auth providers, secrets, Edge Functions, Realtime publications, and other configuration that is not included in the database dump.
+6. Run end-to-end passenger/driver sign-in, profile access, booking history, and file-access checks.
 
+No production export or restore is approved by this runbook. Keep the workflow fail-closed until the export implementation is changed to the documented Supabase CLI method and the isolated restore passes.
 
 ## Safety model
 
@@ -51,7 +53,7 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 
 ## Archive contents
 
-- The database archive is PostgreSQL custom format, exported with pg_dump.
+- The current implementation is PostgreSQL custom format from raw `pg_dump`; this is a known blocker and must be replaced before production use.
 - The Storage archive includes all bucket object bytes and a manifest with bucket IDs, object paths, byte sizes, and SHA-256 hashes.
 - The manifest and all user data are inside the encrypted archive.
 - The Storage exporter avoids printing object names or API response bodies in workflow logs.
