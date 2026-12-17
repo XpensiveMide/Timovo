@@ -32,6 +32,25 @@ if(passengerBookingRenderer.includes("pickupMap=document.createElement")||passen
   throw new Error("Duplicate pickup and destination map buttons remain on passenger booking cards.");
 }
 
+// Passenger offer eligibility must be reconciled periodically even while
+// Realtime is connected, because driver availability/location can change
+// without mutating the driver's existing offer row.
+const dispatchRealtime = section(
+  "let notificationsRealtimeChannel=null;",
+  "async function syncNotificationsRealtime(){",
+  "dispatch realtime and offer polling"
+);
+for (const value of [
+  "let passengerOfferPollTimer=null;",
+  "if(passengerOfferPollTimer){clearInterval(passengerOfferPollTimer);passengerOfferPollTimer=null;}",
+  'if(role==="passenger"){',
+  "passengerOfferPollTimer=setInterval(()=>{",
+  'window.timovoAccountRole!=="passenger"',
+  'history?.querySelector(\'[data-trip-status="pending"]\')',
+  "void loadBookings();",
+  "},30000);"
+]) requireText(dispatchRealtime,value,"passenger offer availability refresh invariant: "+value);
+
 // Workspace switching is serialized so overlapping taps cannot load an older
 // role after a newer passenger/driver selection.
 const workspaceSwitch = section(
