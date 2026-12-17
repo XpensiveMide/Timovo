@@ -365,10 +365,10 @@ if(workspaceSwitchStart<0||workspaceSwitchEnd<0||
    workspaceSwitch.indexOf('if(activeTripsError||!Array.isArray(activeTrips))')>workspaceSwitch.indexOf('clearAccountScopedWorkspace();')){
   throw new Error("Driver workspace switching must fail closed unless the active-trip check returns a confirmed array with no active journeys.");
 }
-if(!workspaceSwitch.includes('driverPresenceWatchId!==null')||
+if(!workspaceSwitch.includes('driverPresenceWatchId!==null||driverPresenceHeartbeatId!==null||driverPresenceUserEnabled')||
    !workspaceSwitch.includes('await timovoStopDriverPresence();')||
    !workspaceSwitch.includes('stopDriverTripLocationWatch();')){
-  throw new Error("Leaving the driver workspace must stop driver location sharing and its trip watcher.");
+  throw new Error("Leaving the driver workspace must stop driver GPS, heartbeat and trip-location watchers, including after iOS suspension.");
 }
 
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
