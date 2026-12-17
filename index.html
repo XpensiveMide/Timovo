@@ -7034,7 +7034,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     const route = document.createElement("p");
     route.textContent = (trip.journey_type==="intercity"?"INTERCITY · ":"") + trip.pickup + " → " + trip.destination + (trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
     card.append(heading, route);
-    const tripOrigin=trip.pickup_latitude!==null&&trip.pickup_latitude!==undefined&&trip.pickup_longitude!==null&&trip.pickup_longitude!==undefined&&Number.isFinite(Number(trip.pickup_latitude))&&Number.isFinite(Number(trip.pickup_longitude))
+    const tripOrigin=trip.pickup_latitude!==null&&trip.pickup_latitude!==undefined&&trip.pickup_longitude!==null&&trip.pickup_longitude!==undefined&&Number.isFinite(Number(trip.pickup_latitude))&&Number.isFinite(Number(trip.pickup_longitude))&&Number(trip.pickup_latitude)>=-90&&Number(trip.pickup_latitude)<=90&&Number(trip.pickup_longitude)>=-180&&Number(trip.pickup_longitude)<=180
       ?Number(trip.pickup_latitude)+","+Number(trip.pickup_longitude)
       :[trip.pickup,trip.city,trip.state,"Nigeria"].filter(Boolean).join(", ");
     const tripDestination=trip.destination_latitude!==null&&trip.destination_latitude!==undefined&&trip.destination_longitude!==null&&trip.destination_longitude!==undefined&&Number.isFinite(Number(trip.destination_latitude))&&Number.isFinite(Number(trip.destination_longitude))&&Number(trip.destination_latitude)>=-90&&Number(trip.destination_latitude)<=90&&Number(trip.destination_longitude)>=-180&&Number(trip.destination_longitude)<=180
