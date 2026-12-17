@@ -20,6 +20,7 @@ on:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
       - "scripts/verify_database_backup.py"
+      - "scripts/verify_auth_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "tests/**"
       - ".github/workflows/encrypted-production-backup.yml"
