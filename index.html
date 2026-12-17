@@ -5157,17 +5157,19 @@ async function loadBookingsInternal(loadId){
     requestRefund.onclick=()=>{refundForm.hidden=!refundForm.hidden;if(!refundForm.hidden)refundReason.focus();};
     cancelRefund.onclick=()=>{refundForm.hidden=true;refundReason.value="";refundFormStatus.textContent="";};
     submitRefund.onclick=async()=>{
+     if(!isCurrentPassengerLoad())return;
      const reason=refundReason.value.trim();
      if(reason.length<5||reason.length>500){refundFormStatus.textContent="Please enter a reason between 5 and 500 characters.";refundReason.focus();return;}
      submitRefund.disabled=true;cancelRefund.disabled=true;refundFormStatus.textContent="Submitting refund request...";
      try{
       const {data:result,error:requestError}=await db.rpc("customer_request_trip_refund",{p_booking_id:item.id,p_reason:reason});
+      if(!isCurrentPassengerLoad())return;
       if(requestError){refundFormStatus.textContent=requestError.message||"Refund request could not be submitted.";return;}
       if(!result?.request_id){refundFormStatus.textContent="The refund request could not be confirmed. Refresh your bookings before trying again.";return;}
       message("bookingMessage","Refund request submitted for administrator review. Amount: ₦"+Number(result.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+".");
       await loadBookings();
-     }catch(_){refundFormStatus.textContent="We could not confirm the request. Refresh your bookings and check its status before submitting again.";}
-     finally{submitRefund.disabled=false;cancelRefund.disabled=false;}
+     }catch(_){if(isCurrentPassengerLoad())refundFormStatus.textContent="We could not confirm the request. Refresh your bookings and check its status before submitting again.";}
+     finally{if(isCurrentPassengerLoad()&&submitRefund.isConnected){submitRefund.disabled=false;cancelRefund.disabled=false;}}
     };
     refundActions.append(submitRefund,cancelRefund);
     refundForm.append(refundLabel,refundActions,refundFormStatus);
@@ -5662,16 +5664,19 @@ async function loadBookingsInternal(loadId){
     cancelAssigned.className="secondary";cancelAssigned.type="button";
     cancelAssigned.textContent="Cancel assigned trip";
     cancelAssigned.onclick=async()=>{
+      if(!isCurrentPassengerLoad())return;
       const reason=requestCancellationReason("trip");
       if(!reason)return;
       if(!confirm("Cancel this assigned trip and notify the driver?"))return;
       cancelAssigned.disabled=true;cancelAssigned.textContent="Checking cancellation...";
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
+        if(!isCurrentPassengerLoad())return;
         if(cancelError){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status before trying again.");return;}
         message("bookingMessage","Trip cancelled. The driver has been notified.");
         await loadBookings();
       }catch(error){
+        if(!isCurrentPassengerLoad())return;
         cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";
         message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the trip status before trying again.");
       }
@@ -5682,16 +5687,19 @@ async function loadBookingsInternal(loadId){
     const cancel=document.createElement("button");
     cancel.className="secondary";cancel.type="button";cancel.textContent="Cancel booking";
     cancel.onclick=async()=>{
+      if(!isCurrentPassengerLoad())return;
       const reason=requestCancellationReason("booking");
       if(!reason)return;
       if(!confirm("Cancel this booking request?"))return;
       cancel.disabled=true;cancel.textContent="Checking cancellation...";
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
+        if(!isCurrentPassengerLoad())return;
         if(cancelError){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the booking status before trying again.");return;}
         message("bookingMessage","Your booking request has been cancelled.");
         await loadBookings();
       }catch(error){
+        if(!isCurrentPassengerLoad())return;
         cancel.disabled=false;cancel.textContent="Cancel booking";
         message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the status before trying again.");
       }
