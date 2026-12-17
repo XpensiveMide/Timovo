@@ -186,9 +186,13 @@ for (const value of [
   "submitRefund.onclick=async()=>{",
   "cancelAssigned.onclick=async()=>{",
   "cancel.onclick=async()=>{",
+  "accept.onclick=async()=>{",
+  "decline.onclick=async()=>{",
   "if(!isCurrentPassengerLoad())return;",
   "if(!isCurrentPassengerLoad())return;",
   "finally{if(isCurrentPassengerLoad()&&submitRefund.isConnected)",
+  "if(isCurrentPassengerLoad()&&accept.isConnected&&!assignmentConfirmed)",
+  "if(isCurrentPassengerLoad()&&decline.isConnected)",
 ]) requireText(passengerBookingActions, value, "passenger booking action isolation: " + value);
 
 // Fare-offer UI must not display stale errors or submit after a workspace switch.
