@@ -23,11 +23,17 @@ for (const label of ["Availability", "Trip requests", "Active trips", "Completed
 if (!html.includes('className="timovo-role-more-tools"') || !html.includes('className="timovo-role-more-grid"')) {
   throw new Error("Secondary dashboard actions must be grouped in a collapsed More tools section.");
 }
-for (const obsolete of ["ctControlTowerNav", "ct-menu-toggle", "ct-more-tools", "timovo-account-coming", "driver-visual-banner", "driver-photo-sticker"]) {
+for (const obsolete of ["ctControlTowerNav", "ct-menu-toggle", "ct-more-tools", "timovo-account-coming", "driver-visual-banner", "driver-photo-sticker", "driver-visual-copy", "Apply to become a TIMOVO driver"]) {
   if (html.includes(obsolete)) throw new Error("Obsolete hidden or duplicated content remains: " + obsolete);
 }
 if (!html.includes("async function loadAdminPassengerSupport()")) throw new Error("Admin passenger activity loader is missing.");
 if (!html.includes("async function loadDriverDashboard()")) throw new Error("Driver dashboard loader is missing.");
 if (!html.includes("function openPublicBooking()")) throw new Error("Public booking entry point is missing.");
+for (const id of ["publicBookRide", "publicSmartBookingPanel", "driveSection"]) {
+  if (!html.includes('id="' + id + '"')) throw new Error("Missing public landing action: " + id);
+}
+if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication settings"') || html.includes('["Privacy & account controls"')) {
+  throw new Error("Passenger secondary actions duplicate the dedicated recruitment or account settings controls.");
+}
 if (!html.includes("#accountSettingsHub #passengerQuickBook{")) throw new Error("Passenger booking must remain the primary dashboard action.");
 console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
