@@ -266,11 +266,13 @@ for(const panelId of ["supportCasesPanel","driverAiPanel","safetySupportPanel","
     throw new Error("Account transitions must hide the previously opened private panel: "+panelId+".");
   }
 }
-if(!workspaceCleanup.includes("timovoAiRequestSequence.driver++")||
+if(!workspaceCleanup.includes("timovoAiRequestSequence.passenger++")||
+   !workspaceCleanup.includes("timovoAiRequestSequence.driver++")||
    !workspaceCleanup.includes("timovoAiRequestSequence.admin++")||
-   !workspaceCleanup.includes('"driverAiThread","adminAiThread"')||
-   !workspaceCleanup.includes('"driverAiPrompt","adminAiPrompt"')){
-  throw new Error("Account transitions must invalidate and clear private AI conversations and prompts.");
+   !workspaceCleanup.includes('"passengerAiThread","driverAiThread","adminAiThread"')||
+   !workspaceCleanup.includes('"passengerAiPrompt","driverAiPrompt","adminAiPrompt"')||
+   !workspaceCleanup.includes('"passengerAiSend","driverAiSend","adminAiSend"')){
+  throw new Error("Account transitions must invalidate and clear every passenger, driver and administrator AI conversation and prompt.");
 }
 const aiHandlerStart=html.indexOf("async function sendTimovoAssistantMessage(");
 const aiHandlerEnd=html.indexOf('\ndocument.addEventListener("click",event=>',aiHandlerStart);
