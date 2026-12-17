@@ -1149,6 +1149,20 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  background:#18372f;border-color:#18372f;color:#fff;text-align:center
 }
 #accountSettingsHub #passengerQuickBook strong{color:#fff;font-size:14px}
+#accountSettingsHub #quickDriverRecruitment{
+ display:flex;flex-direction:row;align-items:center;justify-content:center;
+ min-height:44px;margin-top:8px;text-align:center
+}
+#accountSettingsHub .timovo-account-settings{margin-top:8px}
+#accountSettingsHub .timovo-account-settings summary{
+ padding:12px 14px;border:1px solid #dce6dc;border-radius:12px;
+ background:#f7faf6;color:#18372f;font-size:12px;font-weight:750;cursor:pointer
+}
+#accountSettingsHub .timovo-account-settings[open] summary{border-radius:12px 12px 0 0}
+#accountSettingsHub .timovo-account-settings-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ padding:8px;border:1px solid #dce6dc;border-top:0;border-radius:0 0 12px 12px
+}
 #accountSettingsHub .timovo-account-subsection-heading{display:none}
 #accountSettingsHub .timovo-settings-head p{display:none}
 #bookingForm .field>p.muted:not(#pickupLocationStatus):not(#destinationPinStatus):not(#destinationCoverageNote){display:none!important}
@@ -1375,10 +1389,15 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <button type="button" id="passengerQuickBookings" class="timovo-account-tile" onclick="openAccountSection('passengerBookingsPanel')"><span class="timovo-account-symbol">02</span><strong>My bookings</strong><small>View and refresh your trip requests</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('notificationPanel')"><span class="timovo-account-symbol">03</span><strong>Notifications</strong><small>Updates on your account</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('safetySupportPanel')"><span class="timovo-account-symbol">04</span><strong>Safety & support</strong><small>Emergency guidance and trip issue reporting</small></button>
-  <a id="quickDriverRecruitment" class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">06</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
-  <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">07</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
  </div>
+ <a id="quickDriverRecruitment" class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
+ <details class="timovo-account-settings">
+  <summary>Account settings</summary>
+  <div class="timovo-account-settings-grid">
+   <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
+   <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
+  </div>
+ </details>
  <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
  <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 
