@@ -154,6 +154,15 @@ for (const value of [
   "if(!isCurrentNotificationContext())return;"
 ]) requireText(notificationLoader, value, "notification workspace invariant: " + value);
 
+// Fare-offer UI must not display stale errors or submit after a workspace switch.
+const driverOfferHandler = section(
+  "send.onclick = async () => {",
+  "area.appendChild(card);",
+  "driver fare-offer context isolation"
+);
+requireText(driverOfferHandler, "if(!window.confirm(fareReview))return;\n        if(!isCurrent())return;", "fare offer context must be current after confirmation");
+requireText(driverOfferHandler, "catch (error) {\n          if(isCurrent())statusMessage(", "stale fare-offer errors must not update another workspace");
+
 // Completed-trip history must reject older overlapping loads and account switches.
 const completedTripsLoader = section(
   "let latestDriverCompletedTripsLoad=0;",
