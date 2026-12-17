@@ -98,17 +98,36 @@ Deno.serve(async (req: Request) => {
     }
     const endpoint = body.subscription.endpoint;
     const hash = await endpointHash(endpoint);
-    const { error } = await admin.from("push_subscriptions").upsert({
+    // Never let an endpoint already owned by another account be reassigned
+    // through an upsert. The service-role client bypasses RLS, so ownership
+    // must be enforced explicitly here.
+    const { data: existing, error: lookupError } = await admin
+      .from("push_subscriptions")
+      .select("id,user_id")
+      .eq("endpoint_hash", hash)
+      .maybeSingle();
+    if (lookupError) {
+      return json({ error: "Push registration is temporarily unavailable." }, 503, origin);
+    }
+    if (existing && existing.user_id !== userId) {
+      return json({ error: "This device subscription is already linked to another account." }, 409, origin);
+    }
+
+    const subscriptionValues = {
       user_id: userId,
       endpoint,
       endpoint_hash: hash,
       p256dh: body.subscription.keys.p256dh,
       auth: body.subscription.keys.auth,
       updated_at: new Date().toISOString(),
-    }, { onConflict: "endpoint_hash" });
-    if (error) {
-      // A missing table is intentionally reported as unavailable; this function
-      // must not create schema or silently fall back to storing credentials elsewhere.
+    };
+    const write = existing
+      ? await admin.from("push_subscriptions").update(subscriptionValues)
+          .eq("id", existing.id).eq("user_id", userId)
+      : await admin.from("push_subscriptions").insert(subscriptionValues);
+    if (write.error) {
+      // A concurrent insert may win the unique endpoint_hash constraint. Fail
+      // closed; never retry as an upsert that could transfer ownership.
       return json({ error: "Push registration is temporarily unavailable." }, 503, origin);
     }
     return json({ ok: true }, 200, origin);
