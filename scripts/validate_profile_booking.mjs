@@ -232,6 +232,10 @@ const driverOfferHandler = section(
   "driver fare-offer context isolation"
 );
 requireText(driverOfferHandler, "if(!window.confirm(fareReview))return;\n        if(!isCurrent())return;", "fare offer context must be current after confirmation");
+requireText(driverOfferHandler, "const locationReadyForOffer=!presenceError&&hasFreshDriverLocation&&presenceAge>=0&&presenceAge<=90000;", "fare offers require a fresh, successfully verified driver location");
+requireText(driverOfferHandler, 'send.textContent="Share live location first";', "stale-location fare offers must be visibly blocked");
+requireText(driverOfferHandler, "Date.now()-new Date(driverPresence.updated_at).getTime()>90000", "fare offer location freshness must be rechecked at submission time");
+requireText(driverOfferHandler, "Share live location and refresh your requests before sending a fare offer.", "stale-location recovery guidance");
 requireText(driverOfferHandler, "catch (error) {\n          if(isCurrent())statusMessage(", "stale fare-offer errors must not update another workspace");
 
 // Driver request cards should append their fare explanation once without
