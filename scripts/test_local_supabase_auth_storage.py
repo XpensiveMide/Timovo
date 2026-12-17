@@ -454,15 +454,21 @@ def main():
     # Current TIMOVO pricing is strict driver-set pricing, not fare negotiation.
     # Verify legacy counteroffer fields are forcibly inert even if a caller tries
     # to insert them, and that authenticated clients cannot execute legacy RPCs.
+    legacy_offer_sql = f"""
+    BEGIN;
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+    INSERT INTO public.driver_offers
+      (booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,
+       negotiation_status,passenger_counter_fare)
+    VALUES ('{booking_id}','{driver_id}',1500,NULL,true,'countered',1100)
+    RETURNING jsonb_build_object('negotiation_enabled',negotiation_enabled,
+      'negotiation_status',negotiation_status,
+      'passenger_counter_fare',passenger_counter_fare)::text;
+    COMMIT;
+    """
     legacy_offer = subprocess.run(
-        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
-         "INSERT INTO public.driver_offers "
-         "(booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,"
-         "negotiation_status,passenger_counter_fare) "
-         f"VALUES ('{booking_id}','{driver_id}',1500,NULL,true,'countered',1100) "
-         "RETURNING jsonb_build_object('negotiation_enabled',negotiation_enabled,"
-         "'negotiation_status',negotiation_status,"
-         "'passenger_counter_fare',passenger_counter_fare)::text"],
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", legacy_offer_sql],
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip().splitlines()
     legacy_state = next((line for line in reversed(legacy_offer) if line.startswith("{")), None)
