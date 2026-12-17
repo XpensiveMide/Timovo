@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup scripts
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py
       - name: Run isolated Storage backup tests
         run: python -m unittest discover -s tests -p "test_storage_backup.py" -v
       - name: Validate workflow YAML syntax
