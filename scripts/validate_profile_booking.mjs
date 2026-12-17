@@ -434,7 +434,7 @@ for (const value of [
   "catch(error){",
   "Location sharing could not be changed. Check your connection and try again.",
   'window.timovoAccountRole==="driver"&&locationShareButton.isConnected)locationShareButton.disabled=false',
-  'locationShareButton.setAttribute("aria-pressed",String(active));'
+  "locationShareButton.setAttribute('aria-pressed',String(active));"
 ]) requireText(driverLocationToggle, value, "driver location sharing invariant: " + value);
 
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
