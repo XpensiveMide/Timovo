@@ -295,6 +295,9 @@ if(driverRequestUi.includes("NEW REQUEST")||!driverRequestUi.includes('fareNote.
 const tripChatStart=html.indexOf("function renderTripChat(container,bookingId){");
 const tripChatEnd=html.indexOf("\nasync function startTripPayment(",tripChatStart+20);
 const tripChatUi=html.slice(tripChatStart,tripChatEnd);
+if(!tripChatUi.includes("const renderedChatMessageIds=new Set();")||!tripChatUi.includes("renderedChatMessageIds.has(item.id)")||tripChatUi.includes('list.innerHTML=""')){
+  throw new Error("Trip chat refresh must preserve existing message nodes and append only new messages.");
+}
 if(tripChatStart<0||tripChatEnd<0||!tripChatUi.includes('list.setAttribute("role","log");')||!tripChatUi.includes('list.setAttribute("aria-live","polite");')||!tripChatUi.includes('list.setAttribute("aria-relevant","additions");')||!tripChatUi.includes('list.setAttribute("aria-atomic","false");')){
   throw new Error("Trip chat should announce new messages without repeatedly reading the entire conversation.");
 }
