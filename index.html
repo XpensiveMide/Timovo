@@ -4507,7 +4507,7 @@ async function renderTripChat(container,bookingId){
    voiceRecorder=mimeType?new MediaRecorder(voiceStream,{mimeType}):new MediaRecorder(voiceStream);
    voiceChunks=[];
    voiceRecorder.ondataavailable=event=>{if(event.data?.size)voiceChunks.push(event.data);};
-   voiceRecorder.onerror=()=>{voiceStatus.textContent="Recording failed. Check microphone permission and try again.";stopVoiceTracks();voiceBusy=false;recordButton.disabled=false;stopButton.disabled=true;};
+   voiceRecorder.onerror=()=>{discardVoiceOnStop=true;voiceChunks=[];voiceStatus.textContent="Recording failed. Check microphone permission and try again.";stopVoiceTracks();voiceBusy=false;recordButton.disabled=false;stopButton.disabled=true;};
    voiceRecorder.onstop=async()=>{
     stopVoiceTracks();stopButton.disabled=true;
     if(discardVoiceOnStop){
