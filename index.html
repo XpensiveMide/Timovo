@@ -1250,12 +1250,12 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="muted" style="margin-top:-6px;font-size:12px">Sign-in identity: <strong id="profileLoginEmail">Not available</strong> · Your account role and sign-in identity cannot be changed here.</p>
  <div style="display:flex;align-items:center;gap:14px;margin:12px 0">
   <img id="profileAvatarPreview" alt="Profile photo preview" src="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#eceff3;border:2px solid #d9b76b">
-  <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><small class="muted">JPG, PNG or WEBP · Maximum 5MB</small></div>
+  <div style="flex:1"><label for="profilePhoto">PROFILE PHOTO</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><small class="muted">JPG, PNG, WEBP or iPhone HEIC/HEIF · Prepared to fit the 5MB upload limit.</small></div>
  </div>
  <div class="field"><label for="profileFullName">FULL NAME</label><input id="profileFullName" type="text" maxlength="100" autocomplete="name" placeholder="Your full name"></div>
  <div class="field"><label for="profilePhone">PHONE NUMBER</label><input id="profilePhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+234..."></div>
  <button class="primary" id="saveProfile" type="button">Save profile</button>
- <p id="profileMessage" class="muted"></p>
+ <p id="profileMessage" class="muted" role="status" aria-live="polite" aria-atomic="true"></p>
 </section>
   <section id="communicationSettingsPanel" class="offeritem hidden" style="margin-top:14px">
  <h3 style="margin-top:0">Communication settings</h3>
