@@ -81,6 +81,17 @@ for (const value of [
   "applyAvatar(avatarPreview)",
   "applyAvatar(dashboardAvatar)"
 ]) requireText(profileLoad, value, "profile restore invariant: " + value);
+// A failed profile-row read must still use the signed-in user's Auth metadata,
+// and a broken/stale public image URL must fall back instead of leaving a blank avatar.
+for (const value of [
+  'if(error)message("profileMessage","Your saved account details are being restored from your secure sign-in profile.")',
+  'const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;',
+  'image.onerror=()=>{image.onerror=null;image.src=fallbackAvatar;};',
+  'image.src=avatarUrl;'
+]) requireText(profileLoad, value, "profile avatar recovery invariant: " + value);
+const avatarFallbackIndex=profileLoad.indexOf("const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;");
+const avatarApplyIndex=profileLoad.indexOf("applyAvatar(avatarPreview);");
+if(avatarFallbackIndex<0||avatarApplyIndex<avatarFallbackIndex) throw new Error("Profile avatars must be resolved from saved data or fallback before rendering.");
 
 // iPhone photo preparation must explicitly support HEIC/HEIF and sequence MIME
 // variants, convert them to bounded JPEGs, and always release temporary resources.
