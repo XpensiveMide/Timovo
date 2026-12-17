@@ -71,7 +71,13 @@ jobs:
             /tmp/timovo-backup/data.sql
           python3 scripts/backup_supabase_storage.py /tmp/timovo-backup/timovo-storage.tar.gz
           python3 scripts/verify_storage_backup.py /tmp/timovo-backup/timovo-storage.tar.gz
+          TIMOVO_BACKUP_DB_URL="$DB_URL" TIMOVO_STORAGE_BASELINE_OUTPUT=/tmp/timovo-backup/timovo-storage-policies.sql \
+            python3 scripts/prepare_storage_schema_baseline.py
+          TIMOVO_BACKUP_DB_URL="$DB_URL" TIMOVO_AUTH_TRIGGER_BASELINE_OUTPUT=/tmp/timovo-backup/timovo-auth-triggers.sql \
+            python3 scripts/prepare_auth_trigger_baseline.py
           test -s /tmp/timovo-backup/timovo-storage.tar.gz
+          test -s /tmp/timovo-backup/timovo-storage-policies.sql
+          test -s /tmp/timovo-backup/timovo-auth-triggers.sql
 
       - name: Encrypt and verify exports before transfer
         env:
@@ -90,6 +96,14 @@ jobs:
             gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
               --decrypt "/tmp/timovo-backup/timovo-$name.sql.gpg" | cmp - "/tmp/timovo-backup/$name.sql"
           done
+          for name in storage-policies auth-triggers; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --symmetric --cipher-algo AES256 \
+              --output "/tmp/timovo-backup/timovo-$name.sql.gpg" \
+              "/tmp/timovo-backup/timovo-$name.sql"
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --decrypt "/tmp/timovo-backup/timovo-$name.sql.gpg" | cmp - "/tmp/timovo-backup/timovo-$name.sql"
+          done
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
             /tmp/timovo-backup/timovo-storage.tar.gz
@@ -97,7 +111,8 @@ jobs:
             --decrypt /tmp/timovo-backup/timovo-storage.tar.gz.gpg | tar -tzf - > /tmp/storage-archive-list.txt
           test -s /tmp/storage-archive-list.txt
           rm -f /tmp/timovo-backup/passphrase /tmp/timovo-backup/roles.sql /tmp/timovo-backup/schema.sql \
-            /tmp/timovo-backup/data.sql /tmp/timovo-backup/timovo-storage.tar.gz
+            /tmp/timovo-backup/data.sql /tmp/timovo-backup/timovo-storage.tar.gz \
+            /tmp/timovo-backup/timovo-storage-policies.sql /tmp/timovo-backup/timovo-auth-triggers.sql
 
       - name: Upload encrypted archives directly to Dropbox
         env:
@@ -111,6 +126,10 @@ jobs:
           done
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
             /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-${GITHUB_RUN_ID}.tar.gz.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage-policies.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-policies-${GITHUB_RUN_ID}.sql.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-auth-triggers.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/02-AUTHENTICATION/timovo-auth-triggers-${GITHUB_RUN_ID}.sql.gpg
           rm -rf /tmp/timovo-backup
 
       - name: Remove temporary exports even after failure
