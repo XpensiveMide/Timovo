@@ -120,7 +120,8 @@ jobs:
             20261216043506_customer_decline_driver_offer.sql \
             20261216054500_avoid_duplicate_driver_decline_notifications_on_cancel.sql \
             20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql \
-            20261216190000_dual_workspace_passenger_capabilities.sql
+            20261216190000_dual_workspace_passenger_capabilities.sql \
+            20261217010000_revoke_legacy_counteroffer_rpc_grants.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
