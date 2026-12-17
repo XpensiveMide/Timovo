@@ -103,6 +103,25 @@ if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 || (vehicleReviews.match(/i
   throw new Error("Vehicle and document review actions must stop updating the dashboard after administrator access is revoked.");
 }
 
+const adminLoadStart = html.indexOf("async function loadAdminDashboard()");
+const adminLoadEnd = html.indexOf("function start()", adminLoadStart);
+const adminLoad = html.slice(adminLoadStart, adminLoadEnd);
+if (adminLoadStart < 0 || adminLoadEnd < 0 ||
+    !adminLoad.includes('if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;') ||
+    !adminLoad.includes('admin_set_driver_verification')) {
+  throw new Error("Driver approval and private recruitment contact actions must stop after administrator identity changes.");
+}
+const privacyRecordsStart = html.indexOf("async function loadPlatformRecords(reset=true)");
+const privacyRecordsEnd = html.indexOf("function renderPlatformRecords()", privacyRecordsStart);
+const privacyRecords = html.slice(privacyRecordsStart, privacyRecordsEnd);
+if (privacyRecordsStart < 0 || privacyRecordsEnd < 0 ||
+    !privacyRecords.includes("isCurrentAdminMfaOperation(operation)") ||
+    !privacyRecords.includes("isCurrentAdminWorkspace()")) {
+  throw new Error("Administrator privacy records must not render after the privileged workspace is revoked.");
+}
+if (!html.includes('PRIVACY REQUEST · "+nextStatus.replaceAll("_"," ").toUpperCase()')) {
+  throw new Error("Privacy request review controls are missing from the administrator workspace.");
+}
 const serviceAreasStart = html.indexOf("async function loadAdminServiceAreas(");
 const serviceAreasEnd = html.indexOf("function requestInlineAdminRejection(", serviceAreasStart);
 const serviceAreas = html.slice(serviceAreasStart, serviceAreasEnd);
