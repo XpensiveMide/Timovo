@@ -18,7 +18,8 @@ concurrency:
 
 jobs:
   backup:
-    if: inputs.confirm_live_backup == true
+    # Fail closed until the Supabase-managed Auth/Storage recovery plan is reviewed.
+    if: inputs.confirm_live_backup == true && vars.TIMOVO_BACKUP_PIPELINE_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
