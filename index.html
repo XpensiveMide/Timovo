@@ -162,7 +162,6 @@ footer{background:#07131f;color:#aab8bd;margin-top:36px;padding:34px 18px;letter
 @media(max-width:560px){.drive-opportunities-summary{padding:17px}.driver-public-ai-actions{align-items:stretch;flex-direction:column}.driver-public-ai-actions button{width:100%}.driver-public-ai-prompts button{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.driver-public-ai-prompts button{transition:none}}
 
-
 #smartBookingPanel{background:linear-gradient(135deg,#f5f8f4,#edf4ed);border:1px solid #dce8d7;border-radius:17px}
 #adminDashboard{position:relative;isolation:isolate;overflow:hidden;margin-top:34px;padding:clamp(18px,3vw,34px);border-radius:28px;background:radial-gradient(ellipse at 95% 0%,rgba(198,243,106,.13),transparent 34%),linear-gradient(145deg,#07131f,#0b2331 58%,#102c32);border:1px solid rgba(228,189,105,.34);box-shadow:0 28px 75px rgba(4,16,26,.24);color:#f4f7f4}
 #adminDashboard:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.18;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(135deg,#000,transparent 80%)}
@@ -330,17 +329,9 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  button{font-size:11px;padding:9px 10px}
 }
 
-
 /* Control Tower only — compact administrator console */
 #adminDashboard .controltower-layout{grid-template-columns:184px minmax(0,1fr);min-height:0}
-#adminDashboard .ct-sidebar{padding:15px 10px}
-#adminDashboard .ct-brand{padding:6px 8px 13px;margin-bottom:10px}
-#adminDashboard .ct-brand b{font-size:15px;letter-spacing:2px}
-#adminDashboard .ct-brand small{font-size:7px;letter-spacing:1.1px;line-height:1.35}
-#adminDashboard .ct-nav{gap:3px}
-#adminDashboard .ct-nav button{font-size:10px;padding:8px 9px;border-radius:8px}
-#adminDashboard .ct-nav button:before{width:20px;font-size:12px}
-#adminDashboard .ct-help{margin:15px 4px 0;padding:9px;font-size:9px;line-height:1.45}
+
 #adminDashboard .ct-main{padding:17px}
 #adminDashboard .ct-topline{margin-bottom:13px;gap:8px}
 #adminDashboard .ct-topline small{font-size:8px;letter-spacing:1.3px}
@@ -385,12 +376,8 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminOverviewCards>*{padding:8px!important}
 }
 
+/* Phone-first Control Tower override: compact{display:none}
 
-/* Phone-first Control Tower override: compact, collapsible and readable */
-#adminDashboard .ct-menu-toggle{display:none}
-#adminDashboard .ct-brand b{font-size:25px!important;letter-spacing:3px!important;line-height:1.1}
-#adminDashboard .ct-brand small{font-size:8px!important;letter-spacing:1.4px!important}
-#adminDashboard .ct-nav{display:flex;flex-direction:column}
 @media(max-width:760px){
  #adminDashboard{overflow:hidden!important;width:100%;max-width:100%;padding:10px 8px!important}
  #adminDashboard .controltower-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;width:100%;min-width:0}
@@ -429,7 +416,6 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
-
 /* Passenger support workspace */
 #ctPassengers .ct-passenger-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
 #ctPassengers .ct-passenger-summary .bookingitem{margin:0;min-width:0}
@@ -439,13 +425,6 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 #ctPassengers #ctPassengerResults>.bookingitem{margin:10px 0}
 @media(max-width:760px){#ctPassengers .ct-passenger-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Control Tower navigation: consistent animated line icons */
-#adminDashboard .ct-nav button:before{content:none!important;display:none!important}
-#adminDashboard .ct-nav button{display:flex;align-items:center;gap:10px}
-#adminDashboard .ct-nav-icon{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.9;animation:ctNavIconFloat 3.8s ease-in-out infinite}
-#adminDashboard .ct-nav button:nth-child(2n) .ct-nav-icon{animation-delay:-1.2s}
-#adminDashboard .ct-nav button:nth-child(3n) .ct-nav-icon{animation-delay:-2.1s}
-#adminDashboard .ct-nav button.active .ct-nav-icon{color:#c6f36a;opacity:1}
 @keyframes ctNavIconFloat{0%,100%{transform:translateY(0);opacity:.82}50%{transform:translateY(-2px);opacity:1}}
 @media(prefers-reduced-motion:reduce){#adminDashboard .ct-nav-icon{animation:none!important}}
 @media(max-width:760px){#adminDashboard .ct-nav-icon{width:17px;height:17px;flex-basis:17px}#adminDashboard .ct-nav button{gap:7px}}
@@ -476,17 +455,16 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminAiStatus{font-size:12px!important}
 }
 
-\n/* Control Tower navigation accessibility and scroll orientation */\n#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}\n#adminDashboard .ct-nav button{transition:background .18s ease,border-color .18s ease,transform .18s ease}\n#adminDashboard .ct-nav button:focus-visible,#adminDashboard .ct-menu-toggle:focus-visible{outline:3px solid #c6f36a;outline-offset:3px}\n@media(max-width:760px){#adminDashboard .ct-menu-toggle{touch-action:manipulation}#adminDashboard .ct-nav button{min-height:42px}#adminDashboard .ct-nav button.active{border-color:rgba(198,243,106,.72)!important;background:rgba(198,243,106,.18)!important}}\n
+\n/* Control Tower navigation accessibility and scroll orientation */\n#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}\n@media(max-width:760px){#adminDashboard .ct-menu-toggle{touch-action:manipulation}#adminDashboard .ct-nav button{min-height:42px}#adminDashboard .ct-nav button.active{border-color:rgba(198,243,106,.72)!important;background:rgba(198,243,106,.18)!important}}\n
 #adminDashboard{display:none!important}
 #adminDashboard[hidden]{display:none!important}
 #adminDashboard.admin-authorized,#adminDashboard.admin-mfa-gate{display:block!important}
-#adminDashboard.admin-mfa-gate .ct-sidebar{display:none!important}
+
 #adminDashboard.admin-mfa-gate .ct-main{display:block!important}
 #adminDashboard.admin-mfa-gate .ct-main>:not(.ct-topline):not(#adminMessage):not(#adminIdentity):not(#adminMfaPanel){display:none!important}
 #adminDashboard.admin-mfa-gate #adminMfaPanel{display:block!important}
 #adminDashboard #adminIdentity{display:none}
 #adminDashboard.admin-authorized #adminIdentity{display:block}
-
 
 /* Compact account card — preserve the same fields and authentication actions */
 #account{padding:16px!important;border-radius:22px!important;margin-top:18px!important}
@@ -511,12 +489,10 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 .timovo-auth-trust{margin-top:12px!important;padding:9px 10px!important;font-size:9px;line-height:1.4}
 @media(max-width:560px){#account{padding:11px!important;border-radius:18px!important}.timovo-auth-shell{padding:16px 14px 13px!important;border-radius:15px!important}.timovo-auth-intro{margin:11px 0 12px!important}.timovo-auth-intro h3{font-size:27px!important}}
 
-
 /* Keep unavailable phone access clear without expanding the account card */
 .timovo-phone-coming-soon{padding:13px 14px;border:1px solid #e3e8dc;border-radius:12px;background:#f0f3eb;color:#52605f}
 .timovo-phone-coming-soon strong{display:block;color:#102838;font-size:12px;margin-bottom:4px}
 .timovo-phone-coming-soon p{margin:0;font-size:11px;line-height:1.45}
-
 
 /* TIMOVO refined landing layout — spacious canvas, compact content */
 body{min-height:100vh;background:#f3f5f3}
@@ -593,7 +569,6 @@ body{min-height:100vh;background:#f3f5f3}
  .timovo-auth-fields .field{margin-bottom:6px}
 }
 
-
 .timovo-promise-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:13px 0 0;padding:11px 15px;border:1px solid #e0e7e2;border-radius:13px;background:#fff;color:#42515a;font-size:10px}
 .timovo-promise-strip strong{font-size:9px;letter-spacing:1.5px;color:#172a36}
 .timovo-promise-strip span{color:#6c7a7e}
@@ -642,7 +617,6 @@ footer{padding:13px 10px 18px;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){#account *{transition:none!important;animation:none!important}}
 
-
 /* Ultra-compact TIMOVO sign-in panel */
 #account{padding:8px!important;margin-top:0!important;border-radius:16px!important;box-shadow:0 8px 24px rgba(22,39,43,.055)!important}
 #account .timovo-auth-shell{max-width:390px!important;padding:13px 14px 11px!important;border-radius:14px!important;box-shadow:none!important;border-color:#edf0e9!important}
@@ -680,7 +654,6 @@ footer{padding:13px 10px 18px;font-size:9px}
  .timovo-auth-intro h3{font-size:20px!important}
 }
 
-
 /* TIMOVO compact hero — less vertical space, same message and booking action */
 .timovo-landing-grid{min-height:0!important;align-items:start!important;gap:12px!important}
 .timovo-landing-showcase{gap:8px!important}
@@ -706,7 +679,6 @@ footer{padding:13px 10px 18px;font-size:9px}
  .timovo-landing-showcase .hero h1{font-size:27px!important}
  .timovo-landing-showcase .hero p{font-size:9px!important}
 }
-
 
 /* TIMOVO compact passenger booking experience */
 #bookingForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin-top:12px}
@@ -767,15 +739,7 @@ footer{padding:13px 10px 18px;font-size:9px}
 /* TIMOVO Control Tower — operations console */
 #adminDashboard{padding:0!important;border-radius:28px!important}
 #adminDashboard .controltower-layout{display:grid;grid-template-columns:226px minmax(0,1fr);gap:0;min-height:900px}
-#adminDashboard .ct-sidebar{padding:22px 14px;background:rgba(2,10,18,.55);border-right:1px solid rgba(255,255,255,.1);border-radius:28px 0 0 28px}
-#adminDashboard .ct-brand{padding:8px 12px 24px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:16px}
-#adminDashboard .ct-brand b{display:block;font-size:19px;letter-spacing:3px;color:#fff}
-#adminDashboard .ct-brand small{display:block;color:var(--lime);font-size:9px;letter-spacing:2px;margin-top:5px}
-#adminDashboard .ct-nav{display:grid;gap:5px}
-#adminDashboard .ct-nav button{width:100%;text-align:left;background:transparent;color:#b9c9cb;border:1px solid transparent;padding:11px 12px;font-size:12px;border-radius:11px}
-#adminDashboard .ct-nav button:before{content:attr(data-symbol);display:inline-block;width:25px;color:var(--lime);font-size:15px}
-#adminDashboard .ct-nav button.active,#adminDashboard .ct-nav button:hover{background:rgba(198,243,106,.12);border-color:rgba(198,243,106,.22);color:#fff}
-#adminDashboard .ct-help{margin:24px 7px 0;padding:13px;border:1px solid rgba(255,255,255,.12);border-radius:13px;color:#c5d0d0;font-size:11px;line-height:1.6}
+
 #adminDashboard .ct-main{min-width:0;padding:clamp(16px,3vw,30px)}
 #adminDashboard .ct-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 #adminDashboard .ct-topline small{color:var(--lime);font-weight:900;letter-spacing:2px;font-size:9px}
@@ -798,14 +762,13 @@ footer{padding:13px 10px 18px;font-size:9px}
 }
 </style>
 <style>
-/* Final Control Tower overrides: readable on phones, after all earlier dashboard styles. */
-#adminDashboard .ct-brand b{font-size:29px!important;letter-spacing:3px!important;line-height:1.1!important}
-#adminDashboard .ct-brand small{font-size:9px!important;letter-spacing:1.2px!important;line-height:1.4!important}
+/* Final Control Tower overrides: readable on phones{font-size:29px!important;letter-spacing:3px!important;line-height:1.1!important}
+
 #adminDashboard .ct-topline h2{font-size:26px!important;line-height:1.2!important}
 #adminDashboard .ct-topline small{font-size:9px!important}
 #adminDashboard .ct-topline p{font-size:12px!important}
 #adminDashboard .ct-live{font-size:9px!important}
-#adminDashboard .ct-nav button{font-size:11px!important}
+
 #adminDashboard .ct-main h3{font-size:15px!important;line-height:1.35!important}
 #adminDashboard .ct-main p,#adminDashboard .ct-main label{font-size:12px!important;line-height:1.5!important}
 #adminDashboard .ct-main button{font-size:12px!important;padding:10px 12px!important}
@@ -843,16 +806,13 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-account-tile em{margin-top:auto;color:#708b45;font-size:8px;font-style:normal;font-weight:900;letter-spacing:1px}
 .timovo-account-soon{background:#f7f8f5;border-style:dashed}
 .timovo-account-soon:hover{transform:none;box-shadow:none;border-color:#dce6dc}
-.timovo-account-note{margin:13px 2px 0;color:#64736d;font-size:10px;line-height:1.55}
+
 @media(min-width:700px){.timovo-account-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.timovo-account-tile{min-height:122px;padding:15px}}
 .timovo-account-tile{min-height:88px;padding:11px;gap:5px}
 .timovo-account-symbol{width:24px;height:22px}
 .timovo-account-tile strong{font-size:12px}
 .timovo-account-tile small{font-size:9px}
-.timovo-account-coming{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:11px 13px;border:1px dashed #d6e1d2;border-radius:12px;background:rgba(255,255,255,.7)}
-.timovo-account-coming strong{font-size:11px;color:#314a3b}
-.timovo-account-coming small{flex:1;color:#6c7b72;font-size:9px;line-height:1.45}
-.timovo-account-coming em{flex:0 0 auto;color:#718b49;font-size:8px;font-style:normal;font-weight:900;letter-spacing:.8px}
+
 @media(min-width:700px){.timovo-account-tile{min-height:94px;padding:12px}}
 @media(max-width:480px){.timovo-account-coming{align-items:flex-start;flex-direction:column;gap:4px}.timovo-account-coming small{flex:none}}
 @media(prefers-reduced-motion:reduce){.timovo-account-tile{transition:none}.timovo-account-tile:hover{transform:none}}
@@ -968,7 +928,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #accountSettingsHub #notificationPanel{padding:14px;border:1px solid #dce6dc;border-radius:14px;background:#fff}
 #accountSettingsHub #safetySupportPanel{padding:14px;border-radius:14px}
 </style>
-
 
 <style>
 /* Unified account shell for passenger, driver and administrator workspaces */
@@ -1131,12 +1090,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-simple-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px}
 .timovo-simple-shortcuts button{min-height:42px;padding:10px 12px;border:1px solid #dce5dc;border-radius:11px;background:#fff;color:#17352e;font-size:12px;font-weight:750;text-align:center}
 .timovo-simple-shortcuts button.primary{background:#18372f;color:#fff;border-color:#18372f}
-#accountSettingsHub .timovo-account-heading p,
-#accountSettingsHub .timovo-account-heading small,
-#accountSettingsHub .timovo-settings-head small,
-#accountSettingsHub .timovo-account-coming,
-#accountSettingsHub .timovo-account-note,
-#accountSettingsHub .timovo-account-tile small{display:none!important}
+#accountSettingsHub .timovo-account-heading p, #accountSettingsHub .timovo-account-heading small, #accountSettingsHub .timovo-settings-head small, #accountSettingsHub .timovo-account-tile small{display:none!important}
 #accountSettingsHub .timovo-account-heading{margin-bottom:8px}
 #accountSettingsHub .timovo-account-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #accountSettingsHub .timovo-account-tile{min-height:62px;padding:12px;justify-content:center;gap:4px}
@@ -1169,8 +1123,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #bookingForm .field>label{font-size:12px;letter-spacing:.25px}
 #bookingForm .field{margin-bottom:10px}
 #bookingForm .field>p.muted{font-size:11px;line-height:1.4;margin:5px 0}
-#driverDashboard .driver-photo-sticker,
-#driverDashboard .driver-visual-banner,
 #driverDashboard>p.muted{display:none!important}
 #driverDashboard .driver-dashboard-heading{font-size:18px;margin:4px 0 12px}
 #driverApplicationEntry .driver-onboarding-intro,
@@ -1178,18 +1130,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #driverApplicationEntry:before{content:"Apply · Add vehicle · Verify · Go online";display:block;margin:0 0 12px;color:#526a5b;font-size:11px;font-weight:750;letter-spacing:.2px}
 #driverDashboard #driverWeeklyGoals{margin-top:10px}
 #driverDashboard .driver-onboarding-note{font-size:11px}
-#adminDashboard .ct-topline p,
-#adminDashboard .ct-help{display:none!important}
+#adminDashboard .ct-topline p{display:none!important}
 #adminDashboard .ct-topline{margin-bottom:8px}
 #adminDashboard .ct-topline h2{margin:3px 0;font-size:19px}
-#adminDashboard .ct-nav{gap:4px}
-#adminDashboard .ct-nav button{min-height:36px;padding:8px 10px;font-size:11px}
-#adminDashboard .ct-more-tools{margin-top:7px;border-top:1px solid rgba(255,255,255,.14);padding-top:8px}
-#adminDashboard .ct-more-tools summary{padding:9px 10px;color:#e8efdf;font-size:11px;font-weight:750;cursor:pointer;list-style:none}
-#adminDashboard .ct-more-tools summary::-webkit-details-marker{display:none}
-#adminDashboard .ct-more-tools summary:after{content:"＋";float:right}
-#adminDashboard .ct-more-tools[open] summary:after{content:"−"}
-#adminDashboard .ct-more-tools button{margin-top:4px}
+
 #adminDashboard #adminOperationsOverview>div:first-child p,
 #adminDashboard #adminBookingMonitor>div:first-child p,
 #adminDashboard #adminRefundQueue>div:first-child p,
@@ -1208,10 +1152,20 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  #accountSettingsHub .timovo-account-grid{grid-template-columns:1fr}
  #accountSettingsHub #passengerQuickBook{grid-column:auto}
 }
-#accountSettingsHub .timovo-account-settings summary:focus-visible,
-#adminDashboard .ct-more-tools summary:focus-visible{
+#accountSettingsHub .timovo-account-settings summary:focus-visible{
  outline:3px solid #c79a45;outline-offset:3px
 }
+</style>
+<style id="timovo-role-more-tools">
+#accountSettingsHub .timovo-role-more-tools{margin-top:10px;border:1px solid #e1e8df;border-radius:12px;background:#f8faf6}
+#accountSettingsHub .timovo-role-more-tools>summary{padding:11px 13px;color:#415744;font-size:12px;font-weight:800;cursor:pointer;list-style:none}
+#accountSettingsHub .timovo-role-more-tools>summary::-webkit-details-marker{display:none}
+#accountSettingsHub .timovo-role-more-tools>summary:after{content:"＋";float:right;color:#789548}
+#accountSettingsHub .timovo-role-more-tools[open]>summary:after{content:"−"}
+#accountSettingsHub .timovo-role-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 9px 9px}
+#accountSettingsHub .timovo-role-more-grid .timovo-account-tile{min-height:54px;padding:10px;text-align:left}
+#accountSettingsHub .timovo-role-more-grid .timovo-account-tile small{display:block}
+@media(max-width:380px){#accountSettingsHub .timovo-role-more-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1409,8 +1363,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
    <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
   </div>
  </details>
- <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
- <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 
  <div class="timovo-account-subsections" aria-label="TIMOVO account services">
   <div class="timovo-account-subsection-heading"><small>YOUR ACCOUNT SERVICES</small><h4>Safety, support & updates</h4></div>
@@ -1473,10 +1425,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  </div><div id="supportCaseList" style="margin-top:18px"><p class="muted">Your support cases will appear here.</p></div><div id="adminSupportCaseList" class="hidden" style="margin-top:18px"></div>
 </section>
 
-
 </div>
-
-
 
 <div id="passwordResetPanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Choose a new password</h3>
@@ -1490,7 +1439,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
 
 </div></div>
-
 
 <section class="panel hidden">
 <h2>Choose your service</h2>
@@ -2519,9 +2467,6 @@ async function logout(){
  }
 }
 
-
-
-
 function renderTimovoWorkspaceSwitcher(role,capabilities){
  const host=document.getElementById("timovoWorkspaceSwitcher");
  if(!host)return;
@@ -2564,20 +2509,34 @@ function renderTimovoRoleQuickAccess(role){
    ["Book a ride","Choose a service and enter your journey","booking"],
    ["My bookings","View trip requests and journey history","passengerBookingsPanel"],
    ["Notifications","Booking and account updates","notificationPanel"],
-   ["Safety & support","Trusted contacts and trip issue reporting","safetySupportPanel"],
-   ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"],
+   ["Safety & support","Trusted contacts and trip issue reporting","safetySupportPanel"]
+  ],
+  driver:[
+   ["Availability","Go online or manage your availability","driverAvailability"],
+   ["Trip requests","Review available passenger requests","driverOpenBookings"],
+   ["Active trips","Manage your current journeys","driverActiveTrips"],
+   ["Completed trips","Review completed journeys and payment status","driverCompletedTrips"]
+  ],
+  admin:[
+   ["Overview","Live platform activity and readiness","adminOperationsOverview"],
+   ["Trips","Passenger booking oversight","adminBookingMonitor"],
+   ["Drivers","Applications and driver records","adminApplications"],
+   ["Passengers","Passenger activity and support","ctPassengers"],
+   ["Safety","Safety reports and incident handling","adminSafetyReports"],
+   ["Documents","Driver and vehicle verification","adminDriverDocuments"]
+  ]
+ };
+ const moreItems={
+  passenger:[
    ["Earn with TIMOVO","Driver and courier registration","driveSection"],
+   ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"],
    ["Communication settings","Choose how TIMOVO may contact you","communicationSettingsPanel"],
    ["Privacy & account controls","Your data and account preferences","privacyControlsPanel"]
   ],
   driver:[
    ["Driver application","Your driver and onboarding details","driverApplication"],
    ["My vehicles","Manage registered vehicles and documents","driverVehicles"],
-   ["Availability","Go online or manage your availability","driverAvailability"],
    ["Weekly goals","Track your real completed trips and goals","driverWeeklyGoals"],
-   ["Trip requests","Review available passenger requests","driverOpenBookings"],
-   ["Active trips","Manage your current journeys","driverActiveTrips"],
-   ["Completed trips","Review completed journeys and payment status","driverCompletedTrips"],
    ["Driver AI assistant","Guidance for safe and professional service","driverAiPanel"],
    ["Notifications","Driver and account updates","notificationPanel"],
    ["Safety & support","Get help and report a trip concern","safetySupportPanel"],
@@ -2585,14 +2544,8 @@ function renderTimovoRoleQuickAccess(role){
    ["Account settings","Profile, privacy and communication","profilePanel"]
   ],
   admin:[
-   ["Operations overview","Live platform activity and readiness","adminOperationsOverview"],
    ["Live tracking","Driver and active-trip location oversight","ctTracking"],
-   ["Trips & routes","Passenger booking oversight","adminBookingMonitor"],
-   ["Driver management","Applications and driver records","adminApplications"],
-   ["Passenger accounts","Passenger activity and support","ctPassengers"],
    ["Platform records","Operational records and audit views","ctRecords"],
-   ["Safety & SOS","Safety reports and incident handling","adminSafetyReports"],
-   ["Compliance","Driver and vehicle verification","adminDriverDocuments"],
    ["Vendors","Partner and vendor operations","ctVendors"],
    ["Reports","Platform performance summaries","adminOverviewCards"],
    ["Security settings","Administrator security and access","timovoSecurityCentre"],
@@ -2603,45 +2556,50 @@ function renderTimovoRoleQuickAccess(role){
    ["Account settings","Profile and account preferences","profilePanel"]
   ]
  };
- const labels=items[role]||items.passenger;
- grid.replaceChildren();
- labels.forEach(([name,description,target],index)=>{
+ function activate(target){
+  if(target==="booking"){openPassengerBooking();return;}
+  if(target==="driveSection"){
+   const section=document.getElementById(target);
+   if(section){section.open=true;section.scrollIntoView({behavior:"smooth",block:"start"});}
+   return;
+  }
+  if(target==="safetySupportPanel"){openAccountSection(target);return;}
+  if(target==="supportCasesPanel"){void openSupportCases();return;}
+  if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target)){openAccountSection(target);return;}
+  const element=document.getElementById(target);
+  if(!element){message("authMessage","This TIMOVO section is not available yet.");return;}
+  if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
+   document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+   message("adminMessage","Complete administrator two-step verification to open this section.");
+   return;
+  }
+  element.scrollIntoView({behavior:"smooth",block:"start"});
+ }
+ function addAction(item,index,host){
+  const [name,description,target]=item;
   const button=document.createElement("button");
   button.type="button";button.className="timovo-account-tile";
   const number=document.createElement("span");number.className="timovo-account-symbol";number.textContent=String(index+1).padStart(2,"0");
   const title=document.createElement("strong");title.textContent=name;
   const note=document.createElement("small");note.textContent=description;
   button.append(number,title,note);
-  button.addEventListener("click",()=>{
-   if(target==="booking"){openPassengerBooking();return;}
-   if(target==="driveSection"){
-    const section=document.getElementById(target);
-    if(section){section.open=true;section.scrollIntoView({behavior:"smooth",block:"start"});}
-    return;
-   }
-   if(target==="safetySupportPanel"){openAccountSection("safetySupportPanel");return;}
-   if(target==="supportCasesPanel"){void openSupportCases();return;}
-   if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target)){openAccountSection(target);return;}
-   const element=document.getElementById(target);
-   if(!element){message("authMessage","This TIMOVO section is not available yet.");return;}
-   if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
-    document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
-    message("adminMessage","Complete administrator two-step verification to open this section.");
-    return;
-   }
-   if(role==="admin"){
-    const adminNavButton=document.querySelector("#ctControlTowerNav button[data-target-id='"+target+"']");
-    if(adminNavButton){adminNavButton.click();return;}
-   }
-   element.scrollIntoView({behavior:"smooth",block:"start"});
-  });
-  grid.appendChild(button);
- });
+  button.addEventListener("click",()=>activate(target));
+  host.appendChild(button);
+ }
+ grid.replaceChildren();
+ (items[role]||items.passenger).forEach((item,index)=>addAction(item,index,grid));
+ document.querySelector("#accountSettingsHub .timovo-role-more-tools")?.remove();
+ const secondary=moreItems[role]||moreItems.passenger;
+ if(secondary.length){
+  const details=document.createElement("details");details.className="timovo-role-more-tools";
+  const summary=document.createElement("summary");summary.textContent="More tools";
+  const tools=document.createElement("div");tools.className="timovo-role-more-grid";
+  secondary.forEach((item,index)=>addAction(item,index,tools));
+  details.append(summary,tools);grid.after(details);
+ }
  renderTimovoWorkspaceSwitcher(role,window.timovoAccountCapabilities);
  const heading=document.querySelector("#accountSettingsHub .timovo-account-heading p");
- if(heading)heading.textContent=role==="admin"?"Your operations tools, security and account services in one place.":role==="driver"?"Your driving tools, trips, safety and account services in one place.":"Your everyday TIMOVO services, all in one dashboard.";
- const coming=document.querySelector("#accountSettingsHub .timovo-account-coming");
- if(coming)coming.hidden=role!=="passenger";
+ if(heading)heading.textContent=role==="admin"?"Your essential operations, with additional tools kept below.":role==="driver"?"Your essential driving tools, with additional services below.":"Your everyday TIMOVO services, all in one dashboard.";
 }
 function moveTimovoRolePanelsIntoAccount(){
  const host=document.getElementById("roleDashboardWorkspace");
@@ -3266,7 +3224,6 @@ document.getElementById("timovoAiMic").addEventListener("click",()=>{
 });
 document.getElementById("timovoAiExperience").addEventListener("click",event=>{if(event.target.id==="timovoAiExperience")closeTimovoAi();});
 
-
 function appendAiMessage(threadId,speaker,message){
  const thread=document.getElementById(threadId);if(!thread)return;
  const item=document.createElement("div");item.className="bookingitem";item.style.margin="7px 0";
@@ -3327,7 +3284,6 @@ document.addEventListener("click",event=>{
  if(question){const prompt=document.getElementById("driverPublicAiPrompt");prompt.value=question.dataset.driverQuestion;sendTimovoAssistantMessage("driver_public","driverPublicAiPrompt","driverPublicAiThread","driverPublicAiStatus","driverPublicAiSend");}
  if(id==="adminAiSend")sendTimovoAssistantMessage("admin","adminAiPrompt","adminAiThread","adminAiStatus","adminAiSend");
 });
-
 
 async function checkJourneyOptions(){
  const button=document.getElementById('checkJourneyOptions');
@@ -3674,7 +3630,6 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
  }
 });
 
-
 let latestNotificationsLoad=0;
 async function loadNotificationsInternal() {
  const loadId=++latestNotificationsLoad;
@@ -3811,7 +3766,6 @@ async function loadNotificationsInternal() {
   list.appendChild(card);
  });
 }
-
 
 let notificationsRealtimeChannel=null;
 let notificationsRealtimeUserId=null;
@@ -4819,7 +4773,6 @@ async function refreshPassengerTripLocations(){
   }
  });
 }
-
 
 async function openSupportCases(){const panel=document.getElementById("supportCasesPanel");if(!panel)return;const admin=window.timovoAccountRole==="admin";if(admin&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});message("adminMessage","Complete administrator two-step verification to open the support inbox.");return;}panel.classList.remove("hidden");document.getElementById("supportCaseCreate").classList.toggle("hidden",admin);document.getElementById("supportCaseList").classList.toggle("hidden",admin);document.getElementById("adminSupportCaseList").classList.toggle("hidden",!admin);await loadSupportCases();panel.scrollIntoView({behavior:"smooth",block:"start"});}
 function supportNode(tag,value,className){const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value);if(className)el.className=className;return el;}
@@ -5928,8 +5881,8 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverApplicationEntryForm"></div>
 </section>
 <section class="panel" id="driverDashboard">
-  <h2 class="driver-dashboard-heading"><span class="driver-photo-sticker"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver beside a vehicle" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ></span>Driver workspace</h2>
-  <div class="driver-visual-banner"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver standing beside a car" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ><div class="driver-visual-copy"><span>THE TIMOVO DRIVER EXPERIENCE</span><strong>Every journey begins with you.</strong><p>Professional service. Safer journeys. A better way to move.</p></div></div><p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
+  <h2 class="driver-dashboard-heading">Driver workspace</h2>
+  </div><p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
@@ -6460,7 +6413,6 @@ async function loadDriverDashboard() {
     }
   };
 
-
   const documentForm=document.getElementById("driverDocumentForm");
   const driverDocumentType=document.getElementById("driverDocumentType");
   const driverDocumentValidUntil=document.getElementById("driverDocumentValidUntil");
@@ -6937,7 +6889,6 @@ async function loadDriverDashboard() {
     openJobs.innerHTML = "<p class='muted'>Trip requests will appear here only after approval and when your account is eligible to go online.</p>";
   }
 }
-
 
 async function timovoPublishTripLocation(position) {
   if (!currentUser || !sharedLocationBookingIds.size || driverLocationWriteBusy) return;
@@ -8160,80 +8111,9 @@ function enhanceTimovoControlTower(){
  root.dataset.controlTowerReady="1";
  const original=[...root.children];
  const layout=document.createElement("div");layout.className="controltower-layout";
- const sidebar=document.createElement("aside");sidebar.className="ct-sidebar";
- sidebar.innerHTML='<div class="ct-brand"><b>TIMOVO</b><small>OPERATIONS CONTROL TOWER</small></div><button type="button" class="ct-menu-toggle" aria-expanded="false">☰ <span>MENU & SECTIONS</span></button><nav class="ct-nav" aria-label="Administrator sections"></nav><div class="ct-help"><b>Need help?</b><br>Operations support workspace<br><span>Secure administrator access</span></div>';
- const menuToggle=sidebar.querySelector(".ct-menu-toggle");
- const main=document.createElement("div");main.className="ct-main";
- menuToggle.setAttribute("aria-controls","ctControlTowerNav");
- const closeMobileNav=()=>{nav.classList.remove("is-open");menuToggle.setAttribute("aria-expanded","false");menuToggle.innerHTML='☰ <span>MENU & SECTIONS</span>';};
- menuToggle.addEventListener("click",()=>{const open=nav.classList.toggle("is-open");menuToggle.setAttribute("aria-expanded",String(open));menuToggle.innerHTML=(open?"×":"☰")+' <span>'+(open?"CLOSE SECTIONS":"MENU & SECTIONS")+'</span>';});
- document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMobileNav();});
-
  const top=document.createElement("header");top.className="ct-topline";
  top.innerHTML='<div><small>EVERY MOVE, ELEVATED.</small><h2>Live Operations</h2><p>National mobility command · Nigeria</p></div><span class="ct-live">● ADMIN CONSOLE</span>';
  main.appendChild(top);
- const nav=sidebar.querySelector(".ct-nav");nav.id="ctControlTowerNav";
- const modules=[
-  ["Overview","overview","adminOperationsOverview"],
-  ["Trips","routes","adminBookingMonitor"],
-  ["Drivers","driver","adminApplications"],
-  ["Passengers","passengers","ctPassengers"],
-  ["Safety","alert","adminSafetyReports"],
-  ["Documents","shield","adminDriverDocuments"],
-  ["Tracking","tracking","ctTracking"],
-  ["Records","records","ctRecords"],
-  ["Vendors","vendor","ctVendors"],
-  ["Reports","report","adminOverviewCards"],
-  ["Settings","settings","timovoSecurityCentre"],
-  ["Support","support","supportCasesPanel"],
-  ["AI","spark","adminAiPanel"]
- ];
- const iconPaths={
-  overview:"M3 3h8v8H3z M13 3h8v5h-8z M13 10h8v11h-8z M3 13h8v8H3z",
-  tracking:"M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z M12 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  routes:"M4 7h12m0 0-3-3m3 3-3 3M20 17H8m0 0 3-3m-3 3 3 3",
-  driver:"M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20 M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M17 8h4m-2-2v4",
-  passengers:"M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1 M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M17 11a3.5 3.5 0 1 0 0-7 M17 15h1a3 3 0 0 1 3 3v2",
-  records:"M5 4h14v16H5z M8 8h8M8 12h8M8 16h5",
-  alert:"M12 3 22 20H2L12 3z M12 9v5m0 3h.01",
-  shield:"M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M8.5 12l2.2 2.2 4.8-5",
-  vendor:"M3 7l9-4 9 4-9 4-9-4z M3 7v10l9 4 9-4V7 M12 11v10",
-  report:"M4 20V10m6 10V4m6 16v-7m6 7V7",
-  settings:"M4 6h16M4 12h16M4 18h16 M8 4v4m8 2v4m-5 2v4",
-  support:"M4 5h16v11H8l-4 4V5z M8 9h8M8 12h5",
-  spark:"m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z M19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1 1-2.5z"
- };
- const targets={};
- modules.forEach(([label,symbol,target],idx)=>{
-  const btn=document.createElement("button");btn.type="button";btn.innerHTML='<svg class="ct-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+iconPaths[symbol]+'"></path></svg><span>'+label+'</span>';btn.dataset.symbol=symbol;btn.dataset.targetId=target;
-  btn.addEventListener("click",()=>{
-   if(target==="supportCasesPanel"){
-    void openSupportCases();
-    nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
-    if(window.matchMedia("(max-width:760px)").matches)closeMobileNav();
-    return;
-   }
-   let el=document.getElementById(target);
-   if(target==="adminAiPanel" && el && getComputedStyle(el).display==="none"){
-    el=document.getElementById("adminMfaPanel");
-    const mfaStatus=document.getElementById("adminMfaStatus");
-    if(mfaStatus)mfaStatus.textContent="Complete administrator two-step verification here to unlock AI Operations.";
-   }
-   if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
-   nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
-   if(window.matchMedia("(max-width:760px)").matches)closeMobileNav();
-  });
-  nav.appendChild(btn);targets[target]=btn;if(idx===0)btn.classList.add("active");
- });
- const moreTools=document.createElement("details");
- moreTools.className="ct-more-tools";
- const moreSummary=document.createElement("summary");moreSummary.textContent="More tools";
- moreTools.appendChild(moreSummary);
- ["ctTracking","ctRecords","ctVendors","adminOverviewCards","timovoSecurityCentre","supportCasesPanel","adminAiPanel"].forEach(targetId=>{
-  const button=nav.querySelector('button[data-target-id="'+targetId+'"]');
-  if(button)moreTools.appendChild(button);
- });
- nav.appendChild(moreTools);
  const tracking=document.createElement("section");tracking.id="ctTracking";tracking.className="bookingitem ct-section";
  tracking.innerHTML='<h3>Live vehicle tracking</h3><div class="ct-module-note"><b>No live driver locations yet</b>Live map positions will appear here when recruited drivers are approved, online and sharing an active trip location. TIMOVO will not display simulated vehicles or invented locations.</div>';
  const passengers=document.createElement("section");passengers.id="ctPassengers";passengers.className="bookingitem ct-section";
@@ -8382,20 +8262,10 @@ function enhanceTimovoControlTower(){
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
  main.insertBefore(records,document.getElementById("adminServiceAreas")||null);
  main.insertBefore(vendors,document.getElementById("adminServiceAreas")||null);
- layout.append(sidebar,main);root.appendChild(layout);
- // Keep the section highlight synchronized with the content currently on screen.
- if("IntersectionObserver" in window){
-  const sectionObserver=new IntersectionObserver(entries=>{
-   const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-   if(!visible)return;
-   const active=nav.querySelector('button[data-target-id="'+visible.target.id+'"]');
-   if(active){nav.querySelectorAll("button").forEach(button=>button.classList.toggle("active",button===active));}
-  },{rootMargin:"-12% 0px -68% 0px",threshold:[0,.1,.25,.5]});
-  modules.forEach(([, ,target])=>{const section=document.getElementById(target);if(section){nav.querySelector('button[data-target-id="'+target+'"]')?.setAttribute("data-target-id",target);sectionObserver.observe(section);}});
- }
+ layout.appendChild(main);root.appendChild(layout);
+
 }
 enhanceTimovoControlTower();
-
 
 // Security Centre controls: informational only; no privileged action is performed here.
 document.getElementById("securityChecklistButton")?.addEventListener("click", () => {
@@ -8822,7 +8692,6 @@ async function loadAdminSafetyReports(messageBox){
  };
  search.addEventListener("input",render);filter.addEventListener("change",render);render();
 }
-
 
 let pendingAdminMfaFactorId = null;
 let pendingAdminMfaChallengeId = null;
@@ -9328,7 +9197,6 @@ async function loadAdminBookingMonitor() {
 }
 
 document.getElementById("refreshAdminBookings")?.addEventListener("click", () => void loadAdminBookingMonitor());
-
 
 function clearAdminPrivatePanels() {
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
@@ -10161,9 +10029,7 @@ start();
 #adminDashboard .controltower-layout,
 #adminDashboard .ct-main{min-width:0;max-width:100%;width:100%}
 #adminDashboard .controltower-layout{min-height:0!important}
-#adminDashboard .ct-menu-toggle{display:none}
-#adminDashboard .ct-brand b{font-size:29px!important;letter-spacing:3px!important;line-height:1.1!important}
-#adminDashboard .ct-brand small{font-size:9px!important;letter-spacing:1.2px!important;line-height:1.4!important}
+
 #adminDashboard .ct-topline h2{font-size:26px!important;line-height:1.2!important}
 #adminDashboard .ct-topline small{font-size:9px!important}
 #adminDashboard .ct-topline p{font-size:12px!important}
@@ -10185,7 +10051,7 @@ start();
  #adminDashboard .ct-nav.is-open{display:grid!important}
  #adminDashboard .ct-nav button{min-width:0;width:100%;min-height:39px;padding:8px 7px!important;font-size:11px!important;text-align:left;white-space:normal;border-radius:9px}
  #adminDashboard .ct-nav button:before{width:19px!important;font-size:12px!important}
- #adminDashboard .ct-help{display:none}
+ 
  #adminDashboard .ct-main{display:block;width:100%;min-width:0;padding:12px 10px 18px!important;overflow:hidden}
  #adminDashboard .ct-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:7px;margin:0 0 10px!important}
  #adminDashboard .ct-topline>div{min-width:0}
@@ -10218,9 +10084,7 @@ start();
 
 .service-photo>img.image-unavailable{opacity:0}
 .service-photo:has(>img.image-unavailable){background:linear-gradient(135deg,#163849,#718d74 55%,#d5e2cf)}
-#driverDashboard .driver-visual-banner>img.image-unavailable{opacity:0}
-#driverDashboard .driver-photo-sticker img.image-unavailable{opacity:0}
-#driverDashboard .driver-photo-sticker{background:linear-gradient(135deg,#163849,#718d74)}
+
 /* Clearer, photo-led service tiles and stronger everyday contrast */
 .service{display:flex;flex-direction:column;gap:10px;align-items:stretch;justify-content:flex-start;min-height:0;padding:10px;text-align:left}
 .service-photo{position:relative;display:block;width:100%;height:clamp(82px,11vw,132px);overflow:hidden;border-radius:11px;background:#dce5e7}
@@ -10240,13 +10104,8 @@ footer{color:#d4dfe0}
 @media(max-width:760px){.servicegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.service{padding:9px}.service-photo{height:clamp(104px,30vw,142px)}.service b{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.service-photo>img{transition:none}}
 
-
 #driverDashboard .driver-dashboard-heading{display:flex;align-items:center;gap:13px}
-#driverDashboard .driver-photo-sticker{display:inline-flex;flex:0 0 54px;width:54px;height:54px;overflow:hidden;border-radius:15px;border:2px solid rgba(198,243,106,.65);box-shadow:0 6px 16px rgba(7,19,31,.16)}
-#driverDashboard .driver-photo-sticker img{width:100%;height:100%;object-fit:cover;object-position:center}
-#driverDashboard .driver-visual-banner{position:relative;display:flex;align-items:flex-end;min-height:180px;overflow:hidden;margin:14px 0 18px;border-radius:20px;background:#102b3a;isolation:isolate;box-shadow:0 14px 32px rgba(7,19,31,.13)}
-#driverDashboard .driver-visual-banner:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(4,16,27,.93),rgba(4,16,27,.48) 62%,rgba(4,16,27,.08))}
-#driverDashboard .driver-visual-banner>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+
 #driverDashboard .driver-visual-copy{max-width:520px;padding:22px;color:#fff}
 #driverDashboard .driver-visual-copy span{display:block;color:#d5f58d;font-size:9px;font-weight:900;letter-spacing:2.2px;margin-bottom:9px}
 #driverDashboard .driver-visual-copy strong{display:block;color:#fff;font-size:clamp(21px,3vw,30px);line-height:1.08;letter-spacing:-.04em}
@@ -10254,7 +10113,6 @@ footer{color:#d4dfe0}
 #driverDashboard .driver-section-title{display:flex;align-items:center;gap:10px;margin:20px 0 12px;color:#10202c}
 #driverDashboard .driver-section-title img{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:12px;box-shadow:0 4px 12px rgba(7,19,31,.13);background:#dce5e7}
 @media(max-width:600px){#driverDashboard .driver-visual-banner{min-height:165px}#driverDashboard .driver-visual-copy{padding:17px}#driverDashboard .driver-photo-sticker{width:46px;height:46px;flex-basis:46px}}
-
 
 /* Private Control Tower: vendor onboarding readiness */
 .ct-module-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}.ct-module-heading h3{margin:0 0 6px}.ct-status-pill{display:inline-flex;align-items:center;border:1px solid rgba(190,165,108,.42);border-radius:999px;padding:7px 11px;color:#c6ad77;font-size:10px;font-weight:800;letter-spacing:.09em}.ct-vendor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.ct-vendor-card{padding:17px;border:1px solid rgba(190,165,108,.2);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));min-width:0}.ct-vendor-symbol{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:9px;background:rgba(190,165,108,.12);color:#d5bd88;font-size:11px;font-weight:800}.ct-vendor-card h4{margin:12px 0 7px;color:var(--text,#f6f2e9);font-size:15px}.ct-vendor-card p{margin:0 0 12px;color:var(--muted,#a9a59b);font-size:13px;line-height:1.55}.ct-vendor-card small{display:block;color:#c7b17e;font-size:11px;line-height:1.45}.ct-vendor-process{margin-top:20px;padding:18px;border:1px solid rgba(190,165,108,.2);border-radius:14px}.ct-vendor-process h4{margin:0 0 14px}.ct-vendor-process ol{margin:0;padding-left:21px;display:grid;gap:13px}.ct-vendor-process li{padding-left:4px;color:#d4bd87}.ct-vendor-process li b,.ct-vendor-process li span{display:block}.ct-vendor-process li b{color:var(--text,#f6f2e9);font-size:13px}.ct-vendor-process li span{margin-top:4px;color:var(--muted,#a9a59b);font-size:12px;line-height:1.5}.ct-vendor-footnote{margin-top:14px;font-size:12px;line-height:1.55}@media(max-width:760px){.ct-vendor-grid{grid-template-columns:1fr}.ct-vendor-card{padding:15px}.ct-vendor-process{padding:15px}}
@@ -10269,16 +10127,14 @@ footer{color:#d4dfe0}
 .auth-provider-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 13px}
 .auth-provider-btn{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:48px;padding:10px 13px;border:1px solid rgba(110,130,135,.22);border-radius:12px;background:#fff;color:#10202c;text-align:left;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(7,19,31,.035)}
 .auth-provider-btn:hover{border-color:#a8c779;background:#fbfff5}
-.auth-provider-btn:active{transform:translateY(1px)}
+
 .auth-provider-mark{width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;border-radius:8px;background:#f0f2f3;color:#172333;font-weight:850;font-size:16px}
 .google-mark{color:#4285f4}
-.facebook-mark{background:#1877f2;color:#fff;font-family:Arial,sans-serif}
-.tiktok-mark{background:#080b10;color:#fff;text-shadow:1px 1px #25f4ee,-1px -1px #fe2c55}
-.x-mark{background:#080b10;color:#fff}
+
 .auth-divider{display:flex;align-items:center;gap:10px;margin:17px 0 13px;color:#718096;font-size:9px;font-weight:850;letter-spacing:1.4px}
 .auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#e3e9e5}
 .auth-method-note{font-size:11px;line-height:1.55;color:#64736d;margin:13px 0 0}
-#authForm input[type=tel],#authForm input[inputmode=numeric]{width:100%}
+
 @media(max-width:430px){.auth-intro h3{font-size:21px}.auth-provider-btn{min-height:46px}}
 
 /* TIMOVO account entrance — premium, calm, phone-first */
@@ -10314,7 +10170,6 @@ footer{color:#d4dfe0}
 #account #authMessage{color:#f5f7ed}
 @media(max-width:560px){#account{margin:16px 0 0;padding:22px 17px;border-radius:22px}.timovo-auth-intro{margin:21px 0 18px}.timovo-auth-intro h3{font-size:32px}}
 
-
 /* Account entrance refresh — quieter, cleaner, more premium */
 #account{max-width:100%;padding:clamp(22px,5vw,54px);border-radius:30px;background:linear-gradient(125deg,#07131f 0%,#0b2030 62%,#15343a 100%);border:1px solid rgba(228,189,105,.34);box-shadow:0 28px 78px rgba(5,18,29,.22)}
 #account .timovo-auth-shell{max-width:510px;padding:clamp(20px,4vw,38px);margin:0 auto;border-radius:24px;background:#f8f7f1;color:#10202c;box-shadow:0 18px 55px rgba(0,0,0,.2)}
@@ -10345,7 +10200,7 @@ footer{color:#d4dfe0}
 .timovo-auth-footnote{color:#6c7a7b}
 .timovo-auth-trust{margin-top:20px;padding:12px 13px;border:1px solid #e6e8df;background:#f0f2eb;color:#647174;border-radius:12px;font-size:10px}
 .timovo-auth-trust span:first-child{color:#8aa94c}
-#account #authMessage{color:#f5f7ed}
+
 @media(max-width:560px){#account{padding:14px;border-radius:22px}.timovo-auth-shell{padding:22px 17px!important;border-radius:19px!important}.timovo-auth-intro{margin:22px 0 19px}.timovo-auth-intro h3{font-size:34px}}
 
 </style>
@@ -10369,7 +10224,7 @@ footer{color:#d4dfe0}
 #account .timovo-auth-fields input{min-height:36px!important;padding:7px 10px!important;border-radius:8px!important;font-size:12px!important}
 #authPasswordHint{margin:4px 0 0!important;font-size:9px!important;line-height:1.25!important}
 .timovo-auth-links{margin:0 0 6px!important;gap:8px!important}
-.timovo-auth-links button{font-size:9px!important}
+
 #account .timovo-auth-submit{min-height:36px!important;padding:8px 12px!important;margin-top:1px!important;border-radius:8px!important;font-size:11px!important}
 .timovo-auth-switch{margin:7px 0 0!important;font-size:9px!important;line-height:1.3!important}
 .timovo-auth-switch button{font-size:9px!important}
@@ -10386,7 +10241,6 @@ footer{color:#d4dfe0}
  .timovo-auth-trust{margin-top:7px!important}
 }
 </style>
-
 
 <style>
 /* TIMOVO mobile account: remove repeated branding and compress the sign-in stack */
@@ -10417,7 +10271,6 @@ footer{color:#d4dfe0}
  .timovo-auth-mode button,.timovo-auth-methods button{font-size:9px!important}
 }
 </style>
-
 
 <style>
 /* TIMOVO mobile booking: use the screen width before adding vertical scrolling */
@@ -10496,7 +10349,7 @@ footer{color:#d4dfe0}
 #accountSettingsHub>.timovo-account-hub .timovo-account-tile{min-height:104px;padding:14px;border-radius:15px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
 #accountSettingsHub>.timovo-account-hub .timovo-account-tile:active{transform:scale(.985)}
 #accountSettingsHub>.timovo-account-hub .timovo-account-symbol{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;font-size:10px}
-#accountSettingsHub>.timovo-account-hub .timovo-account-coming{margin-top:12px}
+
 @media(max-width:560px){
  #accountSettingsHub>.timovo-account-hub{margin-top:13px}
  #accountSettingsHub>.timovo-account-hub .timovo-account-heading{padding:13px 0 8px}
@@ -10508,15 +10361,14 @@ footer{color:#d4dfe0}
 
 /* TIMOVO unified admin account: Quick Access is the sole visible admin navigation */
 #adminDashboard .controltower-layout{display:block!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
-#adminDashboard .ct-sidebar{display:none!important}
+
 #adminDashboard .ct-main{width:100%!important;min-width:0!important;max-width:100%!important}
 #adminDashboard .ct-topline{margin-bottom:14px!important}
-#adminDashboard .ct-section{scroll-margin-top:18px}
+
 @media(max-width:760px){
  #adminDashboard .ct-main{padding:0!important}
  #adminDashboard .ct-topline{align-items:flex-start!important;gap:8px!important;flex-wrap:wrap!important}
 }
-
 
 /* TIMOVO whole-platform layout pass — consistent density across landing, passenger, driver and admin */
 :root{scroll-padding-top:14px}
@@ -10561,8 +10413,7 @@ button.primary,button.secondary{min-height:38px}
 #passengerBookingsPanel #bookingHistory{margin-top:8px!important}
 #driverDashboard{padding:14px!important}
 #driverDashboard .driver-dashboard-heading{gap:9px!important;margin:0 0 8px!important;font-size:20px!important}
-#driverDashboard .driver-photo-sticker{width:42px!important;height:42px!important;flex-basis:42px!important;border-radius:11px!important}
-#driverDashboard .driver-visual-banner{min-height:112px!important;margin:8px 0 10px!important;border-radius:14px!important}
+
 #driverDashboard .driver-visual-copy{padding:13px!important}
 #driverDashboard .driver-visual-copy strong{font-size:21px!important}
 #driverDashboard .driver-visual-copy p{margin-top:5px!important;font-size:11px!important}
@@ -10572,7 +10423,7 @@ button.primary,button.secondary{min-height:38px}
 #driverDashboard .bookingitem,#driverDashboard .panel{margin:8px 0!important;padding:11px!important}
 #driverDashboard input,#driverDashboard select,#driverDashboard textarea{max-width:100%}
 #adminDashboard{margin:0!important;padding:12px!important;border-radius:17px!important}
-#adminDashboard .controltower-layout{min-height:0!important}
+
 #adminDashboard .ct-main{padding:0!important}
 #adminDashboard .ct-topline{margin:0 0 9px!important;gap:7px!important}
 #adminDashboard .ct-topline h2{font-size:22px!important;margin:3px 0!important}
@@ -10639,7 +10490,6 @@ button.primary,button.secondary{min-height:38px}
  #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
-
 /* TIMOVO second density pass — service chooser, live map, forms and narrow-screen overflow */
 html,body{max-width:100%;overflow-x:clip}
 *,*::before,*::after{box-sizing:border-box}
@@ -10656,8 +10506,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 .service-photo{height:108px!important;border-radius:9px!important}
 .service b{display:block;line-height:1.2;overflow-wrap:anywhere}
 #driverDashboard .driver-dashboard-heading{margin-bottom:5px!important}
-#driverDashboard .driver-photo-sticker{display:none!important}
-#driverDashboard .driver-visual-banner{min-height:104px!important;margin:6px 0 8px!important}
+
 #driverDashboard .driver-visual-copy{padding:11px 13px!important}
 #driverDashboard .driver-section-title{min-width:0}
 #driverDashboard .driver-section-title img{width:28px!important;height:28px!important;flex-basis:28px!important}
@@ -10689,7 +10538,6 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  #accountSettingsHub>.timovo-account-hub .timovo-account-tile{min-height:62px!important;padding:7px!important}
  #passengerLiveAvailability .timovo-live-map{height:138px!important;min-height:138px!important}
 }
-
 
 /* TIMOVO driver onboarding: calm, clear, phone-first application experience */
 .driver-onboarding-intro{margin:12px 0 14px;padding:22px 20px;border:1px solid rgba(42,67,60,.12);border-radius:18px;background:linear-gradient(135deg,#f5f7f0 0%,#edf2e8 100%);color:#233c35}
@@ -10924,5 +10772,3 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 <!-- TIMOVO login-handoff preview validation -->
 
 <!-- TIMOVO startup-refresh race preview check -->
-
-<!-- TIMOVO single-submit preview validation -->
