@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { subscriptionOwnedByUser, validSubscription } from "./security.ts";
+import { subscriptionOwnedByUser, validSubscription, validUnsubscribeEndpoint } from "./security.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://timovo.pages.dev",
@@ -127,16 +127,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.action === "unsubscribe") {
-    if (typeof body.endpoint !== "string" || body.endpoint.length > 2048) {
-      return json({ error: "Invalid subscription endpoint." }, 400, origin);
-    }
-    let endpoint: URL;
-    try {
-      endpoint = new URL(body.endpoint);
-    } catch {
-      return json({ error: "Invalid subscription endpoint." }, 400, origin);
-    }
-    if (endpoint.protocol !== "https:") {
+    if (!validUnsubscribeEndpoint(body.endpoint)) {
       return json({ error: "Invalid subscription endpoint." }, 400, origin);
     }
     const hash = await endpointHash(body.endpoint);
