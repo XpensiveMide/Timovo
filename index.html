@@ -5651,11 +5651,17 @@ async function loadBookingsInternal(loadId){
             :"The offered vehicle is not approved. Acceptance is locked until an approved vehicle is confirmed.";
         card.appendChild(eligibilityNote);
       }
+      const acceptBlockedLabel=!driverSummary?"Driver status unavailable"
+        :!driverVerification?"Verification required"
+        :!dispatchReady?"Driver unavailable":"Vehicle not approved";
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=!offerEligible?"Verification required":"Accept this driver and fare";
+      accept.textContent=offerEligible?"Accept this driver and fare":acceptBlockedLabel;
       accept.disabled=!offerEligible;
-      const acceptLabel=!offerEligible?"Verification required":"Accept this driver and fare";
+      const acceptLabel=offerEligible?"Accept this driver and fare":acceptBlockedLabel;
+      accept.setAttribute("aria-label",offerEligible
+        ?"Accept this verified driver and quoted fare"
+        :acceptBlockedLabel+". Acceptance is disabled.");
       accept.onclick=async()=>{
         if(!isCurrentPassengerLoad()||accept.disabled)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
