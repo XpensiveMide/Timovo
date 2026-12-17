@@ -9418,7 +9418,14 @@ async function loadAdminRefundQueue(){
  const root=document.getElementById("adminRefundList"),status=document.getElementById("adminRefundStatus");
  if(!root||!status)return;
  root.innerHTML="";status.textContent="Loading refund requests...";
- const {data:rows,error}=await db.rpc("admin_list_trip_refund_requests",{p_limit:75});
+ let rows,error;
+ try{
+  ({data:rows,error}=await db.rpc("admin_list_trip_refund_requests",{p_limit:75}));
+ }catch(_){
+  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+  status.textContent="Refund queue could not be loaded. Check the connection and refresh.";
+  return;
+ }
  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(error){status.textContent="Refund queue could not be loaded. Confirm administrator MFA and refresh.";return;}
  if(!rows?.length){status.textContent="No refund requests are awaiting review.";return;}
@@ -9440,27 +9447,53 @@ async function loadAdminRefundQueue(){
     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
     const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
     approve.disabled=true;reject.disabled=true;
-    const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:true,p_note:decisionNote});
-    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
-    if(decisionError){status.textContent="Approval was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
-    await submitAdminTripRefund(item.id,status);
-    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
-    await loadAdminRefundQueue();
+    try{
+     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:true,p_note:decisionNote});
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+     if(decisionError){status.textContent="Approval was not recorded: "+decisionError.message;return;}
+     await submitAdminTripRefund(item.id,status);
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+     await loadAdminRefundQueue();
+    }catch(_){
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+     status.textContent="The approval request was interrupted. Refresh the queue and verify its status before retrying.";
+    }finally{
+     if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()){approve.disabled=false;reject.disabled=false;}
+    }
    };
    reject.onclick=async()=>{
     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
     const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
     approve.disabled=true;reject.disabled=true;
-    const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:false,p_note:decisionNote});
-    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
-    if(decisionError){status.textContent="Rejection was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
-    await loadAdminRefundQueue();
-  if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;
+    try{
+     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:false,p_note:decisionNote});
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+     if(decisionError){status.textContent="Rejection was not recorded: "+decisionError.message;return;}
+     await loadAdminRefundQueue();
+    }catch(_){
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+     status.textContent="The rejection request was interrupted. Refresh the queue and verify its status before retrying.";
+    }finally{
+     if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()){approve.disabled=false;reject.disabled=false;}
+    }
    };
    actions.append(approve,reject);card.appendChild(actions);
   }else if(item.status==="approved"||item.status==="processing"){
    const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent="Submit / reconcile with Paystack";
-   submit.onclick=async()=>{if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;submit.disabled=true;await submitAdminTripRefund(item.id,status);if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;await loadAdminRefundQueue();};
+   submit.onclick=async()=>{
+    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+    submit.disabled=true;
+    try{
+     await submitAdminTripRefund(item.id,status);
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+     await loadAdminRefundQueue();
+    }catch(_){
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+     status.textContent="Refund reconciliation was interrupted. Check its Paystack reference before retrying.";
+    }finally{
+     if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())submit.disabled=false;
+    }
+   };
    card.appendChild(submit);
   }else if(item.provider_refund_reference){
    const ref=document.createElement("p");ref.className="muted";ref.textContent="Paystack refund reference: "+item.provider_refund_reference;card.appendChild(ref);
