@@ -39,7 +39,7 @@ const adminVehicleQueueStart=adminDriverQueueEnd;
 const adminVehicleQueueEnd=html.indexOf("\nfunction ",adminVehicleQueueStart+10);
 const adminDocumentQueues=html.slice(adminDriverQueueStart,adminVehicleQueueEnd);
 if(adminDriverQueueStart<0||adminDriverQueueEnd<0||
-   (adminDocumentQueues.match(/String\(a\.id\|\|"\)\.localeCompare\(String\(b\.id\|\|"\)\)/g)||[]).length<2){
+   (adminDocumentQueues.match(/String\(a\.id\|\|""\)\.localeCompare\(String\(b\.id\|\|""\)\)/g)||[]).length<2){
   throw new Error("Administrator driver and vehicle document queues must use stable ID tie-breakers after submission time.");
 }
 
