@@ -6877,20 +6877,26 @@ async function loadDriverDashboard() {
   }
 }
 
+let latestDriverTripLocationWrite=0;
 async function timovoPublishTripLocation(position) {
-  if (!currentUser || !sharedLocationBookingIds.size || driverLocationWriteBusy) return;
+  const driverId=currentUser?.id||null;
+  if (!driverId || window.timovoAccountRole!=="driver" || !sharedLocationBookingIds.size || driverLocationWriteBusy) return;
+  const writeId=++latestDriverTripLocationWrite;
+  const bookingIds=[...sharedLocationBookingIds];
+  const isCurrent=()=>writeId===latestDriverTripLocationWrite&&currentUser?.id===driverId&&window.timovoAccountRole==="driver"&&bookingIds.some(id=>sharedLocationBookingIds.has(id));
   const now=Date.now();
   if(now-lastDriverTripLocationWriteAt<5000)return;
   lastDriverTripLocationWriteAt=now;
   driverLocationWriteBusy=true;
   try {
     const c=position.coords;
-    const rows=[...sharedLocationBookingIds].map(id=>({booking_id:id,driver_id:currentUser.id,latitude:c.latitude,longitude:c.longitude,accuracy_m:Number.isFinite(c.accuracy)?c.accuracy:null,heading_deg:Number.isFinite(c.heading)&&c.heading>=0?c.heading:null,speed_mps:Number.isFinite(c.speed)&&c.speed>=0?c.speed:null}));
+    const rows=bookingIds.map(id=>({booking_id:id,driver_id:driverId,latitude:c.latitude,longitude:c.longitude,accuracy_m:Number.isFinite(c.accuracy)?c.accuracy:null,heading_deg:Number.isFinite(c.heading)&&c.heading>=0?c.heading:null,speed_mps:Number.isFinite(c.speed)&&c.speed>=0?c.speed:null}));
     const results=await Promise.all(rows.map(row=>db.from("driver_locations").upsert(row,{onConflict:"booking_id"})));
+    if(!isCurrent())return;
     if(results.some(x=>x.error))statusMessage("Live location could not be shared. Check your connection and location permission, then refresh the active trip.");
     else statusMessage("Live location is being shared securely with your assigned passenger(s).");
-  } catch (_) { statusMessage("Live location update could not be confirmed. Check your connection."); }
-  finally { driverLocationWriteBusy=false; }
+  } catch (_) { if(isCurrent())statusMessage("Live location update could not be confirmed. Check your connection."); }
+  finally { if(writeId===latestDriverTripLocationWrite)driverLocationWriteBusy=false; }
 }
 function stopDriverTripLocationWatch(){
   if(driverLocationWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverLocationWatchId);driverLocationWatchId=null;}
@@ -9349,6 +9355,9 @@ function clearAccountScopedWorkspace() {
   latestChatLoad++;
   latestSupportCasesLoad++;
   latestDriverWeeklyGoalsLoad++;
+  latestDriverTripLocationWrite++;
+  driverLocationWriteBusy=false;
+  lastDriverTripLocationWriteAt=0;
   latestPassengerBookingsLoad++;
   latestDriverDashboardLoad++;
   latestDriverActiveTripsLoad++;
