@@ -1536,6 +1536,9 @@ if(IS_DEPLOY_PREVIEW){
 
 let currentUser = null;
 let adminDashboardLoadSequence = 0;
+let adminMfaOperationSequence = 0;
+function beginAdminMfaOperation(){return {sequence:adminMfaOperationSequence,userId:currentUser?.id||null};}
+function isCurrentAdminMfaOperation(operation){return !!operation&&operation.sequence===adminMfaOperationSequence&&!!operation.userId&&(currentUser?.id||null)===operation.userId;}
 function isCurrentAdminWorkspace(){
   const dashboard=document.getElementById("adminDashboard");
   return !!currentUser&&!!dashboard&&!dashboard.hidden&&dashboard.classList.contains("admin-authorized");
@@ -8715,6 +8718,7 @@ function clearAdminMfaSetup() {
 }
 
 async function startAdminMfaEnrollment() {
+  const operation=beginAdminMfaOperation();
   if (adminMfaSetupBusy) return false;
   adminMfaSetupBusy = true;
   const status = document.getElementById("adminMfaStatus");
@@ -8727,6 +8731,7 @@ async function startAdminMfaEnrollment() {
   status.textContent = "Starting one authenticator setup...";
   try {
     const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+    if (!isCurrentAdminMfaOperation(operation)) return false;
     if (factorsError) throw factorsError;
     const verified = (factors?.totp || []).find(f => f.status === "verified");
     if (verified) {
@@ -8753,6 +8758,7 @@ async function startAdminMfaEnrollment() {
       factorType: "totp",
       friendlyName: "TIMOVO Administrator"
     });
+    if (!isCurrentAdminMfaOperation(operation)) return false;
     if (enrollError) throw enrollError;
     pendingAdminMfaFactorId = enrolled.id;
     const setupSavedForThisTab = saveAdminMfaSetup(enrolled.id, enrolled.totp);
@@ -8770,6 +8776,7 @@ async function startAdminMfaEnrollment() {
       : "Authenticator setup is ready. Keep this page open while switching apps; this browser could not retain the setup across a reload. Copy the key and enter the current six-digit code.";
     return false;
   } catch (e) {
+    if (!isCurrentAdminMfaOperation(operation)) return false;
     status.textContent = "Authenticator setup could not start. Administrator tools remain locked.";
     error.textContent = e?.message || String(e);
     return false;
@@ -8780,6 +8787,7 @@ async function startAdminMfaEnrollment() {
 }
 
 async function prepareAdminMfa(adminMessage) {
+  const operation=beginAdminMfaOperation();
   const panel = document.getElementById("adminMfaPanel");
   const status = document.getElementById("adminMfaStatus");
   const enrollArea = document.getElementById("adminMfaEnrollArea");
@@ -8793,6 +8801,7 @@ async function prepareAdminMfa(adminMessage) {
   error.textContent = "";
   status.textContent = "Checking administrator MFA...";
   const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (!isCurrentAdminMfaOperation(operation)) return false;
   if (assuranceError) {
     status.textContent = "Could not check MFA assurance. Administrator tools remain locked.";
     error.textContent = assuranceError.message;
@@ -8803,6 +8812,7 @@ async function prepareAdminMfa(adminMessage) {
     return true;
   }
   const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+  if (!isCurrentAdminMfaOperation(operation)) return false;
   if (factorsError) {
     status.textContent = "Could not list authenticator factors. Administrator tools remain locked.";
     error.textContent = factorsError.message;
@@ -9194,6 +9204,7 @@ function clearAccountScopedWorkspace() {
   // clearing the prior identity. The dashboard is hidden immediately; the next
   // role resolution must independently re-authorise and pass MFA before reveal.
   adminDashboardLoadSequence++;
+  adminMfaOperationSequence++;
   const adminDashboard=document.getElementById("adminDashboard");
   if(adminDashboard){
     adminDashboard.hidden=true;
