@@ -21,6 +21,18 @@ if (html.includes('id="timovo-simple-dashboard-navigation"') || html.includes("t
 }
 if (html.includes(".timovo-simple-shortcuts")) throw new Error("Unused duplicate shortcut styles remain.");
 
+const driverVehiclesStart=html.indexOf("async function loadDriverVehiclesInternal()");
+const driverVehiclesEnd=html.indexOf("\nasync function loadDriverVehicleDocuments()",driverVehiclesStart);
+const driverVehicles=html.slice(driverVehiclesStart,driverVehiclesEnd);
+if(driverVehiclesStart<0||driverVehiclesEnd<0||
+   !driverVehicles.includes('String(b.id||"").localeCompare(String(a.id||""))')||
+   !driverVehicles.includes('if(currentUser?.id===editUserId&&window.timovoAccountRole==="driver"&&save.isConnected)')||
+   !driverVehicles.includes('v.verification_status==="approved"&&vehicleDocsCurrent(v)')||
+   !driverVehicles.includes('current(insurance,true)')||
+   !driverVehicles.includes('(!road||current(road,true))')){
+  throw new Error("Vehicle readiness must use deterministic latest-document selection, current approved required documents, and account-scoped edit recovery.");
+}
+
 const driverRequestStart=html.indexOf("async function loadDriverOpenBookingsInternal()");
 const driverRequestEnd=html.indexOf("\nfunction statusMessage(",driverRequestStart);
 const driverRequestUi=html.slice(driverRequestStart,driverRequestEnd);
