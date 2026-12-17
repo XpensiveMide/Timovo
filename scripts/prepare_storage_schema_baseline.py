@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
 
-url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
+url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL") or os.environ.get("TIMOVO_BACKUP_DB_URL")
 if not url:
     raise SystemExit("Missing TIMOVO_SCHEMA_SOURCE_DB_URL GitHub Actions secret.")
 
@@ -21,9 +21,17 @@ select jsonb_build_object(
     select jsonb_agg(jsonb_build_object(
       'id', id,
       'name', name,
+      'owner', owner,
+      'owner_id', owner_id,
+      'created_at', created_at,
+      'updated_at', updated_at,
       'public', public,
+      'avif_autodetection', avif_autodetection,
       'file_size_limit', file_size_limit,
-      'allowed_mime_types', allowed_mime_types
+      'allowed_mime_types', allowed_mime_types,
+      'type', type::text,
+      'versioning_status', versioning_status,
+      'lifecycle_configuration', lifecycle_configuration
     ) order by id)
     from storage.buckets
   ), '[]'::jsonb),
@@ -83,15 +91,50 @@ for bucket in snapshot["buckets"]:
     )
     statements.append(
         "INSERT INTO storage.buckets "
-        "(id, name, public, file_size_limit, allowed_mime_types) VALUES "
+        "(id, name, owner, owner_id, created_at, updated_at, public, "
+        "avif_autodetection, file_size_limit, allowed_mime_types, type) VALUES "
         f"({lit(bucket['id'])}, {lit(bucket['name'])}, "
+        f"{lit(bucket['owner'])}::uuid, {lit(bucket['owner_id'])}, "
+        f"{lit(bucket['created_at'])}::timestamptz, {lit(bucket['updated_at'])}::timestamptz, "
         f"{'TRUE' if bucket['public'] else 'FALSE'}, "
+        f"{'TRUE' if bucket['avif_autodetection'] else 'FALSE'}, "
         f"{'NULL' if bucket['file_size_limit'] is None else int(bucket['file_size_limit'])}, "
-        f"{mime_sql}) ON CONFLICT (id) DO UPDATE SET "
-        "name=EXCLUDED.name, public=EXCLUDED.public, "
+        f"{mime_sql}, {lit(bucket['type'])}::storage.buckettype) "
+        "ON CONFLICT (id) DO UPDATE SET "
+        "name=EXCLUDED.name, owner=EXCLUDED.owner, owner_id=EXCLUDED.owner_id, "
+        "created_at=EXCLUDED.created_at, updated_at=EXCLUDED.updated_at, "
+        "public=EXCLUDED.public, avif_autodetection=EXCLUDED.avif_autodetection, "
         "file_size_limit=EXCLUDED.file_size_limit, "
-        "allowed_mime_types=EXCLUDED.allowed_mime_types;"
+        "allowed_mime_types=EXCLUDED.allowed_mime_types, type=EXCLUDED.type;"
     )
+    # Newer hosted Storage schemas expose these optional settings; older
+    # disposable/local stacks may not. Apply them only when the target schema
+    # actually contains the corresponding columns.
+    optional_updates = []
+    if bucket["versioning_status"] is not None:
+        optional_updates.append(
+            "IF EXISTS (SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema='storage' AND table_name='buckets' "
+            "AND column_name='versioning_status') THEN "
+            "EXECUTE 'UPDATE storage.buckets SET versioning_status = ' || "
+            f"quote_literal({lit(bucket['versioning_status'])}) || "
+            f"' WHERE id = ' || quote_literal({lit(bucket['id'])}); END IF;"
+        )
+    if bucket["lifecycle_configuration"] is not None:
+        optional_updates.append(
+            "IF EXISTS (SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema='storage' AND table_name='buckets' "
+            "AND column_name='lifecycle_configuration') THEN "
+            "EXECUTE 'UPDATE storage.buckets SET lifecycle_configuration = ' || "
+            f"quote_literal({lit(json.dumps(bucket['lifecycle_configuration']) )}) || "
+            f"'::jsonb WHERE id = ' || quote_literal({lit(bucket['id'])}); END IF;"
+        )
+    if optional_updates:
+        statements.append(
+            "DO $timovo_bucket_optional$ BEGIN "
+            + " ".join(optional_updates)
+            + " END $timovo_bucket_optional$;"
+        )
 
 for policy in snapshot["policies"]:
     roles = policy["roles"] or ["public"]
@@ -110,7 +153,7 @@ for policy in snapshot["policies"]:
         statement += f" WITH CHECK ({policy['check']})"
     statements.append(statement + ";")
 
-out = Path("/tmp/timovo-storage-baseline.sql")
+out = Path(os.environ.get("TIMOVO_STORAGE_BASELINE_OUTPUT", "/tmp/timovo-storage-baseline.sql"))
 out.write_text("\n".join(statements) + "\n", encoding="utf-8")
 print(
     "Captured Storage configuration only: "

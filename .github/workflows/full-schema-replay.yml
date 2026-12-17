@@ -8,6 +8,7 @@ on:
       - feature/fair-fare-negotiation-mainline
       - feature/fair-fare-negotiation
       - feature/dual-workspace-account-foundation
+      - feature/encrypted-production-backups
   workflow_dispatch:
 
 permissions:
@@ -64,6 +65,13 @@ jobs:
           TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
         run: python3 scripts/prepare_storage_schema_baseline.py
 
+      - name: Capture custom Auth trigger attachments only
+        timeout-minutes: 5
+        if: steps.source.outputs.available == 'true'
+        env:
+          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
+        run: python3 scripts/prepare_auth_trigger_baseline.py
+
       - name: Start disposable local Supabase stack
         timeout-minutes: 15
         if: steps.source.outputs.available == 'true'
@@ -101,6 +109,63 @@ jobs:
           set -euo pipefail
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-application-schema.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-auth-trigger-baseline.sql
+
+      - name: Verify restored Auth triggers and Storage policies
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            actual_triggers text[];
+            expected_triggers text[] := ARRAY[
+              'on_auth_user_created:handle_new_user',
+              'timovo_create_communication_preferences:timovo_create_communication_preferences',
+              'timovo_record_signup_consent:timovo_record_signup_consent'
+            ];
+            actual_policies text[];
+            expected_policies text[] := ARRAY[
+              'Active trip participants upload own voice notes',
+              'Admins can view driver documents',
+              'Drivers delete own pending vehicle documents',
+              'Drivers delete own unrecorded driver document uploads',
+              'Drivers delete own unrecorded vehicle document uploads',
+              'Drivers view own documents',
+              'Drivers view own vehicle documents storage',
+              'Public can view TIMOVO profile photos',
+              'Registered non-admin drivers upload own documents',
+              'Registered non-admin drivers upload own vehicle documents',
+              'Trip participants view voice notes',
+              'Users delete own TIMOVO profile photo',
+              'Users update own TIMOVO profile photo',
+              'Users upload own TIMOVO profile photo'
+            ];
+          BEGIN
+            SELECT array_agg(t.tgname || ':' || p.proname ORDER BY t.tgname)
+              INTO actual_triggers
+            FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            JOIN pg_proc p ON p.oid=t.tgfoid
+            WHERE n.nspname='auth' AND c.relname='users'
+              AND NOT t.tgisinternal
+              AND p.pronamespace='public'::regnamespace;
+            IF actual_triggers IS DISTINCT FROM expected_triggers THEN
+              RAISE EXCEPTION 'Restored custom Auth trigger inventory does not match the production baseline';
+            END IF;
+
+            SELECT array_agg(policyname ORDER BY policyname)
+              INTO actual_policies
+            FROM pg_policies
+            WHERE schemaname='storage' AND tablename='objects';
+            IF actual_policies IS DISTINCT FROM expected_policies THEN
+              RAISE EXCEPTION 'Restored Storage object policy inventory does not match the production baseline';
+            END IF;
+          END
+          $check$;
+          SQL
 
       - name: Normalize disposable driver-presence ACL to the verified live baseline
         if: steps.source.outputs.available == 'true'

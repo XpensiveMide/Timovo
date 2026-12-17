@@ -1,0 +1,139 @@
+name: TIMOVO encrypted production backup (manual only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_live_backup:
+        description: "I understand this exports production records and files to encrypted Dropbox archives."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: timovo-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # Fail closed until the Supabase-managed Auth/Storage recovery plan is reviewed.
+    if: inputs.confirm_live_backup == true && vars.TIMOVO_BACKUP_PIPELINE_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        name: Check out repository
+
+      - name: Validate required secrets without printing values
+        shell: bash
+        env:
+          DB_URL: ${{ secrets.TIMOVO_BACKUP_DB_URL }}
+          SUPABASE_URL: ${{ secrets.TIMOVO_SUPABASE_URL }}
+          SERVICE_ROLE_KEY: ${{ secrets.TIMOVO_SUPABASE_SERVICE_ROLE_KEY }}
+          PASSPHRASE: ${{ secrets.TIMOVO_BACKUP_PASSPHRASE }}
+          DROPBOX_TOKEN: ${{ secrets.TIMOVO_DROPBOX_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in DB_URL SUPABASE_URL SERVICE_ROLE_KEY PASSPHRASE DROPBOX_TOKEN; do
+            if [ -z "${!name}" ]; then echo "Missing required secret: $name"; exit 1; fi
+          done
+          if [ "${#PASSPHRASE}" -lt 32 ]; then echo "Passphrase must be at least 32 characters."; exit 1; fi
+          case "$SUPABASE_URL" in https://*) ;; *) echo "Supabase URL must use HTTPS."; exit 1 ;; esac
+
+      - name: Install Supabase CLI, PostgreSQL client, and GnuPG
+        run: |
+          set -euo pipefail
+          npm install --global supabase@3.6.0
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client gnupg python3
+          supabase --version
+
+      - name: Export filtered database roles, schema, and data with Supabase CLI
+        env:
+          DB_URL: ${{ secrets.TIMOVO_BACKUP_DB_URL }}
+          TIMOVO_SUPABASE_URL: ${{ secrets.TIMOVO_SUPABASE_URL }}
+          TIMOVO_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TIMOVO_SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p /tmp/timovo-backup
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/roles.sql --role-only
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/schema.sql
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/data.sql --use-copy --data-only \
+            -x storage.buckets_vectors -x storage.vector_indexes
+          python3 scripts/verify_supabase_cli_backup.py \
+            /tmp/timovo-backup/roles.sql \
+            /tmp/timovo-backup/schema.sql \
+            /tmp/timovo-backup/data.sql
+          python3 scripts/backup_supabase_storage.py /tmp/timovo-backup/timovo-storage.tar.gz
+          python3 scripts/verify_storage_backup.py /tmp/timovo-backup/timovo-storage.tar.gz
+          TIMOVO_BACKUP_DB_URL="$DB_URL" TIMOVO_STORAGE_BASELINE_OUTPUT=/tmp/timovo-backup/timovo-storage-policies.sql \
+            python3 scripts/prepare_storage_schema_baseline.py
+          TIMOVO_BACKUP_DB_URL="$DB_URL" TIMOVO_AUTH_TRIGGER_BASELINE_OUTPUT=/tmp/timovo-backup/timovo-auth-triggers.sql \
+            python3 scripts/prepare_auth_trigger_baseline.py
+          test -s /tmp/timovo-backup/timovo-storage.tar.gz
+          test -s /tmp/timovo-backup/timovo-storage-policies.sql
+          test -s /tmp/timovo-backup/timovo-auth-triggers.sql
+          test "$(grep -c '^CREATE POLICY ' /tmp/timovo-backup/timovo-storage-policies.sql)" -eq 14
+          test "$(grep -c '^CREATE TRIGGER ' /tmp/timovo-backup/timovo-auth-triggers.sql)" -eq 3
+
+      - name: Encrypt and verify exports before transfer
+        env:
+          PASSPHRASE: ${{ secrets.TIMOVO_BACKUP_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$PASSPHRASE" > /tmp/timovo-backup/passphrase
+          chmod 600 /tmp/timovo-backup/passphrase
+          for name in roles schema data; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --symmetric --cipher-algo AES256 \
+              --output "/tmp/timovo-backup/timovo-$name.sql.gpg" \
+              "/tmp/timovo-backup/$name.sql"
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --decrypt "/tmp/timovo-backup/timovo-$name.sql.gpg" | cmp - "/tmp/timovo-backup/$name.sql"
+          done
+          for name in storage-policies auth-triggers; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --symmetric --cipher-algo AES256 \
+              --output "/tmp/timovo-backup/timovo-$name.sql.gpg" \
+              "/tmp/timovo-backup/timovo-$name.sql"
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --decrypt "/tmp/timovo-backup/timovo-$name.sql.gpg" | cmp - "/tmp/timovo-backup/timovo-$name.sql"
+          done
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+            --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
+            /tmp/timovo-backup/timovo-storage.tar.gz
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+            --decrypt /tmp/timovo-backup/timovo-storage.tar.gz.gpg | tar -tzf - > /tmp/storage-archive-list.txt
+          test -s /tmp/storage-archive-list.txt
+          rm -f /tmp/timovo-backup/passphrase /tmp/timovo-backup/roles.sql /tmp/timovo-backup/schema.sql \
+            /tmp/timovo-backup/data.sql /tmp/timovo-backup/timovo-storage.tar.gz \
+            /tmp/timovo-backup/timovo-storage-policies.sql /tmp/timovo-backup/timovo-auth-triggers.sql
+
+      - name: Upload encrypted archives directly to Dropbox
+        env:
+          DROPBOX_TOKEN: ${{ secrets.TIMOVO_DROPBOX_ACCESS_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in roles schema data; do
+            python3 scripts/upload_encrypted_backup_to_dropbox.py "/tmp/timovo-backup/timovo-$name.sql.gpg" \
+              "/TIMOVO-BACKUP-2026-12-08/01-DATABASE/timovo-$name-${GITHUB_RUN_ID}.sql.gpg"
+          done
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
+            /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-${GITHUB_RUN_ID}.tar.gz.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage-policies.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-policies-${GITHUB_RUN_ID}.sql.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-auth-triggers.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/02-AUTHENTICATION/timovo-auth-triggers-${GITHUB_RUN_ID}.sql.gpg
+          rm -rf /tmp/timovo-backup
+
+      - name: Remove temporary exports even after failure
+        if: always()
+        run: rm -rf /tmp/timovo-backup
