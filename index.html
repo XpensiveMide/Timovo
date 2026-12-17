@@ -2039,7 +2039,8 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
  const profileUser=currentUser||null;
  const profileUserId=profileUser?.id||null;
- const isProfileContextCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId;
+ const expectedProfileRole=window.timovoAccountRole||null;
+ const isProfileContextCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId&&(!expectedProfileRole||window.timovoAccountRole===expectedProfileRole);
  const status=document.getElementById("profileMessage");
  const button=document.getElementById("saveProfile");
  const nameField=document.getElementById("profileFullName");
