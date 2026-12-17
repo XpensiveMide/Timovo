@@ -8337,6 +8337,9 @@ async function loadAdminServiceAreas(messageBox) {
       button.type = "button";
       button.textContent = city.is_active ? "Deactivate" : "Activate";
       button.onclick = async () => {
+        if(!isCurrentAdminWorkspace())return;
+        const operation=beginAdminMfaOperation();
+        const isSameAdmin=()=>isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace();
         const next = !city.is_active;
         const warning = next
           ? "Activate " + city.city + ", " + city.state + "? Confirm local drivers, safety checks and support are ready."
@@ -8349,18 +8352,21 @@ async function loadAdminServiceAreas(messageBox) {
             p_city_id: city.id,
             p_active: next
           });
+          if(!isSameAdmin())return;
           if (updateError) {
             messageBox.textContent = "The service-area change could not be confirmed. Refresh the area list and verify its status before trying again.";
             return;
           }
           messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
           await loadAdminServiceAreas(messageBox);
-  if (!isCurrentAdminWorkspace()) return;
         } catch (_) {
+          if(!isSameAdmin())return;
           messageBox.textContent = "The connection was interrupted. Refresh the area list and verify its status before retrying.";
         } finally {
-          button.disabled = false;
-          button.textContent = city.is_active ? "Deactivate" : "Activate";
+          if(isSameAdmin()){
+            button.disabled = false;
+            button.textContent = city.is_active ? "Deactivate" : "Activate";
+          }
         }
       };
 
@@ -8792,8 +8798,10 @@ async function startAdminMfaEnrollment() {
     error.textContent = e?.message || String(e);
     return false;
   } finally {
-    adminMfaSetupBusy = false;
-    startButton.disabled = false;
+    if(isCurrentAdminMfaOperation(operation)){
+      adminMfaSetupBusy = false;
+      startButton.disabled = false;
+    }
   }
 }
 
