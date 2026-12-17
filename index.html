@@ -4452,7 +4452,7 @@ async function renderTripChat(container,bookingId){
  voicePanel.append(voiceHeading,voiceHint,voiceList,voiceStatus);
  if(active)voicePanel.appendChild(voiceActions);
  panel.appendChild(voicePanel);
- let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceLimitTimer=null,voiceBusy=false;
+ let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceLimitTimer=null,voiceBusy=false,discardVoiceOnStop=false;
  const stopVoiceTracks=()=>{if(voiceLimitTimer)clearTimeout(voiceLimitTimer);voiceLimitTimer=null;if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;}};
  const loadVoiceNotes=async()=>{
   if(!isChatCurrent()||!container.isConnected)return;
@@ -4506,6 +4506,12 @@ async function renderTripChat(container,bookingId){
    voiceRecorder.onerror=()=>{voiceStatus.textContent="Recording failed. Check microphone permission and try again.";stopVoiceTracks();voiceBusy=false;recordButton.disabled=false;stopButton.disabled=true;};
    voiceRecorder.onstop=async()=>{
     stopVoiceTracks();stopButton.disabled=true;
+    if(discardVoiceOnStop){
+     discardVoiceOnStop=false;voiceChunks=[];
+     voiceStatus.textContent="Recording stopped because TIMOVO went into the background. Nothing was sent.";
+     voiceBusy=false;recordButton.disabled=!active||!isChatCurrent();
+     return;
+    }
     const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});
     voiceChunks=[];
     if(!isChatCurrent()||!container.isConnected){voiceBusy=false;return;}
@@ -4529,6 +4535,13 @@ async function renderTripChat(container,bookingId){
   }catch(error){stopVoiceTracks();voiceBusy=false;recordButton.disabled=false;voiceStatus.textContent="Microphone permission was denied or unavailable. Allow microphone access in your browser settings and try again.";}
  };
  stopButton.onclick=()=>{if(voiceRecorder?.state==="recording"){stopButton.disabled=true;voiceRecorder.stop();}};
+ const stopBackgroundVoiceRecording=()=>{
+  if(!active||!document.hidden||voiceRecorder?.state!=="recording")return;
+  discardVoiceOnStop=true;
+  try{voiceRecorder.stop();}catch(_){discardVoiceOnStop=false;}
+  stopVoiceTracks();
+ };
+ if(active)document.addEventListener("visibilitychange",stopBackgroundVoiceRecording);
  if(!active){recordButton.remove();stopButton.remove();}
  if(active)panel.append(input,composerMeta,quickReplies,actions,callHint);
  container.appendChild(panel);
@@ -4673,8 +4686,10 @@ async function renderTripChat(container,bookingId){
    if(staleChannel){tripChatChannels.delete(bookingId);void db.removeChannel(staleChannel);}
    // Stop any active microphone capture when this chat is removed or its
    // account context changes; do not leave recording in the background.
+   document.removeEventListener("visibilitychange",stopBackgroundVoiceRecording);
    if(voiceRecorder?.state==="recording"){
-    try{voiceRecorder.stop();}catch(_){}
+    discardVoiceOnStop=true;
+    try{voiceRecorder.stop();}catch(_){discardVoiceOnStop=false;}
    }
    stopVoiceTracks();
    voiceList.querySelectorAll("audio").forEach(audio=>{audio.pause();audio.removeAttribute("src");audio.load();});
