@@ -3539,8 +3539,8 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    journey_type:journeyType,
    destination_city:journeyType==="intercity"?destinationCity:null,
    destination_state:journeyType==="intercity"?destinationState:null,
-   // Store the canonical category used by registered driver vehicles and dispatch.
-   vehicle_type:bookingVehicleCategory(document.getElementById("vehicle").value),
+   // Preserve the passenger-selected display tier; dispatch normalizes it for matching.
+   vehicle_type:document.getElementById("vehicle").value,
    customer_offer:null,
    currency:"NGN",
    scheduled_at:scheduledAt,
