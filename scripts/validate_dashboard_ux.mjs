@@ -52,6 +52,20 @@ if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication setti
 }
 if (!html.includes('["Book a ride","Choose a service and enter your journey","booking"]')) throw new Error("Passenger booking must remain the primary dashboard action.");
 if (!html.includes("function renderTimovoRoleQuickAccess(role)")) throw new Error("Role-aware quick access renderer is missing.");
+const adminClearStart = html.indexOf("function clearAdminPrivatePanels()");
+const adminClearEnd = html.indexOf("\\n}\\n\\nfunction clearAccountScopedWorkspace", adminClearStart);
+if (adminClearStart < 0 || adminClearEnd < 0) throw new Error("Administrator private-panel cleanup function is missing.");
+const adminClear = html.slice(adminClearStart, adminClearEnd);
+for (const id of ["adminBookingMonitorList", "adminRefundList", "adminDriverDocuments", "adminVehicleReviews", "adminSafetyReports", "adminServiceAreas", "adminAiThread"]) {
+  if (!adminClear.includes('"' + id + '"')) throw new Error("Administrator private content is not cleared on access lock: " + id);
+}
+for (const id of ["adminBookingSearch", "adminAiPrompt"]) {
+  if (!adminClear.includes('"' + id + '"')) throw new Error("Administrator private input is not reset on access lock: " + id);
+}
+if (!adminClear.includes('adminBookingStatusFilter') || !adminClear.includes('adminAiStatus')) {
+  throw new Error("Administrator filters and AI status must reset when privileged access is locked.");
+}
+
 if (!html.includes("Finish or safely hand off your active trip before switching to the passenger workspace.")) {
   throw new Error("Driver workspace switching must be blocked while an assigned trip is active.");
 }
