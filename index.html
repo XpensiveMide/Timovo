@@ -8851,9 +8851,16 @@ async function loadAdminSafetyReports(messageBox){
  const operation=beginAdminMfaOperation("safety-report-queue");
  const area=document.getElementById("adminSafetyReports");
  area.textContent="Loading confidential safety reports...";
- const {data:reports,error}=await db.from("trip_safety_reports")
-  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at")
-  .order("created_at",{ascending:false}).limit(100);
+ let reports,error;
+ try{
+  const result=await db.from("trip_safety_reports")
+   .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at")
+   .order("created_at",{ascending:false}).limit(100);
+  reports=result.data;error=result.error;
+ }catch(_){
+  if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())area.textContent="The confidential safety-report request was interrupted. Refresh and try again.";
+  return;
+ }
  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
  // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
