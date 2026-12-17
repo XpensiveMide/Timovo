@@ -8848,12 +8848,13 @@ async function loadAdminVehicleReviews(messageBox){
 }
 
 async function loadAdminSafetyReports(messageBox){
+ const operation=beginAdminMfaOperation("safety-report-queue");
  const area=document.getElementById("adminSafetyReports");
  area.textContent="Loading confidential safety reports...";
  const {data:reports,error}=await db.from("trip_safety_reports")
   .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at")
   .order("created_at",{ascending:false}).limit(100);
- if(!isCurrentAdminWorkspace())return;
+ if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
  // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
  const safeReports=Array.isArray(reports)?reports:[];
@@ -8893,7 +8894,7 @@ async function loadAdminSafetyReports(messageBox){
  const filter=document.createElement("select");filter.setAttribute("aria-label","Filter safety reports");
  [["open","Open reports"],["immediate_danger","Immediate danger · open"],["all","All loaded reports"],["under_review","Under review"],["resolved","Resolved"],["dismissed","Dismissed"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;filter.appendChild(option);});
  filter.value="open";
- const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh reports";refresh.onclick=()=>void loadAdminSafetyReports(messageBox);
+ const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh reports";refresh.onclick=()=>{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())void loadAdminSafetyReports(messageBox);};
  toolbar.append(search,filter,refresh);area.appendChild(toolbar);
  const results=document.createElement("div");area.appendChild(results);
  const render=()=>{
@@ -8934,9 +8935,9 @@ async function loadAdminSafetyReports(messageBox){
     let chosenStatus=null;
     cancelReview.onclick=()=>{noteEditor.style.display="none";chosenStatus=null;noteInput.value="";};
     saveReview.onclick=async()=>{
-     if(!chosenStatus||!isCurrentAdminWorkspace())return;
+     if(!chosenStatus||!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
      const expectedAdminUserId=currentUser?.id||null;
-     const isSameAdmin=()=>isCurrentAdminWorkspace()&&!!expectedAdminUserId&&(currentUser?.id||null)===expectedAdminUserId;
+     const isSameAdmin=()=>isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()&&!!expectedAdminUserId&&(currentUser?.id||null)===expectedAdminUserId;
      saveReview.disabled=true;saveReview.textContent="Saving...";
      try{
       const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:chosenStatus,p_admin_note:noteInput.value.trim()});
@@ -8953,7 +8954,7 @@ async function loadAdminSafetyReports(messageBox){
     };
     [["under_review","Mark under review"],["resolved","Resolve report"],["dismissed","Dismiss report"]].forEach(([status,label])=>{
      const button=document.createElement("button");button.className=status==="resolved"?"primary":"secondary";button.type="button";button.textContent=label;
-     button.onclick=()=>{chosenStatus=status;noteEditor.style.display="block";saveReview.textContent="Save as "+status.replaceAll("_"," ");noteInput.focus();};
+     button.onclick=()=>{if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;chosenStatus=status;noteEditor.style.display="block";saveReview.textContent="Save as "+status.replaceAll("_"," ");noteInput.focus();};
      actions.appendChild(button);
     });
     card.appendChild(actions,noteEditor);
