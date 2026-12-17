@@ -62,7 +62,7 @@ jobs:
           python3 scripts/verify_database_backup.py /tmp/timovo-backup/timovo-database.dump
           # Auth schema data only: preserve user IDs, password hashes, identities, and related Auth records.
           # Target restores must use a compatible Supabase Auth schema version.
-          pg_dump --no-password --format=custom --data-only --schema=auth --no-owner --no-acl \\
+          pg_dump --no-password --format=custom --data-only --schema=auth --no-owner --no-acl \
             --file=/tmp/timovo-backup/timovo-auth-data.dump "$DB_URL"
           python3 scripts/verify_auth_backup.py /tmp/timovo-backup/timovo-auth-data.dump
           python3 scripts/backup_supabase_storage.py /tmp/timovo-backup/timovo-storage.tar.gz
