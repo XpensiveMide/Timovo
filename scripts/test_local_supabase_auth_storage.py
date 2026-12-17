@@ -376,6 +376,38 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip()
     print("BOOKING INSERT DIAGNOSTICS: " + booking_diagnostics)
+    # Reproduce the passenger INSERT as the authenticated PostgreSQL role with
+    # the same JWT claims. This isolates policy/trigger behavior from PostgREST.
+    booking_id = str(uuid.uuid4())
+    booking_policy_probe_sql = f"""
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claim.sub','{passenger_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{passenger_id}","role":"authenticated","aal":"aal1"}}',true);
+    SELECT jsonb_build_object(
+      'auth_uid',auth.uid(),
+      'customer_matches',('{passenger_id}'::uuid = auth.uid()),
+      'pending_status_ok',('pending'::text = 'pending'::text),
+      'driver_null_ok',(NULL::uuid IS NULL),
+      'admin_exclusion_ok',NOT EXISTS(
+        SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid()
+      )
+    );
+    INSERT INTO public.bookings
+      (id,customer_id,service_type,pickup,destination,city,state,vehicle_type,customer_offer,status)
+    VALUES
+      ('{booking_id}','{passenger_id}','ride','TIMOVO CI pickup','TIMOVO CI destination',
+       'Igbara-Odo','Ekiti','car',1500,'pending');
+    ROLLBACK;
+    """
+    booking_policy_probe = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=0", "-c", booking_policy_probe_sql],
+        check=False, capture_output=True, text=True, timeout=20
+    )
+    print("BOOKING AUTHENTICATED SQL PROBE: " +
+          json.dumps({"returncode": booking_policy_probe.returncode,
+                      "stdout": booking_policy_probe.stdout.strip(),
+                      "stderr": booking_policy_probe.stderr.strip()}))
     booking_id = str(uuid.uuid4())
     booking_payload["id"] = booking_id
     rest(
