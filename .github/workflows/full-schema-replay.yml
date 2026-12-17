@@ -373,6 +373,22 @@ jobs:
         run: |
           set -euo pipefail
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT p.oid::regprocedure AS legacy_rpc,
+                 has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can_execute,
+                 has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can_execute,
+                 COALESCE((SELECT string_agg(
+                   CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE r.rolname END || ':' || a.privilege_type,
+                   ', ' ORDER BY a.grantee, a.privilege_type)
+                   FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+                   LEFT JOIN pg_roles r ON r.oid=a.grantee
+                   WHERE a.privilege_type='EXECUTE'), 'owner-default-only') AS direct_execute_acl
+          FROM pg_proc p
+          WHERE p.oid IN (
+            'public.customer_counter_driver_offer(uuid,numeric)'::regprocedure,
+            'public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure,
+            'public.driver_counter_customer_offer(uuid,numeric)'::regprocedure,
+            'public.customer_decline_driver_counteroffer(uuid)'::regprocedure
+          ) ORDER BY 1;
           DO $check$
           BEGIN
             IF NOT has_function_privilege('authenticated',
