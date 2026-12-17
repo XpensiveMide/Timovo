@@ -96,6 +96,12 @@ const driverDocs = html.slice(driverDocsStart, driverDocsEnd);
 if (driverDocsStart < 0 || driverDocsEnd < 0 || !driverDocs.includes("if(!isCurrentAdminWorkspace())return;")) {
   throw new Error("Driver document queue responses must stop after administrator access is revoked.");
 }
+const vehicleReviewsStart = html.indexOf("async function loadAdminVehicleReviews(");
+const vehicleReviewsEnd = html.indexOf("async function loadAdminSafetyReports(", vehicleReviewsStart);
+const vehicleReviews = html.slice(vehicleReviewsStart, vehicleReviewsEnd);
+if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 || (vehicleReviews.match(/if\(!isCurrentAdminWorkspace\(\)\)return;/g) || []).length < 4) {
+  throw new Error("Vehicle and document review actions must stop updating the dashboard after administrator access is revoked.");
+}
 
 if (!html.includes("Finish or safely hand off your active trip before switching to the passenger workspace.")) {
   throw new Error("Driver workspace switching must be blocked while an assigned trip is active.");
