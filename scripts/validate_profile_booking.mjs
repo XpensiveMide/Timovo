@@ -105,9 +105,13 @@ for (const value of [
   'typeof createImageBitmap==="function"',
   "await createImageBitmap(file)",
   "await image.decode()",
-  "const maxSide=1200",
-  'canvas.toBlob(resolve,"image/jpeg",0.88)',
+  "const maxUploadBytes=5*1024*1024",
+  "for(const maxSide of [1200,1000,800])",
+  "for(const quality of [0.86,0.76,0.66,0.56])",
+  'contextCanvas.toBlob(resolve,"image/jpeg",quality)',
+  "jpeg.size<=maxUploadBytes",
   'new File([jpeg],"timovo-profile-photo.jpg",{type:"image/jpeg"',
+  "The converted photo is larger than the upload limit.",
   "source.close()",
   "URL.revokeObjectURL(objectUrl)"
 ]) requireText(photoPreparation, value, "iPhone photo preparation invariant: " + value);
