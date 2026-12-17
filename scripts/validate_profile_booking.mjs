@@ -13,6 +13,21 @@ function section(start, end, description) {
   return html.slice(from, to);
 }
 
+// Workspace switching is serialized so overlapping taps cannot load an older
+// role after a newer passenger/driver selection.
+const workspaceSwitch = section(
+  "let latestWorkspaceSwitch=0;",
+  "function renderTimovoRoleQuickAccess(role){",
+  "workspace switch serialization"
+);
+for (const value of [
+  "const switchId=++latestWorkspaceSwitch",
+  "const isCurrentSwitch=()=>switchId===latestWorkspaceSwitch",
+  "if(!isCurrentSwitch())return;",
+  "await refreshAccount(user)",
+  "if(isCurrentSwitch()&&window.timovoAccountRole===workspace)"
+]) requireText(workspaceSwitch, value, "workspace switch concurrency invariant: " + value);
+
 // Profile restore must use the signed-in user's own row and restore the
 // persisted avatar after a fresh page load.
 const profileLoad = section(
