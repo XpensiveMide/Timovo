@@ -3,11 +3,11 @@ import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
 
-const styleBlocks = [...html.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style>/gi)].map((match) => match[1]);
+const styleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\\S]*?)<\/style>/gi)].map((match) => match[1]);
 if (styleBlocks.length === 0) throw new Error("No stylesheet blocks found.");
 for (const [index, css] of styleBlocks.entries()) {
-  const openingComments = (css.match(/\\/\\*/g) || []).length;
-  const closingComments = (css.match(/\\*\\//g) || []).length;
+  const openingComments = (css.match(/\/\\*/g) || []).length;
+  const closingComments = (css.match(/\\*\//g) || []).length;
   if (openingComments !== closingComments) {
     throw new Error("Unbalanced CSS comments in style block " + (index + 1));
   }
