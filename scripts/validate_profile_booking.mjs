@@ -444,8 +444,13 @@ const passengerOfferActions=section(
 );
 requireText(passengerOfferActions, 'const {data:acceptData,error:acceptError}=await db.rpc("customer_accept_driver_offer"', "driver acceptance must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'acceptData.status!=="accepted"||acceptData.offer_id!==offer.id', "driver acceptance must confirm the expected accepted offer");
-requireText(passengerOfferActions, 'const acceptBlockedLabel=!driverSummary?"Driver status unavailable"', "missing driver summary must not look like a verification failure");
-requireText(passengerOfferActions, ':!dispatchReady?"Driver unavailable":"Vehicle not approved"', "passengers must see the actual reason fare acceptance is blocked");
+requireText(passengerOfferActions, 'let driverSummary=offerSummaries.get(offer.id)||null;', "driver summary must be mutable while its async lookup is pending");
+requireText(passengerOfferActions, 'const updateOfferEligibility=()=>{', "late driver eligibility results must update the existing accept control");
+requireText(passengerOfferActions, 'offerSummaries.set(offer.id,summary);', "successful driver eligibility lookup must be cached for the offer");
+requireText(passengerOfferActions, 'updateOfferEligibility();', "driver eligibility lookup must refresh the accept state");
+requireText(passengerOfferActions, 'Checking driver status…', "cold-load fare acceptance must show a checking state");
+requireText(passengerOfferActions, 'acceptanceNeedsRefresh=true;', "failed acceptance must require a fresh status check before retry");
+requireText(passengerOfferActions, 'accept.textContent="Refresh to check availability";', "a raced or failed acceptance must not re-enable a stale offer");
 requireText(passengerOfferActions, 'accept.setAttribute("aria-label",offerEligible', "fare acceptance state must be accessible to screen readers");
 requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer"', "fare decline must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "fare decline must confirm the expected rejected offer");
