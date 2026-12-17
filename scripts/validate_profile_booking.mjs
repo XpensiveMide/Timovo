@@ -341,6 +341,11 @@ const stopPresence=driverAvailability.indexOf("if(wasAvailable)await timovoStopD
 if(availabilityRpc<0||stopPresence<0||stopPresence<availabilityRpc)throw new Error("Driver GPS sharing must stop only after the server confirms offline status.");
 requireText(driverAvailability, "if (error) {", "availability failure handling");
 requireText(driverAvailability, "if(!isCurrentAction())return;", "availability workspace guard");
+requireText(driverAvailability, 'if(!data||typeof data.is_available!=="boolean"||data.is_available===wasAvailable)', "availability must verify the returned server state");
+const availabilityConfirmation=driverAvailability.indexOf('data.is_available===wasAvailable');
+if(availabilityConfirmation<0||stopPresence<availabilityConfirmation)throw new Error("Driver GPS sharing must not stop before the returned offline state is verified.");
+requireText(driverAvailability, 'await loadDriverDashboard();', "availability mismatch must refresh the authoritative driver state");
+
 // Manual driver GPS sharing must be restricted to the active driver workspace
 // and recover visibly from unexpected failures without touching stale controls.
 const driverLocationToggle = section(
