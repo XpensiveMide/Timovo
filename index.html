@@ -9180,6 +9180,19 @@ function clearAdminPrivatePanels() {
 }
 
 function clearAccountScopedWorkspace() {
+  // Invalidate administrator work as well as passenger/driver reads before
+  // clearing the prior identity. The dashboard is hidden immediately; the next
+  // role resolution must independently re-authorise and pass MFA before reveal.
+  adminDashboardLoadSequence++;
+  const adminDashboard=document.getElementById("adminDashboard");
+  if(adminDashboard){
+    adminDashboard.hidden=true;
+    adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");
+  }
+  const adminIdentity=document.getElementById("adminIdentity");
+  if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
+  clearAdminPrivatePanels();
+
   // Invalidate in-flight reads before removing the previous account's rendered data.
   latestProfileLoad++;
   latestNotificationsLoad++;
