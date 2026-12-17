@@ -467,6 +467,7 @@ for(const value of [
   "if(!active||!document.hidden||voiceRecorder?.state!==\"recording\")return;",
   "discardVoiceOnStop=true;",
   "document.addEventListener(\"visibilitychange\",stopBackgroundVoiceRecording)",
+  "voiceRecorder.onerror=()=>{discardVoiceOnStop=true;voiceChunks=[];",
   "if(discardVoiceOnStop){",
   "Recording stopped because TIMOVO went into the background. Nothing was sent.",
   "document.removeEventListener(\"visibilitychange\",stopBackgroundVoiceRecording);"
