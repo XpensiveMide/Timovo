@@ -6501,7 +6501,7 @@ async function loadDriverDashboard() {
     const form=document.getElementById("vehicleForm");
     const submit=form.querySelector('button[type="submit"]');
     const formUserId=currentUser?.id||null;
-    const isVehicleFormContextCurrent=()=>!!formUserId&&currentUser?.id===formUserId&&window.timovoAccountRole==="driver";
+    const isVehicleFormContextCurrent=()=>!!formUserId&&dashboardIsCurrent()&&currentUser?.id===formUserId&&window.timovoAccountRole==="driver"&&form.isConnected;
     if(!formUserId||window.timovoAccountRole!=="driver"){
       status.textContent="Sign in to your driver account again before registering a vehicle.";
       return;
@@ -6607,7 +6607,7 @@ async function loadDriverDashboard() {
   documentForm.onsubmit=async event=>{
     event.preventDefault();
     const uploadUserId=currentUser?.id||null;
-    const isDriverUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver";
+    const isDriverUploadContextCurrent=()=>!!uploadUserId&&dashboardIsCurrent()&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&documentForm.isConnected;
     if(!isDriverUploadContextCurrent()){
       status.textContent="Sign in to your driver account again before uploading verification documents.";
       return;
@@ -6717,7 +6717,7 @@ async function loadDriverDashboard() {
   vehicleDocumentForm.onsubmit=async event=>{
     event.preventDefault();
     const uploadUserId=currentUser?.id||null;
-    const isVehicleUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver";
+    const isVehicleUploadContextCurrent=()=>!!uploadUserId&&dashboardIsCurrent()&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&vehicleDocumentForm.isConnected;
     if(!isVehicleUploadContextCurrent()){
       status.textContent="Sign in to your driver account again before uploading vehicle documents.";
       return;
