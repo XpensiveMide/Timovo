@@ -4282,8 +4282,8 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult){
 
 function addTripSafetyReport(container,bookingId){
  const reporterId=currentUser?.id||null;
- const isReportCurrent=()=>Boolean(reporterId&&currentUser?.id===reporterId&&["passenger","driver"].includes(window.timovoAccountRole));
  const panel=document.createElement("div");panel.className="offeritem";
+ const isReportCurrent=()=>Boolean(reporterId&&currentUser?.id===reporterId&&["passenger","driver"].includes(window.timovoAccountRole)&&panel.isConnected&&container.isConnected);
  panel.id="tripSafetyReport-"+String(bookingId);
  const heading=document.createElement("strong");heading.textContent="Trip issue, safety & emergency help";
  const emergency=document.createElement("section");
@@ -4348,10 +4348,17 @@ function addTripSafetyReport(container,bookingId){
  history.append(historyTitle,historyList);
  const loadHistory=async()=>{
   if(!isReportCurrent()){historyList.textContent="Your account changed. Refresh the trip screen to view report history.";return;}
-  const {data,error}=await db.from("trip_safety_reports")
-   .select("id,category,status,created_at,reviewed_at")
-   .eq("booking_id",bookingId).eq("reporter_id",reporterId)
-   .order("created_at",{ascending:false}).limit(10);
+  let data,error;
+  try{
+   const result=await db.from("trip_safety_reports")
+    .select("id,category,status,created_at,reviewed_at")
+    .eq("booking_id",bookingId).eq("reporter_id",reporterId)
+    .order("created_at",{ascending:false}).limit(10);
+   data=result.data;error=result.error;
+  }catch(_){
+   if(isReportCurrent())historyList.textContent="Your report history request was interrupted. Refresh the trip to try again.";
+   return;
+  }
   if(!isReportCurrent())return;
   historyList.innerHTML="";
   if(error){historyList.textContent="Your report history is temporarily unavailable. Refresh the trip to try again.";return;}
