@@ -7470,29 +7470,15 @@ async function loadDriverOpenBookingsInternal() {
     const pickupAddress=validMapPoint(job.pickup_latitude,job.pickup_longitude)
       ?Number(job.pickup_latitude)+","+Number(job.pickup_longitude)
       :[job.pickup,job.city,job.state,"Nigeria"].filter(Boolean).join(", ");
-    const pickupNavigation=document.createElement("a");
-    pickupNavigation.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(pickupAddress)+"&travelmode=driving";
-    pickupNavigation.target="_blank";pickupNavigation.rel="noopener noreferrer";
-    pickupNavigation.textContent="Navigate to pickup ↗";
-    pickupNavigation.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin:4px 0 10px;padding:10px 13px;border:1px solid #cbd5df;border-radius:10px;color:#183b46;font-weight:800;text-decoration:none;background:#f7fafc";
-    pickupNavigation.setAttribute("aria-label","Open turn-by-turn directions to passenger pickup in Google Maps");
-    card.appendChild(pickupNavigation);
     const destinationAddress=job.destination_latitude!==null&&job.destination_latitude!==undefined&&job.destination_longitude!==null&&job.destination_longitude!==undefined&&Number.isFinite(Number(job.destination_latitude))&&Number.isFinite(Number(job.destination_longitude))&&Number(job.destination_latitude)>=-90&&Number(job.destination_latitude)<=90&&Number(job.destination_longitude)>=-180&&Number(job.destination_longitude)<=180
       ?Number(job.destination_latitude)+","+Number(job.destination_longitude)
       :[job.destination,job.journey_type==="intercity"?job.destination_city:job.city,job.journey_type==="intercity"?job.destination_state:job.state,"Nigeria"].filter(Boolean).join(", ");
-    const destinationNavigation=document.createElement("a");
-    destinationNavigation.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(destinationAddress)+"&travelmode=driving";
-    destinationNavigation.target="_blank";destinationNavigation.rel="noopener noreferrer";
-    destinationNavigation.textContent="View destination ↗";
-    destinationNavigation.style.cssText=pickupNavigation.style.cssText;
-    destinationNavigation.setAttribute("aria-label","Open passenger destination in Google Maps");
-    card.appendChild(destinationNavigation);
     const fullRoutePreview=document.createElement("a");
     fullRoutePreview.href="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pickupAddress)+"&destination="+encodeURIComponent(destinationAddress)+"&travelmode=driving";
     fullRoutePreview.target="_blank";fullRoutePreview.rel="noopener noreferrer";
-    fullRoutePreview.textContent="Preview full journey ↗";
-    fullRoutePreview.style.cssText=pickupNavigation.style.cssText;
-    fullRoutePreview.setAttribute("aria-label","Preview the passenger journey from pickup to destination in Google Maps");
+    fullRoutePreview.textContent="Preview route in Google Maps ↗";
+    fullRoutePreview.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin:4px 0 10px;padding:10px 13px;border:1px solid #cbd5df;border-radius:10px;color:#183b46;font-weight:800;text-decoration:none;background:#f7fafc";
+    fullRoutePreview.setAttribute("aria-label","Open the full passenger route from pickup to destination in Google Maps");
     card.appendChild(fullRoutePreview);
     if (existing) {
       const state = document.createElement("p");
