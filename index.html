@@ -1200,6 +1200,17 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  #adminDashboard .ct-more-tools{grid-column:1/-1}
  #adminDashboard .ct-more-tools[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  #adminDashboard .ct-more-tools summary{grid-column:1/-1}
+ #accountSettingsHub .timovo-account-settings-grid{grid-template-columns:1fr}
+ #accountSettingsHub .timovo-account-settings summary{min-height:44px;display:flex;align-items:center}
+ #accountSettingsHub #quickDriverRecruitment{min-height:44px}
+}
+@media(max-width:360px){
+ #accountSettingsHub .timovo-account-grid{grid-template-columns:1fr}
+ #accountSettingsHub #passengerQuickBook{grid-column:auto}
+}
+#accountSettingsHub .timovo-account-settings summary:focus-visible,
+#adminDashboard .ct-more-tools summary:focus-visible{
+ outline:3px solid #c79a45;outline-offset:3px
 }
 </style>
 </head>
