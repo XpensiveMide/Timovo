@@ -6,7 +6,7 @@ const scriptMatches = [...html.matchAll(/<script\b[^>]*id=["']timovo-simple-dash
 if (scriptMatches.length !== 1) throw new Error("Expected exactly one compact dashboard navigation script");
 new vm.Script(scriptMatches[0][1], { filename: "timovo-simple-dashboard-navigation.js" });
 
-for (const id of ["passengerQuickBook", "passengerQuickBookings", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
+for (const id of ["passengerBookingsPanel", "notificationPanel", "safetySupportPanel", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
   if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
 }
 for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Documents", "More tools"]) {
@@ -35,5 +35,6 @@ for (const id of ["publicBookRide", "publicSmartBookingPanel", "driveSection"]) 
 if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication settings"') || html.includes('["Privacy & account controls"')) {
   throw new Error("Passenger secondary actions duplicate the dedicated recruitment or account settings controls.");
 }
-if (!html.includes("#accountSettingsHub #passengerQuickBook{")) throw new Error("Passenger booking must remain the primary dashboard action.");
+if (!html.includes('["Book a ride","Choose a service and enter your journey","booking"]')) throw new Error("Passenger booking must remain the primary dashboard action.");
+if (!html.includes("function renderTimovoRoleQuickAccess(role)")) throw new Error("Role-aware quick access renderer is missing.");
 console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
