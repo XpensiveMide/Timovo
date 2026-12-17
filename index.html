@@ -3791,6 +3791,9 @@ async function loadNotificationsInternal() {
 
 let notificationsRealtimeChannel=null;
 let notificationsRealtimeUserId=null;
+let notificationsFallbackTimer=null;
+let notificationsFallbackUserId=null;
+let notificationsRecoveryListenersBound=false;
 let dispatchRealtimeChannel=null;
 let dispatchRealtimeKey=null;
 let dispatchRealtimeRefreshTimer=null;
@@ -3884,6 +3887,33 @@ async function syncDispatchRealtime(){
 async function syncNotificationsRealtime(){
  const syncId=++notificationsRealtimeSyncSequence;
  const userId=currentUser?.id||null;
+ if(notificationsFallbackUserId!==userId){
+  if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}
+  notificationsFallbackUserId=userId;
+ }
+ if(!userId){
+  if(notificationsRealtimeChannel){const old=notificationsRealtimeChannel;notificationsRealtimeChannel=null;notificationsRealtimeUserId=null;try{await db.removeChannel(old);}catch(_){}}
+  if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}
+  notificationsFallbackUserId=null;
+  return;
+ }
+ if(!notificationsFallbackTimer){
+  notificationsFallbackTimer=setInterval(()=>{
+   if(document.hidden||!currentUser?.id||currentUser.id!==notificationsFallbackUserId)return;
+   // Reconcile from the database even when Realtime reports healthy: iOS may
+   // suspend the page and miss events, while offline periods can delay delivery.
+   void loadNotificationsInternal();
+  },30000);
+ }
+ if(!notificationsRecoveryListenersBound){
+  notificationsRecoveryListenersBound=true;
+  window.addEventListener("online",()=>{
+   if(!document.hidden&&currentUser?.id)void loadNotifications();
+  });
+  document.addEventListener("visibilitychange",()=>{
+   if(!document.hidden&&currentUser?.id)void loadNotifications();
+  });
+ }
  if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
  if(notificationsRealtimeChannel){
   const old=notificationsRealtimeChannel;
