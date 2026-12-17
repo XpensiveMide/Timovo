@@ -22,6 +22,7 @@ for (const id of ["driverAvailability", "driverOpenBookings", "driverActiveTrips
   if (!html.includes('id="' + id + '"')) throw new Error("Missing driver quick-action destination: " + id);
 }
 if (!html.includes('moreTools.appendChild(button)')) throw new Error("Admin secondary tools are not grouped under More tools.");
+if (!html.includes("#accountSettingsHub #passengerQuickBook{")) throw new Error("Passenger booking must be the primary dashboard action.");
 if (!html.includes('id="timovo-simple-dashboards"')) throw new Error("Missing compact dashboard styles");
 if (!html.includes('id="timovo-simple-dashboard-navigation"')) throw new Error("Missing quick dashboard navigation");
 console.log("TIMOVO dashboard UX checks passed; no database or production files changed.");
