@@ -4618,6 +4618,13 @@ async function renderTripChat(container,bookingId){
  };
  window.addEventListener("online",handleChatOnline);
  window.addEventListener("offline",handleChatOffline);
+ const handleChatVisibility=()=>{
+  if(document.visibilityState==="visible"&&isChatCurrent()&&container.isConnected){
+   chatStatus.textContent="Welcome back. Checking for new messages…";
+   void load();
+  }
+ };
+ window.addEventListener("visibilitychange",handleChatVisibility);
  refresh.onclick=()=>void load();
  send.onclick=async()=>{
   const body=input.value.trim();if(!body||send.dataset.sending==="true")return;
@@ -4717,6 +4724,7 @@ async function renderTripChat(container,bookingId){
    document.removeEventListener("visibilitychange",stopBackgroundVoiceRecording);
    window.removeEventListener("online",handleChatOnline);
    window.removeEventListener("offline",handleChatOffline);
+   window.removeEventListener("visibilitychange",handleChatVisibility);
    if(voiceRecorder?.state==="recording"){
     discardVoiceOnStop=true;
     try{voiceRecorder.stop();}catch(_){discardVoiceOnStop=false;}
