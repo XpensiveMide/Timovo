@@ -2024,7 +2024,16 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
     event.target.value="";
     return;
    }
-   currentProfileAvatarUrl=savedAvatar.avatar_url;
+   // Confirm the saved value with a fresh read before showing success.
+   const {data:verifiedAvatar,error:avatarReadError}=await db.from("profiles")
+    .select("id,avatar_url").eq("id",uploadUserId).maybeSingle();
+   if(!isUploadContextCurrent())return;
+   if(avatarReadError||!verifiedAvatar||verifiedAvatar.id!==uploadUserId||verifiedAvatar.avatar_url!==data.publicUrl){
+    if(status)status.textContent="The photo uploaded, but TIMOVO could not re-verify the saved profile. Please refresh and try again.";
+    event.target.value="";
+    return;
+   }
+   currentProfileAvatarUrl=verifiedAvatar.avatar_url;
    // Keep the photo in Auth metadata as a secondary recovery source as well as
    // the authoritative profiles.avatar_url field, so a temporary profile read
    // issue after refresh does not make a successfully saved photo disappear.
