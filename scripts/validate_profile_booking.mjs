@@ -227,8 +227,8 @@ for (const value of [
 
 // Fare-offer UI must not display stale errors or submit after a workspace switch.
 const driverOfferHandler = section(
-  "send.onclick = async () => {",
-  "area.appendChild(card);",
+  "async function loadDriverOpenBookingsInternal() {",
+  "function statusMessage(text) {",
   "driver fare-offer context isolation"
 );
 requireText(driverOfferHandler, "if(!window.confirm(fareReview))return;\n        if(!isCurrent())return;", "fare offer context must be current after confirmation");
