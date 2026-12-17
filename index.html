@@ -8470,8 +8470,10 @@ async function loadAdminDriverDocuments(messageBox){
    ["approved","rejected"].forEach(decision=>{
     const button=document.createElement("button");button.className=decision==="approved"?"primary":"secondary";button.type="button";button.style.margin="6px";button.textContent=decision==="approved"?"Approve document":"Reject document";
     button.onclick=async()=>{
+     if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
      if(decision==="rejected"){
       requestInlineAdminRejection(card,button,async reason=>{
+       if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
        const {error:updateError}=await db.rpc("admin_review_driver_document",{p_document_id:doc.id,p_status:"rejected",p_admin_note:reason});
        if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
        if(updateError){messageBox.textContent=updateError.message||"Document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
@@ -8489,8 +8491,8 @@ async function loadAdminDriverDocuments(messageBox){
       if(updateError){messageBox.textContent=updateError.message||"Document approval could not be confirmed. Refresh the queue and verify its status before retrying.";return;}
       messageBox.textContent="Driver document approved. Refreshing the review queue.";
       await loadAdminDriverDocuments(messageBox);
-     }catch(_){messageBox.textContent="The connection was interrupted. Refresh the queue and verify the document status before retrying.";}
-     finally{button.disabled=false;}
+     }catch(_){if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;messageBox.textContent="The connection was interrupted. Refresh the queue and verify the document status before retrying.";}
+     finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())button.disabled=false;}
     };
     card.appendChild(button);
    });
@@ -8528,8 +8530,10 @@ async function loadAdminVehicleReviews(messageBox){
     for(const decision of ["approved","rejected"]){
      const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";
      button.onclick=async()=>{
+      if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
       if(decision==="rejected"){
        requestInlineAdminRejection(card,button,async reason=>{
+        if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
         const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:"rejected",p_admin_note:reason});
         if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
         if(error){messageBox.textContent=error.message||"Vehicle document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
@@ -8547,8 +8551,8 @@ async function loadAdminVehicleReviews(messageBox){
        if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
        if(error){messageBox.textContent=error.message||"Vehicle document approval could not be confirmed. Refresh the queue and verify its status.";return;}
        messageBox.textContent="Vehicle document approved.";await loadAdminVehicleReviews(messageBox);
-      }catch(_){messageBox.textContent="The connection was interrupted. Refresh the vehicle queue and verify the document status before retrying.";}
-      finally{button.disabled=false;button.textContent=originalLabel;}
+      }catch(_){if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;messageBox.textContent="The connection was interrupted. Refresh the vehicle queue and verify the document status before retrying.";}
+      finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()){button.disabled=false;button.textContent=originalLabel;}}
      };
      card.appendChild(button);
     }
@@ -8556,7 +8560,7 @@ async function loadAdminVehicleReviews(messageBox){
   }
   if(vehicle.verification_status!=="approved"){
    const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Approve vehicle";
-   approve.onclick=async()=>{if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;approve.textContent="Checking...";try{const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;if(error){messageBox.textContent="Vehicle approval could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);}catch(_){messageBox.textContent="The connection was interrupted. Refresh the review queue and verify vehicle status before retrying.";}finally{approve.disabled=false;approve.textContent="Approve vehicle";}};
+   approve.onclick=async()=>{if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;approve.textContent="Checking...";try{const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;if(error){messageBox.textContent="Vehicle approval could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);}catch(_){if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;messageBox.textContent="The connection was interrupted. Refresh the review queue and verify vehicle status before retrying.";}finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()){approve.disabled=false;approve.textContent="Approve vehicle";}}};
    card.appendChild(approve);
   }
   if(vehicle.verification_status!=="rejected"){
