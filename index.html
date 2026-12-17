@@ -8880,9 +8880,11 @@ document.getElementById("adminMfaCopySecret")?.addEventListener("click", async (
 });
 
 document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", async () => {
+  const operation=beginAdminMfaOperation();
   const button = document.getElementById("adminMfaRestartEnroll");
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
+  if (!isCurrentAdminMfaOperation(operation)) return;
   if (adminMfaSetupBusy || button.disabled) {
     status.textContent = "An authenticator operation is already running. Please wait.";
     return;
@@ -8892,6 +8894,7 @@ document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", asyn
   status.textContent = "Checking unfinished authenticator setups...";
   try {
     const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+    if (!isCurrentAdminMfaOperation(operation)) return;
     if (factorsError) throw factorsError;
     const totp = factors?.totp || [];
     const verified = totp.find(f => f.status === "verified");
@@ -8905,9 +8908,12 @@ document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", asyn
     }
     const unfinished = totp.filter(f => f.status !== "verified" && f.id);
     for (const factor of unfinished) {
+      if (!isCurrentAdminMfaOperation(operation)) return;
       const { error: removeError } = await db.auth.mfa.unenroll({ factorId: factor.id });
+      if (!isCurrentAdminMfaOperation(operation)) return;
       if (removeError) throw removeError;
     }
+    if (!isCurrentAdminMfaOperation(operation)) return;
     clearAdminMfaSetup();
     pendingAdminMfaFactorId = null;
     document.getElementById("adminMfaPendingArea").style.display = "none";
@@ -8922,12 +8928,14 @@ document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", asyn
       ? "Unfinished setups cleared. Creating one fresh authenticator setup..."
       : "No unfinished setup found. Creating one fresh authenticator setup...";
   } catch (restartError) {
+    if (!isCurrentAdminMfaOperation(operation)) return;
     status.textContent = "Authenticator setup could not be restarted. Administrator tools remain locked.";
     error.textContent = restartError?.message || "An unexpected error occurred. Please refresh and try again.";
     return;
   } finally {
-    button.disabled = false;
+    if (isCurrentAdminMfaOperation(operation)) button.disabled = false;
   }
+  if (!isCurrentAdminMfaOperation(operation)) return;
   await startAdminMfaEnrollment();
 });
 document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
