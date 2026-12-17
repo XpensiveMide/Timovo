@@ -458,6 +458,9 @@ const tripChat=section(
   "async function startTripPayment(",
   "trip chat voice recording privacy"
 );
+const chatSendCleanup=tripChat.slice(tripChat.indexOf("send.onclick=async()=>{"),tripChat.indexOf("\n await load();",tripChat.indexOf("send.onclick=async()=>{")));
+requireText(chatSendCleanup,"if(!isChatCurrent()||!container.isConnected)return;","trip chat send cleanup must ignore stale account or removed-card responses");
+requireText(chatSendCleanup,"send.dataset.sending=\"false\";","trip chat send cleanup must restore the send state for the current card");
 for(const value of [
   "let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceLimitTimer=null,voiceBusy=false,discardVoiceOnStop=false;",
   "const stopBackgroundVoiceRecording=()=>{",
