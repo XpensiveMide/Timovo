@@ -8412,6 +8412,7 @@ function requestInlineAdminRejection(card,trigger,onSubmit){
  note.focus();
 }
 async function loadAdminDriverDocuments(messageBox){
+ const operation=beginAdminMfaOperation();
  const area=document.getElementById("adminDriverDocuments");
  area.textContent="Loading the driver document review queue...";
  const fields="id,driver_id,document_type,object_path,review_status,submitted_at,review_note,valid_until";
@@ -8419,7 +8420,7 @@ async function loadAdminDriverDocuments(messageBox){
   db.from("driver_verification_documents").select(fields,{count:"exact"}).eq("review_status","pending").order("submitted_at",{ascending:true}).limit(100),
   db.from("driver_verification_documents").select(fields).order("submitted_at",{ascending:false}).limit(50)
  ]);
- if(!isCurrentAdminWorkspace())return;
+ if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(pendingResult.error||recentResult.error){
   area.textContent="The private driver-document queue could not be loaded. Refresh and try again.";
   return;
@@ -8456,7 +8457,7 @@ async function loadAdminDriverDocuments(messageBox){
   view.onclick=async()=>{
    view.disabled=true;
    const {data,error}=await db.storage.from("driver-documents").createSignedUrl(doc.object_path,300);
-   if(!isCurrentAdminWorkspace())return;
+   if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
    view.disabled=false;
    if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}
    const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open document (5-minute link)";
@@ -8471,11 +8472,11 @@ async function loadAdminDriverDocuments(messageBox){
      if(decision==="rejected"){
       requestInlineAdminRejection(card,button,async reason=>{
        const {error:updateError}=await db.rpc("admin_review_driver_document",{p_document_id:doc.id,p_status:"rejected",p_admin_note:reason});
-       if(!isCurrentAdminWorkspace())return;
+       if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
        if(updateError){messageBox.textContent=updateError.message||"Document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
        messageBox.textContent="Driver document rejected. Refreshing the review queue.";
        await loadAdminDriverDocuments(messageBox);
-  if (!isCurrentAdminWorkspace()) return;
+  if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;
       });
       return;
      }
@@ -8483,7 +8484,7 @@ async function loadAdminDriverDocuments(messageBox){
      button.disabled=true;
      try{
       const {error:updateError}=await db.rpc("admin_review_driver_document",{p_document_id:doc.id,p_status:"approved",p_admin_note:null});
-      if(!isCurrentAdminWorkspace())return;
+      if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
       if(updateError){messageBox.textContent=updateError.message||"Document approval could not be confirmed. Refresh the queue and verify its status before retrying.";return;}
       messageBox.textContent="Driver document approved. Refreshing the review queue.";
       await loadAdminDriverDocuments(messageBox);
@@ -8497,12 +8498,13 @@ async function loadAdminDriverDocuments(messageBox){
  });
 }
 async function loadAdminVehicleReviews(messageBox){
+ const operation=beginAdminMfaOperation();
  const area=document.getElementById("adminVehicleReviews");
  area.textContent="Loading registered vehicles...";
  const {data:vehicles,error}=await db.from("vehicles")
   .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
   .order("created_at",{ascending:false}).limit(100);
- if(!isCurrentAdminWorkspace())return;
+ if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(error){area.textContent="The vehicle review queue could not be loaded. Refresh and try again.";return;}
  area.innerHTML="";
  if(!vehicles||!vehicles.length){area.textContent="No registered vehicles.";return;}
@@ -8519,7 +8521,7 @@ async function loadAdminVehicleReviews(messageBox){
   for(const doc of docs){
    const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"vehicle_id")+adminDocumentExpiryAttention(doc,docs,"vehicle_id")+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,!!doc.vehicle_id);card.appendChild(line);
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
-   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);if(!isCurrentAdminWorkspace())return;view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
+   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
    if(doc.review_status==="pending"&&adminDocumentExpiryPriority(doc,docs,"vehicle_id")===0){
     for(const decision of ["approved","rejected"]){
@@ -8528,11 +8530,11 @@ async function loadAdminVehicleReviews(messageBox){
       if(decision==="rejected"){
        requestInlineAdminRejection(card,button,async reason=>{
         const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:"rejected",p_admin_note:reason});
-        if(!isCurrentAdminWorkspace())return;
+        if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
         if(error){messageBox.textContent=error.message||"Vehicle document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
         messageBox.textContent="Vehicle document rejected.";
         await loadAdminVehicleReviews(messageBox);
-  if (!isCurrentAdminWorkspace()) return;
+  if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;
        });
        return;
       }
@@ -8540,7 +8542,7 @@ async function loadAdminVehicleReviews(messageBox){
       button.disabled=true;const originalLabel=button.textContent;button.textContent="Saving...";
       try{
        const {error}=await db.rpc("admin_review_vehicle_document",{p_document_id:doc.id,p_status:"approved",p_admin_note:null});
-       if(!isCurrentAdminWorkspace())return;
+       if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
        if(error){messageBox.textContent=error.message||"Vehicle document approval could not be confirmed. Refresh the queue and verify its status.";return;}
        messageBox.textContent="Vehicle document approved.";await loadAdminVehicleReviews(messageBox);
       }catch(_){messageBox.textContent="The connection was interrupted. Refresh the vehicle queue and verify the document status before retrying.";}
@@ -8552,12 +8554,12 @@ async function loadAdminVehicleReviews(messageBox){
   }
   if(vehicle.verification_status!=="approved"){
    const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Approve vehicle";
-   approve.onclick=async()=>{if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;approve.textContent="Checking...";try{const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(!isCurrentAdminWorkspace())return;if(error){messageBox.textContent="Vehicle approval could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);}catch(_){messageBox.textContent="The connection was interrupted. Refresh the review queue and verify vehicle status before retrying.";}finally{approve.disabled=false;approve.textContent="Approve vehicle";}};
+   approve.onclick=async()=>{if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;approve.textContent="Checking...";try{const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;if(error){messageBox.textContent="Vehicle approval could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);}catch(_){messageBox.textContent="The connection was interrupted. Refresh the review queue and verify vehicle status before retrying.";}finally{approve.disabled=false;approve.textContent="Approve vehicle";}};
    card.appendChild(approve);
   }
   if(vehicle.verification_status!=="rejected"){
    const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Reject vehicle";
-   reject.onclick=async()=>{requestInlineAdminRejection(card,reject,async reason=>{if(!confirm("Reject this vehicle and take its driver offline?"))return;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:reason});if(!isCurrentAdminWorkspace())return;if(error){messageBox.textContent="Vehicle rejection could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle rejected; the driver has been taken offline. The correction reason is saved for the driver.";await loadAdminVehicleReviews(messageBox);});};
+   reject.onclick=async()=>{requestInlineAdminRejection(card,reject,async reason=>{if(!confirm("Reject this vehicle and take its driver offline?"))return;const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"rejected",p_admin_note:reason});if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;if(error){messageBox.textContent="Vehicle rejection could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle rejected; the driver has been taken offline. The correction reason is saved for the driver.";await loadAdminVehicleReviews(messageBox);});};
    card.appendChild(reject);
   }
   area.appendChild(card);
@@ -9050,6 +9052,7 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
 });
 
 async function loadAdminOperationsOverview() {
+ const operation=beginAdminMfaOperation();
   const status = document.getElementById("adminOverviewStatus");
   const cards = document.getElementById("adminOverviewCards");
   if (!status || !cards) return;
@@ -9082,7 +9085,7 @@ async function loadAdminOperationsOverview() {
       return { label, count: null, error: error?.message || String(error) };
     }
   }));
-  if (!isCurrentAdminWorkspace()) return;
+  if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;
   cards.innerHTML = "";
   results.forEach(item => {
     const card = document.createElement("div");
@@ -9113,6 +9116,7 @@ async function loadAdminOperationsOverview() {
 document.getElementById("refreshAdminOverview")?.addEventListener("click", () => void loadAdminOperationsOverview());
 
 async function loadAdminBookingMonitor() {
+ const operation=beginAdminMfaOperation();
   const status = document.getElementById("adminBookingMonitorStatus");
   const list = document.getElementById("adminBookingMonitorList");
   const totals = document.getElementById("adminBookingStatusTotals");
@@ -9123,7 +9127,7 @@ async function loadAdminBookingMonitor() {
     .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")
     .order("created_at", { ascending: false })
     .limit(100);
-  if (!isCurrentAdminWorkspace()) return;
+  if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;
   if (error) {
     status.textContent = "The booking monitor is temporarily unavailable. Refresh the Control Tower and try again.";
     totals.innerHTML = "";
@@ -9333,13 +9337,14 @@ function clearAccountScopedWorkspace() {
 }
 
 async function loadAdminPassengerSupport(){
+ const operation=beginAdminMfaOperation();
  const root=document.getElementById("ctPassengers");
  if(!root)return;
  root.innerHTML="<h3>Passenger accounts & support</h3><p class='muted'>Loading privacy-limited passenger activity...</p>";
  const {data:bookings,error}=await db.from("bookings")
   .select("id,customer_id,service_type,pickup,destination,city,state,status,created_at")
   .order("created_at",{ascending:false}).limit(500);
- if(!isCurrentAdminWorkspace())return;
+ if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(error){
   root.innerHTML="";
   const title=document.createElement("h3");title.textContent="Passenger accounts & support";
@@ -9401,11 +9406,12 @@ async function loadAdminPassengerSupport(){
 }
 
 async function loadAdminRefundQueue(){
+ const operation=beginAdminMfaOperation();
  const root=document.getElementById("adminRefundList"),status=document.getElementById("adminRefundStatus");
  if(!root||!status)return;
  root.innerHTML="";status.textContent="Loading refund requests...";
  const {data:rows,error}=await db.rpc("admin_list_trip_refund_requests",{p_limit:75});
- if(!isCurrentAdminWorkspace())return;
+ if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(error){status.textContent="Refund queue could not be loaded. Confirm administrator MFA and refresh.";return;}
  if(!rows?.length){status.textContent="No refund requests are awaiting review.";return;}
  status.textContent=rows.length+" refund request(s) · administrator MFA verified.";
@@ -9426,25 +9432,25 @@ async function loadAdminRefundQueue(){
     const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
     approve.disabled=true;reject.disabled=true;
     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:true,p_note:decisionNote});
-    if(!isCurrentAdminWorkspace())return;
+    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
     if(decisionError){status.textContent="Approval was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
     await submitAdminTripRefund(item.id,status);
-    if(!isCurrentAdminWorkspace())return;
+    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
     await loadAdminRefundQueue();
    };
    reject.onclick=async()=>{
     const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
     approve.disabled=true;reject.disabled=true;
     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:false,p_note:decisionNote});
-    if(!isCurrentAdminWorkspace())return;
+    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
     if(decisionError){status.textContent="Rejection was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
     await loadAdminRefundQueue();
-  if (!isCurrentAdminWorkspace()) return;
+  if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;
    };
    actions.append(approve,reject);card.appendChild(actions);
   }else if(item.status==="approved"||item.status==="processing"){
    const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent="Submit / reconcile with Paystack";
-   submit.onclick=async()=>{submit.disabled=true;await submitAdminTripRefund(item.id,status);if(!isCurrentAdminWorkspace())return;await loadAdminRefundQueue();};
+   submit.onclick=async()=>{submit.disabled=true;await submitAdminTripRefund(item.id,status);if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;await loadAdminRefundQueue();};
    card.appendChild(submit);
   }else if(item.provider_refund_reference){
    const ref=document.createElement("p");ref.className="muted";ref.textContent="Paystack refund reference: "+item.provider_refund_reference;card.appendChild(ref);
