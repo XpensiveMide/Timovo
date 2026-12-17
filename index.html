@@ -7231,9 +7231,9 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
         if(!confirm("Cancel this trip and notify the passenger?"))return;
         cancelTrip.disabled=true;
         try{
-          const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
+          const {data:cancelData,error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
           if(!isCurrent())return;
-          if(cancelError){
+          if(cancelError||!cancelData||cancelData.status!=="cancelled"||cancelData.booking_id!==trip.id){
             statusMessage("Cancellation could not be confirmed. Refresh active trips and check the booking status before trying again.");
             await loadDriverActiveTrips();
             return;
@@ -7291,7 +7291,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
             await loadDriverActiveTrips();
             return;
           }
-          if (updateError) {
+          if (updateError||updateData?.ok!==true||updateData.booking_id!==trip.id||updateData.status!==next) {
             statusMessage("The trip update could not be confirmed. Refresh active trips and check the current trip status before trying again.");
             await loadDriverActiveTrips();
             return;
@@ -7625,14 +7625,14 @@ async function loadDriverOpenBookingsInternal() {
         send.disabled = true;
         send.textContent = "Sending offer…";
         try {
-          const { error: insertError } = await db.rpc("driver_submit_fare_offer", {
+          const { data: offerId, error: insertError } = await db.rpc("driver_submit_fare_offer", {
             p_booking_id: job.id,
             p_offered_fare: amount,
             p_minimum_fare: amount,
             p_vehicle_id: vehicleSelect.value
           });
           if(!isCurrent())return;
-          if (insertError) {
+          if (insertError||typeof offerId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(offerId)) {
             if(insertError.code==="23505"){
               statusMessage("You have already submitted an offer for this booking. Refresh your requests to see its current status.");
               await loadDriverOpenBookings();
