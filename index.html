@@ -3836,11 +3836,17 @@ async function syncNotificationsRealtime(){
 }
 
 async function loadNotifications() {
+ const userId=currentUser?.id||null;
+ const role=window.timovoAccountRole||null;
+ const isCurrentNotificationContext=()=>!!userId&&currentUser?.id===userId&&window.timovoAccountRole===role;
+ if(!isCurrentNotificationContext())return;
  try{
   await loadNotificationsInternal();
+  if(!isCurrentNotificationContext())return;
   await syncNotificationsRealtime();
  }
  catch(_){
+  if(!isCurrentNotificationContext())return;
   const list=document.getElementById("notificationList");
   if(list)list.textContent="Notifications could not be loaded because the connection was interrupted. Check your connection and refresh.";
   const unread=document.getElementById("notificationUnread");
@@ -6926,10 +6932,12 @@ async function loadDriverActiveTrips() {
   if (!area) return;
   const loadId=++latestDriverActiveTripsLoad;
   const driverId=currentUser?.id||null;
+  const isCurrentDriverLoad=()=>loadId===latestDriverActiveTripsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="driver";
+  if(!isCurrentDriverLoad())return;
   try {
     await loadDriverActiveTripsInternal(loadId,driverId);
   } catch (_) {
-    if(loadId!==latestDriverActiveTripsLoad||currentUser?.id!==driverId)return;
+    if(!isCurrentDriverLoad())return;
     area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Active trips could not be confirmed. Check your connection, refresh the driver workspace and verify each trip's current status before taking action.</p>";
   }
 }
