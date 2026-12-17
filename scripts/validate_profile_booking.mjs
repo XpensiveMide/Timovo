@@ -144,7 +144,7 @@ const driverOfferHandler = section(
 );
 for (const value of [
   'window.timovoAccountRole==="driver"',
-  "const isCurrent=()=>loadId===latestDriverOpenBookingsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="+"\\"driver\\"",
+  'const isCurrent=()=>loadId===latestDriverOpenBookingsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="driver"',
   'db.rpc("driver_submit_fare_offer"',
   "if(!isCurrent())return;",
   "if(send.disabled)return;",
