@@ -56,3 +56,30 @@ subscription material. CORS is limited to the known TIMOVO web origins.
 
 No database objects, secrets, active Edge Functions, or production deployments
 were changed by this draft.
+
+## Sender policy and implementation gate
+
+The source-only policy helper is at
+`supabase/functions/push-notification-policy.ts`. It accepts only the
+four fixed event types already understood by the service worker and returns
+fixed, generic wording plus the local route `./`. Unknown event types receive
+a generic fallback. Caller-supplied titles, bodies, URLs, passenger names,
+pickup addresses, phone numbers, and trip details are never copied into the
+payload.
+
+Automated tests live in
+`supabase/functions/push-notification-policy_test.ts` and run in the push
+subscription workflow.
+
+The sender is intentionally not implemented or deployed yet. Before selecting
+a Web Push crypto library, review its maintenance, security history, runtime
+compatibility, RFC 8291/RFC 8292 behavior, and test coverage. Do not assume a
+Node-only `web-push` package is suitable for Deno Edge Functions. Private VAPID
+material must remain in Supabase Function secrets. The sender must use short
+TTL, generic allow-listed event payloads, remove permanently expired
+subscriptions after 404/410 responses, and avoid logging endpoints or key
+material.
+
+A future send endpoint must not accept arbitrary user-supplied recipient IDs
+or notification content. It should be invoked only by a trusted server-side
+workflow after verifying the triggering event and authorized recipient.
