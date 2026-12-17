@@ -495,10 +495,11 @@ const driverHistorySection=section(
   "driver completed and cancelled trip history"
 );
 requireText(driverHistorySection, 'eq("driver_id",driverId).eq("status","cancelled")', "driver cancellation history must be limited to trips assigned to the signed-in driver");
-requireText(driverHistorySection, 'cancellation_reason,cancelled_by,cancelled_at,created_at', "driver cancellation history must retrieve reason, actor and timestamp");
+requireText(driverHistorySection, 'id,customer_id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,cancellation_reason,cancelled_by,cancelled_at,created_at', "driver cancellation history must retrieve passenger identity, reason, actor and timestamp");
 requireText(driverHistorySection, 'Cancelled assigned trips', "driver cancellation history must be visibly separated from completed trips");
 requireText(driverHistorySection, 'trip.cancelled_by===driverId?"Cancelled by: You"', "driver history must identify a driver cancellation");
-requireText(driverHistorySection, 'Passenger or authorised TIMOVO operator', "driver history must distinguish a non-driver cancellation without guessing");
+requireText(driverHistorySection, 'trip.cancelled_by&&trip.cancelled_by===trip.customer_id?"Cancelled by: Passenger"', "driver history must identify passenger cancellations from the booking owner ID");
+requireText(driverHistorySection, 'Cancelled by: Authorised TIMOVO operator', "driver history must distinguish an authorised operator cancellation");
 requireText(driverHistorySection, 'trip.cancelled_at', "driver history must display the recorded cancellation time");
 requireText(driverHistorySection, 'These are not completed trips and are not included in earnings totals.', "cancelled trips must not be presented as completed or earnings-generating trips");
 
