@@ -38,3 +38,5 @@ jobs:
         run: python scripts/check_inline_js.py index.html trip-share.html
       - name: Syntax-check service worker
         run: node --check sw.js
+      - name: Test service worker notification privacy and navigation
+        run: node scripts/test_service_worker.js
