@@ -78,6 +78,24 @@ const mfaRestart = html.slice(mfaRestartStart, mfaRestartEnd);
 if (!mfaRestart.includes('const operation=beginAdminMfaOperation()') || (mfaRestart.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 5) {
   throw new Error("Administrator MFA restart must re-check the original account after asynchronous security operations.");
 }
+const adminRefundStart = html.indexOf("async function loadAdminRefundQueue()");
+const adminRefundEnd = html.indexOf("async function submitAdminTripRefund(", adminRefundStart);
+const adminRefund = html.slice(adminRefundStart, adminRefundEnd);
+if (adminRefundStart < 0 || adminRefundEnd < 0 || !adminRefund.includes("if(!isCurrentAdminWorkspace())return;")) {
+  throw new Error("Administrator refund queue responses must stop after access is revoked.");
+}
+const refundSubmitStart = html.indexOf("async function submitAdminTripRefund(");
+const refundSubmitEnd = html.indexOf("async function loadAdminDashboard(", refundSubmitStart);
+const refundSubmit = html.slice(refundSubmitStart, refundSubmitEnd);
+if (refundSubmitStart < 0 || refundSubmitEnd < 0 || !refundSubmit.includes("isCurrentAdminMfaOperation(operation)") || (refundSubmit.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 3) {
+  throw new Error("Paystack refund submission must stop before or after network work if administrator identity changes.");
+}
+const driverDocsStart = html.indexOf("async function loadAdminDriverDocuments(");
+const driverDocsEnd = html.indexOf("async function loadAdminVehicleReviews(", driverDocsStart);
+const driverDocs = html.slice(driverDocsStart, driverDocsEnd);
+if (driverDocsStart < 0 || driverDocsEnd < 0 || !driverDocs.includes("if(!isCurrentAdminWorkspace())return;")) {
+  throw new Error("Driver document queue responses must stop after administrator access is revoked.");
+}
 
 if (!html.includes("Finish or safely hand off your active trip before switching to the passenger workspace.")) {
   throw new Error("Driver workspace switching must be blocked while an assigned trip is active.");
