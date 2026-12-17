@@ -3884,6 +3884,20 @@ async function syncDispatchRealtime(){
   },30000);
  }
 }
+async function recoverNotificationsRealtime(expectedUserId){
+ if(document.hidden||!expectedUserId||currentUser?.id!==expectedUserId)return;
+ // Invalidate any stale subscribe attempt and force a fresh channel after
+ // the page returns online/visible; a CLOSED channel object is not reusable.
+ const recoveryId=++notificationsRealtimeSyncSequence;
+ const old=notificationsRealtimeChannel;
+ notificationsRealtimeChannel=null;
+ notificationsRealtimeUserId=null;
+ if(old){try{await db.removeChannel(old);}catch(_){}}
+ if(recoveryId!==notificationsRealtimeSyncSequence||document.hidden||currentUser?.id!==expectedUserId)return;
+ await loadNotificationsInternal();
+ if(recoveryId!==notificationsRealtimeSyncSequence||document.hidden||currentUser?.id!==expectedUserId)return;
+ await syncNotificationsRealtime();
+}
 async function syncNotificationsRealtime(){
  const syncId=++notificationsRealtimeSyncSequence;
  const userId=currentUser?.id||null;
@@ -3908,10 +3922,12 @@ async function syncNotificationsRealtime(){
  if(!notificationsRecoveryListenersBound){
   notificationsRecoveryListenersBound=true;
   window.addEventListener("online",()=>{
-   if(!document.hidden&&currentUser?.id)void loadNotifications();
+   const expectedUserId=currentUser?.id||null;
+   if(!document.hidden&&expectedUserId)void recoverNotificationsRealtime(expectedUserId);
   });
   document.addEventListener("visibilitychange",()=>{
-   if(!document.hidden&&currentUser?.id)void loadNotifications();
+   const expectedUserId=currentUser?.id||null;
+   if(!document.hidden&&expectedUserId)void recoverNotificationsRealtime(expectedUserId);
   });
  }
  if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
@@ -6029,6 +6045,9 @@ db.auth.onAuthStateChange((event,session)=>{
   dispatchRealtimeSyncSequence++;
   notificationsRealtimeSyncSequence++;
   if(notificationsRealtimeChannel){void db.removeChannel(notificationsRealtimeChannel);notificationsRealtimeChannel=null;notificationsRealtimeUserId=null;}
+  // Stop the previous account's fallback poll immediately, including on sign-out.
+  if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}
+  notificationsFallbackUserId=null;
   if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
   for(const poller of tripChatPollers.values()) clearInterval(poller);
   tripChatPollers.clear();
