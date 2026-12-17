@@ -101,4 +101,18 @@ for (const value of [
   "bookingSubmissionInProgress=true"
 ]) requireText(booking, value, "booking invariant: " + value);
 
-console.log("PASS: profile restore, photo upload persistence, profile save, and passenger booking regression checks.");
+// Passenger booking reads and every asynchronous follow-up must remain bound
+// to the passenger workspace as well as the authenticated account.
+const passengerBookings = section(
+  "let latestPassengerBookingsLoad=0;",
+  "async function verifyReturnedPayment(){",
+  "passenger booking workspace isolation"
+);
+for (const value of [
+  'window.timovoAccountRole==="passenger"',
+  "const isCurrentPassengerLoad=()=>loadId===latestPassengerBookingsLoad",
+  "if(!isCurrentPassengerLoad())return;",
+  "if(!isCurrentPassengerLoad())return;"
+]) requireText(passengerBookings, value, "passenger booking workspace invariant: " + value);
+
+console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking workspace isolation, and passenger booking regression checks.");
