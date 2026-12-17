@@ -6932,10 +6932,14 @@ async function stopTripLocationSharing(bookingId) {
   if(!driverId||window.timovoAccountRole!=="driver")return;
   const isCurrent=()=>currentUser?.id===driverId&&window.timovoAccountRole==="driver";
   sharedLocationBookingIds.delete(bookingId);
-  const {error} = await db.from("driver_locations").delete()
-    .eq("booking_id",bookingId).eq("driver_id",driverId);
+  let stopError=null;
+  try {
+    const result=await db.from("driver_locations").delete()
+      .eq("booking_id",bookingId).eq("driver_id",driverId);
+    stopError=result.error||null;
+  } catch (_) { stopError=true; }
   if(!isCurrent())return;
-  if (error) {
+  if (stopError) {
     sharedLocationBookingIds.add(bookingId);
     statusMessage("Location sharing could not be confirmed as stopped. Refresh active trips and check the trip status.");
     return;
