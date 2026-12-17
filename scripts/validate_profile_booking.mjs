@@ -399,7 +399,7 @@ if(discardAt<0||blobAt<0||uploadAt<0||discardAt>blobAt||blobAt>uploadAt){
   throw new Error("Background voice recording must be discarded before blob creation or upload.");
 }
 const passengerCancelActions=section(
-  "async function loadBookingsInternal()",
+  "async function loadBookingsInternal(loadId){",
   "db.auth.onAuthStateChange",
   "passenger cancellation actions"
 );
