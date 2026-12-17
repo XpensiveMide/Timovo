@@ -42,6 +42,12 @@ if(adminDriverQueueStart<0||adminDriverQueueEnd<0||
    (adminDocumentQueues.match(/String\(a\.id\|\|""\)\.localeCompare\(String\(b\.id\|\|""\)\)/g)||[]).length<2){
   throw new Error("Administrator driver and vehicle document queues must use stable ID tie-breakers after submission time.");
 }
+if(!html.includes("const adminMfaScopedOperationSequences = new Map();")||
+   !html.includes('beginAdminMfaOperation("driver-document-queue")')||
+   !html.includes('beginAdminMfaOperation("vehicle-document-queue")')||
+   !html.includes("adminMfaScopedOperationSequences.get(operation.scope)===operation.scopeSequence")){
+  throw new Error("Administrator document queue refreshes must invalidate stale actions without cancelling unrelated admin work.");
+}
 
 const adminDocumentPriorityStart=html.indexOf("function adminDocumentExpiryPriority(doc,allDocs,ownerField){");
 const adminDocumentPriorityEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",adminDocumentPriorityStart);
