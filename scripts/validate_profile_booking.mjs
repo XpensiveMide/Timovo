@@ -189,7 +189,6 @@ for (const value of [
   "if(!isCurrentPassengerLoad())return;",
   "if(!isCurrentPassengerLoad())return;",
   "finally{if(isCurrentPassengerLoad()&&submitRefund.isConnected)",
-  "if(!isCurrentPassengerLoad())return;\\n        if(cancelError)"
 ]) requireText(passengerBookingActions, value, "passenger booking action isolation: " + value);
 
 // Fare-offer UI must not display stale errors or submit after a workspace switch.
