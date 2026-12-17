@@ -53,7 +53,7 @@ if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication setti
 if (!html.includes('["Book a ride","Choose a service and enter your journey","booking"]')) throw new Error("Passenger booking must remain the primary dashboard action.");
 if (!html.includes("function renderTimovoRoleQuickAccess(role)")) throw new Error("Role-aware quick access renderer is missing.");
 const adminClearStart = html.indexOf("function clearAdminPrivatePanels()");
-const adminClearEnd = html.indexOf("\\n}\\n\\nfunction clearAccountScopedWorkspace", adminClearStart);
+const adminClearEnd = html.indexOf("function clearAccountScopedWorkspace", adminClearStart);
 if (adminClearStart < 0 || adminClearEnd < 0) throw new Error("Administrator private-panel cleanup function is missing.");
 const adminClear = html.slice(adminClearStart, adminClearEnd);
 for (const id of ["adminBookingMonitorList", "adminRefundList", "adminDriverDocuments", "adminVehicleReviews", "adminSafetyReports", "adminServiceAreas", "adminAiThread"]) {
