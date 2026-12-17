@@ -1,9 +1,9 @@
 name: TIMOVO backup code validation
 
 on:
-  push:
+  pull_request:
     branches:
-      - feature/encrypted-production-backups
+      - feature/dual-workspace-account-foundation
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
