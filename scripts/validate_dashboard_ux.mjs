@@ -292,4 +292,10 @@ if(!driverRequestTitle.includes('title.textContent = (job.service_type || "BOOKI
 if(driverRequestUi.includes("NEW REQUEST")||!driverRequestUi.includes('fareNote.textContent = "Set your final fare. The passenger chooses; the trip is assigned only after acceptance.";')) {
   throw new Error("Driver request cards should avoid redundant freshness badges and use concise fare guidance.");
 }
-console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
+for(const id of ["bookingMessage","driverMessage"]){
+  const statusMarkup=html.match(new RegExp('<div id="'+id+'" class="status"[^>]*>'));
+  if(!statusMarkup||!statusMarkup[0].includes('role="status"')||!statusMarkup[0].includes('aria-live="polite"')||!statusMarkup[0].includes('aria-atomic="true"')){
+    throw new Error(id+" must announce changing trip status messages to assistive technology.");
+  }
+}
+console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
