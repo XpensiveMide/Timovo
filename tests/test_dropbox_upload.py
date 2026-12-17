@@ -88,6 +88,28 @@ class DropboxUploadTests(unittest.TestCase):
                         opener=Mock(return_value=response),
                     )
 
+
+    def test_rejects_missing_token_before_network_call(self):
+        opener = Mock()
+        with self.assertRaisesRegex(RuntimeError, "configuration is missing"):
+            module.upload(self.source, self.destination, "", opener=opener)
+        opener.assert_not_called()
+
+    def test_rejects_malformed_dropbox_response(self):
+        for payload in (
+            b"not-json",
+            json.dumps({"path_lower": None, "size": len(self.payload)}).encode(),
+            json.dumps({"path_lower": self.destination.lower(), "size": True}).encode(),
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(RuntimeError):
+                    module.upload(
+                        self.source,
+                        self.destination,
+                        "token",
+                        opener=Mock(return_value=io.BytesIO(payload)),
+                    )
+
     def test_hides_http_error_response_body(self):
         error = urllib.error.HTTPError(
             "https://dropbox.invalid", 403, "Forbidden", {}, io.BytesIO(b"secret")
