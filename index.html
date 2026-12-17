@@ -3706,8 +3706,15 @@ async function loadNotificationsInternal() {
        ?"This request is not currently available in your active trips or eligible booking requests. Check your driver availability and refresh."
        :"This trip is not currently visible in your booking history. Refresh your bookings to check its latest status.");
      }
-    }catch(_){message("bookingMessage","We couldn't open this trip. Refresh your bookings and try again.");}
-    finally{openTrip.disabled=false;openTrip.textContent="View this trip";}
+    }catch(_){
+     if(currentUser?.id===uid&&window.timovoAccountRole===role){
+      message("bookingMessage","We couldn't open this trip. Refresh your bookings and try again.");
+     }
+    }finally{
+     if(currentUser?.id===uid&&window.timovoAccountRole===role&&openTrip.isConnected){
+      openTrip.disabled=false;openTrip.textContent="View this trip";
+     }
+    }
    };
    card.appendChild(openTrip);
   }
