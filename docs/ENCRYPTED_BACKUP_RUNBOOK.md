@@ -1,5 +1,22 @@
 # TIMOVO encrypted production backups
 
+## Critical restore-compatibility blocker — do not run
+
+The current database export step uses raw `pg_dump` custom format. Supabase's current documentation warns that raw dumps include Supabase-managed internal schemas and can fail during restoration because of managed ownership and permissions. The read-only `pg_restore --list` check proves only that the archive is readable; it does not prove that it is safe or restorable on another Supabase project.
+
+The documented Supabase CLI dump filters managed schemas, but its standard behavior also excludes managed `auth` and `storage` schemas. Therefore, a CLI-only dump is not by itself a complete TIMOVO recovery: account records and Storage bucket metadata/object bytes need a separately validated recovery path.
+
+**Fail-closed control:** the GitHub Actions job now requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. Do not add it until all of the following are demonstrated on a disposable target:
+
+1. The application database schema, rows, RLS policies, functions, triggers, and grants restore correctly.
+2. Auth user records and related identity data can be recovered without copying unsafe Supabase-managed internals or losing account access.
+3. Storage bucket definitions, policies, object bytes, and object metadata are restored and verified.
+4. Required project settings, Auth providers, secrets, Edge Functions, and Realtime configuration are separately inventoried and reproducible.
+5. Passenger/driver sign-in, profile access, booking history, and file access pass end-to-end checks.
+
+No production export or restore is approved by this runbook. Do not run raw `pg_dump` against the production project as a recovery backup until the managed-schema issue is resolved.
+
+
 ## Safety model
 
 - The workflow is manual only. It never runs on pushes, pull requests, or a schedule.
