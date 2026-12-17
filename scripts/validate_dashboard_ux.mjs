@@ -528,7 +528,7 @@ if(!profilePhotoLabel.includes('for="profilePhoto"')||
   throw new Error("Profile photo guidance must name supported iPhone formats, and save feedback must be announced accessibly.");
 }
 
-const profilePhotoInput=profilePhotoLabel.match(/<input\\b[^>]*id="profilePhoto"[^>]*>/i)?.[0]||"";
+const profilePhotoInput=profilePhotoLabel.match(/<input\b[^>]*id="profilePhoto"[^>]*>/i)?.[0]||"";
 for(const mime of ["image/jpeg","image/png","image/webp","image/heic","image/heif"]){
   if(!profilePhotoInput.includes(mime)) throw new Error("The iPhone profile photo picker must accept "+mime+".");
 }
