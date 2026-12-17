@@ -398,4 +398,14 @@ const uploadAt=tripChat.indexOf('.upload(objectPath,blob');
 if(discardAt<0||blobAt<0||uploadAt<0||discardAt>blobAt||blobAt>uploadAt){
   throw new Error("Background voice recording must be discarded before blob creation or upload.");
 }
+const passengerCancelActions=section(
+  "async function loadBookings()",
+  "db.auth.onAuthStateChange",
+  "passenger cancellation actions"
+);
+requireText(passengerCancelActions, "if(!isCurrentPassengerLoad()||cancelAssigned.disabled)return;", "assigned-trip cancellation must prevent duplicate taps");
+requireText(passengerCancelActions, "if(!isCurrentPassengerLoad()||cancel.disabled)return;", "pending-booking cancellation must prevent duplicate taps");
+requireText(passengerCancelActions, 'db.rpc("customer_cancel_assigned_booking"', "assigned-trip cancellation must use the guarded server action");
+requireText(passengerCancelActions, 'db.rpc("customer_cancel_pending_booking"', "pending-booking cancellation must use the guarded server action");
+
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
