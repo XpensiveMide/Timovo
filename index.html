@@ -4607,6 +4607,17 @@ async function renderTripChat(container,bookingId){
   });
   list.scrollTop=list.scrollHeight;
  };
+ const handleChatOnline=()=>{
+  if(!isChatCurrent()||!container.isConnected)return;
+  chatStatus.textContent="Connection restored. Checking for new messages…";
+  void load();
+ };
+ const handleChatOffline=()=>{
+  if(!isChatCurrent()||!container.isConnected)return;
+  chatStatus.textContent="You're offline. Your messages remain on this screen; TIMOVO will check for new messages when connection returns.";
+ };
+ window.addEventListener("online",handleChatOnline);
+ window.addEventListener("offline",handleChatOffline);
  refresh.onclick=()=>void load();
  send.onclick=async()=>{
   const body=input.value.trim();if(!body||send.dataset.sending==="true")return;
@@ -4704,6 +4715,8 @@ async function renderTripChat(container,bookingId){
    // Stop any active microphone capture when this chat is removed or its
    // account context changes; do not leave recording in the background.
    document.removeEventListener("visibilitychange",stopBackgroundVoiceRecording);
+   window.removeEventListener("online",handleChatOnline);
+   window.removeEventListener("offline",handleChatOffline);
    if(voiceRecorder?.state==="recording"){
     discardVoiceOnStop=true;
     try{voiceRecorder.stop();}catch(_){discardVoiceOnStop=false;}
