@@ -115,4 +115,28 @@ for (const value of [
   "if(!isCurrentPassengerLoad())return;"
 ]) requireText(passengerBookings, value, "passenger booking workspace invariant: " + value);
 
-console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking workspace isolation, and passenger booking regression checks.");
+// Driver active-trip recovery and notification recovery must not write into
+// another workspace after an asynchronous request is interrupted.
+const driverTripLoader = section(
+  "async function loadDriverActiveTrips()",
+  "async function loadDriverActiveTripsInternal",
+  "driver active-trip loader"
+);
+for (const value of [
+  'window.timovoAccountRole==="driver"',
+  "const isCurrentDriverLoad=()=>loadId===latestDriverActiveTripsLoad",
+  "if(!isCurrentDriverLoad())return;"
+]) requireText(driverTripLoader, value, "driver active-trip workspace invariant: " + value);
+
+const notificationLoader = section(
+  "async function loadNotifications()",
+  "async function renderTripReview",
+  "notification loader"
+);
+for (const value of [
+  "const isCurrentNotificationContext=()=>!!userId",
+  "window.timovoAccountRole===role",
+  "if(!isCurrentNotificationContext())return;"
+]) requireText(notificationLoader, value, "notification workspace invariant: " + value);
+
+console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification workspace isolation, and booking regression checks.");
