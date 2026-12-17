@@ -148,6 +148,58 @@ def main():
         fail("Unrelated user modified another user's profile")
     print("PASS: profile RLS permits owner read/update and blocks cross-user access")
 
+    # Reproduce the profile-photo upload and refresh path in the disposable stack.
+    # The public bucket is needed for getPublicUrl(); uploads remain owner-folder only.
+    profile_bucket = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT CASE WHEN public AND file_size_limit=5242880 "
+         "AND allowed_mime_types @> ARRAY['image/png']::text[] THEN 'ready' ELSE 'invalid' END "
+         "FROM storage.buckets WHERE id='profile-photos'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if profile_bucket != "ready":
+        fail("profile-photos bucket is missing or its public/read upload limits do not match the app")
+    avatar_path = f"{driver_id}/{run_tag}-avatar.png"
+    avatar_bytes = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWQAAAABJRU5ErkJggg=="
+    )
+    avatar_upload_url = f"{api}/storage/v1/object/profile-photos/{avatar_path}"
+    request(
+        "POST", avatar_upload_url,
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}",
+         "Content-Type": "image/png", "x-upsert": "false"},
+        avatar_bytes, expected={200}
+    )
+    _, forged_avatar_upload, _ = request(
+        "POST", f"{api}/storage/v1/object/profile-photos/{other_id}/{run_tag}-forged.png",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}",
+         "Content-Type": "image/png", "x-upsert": "false"},
+        avatar_bytes, expected={400, 401, 403}
+    )
+    avatar_public_url = f"{api}/storage/v1/object/public/profile-photos/{avatar_path}"
+    avatar_read_status, _, _ = request("GET", avatar_public_url, {"apikey": anon}, expected=None)
+    if not 200 <= avatar_read_status < 300:
+        fail(f"Public profile photo URL could not be read after upload (HTTP {avatar_read_status})")
+    _, avatar_saved, _ = rest(
+        "PATCH", "profiles", users["driver"]["token"],
+        {"avatar_url": avatar_public_url},
+        query=f"id=eq.{driver_id}&select=id,avatar_url",
+        expected={200}, prefer="return=representation"
+    )
+    if not isinstance(avatar_saved, list) or len(avatar_saved) != 1 or avatar_saved[0].get("avatar_url") != avatar_public_url:
+        fail("Profile photo URL was not persisted to profiles.avatar_url")
+    _, avatar_after_refresh, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,avatar_url", expected={200}
+    )
+    if not isinstance(avatar_after_refresh, list) or len(avatar_after_refresh) != 1 or avatar_after_refresh[0].get("avatar_url") != avatar_public_url:
+        fail("Profile photo URL did not survive a fresh profile read")
+    request(
+        "DELETE", f"{api}/storage/v1/object/profile-photos",
+        service_headers, {"prefixes": [avatar_path]}, expected={200}
+    )
+    print("PASS: profile photo upload is owner-folder restricted, publicly readable, and its URL persists after a fresh profile read")
+
     _, driver_insert, _ = rest(
         "POST", "drivers", users["driver"]["token"],
         {"id": driver_id, "verification_status": "pending", "is_available": False,
