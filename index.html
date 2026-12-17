@@ -3710,12 +3710,12 @@ async function loadNotificationsInternal() {
   const card=document.createElement("article");card.className="bookingitem";
   card.setAttribute("aria-label",(n.read_at?"Read notification: ":"Unread notification: ")+(n.title||"TIMOVO update"));
   if(!n.read_at)card.style.background="#fffaf0";
-  const title=document.createElement("h3");title.style.cssText="font-size:1rem;margin:0 0 6px";title.textContent=n.title||"TIMOVO update";
+  const title=document.createElement("h3");title.style.cssText="font-size:1rem;margin:0 0 6px";title.textContent=n.notification_type==="driver_booking_cancelled"?"Request no longer available":(n.title||"TIMOVO update");
   if(!n.read_at){
    const newLabel=document.createElement("span");newLabel.textContent="NEW · UNREAD";newLabel.style.cssText="display:inline-block;margin:0 0 8px;padding:4px 8px;border-radius:999px;background:#f5e8c9;color:#6b4a16;font-size:10px;font-weight:800;letter-spacing:.5px";
    card.appendChild(newLabel);
   }
-  const body=document.createElement("p");body.className="muted";body.textContent=n.body||"Open TIMOVO to review this update.";
+  const body=document.createElement("p");body.className="muted";body.textContent=n.notification_type==="driver_booking_cancelled"?(n.body||"").replace(/^This booking is no longer available\.\s*/i,"This request is no longer available. ")||"This request is no longer available. Open TIMOVO to review your requests.":(n.body||"Open TIMOVO to review this update.");
   const time=document.createElement("time");time.className="muted";time.dateTime=n.created_at;time.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
   card.append(title,body,time);
   if(n.booking_id&&["passenger","driver"].includes(window.timovoAccountRole)){
@@ -3732,8 +3732,14 @@ async function loadNotificationsInternal() {
      let target=role==="passenger"
       ?document.getElementById("bookingHistory")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]')
       :document.getElementById("driverActiveTrips")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
-     if(!target&&role==="driver"){
-      // Fare notifications refer to pending driver quotes, not active trips.
+     if(!target&&role==="driver"&&n.notification_type==="trip_cancelled"){
+      // A cancelled assigned trip is stored in trip history, not active trips.
+      await loadDriverCompletedTrips();
+      if(currentUser?.id!==uid||window.timovoAccountRole!==role)return;
+      target=document.getElementById("driverCompletedTrips")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
+     }
+     if(!target&&role==="driver"&&n.notification_type!=="trip_cancelled"){
+      // Fare and dispatch notifications refer to pending driver requests.
       await loadDriverOpenBookings();
       if(currentUser?.id!==uid||window.timovoAccountRole!==role)return;
       target=document.getElementById("driverOpenBookings")?.querySelector('[data-booking-id="'+CSS.escape(n.booking_id)+'"]');
