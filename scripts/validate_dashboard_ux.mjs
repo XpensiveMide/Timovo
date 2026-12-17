@@ -248,6 +248,17 @@ if (!vehicleReviews.includes('The vehicle rejection request was interrupted. Ref
     !vehicleReviews.includes('finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())view.disabled=false;}')) {
   throw new Error("Vehicle rejection and private document preview actions must recover safely from interrupted requests.");
 }
+const vehicleDocumentDecision=vehicleReviews.slice(vehicleReviews.indexOf('db.rpc("admin_review_vehicle_document"'),vehicleReviews.indexOf('if(vehicle.verification_status!=="approved")'));
+const vehicleApprovalDecision=vehicleReviews.slice(vehicleReviews.indexOf('if(vehicle.verification_status!=="approved")'),vehicleReviews.indexOf('if(vehicle.verification_status!=="rejected")'));
+const vehicleRejectionDecision=vehicleReviews.slice(vehicleReviews.indexOf('if(vehicle.verification_status!=="rejected")'));
+if(!vehicleDocumentDecision.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;") ||
+   (vehicleDocumentDecision.match(/if\(!isCurrentAdminMfaOperation\(operation\)\|\|!isCurrentAdminWorkspace\(\)\)return;/g)||[]).length<4 ||
+   !vehicleApprovalDecision.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;") ||
+   !vehicleApprovalDecision.includes("finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())") ||
+   !vehicleRejectionDecision.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;") ||
+   !vehicleRejectionDecision.includes("The vehicle rejection request was interrupted.")){
+ throw new Error("Every vehicle document and vehicle decision must recheck administrator identity after confirmation and network work, and recover controls safely.");
+}
 
 for (const [name,nextName] of [
   ["loadAdminBookingMonitor","loadAdminPassengerSupport"],
