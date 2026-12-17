@@ -425,7 +425,7 @@ requireText(driverAvailability, "if(!isCurrentAction())return;", "availability w
 // and recover visibly from unexpected failures without touching stale controls.
 const driverLocationToggle = section(
   "locationShareButton.onclick=async()=>{",
-  "const hasActiveOperatingLocation",
+  "const messages = {",
   "driver location sharing toggle"
 );
 for (const value of [
