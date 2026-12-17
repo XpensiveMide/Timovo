@@ -2423,6 +2423,29 @@ async function switchTimovoWorkspace(workspace){
  if(workspace==="driver"&&!capabilities.driverAllowed)return;
  if(workspace==="passenger"&&!capabilities.passengerAllowed)return;
  if(!["passenger","driver"].includes(workspace))return;
+ // A driver must not leave the driver workspace while an assigned trip is active:
+ // doing so would hide the controls needed to complete that journey safely.
+ if(window.timovoAccountRole==="driver"&&workspace==="passenger"){
+  message("authMessage","Checking your active trips before switching workspaces…");
+  const {data:activeTrips,error:activeTripsError}=await db.from("bookings")
+   .select("id").eq("driver_id",userId).in("status",["accepted","arrived","in_progress"]).limit(1);
+  if(currentUser?.id!==userId)return;
+  if(activeTripsError){
+   message("authMessage","We couldn't verify your active trips. Stay in the driver workspace and refresh before switching.");
+   return;
+  }
+  if(activeTrips?.length){
+   message("authMessage","Finish or safely hand off your active trip before switching to the passenger workspace.");
+   document.getElementById("driverActiveTrips")?.scrollIntoView({behavior:"smooth",block:"start"});
+   return;
+  }
+  if(driverPresenceWatchId!==null)await timovoStopDriverPresence();
+  if(currentUser?.id!==userId)return;
+  stopDriverTripLocationWatch();
+ }
+ // Clear the previous workspace's rendered account data before loading the new
+ // role. The data remains in Supabase and is fetched again for its owner.
+ clearAccountScopedWorkspace();
  try{sessionStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){}
  try{localStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){} 
  message("authMessage","Switching to your "+workspace+" workspace…");
