@@ -80,7 +80,17 @@ jobs:
             mv /tmp/timovo-feature-migrations supabase/migrations
           }
           trap restore_migrations EXIT
-          supabase start
+          # Bound startup independently of the GitHub step timeout and retain
+          # the CLI diagnostics so a Docker/image/health-check stall is actionable.
+          set +e
+          timeout --signal=TERM --kill-after=60s 12m supabase start --debug 2>&1 | tee /tmp/timovo-supabase-start.log
+          start_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$start_status" -ne 0 ]; then
+            echo "Supabase local stack startup failed (exit $start_status). Last startup diagnostics:"
+            tail -n 200 /tmp/timovo-supabase-start.log || true
+            exit "$start_status"
+          fi
           restore_migrations
           trap - EXIT
 
