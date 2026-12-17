@@ -8898,6 +8898,7 @@ async function loadAdminSafetyReports(messageBox){
  toolbar.append(search,filter,refresh);area.appendChild(toolbar);
  const results=document.createElement("div");area.appendChild(results);
  const render=()=>{
+  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
   results.innerHTML="";
   const query=search.value.trim().toLowerCase();
   const selected=filter.value;
