@@ -362,6 +362,16 @@ def main():
         "city": "Igbara-Odo", "state": "Ekiti", "vehicle_type": "car",
         "customer_offer": 1500, "status": "pending"
     }
+    booking_diagnostics = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT jsonb_build_object("
+         "'policies',(SELECT jsonb_agg(jsonb_build_object('name',policyname,'cmd',cmd,'roles',roles,'qual',qual,'with_check',with_check)) FROM pg_policies WHERE schemaname='public' AND tablename='bookings'),"
+         "'triggers',(SELECT jsonb_agg(jsonb_build_object('name',t.tgname,'definition',pg_get_triggerdef(t.oid))) FROM pg_trigger t WHERE t.tgrelid='public.bookings'::regclass AND NOT t.tgisinternal),"
+         "'profile_role',(SELECT role FROM public.profiles WHERE id='" + passenger_id + "'::uuid),"
+         "'insert_grant',has_table_privilege('authenticated','public.bookings','INSERT'))::text"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print("BOOKING INSERT DIAGNOSTICS: " + booking_diagnostics)
     _, booking_insert, _ = rest(
         "POST", "bookings", users["other"]["token"], booking_payload,
         expected={201}, prefer="return=representation"
