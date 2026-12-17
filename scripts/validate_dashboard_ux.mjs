@@ -10,22 +10,24 @@ for (const id of ["passengerQuickBook", "passengerQuickBookings", "driverDashboa
   if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
 }
 for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Documents", "More tools"]) {
-  if (!html.includes(label)) throw new Error("Missing concise admin navigation label: " + label);
+  if (!html.includes('["' + label + '"') && !(label === "More tools" && html.includes('summary.textContent="More tools"'))) {
+    throw new Error("Missing concise dashboard navigation label: " + label);
+  }
 }
-for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & support", "Earn with TIMOVO", "Communication settings", "Privacy & account controls"]) {
-  if (!html.includes("<strong>" + label + "</strong>")) throw new Error("Missing passenger quick action: " + label);
+for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & support"]) {
+  if (!html.includes('["' + label + '"')) throw new Error("Missing passenger primary action: " + label);
 }
-if (!html.includes('<details class="timovo-account-settings">') || !html.includes("<summary>Account settings</summary>")) {
-  throw new Error("Passenger account settings must be grouped below core ride actions.");
+for (const label of ["Availability", "Trip requests", "Active trips", "Completed trips"]) {
+  if (!html.includes('["' + label + '"')) throw new Error("Missing driver primary action: " + label);
 }
-if (/timovo-account-tile:nth-child\\(6\\)[\\s\\S]{0,120}display:none/i.test(html)) {
-  throw new Error("Passenger communication/privacy controls must not be hidden by position.");
+if (!html.includes('className="timovo-role-more-tools"') || !html.includes('className="timovo-role-more-grid"')) {
+  throw new Error("Secondary dashboard actions must be grouped in a collapsed More tools section.");
 }
-for (const id of ["driverAvailability", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
-  if (!html.includes('id="' + id + '"')) throw new Error("Missing driver quick-action destination: " + id);
+for (const obsolete of ["ctControlTowerNav", "ct-menu-toggle", "ct-more-tools", "timovo-account-coming", "driver-visual-banner", "driver-photo-sticker"]) {
+  if (html.includes(obsolete)) throw new Error("Obsolete hidden or duplicated content remains: " + obsolete);
 }
-if (!html.includes('moreTools.appendChild(button)')) throw new Error("Admin secondary tools are not grouped under More tools.");
-if (!html.includes("#accountSettingsHub #passengerQuickBook{")) throw new Error("Passenger booking must be the primary dashboard action.");
-if (!html.includes('id="timovo-simple-dashboards"')) throw new Error("Missing compact dashboard styles");
-if (!html.includes('id="timovo-simple-dashboard-navigation"')) throw new Error("Missing quick dashboard navigation");
-console.log("TIMOVO dashboard UX checks passed; no database or production files changed.");
+if (!html.includes("async function loadAdminPassengerSupport()")) throw new Error("Admin passenger activity loader is missing.");
+if (!html.includes("async function loadDriverDashboard()")) throw new Error("Driver dashboard loader is missing.");
+if (!html.includes("function openPublicBooking()")) throw new Error("Public booking entry point is missing.");
+if (!html.includes("#accountSettingsHub #passengerQuickBook{")) throw new Error("Passenger booking must remain the primary dashboard action.");
+console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
