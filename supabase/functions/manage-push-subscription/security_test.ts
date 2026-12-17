@@ -25,7 +25,7 @@ Deno.test("another account cannot take over a subscription", () => {
 
 Deno.test("valid HTTPS push subscription is accepted", () => {
   const value = {
-    endpoint: "https://push.example.test/subscription/abc",
+    endpoint: "https://push.example.com/subscription/abc",
     keys: { p256dh: validKeys.p256dh, auth: validKeys.auth },
   };
   if (!validSubscription(value)) throw new Error("Expected valid subscription");
@@ -33,11 +33,11 @@ Deno.test("valid HTTPS push subscription is accepted", () => {
 
 Deno.test("HTTP endpoints and malformed key material are rejected", () => {
   const insecure = {
-    endpoint: "http://push.example.test/subscription/abc",
+    endpoint: "http://push.example.com/subscription/abc",
     keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
   };
   const malformedKeys = {
-    endpoint: "https://push.example.test/subscription/abc",
+    endpoint: "https://push.example.com/subscription/abc",
     keys: { p256dh: "short", auth: "short" },
   };
   if (validSubscription(insecure)) throw new Error("HTTP endpoint must be rejected");
@@ -46,7 +46,7 @@ Deno.test("HTTP endpoints and malformed key material are rejected", () => {
 
 Deno.test("subscription endpoint credentials are rejected", () => {
   const value = {
-    endpoint: "https://user:password@push.example.test/subscription/abc",
+    endpoint: "https://user:password@push.example.com/subscription/abc",
     keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
   };
   if (validSubscription(value)) throw new Error("Credential-bearing endpoint must be rejected");
@@ -54,29 +54,57 @@ Deno.test("subscription endpoint credentials are rejected", () => {
 
 Deno.test("wrong cryptographic key lengths are rejected", () => {
   const value = {
-    endpoint: "https://push.example.test/subscription/abc",
+    endpoint: "https://push.example.com/subscription/abc",
     keys: { p256dh: "A".repeat(65), auth: validKeys.auth },
   };
   if (validSubscription(value)) throw new Error("Incorrect P-256 key length must be rejected");
 });
 
 Deno.test("unsubscribe accepts a normal HTTPS push endpoint", () => {
-  if (!validUnsubscribeEndpoint("https://push.example.test/subscription/abc")) {
+  if (!validUnsubscribeEndpoint("https://push.example.com/subscription/abc")) {
     throw new Error("Expected valid HTTPS endpoint");
   }
 });
 
 Deno.test("unsubscribe rejects insecure, credential-bearing, and oversized endpoints", () => {
   for (const endpoint of [
-    "http://push.example.test/subscription/abc",
-    "https://user:password@push.example.test/subscription/abc",
-    "https://push.example.test/" + "a".repeat(2050),
+    "http://push.example.com/subscription/abc",
+    "https://user:password@push.example.com/subscription/abc",
+    "https://push.example.com/" + "a".repeat(2050),
     "",
     null,
     123,
   ]) {
     if (validUnsubscribeEndpoint(endpoint)) {
       throw new Error("Invalid unsubscribe endpoint was accepted");
+    }
+  }
+});
+
+Deno.test("private, local and non-standard endpoint destinations are rejected", () => {
+  const blockedEndpoints = [
+    "https://localhost/subscription/abc",
+    "https://service.local/subscription/abc",
+    "https://127.0.0.1/subscription/abc",
+    "https://192.168.1.20/subscription/abc",
+    "https://push.example.com:8443/subscription/abc",
+  ];
+  for (const endpoint of blockedEndpoints) {
+    const value = { endpoint, keys: validKeys };
+    if (validSubscription(value)) {
+      throw new Error(`Unsafe endpoint must be rejected: ${endpoint}`);
+    }
+  }
+});
+
+Deno.test("unsubscribe endpoint applies the same destination checks", () => {
+  for (const endpoint of [
+    "http://push.example.com/subscription/abc",
+    "https://localhost/subscription/abc",
+    "https://push.example.com:9443/subscription/abc",
+  ]) {
+    if (validUnsubscribeEndpoint(endpoint)) {
+      throw new Error("Unsafe unsubscribe endpoint must be rejected");
     }
   }
 });
