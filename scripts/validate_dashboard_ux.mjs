@@ -292,6 +292,12 @@ if(!driverRequestTitle.includes('title.textContent = (job.service_type || "BOOKI
 if(driverRequestUi.includes("NEW REQUEST")||!driverRequestUi.includes('fareNote.textContent = "Set your final fare. The passenger chooses; the trip is assigned only after acceptance.";')) {
   throw new Error("Driver request cards should avoid redundant freshness badges and use concise fare guidance.");
 }
+const tripChatStart=html.indexOf("function renderTripChat(container,bookingId){");
+const tripChatEnd=html.indexOf("\\nfunction ",tripChatStart+20);
+const tripChatUi=html.slice(tripChatStart,tripChatEnd);
+if(tripChatStart<0||tripChatEnd<0||!tripChatUi.includes('list.setAttribute("role","log");')||!tripChatUi.includes('list.setAttribute("aria-live","polite");')||!tripChatUi.includes('list.setAttribute("aria-relevant","additions");')||!tripChatUi.includes('list.setAttribute("aria-atomic","false");')){
+  throw new Error("Trip chat should announce new messages without repeatedly reading the entire conversation.");
+}
 for(const id of ["bookingMessage","driverMessage"]){
   const statusMarkup=html.match(new RegExp('<div id="'+id+'" class="status"[^>]*>'));
   if(!statusMarkup||!statusMarkup[0].includes('role="status"')||!statusMarkup[0].includes('aria-live="polite"')||!statusMarkup[0].includes('aria-atomic="true"')){
