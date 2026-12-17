@@ -1,4 +1,4 @@
-import { subscriptionOwnedByUser, validSubscription } from "./security.ts";
+import { subscriptionOwnedByUser, validSubscription, validUnsubscribeEndpoint } from "./security.ts";
 
 function encodedKey(bytes: Uint8Array): string {
   let binary = "";
@@ -58,4 +58,25 @@ Deno.test("wrong cryptographic key lengths are rejected", () => {
     keys: { p256dh: "A".repeat(65), auth: validKeys.auth },
   };
   if (validSubscription(value)) throw new Error("Incorrect P-256 key length must be rejected");
+});
+
+Deno.test("unsubscribe accepts a normal HTTPS push endpoint", () => {
+  if (!validUnsubscribeEndpoint("https://push.example.test/subscription/abc")) {
+    throw new Error("Expected valid HTTPS endpoint");
+  }
+});
+
+Deno.test("unsubscribe rejects insecure, credential-bearing, and oversized endpoints", () => {
+  for (const endpoint of [
+    "http://push.example.test/subscription/abc",
+    "https://user:password@push.example.test/subscription/abc",
+    "https://push.example.test/" + "a".repeat(2050),
+    "",
+    null,
+    123,
+  ]) {
+    if (validUnsubscribeEndpoint(endpoint)) {
+      throw new Error("Invalid unsubscribe endpoint was accepted");
+    }
+  }
 });
