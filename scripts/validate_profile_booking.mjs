@@ -166,8 +166,14 @@ for (const value of [
   "window.timovoAccountRole===role",
   "if(!isCurrentNotificationContext())return;"
 ]) requireText(notificationLoader, value, "notification workspace invariant: " + value);
-requireText(notificationLoader, "if(currentUser?.id===uid&&window.timovoAccountRole===role){", "notification trip errors must remain in the original workspace");
-requireText(notificationLoader, "if(currentUser?.id===uid&&window.timovoAccountRole===role&&openTrip.isConnected){", "notification trip controls must only recover in the original workspace");
+const notificationTripAction = section(
+  "openTrip.onclick=async()=>{",
+  "card.appendChild(openTrip);",
+  "notification trip action context isolation"
+);
+requireText(notificationTripAction, "if(currentUser?.id===uid||window.timovoAccountRole!==role)return;", "notification trip navigation must stop after a workspace switch");
+requireText(notificationTripAction, "if(currentUser?.id===uid&&window.timovoAccountRole===role){", "notification trip errors must remain in the original workspace");
+requireText(notificationTripAction, "if(currentUser?.id===uid&&window.timovoAccountRole===role&&openTrip.isConnected){", "notification trip controls must only recover in the original workspace");
 
 // Fare-offer UI must not display stale errors or submit after a workspace switch.
 const driverOfferHandler = section(
