@@ -169,6 +169,19 @@ for (const value of [
   "await db.rpc(\"driver_get_my_weekly_goal\")"
 ]) requireText(weeklyGoalsLoader, value, "driver weekly goals invariant: " + value);
 
+// Account/workspace teardown must invalidate support and weekly-goal reads,
+ // and remove their previous rendered data before another role is shown.
+const workspaceCleanup = section(
+  "function clearAccountScopedWorkspace()",
+  "async function loadAdminPassengerSupport(){",
+  "account workspace cleanup"
+);
+for (const value of [
+  "latestSupportCasesLoad++",
+  "latestDriverWeeklyGoalsLoad++",
+  '"driverWeeklyGoals","supportCaseList","adminSupportCaseList"'
+]) requireText(workspaceCleanup, value, "account cleanup invariant: " + value);
+
 // Support queue reads and both customer/admin reply actions must stay tied
 // to the same authenticated workspace; admin replies require current MFA access.
 const supportStart = html.indexOf("let latestSupportCasesLoad=0;");
