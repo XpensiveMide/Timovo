@@ -265,6 +265,8 @@ const safetyReportsEnd=html.indexOf("let pendingAdminMfaFactorId",safetyReportsS
 const safetyReports=html.slice(safetyReportsStart,safetyReportsEnd);
 if(safetyReportsStart<0||safetyReportsEnd<0||
    !safetyReports.includes('beginAdminMfaOperation("safety-report-queue")')||
+   !safetyReports.includes('The safety-report queue request was interrupted. Refresh and try again.')||
+   !safetyReports.includes("const render=()=>{\n  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")||
    !safetyReports.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")||
    !safetyReports.includes("const isSameAdmin=()=>isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()")||
    !safetyReports.includes("refresh.onclick=()=>{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())")||
