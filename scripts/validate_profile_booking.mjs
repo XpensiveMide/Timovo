@@ -544,6 +544,15 @@ requireText(passengerOfferActions, 'Checking driver status…', "cold-load fare 
 requireText(passengerOfferActions, 'acceptanceNeedsRefresh=true;', "failed acceptance must require a fresh status check before retry");
 requireText(passengerOfferActions, 'accept.textContent="Refresh to check availability";', "a raced or failed acceptance must not re-enable a stale offer");
 requireText(passengerOfferActions, 'accept.setAttribute("aria-label",offerEligible', "fare acceptance state must be accessible to screen readers");
+requireText(passengerOfferActions, 'accept.textContent=offerEligible?"Accept this driver and fare":blockedLabel;', "passengers must explicitly accept the driver's quoted fare");
+requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer",{p_offer_id:offer.id});', "passenger decline must use the protected decline RPC");
+requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "passenger decline must verify the exact rejected offer");
+requireText(passengerOfferActions, 'Fare offer declined. Your booking remains open for other driver offers.', "declining one fare must leave the booking open for other drivers");
+requireText(passengerOfferActions, 'This will not cancel your booking or affect other pending driver offers.', "decline confirmation must distinguish an offer decline from booking cancellation");
+if(passengerOfferActions.includes("customer_counter_driver_offer")||passengerOfferActions.includes("customer_negotiate_driver_offer")){
+  throw new Error("Passenger fare workflow must not expose bargaining or counter-offer actions.");
+}
+
 
 // Notification subscriptions must reconcile missed events when Realtime
 // reconnects, including after iOS suspends the page in the background.
