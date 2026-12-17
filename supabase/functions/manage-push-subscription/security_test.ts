@@ -15,7 +15,7 @@ Deno.test("another account cannot take over a subscription", () => {
 Deno.test("valid HTTPS push subscription is accepted", () => {
   const value = {
     endpoint: "https://push.example.test/subscription/abc",
-    keys: { p256dh: "A".repeat(65), auth: "B".repeat(24) },
+    keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
   };
   if (!validSubscription(value)) throw new Error("Expected valid subscription");
 });
@@ -23,7 +23,7 @@ Deno.test("valid HTTPS push subscription is accepted", () => {
 Deno.test("HTTP endpoints and malformed key material are rejected", () => {
   const insecure = {
     endpoint: "http://push.example.test/subscription/abc",
-    keys: { p256dh: "A".repeat(65), auth: "B".repeat(24) },
+    keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
   };
   const malformedKeys = {
     endpoint: "https://push.example.test/subscription/abc",
@@ -31,4 +31,20 @@ Deno.test("HTTP endpoints and malformed key material are rejected", () => {
   };
   if (validSubscription(insecure)) throw new Error("HTTP endpoint must be rejected");
   if (validSubscription(malformedKeys)) throw new Error("Malformed keys must be rejected");
+});
+
+Deno.test("subscription endpoint credentials are rejected", () => {
+  const value = {
+    endpoint: "https://user:password@push.example.test/subscription/abc",
+    keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
+  };
+  if (validSubscription(value)) throw new Error("Credential-bearing endpoint must be rejected");
+});
+
+Deno.test("wrong cryptographic key lengths are rejected", () => {
+  const value = {
+    endpoint: "https://push.example.test/subscription/abc",
+    keys: { p256dh: "A".repeat(65), auth: "B".repeat(22) },
+  };
+  if (validSubscription(value)) throw new Error("Incorrect P-256 key length must be rejected");
 });
