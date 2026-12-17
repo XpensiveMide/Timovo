@@ -39,7 +39,16 @@ def main():
                 raise RuntimeError("Invalid bucket metadata")
             dest = root / bucket_id
             dest.mkdir(parents=True, exist_ok=True)
-            bucket_record = {"id": bucket_id, "objects": []}
+            if "/" in bucket_id or bucket_id in (".", ".."):
+                raise RuntimeError("Unsafe bucket ID returned by Storage")
+            bucket_record = {
+                "id": bucket_id,
+                "name": bucket.get("name"),
+                "public": bucket.get("public"),
+                "file_size_limit": bucket.get("file_size_limit"),
+                "allowed_mime_types": bucket.get("allowed_mime_types"),
+                "objects": []
+            }
             manifest["buckets"].append(bucket_record)
             seen_dirs, seen_files = set(), set()
 
@@ -74,7 +83,8 @@ def main():
                         raw = api("object/" + urllib.parse.quote(bucket_id, safe="") + "/" + encoded)
                         target.write_bytes(raw)
                         bucket_record["objects"].append({
-                            "path": str(rel), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()
+                            "path": str(rel), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                            "storage_metadata": item.get("metadata") or {}
                         })
                     if len(listing) < 100:
                         break
