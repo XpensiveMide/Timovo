@@ -4551,6 +4551,7 @@ async function renderTripChat(container,bookingId){
  container.appendChild(panel);
  void loadVoiceNotes();
  let latestChatLoad=0,chatHasRendered=false;
+ const renderedChatMessageIds=new Set();
  const load=async()=>{
   const loadId=++latestChatLoad;
   if(!chatHasRendered)list.textContent="Loading messages...";
@@ -4575,10 +4576,18 @@ async function renderTripChat(container,bookingId){
   }
   chatStatus.textContent="";
   chatHasRendered=true;
-  list.innerHTML="";
-  if(!data?.length){list.textContent="No messages yet. Start the conversation.";return;}
-  [...data].reverse().forEach(item=>{
+  const orderedMessages=[...(data||[])].reverse();
+  if(!orderedMessages.length&&!renderedChatMessageIds.size){
+   list.textContent="No messages yet. Start the conversation.";
+   return;
+  }
+  // Preserve existing message nodes. Replacing the entire log on every poll
+  // would make assistive technology announce the whole conversation again.
+  if(list.textContent==="No messages yet. Start the conversation.")list.textContent="";
+  orderedMessages.forEach(item=>{
+   if(!item?.id||renderedChatMessageIds.has(item.id))return;
    const bubble=document.createElement("div");
+   bubble.dataset.messageId=item.id;
    const isOwnMessage=item.sender_id===chatUserId;
    bubble.style.padding="9px 11px";bubble.style.margin="7px 0";
    bubble.style.maxWidth="88%";bubble.style.marginLeft=isOwnMessage?"auto":"0";
@@ -4594,6 +4603,7 @@ async function renderTripChat(container,bookingId){
    const messageDate=new Date(item.created_at);
    time.textContent=Number.isNaN(messageDate.getTime())?"":messageDate.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
    bubble.append(who,body,time);list.appendChild(bubble);
+   renderedChatMessageIds.add(item.id);
   });
   list.scrollTop=list.scrollHeight;
  };
