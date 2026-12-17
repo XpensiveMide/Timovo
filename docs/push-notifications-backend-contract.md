@@ -1,0 +1,58 @@
+# TIMOVO web-push backend contract (draft)
+
+This document describes the prerequisite database contract for
+`manage-push-subscription`. The function is source-only and is **not deployed**.
+It cannot work until the table and secrets below are deliberately configured.
+
+## Storage contract
+
+Create `public.push_subscriptions` with:
+
+- `id uuid primary key default gen_random_uuid()`
+- `user_id uuid not null references auth.users(id) on delete cascade`
+- `endpoint text not null`
+- `endpoint_hash text not null unique` (SHA-256 hex of endpoint)
+- `p256dh text not null`
+- `auth text not null`
+- `created_at timestamptz not null default now()`
+- `updated_at timestamptz not null default now()`
+
+Enable RLS. Do not grant `anon` or `authenticated` direct table access and do
+not add client policies: only the Edge Function's service-role client accesses
+subscription material. The function authenticates the caller with Supabase Auth
+first and always scopes deletion to the verified `auth.users.id`. The endpoint,
+`p256dh`, and `auth` values must never be returned to the browser after storage.
+
+## Endpoint contract
+
+Authenticated POST to `/functions/v1/manage-push-subscription`:
+
+- `{ action: "subscribe", subscription: PushSubscriptionJSON }`
+- `{ action: "unsubscribe", endpoint: string }`
+
+The function validates the JWT with `auth.getUser`, accepts HTTPS endpoints
+only, hashes endpoints for uniqueness, returns generic errors, and never logs
+subscription material. CORS is limited to the known TIMOVO web origins.
+
+## Required server configuration (not set)
+
+- Existing Supabase URL, anon key, and service-role key are read only from the
+  Edge Function environment.
+- A later sender will additionally require private VAPID key material and a
+  VAPID subject. Those values must be set as Supabase Function secrets, never
+  committed to Git or embedded in client code.
+
+## Remaining release gates
+
+1. Generate and verify the SQL migration through the Supabase CLI workflow;
+   do not apply it directly to production as part of this draft.
+2. Review RLS, grants, unique constraints, and delete-on-user-removal behavior.
+3. Add a VAPID-based sender with pinned dependencies, strict event allow-list,
+   payload minimization, expiry handling, and per-subscription failure cleanup.
+4. Add an explicit in-app opt-in action; permission must only be requested after
+   a user gesture and only when the user chooses to enable notifications.
+5. Test on an installed iPhone Home Screen web app and a desktop browser.
+6. Deploy only after review and explicit production approval.
+
+No database objects, secrets, active Edge Functions, or production deployments
+were changed by this draft.
