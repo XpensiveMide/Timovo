@@ -78,6 +78,8 @@ jobs:
           test -s /tmp/timovo-backup/timovo-storage.tar.gz
           test -s /tmp/timovo-backup/timovo-storage-policies.sql
           test -s /tmp/timovo-backup/timovo-auth-triggers.sql
+          test "$(grep -c '^CREATE POLICY ' /tmp/timovo-backup/timovo-storage-policies.sql)" -eq 14
+          test "$(grep -c '^CREATE TRIGGER ' /tmp/timovo-backup/timovo-auth-triggers.sql)" -eq 3
 
       - name: Encrypt and verify exports before transfer
         env:
