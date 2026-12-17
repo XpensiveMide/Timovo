@@ -2501,6 +2501,9 @@ function renderTimovoRoleQuickAccess(role){
    message("adminMessage","Complete administrator two-step verification to open this section.");
    return;
   }
+  // Some role panels (for example passenger booking history) are intentionally
+  // hidden until selected. Reveal the authorised destination before scrolling.
+  element.classList.remove("hidden");
   element.scrollIntoView({behavior:"smooth",block:"start"});
  }
  function addAction(item,index,host){
