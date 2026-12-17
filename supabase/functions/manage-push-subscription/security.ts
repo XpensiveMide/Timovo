@@ -40,6 +40,21 @@ export function validSubscription(value: unknown): value is ValidPushSubscriptio
     isBase64UrlOfLength(keys.auth, 16);
 }
 
+export function validUnsubscribeEndpoint(value: unknown): value is string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 2048) {
+    return false;
+  }
+  try {
+    const endpoint = new URL(value);
+    return endpoint.protocol === "https:" &&
+      endpoint.hostname.length > 0 &&
+      endpoint.username === "" &&
+      endpoint.password === "";
+  } catch {
+    return false;
+  }
+}
+
 /** A subscription may only be created or refreshed by its current owner. */
 export function subscriptionOwnedByUser(
   existingUserId: string | null | undefined,
