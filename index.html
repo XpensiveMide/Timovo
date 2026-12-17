@@ -8931,6 +8931,7 @@ document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", asyn
   await startAdminMfaEnrollment();
 });
 document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {
+  const operation=beginAdminMfaOperation();
   const codeField = document.getElementById("adminMfaEnrollCode");
   const code = codeField.value.trim();
   const status = document.getElementById("adminMfaStatus");
@@ -8946,12 +8947,14 @@ document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async
   status.textContent = "Verifying authenticator code...";
   try {
     const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: pendingAdminMfaFactorId });
+    if (!isCurrentAdminMfaOperation(operation)) return;
     if (challengeError) throw challengeError;
     const { error: verifyError } = await db.auth.mfa.verify({
       factorId: pendingAdminMfaFactorId,
       challengeId: challenge.id,
       code
     });
+    if (!isCurrentAdminMfaOperation(operation)) return;
     if (verifyError) throw verifyError;
     clearAdminMfaSetup();
     document.getElementById("adminMfaEnrollArea").style.display = "none";
@@ -8963,12 +8966,14 @@ document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async
     status.textContent = "Authenticator verified. Unlocking administrator tools...";
     await loadAdminDashboard();
   } catch (verifyError) {
+    if (!isCurrentAdminMfaOperation(operation)) return;
     status.textContent = "The code was not accepted or verification could not complete. Check the current code and try again.";
     error.textContent = verifyError?.message || "Please try again.";
     button.disabled = false;
   }
 });
 document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", async () => {
+  const operation=beginAdminMfaOperation();
   const code = document.getElementById("adminMfaChallengeCode").value.trim();
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
@@ -8977,6 +8982,7 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
     return;
   }
   const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+  if (!isCurrentAdminMfaOperation(operation)) return;
   const factor = (factors?.totp || []).find(f => f.status === "verified");
   if (factorsError || !factor) {
     error.textContent = factorsError?.message || "No verified authenticator was found.";
@@ -8985,6 +8991,7 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
   const button = document.getElementById("adminMfaVerifyChallenge");
   button.disabled = true;
   const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: factor.id });
+  if (!isCurrentAdminMfaOperation(operation)) return;
   if (challengeError) {
     button.disabled = false;
     error.textContent = challengeError.message;
@@ -8995,6 +9002,7 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
     challengeId: challenge.id,
     code
   });
+  if (!isCurrentAdminMfaOperation(operation)) return;
   button.disabled = false;
   if (verifyError) {
     status.textContent = "The code was not accepted. Administrator tools remain locked.";
