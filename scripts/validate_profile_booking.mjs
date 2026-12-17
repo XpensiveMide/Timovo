@@ -133,6 +133,11 @@ for (const value of [
   "!/^(?:\\+?234|0)[789]\\d{9}$/.test(normalizedPhone)",
   "scheduledAt",
   "bookingSubmissionInProgress=true",
+  'db.from("bookings").insert(booking).select("id,status").single()',
+  'createdBooking.status!=="pending"',
+  'const bookingReference=String(createdBooking.id).slice(0,8).toUpperCase();',
+  'Status: Pending.',
+  "No driver has been dispatched or assigned yet.",
   "if(isBookingSessionCurrent()&&submitButton?.isConnected)",
   "submitButton.disabled=false",
   "submitButton.textContent=originalButtonText"
