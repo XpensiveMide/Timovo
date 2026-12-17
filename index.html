@@ -1132,6 +1132,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-simple-shortcuts button{min-height:42px;padding:10px 12px;border:1px solid #dce5dc;border-radius:11px;background:#fff;color:#17352e;font-size:12px;font-weight:750;text-align:center}
 .timovo-simple-shortcuts button.primary{background:#18372f;color:#fff;border-color:#18372f}
 #accountSettingsHub .timovo-account-heading p,
+#accountSettingsHub .timovo-account-heading small,
+#accountSettingsHub .timovo-settings-head small,
 #accountSettingsHub .timovo-account-coming,
 #accountSettingsHub .timovo-account-note,
 #accountSettingsHub .timovo-account-tile small{display:none!important}
@@ -1155,7 +1157,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #driverApplicationEntry .driver-onboarding-intro,
 #driverApplicationEntry .driver-onboarding-steps{display:none!important}
 #driverApplicationEntry:before{content:"Apply · Add vehicle · Verify · Go online";display:block;margin:0 0 12px;color:#526a5b;font-size:11px;font-weight:750;letter-spacing:.2px}
-#driverDashboard #driverAiPanel{display:none!important}
 #driverDashboard #driverWeeklyGoals{margin-top:10px}
 #driverDashboard .driver-onboarding-note{font-size:11px}
 #adminDashboard .ct-topline p,
@@ -10876,7 +10877,8 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  function start(){
   enhance();
   const observer=new MutationObserver(()=>enhance());
-  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden"]});
+  const dashboardRoot=document.getElementById("roleDashboardWorkspace")||document.body;
+  observer.observe(dashboardRoot,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden"]});
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
