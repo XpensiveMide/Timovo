@@ -632,5 +632,13 @@ const driverFareOfferActions=section(
 );
 requireText(driverFareOfferActions, 'data: offerId, error: insertError } = await db.rpc("driver_submit_fare_offer"', "driver fare offer must inspect the returned offer ID");
 requireText(driverFareOfferActions, 'typeof offerId!=="string"', "driver fare offer must reject a missing confirmation ID");
+requireText(driverFareOfferActions, 'p_offered_fare: amount,', "driver must submit the fare they entered");
+requireText(driverFareOfferActions, 'p_minimum_fare: amount,', "driver fare must not be silently reduced below their chosen quote");
+requireText(driverFareOfferActions, 'p_vehicle_id: vehicleSelect.value', "driver fare must be tied to the selected approved vehicle");
+requireText(driverFareOfferActions, 'amount < 100', "driver fare must reject amounts below the minimum");
+requireText(driverFareOfferActions, '"Your quoted fare: ₦"+amount.toLocaleString("en-NG")', "driver must review the exact fare before sending");
+requireText(driverFareOfferActions, "The passenger will see your selected vehicle and quoted fare.", "fare review must tell drivers what the passenger will see");
+requireText(driverFareOfferActions, "Assignment happens only after passenger acceptance.", "sending a quote must not assign a trip before passenger acceptance");
+
 
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
