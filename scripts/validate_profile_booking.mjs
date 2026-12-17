@@ -174,6 +174,23 @@ requireText(driverOpenBookings, "card.append(journeyBadge,title,route,requestDet
 requireText(driverOpenBookings, "card.appendChild(fareNote);", "fare explanation appended after route details");
 if (driverOpenBookings.includes("card.append(title, route, fareNote);")) throw new Error("Driver request card must not move its title and route after request details.");
 
+// Driver request-list network failures must recover without writing into a
+// different account, role, or newer overlapping refresh.
+const driverOpenBookingsWrapper = section(
+  "async function loadDriverOpenBookings(){",
+  "async function loadDriverOpenBookingsInternal()",
+  "driver open-booking network recovery"
+);
+for (const value of [
+  "const expectedUserId=currentUser?.id||null",
+  "const expectedLoadId=latestDriverOpenBookingsLoad+1",
+  "await loadDriverOpenBookingsInternal()",
+  "catch(_)",
+  "latestDriverOpenBookingsLoad!==expectedLoadId",
+  'expectedRole!=="driver"',
+  "Booking requests could not be confirmed"
+]) requireText(driverOpenBookingsWrapper, value, "driver request-list recovery invariant: " + value);
+
 // Completed-trip history must reject older overlapping loads and account switches.
 const completedTripsLoader = section(
   "let latestDriverCompletedTripsLoad=0;",
