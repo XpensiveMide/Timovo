@@ -9208,6 +9208,34 @@ function clearAdminPrivatePanels() {
   if (refundStatus) refundStatus.textContent = "Administrator verification required.";
   const aiStatus = document.getElementById("adminAiStatus");
   if (aiStatus) aiStatus.textContent = "Locked until administrator MFA is verified.";
+  // Remove the previous account's MFA seed from the rendered page on every
+  // identity change. The per-user short-lived browser copy remains available
+  // for that same account to restore after it is re-authorised.
+  const mfaQr=document.getElementById("adminMfaQr");
+  if(mfaQr){mfaQr.removeAttribute("src");mfaQr.style.display="none";}
+  const mfaSecret=document.getElementById("adminMfaSecret");
+  if(mfaSecret){mfaSecret.textContent="";if(mfaSecret.parentElement)mfaSecret.parentElement.style.display="none";}
+  const mfaCopy=document.getElementById("adminMfaCopySecret");
+  if(mfaCopy)mfaCopy.style.display="none";
+  const mfaEnrollCode=document.getElementById("adminMfaEnrollCode");
+  if(mfaEnrollCode)mfaEnrollCode.value="";
+  const mfaVerifyEnroll=document.getElementById("adminMfaVerifyEnroll");
+  if(mfaVerifyEnroll)mfaVerifyEnroll.disabled=true;
+  const mfaChallengeCode=document.getElementById("adminMfaChallengeCode");
+  if(mfaChallengeCode)mfaChallengeCode.value="";
+  const mfaEnrollArea=document.getElementById("adminMfaEnrollArea");
+  if(mfaEnrollArea)mfaEnrollArea.style.display="none";
+  const mfaChallengeArea=document.getElementById("adminMfaChallengeArea");
+  if(mfaChallengeArea)mfaChallengeArea.style.display="none";
+  const mfaPendingArea=document.getElementById("adminMfaPendingArea");
+  if(mfaPendingArea)mfaPendingArea.style.display="none";
+  const mfaStatus=document.getElementById("adminMfaStatus");
+  if(mfaStatus)mfaStatus.textContent="Sign in and verify administrator access to continue.";
+  const mfaError=document.getElementById("adminMfaError");
+  if(mfaError)mfaError.textContent="";
+  pendingAdminMfaFactorId=null;
+  pendingAdminMfaChallengeId=null;
+  adminMfaSetupBusy=false;
   // Keep the MFA panel visible when tools are locked: this is the recovery/enrolment path.
   const adminAiPanel = document.getElementById("adminAiPanel");
   if (adminAiPanel) adminAiPanel.style.display = "none";
