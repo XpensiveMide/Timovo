@@ -33,7 +33,7 @@ if(driverVehiclesStart<0||driverVehiclesEnd<0||
   throw new Error("Vehicle readiness must use deterministic latest-document selection, current approved required documents, and account-scoped edit recovery.");
 }
 
-const adminDriverQueueStart=html.indexOf("function loadAdminDriverDocuments(messageBox){");
+const adminDriverQueueStart=html.indexOf("async function loadAdminDriverDocuments(messageBox){");
 const adminDriverQueueEnd=html.indexOf("\nasync function loadAdminVehicleReviews",adminDriverQueueStart);
 const adminVehicleQueueStart=adminDriverQueueEnd;
 const adminVehicleQueueEnd=html.indexOf("\nfunction ",adminVehicleQueueStart+10);
