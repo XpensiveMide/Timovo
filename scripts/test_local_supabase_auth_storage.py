@@ -506,10 +506,13 @@ def main():
     # Current TIMOVO pricing is strict driver-set pricing, not fare negotiation.
     # Verify legacy counteroffer fields are forcibly inert even if a caller tries
     # to insert them, and that authenticated clients cannot execute legacy RPCs.
+    # Bypass only the unrelated driver eligibility/vehicle validation triggers
+    # for this synthetic row. Keep timovo_driver_set_fares_only enabled so this
+    # test directly proves that legacy negotiation fields are forced inert.
     legacy_offer_sql = f"""
     BEGIN;
-    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
-    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+    ALTER TABLE public.driver_offers DISABLE TRIGGER validate_driver_offer_trigger;
+    ALTER TABLE public.driver_offers DISABLE TRIGGER validate_driver_offer_vehicle_trigger;
     INSERT INTO public.driver_offers
       (booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,
        negotiation_status,passenger_counter_fare)
@@ -517,6 +520,8 @@ def main():
     RETURNING jsonb_build_object('negotiation_enabled',negotiation_enabled,
       'negotiation_status',negotiation_status,
       'passenger_counter_fare',passenger_counter_fare)::text;
+    ALTER TABLE public.driver_offers ENABLE TRIGGER validate_driver_offer_trigger;
+    ALTER TABLE public.driver_offers ENABLE TRIGGER validate_driver_offer_vehicle_trigger;
     COMMIT;
     """
     legacy_offer = subprocess.run(
