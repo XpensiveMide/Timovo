@@ -7411,19 +7411,11 @@ async function loadDriverOpenBookingsInternal() {
     const compatibleVehicles = approvedVehicles.filter(v => v.vehicle_type === requestedCategory);
     const card = document.createElement("div");
     card.className = "driverjob";
-    const createdAtMs=new Date(job.created_at).getTime();
-    if(Number.isFinite(createdAtMs)&&createdAtMs>=recentCutoff){
-      const freshLabel=document.createElement("span");
-      freshLabel.textContent="NEW REQUEST";
-      freshLabel.style.cssText="display:inline-block;margin:0 0 7px;padding:4px 8px;border-radius:20px;background:#edf5df;color:#36572a;font-size:10px;font-weight:800;letter-spacing:.6px";
-      freshLabel.setAttribute("aria-label","Request received within the last five minutes");
-      card.appendChild(freshLabel);
-    }
     const journeyBadge=document.createElement("span");
     journeyBadge.textContent=job.journey_type==="intercity"?"INTERCITY JOURNEY":"LOCAL JOURNEY";
     journeyBadge.style.cssText="display:inline-flex;align-items:center;width:max-content;margin:0 0 7px;padding:4px 9px;border-radius:20px;background:#f1eee6;color:#66512c;font-size:10px;font-weight:800;letter-spacing:.6px";
     const title = document.createElement("strong");
-    title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · " + job.city + (job.state ? ", " + job.state : "");
+    title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · REQUEST";
     const route = document.createElement("div");
     route.style.cssText="font-weight:700;line-height:1.55;margin:5px 0 8px;overflow-wrap:anywhere";
     route.textContent = job.journey_type==="intercity"?"PICKUP · "+job.pickup+", "+job.city+(job.state?", "+job.state:"")+"  →  DESTINATION · "+job.destination+", "+job.destination_city+", "+job.destination_state:"PICKUP · "+job.pickup+"  →  DESTINATION · "+job.destination;
@@ -7457,7 +7449,7 @@ async function loadDriverOpenBookingsInternal() {
     }
     const fareNote = document.createElement("p");
     fareNote.className = "muted";
-    fareNote.textContent = "You choose your own fare based on the route and your operating costs. The passenger compares driver offers and decides. Sending a quote does not assign the trip; wait until the passenger accepts.";
+    fareNote.textContent = "Set your final fare. The passenger chooses; the trip is assigned only after acceptance.";
     card.appendChild(fareNote);
     const validMapPoint=(latitude,longitude)=>latitude!==null&&latitude!==undefined&&longitude!==null&&longitude!==undefined&&Number.isFinite(Number(latitude))&&Number.isFinite(Number(longitude))&&Number(latitude)>=-90&&Number(latitude)<=90&&Number(longitude)>=-180&&Number(longitude)<=180;
     const pickupAddress=validMapPoint(job.pickup_latitude,job.pickup_longitude)
