@@ -8667,10 +8667,16 @@ async function loadAdminDriverDocuments(messageBox){
  const area=document.getElementById("adminDriverDocuments");
  area.textContent="Loading the driver document review queue...";
  const fields="id,driver_id,document_type,object_path,review_status,submitted_at,review_note,valid_until";
- const [pendingResult,recentResult]=await Promise.all([
-  db.from("driver_verification_documents").select(fields,{count:"exact"}).eq("review_status","pending").order("submitted_at",{ascending:true}).limit(100),
-  db.from("driver_verification_documents").select(fields).order("submitted_at",{ascending:false}).limit(50)
- ]);
+ let pendingResult,recentResult;
+ try{
+  [pendingResult,recentResult]=await Promise.all([
+   db.from("driver_verification_documents").select(fields,{count:"exact"}).eq("review_status","pending").order("submitted_at",{ascending:true}).limit(100),
+   db.from("driver_verification_documents").select(fields).order("submitted_at",{ascending:false}).limit(50)
+  ]);
+ }catch(_){
+  if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())area.textContent="The driver-document queue request was interrupted. Refresh and try again.";
+  return;
+ }
  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(pendingResult.error||recentResult.error){
   area.textContent="The private driver-document queue could not be loaded. Refresh and try again.";
@@ -8761,9 +8767,16 @@ async function loadAdminVehicleReviews(messageBox){
  const operation=beginAdminMfaOperation();
  const area=document.getElementById("adminVehicleReviews");
  area.textContent="Loading registered vehicles...";
- const {data:vehicles,error}=await db.from("vehicles")
-  .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
-  .order("created_at",{ascending:false}).limit(100);
+ let vehicles,error;
+ try{
+  const result=await db.from("vehicles")
+   .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
+   .order("created_at",{ascending:false}).limit(100);
+  vehicles=result.data;error=result.error;
+ }catch(_){
+  if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())area.textContent="The vehicle review queue request was interrupted. Refresh and try again.";
+  return;
+ }
  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
  if(error){area.textContent="The vehicle review queue could not be loaded. Refresh and try again.";return;}
  area.innerHTML="";
