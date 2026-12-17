@@ -4970,30 +4970,23 @@ async function loadBookingsInternal(loadId){
    });
    div.appendChild(milestoneList);
   }
-  const mapActions=document.createElement("div");
-  mapActions.className="inlineactions";
-  mapActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:9px 0";
-  const hasPickupCoordinates=item.pickup_latitude!==null&&item.pickup_latitude!==undefined&&String(item.pickup_latitude).trim()!==""&&item.pickup_longitude!==null&&item.pickup_longitude!==undefined&&String(item.pickup_longitude).trim()!=="";
-  const pickupLat=hasPickupCoordinates?Number(item.pickup_latitude):NaN,pickupLng=hasPickupCoordinates?Number(item.pickup_longitude):NaN;
-  const hasPickupPin=Number.isFinite(pickupLat)&&Number.isFinite(pickupLng)&&pickupLat>=-90&&pickupLat<=90&&pickupLng>=-180&&pickupLng<=180;
-  const pickupQuery=hasPickupPin?pickupLat+","+pickupLng:[item.pickup,item.city,item.state,"Nigeria"].filter(Boolean).join(", ");
-  if(pickupQuery){
-   const pickupMap=document.createElement("a");
-   pickupMap.className="secondary";pickupMap.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";
-   pickupMap.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(pickupQuery);
-   pickupMap.target="_blank";pickupMap.rel="noopener noreferrer";pickupMap.textContent=hasPickupPin?"Open pickup pin in Maps":"Find pickup in Maps";
-   mapActions.appendChild(pickupMap);
+  const validBookingMapPoint=(latitude,longitude)=>latitude!==null&&latitude!==undefined&&String(latitude).trim()!==""&&longitude!==null&&longitude!==undefined&&String(longitude).trim()!==""&&Number.isFinite(Number(latitude))&&Number.isFinite(Number(longitude))&&Number(latitude)>=-90&&Number(latitude)<=90&&Number(longitude)>=-180&&Number(longitude)<=180;
+  const pickupMapAddress=validBookingMapPoint(item.pickup_latitude,item.pickup_longitude)
+   ?Number(item.pickup_latitude)+","+Number(item.pickup_longitude)
+   :[item.pickup,item.city,item.state,"Nigeria"].filter(Boolean).join(", ");
+  const destinationMapAddress=validBookingMapPoint(item.destination_latitude,item.destination_longitude)
+   ?Number(item.destination_latitude)+","+Number(item.destination_longitude)
+   :[item.destination,item.journey_type==="intercity"?item.destination_city:item.city,item.journey_type==="intercity"?item.destination_state:item.state,"Nigeria"].filter(Boolean).join(", ");
+  if(pickupMapAddress&&destinationMapAddress){
+   const routeMap=document.createElement("a");
+   routeMap.className="secondary";
+   routeMap.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";
+   routeMap.href="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pickupMapAddress)+"&destination="+encodeURIComponent(destinationMapAddress)+"&travelmode=driving";
+   routeMap.target="_blank";routeMap.rel="noopener noreferrer";
+   routeMap.textContent="Preview full journey in Maps";
+   routeMap.setAttribute("aria-label","Preview this booking from pickup to destination in Google Maps");
+   div.appendChild(routeMap);
   }
-  const hasDestinationPin=Number.isFinite(Number(item.destination_latitude))&&Number.isFinite(Number(item.destination_longitude))&&item.destination_latitude!==null&&item.destination_longitude!==null&&Number(item.destination_latitude)>=-90&&Number(item.destination_latitude)<=90&&Number(item.destination_longitude)>=-180&&Number(item.destination_longitude)<=180;
-  const destinationQuery=hasDestinationPin?Number(item.destination_latitude)+","+Number(item.destination_longitude):[item.destination,item.journey_type==="intercity"?item.destination_city:item.city,item.journey_type==="intercity"?item.destination_state:item.state,"Nigeria"].filter(Boolean).join(", ");
-  if(destinationQuery){
-   const destinationMap=document.createElement("a");
-   destinationMap.className="secondary";destinationMap.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";
-   destinationMap.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(destinationQuery);
-   destinationMap.target="_blank";destinationMap.rel="noopener noreferrer";destinationMap.textContent="Open destination in Maps";
-   mapActions.appendChild(destinationMap);
-  }
-  if(mapActions.childElementCount)div.appendChild(mapActions);
   if(item.scheduled_at){
    const pickupTime=document.createElement("p");pickupTime.className="muted";
    pickupTime.textContent="Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
