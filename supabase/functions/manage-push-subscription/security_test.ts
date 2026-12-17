@@ -1,0 +1,34 @@
+import { subscriptionOwnedByUser, validSubscription } from "./security.ts";
+
+Deno.test("new subscriptions may be claimed when no owner exists", () => {
+  if (!subscriptionOwnedByUser(null, "user-a")) throw new Error("Expected unowned subscription to be claimable");
+});
+
+Deno.test("same account may refresh its own subscription", () => {
+  if (!subscriptionOwnedByUser("user-a", "user-a")) throw new Error("Expected existing owner to refresh");
+});
+
+Deno.test("another account cannot take over a subscription", () => {
+  if (subscriptionOwnedByUser("user-a", "user-b")) throw new Error("Cross-account takeover must be rejected");
+});
+
+Deno.test("valid HTTPS push subscription is accepted", () => {
+  const value = {
+    endpoint: "https://push.example.test/subscription/abc",
+    keys: { p256dh: "A".repeat(65), auth: "B".repeat(24) },
+  };
+  if (!validSubscription(value)) throw new Error("Expected valid subscription");
+});
+
+Deno.test("HTTP endpoints and malformed key material are rejected", () => {
+  const insecure = {
+    endpoint: "http://push.example.test/subscription/abc",
+    keys: { p256dh: "A".repeat(65), auth: "B".repeat(24) },
+  };
+  const malformedKeys = {
+    endpoint: "https://push.example.test/subscription/abc",
+    keys: { p256dh: "short", auth: "short" },
+  };
+  if (validSubscription(insecure)) throw new Error("HTTP endpoint must be rejected");
+  if (validSubscription(malformedKeys)) throw new Error("Malformed keys must be rejected");
+});
