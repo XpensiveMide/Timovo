@@ -9870,11 +9870,13 @@ async function loadAdminDashboard() {
         card.appendChild(followupPanel);
 
         contactButton.onclick = async () => {
+          if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
           contactButton.disabled = true;
           followupStatus.textContent = "Checking administrator permission and loading contact...";
           const { data: contact, error: contactError } = await db.rpc("admin_get_driver_recruitment_contact", {
             p_driver_id: driver.id
           });
+          if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
           if (contactError) {
             followupStatus.textContent = "Secure contact feature is not active yet. The database setup needs owner approval before applicant phone details can be shown.";
             contactButton.disabled = false;
@@ -9948,6 +9950,7 @@ async function loadAdminDashboard() {
           const history = document.createElement("div");
           form.onsubmit = async event => {
             event.preventDefault();
+            if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
             save.disabled = true;
             save.textContent = "Saving securely...";
             const nextAt = nextDate.value ? new Date(nextDate.value + "T09:00:00+01:00").toISOString() : null;
@@ -9960,6 +9963,7 @@ async function loadAdminDashboard() {
                 notes: notes.value.trim(),
                 next_follow_up_at: nextAt
               });
+              if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
               if (saveError) {
                 followupStatus.textContent = "The contact record could not be confirmed. Refresh contact history before trying again.";
                 return;
@@ -9969,10 +9973,13 @@ async function loadAdminDashboard() {
               nextDate.value = "";
               await renderFollowupHistory();
             } catch (_) {
+              if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
               followupStatus.textContent = "The connection was interrupted. Refresh contact history before trying again to avoid a duplicate record.";
             } finally {
-              save.disabled = false;
-              save.textContent = "Save contact record";
+              if(isCurrentAdminLoad()&&isCurrentAdminWorkspace()){
+                save.disabled = false;
+                save.textContent = "Save contact record";
+              }
             }
           };
           async function renderFollowupHistory() {
@@ -9982,6 +9989,7 @@ async function loadAdminDashboard() {
               .select("contact_method,outcome,notes,next_follow_up_at,created_at")
               .eq("driver_id", driver.id)
               .order("created_at", { ascending: false });
+            if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
             if (historyError) {
               history.textContent = "Contact history is unavailable until the secure database setup is approved.";
               return;
@@ -10006,6 +10014,7 @@ async function loadAdminDashboard() {
           workspace.append(form, historyHeading, history);
           followupPanel.appendChild(workspace);
           await renderFollowupHistory();
+          if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
           followupStatus.textContent = "Contact details are visible to authorised administrators only.";
           contactButton.textContent = "Refresh secure contact & history";
           contactButton.disabled = false;
@@ -10018,6 +10027,7 @@ async function loadAdminDashboard() {
             button.style.margin = "5px";
             button.textContent = decision === "approved" ? "Approve driver" : "Reject driver";
             button.onclick = async () => {
+              if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
               if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
               button.disabled = true;
               button.textContent = "Checking...";
@@ -10026,6 +10036,7 @@ async function loadAdminDashboard() {
                   p_driver_id: driver.id,
                   p_status: decision
                 });
+                if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
                 if (updateError) {
                   messageBox.textContent = "The driver review result could not be confirmed. Refresh the applications list before trying again.";
                   return;
@@ -10033,10 +10044,13 @@ async function loadAdminDashboard() {
                 messageBox.textContent = "Driver " + decision + " successfully.";
                 await loadAdminDashboard();
               } catch (_) {
+                if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;
                 messageBox.textContent = "The connection was interrupted. Refresh the applications list and verify the driver's status before retrying.";
               } finally {
-                button.disabled = false;
-                button.textContent = decision === "approved" ? "Approve driver" : "Reject driver";
+                if(isCurrentAdminLoad()&&isCurrentAdminWorkspace()){
+                  button.disabled = false;
+                  button.textContent = decision === "approved" ? "Approve driver" : "Reject driver";
+                }
               }
             };
             card.appendChild(button);
