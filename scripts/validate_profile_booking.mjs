@@ -50,7 +50,7 @@ for (const value of [
 // row, and preserve the avatar URL rather than relying on local preview state.
 const profileSave = section(
   'document.getElementById("saveProfile").addEventListener("click",async()=>',
-  "\\n\\nasync function sendPasswordReset(){",
+  "async function sendPasswordReset(){",
   "profile save"
 );
 for (const value of [
