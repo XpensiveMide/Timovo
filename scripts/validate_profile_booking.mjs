@@ -132,7 +132,10 @@ for (const value of [
   "normalizedPickup===normalizedDestination",
   "!/^(?:\\+?234|0)[789]\\d{9}$/.test(normalizedPhone)",
   "scheduledAt",
-  "bookingSubmissionInProgress=true"
+  "bookingSubmissionInProgress=true",
+  "if(isBookingSessionCurrent()&&submitButton?.isConnected)",
+  "submitButton.disabled=false",
+  "submitButton.textContent=originalButtonText"
 ]) requireText(booking, value, "booking invariant: " + value);
 
 // Passenger booking reads and every asynchronous follow-up must remain bound
