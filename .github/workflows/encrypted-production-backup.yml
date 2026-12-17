@@ -58,6 +58,7 @@ jobs:
           mkdir -p /tmp/timovo-backup
           pg_dump --no-password --format=custom --no-owner --no-acl \
             --file=/tmp/timovo-backup/timovo-database.dump "$DB_URL"
+          python3 scripts/verify_database_backup.py /tmp/timovo-backup/timovo-database.dump
           python3 scripts/backup_supabase_storage.py /tmp/timovo-backup/timovo-storage.tar.gz
           python3 scripts/verify_storage_backup.py /tmp/timovo-backup/timovo-storage.tar.gz
           test -s /tmp/timovo-backup/timovo-database.dump
