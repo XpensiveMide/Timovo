@@ -4140,6 +4140,51 @@ async function loadDriverCompletedTrips(){
    const statsNote=document.createElement("p");statsNote.className="muted";statsNote.style.fontSize="11px";statsNote.textContent="Gross agreed fares before platform fees, adjustments or payouts. This is an activity summary, not a payout statement. The summary reads the latest 1,000 completed trips in the last 30 days; 1,000 shown means at least 1,000.";
    area.append(statsHeading,stats,statsNote);
   }
+  // Keep cancelled assigned trips separate from completed journeys and active work.
+  const cancellationHeading=document.createElement("h3");
+  cancellationHeading.textContent="Cancelled assigned trips";
+  cancellationHeading.style.marginTop="22px";
+  area.appendChild(cancellationHeading);
+  const cancellationNote=document.createElement("p");
+  cancellationNote.className="muted";
+  cancellationNote.textContent="A separate record of trips assigned to you that were later cancelled. These are not completed trips and are not included in earnings totals.";
+  area.appendChild(cancellationNote);
+  const {data:cancelledTrips,error:cancelledTripsError}=await db.from("bookings")
+   .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,cancellation_reason,cancelled_by,cancelled_at,created_at")
+   .eq("driver_id",driverId).eq("status","cancelled")
+   .order("cancelled_at",{ascending:false}).limit(50);
+  if(!isCurrent())return;
+  if(cancelledTripsError){
+   const unavailable=document.createElement("p");unavailable.className="muted";
+   unavailable.textContent="Cancellation history could not be loaded. Refresh your driver workspace to check again.";
+   area.appendChild(unavailable);
+  }else if(!cancelledTrips?.length){
+   const empty=document.createElement("p");empty.className="muted";
+   empty.textContent="No cancelled assigned trips in your recent history.";
+   area.appendChild(empty);
+  }else{
+   cancelledTrips.forEach(trip=>{
+    if(!isCurrent())return;
+    const record=document.createElement("article");record.className="bookingitem";
+    record.dataset.bookingId=trip.id;
+    record.dataset.tripStatus="cancelled";
+    const title=document.createElement("strong");
+    title.textContent=String(trip.service_type||"TRIP").toUpperCase()+" · Cancelled";
+    const route=document.createElement("p");route.className="muted";
+    route.textContent=(trip.journey_type==="intercity"?"INTERCITY · ":"")+String(trip.pickup||"Pickup unavailable")+" → "+String(trip.destination||"Destination unavailable")+(trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+(trip.destination_state||""):" · "+(trip.city||"")+(trip.state?", "+trip.state:""));
+    const reason=document.createElement("p");reason.className="muted";
+    reason.textContent=trip.cancellation_reason?"Reason: "+String(trip.cancellation_reason).slice(0,300):"No cancellation reason was recorded.";
+    const actor=document.createElement("p");actor.className="muted";
+    actor.textContent=trip.cancelled_by===driverId?"Cancelled by: You":trip.cancelled_by?"Cancelled by: Passenger or authorised TIMOVO operator":"Cancelled by: Not recorded";
+    record.append(title,route,reason,actor);
+    if(trip.cancelled_at){
+     const when=document.createElement("time");when.className="muted";when.dateTime=trip.cancelled_at;
+     when.textContent="Cancelled: "+new Date(trip.cancelled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+     record.appendChild(when);
+    }
+    area.appendChild(record);
+   });
+  }
   if(!data||!data.length){area.innerHTML+="<p class='muted'>Completed trips will appear here when available.</p>";return;}
   for(const trip of data){
    if(!isCurrent())return;
