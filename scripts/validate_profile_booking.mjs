@@ -452,4 +452,26 @@ for (const value of [
   "locationShareButton.setAttribute('aria-pressed',String(active));"
 ]) requireText(driverLocationToggle, value, "driver location sharing invariant: " + value);
 
+// Voice recordings must not be silently uploaded when the user backgrounds TIMOVO.
+const tripChat=section(
+  "async function renderTripChat(container,bookingId){",
+  "async function startTripPayment(",
+  "trip chat voice recording privacy"
+);
+for(const value of [
+  "let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceLimitTimer=null,voiceBusy=false,discardVoiceOnStop=false;",
+  "const stopBackgroundVoiceRecording=()=>{",
+  "if(!active||!document.hidden||voiceRecorder?.state!==\"recording\")return;",
+  "discardVoiceOnStop=true;",
+  "document.addEventListener(\"visibilitychange\",stopBackgroundVoiceRecording)",
+  "if(discardVoiceOnStop){",
+  "Recording stopped because TIMOVO went into the background. Nothing was sent.",
+  "document.removeEventListener(\"visibilitychange\",stopBackgroundVoiceRecording);"
+]) requireText(tripChat,value,"background voice recording privacy: "+value);
+const discardAt=tripChat.indexOf("if(discardVoiceOnStop){");
+const blobAt=tripChat.indexOf("const blob=new Blob(voiceChunks");
+const uploadAt=tripChat.indexOf('.upload(objectPath,blob');
+if(discardAt<0||blobAt<0||uploadAt<0||discardAt>blobAt||blobAt>uploadAt){
+  throw new Error("Background voice recording must be discarded before blob creation or upload.");
+}
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
