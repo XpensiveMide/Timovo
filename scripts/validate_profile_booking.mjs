@@ -13,6 +13,25 @@ function section(start, end, description) {
   return html.slice(from, to);
 }
 
+// Passenger booking cards use one complete route preview instead of separate pickup/destination map links.
+const passengerBookingRenderer=section(
+  "async function loadBookingsInternal(loadId){",
+  "function statusMessage(",
+  "passenger booking renderer"
+);
+for(const value of [
+  "const pickupMapAddress=",
+  "const destinationMapAddress=",
+  "routeMap.href=",
+  'routeMap.textContent="Preview full journey in Maps";',
+  "routeMap.setAttribute(\"aria-label\",\"Preview this booking from pickup to destination in Google Maps\")"
+]){
+  requireText(passengerBookingRenderer,value,"single passenger full-route map action: "+value);
+}
+if(passengerBookingRenderer.includes("pickupMap=document.createElement")||passengerBookingRenderer.includes("destinationMap=document.createElement")){
+  throw new Error("Duplicate pickup and destination map buttons remain on passenger booking cards.");
+}
+
 // Workspace switching is serialized so overlapping taps cannot load an older
 // role after a newer passenger/driver selection.
 const workspaceSwitch = section(
