@@ -3,6 +3,29 @@ import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
 
+// Mobile layout guardrails: retain the device viewport, stack the public landing
+// columns at phone widths, and keep keyboard focus visibly distinguishable.
+if (!/<meta\\s+name=["']viewport["']\\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
+  throw new Error("The page must declare a device-width viewport for phone rendering.");
+}
+const phoneLayoutStart = html.indexOf("@media(max-width:820px){");
+const phoneLayoutEnd = html.indexOf("\\n}", phoneLayoutStart);
+const phoneLayout = phoneLayoutStart >= 0 && phoneLayoutEnd > phoneLayoutStart
+  ? html.slice(phoneLayoutStart, phoneLayoutEnd)
+  : "";
+for (const rule of [
+  ".timovo-landing-grid{grid-template-columns:minmax(0,1fr)",
+  "min-height:0",
+  ".timovo-landing-showcase,.timovo-landing-account{min-width:0"
+]) {
+  if (!phoneLayout.includes(rule) && !html.includes(rule)) {
+    throw new Error("Phone layout must preserve a single-column, shrink-safe landing view: " + rule);
+  }
+}
+if (!/:focus-visible\\s*\\{[^}]*outline:\\s*3px/i.test(html)) {
+  throw new Error("Keyboard users must receive a visible focus indicator.");
+}
+
 const styleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((match) => match[1]);
 if (styleBlocks.length === 0) throw new Error("No stylesheet blocks found.");
 for (const [index, css] of styleBlocks.entries()) {
