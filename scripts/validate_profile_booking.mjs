@@ -154,4 +154,23 @@ for (const value of [
   "await db.rpc(\"driver_get_my_weekly_goal\")"
 ]) requireText(weeklyGoalsLoader, value, "driver weekly goals invariant: " + value);
 
-console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification and weekly-goal workspace isolation, and booking regression checks.");
+// Support queue reads and both customer/admin reply actions must stay tied
+// to the same authenticated workspace; admin replies require current MFA access.
+const supportStart = html.indexOf("let latestSupportCasesLoad=0;");
+const supportEnd = html.indexOf("\\nasync function ", supportStart + 10);
+if (supportStart < 0 || supportEnd < 0) throw new Error("Missing support cases loader section");
+const supportLoader = html.slice(supportStart, supportEnd);
+for (const value of [
+  "const loadId=++latestSupportCasesLoad",
+  "loadId===latestSupportCasesLoad",
+  "host.isConnected",
+  "isCurrentAdminWorkspace()",
+  "if(!reply.value.trim()||!isCurrent()||!isCurrentAdminWorkspace())return",
+  "admin_reply_support_case",
+  "if(!reply.value.trim()||!isCurrent())return",
+  "customer_send_support_message",
+  "The reply could not be confirmed",
+  "Your reply could not be confirmed"
+]) requireText(supportLoader, value, "support case isolation invariant: " + value);
+
+console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
