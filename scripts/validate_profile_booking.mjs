@@ -549,6 +549,15 @@ requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=
 requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "passenger decline must verify the exact rejected offer");
 requireText(passengerOfferActions, 'Fare offer declined. Your booking remains open for other driver offers.', "declining one fare must leave the booking open for other drivers");
 requireText(passengerOfferActions, 'This will not cancel your booking or affect other pending driver offers.', "decline confirmation must distinguish an offer decline from booking cancellation");
+requireText(passengerOfferActions, 'accept.disabled=true;accept.textContent="Accepting offer…";', "acceptance must lock the button while the server decides the assignment");
+requireText(passengerOfferActions, 'acceptData.status!=="accepted"||acceptData.offer_id!==offer.id', "passenger must verify the exact offer was accepted before showing assignment success");
+requireText(passengerOfferActions, 'assignmentConfirmed=true;', "assignment success must only be recorded after server confirmation");
+requireText(passengerOfferActions, 'accept.textContent="Driver assigned";', "confirmed acceptance must clearly show the assigned-driver state");
+requireText(passengerOfferActions, 'accept.textContent="Refresh to check availability";', "uncertain acceptance must prevent duplicate taps until booking status is refreshed");
+requireText(passengerOfferActions, 'customer_get_driver_offer_summary', "passenger acceptance must re-check driver eligibility from the server");
+requireText(passengerOfferActions, 'updateOfferEligibility();', "acceptance control must refresh after driver eligibility is loaded");
+requireText(passengerOfferActions, 'if(!isCurrentPassengerLoad()||accept.disabled)return;', "acceptance must ignore stale account loads and repeated taps");
+requireText(passengerOfferActions, 'if(!isCurrentPassengerLoad()||decline.disabled)return;', "decline must ignore stale account loads and repeated taps");
 if(passengerOfferActions.includes("customer_counter_driver_offer")||passengerOfferActions.includes("customer_negotiate_driver_offer")){
   throw new Error("Passenger fare workflow must not expose bargaining or counter-offer actions.");
 }
