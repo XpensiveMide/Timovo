@@ -1,0 +1,84 @@
+import fs from "node:fs";
+
+const html = fs.readFileSync("index.html", "utf8");
+
+function requireText(source, pattern, description) {
+  if (!source.includes(pattern)) throw new Error("Missing " + description);
+}
+function section(start, end, description) {
+  const from = html.indexOf(start);
+  if (from < 0) throw new Error("Missing " + description + " start");
+  const to = html.indexOf(end, from + start.length);
+  if (to < 0) throw new Error("Missing " + description + " end");
+  return html.slice(from, to);
+}
+
+// Profile restore must use the signed-in user's own row and restore the
+// persisted avatar after a fresh page load.
+const profileLoad = section(
+  "async function loadProfile(){",
+  "async function loadCommunicationPreferences(){",
+  "profile restore"
+);
+for (const value of [
+  'select("full_name,phone,avatar_url")',
+  '.eq("id",expectedUserId)',
+  'profile.avatar_url||authProfile.avatar_url',
+  "applyAvatar(avatarPreview)",
+  "applyAvatar(dashboardAvatar)"
+]) requireText(profileLoad, value, "profile restore invariant: " + value);
+
+// A photo upload is not considered saved until the profile row confirms the
+// same authenticated user and exact public URL.
+const photoUpload = section(
+  'document.getElementById("profilePhoto").addEventListener("change",async event=>',
+  'document.getElementById("saveProfile").addEventListener("click",async()=>',
+  "profile photo upload"
+);
+for (const value of [
+  "db.auth.getUser()",
+  'db.storage.from("profile-photos").upload(path,uploadFile',
+  '.update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})',
+  '.eq("id",uploadUserId).select("id,avatar_url").maybeSingle()',
+  "savedAvatar.id!==uploadUserId",
+  "savedAvatar.avatar_url!==data.publicUrl",
+  'db.auth.updateUser({data:{avatar_url:currentProfileAvatarUrl}})',
+  "profilePhotoUploadInProgress=true"
+]) requireText(photoUpload, value, "photo upload invariant: " + value);
+
+// Name/phone saves must target the same signed-in user, verify the returned
+// row, and preserve the avatar URL rather than relying on local preview state.
+const profileSave = section(
+  'document.getElementById("saveProfile").addEventListener("click",async()=>',
+  'document.getElementById("',
+  "profile save"
+);
+for (const value of [
+  "db.auth.getUser()",
+  "authResult.data?.user?.id!==profileUserId",
+  '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()})',
+  '.eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle()',
+  "savedProfile.id!==profileUserId",
+  "(savedProfile.avatar_url||"")!==avatarUrl",
+  'db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})'
+]) requireText(profileSave, value, "profile save invariant: " + value);
+
+// Passenger booking must guard duplicate submissions, validate the route and
+// phone number, enforce schedule bounds, and let the database own final rules.
+const booking = section(
+  'document.getElementById("bookingForm").addEventListener("submit",async event=>',
+  "function openPassengerBooking(){",
+  "passenger booking handler"
+);
+for (const value of [
+  "event.preventDefault()",
+  "if(bookingSubmissionInProgress)return",
+  "pickupValue.length<3||pickupValue.length>180",
+  "destinationValue.length<3||destinationValue.length>180",
+  "normalizedPickup===normalizedDestination",
+  "!/^(?:\\+?234|0)[789]\\d{9}$/.test(normalizedPhone)",
+  "scheduledAt",
+  "bookingSubmissionInProgress=true"
+]) requireText(booking, value, "booking invariant: " + value);
+
+console.log("PASS: profile restore, photo upload persistence, profile save, and passenger booking regression checks.");
