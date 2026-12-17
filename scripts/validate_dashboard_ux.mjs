@@ -21,6 +21,13 @@ if (html.includes('id="timovo-simple-dashboard-navigation"') || html.includes("t
 }
 if (html.includes(".timovo-simple-shortcuts")) throw new Error("Unused duplicate shortcut styles remain.");
 
+const driverRequestStart=html.indexOf("async function loadDriverOpenBookingsInternal()");
+const driverRequestEnd=html.indexOf("\nfunction statusMessage(",driverRequestStart);
+const driverRequestUi=html.slice(driverRequestStart,driverRequestEnd);
+if(driverRequestStart<0||driverRequestEnd<0||driverRequestUi.includes("pickupNavigation")||driverRequestUi.includes("destinationNavigation")||!driverRequestUi.includes('fullRoutePreview.textContent="Preview route in Google Maps ↗"')){
+  throw new Error("Driver booking cards must offer one clear full-route map action, not three overlapping map links.");
+}
+
 for (const id of ["passengerBookingsPanel", "notificationPanel", "safetySupportPanel", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
   if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
 }
