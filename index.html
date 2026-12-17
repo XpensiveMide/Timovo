@@ -8437,6 +8437,7 @@ async function loadAdminDriverDocuments(messageBox){
   view.onclick=async()=>{
    view.disabled=true;
    const {data,error}=await db.storage.from("driver-documents").createSignedUrl(doc.object_path,300);
+   if(!isCurrentAdminWorkspace())return;
    view.disabled=false;
    if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}
    const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open document (5-minute link)";
@@ -8480,6 +8481,7 @@ async function loadAdminVehicleReviews(messageBox){
  const {data:vehicles,error}=await db.from("vehicles")
   .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
   .order("created_at",{ascending:false}).limit(100);
+ if(!isCurrentAdminWorkspace())return;
  if(error){area.textContent="The vehicle review queue could not be loaded. Refresh and try again.";return;}
  area.innerHTML="";
  if(!vehicles||!vehicles.length){area.textContent="No registered vehicles.";return;}
@@ -8496,7 +8498,7 @@ async function loadAdminVehicleReviews(messageBox){
   for(const doc of docs){
    const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"vehicle_id")+adminDocumentExpiryAttention(doc,docs,"vehicle_id")+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,!!doc.vehicle_id);card.appendChild(line);
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
-   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
+   view.onclick=async()=>{view.disabled=true;const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);if(!isCurrentAdminWorkspace())return;view.disabled=false;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);};
    card.appendChild(view);
    if(doc.review_status==="pending"&&adminDocumentExpiryPriority(doc,docs,"vehicle_id")===0){
     for(const decision of ["approved","rejected"]){
@@ -9026,6 +9028,7 @@ async function loadAdminOperationsOverview() {
       return { label, count: null, error: error?.message || String(error) };
     }
   }));
+  if (!isCurrentAdminWorkspace()) return;
   cards.innerHTML = "";
   results.forEach(item => {
     const card = document.createElement("div");
@@ -9253,6 +9256,7 @@ async function loadAdminPassengerSupport(){
  const {data:bookings,error}=await db.from("bookings")
   .select("id,customer_id,service_type,pickup,destination,city,state,status,created_at")
   .order("created_at",{ascending:false}).limit(500);
+ if(!isCurrentAdminWorkspace())return;
  if(error){
   root.innerHTML="";
   const title=document.createElement("h3");title.textContent="Passenger accounts & support";
