@@ -8858,7 +8858,7 @@ async function loadAdminSafetyReports(messageBox){
    .order("created_at",{ascending:false}).limit(100);
   reports=result.data;error=result.error;
  }catch(_){
-  if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())area.textContent="The confidential safety-report request was interrupted. Refresh and try again.";
+  if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())area.textContent="The safety-report queue request was interrupted. Refresh and try again.";
   return;
  }
  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
