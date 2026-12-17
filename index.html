@@ -6883,9 +6883,14 @@ async function loadDriverDashboard() {
           status.textContent = "Your availability could not be updated. Check that your driver approval, documents, vehicle and operating area are ready, then refresh and try again.";
           return;
         }
-        // Confirm the server-side offline change before stopping GPS. If the
-        // availability request fails, keep the existing online location state
-        // intact rather than leaving an online driver silently unlocatable.
+        if(!data||typeof data.is_available!=="boolean"||data.is_available===wasAvailable){
+          status.textContent = "TIMOVO could not confirm your new availability status. Refresh your driver dashboard and check your status before trying again.";
+          await loadDriverDashboard();
+          return;
+        }
+        // Only stop GPS after the server confirms the driver is offline.
+        // An incomplete or contradictory response must not silently stop location
+        // sharing while the account may still be eligible for dispatch.
         if(wasAvailable)await timovoStopDriverPresence();
         if(!isCurrentAction())return;
         status.textContent = "You are now " + (data?.is_available ? "online and available." : "offline.");
