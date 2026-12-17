@@ -5581,11 +5581,12 @@ async function loadBookingsInternal(loadId){
       accept.disabled=!offerEligible;
       const acceptLabel=!offerEligible?"Verification required":"Accept this driver and fare";
       accept.onclick=async()=>{
-        if(accept.disabled)return;
+        if(!isCurrentPassengerLoad()||accept.disabled)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
         let assignmentConfirmed=false;
         try{
           const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
+          if(!isCurrentPassengerLoad())return;
           if(acceptError){
             const detail=String(acceptError.message||"").toLowerCase();
             const lostRace=detail.includes("no longer available")||detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
@@ -5603,12 +5604,13 @@ async function loadBookingsInternal(loadId){
             message("bookingMessage","Your driver assignment was confirmed. Refresh My bookings to load the latest trip details.");
           }
         }catch(error){
+          if(!isCurrentPassengerLoad())return;
           message("bookingMessage",assignmentConfirmed
             ?"Your driver assignment was confirmed. Refresh My bookings to load the latest trip details."
             :"We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
           if(!assignmentConfirmed){try{await loadBookings();}catch(_){}}
         }finally{
-          if(!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
+          if(isCurrentPassengerLoad()&&accept.isConnected&&!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
         }
       };
       card.appendChild(accept);
@@ -5619,12 +5621,13 @@ async function loadBookingsInternal(loadId){
       decline.textContent="Decline this fare";
       decline.style.marginTop="8px";
       decline.onclick=async()=>{
-        if(decline.disabled)return;
+        if(!isCurrentPassengerLoad()||decline.disabled)return;
         if(!window.confirm("Decline this driver's fare quote? This will not cancel your booking or affect other pending driver offers."))return;
         decline.disabled=true;
         decline.textContent="Declining offer…";
         try{
           const {error:declineError}=await db.rpc("customer_decline_driver_offer",{p_offer_id:offer.id});
+          if(!isCurrentPassengerLoad())return;
           if(declineError){
             message("bookingMessage","We could not decline this offer. It may have changed or the booking may already be assigned. Refresh My bookings to check its current status.");
             try{await loadBookings();}catch(_){}
@@ -5635,11 +5638,11 @@ async function loadBookingsInternal(loadId){
             message("bookingMessage","Your decline was recorded. Refresh My bookings to load the latest offers.");
           }
         }catch(error){
+          if(!isCurrentPassengerLoad())return;
           message("bookingMessage","We couldn't confirm the decline. Refresh My bookings before trying again.");
           try{await loadBookings();}catch(_){}
         }finally{
-          decline.disabled=false;
-          decline.textContent="Decline this fare";
+          if(isCurrentPassengerLoad()&&decline.isConnected){decline.disabled=false;decline.textContent="Decline this fare";}
         }
       };
       card.appendChild(decline);
