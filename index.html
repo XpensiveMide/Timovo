@@ -8404,6 +8404,7 @@ async function loadAdminDriverDocuments(messageBox){
   db.from("driver_verification_documents").select(fields,{count:"exact"}).eq("review_status","pending").order("submitted_at",{ascending:true}).limit(100),
   db.from("driver_verification_documents").select(fields).order("submitted_at",{ascending:false}).limit(50)
  ]);
+ if(!isCurrentAdminWorkspace())return;
  if(pendingResult.error||recentResult.error){
   area.textContent="The private driver-document queue could not be loaded. Refresh and try again.";
   return;
@@ -8455,6 +8456,7 @@ async function loadAdminDriverDocuments(messageBox){
      if(decision==="rejected"){
       requestInlineAdminRejection(card,button,async reason=>{
        const {error:updateError}=await db.rpc("admin_review_driver_document",{p_document_id:doc.id,p_status:"rejected",p_admin_note:reason});
+       if(!isCurrentAdminWorkspace())return;
        if(updateError){messageBox.textContent=updateError.message||"Document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
        messageBox.textContent="Driver document rejected. Refreshing the review queue.";
        await loadAdminDriverDocuments(messageBox);
@@ -8466,6 +8468,7 @@ async function loadAdminDriverDocuments(messageBox){
      button.disabled=true;
      try{
       const {error:updateError}=await db.rpc("admin_review_driver_document",{p_document_id:doc.id,p_status:"approved",p_admin_note:null});
+      if(!isCurrentAdminWorkspace())return;
       if(updateError){messageBox.textContent=updateError.message||"Document approval could not be confirmed. Refresh the queue and verify its status before retrying.";return;}
       messageBox.textContent="Driver document approved. Refreshing the review queue.";
       await loadAdminDriverDocuments(messageBox);
@@ -9377,6 +9380,7 @@ async function loadAdminRefundQueue(){
  if(!root||!status)return;
  root.innerHTML="";status.textContent="Loading refund requests...";
  const {data:rows,error}=await db.rpc("admin_list_trip_refund_requests",{p_limit:75});
+ if(!isCurrentAdminWorkspace())return;
  if(error){status.textContent="Refund queue could not be loaded. Confirm administrator MFA and refresh.";return;}
  if(!rows?.length){status.textContent="No refund requests are awaiting review.";return;}
  status.textContent=rows.length+" refund request(s) · administrator MFA verified.";
@@ -9397,13 +9401,17 @@ async function loadAdminRefundQueue(){
     const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
     approve.disabled=true;reject.disabled=true;
     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:true,p_note:decisionNote});
+    if(!isCurrentAdminWorkspace())return;
     if(decisionError){status.textContent="Approval was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
-    await submitAdminTripRefund(item.id,status);await loadAdminRefundQueue();
+    await submitAdminTripRefund(item.id,status);
+    if(!isCurrentAdminWorkspace())return;
+    await loadAdminRefundQueue();
    };
    reject.onclick=async()=>{
     const decisionNote=note.value.trim();if(decisionNote.length<5){note.focus();return;}
     approve.disabled=true;reject.disabled=true;
     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:false,p_note:decisionNote});
+    if(!isCurrentAdminWorkspace())return;
     if(decisionError){status.textContent="Rejection was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
     await loadAdminRefundQueue();
   if (!isCurrentAdminWorkspace()) return;
@@ -9411,7 +9419,7 @@ async function loadAdminRefundQueue(){
    actions.append(approve,reject);card.appendChild(actions);
   }else if(item.status==="approved"||item.status==="processing"){
    const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent="Submit / reconcile with Paystack";
-   submit.onclick=async()=>{submit.disabled=true;await submitAdminTripRefund(item.id,status);await loadAdminRefundQueue();};
+   submit.onclick=async()=>{submit.disabled=true;await submitAdminTripRefund(item.id,status);if(!isCurrentAdminWorkspace())return;await loadAdminRefundQueue();};
    card.appendChild(submit);
   }else if(item.provider_refund_reference){
    const ref=document.createElement("p");ref.className="muted";ref.textContent="Paystack refund reference: "+item.provider_refund_reference;card.appendChild(ref);
@@ -9420,8 +9428,11 @@ async function loadAdminRefundQueue(){
  }
 }
 async function submitAdminTripRefund(requestId,status){
+ const operation=beginAdminMfaOperation();
+ if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
  status.textContent="Submitting approved refund to Paystack...";
  const {data:{session}}=await db.auth.getSession();
+ if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
  if(!session?.access_token){status.textContent="Your administrator session expired. Sign in and verify MFA again.";return;}
  try{
   const response=await fetch(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
@@ -9429,9 +9440,13 @@ async function submitAdminTripRefund(requestId,status){
    body:JSON.stringify({request_id:requestId})
   });
   const result=await response.json().catch(()=>({}));
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
   if(!response.ok){status.textContent=result.error||"Paystack did not confirm the refund submission. Check the request before retrying.";return;}
   status.textContent="Paystack refund status: "+String(result.status||"submitted").replaceAll("_"," ")+". "+(result.message||"");
- }catch(_){status.textContent="Connection interrupted. The request remains recorded; reconcile its Paystack reference before retrying.";}
+ }catch(_){
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+  status.textContent="Connection interrupted. The request remains recorded; reconcile its Paystack reference before retrying.";
+ }
 }
 
 async function loadAdminDashboard() {
