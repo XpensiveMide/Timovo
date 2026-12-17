@@ -33,6 +33,16 @@ if(driverVehiclesStart<0||driverVehiclesEnd<0||
   throw new Error("Vehicle readiness must use deterministic latest-document selection, current approved required documents, and account-scoped edit recovery.");
 }
 
+const adminDriverQueueStart=html.indexOf("function loadAdminDriverDocuments(messageBox){");
+const adminDriverQueueEnd=html.indexOf("\nasync function loadAdminVehicleReviews",adminDriverQueueStart);
+const adminVehicleQueueStart=adminDriverQueueEnd;
+const adminVehicleQueueEnd=html.indexOf("\nfunction ",adminVehicleQueueStart+10);
+const adminDocumentQueues=html.slice(adminDriverQueueStart,adminVehicleQueueEnd);
+if(adminDriverQueueStart<0||adminDriverQueueEnd<0||
+   (adminDocumentQueues.match(/String\(a\.id\|\|"\)\.localeCompare\(String\(b\.id\|\|"\)\)/g)||[]).length<2){
+  throw new Error("Administrator driver and vehicle document queues must use stable ID tie-breakers after submission time.");
+}
+
 const adminDocumentPriorityStart=html.indexOf("function adminDocumentExpiryPriority(doc,allDocs,ownerField){");
 const adminDocumentPriorityEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",adminDocumentPriorityStart);
 const adminDocumentPriority=html.slice(adminDocumentPriorityStart,adminDocumentPriorityEnd);
