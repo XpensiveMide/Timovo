@@ -35,10 +35,13 @@ only, hashes endpoints for uniqueness, returns generic errors, and never logs
 subscription material. CORS is limited to the known TIMOVO web origins.
 
 Registration also rejects URL credentials, non-HTTPS schemes, non-standard
-ports, IP-literal hosts, and local/private-style hostnames. This is defense in
-depth, not a complete SSRF boundary: DNS can resolve public-looking names to
-private addresses. The future sender must enforce outbound egress restrictions,
-disable redirects, and connect only to approved public push-service hosts.
+ports, IP-literal hosts (including alternate numeric IPv4 forms normalized by
+the URL parser), and local/private-style hostnames such as `.local`, `.lan`,
+`.corp`, `.intranet`, and `home.arpa`. Automated tests cover loopback, RFC1918,
+unspecified, and unique-local IPv6 examples. This is defense in depth, not a
+complete SSRF boundary: DNS can resolve public-looking names to private
+addresses. The future sender must enforce outbound egress restrictions, disable
+redirects, and connect only to approved public push-service hosts.
 
 
 ## Required server configuration (not set)
