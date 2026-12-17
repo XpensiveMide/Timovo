@@ -1083,7 +1083,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #bookingForm .field>label{font-size:12px;letter-spacing:.25px}
 #bookingForm .field{margin-bottom:10px}
 #bookingForm .field>p.muted{font-size:11px;line-height:1.4;margin:5px 0}
-#driverDashboard>p.muted{display:none!important}
+
 #driverDashboard .driver-dashboard-heading{font-size:18px;margin:4px 0 12px}
 #driverApplicationEntry .driver-onboarding-intro,
 #driverApplicationEntry .driver-onboarding-steps{display:none!important}
@@ -2486,10 +2486,7 @@ function renderTimovoRoleQuickAccess(role){
  };
  const moreItems={
   passenger:[
-   ["Earn with TIMOVO","Driver and courier registration","driveSection"],
-   ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"],
-   ["Communication settings","Choose how TIMOVO may contact you","communicationSettingsPanel"],
-   ["Privacy & account controls","Your data and account preferences","privacyControlsPanel"]
+   ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"]
   ],
   driver:[
    ["Driver application","Your driver and onboarding details","driverApplication"],
@@ -5840,7 +5837,6 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 </section>
 <section class="panel" id="driverDashboard">
   <h2 class="driver-dashboard-heading">Driver workspace</h2>
-  </div><p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
@@ -10051,15 +10047,10 @@ footer{color:#d4dfe0}
 @media(max-width:760px){.servicegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.service{padding:9px}.service-photo{height:clamp(104px,30vw,142px)}.service b{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.service-photo>img{transition:none}}
 
-#driverDashboard .driver-dashboard-heading{display:flex;align-items:center;gap:13px}
-
-#driverDashboard .driver-visual-copy{max-width:520px;padding:22px;color:#fff}
-#driverDashboard .driver-visual-copy span{display:block;color:#d5f58d;font-size:9px;font-weight:900;letter-spacing:2.2px;margin-bottom:9px}
-#driverDashboard .driver-visual-copy strong{display:block;color:#fff;font-size:clamp(21px,3vw,30px);line-height:1.08;letter-spacing:-.04em}
-#driverDashboard .driver-visual-copy p{margin:8px 0 0;color:#f1f5f2;font-size:12px;line-height:1.5}
+#driverDashboard .driver-dashboard-heading{display:block}
 #driverDashboard .driver-section-title{display:flex;align-items:center;gap:10px;margin:20px 0 12px;color:#10202c}
 #driverDashboard .driver-section-title img{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:12px;box-shadow:0 4px 12px rgba(7,19,31,.13);background:#dce5e7}
-@media(max-width:600px){#driverDashboard .driver-visual-copy{padding:17px}}
+@media(max-width:600px){}
 
 /* Private Control Tower: vendor onboarding readiness */
 .ct-module-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}.ct-module-heading h3{margin:0 0 6px}.ct-status-pill{display:inline-flex;align-items:center;border:1px solid rgba(190,165,108,.42);border-radius:999px;padding:7px 11px;color:#c6ad77;font-size:10px;font-weight:800;letter-spacing:.09em}.ct-vendor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.ct-vendor-card{padding:17px;border:1px solid rgba(190,165,108,.2);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));min-width:0}.ct-vendor-symbol{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:9px;background:rgba(190,165,108,.12);color:#d5bd88;font-size:11px;font-weight:800}.ct-vendor-card h4{margin:12px 0 7px;color:var(--text,#f6f2e9);font-size:15px}.ct-vendor-card p{margin:0 0 12px;color:var(--muted,#a9a59b);font-size:13px;line-height:1.55}.ct-vendor-card small{display:block;color:#c7b17e;font-size:11px;line-height:1.45}.ct-vendor-process{margin-top:20px;padding:18px;border:1px solid rgba(190,165,108,.2);border-radius:14px}.ct-vendor-process h4{margin:0 0 14px}.ct-vendor-process ol{margin:0;padding-left:21px;display:grid;gap:13px}.ct-vendor-process li{padding-left:4px;color:#d4bd87}.ct-vendor-process li b,.ct-vendor-process li span{display:block}.ct-vendor-process li b{color:var(--text,#f6f2e9);font-size:13px}.ct-vendor-process li span{margin-top:4px;color:var(--muted,#a9a59b);font-size:12px;line-height:1.5}.ct-vendor-footnote{margin-top:14px;font-size:12px;line-height:1.55}@media(max-width:760px){.ct-vendor-grid{grid-template-columns:1fr}.ct-vendor-card{padding:15px}.ct-vendor-process{padding:15px}}
@@ -10361,10 +10352,6 @@ button.primary,button.secondary{min-height:38px}
 #driverDashboard{padding:14px!important}
 #driverDashboard .driver-dashboard-heading{gap:9px!important;margin:0 0 8px!important;font-size:20px!important}
 
-#driverDashboard .driver-visual-copy{padding:13px!important}
-#driverDashboard .driver-visual-copy strong{font-size:21px!important}
-#driverDashboard .driver-visual-copy p{margin-top:5px!important;font-size:11px!important}
-#driverDashboard>p.muted{margin:5px 0 8px!important;font-size:10px!important;line-height:1.35!important}
 #driverDashboard .driver-section-title{gap:8px!important;margin:12px 0 7px!important}
 #driverDashboard .driver-section-title img{width:34px!important;height:34px!important;flex-basis:34px!important}
 #driverDashboard .bookingitem,#driverDashboard .panel{margin:8px 0!important;padding:11px!important}
@@ -10414,11 +10401,6 @@ button.primary,button.secondary{min-height:38px}
  #roleDashboardWorkspace{margin-top:0!important}
  #driverDashboard{padding:9px!important}
  #driverDashboard .driver-dashboard-heading{font-size:17px!important}
- 
- #driverDashboard .driver-visual-copy{padding:10px!important}
- #driverDashboard .driver-visual-copy span{font-size:8px!important;margin-bottom:5px!important}
- #driverDashboard .driver-visual-copy strong{font-size:18px!important}
- #driverDashboard .driver-visual-copy p{font-size:9px!important;line-height:1.3!important}
  #driverDashboard .driver-section-title{margin:9px 0 6px!important}
  #driverDashboard .driver-section-title img{width:30px!important;height:30px!important;flex-basis:30px!important}
  #driverDashboard .bookingitem,#driverDashboard .panel{padding:8px!important;margin:6px 0!important}
@@ -10453,8 +10435,6 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 .service-photo{height:108px!important;border-radius:9px!important}
 .service b{display:block;line-height:1.2;overflow-wrap:anywhere}
 #driverDashboard .driver-dashboard-heading{margin-bottom:5px!important}
-
-#driverDashboard .driver-visual-copy{padding:11px 13px!important}
 #driverDashboard .driver-section-title{min-width:0}
 #driverDashboard .driver-section-title img{width:28px!important;height:28px!important;flex-basis:28px!important}
 #passengerLiveAvailability{padding:10px!important;margin:8px 0!important}
@@ -10471,9 +10451,6 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  .service b{font-size:11px!important}
  #passengerLiveAvailability{padding:8px!important}
  #passengerLiveAvailability .timovo-live-map{height:150px!important;min-height:150px!important}
- 
- #driverDashboard .driver-visual-copy{padding:9px 11px!important}
- #driverDashboard .driver-visual-copy strong{font-size:17px!important}
  #adminDashboard .ct-main table{font-size:11px}
  #adminDashboard .ct-main th,#adminDashboard .ct-main td{padding:7px 6px!important}
 }
