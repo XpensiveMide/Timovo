@@ -139,4 +139,19 @@ for (const value of [
   "if(!isCurrentNotificationContext())return;"
 ]) requireText(notificationLoader, value, "notification workspace invariant: " + value);
 
-console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification workspace isolation, and booking regression checks.");
+// Driver weekly goals must ignore older overlapping requests and any response
+// from a workspace that is no longer the active driver workspace.
+const weeklyGoalsLoader = section(
+  "let latestDriverWeeklyGoalsLoad=0;",
+  "async function loadDriverVehicles()",
+  "driver weekly goals loader"
+);
+for (const value of [
+  "const loadId=++latestDriverWeeklyGoalsLoad",
+  'role!=="driver"',
+  "loadId===latestDriverWeeklyGoalsLoad",
+  'window.timovoAccountRole==="driver"',
+  "await db.rpc(\"driver_get_my_weekly_goal\")"
+]) requireText(weeklyGoalsLoader, value, "driver weekly goals invariant: " + value);
+
+console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification and weekly-goal workspace isolation, and booking regression checks.");
