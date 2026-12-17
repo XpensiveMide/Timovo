@@ -42,10 +42,8 @@ for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & su
 for (const label of ["Availability", "Trip requests", "Active trips", "Completed trips"]) {
   if (!html.includes('["' + label + '"')) throw new Error("Missing driver primary action: " + label);
 }
-const driverApplicationStart=html.indexOf("const isApplicantContextCurrent=");
-const driverApplicationEnd=html.indexOf("\n  }\n\n  status.textContent = \"Driver verification:\"",driverApplicationStart);
-const driverApplication=html.slice(driverApplicationStart,driverApplicationEnd);
-if(driverApplicationStart<0||driverApplicationEnd<0||!driverApplication.includes("if(isApplicantContextCurrent())button.disabled=false;")){
+if(!html.includes("const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;") ||
+   !html.includes("      }finally{\n        if(isApplicantContextCurrent())button.disabled=false;\n      }")){
   throw new Error("Driver application cleanup must not re-enable controls after an account or workspace switch.");
 }
 
