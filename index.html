@@ -6892,8 +6892,14 @@ async function timovoPublishTripLocation(position) {
     const c=position.coords;
     const rows=bookingIds.map(id=>({booking_id:id,driver_id:driverId,latitude:c.latitude,longitude:c.longitude,accuracy_m:Number.isFinite(c.accuracy)?c.accuracy:null,heading_deg:Number.isFinite(c.heading)&&c.heading>=0?c.heading:null,speed_mps:Number.isFinite(c.speed)&&c.speed>=0?c.speed:null}));
     const results=await Promise.all(rows.map(row=>db.from("driver_locations").upsert(row,{onConflict:"booking_id"})));
+    // A trip can be stopped while its location upsert is in flight. Once all
+    // writes settle, remove any row whose trip is no longer being shared so a
+    // late upsert cannot resurrect a stopped trip's precise location.
+    const stoppedBookingIds=bookingIds.filter(id=>!sharedLocationBookingIds.has(id));
+    const cleanupResults=stoppedBookingIds.length?await Promise.all(stoppedBookingIds.map(id=>db.from("driver_locations").delete().eq("booking_id",id).eq("driver_id",driverId))):[];
     if(!isCurrent())return;
-    if(results.some(x=>x.error))statusMessage("Live location could not be shared. Check your connection and location permission, then refresh the active trip.");
+    if(cleanupResults.some(x=>x.error))statusMessage("A stopped trip's location could not be fully cleared. Refresh active trips and verify sharing status.");
+    else if(results.some(x=>x.error))statusMessage("Live location could not be shared. Check your connection and location permission, then refresh the active trip.");
     else statusMessage("Live location is being shared securely with your assigned passenger(s).");
   } catch (_) { if(isCurrent())statusMessage("Live location update could not be confirmed. Check your connection."); }
   finally { if(writeId===latestDriverTripLocationWrite)driverLocationWriteBusy=false; }
