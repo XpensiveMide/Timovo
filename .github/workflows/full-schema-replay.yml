@@ -122,6 +122,7 @@ jobs:
             20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql \
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql
+            20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
