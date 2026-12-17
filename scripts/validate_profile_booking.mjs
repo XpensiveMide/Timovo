@@ -480,7 +480,7 @@ requireText(passengerOfferActions, 'accept.setAttribute("aria-label",offerEligib
 // Notification subscriptions must reconcile missed events when Realtime
 // reconnects, including after iOS suspends the page in the background.
 const notificationRealtime = section(
-  "async function syncNotificationsRealtime(){",
+  "let notificationsRealtimeChannel=null;",
   "async function loadNotifications()",
   "notification Realtime recovery"
 );
