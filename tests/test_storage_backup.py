@@ -16,6 +16,11 @@ SPEC = importlib.util.spec_from_file_location(
 )
 storage_backup = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(storage_backup)
+VERIFY_SPEC = importlib.util.spec_from_file_location(
+    "verify_storage_backup", "scripts/verify_storage_backup.py"
+)
+verify_storage_backup = importlib.util.module_from_spec(VERIFY_SPEC)
+VERIFY_SPEC.loader.exec_module(verify_storage_backup)
 
 
 class StorageBackupTests(unittest.TestCase):
@@ -72,6 +77,8 @@ class StorageBackupTests(unittest.TestCase):
                 self.assertEqual(entries["root.jpg"]["updated_at"], "2026-12-02T10:00:00Z")
                 self.assertEqual(entries["avatars/user.jpg"]["bytes"], len(b"nested-photo"))
                 self.assertEqual(archive.extractfile("profile-photos/avatars/user.jpg").read(), b"nested-photo")
+            result = verify_storage_backup.verify_archive(archive_path)
+            self.assertEqual(result, {"buckets": 1, "objects": 2})
 
 
 if __name__ == "__main__":
