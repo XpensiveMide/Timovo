@@ -266,6 +266,21 @@ for(const panelId of ["supportCasesPanel","driverAiPanel","safetySupportPanel","
     throw new Error("Account transitions must hide the previously opened private panel: "+panelId+".");
   }
 }
+if(!workspaceCleanup.includes("timovoAiRequestSequence.driver++")||
+   !workspaceCleanup.includes("timovoAiRequestSequence.admin++")||
+   !workspaceCleanup.includes('"driverAiThread","adminAiThread"')||
+   !workspaceCleanup.includes('"driverAiPrompt","adminAiPrompt"')){
+  throw new Error("Account transitions must invalidate and clear private AI conversations and prompts.");
+}
+const aiHandlerStart=html.indexOf("async function sendTimovoAssistantMessage(");
+const aiHandlerEnd=html.indexOf('\ndocument.addEventListener("click",event=>',aiHandlerStart);
+const aiHandler=html.slice(aiHandlerStart,aiHandlerEnd);
+if(aiHandlerStart<0||aiHandlerEnd<0||
+   !aiHandler.includes("const isCurrentRequest=()")||
+   !aiHandler.includes("if(!isCurrentRequest())return;")||
+   !aiHandler.includes("if(isCurrentRequest())button.disabled=false;")){
+  throw new Error("Private AI replies must be tied to the same signed-in account and role across every async boundary.");
+}
 if (!html.includes("if(driverPresenceWatchId!==null)await timovoStopDriverPresence();")) {
   throw new Error("Leaving the driver workspace must stop online-presence location sharing.");
 }
