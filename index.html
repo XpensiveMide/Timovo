@@ -8119,15 +8119,17 @@ function enhanceTimovoControlTower(){
  };
  let loadedRecordRows=[],recordOffset=0,recordHasMore=false,recordLoading=false;
  async function loadPlatformRecords(reset=true){
-  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")||!isCurrentAdminWorkspace()){
    recordStatus.textContent="Administrator verification is required to view platform records.";return;
   }
+  const operation=beginAdminMfaOperation();
   if(recordLoading)return;
   const config=recordSchemas[recordType.value];if(!config)return;
   recordLoading=true;recordRefresh.disabled=true;recordMore.disabled=true;
   if(reset){recordOffset=0;loadedRecordRows=[];recordResults.innerHTML="";}
   recordStatus.textContent=reset?"Loading platform records…":"Loading more records…";
   const {data,error}=await db.from(recordType.value).select(config.fields).order(config.order,{ascending:false}).range(recordOffset,recordOffset+99);
+  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
   recordLoading=false;recordRefresh.disabled=false;recordMore.disabled=false;
   if(error){recordStatus.textContent="Records could not be loaded: "+error.message;recordMore.style.display="none";return;}
   const page=data||[];loadedRecordRows=reset?page:loadedRecordRows.concat(page);
@@ -8178,14 +8180,21 @@ function enhanceTimovoControlTower(){
     const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save review";
     const feedback=document.createElement("small");feedback.className="muted";
     save.addEventListener("click",async()=>{
-     if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){feedback.textContent="Administrator MFA verification is required.";return;}
+     if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")||!isCurrentAdminWorkspace()){feedback.textContent="Administrator MFA verification is required.";return;}
+     const operation=beginAdminMfaOperation();
      save.disabled=true;feedback.textContent="Saving review...";
      const nextStatus=state.value;
-     const {error}=await db.from("timovo_privacy_requests").update({status:nextStatus,admin_note:note.value.trim()||null,reviewed_at:nextStatus==="completed"||nextStatus==="rejected"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",row.id);
-     save.disabled=false;
-     if(error){feedback.textContent="Review could not be saved. Confirm administrator MFA and try again.";return;}
-     feedback.textContent="Review saved.";row.status=nextStatus;row.admin_note=note.value.trim()||null;
-     title.textContent="PRIVACY REQUEST · "+nextStatus.replaceAll("_"," ").toUpperCase();
+     try{
+      const {error}=await db.from("timovo_privacy_requests").update({status:nextStatus,admin_note:note.value.trim()||null,reviewed_at:nextStatus==="completed"||nextStatus==="rejected"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",row.id);
+      if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+      save.disabled=false;
+      if(error){feedback.textContent="Review could not be saved. Confirm administrator MFA and try again.";return;}
+      feedback.textContent="Review saved.";row.status=nextStatus;row.admin_note=note.value.trim()||null;
+      title.textContent="PRIVACY REQUEST · "+nextStatus.replaceAll("_"," ").toUpperCase();
+     }catch(_){
+      if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+      save.disabled=false;feedback.textContent="The privacy review could not be confirmed. Refresh the request before retrying.";
+     }
     });
     tools.append(state,note,save,feedback);card.appendChild(tools);
    }
