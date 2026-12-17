@@ -15,22 +15,28 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 
 self.addEventListener('push',event=>{
   let payload={};
-  try{payload=event.data?event.data.json():{};}catch(_){
-    payload={body:event.data?event.data.text():"You have a new update in TIMOVO."};
-  }
-  const title=typeof payload.title==="string"&&payload.title.trim()
-    ?payload.title.trim().slice(0,80)
-    :"TIMOVO update";
-  const body=typeof payload.body==="string"&&payload.body.trim()
-    ?payload.body.trim().slice(0,220)
-    :"Open TIMOVO to view your latest update.";
+  try{payload=event.data?event.data.json():{};}catch(_){payload={};}
+  if(!payload||typeof payload!=="object"||Array.isArray(payload))payload={};
+
+  // Never display server-supplied free text on a lock screen. Map only
+  // allow-listed event types to short, generic copy so trip details,
+  // names, phone numbers and pickup locations cannot leak in notifications.
+  const messages={
+    trip_update:{title:"TIMOVO trip update",body:"Your trip has a new update. Open TIMOVO to review it."},
+    booking_update:{title:"TIMOVO booking update",body:"A booking has a new update. Open TIMOVO to review it."},
+    safety_update:{title:"TIMOVO safety update",body:"There is a safety update. Open TIMOVO to review it."},
+    account_update:{title:"TIMOVO account update",body:"There is an account update. Open TIMOVO to review it."}
+  };
+  const type=typeof payload.type==="string"&&Object.prototype.hasOwnProperty.call(messages,payload.type)
+    ?payload.type:"update";
+  const message=messages[type]||{title:"TIMOVO update",body:"You have a new update. Open TIMOVO to review it."};
   const options={
-    body,
-    tag:typeof payload.tag==="string"?payload.tag.slice(0,100):"timovo-update",
+    body:message.body,
+    tag:"timovo-"+type,
     data:{url:"./"},
     renotify:false
   };
-  event.waitUntil(self.registration.showNotification(title,options));
+  event.waitUntil(self.registration.showNotification(message.title,options));
 });
 
 self.addEventListener('notificationclick',event=>{
