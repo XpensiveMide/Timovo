@@ -462,6 +462,17 @@ const chatSendCleanup=tripChat.slice(tripChat.indexOf("send.onclick=async()=>{")
 requireText(chatSendCleanup,"if(!isChatCurrent()||!container.isConnected)return;","trip chat send cleanup must ignore stale account or removed-card responses");
 requireText(chatSendCleanup,"send.dataset.sending=\"false\";","trip chat send cleanup must restore the send state for the current card");
 for(const value of [
+  "const handleChatOnline=()=>{",
+  'chatStatus.textContent="Connection restored. Checking for new messages…";',
+  "void load();",
+  "const handleChatOffline=()=>{",
+  'chatStatus.textContent="You\'re offline. Your messages remain on this screen; TIMOVO will check for new messages when connection returns.";'
+]) requireText(tripChat,value,"trip chat network recovery: "+value);
+requireText(tripChat,'window.addEventListener("online",handleChatOnline);',"trip chat must listen for reconnection");
+requireText(tripChat,'window.addEventListener("offline",handleChatOffline);',"trip chat must explain offline state");
+requireText(tripChat,'window.removeEventListener("online",handleChatOnline);',"trip chat must remove online listener when card is removed");
+requireText(tripChat,'window.removeEventListener("offline",handleChatOffline);',"trip chat must remove offline listener when card is removed");
+for(const value of [
   "let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceLimitTimer=null,voiceBusy=false,discardVoiceOnStop=false;",
   "const stopBackgroundVoiceRecording=()=>{",
   "if(!active||!document.hidden||voiceRecorder?.state!==\"recording\")return;",
