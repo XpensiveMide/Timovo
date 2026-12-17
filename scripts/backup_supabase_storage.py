@@ -83,7 +83,12 @@ def main():
                         raw = api("object/" + urllib.parse.quote(bucket_id, safe="") + "/" + encoded)
                         target.write_bytes(raw)
                         bucket_record["objects"].append({
-                            "path": str(rel), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                            "path": str(rel),
+                            "bytes": len(raw),
+                            "sha256": hashlib.sha256(raw).hexdigest(),
+                            "created_at": item.get("created_at"),
+                            "updated_at": item.get("updated_at"),
+                            "last_accessed_at": item.get("last_accessed_at"),
                             "storage_metadata": item.get("metadata") or {}
                         })
                     if len(listing) < 100:
