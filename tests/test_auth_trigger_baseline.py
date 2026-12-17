@@ -33,8 +33,8 @@ class AuthTriggerBaselineTests(unittest.TestCase):
         self.assertEqual(sql.count("CREATE TRIGGER"), 3)
         self.assertEqual(sql.count("DROP TRIGGER IF EXISTS"), 3)
         self.assertIn("ON auth.users", sql)
-        self.assertIn("public.\\"handle_new_user\\"()", sql)
-        self.assertIn("public.\\"timovo_record_signup_consent\\"()", sql)
+        self.assertIn('public."handle_new_user"()', sql)
+        self.assertIn('public."timovo_record_signup_consent"()', sql)
 
     def test_rejects_missing_trigger(self):
         with self.assertRaisesRegex(RuntimeError, "missing"):
