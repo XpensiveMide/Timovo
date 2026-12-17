@@ -157,8 +157,9 @@ for (const value of [
 // Support queue reads and both customer/admin reply actions must stay tied
 // to the same authenticated workspace; admin replies require current MFA access.
 const supportStart = html.indexOf("let latestSupportCasesLoad=0;");
-const supportEnd = html.indexOf("\nasync function ", supportStart + 10);
-if (supportStart < 0 || supportEnd < 0) throw new Error("Missing support cases loader section");
+const supportFunctionStart = html.indexOf("async function loadSupportCases(){", supportStart);
+const supportEnd = html.indexOf("\nasync function ", supportFunctionStart + 30);
+if (supportStart < 0 || supportFunctionStart < 0 || supportEnd < 0) throw new Error("Missing support cases loader section");
 const supportLoader = html.slice(supportStart, supportEnd);
 for (const value of [
   "const loadId=++latestSupportCasesLoad",
