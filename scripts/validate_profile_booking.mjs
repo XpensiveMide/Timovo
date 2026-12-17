@@ -146,7 +146,9 @@ for (const value of [
   'window.timovoAccountRole==="passenger"',
   "const isCurrentPassengerLoad=()=>loadId===latestPassengerBookingsLoad",
   "if(!isCurrentPassengerLoad())return;",
-  "if(!isCurrentPassengerLoad())return;"
+  "if(!isCurrentPassengerLoad())return;",
+  "if(!isCurrentPassengerLoad()||refreshBooking.disabled||!refreshBooking.isConnected)return;",
+  "if(isCurrentPassengerLoad()&&refreshBooking.isConnected)"
 ]) requireText(passengerBookings, value, "passenger booking workspace invariant: " + value);
 
 const tripPaymentHandler = section(
