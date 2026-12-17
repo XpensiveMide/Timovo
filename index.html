@@ -6245,7 +6245,7 @@ async function loadDriverDashboard() {
       }catch(error){
         if(isApplicantContextCurrent())status.textContent="We could not confirm the application result. Refresh this page before trying again.";
       }finally{
-        button.disabled=false;
+        if(isApplicantContextCurrent())button.disabled=false;
       }
     };
     return;
