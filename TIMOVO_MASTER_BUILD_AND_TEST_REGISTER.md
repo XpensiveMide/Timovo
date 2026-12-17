@@ -182,3 +182,15 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 - TOTP/MFA and private Storage runtime tests were not reached. Do not mark Auth/TOTP or Storage complete.
 - Follow-up diagnostic commit `2567c111ed62c449e983842e176ebde247b86545` adds exact policy-expression, local policy catalog, RLS flag, and trigger diagnostics before the disposable vehicle insert. Replay run `49901016774` is queued.
 - No production schema, existing accounts, live Storage objects, deployment, payment keys, or PR merge were changed.
+
+
+## Strict fare permission correction (17 December 2026)
+
+- Diagnostic replay run `49968875476` completed and confirmed the precise regression: the dual-workspace migration `20261216190000_dual_workspace_passenger_capabilities.sql` re-granted authenticated EXECUTE on all four legacy counter-offer RPCs after the strict-fare migration had revoked them.
+- The diagnostic output showed all four legacy functions directly granted to `authenticated`; `anon` had no execute grant. This was a real migration-order/security regression, not a CI false positive.
+- Added feature migration `20261217010000_revoke_legacy_counteroffer_rpc_grants.sql`, commit `e1e4fcfbd0f57db150d74eeef1cf9c0487143ba3`. It revokes all privileges from PUBLIC, anon, authenticated and service_role on the four obsolete negotiation RPCs. Driver final-fare submission and passenger accept/decline RPC permissions are not changed by this corrective migration.
+- New disposable schema replay: `49969314136`, running at the time of this register update. It has completed schema export, Storage configuration capture, disposable Supabase startup, schema restore and feature-migration replay; it has not yet completed the strict fare ACL assertion or Auth/Storage integration tests. Do not mark these checks passed until the run concludes successfully.
+- The inline JavaScript syntax workflow remains green on the preceding feature-branch revision; the new SQL migration is being validated by the schema replay.
+- The profile-photo runtime test is present in `scripts/test_local_supabase_auth_storage.py`: it exercises own-folder upload, blocks another user's upload, checks public image retrieval, persists `profiles.avatar_url`, and reads the profile again to simulate refresh. It has not yet been confirmed passing.
+- Driver-set fare rule remains: one final driver quote; passenger accepts or declines. No counter-offers.
+- No production migration, deployment, PR merge, live payment activation, or launch has occurred. PR #29 remains open and draft.
