@@ -2427,9 +2427,12 @@ function renderTimovoWorkspaceSwitcher(role,capabilities){
   host.appendChild(button);
  });
 }
+let latestWorkspaceSwitch=0;
 async function switchTimovoWorkspace(workspace){
+ const switchId=++latestWorkspaceSwitch;
  const user=currentUser||null;
  const userId=user?.id||null;
+ const isCurrentSwitch=()=>switchId===latestWorkspaceSwitch&&!!userId&&currentUser?.id===userId;
  const capabilities=window.timovoAccountCapabilities;
  if(!userId||!capabilities||capabilities.isAdmin)return;
  if(workspace==="driver"&&!capabilities.driverAllowed)return;
@@ -2441,7 +2444,7 @@ async function switchTimovoWorkspace(workspace){
   message("authMessage","Checking your active trips before switching workspaces…");
   const {data:activeTrips,error:activeTripsError}=await db.from("bookings")
    .select("id").eq("driver_id",userId).in("status",["accepted","arrived","in_progress"]).limit(1);
-  if(currentUser?.id!==userId)return;
+  if(!isCurrentSwitch())return;
   if(activeTripsError){
    message("authMessage","We couldn't verify your active trips. Stay in the driver workspace and refresh before switching.");
    return;
@@ -2452,9 +2455,10 @@ async function switchTimovoWorkspace(workspace){
    return;
   }
   if(driverPresenceWatchId!==null)await timovoStopDriverPresence();
-  if(currentUser?.id!==userId)return;
+  if(!isCurrentSwitch())return;
   stopDriverTripLocationWatch();
  }
+ if(!isCurrentSwitch())return;
  // Clear the previous workspace's rendered account data before loading the new
  // role. The data remains in Supabase and is fetched again for its owner.
  clearAccountScopedWorkspace();
@@ -2462,7 +2466,7 @@ async function switchTimovoWorkspace(workspace){
  try{localStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){} 
  message("authMessage","Switching to your "+workspace+" workspace…");
  await refreshAccount(user);
- if(currentUser?.id===userId&&window.timovoAccountRole===workspace){
+ if(isCurrentSwitch()&&window.timovoAccountRole===workspace){
   message("authMessage","You are now in your "+workspace+" workspace. Your account, bookings and driver records remain connected.");
  }
 }
