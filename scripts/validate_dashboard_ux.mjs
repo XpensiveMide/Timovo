@@ -260,6 +260,18 @@ if(!vehicleDocumentDecision.includes("if(!isCurrentAdminMfaOperation(operation)|
  throw new Error("Every vehicle document and vehicle decision must recheck administrator identity after confirmation and network work, and recover controls safely.");
 }
 
+const safetyReportsStart=html.indexOf("async function loadAdminSafetyReports(");
+const safetyReportsEnd=html.indexOf("let pendingAdminMfaFactorId",safetyReportsStart);
+const safetyReports=html.slice(safetyReportsStart,safetyReportsEnd);
+if(safetyReportsStart<0||safetyReportsEnd<0||
+   !safetyReports.includes('beginAdminMfaOperation("safety-report-queue")')||
+   !safetyReports.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")||
+   !safetyReports.includes("const isSameAdmin=()=>isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()")||
+   !safetyReports.includes("refresh.onclick=()=>{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())")||
+   !safetyReports.includes("button.onclick=()=>{if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")){
+ throw new Error("Safety report queues and review actions must be scoped to the active administrator queue load.");
+}
+
 for (const [name,nextName] of [
   ["loadAdminBookingMonitor","loadAdminPassengerSupport"],
   ["loadAdminPassengerSupport","loadAdminRefundQueue"],
