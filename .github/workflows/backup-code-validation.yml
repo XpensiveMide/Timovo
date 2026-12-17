@@ -7,8 +7,7 @@ on:
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
-      - "scripts/verify_database_backup.py"
-      - "scripts/verify_auth_backup.py"
+      - "scripts/verify_supabase_cli_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "tests/**"
       - ".github/workflows/encrypted-production-backup.yml"
@@ -20,8 +19,7 @@ on:
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
-      - "scripts/verify_database_backup.py"
-      - "scripts/verify_auth_backup.py"
+      - "scripts/verify_supabase_cli_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "tests/**"
       - ".github/workflows/encrypted-production-backup.yml"
@@ -40,7 +38,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup scripts
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_database_backup.py scripts/verify_auth_backup.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_database_backup_verifier.py tests/test_auth_backup_verifier.py
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_supabase_cli_backup.py
       - name: Run isolated backup tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Validate workflow YAML syntax
