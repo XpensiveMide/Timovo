@@ -366,9 +366,11 @@ if(workspaceSwitchStart<0||workspaceSwitchEnd<0||
   throw new Error("Driver workspace switching must fail closed unless the active-trip check returns a confirmed array with no active journeys.");
 }
 if(!workspaceSwitch.includes('driverPresenceWatchId!==null||driverPresenceHeartbeatId!==null||driverPresenceUserEnabled')||
-   !workspaceSwitch.includes('await timovoStopDriverPresence();')||
-   !workspaceSwitch.includes('stopDriverTripLocationWatch();')){
-  throw new Error("Leaving the driver workspace must stop driver GPS, heartbeat and trip-location watchers, including after iOS suspension.");
+   !workspaceSwitch.includes('const presenceCleared=await timovoStopDriverPresence();')||
+   !workspaceSwitch.includes('if(!presenceCleared){')||
+   !workspaceSwitch.includes('stopDriverTripLocationWatch();')||
+   !html.includes('return !!ownerUserId&&!clearFailed;')){
+  throw new Error("Leaving the driver workspace must confirm server-side presence cleanup and block the switch if clearing the last location fails.");
 }
 
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
