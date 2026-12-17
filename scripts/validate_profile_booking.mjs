@@ -492,8 +492,12 @@ requireText(notificationRealtime, "},30000);", "notification fallback must run a
 requireText(notificationRealtime, "currentUser.id!==notificationsFallbackUserId", "notification fallback must be scoped to its originating account");
 requireText(notificationRealtime, 'window.addEventListener("online"', "notification refresh must run when network connectivity returns");
 requireText(notificationRealtime, 'document.addEventListener("visibilitychange"', "notification refresh must run when the app returns to foreground");
-requireText(notificationRealtime, "if(!document.hidden&&currentUser?.id)void loadNotifications();", "foreground recovery must reload and resynchronize the notification channel");
-requireText(notificationRealtime, "if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}", "notification fallback timer must be cleared when the account changes or signs out");
+requireText(notificationRealtime, "async function recoverNotificationsRealtime(expectedUserId){", "foreground recovery must force a fresh notification channel");
+requireText(notificationRealtime, "void recoverNotificationsRealtime(expectedUserId);", "online and foreground events must invoke notification channel recovery");
+requireText(notificationRealtime, "const recoveryId=++notificationsRealtimeSyncSequence;", "notification recovery must invalidate stale channel subscription attempts");
+requireText(notificationRealtime, "await loadNotificationsInternal();", "notification recovery must reconcile database notifications before resubscribing");
+requireText(s, "notificationsFallbackUserId=null;", "notification fallback ownership must be cleared on account change and sign-out");
+requireText(s, "if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}", "notification fallback timer must be cleared on account change and sign-out");
 
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "cancellation notification migration must identify passenger cancellations from the recorded actor");
