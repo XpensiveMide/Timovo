@@ -122,10 +122,14 @@ def check_service_worker():
     required = {
         "versioned cache was advanced": "timovo-prototype-v8",
         "push event receiver exists": "self.addEventListener('push'",
-        "notification display uses the service worker registration": "self.registration.showNotification(title,options)",
+        "notification display uses the service worker registration": "self.registration.showNotification(message.title,options)",
         "notification click handler exists": "self.addEventListener('notificationclick'",
         "notification click only focuses same-origin app windows": 'new URL(client.url).origin===self.location.origin',
         "notification click opens only the app root": 'self.clients.openWindow("./")',
+        "lock-screen text comes from fixed local templates": "const messages={",
+        "push event types are allow-listed": "Object.prototype.hasOwnProperty.call(messages,payload.type)",
+        "server-supplied free text is not rendered": "body:message.body",
+        "notification tags use the safe event category": 'tag:"timovo-"+type',
     }
     for label, marker in required.items():
         if marker not in source:
