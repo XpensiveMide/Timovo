@@ -10863,15 +10863,6 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  function enhance(){
   const role=window.timovoAccountRole||"";
   document.documentElement.dataset.timovoRole=role;
-  const passengerHub=document.querySelector(".timovo-account-hub");
-  if(role==="passenger"&&passengerHub){
-   addNav(passengerHub,"timovo-passenger-shortcuts",[
-    {label:"Book a ride",primary:true,action:()=>{if(typeof window.openPassengerBooking==="function")window.openPassengerBooking();}},
-    {label:"My trips",action:()=>{if(typeof window.openAccountSection==="function")window.openAccountSection("passengerBookingsPanel");}},
-    {label:"Notifications",action:()=>{if(typeof window.openAccountSection==="function")window.openAccountSection("notificationPanel");}},
-    {label:"Help & safety",action:()=>{if(typeof window.openAccountSection==="function")window.openAccountSection("safetySupportPanel");}}
-   ]);
-  }
   const driver=document.getElementById("driverDashboard");
   if(role==="driver"&&driver){
    addNav(driver,"timovo-driver-shortcuts",[
