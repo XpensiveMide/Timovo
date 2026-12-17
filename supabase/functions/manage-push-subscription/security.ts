@@ -7,7 +7,7 @@ function safePushEndpoint(value: unknown): value is string {
   if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
   try {
     const endpoint = new URL(value);
-    const hostname = endpoint.hostname.toLowerCase();
+    const hostname = endpoint.hostname.toLowerCase().replace(/\\.$/, "");
     if (
       endpoint.protocol !== "https:" ||
       !hostname ||
@@ -19,6 +19,11 @@ function safePushEndpoint(value: unknown): value is string {
       hostname.endsWith(".local") ||
       hostname.endsWith(".internal") ||
       hostname.endsWith(".test") ||
+      hostname.endsWith(".lan") ||
+      hostname.endsWith(".corp") ||
+      hostname.endsWith(".intranet") ||
+      hostname === "home.arpa" ||
+      hostname.endsWith(".home.arpa") ||
       hostname.includes(":") ||
       /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)
     ) return false;
