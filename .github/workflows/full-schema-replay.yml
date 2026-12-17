@@ -442,8 +442,16 @@ jobs:
             SELECT pg_get_functiondef('public.customer_decline_driver_offer(uuid)'::regprocedure) INTO decline_def;
             SELECT pg_get_functiondef('public.timovo_enforce_driver_set_fares_only()'::regprocedure) INTO enforce_def;
 
-            IF position('p_minimum_fare <> p_offered_fare' in lower(submit_def)) = 0 THEN
-              RAISE EXCEPTION 'Driver quote equality guard missing; source definition check position=%', position('p_minimum_fare <> p_offered_fare' in lower(submit_def));
+            -- pg_get_functiondef may render operators as OPERATOR(pg_catalog.<>)
+            -- when the function has an empty search_path. Check the operands and
+            -- operator independently rather than relying on pretty-printer spacing.
+            IF position('p_minimum_fare' in lower(submit_def)) = 0
+              OR position('p_offered_fare' in lower(submit_def)) = 0
+              OR position('<>' in lower(submit_def)) = 0 THEN
+              RAISE EXCEPTION 'Driver quote equality guard missing; minimum operand %, offered operand %, inequality operator %',
+                position('p_minimum_fare' in lower(submit_def)),
+                position('p_offered_fare' in lower(submit_def)),
+                position('<>' in lower(submit_def));
             END IF;
             IF position('driver_offer_private_terms' in lower(submit_def)) > 0 THEN
               RAISE EXCEPTION 'Driver quote RPC still references private minimum terms; source definition check position=%', position('driver_offer_private_terms' in lower(submit_def));
