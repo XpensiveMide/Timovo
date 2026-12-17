@@ -2,7 +2,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
-const scriptMatches = [...html.matchAll(/<script\\b[^>]*id=["']timovo-simple-dashboard-navigation["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const scriptMatches = [...html.matchAll(/<script\b[^>]*id=["']timovo-simple-dashboard-navigation["'][^>]*>([\s\S]*?)<\/script>/gi)];
 if (scriptMatches.length !== 1) throw new Error("Expected exactly one compact dashboard navigation script");
 new vm.Script(scriptMatches[0][1], { filename: "timovo-simple-dashboard-navigation.js" });
 
