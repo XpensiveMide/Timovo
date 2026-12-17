@@ -2,6 +2,19 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
+
+const styleBlocks = [...html.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style>/gi)].map((match) => match[1]);
+if (styleBlocks.length === 0) throw new Error("No stylesheet blocks found.");
+for (const [index, css] of styleBlocks.entries()) {
+  const openingComments = (css.match(/\\/\\*/g) || []).length;
+  const closingComments = (css.match(/\\*\\//g) || []).length;
+  if (openingComments !== closingComments) {
+    throw new Error("Unbalanced CSS comments in style block " + (index + 1));
+  }
+}
+for (const damagedCss of ["minmax(0, 243, 106", "readable on phones{font-size", "compact{display:none}"]) {
+  if (html.includes(damagedCss)) throw new Error("Damaged dashboard CSS remains: " + damagedCss);
+}
 const scriptMatches = [...html.matchAll(/<script\b[^>]*id=["']timovo-simple-dashboard-navigation["'][^>]*>([\s\S]*?)<\/script>/gi)];
 if (scriptMatches.length !== 1) throw new Error("Expected exactly one compact dashboard navigation script");
 new vm.Script(scriptMatches[0][1], { filename: "timovo-simple-dashboard-navigation.js" });
