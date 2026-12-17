@@ -325,6 +325,24 @@ for (const value of [
   "Your reply could not be confirmed"
 ]) requireText(supportLoader, value, "support case isolation invariant: " + value);
 
+// Passenger cancellation must verify the server's exact booking reference and
+// terminal status, not treat a successful HTTP/RPC response as proof alone.
+const passengerCancellationStart=html.indexOf("if(item.driver_id && [\"accepted\",\"arrived\"].includes(item.status)){");
+const passengerCancellationEnd=html.indexOf("history.appendChild(div);",passengerCancellationStart);
+const passengerCancellation=html.slice(passengerCancellationStart,passengerCancellationEnd);
+for(const value of [
+  'db.rpc("customer_cancel_assigned_booking"',
+  'data:cancelData,error:cancelError',
+  'cancelData.status!=="cancelled"',
+  'cancelData.booking_id!==item.id',
+  'db.rpc("customer_cancel_pending_booking"',
+  'cancel.disabled=false',
+  'cancelAssigned.disabled=false',
+  'if(!isCurrentPassengerLoad())return;',
+  'Refresh My bookings and verify'
+]) requireText(passengerCancellation,value,"passenger cancellation confirmation invariant: "+value);
+if(passengerCancellationStart<0||passengerCancellationEnd<0)throw new Error("Passenger cancellation action section is missing.");
+
 // Driver trip cancellation and status transitions must recover from network
 // failures without updating a different account or re-enabling stale controls.
 const driverTripActions = section(
