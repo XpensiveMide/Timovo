@@ -486,6 +486,15 @@ const notificationRealtime = section(
 );
 requireText(notificationRealtime, 'else if(status==="SUBSCRIBED"){', "notification reconnect must be handled explicitly");
 requireText(notificationRealtime, "if(isCurrent())void loadNotificationsInternal();", "notification reconnect must fetch missed notifications");
+requireText(notificationRealtime, "let notificationsFallbackTimer=null;", "notification fallback timer must be tracked for cleanup");
+requireText(notificationRealtime, "notificationsFallbackTimer=setInterval(()=>{", "notifications must have a periodic database fallback");
+requireText(notificationRealtime, "},30000);", "notification fallback must run at a bounded 30-second cadence");
+requireText(notificationRealtime, "currentUser.id!==notificationsFallbackUserId", "notification fallback must be scoped to its originating account");
+requireText(notificationRealtime, 'window.addEventListener("online"', "notification refresh must run when network connectivity returns");
+requireText(notificationRealtime, 'document.addEventListener("visibilitychange"', "notification refresh must run when the app returns to foreground");
+requireText(notificationRealtime, "if(!document.hidden&&currentUser?.id)void loadNotifications();", "foreground recovery must reload and resynchronize the notification channel");
+requireText(notificationRealtime, "if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}", "notification fallback timer must be cleared when the account changes or signs out");
+
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "cancellation notification migration must identify passenger cancellations from the recorded actor");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.driver_id", "cancellation notification migration must identify assigned-driver cancellations from the recorded actor");
