@@ -4928,7 +4928,7 @@ async function loadBookingsInternal(loadId){
  const isCurrentPassengerLoad=()=>loadId===latestPassengerBookingsLoad&&currentUser?.id===userId&&window.timovoAccountRole==="passenger";
  if(!isCurrentPassengerLoad())return;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
+  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,cancelled_by,cancelled_at,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  if(!isCurrentPassengerLoad())return;
@@ -5482,11 +5482,30 @@ async function loadBookingsInternal(loadId){
    started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(started);
   }
-  if(item.status==="cancelled" && item.cancellation_reason){
-   const reason=document.createElement("p");
-   reason.className="muted";
-   reason.textContent="Cancellation reason: "+item.cancellation_reason;
-   div.appendChild(reason);
+  if(item.status==="cancelled"){
+   const cancellationDetails=document.createElement("section");
+   cancellationDetails.className="timovo-cancellation-details";
+   cancellationDetails.style.cssText="margin:10px 0;padding:11px 12px;border:1px solid #e5d5d5;border-radius:10px;background:#faf5f5";
+   const cancellationHeading=document.createElement("strong");
+   cancellationHeading.textContent="CANCELLATION RECORD";
+   const cancellationReason=document.createElement("p");
+   cancellationReason.className="muted";
+   cancellationReason.style.margin="5px 0";
+   cancellationReason.textContent=item.cancellation_reason?"Reason: "+String(item.cancellation_reason).slice(0,300):"No cancellation reason was recorded.";
+   cancellationDetails.append(cancellationHeading,cancellationReason);
+   const cancellationActor=document.createElement("p");
+   cancellationActor.className="muted";
+   cancellationActor.style.margin="5px 0";
+   cancellationActor.textContent=item.cancelled_by===currentUser?.id?"Cancelled by: You":item.cancelled_by&&item.cancelled_by===item.driver_id?"Cancelled by: Your assigned driver":item.cancelled_by?"Cancelled by: TIMOVO authorised operator":"Cancelled by: Not recorded";
+   cancellationDetails.appendChild(cancellationActor);
+   if(item.cancelled_at){
+    const cancellationTime=document.createElement("time");
+    cancellationTime.className="muted";
+    cancellationTime.dateTime=item.cancelled_at;
+    cancellationTime.textContent="Cancelled: "+new Date(item.cancelled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    cancellationDetails.appendChild(cancellationTime);
+   }
+   div.appendChild(cancellationDetails);
   }
   if(item.status==="completed"){
    const completionNotice=document.createElement("section");
