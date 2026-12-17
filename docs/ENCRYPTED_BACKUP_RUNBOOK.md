@@ -4,22 +4,25 @@
 
 The current workflow still uses raw `pg_dump` custom format. Supabase explicitly warns that raw `pg_dump` includes Supabase-managed internals and can cause permission errors during restore. This implementation is therefore **not approved for production export**.
 
-The official Supabase CLI logical-backup flow uses separate role, schema, and data SQL dumps via `supabase db dump`. However, the CLI deliberately excludes Supabase-managed schemas, including `auth` and `storage`; therefore it does **not** preserve TIMOVO Auth user records/password hashes or Storage metadata as a complete project backup. The data dump must not be described as containing `auth.users`.
+The official Supabase CLI logical-backup flow uses separate role, schema, and data SQL dumps via `supabase db dump`. The schema dump excludes managed `auth` and `storage` schemas, but the documented data-only dump includes Auth data such as user password hashes, MFA factor secrets, and active refresh tokens. The current Supabase self-hosting restore guide explicitly confirms `auth.users` and related data are included. Storage object metadata is included in the database data dump; Storage object bytes must be transferred separately.
 
-Supabase documents a separate “Restore to a new project” beta flow that transfers Auth user data, including hashed passwords and authentication records, plus database data. But this feature is restricted to paid-plan projects with physical backups enabled. TIMOVO is currently on the Free plan, so this is not an available recovery path without a paid-plan change and a cost review. Even that beta clone does not copy Storage object bytes/settings, Auth settings/API keys, Edge Functions, or Realtime settings; those require separate recovery steps.
+Important nuance: custom policies and triggers added to managed `auth`/`storage` tables are not automatically preserved by the standard schema dump. Supabase documents a separate schema-diff/export procedure for these customizations. TIMOVO must explicitly inventory and restore its custom Auth/Storage triggers and policies. The schema dump also excludes internal managed objects; raw `pg_dump` must not be substituted.
 
-**Correct conclusion:** the current Free-plan workflow has no verified, supported way to restore existing TIMOVO Auth accounts with their original passwords. A custom Auth export/re-import must not be assumed possible or safe. The backup pipeline cannot be approved as a complete disaster-recovery system until an acceptable Auth recovery strategy is proven.
+Supabase's separate “Restore to a new project” beta can clone the database and Auth data, but it is not required to preserve Auth users when using the documented CLI logical export. It is a separate platform feature and may have plan eligibility requirements. Regardless of method, Auth provider settings/API keys, Storage object bytes/settings, Edge Functions, Realtime settings, and other project configuration require separate recovery steps.
+
+**Correct conclusion:** a Free-plan logical backup may preserve TIMOVO's existing Auth user records and password hashes, but this is not yet verified for this project's exact schema/version. The pipeline must use the official CLI method and prove Auth rows, custom Auth/Storage policies and triggers, Storage metadata, and application behavior in an isolated restore before approval.
 
 **Fail-closed control:** the GitHub Actions job requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. Before changing the workflow from raw `pg_dump` to the documented CLI flow or approving a live export, validate all of the following on a disposable target:
 
 1. Replace raw `pg_dump` with the documented Supabase CLI role/schema/data export for application database objects; verify the exact output against TIMOVO's schema and migrations.
-2. Decide on a supported Auth recovery strategy that preserves existing users and password continuity. Do not assume the CLI dump includes `auth.users`; it excludes the managed Auth schema.
-3. Restore the database into a genuinely isolated target and verify schema, RLS, functions, triggers, grants, and application data.
-4. Restore Storage object bytes and verify object counts and SHA-256 hashes. Separately recreate bucket settings and verify Storage metadata.
-5. Recreate and verify project settings, Auth providers, secrets, Edge Functions, Realtime publications, and other configuration not included in the logical dump.
-6. Run end-to-end passenger/driver sign-in, profile access, booking history, and file-access checks.
+2. Confirm the data-only export includes `auth.users`, `auth.identities`, MFA factor data, refresh-token/session data, and Storage metadata for this project's actual Supabase version; do not log sensitive values.
+3. Separately export/recreate TIMOVO's custom policies and triggers on managed `auth` and `storage` tables, including any trigger that creates a profile after signup.
+4. Restore the SQL files into a genuinely isolated target and verify schema, RLS, functions, triggers, grants, Auth records, and application data.
+5. Restore Storage object bytes and verify object counts and SHA-256 hashes; verify bucket metadata and settings separately.
+6. Recreate and verify project settings, Auth providers, secrets, Edge Functions, Realtime publications, and other configuration not included in the logical dump.
+7. Run end-to-end passenger/driver sign-in, profile access, booking history, and file-access checks.
 
-No production export or restore is approved by this runbook. Keep the workflow fail-closed until the raw `pg_dump` implementation is replaced, the Auth recovery strategy is proven, and the complete isolated restore passes.
+No production export or restore is approved by this runbook. Keep the workflow fail-closed until raw `pg_dump` is replaced by the documented Supabase CLI logical export, Auth/custom managed-schema recovery is proven, and the complete isolated restore passes.
 
 ## Safety model
 
@@ -55,7 +58,7 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 
 ## Archive contents
 
-- The current implementation is PostgreSQL custom format from raw `pg_dump`; this is a known blocker and must be replaced before production use. The documented CLI method creates separate SQL files and does not export the managed Auth schema.
+- The current implementation is PostgreSQL custom format from raw `pg_dump`; this is a known blocker and must be replaced before production use. The documented CLI method creates separate roles/schema/data SQL files; the schema dump excludes managed Auth/Storage definitions while the data dump includes Auth records and Storage metadata.
 - The Storage archive includes all bucket object bytes and a manifest with bucket IDs, object paths, byte sizes, and SHA-256 hashes.
 - The manifest and all user data are inside the encrypted archive.
 - The Storage exporter avoids printing object names or API response bodies in workflow logs.
@@ -65,7 +68,7 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 
 Before encryption, the workflow now runs two local checks on the runner:
 
-- `scripts/verify_database_backup.py` currently checks the PostgreSQL custom-format header and asks `pg_restore --list` to parse the archive. This validator will need redesign when the workflow switches to separate Supabase CLI SQL dumps.
+- `scripts/verify_database_backup.py` currently checks the PostgreSQL custom-format header and asks `pg_restore --list` to parse the archive. This validator must be redesigned to validate the SQL dump bundle and required Auth/Storage data sections after the workflow switches to the Supabase CLI method.
 - `scripts/verify_storage_backup.py` compares every archived Storage object against its manifest path, byte count, and SHA-256 digest.
 
 These checks detect damaged or incomplete archive files before upload. They do not prove that PostgreSQL extensions, roles, Auth configuration, secrets, edge functions, or application behavior can be reconstructed. A clean isolated restore remains mandatory before declaring disaster recovery complete.
