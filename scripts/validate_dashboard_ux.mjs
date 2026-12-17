@@ -33,6 +33,16 @@ if(driverVehiclesStart<0||driverVehiclesEnd<0||
   throw new Error("Vehicle readiness must use deterministic latest-document selection, current approved required documents, and account-scoped edit recovery.");
 }
 
+const driverFormStart=html.indexOf('document.getElementById("vehicleForm").onsubmit');
+const driverFormEnd=html.indexOf("\n  const driverDocuments=await loadDriverVerificationDocuments();",driverFormStart);
+const driverForms=html.slice(driverFormStart,driverFormEnd);
+if(driverFormStart<0||driverFormEnd<0||
+   !driverForms.includes('dashboardIsCurrent()&&currentUser?.id===formUserId&&window.timovoAccountRole==="driver"&&form.isConnected')||
+   !driverForms.includes('dashboardIsCurrent()&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&documentForm.isConnected')||
+   !driverForms.includes('dashboardIsCurrent()&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&vehicleDocumentForm.isConnected')){
+  throw new Error("Driver vehicle and verification forms must reject stale dashboard sessions and detached form controls.");
+}
+
 const driverRequestStart=html.indexOf("async function loadDriverOpenBookingsInternal()");
 const driverRequestEnd=html.indexOf("\nfunction statusMessage(",driverRequestStart);
 const driverRequestUi=html.slice(driverRequestStart,driverRequestEnd);
