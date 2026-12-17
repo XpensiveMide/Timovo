@@ -205,7 +205,6 @@ jobs:
               'public.customer_accept_driver_offer(uuid)'::regprocedure,
               'public.customer_cancel_assigned_booking(uuid,text)'::regprocedure,
               'public.customer_cancel_pending_booking(uuid,text)'::regprocedure,
-              'public.customer_counter_driver_offer(uuid,numeric)'::regprocedure,
               'public.customer_decline_driver_offer(uuid)'::regprocedure,
               'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure,
               'public.customer_get_assigned_driver_details(uuid)'::regprocedure,
