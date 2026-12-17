@@ -169,12 +169,15 @@ jobs:
                 RAISE EXCEPTION 'Missing private driver fare terms';
               END IF;
               IF to_regprocedure('public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)') IS NULL
-                OR to_regprocedure('public.customer_counter_driver_offer(uuid,numeric)') IS NULL
+                OR to_regprocedure('public.customer_accept_driver_offer(uuid)') IS NULL
+                OR to_regprocedure('public.customer_decline_driver_offer(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing strict driver-set fare RPCs';
+              END IF;
+              IF to_regprocedure('public.customer_counter_driver_offer(uuid,numeric)') IS NULL
                 OR to_regprocedure('public.driver_respond_to_counteroffer(uuid,boolean)') IS NULL
                 OR to_regprocedure('public.driver_counter_customer_offer(uuid,numeric)') IS NULL
-                OR to_regprocedure('public.customer_decline_driver_counteroffer(uuid)') IS NULL
-                OR to_regprocedure('public.customer_accept_driver_offer(uuid)') IS NULL THEN
-                RAISE EXCEPTION 'Missing hybrid fare negotiation RPCs';
+                OR to_regprocedure('public.customer_decline_driver_counteroffer(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Legacy negotiation RPCs required for privilege revocation are missing';
               END IF;
               IF NOT EXISTS (
                 SELECT 1 FROM information_schema.columns
