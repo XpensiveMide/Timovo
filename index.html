@@ -6401,7 +6401,7 @@ async function loadDriverDashboard() {
     }catch(error){
       if(currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")status.textContent="We could not confirm the location update. Refresh your driver workspace before trying again.";
     }finally{
-      b.disabled=false;
+      if(dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")b.disabled=false;
     }
   };
   const vehicleArrangement=document.getElementById("vehicleArrangement");
@@ -6493,7 +6493,7 @@ async function loadDriverDashboard() {
     }catch(error){
       if(currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")status.textContent="We could not confirm the save. Refresh your driver workspace before trying again.";
     }finally{
-      button.disabled=false;
+      if(dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")button.disabled=false;
     }
   };
    document.getElementById("vehicleForm").onsubmit = async (event) => {
