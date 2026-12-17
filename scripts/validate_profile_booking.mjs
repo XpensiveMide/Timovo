@@ -163,6 +163,17 @@ const driverOfferHandler = section(
 requireText(driverOfferHandler, "if(!window.confirm(fareReview))return;\n        if(!isCurrent())return;", "fare offer context must be current after confirmation");
 requireText(driverOfferHandler, "catch (error) {\n          if(isCurrent())statusMessage(", "stale fare-offer errors must not update another workspace");
 
+// Driver request cards should append their fare explanation once without
+// moving the already-rendered title and route to the bottom of the card.
+const driverOpenBookings = section(
+  "async function loadDriverOpenBookings()",
+  "function statusMessage(text)",
+  "driver open-booking card layout"
+);
+requireText(driverOpenBookings, "card.append(journeyBadge,title,route,requestDetails,requestAge);", "driver request card initial reading order");
+requireText(driverOpenBookings, "card.appendChild(fareNote);", "fare explanation appended after route details");
+if (driverOpenBookings.includes("card.append(title, route, fareNote);")) throw new Error("Driver request card must not move its title and route after request details.");
+
 // Completed-trip history must reject older overlapping loads and account switches.
 const completedTripsLoader = section(
   "let latestDriverCompletedTripsLoad=0;",
