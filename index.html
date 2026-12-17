@@ -9574,18 +9574,20 @@ function clearAccountScopedWorkspace() {
   timovoAiRequestSequence.passenger++;
   timovoAiRequestSequence.driver++;
   timovoAiRequestSequence.admin++;
-  ["driverAiThread","adminAiThread"].forEach(id=>{
+  ["passengerAiThread","driverAiThread","adminAiThread"].forEach(id=>{
     const element=document.getElementById(id);
     if(element)element.replaceChildren();
   });
-  ["driverAiPrompt","adminAiPrompt"].forEach(id=>{
+  ["passengerAiPrompt","driverAiPrompt","adminAiPrompt"].forEach(id=>{
     const element=document.getElementById(id);
     if(element)element.value="";
   });
-  ["driverAiSend","adminAiSend"].forEach(id=>{
+  ["passengerAiSend","driverAiSend","adminAiSend"].forEach(id=>{
     const element=document.getElementById(id);
     if(element)element.disabled=false;
   });
+  const passengerAiStatus=document.getElementById("passengerAiStatus");
+  if(passengerAiStatus)passengerAiStatus.textContent="Ready for your next question.";
   const driverAiStatus=document.getElementById("driverAiStatus");
   if(driverAiStatus)driverAiStatus.textContent="Ready for your next question.";
   const adminAiStatus=document.getElementById("adminAiStatus");
