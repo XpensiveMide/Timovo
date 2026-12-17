@@ -408,4 +408,14 @@ requireText(passengerCancelActions, "if(!isCurrentPassengerLoad()||cancel.disabl
 requireText(passengerCancelActions, 'db.rpc("customer_cancel_assigned_booking"', "assigned-trip cancellation must use the guarded server action");
 requireText(passengerCancelActions, 'db.rpc("customer_cancel_pending_booking"', "pending-booking cancellation must use the guarded server action");
 
+const passengerOfferActions=section(
+  "async function loadBookingsInternal(loadId){",
+  "function statusMessage(",
+  "passenger driver-offer actions"
+);
+requireText(passengerOfferActions, 'const {data:acceptData,error:acceptError}=await db.rpc("customer_accept_driver_offer"', "driver acceptance must inspect the RPC confirmation payload");
+requireText(passengerOfferActions, 'acceptData.status!=="accepted"||acceptData.offer_id!==offer.id', "driver acceptance must confirm the expected accepted offer");
+requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer"', "fare decline must inspect the RPC confirmation payload");
+requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "fare decline must confirm the expected rejected offer");
+
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
