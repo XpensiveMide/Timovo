@@ -3579,7 +3579,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   const bookingReference=String(createdBooking.id).slice(0,8).toUpperCase();
   message("bookingMessage",scheduledAt
    ?(chosenLocation?.is_active?"Reservation "+bookingReference+" saved as Pending for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". A driver is not assigned yet.":"Reservation "+bookingReference+" saved, but this area is not active yet.")
-   :(chosenLocation?.is_active?"Booking "+bookingReference+" saved. Status: Pending. A driver may respond when available; no driver has been dispatched or assigned yet.":"Booking "+bookingReference+" saved, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
+   :(chosenLocation?.is_active?"Booking "+bookingReference+" saved. Status: Pending. A driver may respond when available. No driver has been dispatched or assigned yet.":"Booking "+bookingReference+" saved, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
   document.getElementById("bookingForm").reset();
   updateIntercityFields();
   selectedPickupCoordinates=null;
