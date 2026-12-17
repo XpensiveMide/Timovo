@@ -452,6 +452,16 @@ requireText(passengerOfferActions, 'Checking driver status…', "cold-load fare 
 requireText(passengerOfferActions, 'acceptanceNeedsRefresh=true;', "failed acceptance must require a fresh status check before retry");
 requireText(passengerOfferActions, 'accept.textContent="Refresh to check availability";', "a raced or failed acceptance must not re-enable a stale offer");
 requireText(passengerOfferActions, 'accept.setAttribute("aria-label",offerEligible', "fare acceptance state must be accessible to screen readers");
+
+// Notification subscriptions must reconcile missed events when Realtime
+// reconnects, including after iOS suspends the page in the background.
+const notificationRealtime = section(
+  "async function syncNotificationsRealtime(){",
+  "async function loadNotifications()",
+  "notification Realtime recovery"
+);
+requireText(notificationRealtime, 'else if(status==="SUBSCRIBED"){', "notification reconnect must be handled explicitly");
+requireText(notificationRealtime, "if(isCurrent())void loadNotificationsInternal();", "notification reconnect must fetch missed notifications");
 requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer"', "fare decline must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "fare decline must confirm the expected rejected offer");
 
