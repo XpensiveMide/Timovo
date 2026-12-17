@@ -5726,7 +5726,7 @@ async function loadBookingsInternal(loadId){
     cancelAssigned.className="secondary";cancelAssigned.type="button";
     cancelAssigned.textContent="Cancel assigned trip";
     cancelAssigned.onclick=async()=>{
-      if(!isCurrentPassengerLoad())return;
+      if(!isCurrentPassengerLoad()||cancelAssigned.disabled)return;
       const reason=requestCancellationReason("trip");
       if(!reason)return;
       if(!confirm("Cancel this assigned trip and notify the driver?"))return;
@@ -5749,7 +5749,7 @@ async function loadBookingsInternal(loadId){
     const cancel=document.createElement("button");
     cancel.className="secondary";cancel.type="button";cancel.textContent="Cancel booking";
     cancel.onclick=async()=>{
-      if(!isCurrentPassengerLoad())return;
+      if(!isCurrentPassengerLoad()||cancel.disabled)return;
       const reason=requestCancellationReason("booking");
       if(!reason)return;
       if(!confirm("Cancel this booking request?"))return;
