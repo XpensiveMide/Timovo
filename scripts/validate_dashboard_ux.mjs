@@ -258,6 +258,14 @@ if (!html.includes('.in("status",["accepted","arrived","in_progress"]).limit(1)'
 if (!html.includes("clearAccountScopedWorkspace();")) {
   throw new Error("Workspace switching must clear stale role-specific rendered data before reloading.");
 }
+const workspaceCleanupStart=html.indexOf("function clearAccountScopedWorkspace()");
+const workspaceCleanupEnd=html.indexOf("async function loadAdminPassengerSupport()",workspaceCleanupStart);
+const workspaceCleanup=html.slice(workspaceCleanupStart,workspaceCleanupEnd);
+for(const panelId of ["supportCasesPanel","driverAiPanel","safetySupportPanel","trustedContactsCard","notificationPanel","profilePanel"]){
+  if(!workspaceCleanup.includes('"'+panelId+'"')){
+    throw new Error("Account transitions must hide the previously opened private panel: "+panelId+".");
+  }
+}
 if (!html.includes("if(driverPresenceWatchId!==null)await timovoStopDriverPresence();")) {
   throw new Error("Leaving the driver workspace must stop online-presence location sharing.");
 }
