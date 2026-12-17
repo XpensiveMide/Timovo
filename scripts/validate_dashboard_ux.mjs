@@ -62,7 +62,7 @@ const roleActionTargets = [
   "adminOverviewCards","timovoSecurityCentre","adminAiPanel"
 ];
 for (const target of roleActionTargets) {
-  if (!html.includes('id="' + target + '"') && !html.includes('id=\\\"' + target + '\\\"')) {
+  if (!html.includes('id="' + target + '"') && !html.includes('.id="' + target + '"') && !html.includes('id=\\\"' + target + '\\\"')) {
     throw new Error("Role quick-access destination is missing: " + target);
   }
 }
