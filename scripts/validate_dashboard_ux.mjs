@@ -342,7 +342,7 @@ for (const target of roleShortcutTargets) {
   }
 }
 const roleQuickAccessStart = html.indexOf("function renderTimovoRoleQuickAccess(role){");
-const roleQuickAccessEnd = html.indexOf("\\nfunction moveTimovoRolePanelsIntoAccount()", roleQuickAccessStart);
+const roleQuickAccessEnd = html.indexOf("\nfunction moveTimovoRolePanelsIntoAccount()", roleQuickAccessStart);
 const roleQuickAccess = html.slice(roleQuickAccessStart, roleQuickAccessEnd);
 if (roleQuickAccessStart < 0 || roleQuickAccessEnd < 0 ||
     !roleQuickAccess.includes('if(target==="booking"){openPassengerBooking();return;}') ||
