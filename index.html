@@ -7518,7 +7518,21 @@ async function loadDriverOpenBookingsInternal() {
       send.className = "primary";
       send.type = "button";
       send.textContent = "Send fare to passenger";
+      const locationReadyForOffer=!presenceError&&hasFreshDriverLocation&&presenceAge>=0&&presenceAge<=90000;
+      if(!locationReadyForOffer){
+        send.disabled=true;
+        send.textContent="Share live location first";
+        const locationRequired=document.createElement("p");
+        locationRequired.className="muted";
+        locationRequired.textContent="A fresh GPS location is required before you can send a fare offer. Turn on live location sharing, then refresh requests.";
+        card.appendChild(locationRequired);
+      }
       send.onclick = async () => {
+        if(!locationReadyForOffer||Date.now()-new Date(driverPresence.updated_at).getTime()>90000){
+          send.disabled=true;
+          statusMessage("Share live location and refresh your requests before sending a fare offer.");
+          return;
+        }
         if(!compatibleVehicles.length){statusMessage("You need an approved "+requestedCategory+" vehicle for this request.");return;}
         const amount = Number(fare.value);
         if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
