@@ -356,4 +356,19 @@ for(const specialTarget of ['if(target==="safetySupportPanel")','if(target==="su
   }
 }
 
+const workspaceSwitchStart=html.indexOf("async function switchTimovoWorkspace(workspace){");
+const workspaceSwitchEnd=html.indexOf("\nfunction renderTimovoRoleQuickAccess(role)",workspaceSwitchStart);
+const workspaceSwitch=html.slice(workspaceSwitchStart,workspaceSwitchEnd);
+if(workspaceSwitchStart<0||workspaceSwitchEnd<0||
+   !workspaceSwitch.includes('if(activeTripsError||!Array.isArray(activeTrips))')||
+   !workspaceSwitch.includes('if(activeTrips.length){')||
+   workspaceSwitch.indexOf('if(activeTripsError||!Array.isArray(activeTrips))')>workspaceSwitch.indexOf('clearAccountScopedWorkspace();')){
+  throw new Error("Driver workspace switching must fail closed unless the active-trip check returns a confirmed array with no active journeys.");
+}
+if(!workspaceSwitch.includes('driverPresenceWatchId!==null')||
+   !workspaceSwitch.includes('await timovoStopDriverPresence();')||
+   !workspaceSwitch.includes('stopDriverTripLocationWatch();')){
+  throw new Error("Leaving the driver workspace must stop driver location sharing and its trip watcher.");
+}
+
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
