@@ -171,7 +171,7 @@ def main():
         avatar_bytes, expected={200}
     )
     _, forged_avatar_upload, _ = request(
-        "POST", f"{api}/storage/v1/object/profile-photos/{other_id}/{run_tag}-forged.png",
+        "POST", f"{api}/storage/v1/object/profile-photos/{driver_id}/{run_tag}-forged.png",
         {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}",
          "Content-Type": "image/png", "x-upsert": "false"},
         avatar_bytes, expected={400, 401, 403}
