@@ -174,6 +174,22 @@ requireText(driverOpenBookings, "card.append(journeyBadge,title,route,requestDet
 requireText(driverOpenBookings, "card.appendChild(fareNote);", "fare explanation appended after route details");
 if (driverOpenBookings.includes("card.append(title, route, fareNote);")) throw new Error("Driver request card must not move its title and route after request details.");
 
+// Driver navigation must reject out-of-range pickup coordinates and fall back
+// to the written address, matching destination-coordinate validation.
+const activeTripNavigation = section(
+  "async function loadDriverActiveTripsInternal",
+  "function bookingVehicleCategory",
+  "driver active-trip navigation coordinates"
+);
+for (const value of [
+  "Number(trip.pickup_latitude)>=-90",
+  "Number(trip.pickup_latitude)<=90",
+  "Number(trip.pickup_longitude)>=-180",
+  "Number(trip.pickup_longitude)<=180",
+  "Number(trip.destination_latitude)>=-90",
+  "Number(trip.destination_longitude)<=180"
+]) requireText(activeTripNavigation, value, "active-trip navigation coordinate invariant: " + value);
+
 // Driver request-list network failures must recover without writing into a
 // different account, role, or newer overlapping refresh.
 const driverOpenBookingsWrapper = section(
