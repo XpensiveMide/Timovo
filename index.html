@@ -10619,51 +10619,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 </script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b940f2552f16401980fb7bc7e22ec398"}'></script><!-- End Cloudflare Web Analytics -->
 
-<script id="timovo-simple-dashboard-navigation">
-(function(){
- "use strict";
- function jump(id){
-  const target=document.getElementById(id);
-  if(!target)return;
-  target.classList.remove("hidden");
-  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
- }
- function addNav(host,className,items){
-  if(!host||host.querySelector(":scope > ."+className))return;
-  const nav=document.createElement("nav");
-  nav.className="timovo-simple-shortcuts "+className;
-  nav.setAttribute("aria-label","Quick actions");
-  items.forEach(item=>{
-   const button=document.createElement("button");
-   button.type="button";button.textContent=item.label;
-   if(item.primary)button.classList.add("primary");
-   button.addEventListener("click",item.action);
-   nav.appendChild(button);
-  });
-  host.insertBefore(nav,host.firstChild);
- }
- function enhance(){
-  const role=window.timovoAccountRole||"";
-  document.documentElement.dataset.timovoRole=role;
-  const driver=document.getElementById("driverDashboard");
-  if(role==="driver"&&driver){
-   addNav(driver,"timovo-driver-shortcuts",[
-    {label:"Availability",primary:true,action:()=>jump("driverAvailability")},
-    {label:"Requests",action:()=>jump("driverOpenBookings")},
-    {label:"Active trip",action:()=>jump("driverActiveTrips")},
-    {label:"Trip history",action:()=>jump("driverCompletedTrips")}
-   ]);
-  }
- }
- function start(){
-  enhance();
-  const observer=new MutationObserver(()=>enhance());
-  const dashboardRoot=document.getElementById("roleDashboardWorkspace")||document.body;
-  observer.observe(dashboardRoot,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden"]});
- }
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
-})();
-</script>
+
 </body>
 </html>
 
