@@ -44,7 +44,7 @@ for (const obsolete of ["ctControlTowerNav", "ct-menu-toggle", "ct-more-tools", 
 
 const profilePhotoHandlerStart = html.indexOf('document.getElementById("profilePhoto").addEventListener("change",async event=>{');
 const profileSaveHandlerStart = html.indexOf('document.getElementById("saveProfile").addEventListener("click",async()=>{');
-const profileSaveHandlerEnd = html.indexOf('});', profileSaveHandlerStart) + 3;
+const profileSaveHandlerEnd = html.indexOf('\n});\n', profileSaveHandlerStart) + 4;
 const profilePhotoHandlerEnd = profileSaveHandlerStart;
 const profilePhotoHandler = html.slice(profilePhotoHandlerStart, profilePhotoHandlerEnd);
 const profileSaveHandler = html.slice(profileSaveHandlerStart, profileSaveHandlerEnd);
