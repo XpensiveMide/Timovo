@@ -32,7 +32,7 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 ## Passenger journeys
 
 - [ ] Local ride booking and service/vehicle selection.
-- [ ] Driver-first fare quote, passenger accept/reject/counter, and clear final fare lock.
+- [ ] Driver-first single final fare quote; passenger accepts or declines only; no counteroffers.
 - [ ] Fair-fare guidance with minimum sample thresholds and privacy protection.
 - [ ] Pickup and destination landmarks, map pin correction, and address confirmation.
 - [ ] Immediate and scheduled bookings, dispatch window, edits, cancellations, and clear rules.
@@ -46,8 +46,7 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 - [ ] Driver profile, vehicle registration, licence, required documents, verification, and expiry handling.
 - [ ] Availability, service city/area, GPS freshness, online/offline state, and active-trip locking.
 - [ ] Driver receives relevant offers and can quote a fare with a private minimum.
-- [ ] Driver can accept or decline passenger counteroffers without exposing private minimum fare.
-- [ ] Driver can counter passenger offers; passenger can accept or decline.
+- [ ] Passenger can accept or decline a driver's final quote; acceptance assigns the original quoted fare server-side.
 - [ ] Offer expiry, duplicate submission protection, concurrency/locking, and stale-state recovery.
 - [ ] Arrived, pickup confirmation, in-progress, completed, cancellation, and dispute states.
 - [ ] Earnings ledger, commissions/fees, payout eligibility, payout history, and reconciliation.
@@ -147,6 +146,19 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 - Fare negotiation state-transition, local Auth/TOTP, and private Storage tests have not yet passed; they must run after the ACL check is green.
 - Profile-photo persistence after a real iPhone refresh still requires user-device verification.
 - Do not treat this register as evidence that unchecked features are implemented.
+
+## Superseding checkpoint (17 December 2026)
+
+- Current pricing policy is strict driver-set pricing, not fare negotiation: one final driver quote; passenger accepts or declines only. The 16 December fare-negotiation checklist and replay notes below are historical and are superseded by migrations `20261216042651`, `20261216043026`, `20261216043206`, and `20261216043506`.
+- Updated checklist items above to match the current product rules. Legacy negotiation columns/RPCs remain for compatibility but are forced inert and revoked for authenticated clients.
+- The strict-fare schema replay assertions now verify the final quote, passenger acceptance/decline, and disabled legacy RPC permissions.
+- Inline JavaScript syntax checks passed on the latest relevant page commits. This does not prove end-to-end functionality.
+- A previous disposable replay reached the local Auth/Storage integration step, then failed because the synthetic legacy-offer test fired unrelated driver-eligibility triggers. The test has been changed to disable only those two validation triggers while keeping the strict-fare trigger enabled. This is a test-fixture correction, not a relaxation of production authorization.
+- Added a disposable profile-photo integration test: verify the public 5 MB profile-photo bucket, owner-folder upload restriction, public image retrieval, and persistence of `profiles.avatar_url` after a fresh profile read. The test also checks that another user cannot upload into the driver's folder.
+- Read-only inspection of live TIMOVO confirmed the `profile-photos` bucket is public with a 5 MB limit and JPEG/PNG/WebP types; authenticated uploads are restricted to the caller's own folder. The live `profiles` table has owner-only update RLS, and the Auth signup trigger creates each profile row.
+- Latest feature-branch test commit: `1a565c7a349bf50f2e06fba303fcd7cd34e57754`. Latest schema replay: `49968392110`, queued at the time of this update. Do not mark the new strict-fare/Auth/profile-photo checks passed until the latest replay completes.
+- Profile photo persistence still requires a real iPhone refresh/re-login check after CI passes.
+- No production migration, production deployment, PR merge, live payment activation, or launch has occurred.
 
 ## Latest replay result (16 December 2026)
 
