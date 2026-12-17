@@ -365,9 +365,13 @@ def main():
     booking_diagnostics = subprocess.run(
         ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
          "SELECT jsonb_build_object("
-         "'policies',(SELECT jsonb_agg(jsonb_build_object('name',policyname,'cmd',cmd,'roles',roles,'qual',qual,'with_check',with_check)) FROM pg_policies WHERE schemaname='public' AND tablename='bookings'),"
-         "'triggers',(SELECT jsonb_agg(jsonb_build_object('name',t.tgname,'definition',pg_get_triggerdef(t.oid))) FROM pg_trigger t WHERE t.tgrelid='public.bookings'::regclass AND NOT t.tgisinternal),"
+         "'policies',(SELECT jsonb_agg(jsonb_build_object('name',policyname,'cmd',cmd,'permissive',permissive,'roles',roles,'qual',qual,'with_check',with_check)) FROM pg_policies WHERE schemaname='public' AND tablename='bookings'),"
+         "'table_rls',(SELECT jsonb_build_object('enabled',c.relrowsecurity,'forced',c.relforcerowsecurity) FROM pg_class c WHERE c.oid='public.bookings'::regclass),"
+         "'triggers',(SELECT jsonb_agg(jsonb_build_object('name',t.tgname,'definition',pg_get_triggerdef(t.oid),'function',pg_get_functiondef(t.tgfoid))) FROM pg_trigger t WHERE t.tgrelid='public.bookings'::regclass AND NOT t.tgisinternal),"
          "'profile_role',(SELECT role FROM public.profiles WHERE id='" + passenger_id + "'::uuid),"
+         "'is_admin',(SELECT EXISTS(SELECT 1 FROM public.admin_users WHERE user_id='" + passenger_id + "'::uuid)),"
+         "'has_driver_row',(SELECT EXISTS(SELECT 1 FROM public.drivers WHERE id='" + passenger_id + "'::uuid)),"
+         "'service_city_active',(SELECT EXISTS(SELECT 1 FROM public.service_cities WHERE lower(city)='igbara-odo' AND lower(state)='ekiti' AND country='Nigeria' AND is_active=true)),"
          "'insert_grant',has_table_privilege('authenticated','public.bookings','INSERT'))::text"],
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip()
