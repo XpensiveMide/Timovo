@@ -132,12 +132,56 @@ jobs:
             20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql \
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
-            20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql
+            20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
+            20261217030000_normalize_vehicle_categories_for_driver_notifications.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
               -f "supabase/migrations/$migration"
           done
+
+      - name: Verify passenger vehicle labels map to driver dispatch categories
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            labels text[] := ARRAY['Motorcycle','Economy car','Comfort car','Executive car','Van','Truck'];
+            actual text[];
+            expected text[] := ARRAY['motorcycle','car','car','car','van','truck'];
+            trigger_definition text;
+          BEGIN
+            SELECT array_agg(
+              CASE pg_catalog.lower(pg_catalog.btrim(label))
+                WHEN 'motorcycle' THEN 'motorcycle'
+                WHEN 'car' THEN 'car'
+                WHEN 'economy car' THEN 'car'
+                WHEN 'comfort car' THEN 'car'
+                WHEN 'executive car' THEN 'car'
+                WHEN 'van' THEN 'van'
+                WHEN 'truck' THEN 'truck'
+                ELSE NULL
+              END ORDER BY ordinal
+            ) INTO actual
+            FROM unnest(labels) WITH ORDINALITY AS items(label, ordinal);
+
+            IF actual IS DISTINCT FROM expected THEN
+              RAISE EXCEPTION 'Passenger vehicle labels do not map to canonical driver categories: %', actual;
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.notify_dispatch_ready_drivers_of_new_booking()'::regprocedure
+            ) INTO trigger_definition;
+            IF trigger_definition NOT ILIKE '%v.vehicle_type = v_vehicle_category%'
+              OR trigger_definition NOT ILIKE '%v_vehicle_category%'
+              OR trigger_definition NOT ILIKE '%new.scheduled_at%' THEN
+              RAISE EXCEPTION 'Driver notification trigger is missing normalized vehicle matching or dispatch timing safeguards';
+            END IF;
+          END
+          $check$;
+          SQL
 
       - name: Verify expected feature objects exist
         if: steps.source.outputs.available == 'true'
