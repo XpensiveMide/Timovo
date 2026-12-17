@@ -5904,6 +5904,16 @@ async function loadDriverDashboard() {
   const status = document.getElementById(applicationEntry ? "driverApplicationEntryMessage" : "driverMessage");
   const application = document.getElementById(applicationEntry ? "driverApplicationEntryForm" : "driverApplication");
   const vehicles = document.getElementById("driverVehicles");
+  const clearDriverOperationalPanels=()=>{
+    latestDriverActiveTripsLoad++;
+    latestDriverOpenBookingsLoad++;
+    timovoStopDriverPresenceWatch();
+    stopDriverTripLocationWatch();
+    ["driverAvailability","driverOpenBookings","driverActiveTrips","driverCompletedTrips","driverWeeklyGoals","driverAiThread"].forEach(id=>{
+      document.getElementById(id)?.replaceChildren();
+    });
+    document.getElementById("driverAiPanel")?.classList.add("hidden");
+  };
 
   if (!currentUser) {
     document.getElementById("driverAiPanel").classList.add("hidden");
@@ -5930,14 +5940,12 @@ async function loadDriverDashboard() {
     status.textContent = "We could not check your driver status. Check your connection and refresh your driver workspace.";
     application.innerHTML = "";
     vehicles.innerHTML = "";
-    document.getElementById("driverAvailability").innerHTML = "";
-    document.getElementById("driverOpenBookings").innerHTML = "";
+    clearDriverOperationalPanels();
     return;
   }
 
   if (!driver) {
-    document.getElementById("driverAvailability").innerHTML = "";
-    document.getElementById("driverOpenBookings").innerHTML = "";
+    clearDriverOperationalPanels();
     status.textContent = "You are not registered as a driver yet.";
     application.innerHTML = `
       <section class="driver-onboarding-intro" aria-labelledby="driverOnboardingTitle">
