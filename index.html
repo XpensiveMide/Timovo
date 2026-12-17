@@ -3209,20 +3209,35 @@ function appendAiMessage(threadId,speaker,message){
  while(thread.children.length>12)thread.removeChild(thread.firstChild);
  thread.scrollTop=thread.scrollHeight;
 }
+let timovoAiRequestSequence={passenger:0,driver:0,admin:0};
 async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonId){
   const input=document.getElementById(inputId),status=document.getElementById(statusId),button=document.getElementById(buttonId);
   const prompt=input?.value.trim();
+  if(!input||!status||!button)return;
   if(!prompt){status.textContent="Enter a question first.";return;}
+  const expectedUserId=currentUser?.id||null;
+  const expectedRole=window.timovoAccountRole||null;
+  const isPrivateMode=mode!=="driver_public";
+  const requestId=isPrivateMode?++timovoAiRequestSequence[mode]:0;
+  const isCurrentRequest=()=>!isPrivateMode||
+    (!!expectedUserId&&expectedRole===mode&&currentUser?.id===expectedUserId&&
+     window.timovoAccountRole===expectedRole&&timovoAiRequestSequence[mode]===requestId);
+  if(isPrivateMode&&!isCurrentRequest()){
+    status.textContent="Reopen your authorised workspace before using this assistant.";
+    return;
+  }
   button.disabled=true;
   let accessToken=null;
   try{
-    if(mode!=="driver_public"){
+    if(isPrivateMode){
       status.textContent="Checking your secure TIMOVO session...";
       let {data:sessionData,error:sessionError}=await db.auth.getSession();
+      if(!isCurrentRequest())return;
       if(sessionError)throw sessionError;
       let session=sessionData?.session;
       if(!session || (session.expires_at && session.expires_at*1000 < Date.now()+60000)){
         const refreshed=await db.auth.refreshSession();
+        if(!isCurrentRequest())return;
         if(refreshed.error)throw refreshed.error;
         session=refreshed.data?.session;
       }
@@ -3232,11 +3247,14 @@ async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonI
         return;
       }
     }
+    if(!isCurrentRequest())return;
     appendAiMessage(threadId,"You",prompt);
     input.value="";
     status.textContent=mode==="driver_public"?"TIMOVO AI is preparing driver guidance...":"TIMOVO AI is preparing a response...";
     const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({mode,prompt})});
+    if(!isCurrentRequest())return;
     const payload=await response.json().catch(()=>({}));
+    if(!isCurrentRequest())return;
     if(!response.ok||!payload.ok||typeof payload.answer!=="string"){
       const reason=payload.error||("TIMOVO AI returned an error ("+response.status+").");
       status.textContent=reason;
@@ -3246,9 +3264,9 @@ async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonI
     appendAiMessage(threadId,"TIMOVO AI",payload.answer);
     status.textContent="Guidance only · no booking, payment, dispatch or account action was performed.";
   }catch(error){
-    status.textContent=error?.message||"Could not connect to TIMOVO AI. Please try again.";
+    if(isCurrentRequest())status.textContent=error?.message||"Could not connect to TIMOVO AI. Please try again.";
   }finally{
-    button.disabled=false;
+    if(isCurrentRequest())button.disabled=false;
   }
 }
 document.addEventListener("click",event=>{
@@ -9551,6 +9569,27 @@ function clearAccountScopedWorkspace() {
   latestDriverVerificationDocumentRequest++;
   latestDriverVehicleListRequest++;
   latestDriverVehicleDocumentRequest++;
+  // Invalidate private AI replies so an old account's delayed response cannot
+  // be appended to a newly opened workspace.
+  timovoAiRequestSequence.passenger++;
+  timovoAiRequestSequence.driver++;
+  timovoAiRequestSequence.admin++;
+  ["driverAiThread","adminAiThread"].forEach(id=>{
+    const element=document.getElementById(id);
+    if(element)element.replaceChildren();
+  });
+  ["driverAiPrompt","adminAiPrompt"].forEach(id=>{
+    const element=document.getElementById(id);
+    if(element)element.value="";
+  });
+  ["driverAiSend","adminAiSend"].forEach(id=>{
+    const element=document.getElementById(id);
+    if(element)element.disabled=false;
+  });
+  const driverAiStatus=document.getElementById("driverAiStatus");
+  if(driverAiStatus)driverAiStatus.textContent="Ready for your next question.";
+  const adminAiStatus=document.getElementById("adminAiStatus");
+  if(adminAiStatus)adminAiStatus.textContent="Locked until administrator MFA is verified.";
 
   timovoTrustedContacts = [];
   currentProfileAvatarUrl = "";
