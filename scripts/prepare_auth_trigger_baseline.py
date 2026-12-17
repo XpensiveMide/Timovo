@@ -80,10 +80,12 @@ def connection_environment(url):
     return env
 
 
-def capture(output_path="/tmp/timovo-auth-trigger-baseline.sql", runner=subprocess.run):
-    url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
+def capture(output_path=None, runner=subprocess.run):
+    url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL") or os.environ.get("TIMOVO_BACKUP_DB_URL")
     if not url:
         raise RuntimeError("Missing TIMOVO_SCHEMA_SOURCE_DB_URL")
+    if output_path is None:
+        output_path = os.environ.get("TIMOVO_AUTH_TRIGGER_BASELINE_OUTPUT", "/tmp/timovo-auth-trigger-baseline.sql")
     result = runner(
         ["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", QUERY],
         check=True,
