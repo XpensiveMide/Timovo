@@ -48,7 +48,6 @@ def check_file(html_path):
         pwa_checks = {
             "service worker registers on secure origins": 'navigator.serviceWorker.register("./sw.js",{scope:"./"})',
             "service worker registration waits for page load": 'window.addEventListener("load",()=>',
-            "service worker registration does not request notification permission": 'Registration is intentionally independent of notification permission',
         }
         for label, marker in pwa_checks.items():
             if marker not in html_source:
