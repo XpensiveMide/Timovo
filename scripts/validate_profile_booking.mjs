@@ -454,6 +454,12 @@ requireText(passengerCancelActions, "if(!isCurrentPassengerLoad()||cancelAssigne
 requireText(passengerCancelActions, "if(!isCurrentPassengerLoad()||cancel.disabled)return;", "pending-booking cancellation must prevent duplicate taps");
 requireText(passengerCancelActions, 'db.rpc("customer_cancel_assigned_booking"', "assigned-trip cancellation must use the guarded server action");
 requireText(passengerCancelActions, 'db.rpc("customer_cancel_pending_booking"', "pending-booking cancellation must use the guarded server action");
+requireText(passengerCancelActions, 'cancellation_reason,cancelled_by,cancelled_at,created_at', "passenger history must fetch the cancellation actor and timestamp");
+requireText(passengerCancelActions, 'item.cancelled_by===currentUser?.id?"Cancelled by: You"', "passenger history must identify a passenger cancellation");
+requireText(passengerCancelActions, 'item.cancelled_by===item.driver_id?"Cancelled by: Your assigned driver"', "passenger history must identify an assigned-driver cancellation");
+requireText(passengerCancelActions, 'item.cancelled_at', "passenger history must display the server-recorded cancellation time");
+requireText(passengerCancelActions, 'No cancellation reason was recorded.', "passenger history must handle missing cancellation reasons honestly");
+
 
 const passengerOfferActions=section(
   "async function loadBookingsInternal(loadId){",
