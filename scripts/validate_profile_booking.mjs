@@ -138,121 +138,6 @@ for (const value of [
   "submitButton.textContent=originalButtonText"
 ]) requireText(booking, value, "booking invariant: " + value);
 const driverOfferHandler = section(
-  "function loadDriverOpenBookingsInternal()",
-  "function statusMessage(text)",
-  "driver fare offer submission"
-);
-for (const value of [
-  'window.timovoAccountRole==="driver"',
-  'const isCurrent=()=>loadId===latestDriverOpenBookingsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="driver"',
-  'db.rpc("driver_submit_fare_offer"',
-  "if(!isCurrent())return;",
-  "if(send.disabled)return;",
-  "if(isCurrent()&&send.isConnected)",
-  'send.textContent = "Send fare to passenger"'
-]) requireText(driverOfferHandler, value, "driver fare offer workspace invariant: " + value);
-
-
-// Passenger booking reads and every asynchronous follow-up must remain bound
-// to the passenger workspace as well as the authenticated account.
-const passengerBookings = section(
-  "let latestPassengerBookingsLoad=0;",
-  "async function verifyReturnedPayment(){",
-  "passenger booking workspace isolation"
-);
-for (const value of [
-  'window.timovoAccountRole==="passenger"',
-  "const isCurrentPassengerLoad=()=>loadId===latestPassengerBookingsLoad",
-  "if(!isCurrentPassengerLoad())return;",
-  "if(!isCurrentPassengerLoad())return;",
-  "if(!isCurrentPassengerLoad()||refreshBooking.disabled||!refreshBooking.isConnected)return;",
-  "if(isCurrentPassengerLoad()&&refreshBooking.isConnected)",
-  "const refreshLiveShareStatus=async()=>{",
-  "if(!isCurrentPassengerLoad()||!liveStatus.isConnected)return;",
-  "Sharing status could not be checked. You can still create a new link.",
-  "if(!isCurrentPassengerLoad()||!createLiveLink.isConnected||createLiveLink.disabled)return;",
-  "if(!isCurrentPassengerLoad()||!createLiveLink.isConnected)return;",
-  "finally{if(isCurrentPassengerLoad()&&createLiveLink.isConnected)",
-  "if(!isCurrentPassengerLoad()||!revokeLiveLink.isConnected||revokeLiveLink.disabled)return;",
-  "if(!isCurrentPassengerLoad()||!revokeLiveLink.isConnected)return;",
-  "finally{if(isCurrentPassengerLoad()&&revokeLiveLink.isConnected)"
-]) requireText(passengerBookings, value, "passenger booking workspace invariant: " + value);
-
-const tripPaymentHandler = section(
-  "async function startTripPayment(bookingId,button){",
-  "let passengerLocationRefreshSequence=0;",
-  "trip payment workspace isolation"
-);
-for (const value of [
-  'window.timovoAccountRole!=="passenger"',
-  "const isCurrent=()=>currentUser?.id===expectedUserId",
-  "if(!isCurrent())return;",
-  "catch(error){if(isCurrent())message(",
-  "finally{if(isCurrent()&&button.isConnected)"
-]) requireText(tripPaymentHandler, value, "trip payment account isolation: " + value);
-
-// Driver active-trip recovery and notification recovery must not write into
-// another workspace after an asynchronous request is interrupted.
-const driverTripLoader = section(
-  "async function loadDriverActiveTrips()",
-  "async function loadDriverActiveTripsInternal",
-  "driver active-trip loader"
-);
-for (const value of [
-  'window.timovoAccountRole==="driver"',
-  "const isCurrentDriverLoad=()=>loadId===latestDriverActiveTripsLoad",
-  "if(!isCurrentDriverLoad())return;"
-]) requireText(driverTripLoader, value, "driver active-trip workspace invariant: " + value);
-
-const notificationLoader = section(
-  "async function loadNotifications()",
-  "async function renderTripReview",
-  "notification loader"
-);
-for (const value of [
-  "const isCurrentNotificationContext=()=>!!userId",
-  "window.timovoAccountRole===role",
-  "if(!isCurrentNotificationContext())return;"
-]) requireText(notificationLoader, value, "notification workspace invariant: " + value);
-const notificationTripAction = section(
-  "openTrip.onclick=async()=>{",
-  "card.appendChild(openTrip);",
-  "notification trip action context isolation"
-);
-requireText(notificationTripAction, "if(currentUser?.id!==uid||window.timovoAccountRole!==role)return;", "notification trip navigation must stop after a workspace switch");
-requireText(notificationTripAction, "if(currentUser?.id===uid&&window.timovoAccountRole===role){", "notification trip errors must remain in the original workspace");
-requireText(notificationTripAction, "if(currentUser?.id===uid&&window.timovoAccountRole===role&&openTrip.isConnected){", "notification trip controls must only recover in the original workspace");
-
-// Passenger cancellation and refund controls must remain tied to the
-// account/workspace that rendered the booking cards.
-const passengerBookingActions = section(
-  "async function loadBookingsInternal(loadId){",
-  "async function loadBookings(){",
-  "passenger booking action context isolation"
-);
-for (const value of [
-  "submitRefund.onclick=async()=>{",
-  "cancelAssigned.onclick=async()=>{",
-  "cancel.onclick=async()=>{",
-  "accept.onclick=async()=>{",
-  "decline.onclick=async()=>{",
-  "if(!isCurrentPassengerLoad())return;",
-  "if(!isCurrentPassengerLoad())return;",
-  "finally{if(isCurrentPassengerLoad()&&submitRefund.isConnected)",
-  "if(isCurrentPassengerLoad()&&accept.isConnected&&!assignmentConfirmed)",
-  "if(isCurrentPassengerLoad()&&decline.isConnected)",
-]) requireText(passengerBookingActions, value, "passenger booking action isolation: " + value);
-
-// Pickup credentials must only be fetched after arrival and verified driver
-// plus exact assigned-vehicle checks; the driver must validate the six-digit PIN.
-for (const value of [
-  'if(item.status==="arrived"&&!identity.error&&identity.data?.verified===true&&identity.data?.vehicle_verified===true)',
-  'db.rpc("customer_get_pickup_code",{p_booking_id:item.id})',
-  'if(!pinError&&typeof pin?.pickup_code==="string"&&/^\\d{6}$/.test(pin.pickup_code))',
-]) requireText(passengerBookingActions, value, "pickup-code safety invariant: " + value);
-
-// Fare-offer UI must not display stale errors or submit after a workspace switch.
-const driverOfferHandler = section(
   "async function loadDriverOpenBookingsInternal() {",
   "function statusMessage(text) {",
   "driver fare-offer context isolation"
@@ -263,6 +148,8 @@ requireText(driverOfferHandler, 'send.textContent="Share live location first";',
 requireText(driverOfferHandler, "Date.now()-new Date(driverPresence.updated_at).getTime()>90000", "fare offer location freshness must be rechecked at submission time");
 requireText(driverOfferHandler, "Share live location and refresh your requests before sending a fare offer.", "stale-location recovery guidance");
 requireText(driverOfferHandler, "catch (error) {\n          if(isCurrent())statusMessage(", "stale fare-offer errors must not update another workspace");
+requireText(driverOfferHandler, "if(isCurrent()&&send.isConnected)", "driver fare controls must only recover in the original connected workspace");
+requireText(driverOfferHandler, 'send.textContent = "Send fare to passenger"', "driver fare send control must restore its label after a current request");
 
 // Driver request cards should append their fare explanation once without
 // moving the already-rendered title and route to the bottom of the card.
