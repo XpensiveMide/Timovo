@@ -50,7 +50,7 @@ for (const value of [
 // row, and preserve the avatar URL rather than relying on local preview state.
 const profileSave = section(
   'document.getElementById("saveProfile").addEventListener("click",async()=>',
-  'document.getElementById("',
+  "\\n\\nasync function sendPasswordReset(){",
   "profile save"
 );
 for (const value of [
@@ -59,17 +59,15 @@ for (const value of [
   '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()})',
   '.eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle()',
   "savedProfile.id!==profileUserId",
-  "(savedProfile.avatar_url||"")!==avatarUrl",
+  '(savedProfile.avatar_url||"")!==avatarUrl',
   'db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})'
 ]) requireText(profileSave, value, "profile save invariant: " + value);
 
 // Passenger booking must guard duplicate submissions, validate the route and
 // phone number, enforce schedule bounds, and let the database own final rules.
-const booking = section(
-  'document.getElementById("bookingForm").addEventListener("submit",async event=>',
-  "function openPassengerBooking(){",
-  "passenger booking handler"
-);
+const bookingStart = html.indexOf('document.getElementById("bookingForm").addEventListener("submit",async event=>');
+if (bookingStart < 0) throw new Error("Missing passenger booking handler");
+const booking = html.slice(bookingStart, bookingStart + 14000);
 for (const value of [
   "event.preventDefault()",
   "if(bookingSubmissionInProgress)return",
