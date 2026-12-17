@@ -7901,7 +7901,7 @@ async function loadDriverVehiclesInternal() {
     const detail=document.createElement("p");detail.className="muted";detail.textContent="Plate: "+(v.plate_number||"Not provided")+" · Vehicle review: "+v.verification_status.toUpperCase();
     item.append(title,detail);
     const docs=v.vehicle_verification_documents||[];
-    const latest=type=>docs.filter(d=>d.document_type===type).sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0))[0];
+    const latest=type=>docs.filter(d=>d.document_type===type).sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0)||String(b.id||"").localeCompare(String(a.id||"")))[0];
     const documentStatusList=document.createElement("div");documentStatusList.style.cssText="display:grid;gap:6px;margin:10px 0";
     ["vehicle_registration","insurance","roadworthiness"].forEach(type=>{
       const doc=latest(type);
@@ -7970,8 +7970,10 @@ async function loadDriverVehiclesInternal() {
       }catch(error){
         if(currentUser?.id===editUserId&&window.timovoAccountRole==="driver")statusMessage("The vehicle update could not be confirmed. Refresh your vehicle list before trying again.");
       }finally{
-        save.disabled=false;
-        save.textContent="Save vehicle details";
+        if(currentUser?.id===editUserId&&window.timovoAccountRole==="driver"&&save.isConnected){
+          save.disabled=false;
+          save.textContent="Save vehicle details";
+        }
       }
     };
     edit.appendChild(save);item.appendChild(edit);
