@@ -5253,9 +5253,11 @@ async function loadBookingsInternal(loadId){
     }
    };
    createLiveLink.onclick=async()=>{
+    if(!isCurrentPassengerLoad()||!createLiveLink.isConnected||createLiveLink.disabled)return;
     createLiveLink.disabled=true;createLiveLink.textContent="Creating secure link…";liveUrl.style.display="none";
     try{
      const {data,error}=await db.rpc("create_my_trip_share",{p_booking_id:item.id,p_duration_minutes:60});
+     if(!isCurrentPassengerLoad()||!createLiveLink.isConnected)return;
      if(error||!data?.token){liveStatus.textContent=error?.message||"The live link could not be created. Refresh and try again.";return;}
      const url=new URL("/trip-share.html",window.location.origin);url.searchParams.set("token",data.token);
      liveUrl.href=url.toString();liveUrl.textContent=url.toString();liveUrl.style.display="block";
@@ -5267,33 +5269,35 @@ async function loadBookingsInternal(loadId){
        const digits=String(contact.phone_e164||"").replace(/\\D/g,"");if(!digits)return;
        const send=document.createElement("a");send.className="secondary";send.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";send.target="_blank";send.rel="noopener noreferrer";
        const expiry=new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
-       const text="I am sharing my private TIMOVO live trip with you. You can view the trip status and recent driver location until "+expiry+". If this link was not expected, do not open it: "+url.toString();
-       send.href="https://wa.me/"+digits+"?text="+encodeURIComponent(text);send.textContent="WhatsApp · "+contact.contact_name;trustedShareList.appendChild(send);
+       const shareText="I am sharing my private TIMOVO live trip with you. You can view the trip status and recent driver location until "+expiry+". If this link was not expected, do not open it: "+url.toString();
+       send.href="https://wa.me/"+digits+"?text="+encodeURIComponent(shareText);send.textContent="WhatsApp · "+contact.contact_name;trustedShareList.appendChild(send);
       });
      }else{trustedShareHeading.style.display="none";trustedShareList.style.display="none";}
-     liveStatus.textContent="Link created. It expires at "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+".";
+     liveStatus.textContent="Link created. It expires at "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+"."; 
      revokeLiveLink.style.display="inline-block";createLiveLink.textContent="Create a new link";
      if(navigator.share){
       try{await navigator.share({title:"TIMOVO live trip",text:"Follow my active TIMOVO trip using this private link. It expires automatically.",url:url.toString()});}
-      catch(_){liveStatus.textContent="Link created. You can copy the link below or share it yourself.";}
+      catch(_){if(isCurrentPassengerLoad()&&liveStatus.isConnected)liveStatus.textContent="Link created. You can copy the link below or share it yourself.";}
      }else if(navigator.clipboard?.writeText){
-      try{await navigator.clipboard.writeText(url.toString());liveStatus.textContent="Link created and copied. It expires automatically in 60 minutes.";}
-      catch(_){liveStatus.textContent="Link created. Copy the link below to share it.";}
-     }else{liveStatus.textContent="Link created. Copy the link below to share it.";}
-    }catch(_){liveStatus.textContent="The link could not be created. Check your connection and try again.";}
-    finally{createLiveLink.disabled=false;if(createLiveLink.textContent==="Creating secure link…")createLiveLink.textContent="Create live trip link";}
+      try{await navigator.clipboard.writeText(url.toString());if(isCurrentPassengerLoad()&&liveStatus.isConnected)liveStatus.textContent="Link created and copied. It expires automatically in 60 minutes.";}
+      catch(_){if(isCurrentPassengerLoad()&&liveStatus.isConnected)liveStatus.textContent="Link created. Copy the link below to share it.";}
+     }else if(isCurrentPassengerLoad()&&liveStatus.isConnected){liveStatus.textContent="Link created. Copy the link below to share it.";}
+    }catch(_){if(isCurrentPassengerLoad()&&liveStatus.isConnected)liveStatus.textContent="The link could not be created. Check your connection and try again.";}
+    finally{if(isCurrentPassengerLoad()&&createLiveLink.isConnected){createLiveLink.disabled=false;if(createLiveLink.textContent==="Creating secure link…")createLiveLink.textContent="Create live trip link";}}
    };
    revokeLiveLink.onclick=async()=>{
+    if(!isCurrentPassengerLoad()||!revokeLiveLink.isConnected||revokeLiveLink.disabled)return;
     if(!confirm("Stop this live trip link now? Anyone using it will lose access."))return;
     revokeLiveLink.disabled=true;
     try{
      const {data,error}=await db.rpc("revoke_my_trip_share",{p_booking_id:item.id});
+     if(!isCurrentPassengerLoad()||!revokeLiveLink.isConnected)return;
      if(error){liveStatus.textContent="The link could not be stopped. Try again.";return;}
      liveUrl.style.display="none";liveUrl.removeAttribute("href");trustedShareList.replaceChildren();trustedShareList.style.display="none";trustedShareHeading.style.display="none";
      liveStatus.textContent=data?.revoked?"Live trip sharing has been stopped.":"There was no active link to stop.";
-     await refreshLiveShareStatus();
-    }catch(_){liveStatus.textContent="The link could not be stopped. Check your connection.";}
-    finally{revokeLiveLink.disabled=false;}
+     if(isCurrentPassengerLoad())await refreshLiveShareStatus();
+    }catch(_){if(isCurrentPassengerLoad()&&liveStatus.isConnected)liveStatus.textContent="The link could not be stopped. Check your connection.";}
+    finally{if(isCurrentPassengerLoad()&&revokeLiveLink.isConnected)revokeLiveLink.disabled=false;}
    };
    div.appendChild(liveSharePanel);
    await refreshLiveShareStatus();
