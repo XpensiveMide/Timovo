@@ -10903,7 +10903,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 
 <script id="timovo-live-availability-script">
 (()=>{
- let map=null,youMarker=null,driverMarkers=new Map(),lastPosition=null,refreshTimer=null,requestBusy=false,leafletPromise=null,active=false;
+ let map=null,youMarker=null,driverMarkers=new Map(),lastPosition=null,refreshTimer=null,requestBusy=false,leafletPromise=null,active=false,liveSession=0;
  const el=id=>document.getElementById(id);
  function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
@@ -10947,16 +10947,21 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  async function refresh(){
   if(!active||requestBusy||!currentUser||window.timovoAccountRole!=="passenger")return;
   requestBusy=true;
+  const session=liveSession,passengerId=currentUser?.id;
+  const isCurrent=()=>active&&session===liveSession&&!!passengerId&&currentUser?.id===passengerId&&window.timovoAccountRole==="passenger";
   const status=el("passengerLiveStatus"),updated=el("passengerLiveUpdated");
   try{
    const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:12000,timeout:18000}));
+   if(!isCurrent())return;
    lastPosition=position;
    let L=null;
-   try{L=await ensureMap(position);}catch(mapError){const mapPanel=el("passengerLiveMap");if(mapPanel)mapPanel.textContent="The map is temporarily unavailable. Nearby verified drivers will still appear in the list below.";}
+   try{L=await ensureMap(position);if(!isCurrent())return;}catch(mapError){if(!isCurrent())return;const mapPanel=el("passengerLiveMap");if(mapPanel)mapPanel.textContent="The map is temporarily unavailable. Nearby verified drivers will still appear in the list below.";}
+   if(!isCurrent())return;
    const vehicle=el("vehicle")?.value||"Economy car";
    const category=bookingVehicleCategory(vehicle);
    const state=el("state")?.value||null,city=el("city")?.value||null;
    const result=await db.rpc("customer_find_nearby_drivers",{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category});
+   if(!isCurrent())return;
    if(result.error)throw result.error;
    const drivers=(result.data||[]).filter(d=>Number.isFinite(Number(d.approximate_latitude))&&Number.isFinite(Number(d.approximate_longitude)));
    const activeIds=new Set();
@@ -10977,12 +10982,16 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    else if(error?.code===2||error?.code===3)status.textContent="Your current location could not be read. Check device location services and refresh.";
    else status.textContent="Live driver availability could not be refreshed. Retrying automatically.";
    if(!lastPosition)renderDrivers([]);
-  }finally{requestBusy=false;}
+  }finally{
+   requestBusy=false;
+   if(active&&session!==liveSession&&currentUser&&window.timovoAccountRole==="passenger")refresh();
+  }
  }
  function start(){
   if(!currentUser||window.timovoAccountRole!=="passenger")return;
   if(active&&refreshTimer)return;
   active=true;
+  liveSession++;
   if(!navigator.geolocation){el("passengerLiveStatus").textContent="This device or browser does not support location access.";return;}
   refresh();
   if(refreshTimer)clearInterval(refreshTimer);
@@ -10990,7 +10999,13 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   // duplicate database reads while keeping the live network current.
   refreshTimer=setInterval(refresh,30000);
  }
- function stop(){active=false;if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
+ function stop(){
+  active=false;liveSession++;
+  if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
+  if(map)for(const marker of driverMarkers.values())map.removeLayer(marker);
+  driverMarkers.clear();
+  renderDrivers([]);
+ }
  window.timovoStartPassengerLiveAvailability=start;
  window.timovoStopPassengerLiveAvailability=stop;
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(el("passengerLiveAvailability")&&!el("bookingForm")?.closest(".hidden"))start();});
