@@ -52,4 +52,16 @@ if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication setti
 }
 if (!html.includes('["Book a ride","Choose a service and enter your journey","booking"]')) throw new Error("Passenger booking must remain the primary dashboard action.");
 if (!html.includes("function renderTimovoRoleQuickAccess(role)")) throw new Error("Role-aware quick access renderer is missing.");
+if (!html.includes("Finish or safely hand off your active trip before switching to the passenger workspace.")) {
+  throw new Error("Driver workspace switching must be blocked while an assigned trip is active.");
+}
+if (!html.includes('.in("status",["accepted","arrived","in_progress"]).limit(1)')) {
+  throw new Error("Workspace switching must verify active driver trips before leaving.");
+}
+if (!html.includes("clearAccountScopedWorkspace();")) {
+  throw new Error("Workspace switching must clear stale role-specific rendered data before reloading.");
+}
+if (!html.includes("if(driverPresenceWatchId!==null)await timovoStopDriverPresence();")) {
+  throw new Error("Leaving the driver workspace must stop online-presence location sharing.");
+}
 console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
