@@ -5081,10 +5081,15 @@ async function loadBookingsInternal(loadId){
    refreshBooking.textContent="Refresh booking status";
    refreshBooking.setAttribute("aria-label","Refresh status and check for new driver offers");
    refreshBooking.onclick=async()=>{
-    if(refreshBooking.disabled)return;
+    if(!isCurrentPassengerLoad()||refreshBooking.disabled||!refreshBooking.isConnected)return;
     refreshBooking.disabled=true;refreshBooking.textContent="Checking for driver offers…";
     try{await loadBookings();}
-    catch(_){refreshBooking.disabled=false;refreshBooking.textContent="Refresh booking status";message("bookingMessage","We couldn't refresh this booking. Check your connection and try again.");}
+    catch(_){
+     if(isCurrentPassengerLoad()&&refreshBooking.isConnected){
+      refreshBooking.disabled=false;refreshBooking.textContent="Refresh booking status";
+      message("bookingMessage","Unable to refresh this booking. Check your connection and try again.");
+     }
+    }
    };
    div.appendChild(refreshBooking);
   }
