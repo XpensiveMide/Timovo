@@ -3,6 +3,31 @@ export type ValidPushSubscription = {
   keys: { p256dh: string; auth: string };
 };
 
+function safePushEndpoint(value: unknown): value is string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
+  try {
+    const endpoint = new URL(value);
+    const hostname = endpoint.hostname.toLowerCase();
+    if (
+      endpoint.protocol !== "https:" ||
+      !hostname ||
+      endpoint.username !== "" ||
+      endpoint.password !== "" ||
+      (endpoint.port !== "" && endpoint.port !== "443") ||
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local") ||
+      hostname.endsWith(".internal") ||
+      hostname.endsWith(".test") ||
+      hostname.includes(":") ||
+      /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(hostname)
+    ) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function isBase64UrlOfLength(value: unknown, expectedBytes: number): value is string {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) return false;
   // Base64url length for these fixed Web Push key sizes is deterministic.
@@ -20,18 +45,7 @@ function isBase64UrlOfLength(value: unknown, expectedBytes: number): value is st
 export function validSubscription(value: unknown): value is ValidPushSubscription {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
-  if (typeof item.endpoint !== "string" || item.endpoint.length > 2048) return false;
-  try {
-    const endpoint = new URL(item.endpoint);
-    if (
-      endpoint.protocol !== "https:" ||
-      !endpoint.hostname ||
-      endpoint.username !== "" ||
-      endpoint.password !== ""
-    ) return false;
-  } catch {
-    return false;
-  }
+  if (!safePushEndpoint(item.endpoint)) return false;
   if (!item.keys || typeof item.keys !== "object" || Array.isArray(item.keys)) return false;
   const keys = item.keys as Record<string, unknown>;
   // RFC 8291 subscription keys: uncompressed P-256 public key (65 bytes)
@@ -41,18 +55,7 @@ export function validSubscription(value: unknown): value is ValidPushSubscriptio
 }
 
 export function validUnsubscribeEndpoint(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 2048) {
-    return false;
-  }
-  try {
-    const endpoint = new URL(value);
-    return endpoint.protocol === "https:" &&
-      endpoint.hostname.length > 0 &&
-      endpoint.username === "" &&
-      endpoint.password === "";
-  } catch {
-    return false;
-  }
+  return safePushEndpoint(value);
 }
 
 /** A subscription may only be created or refreshed by its current owner. */
