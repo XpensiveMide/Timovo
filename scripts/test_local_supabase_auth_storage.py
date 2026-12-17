@@ -481,6 +481,17 @@ def main():
     )
     if passenger_counter.get("negotiation_status") != "countered":
         fail("Passenger counteroffer below the driver's private minimum was not accepted for driver review")
+    # Verify the RPC's committed database state immediately, before any other
+    # request can obscure which transition failed.
+    _, counter_state, _ = rest(
+        "GET", "driver_offers", users["other"]["token"],
+        query=f"id=eq.{offer_id}&select=id,status,negotiation_status,offered_fare,passenger_counter_fare",
+        expected={200}
+    )
+    if not isinstance(counter_state, list) or len(counter_state) != 1:
+        fail("Passenger counteroffer RPC returned success but its offer could not be read back")
+    if counter_state[0].get("negotiation_status") != "countered" or float(counter_state[0].get("passenger_counter_fare") or 0) != 1100:
+        fail("Passenger counteroffer RPC returned success but did not persist the expected countered state: " + json.dumps(counter_state[0]))
     _, passenger_private_terms, _ = rest(
         "GET", "driver_offer_private_terms", users["other"]["token"],
         query=f"offer_id=eq.{offer_id}&select=minimum_fare", expected={200}
