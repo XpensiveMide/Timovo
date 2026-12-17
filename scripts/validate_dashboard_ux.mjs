@@ -260,6 +260,19 @@ if(!vehicleDocumentDecision.includes("if(!isCurrentAdminMfaOperation(operation)|
  throw new Error("Every vehicle document and vehicle decision must recheck administrator identity after confirmation and network work, and recover controls safely.");
 }
 
+const tripSafetyStart=html.indexOf("function addTripSafetyReport(");
+const tripSafetyEnd=html.indexOf("function requestCancellationReason",tripSafetyStart);
+const tripSafety=html.slice(tripSafetyStart,tripSafetyEnd);
+if(tripSafetyStart<0||tripSafetyEnd<0||
+   !tripSafety.includes("panel.isConnected&&container.isConnected")||
+   !tripSafety.includes("submit_trip_safety_report")||
+   !tripSafety.includes("if(!isReportCurrent())return;")||
+   !tripSafety.includes("Your report history request was interrupted. Refresh the trip to try again.")||
+   !tripSafety.includes("contact TIMOVO support before submitting again, to avoid duplicate reports.")||
+   !tripSafety.includes("Call Nigeria's emergency number 112 first.")){
+ throw new Error("Passenger and driver safety reporting must be tied to the active trip panel, preserve emergency guidance, and recover interrupted report-history requests.");
+}
+
 const safetyReportsStart=html.indexOf("async function loadAdminSafetyReports(");
 const safetyReportsEnd=html.indexOf("let pendingAdminMfaFactorId",safetyReportsStart);
 const safetyReports=html.slice(safetyReportsStart,safetyReportsEnd);
