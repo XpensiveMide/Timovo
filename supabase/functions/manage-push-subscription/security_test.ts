@@ -88,6 +88,10 @@ Deno.test("private, local and non-standard endpoint destinations are rejected", 
     "https://127.0.0.1/subscription/abc",
     "https://192.168.1.20/subscription/abc",
     "https://push.example.com:8443/subscription/abc",
+    "https://localhost./subscription/abc",
+    "https://internal.local./subscription/abc",
+    "https://[::1]/subscription/abc",
+    "https://2130706433/subscription/abc",
   ];
   for (const endpoint of blockedEndpoints) {
     const value = { endpoint, keys: validKeys };
