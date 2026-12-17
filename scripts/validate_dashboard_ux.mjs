@@ -520,4 +520,12 @@ if(!workspaceSwitch.includes('driverPresenceWatchId!==null||driverPresenceHeartb
   throw new Error("Leaving the driver workspace must confirm server-side presence cleanup and block the switch if clearing the last location fails.");
 }
 
+
+const profilePhotoLabel=html.slice(html.indexOf('id="profilePanel"'),html.indexOf('id="communicationSettingsPanel"'));
+if(!profilePhotoLabel.includes('for="profilePhoto"')||
+   !profilePhotoLabel.includes('JPG, PNG, WEBP or iPhone HEIC/HEIF')||
+   !profilePhotoLabel.includes('role="status" aria-live="polite" aria-atomic="true"')){
+  throw new Error("Profile photo guidance must name supported iPhone formats, and save feedback must be announced accessibly.");
+}
+
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
