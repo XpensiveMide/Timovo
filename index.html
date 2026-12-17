@@ -3861,7 +3861,12 @@ async function syncNotificationsRealtime(){
   if(!isCurrent())return;
   const unread=document.getElementById("notificationUnread");
   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){if(unread)unread.title="Live updates disconnected; periodic refresh remains active.";}
-  else if(status==="SUBSCRIBED"&&unread)unread.title="Live notification updates connected.";
+  else if(status==="SUBSCRIBED"){
+   if(unread)unread.title="Live notification updates connected.";
+   // Reconcile after reconnect so notifications missed while iOS was suspended
+   // or the network was unavailable appear without requiring a manual refresh.
+   if(isCurrent())void loadNotificationsInternal();
+  }
  });
  if(!isCurrent()){try{await db.removeChannel(subscribed);}catch(_){}return;}
  notificationsRealtimeUserId=userId;
