@@ -1125,6 +1125,63 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   line-height:1.4!important;
 }
 </style>
+
+<style id="timovo-simple-dashboards">
+/* TIMOVO: clean, action-first dashboards */
+.timovo-simple-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.timovo-simple-shortcuts button{min-height:42px;padding:10px 12px;border:1px solid #dce5dc;border-radius:11px;background:#fff;color:#17352e;font-size:12px;font-weight:750;text-align:center}
+.timovo-simple-shortcuts button.primary{background:#18372f;color:#fff;border-color:#18372f}
+#accountSettingsHub .timovo-account-heading p,
+#accountSettingsHub .timovo-account-coming,
+#accountSettingsHub .timovo-account-note,
+#accountSettingsHub .timovo-account-tile small{display:none!important}
+#accountSettingsHub .timovo-account-heading{margin-bottom:8px}
+#accountSettingsHub .timovo-account-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#accountSettingsHub .timovo-account-tile{min-height:62px;padding:12px;justify-content:center;gap:4px}
+#accountSettingsHub .timovo-account-symbol{display:none}
+#accountSettingsHub .timovo-account-tile strong{font-size:12px}
+#accountSettingsHub .timovo-account-tile:nth-child(6),
+#accountSettingsHub .timovo-account-tile:nth-child(7){display:none!important}
+#accountSettingsHub .timovo-account-subsection-heading{display:none}
+#accountSettingsHub .timovo-settings-head p{display:none}
+#bookingForm .field>p.muted:not(#pickupLocationStatus):not(#destinationPinStatus):not(#destinationCoverageNote){display:none!important}
+#bookingForm .field>label{font-size:10px;letter-spacing:.35px}
+#bookingForm .field{margin-bottom:11px}
+#bookingForm .field>p.muted{font-size:10px;line-height:1.35;margin:5px 0}
+#driverDashboard .driver-photo-sticker,
+#driverDashboard .driver-visual-banner,
+#driverDashboard>p.muted{display:none!important}
+#driverDashboard .driver-dashboard-heading{font-size:18px;margin:4px 0 12px}
+#driverApplicationEntry .driver-onboarding-intro,
+#driverApplicationEntry .driver-onboarding-steps{display:none!important}
+#driverApplicationEntry:before{content:"Apply · Add vehicle · Verify · Go online";display:block;margin:0 0 12px;color:#526a5b;font-size:11px;font-weight:750;letter-spacing:.2px}
+#driverDashboard #driverAiPanel{display:none!important}
+#driverDashboard #driverWeeklyGoals{margin-top:10px}
+#driverDashboard .driver-onboarding-note{font-size:11px}
+#adminDashboard .ct-topline p,
+#adminDashboard .ct-help{display:none!important}
+#adminDashboard .ct-topline{margin-bottom:8px}
+#adminDashboard .ct-topline h2{margin:3px 0;font-size:19px}
+#adminDashboard .ct-nav{gap:4px}
+#adminDashboard .ct-nav button{min-height:36px;padding:8px 10px;font-size:11px}
+#adminDashboard .ct-more-tools{margin-top:7px;border-top:1px solid rgba(255,255,255,.14);padding-top:8px}
+#adminDashboard .ct-more-tools summary{padding:9px 10px;color:#e8efdf;font-size:11px;font-weight:750;cursor:pointer;list-style:none}
+#adminDashboard .ct-more-tools summary::-webkit-details-marker{display:none}
+#adminDashboard .ct-more-tools summary:after{content:"＋";float:right}
+#adminDashboard .ct-more-tools[open] summary:after{content:"−"}
+#adminDashboard .ct-more-tools button{margin-top:4px}
+#adminDashboard #adminOperationsOverview>div:first-child p,
+#adminDashboard #adminBookingMonitor>div:first-child p,
+#adminDashboard #adminRefundQueue>div:first-child p,
+#adminDashboard #timovoSecurityCentre>p:first-of-type{display:none!important}
+#adminDashboard #timovoSecurityCentre ol{font-size:11px;line-height:1.5}
+@media(max-width:760px){
+ .timovo-simple-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminDashboard .ct-more-tools{grid-column:1/-1}
+ #adminDashboard .ct-more-tools[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminDashboard .ct-more-tools summary{grid-column:1/-1}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -8082,18 +8139,18 @@ function enhanceTimovoControlTower(){
  const nav=sidebar.querySelector(".ct-nav");nav.id="ctControlTowerNav";
  const modules=[
   ["Overview","overview","adminOperationsOverview"],
-  ["Live Tracking","tracking","ctTracking"],
-  ["Trips & Routes","routes","adminBookingMonitor"],
+  ["Trips","routes","adminBookingMonitor"],
   ["Drivers","driver","adminApplications"],
   ["Passengers","passengers","ctPassengers"],
-  ["Platform Records","records","ctRecords"],
-  ["Alerts & SOS","alert","adminSafetyReports"],
-  ["Compliance","shield","adminDriverDocuments"],
+  ["Safety","alert","adminSafetyReports"],
+  ["Documents","shield","adminDriverDocuments"],
+  ["Tracking","tracking","ctTracking"],
+  ["Records","records","ctRecords"],
   ["Vendors","vendor","ctVendors"],
   ["Reports","report","adminOverviewCards"],
   ["Settings","settings","timovoSecurityCentre"],
-  ["Support Inbox","support","supportCasesPanel"],
-  ["AI Operations","spark","adminAiPanel"]
+  ["Support","support","supportCasesPanel"],
+  ["AI","spark","adminAiPanel"]
  ];
  const iconPaths={
   overview:"M3 3h8v8H3z M13 3h8v5h-8z M13 10h8v11h-8z M3 13h8v8H3z",
@@ -8132,6 +8189,15 @@ function enhanceTimovoControlTower(){
   });
   nav.appendChild(btn);targets[target]=btn;if(idx===0)btn.classList.add("active");
  });
+ const moreTools=document.createElement("details");
+ moreTools.className="ct-more-tools";
+ const moreSummary=document.createElement("summary");moreSummary.textContent="More tools";
+ moreTools.appendChild(moreSummary);
+ ["ctTracking","ctRecords","ctVendors","adminOverviewCards","timovoSecurityCentre","supportCasesPanel","adminAiPanel"].forEach(targetId=>{
+  const button=nav.querySelector('button[data-target-id="'+targetId+'"]');
+  if(button)moreTools.appendChild(button);
+ });
+ nav.appendChild(moreTools);
  const tracking=document.createElement("section");tracking.id="ctTracking";tracking.className="bookingitem ct-section";
  tracking.innerHTML='<h3>Live vehicle tracking</h3><div class="ct-module-note"><b>No live driver locations yet</b>Live map positions will appear here when recruited drivers are approved, online and sharing an active trip location. TIMOVO will not display simulated vehicles or invented locations.</div>';
  const passengers=document.createElement("section");passengers.id="ctPassengers";passengers.className="bookingitem ct-section";
@@ -10770,6 +10836,60 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b940f2552f16401980fb7bc7e22ec398"}'></script><!-- End Cloudflare Web Analytics -->
+
+<script id="timovo-simple-dashboard-navigation">
+(function(){
+ "use strict";
+ function jump(id){
+  const target=document.getElementById(id);
+  if(!target)return;
+  target.classList.remove("hidden");
+  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ }
+ function addNav(host,className,items){
+  if(!host||host.querySelector(":scope > ."+className))return;
+  const nav=document.createElement("nav");
+  nav.className="timovo-simple-shortcuts "+className;
+  nav.setAttribute("aria-label","Quick actions");
+  items.forEach(item=>{
+   const button=document.createElement("button");
+   button.type="button";button.textContent=item.label;
+   if(item.primary)button.classList.add("primary");
+   button.addEventListener("click",item.action);
+   nav.appendChild(button);
+  });
+  host.insertBefore(nav,host.firstChild);
+ }
+ function enhance(){
+  const role=window.timovoAccountRole||"";
+  document.documentElement.dataset.timovoRole=role;
+  const passengerHub=document.querySelector(".timovo-account-hub");
+  if(role==="passenger"&&passengerHub){
+   addNav(passengerHub,"timovo-passenger-shortcuts",[
+    {label:"Book a ride",primary:true,action:()=>{if(typeof window.openPassengerBooking==="function")window.openPassengerBooking();}},
+    {label:"My trips",action:()=>{if(typeof window.openAccountSection==="function")window.openAccountSection("passengerBookingsPanel");}},
+    {label:"Notifications",action:()=>{if(typeof window.openAccountSection==="function")window.openAccountSection("notificationPanel");}},
+    {label:"Help & safety",action:()=>{if(typeof window.openAccountSection==="function")window.openAccountSection("safetySupportPanel");}}
+   ]);
+  }
+  const driver=document.getElementById("driverDashboard");
+  if(role==="driver"&&driver){
+   addNav(driver,"timovo-driver-shortcuts",[
+    {label:"Availability",primary:true,action:()=>jump("driverAvailability")},
+    {label:"Requests",action:()=>jump("driverOpenBookings")},
+    {label:"Active trip",action:()=>jump("driverActiveTrips")},
+    {label:"Trip history",action:()=>jump("driverCompletedTrips")}
+   ]);
+  }
+ }
+ function start(){
+  enhance();
+  const observer=new MutationObserver(()=>enhance());
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden"]});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script>
 </body>
 </html>
 
