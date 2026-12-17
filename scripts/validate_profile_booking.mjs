@@ -93,6 +93,32 @@ const avatarFallbackIndex=profileLoad.indexOf("const avatarUrl=currentProfileAva
 const avatarApplyIndex=profileLoad.indexOf("applyAvatar(avatarPreview);");
 if(avatarFallbackIndex<0||avatarApplyIndex<avatarFallbackIndex) throw new Error("Profile avatars must be resolved from saved data or fallback before rendering.");
 
+const profileLoadOrder = [
+  "const loadId=++latestProfileLoad;",
+  "const expectedUserId=currentUser?.id||null;",
+  "const expectedRole=window.timovoAccountRole||null;",
+  "const isProfileCurrent=()=>",
+  'db.from("profiles").select("full_name,phone,avatar_url").eq("id",expectedUserId).maybeSingle()',
+  "if(!isProfileCurrent())return;",
+  "currentProfileAvatarUrl=profile.avatar_url||authProfile.avatar_url||authProfile.picture||\"\";",
+  "if(!isProfileCurrent())return;",
+  "applyAvatar(avatarPreview);",
+  "applyAvatar(dashboardAvatar);"
+];
+let previousRestoreStep=-1;
+for(const step of profileLoadOrder){
+  const nextRestoreStep=profileLoad.indexOf(step,previousRestoreStep+1);
+  if(nextRestoreStep<0) throw new Error("Profile restore must remain tied to the latest signed-in user and workspace: "+step);
+  previousRestoreStep=nextRestoreStep;
+}
+if(!profileLoad.includes("const profileUser=currentUser;")||
+   !profileLoad.includes("profileUser.id!==expectedUserId")||
+   !profileLoad.includes("if(!expectedUserId){if(panel)panel.classList.add(\"hidden\");return;}")){
+  throw new Error("Profile restore must stop for signed-out or mismatched account identities.");
+}
+
+
+
 // iPhone photo preparation must explicitly support HEIC/HEIF and sequence MIME
 // variants, convert them to bounded JPEGs, and always release temporary resources.
 const photoPreparation = section(
