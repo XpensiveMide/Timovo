@@ -66,6 +66,21 @@ if (!accountClear.includes("latestProfilePhotoUpload++") ||
 }
 
 if (!html.includes("async function loadAdminPassengerSupport()")) throw new Error("Admin passenger activity loader is missing.");
+
+const driverDashboardStart = html.indexOf("async function loadDriverDashboard()");
+const driverDashboardEnd = html.indexOf("async function timovoPublishTripLocation", driverDashboardStart);
+const driverDashboardSource = html.slice(driverDashboardStart, driverDashboardEnd);
+if (!driverDashboardSource.includes("const clearDriverOperationalPanels=()=>{") ||
+    (driverDashboardSource.match(/clearDriverOperationalPanels\(\);/g) || []).length < 2 ||
+    !driverDashboardSource.includes("latestDriverActiveTripsLoad++") ||
+    !driverDashboardSource.includes("latestDriverOpenBookingsLoad++") ||
+    !driverDashboardSource.includes('"driverActiveTrips"') ||
+    !driverDashboardSource.includes('"driverCompletedTrips"') ||
+    !driverDashboardSource.includes('"driverWeeklyGoals"') ||
+    !driverDashboardSource.includes("stopDriverTripLocationWatch()")) {
+  throw new Error("Driver operational panels and location sharing must be cleared when driver access cannot be confirmed.");
+}
+
 if (!html.includes("async function loadDriverDashboard()")) throw new Error("Driver dashboard loader is missing.");
 if (!html.includes("function openPublicBooking()")) throw new Error("Public booking entry point is missing.");
 for (const id of ["publicBookRide", "publicSmartBookingPanel", "driveSection"]) {
