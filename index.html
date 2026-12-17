@@ -391,8 +391,8 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 @media(max-width:760px){#ctPassengers .ct-passenger-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 @keyframes ctNavIconFloat{0%,100%{transform:translateY(0);opacity:.82}50%{transform:translateY(-2px);opacity:1}}
-@media(prefers-reduced-motion:reduce){}
-@media(max-width:760px){}
+
+
 
 /* Administrator AI: dedicated compact conversation workspace */
 #adminDashboard #adminAiPanel{display:none;position:relative;min-width:0;overflow:hidden;padding:16px!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(17,39,53,.98),rgba(8,22,34,.98))!important;border:1px solid rgba(198,243,106,.3)!important}
@@ -420,7 +420,9 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
  #adminDashboard #adminAiStatus{font-size:12px!important}
 }
 
-\n/* Control Tower navigation accessibility and scroll orientation */\n#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}\n@media(max-width:760px){#adminDashboard .ct-menu-toggle{touch-action:manipulation}#adminDashboard .ct-nav button{min-height:42px}#adminDashboard .ct-nav button.active{border-color:rgba(198,243,106,.72)!important;background:rgba(198,243,106,.18)!important}}\n
+
+#adminDashboard .ct-section,#adminDashboard #adminOperationsOverview,#adminDashboard #adminOverviewCards{scroll-margin-top:18px}
+
 #adminDashboard{display:none!important}
 #adminDashboard[hidden]{display:none!important}
 #adminDashboard.admin-authorized,#adminDashboard.admin-mfa-gate{display:block!important}
@@ -739,10 +741,7 @@ footer{padding:13px 10px 18px;font-size:9px}
 #adminDashboard #adminAiThread .bookingitem{padding:10px 12px!important}
 #adminDashboard #adminMfaPanel button{min-height:42px}
 @media(max-width:760px){
- #adminDashboard .ct-brand b{font-size:29px!important}
- #adminDashboard .ct-brand small{font-size:9px!important}
  #adminDashboard .ct-topline h2{font-size:24px!important}
- #adminDashboard .ct-nav button{font-size:11px!important;padding:9px 10px!important}
  #adminDashboard .ct-main{padding:14px 10px 20px!important}
  #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
@@ -775,7 +774,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-account-tile small{font-size:9px}
 
 @media(min-width:700px){.timovo-account-tile{min-height:94px;padding:12px}}
-@media(max-width:480px){}
+
 @media(prefers-reduced-motion:reduce){.timovo-account-tile{transition:none}.timovo-account-tile:hover{transform:none}}
 </style>
 
