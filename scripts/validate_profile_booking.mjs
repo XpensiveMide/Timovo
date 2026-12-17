@@ -408,4 +408,17 @@ for (const value of [
   'next==="completed"'
 ]) requireText(driverTripActions, value, "driver trip action recovery invariant: " + value);
 
+// Driver must be confirmed offline by the server before local GPS sharing
+// is stopped; a failed availability request must not strand an online driver.
+const driverAvailability = section(
+  'document.getElementById("toggleDriverAvailability").onclick = async () => {',
+  'if (driver.is_available) await loadDriverOpenBookings();',
+  "driver availability action"
+);
+requireText(driverAvailability, "const wasAvailable=driver.is_available===true;", "capture prior driver availability");
+const availabilityRpc=driverAvailability.indexOf('db.rpc("driver_set_availability"');
+const stopPresence=driverAvailability.indexOf("if(wasAvailable)await timovoStopDriverPresence();");
+if(availabilityRpc<0||stopPresence<0||stopPresence<availabilityRpc)throw new Error("Driver GPS sharing must stop only after the server confirms offline status.");
+requireText(driverAvailability, "if (error) {", "availability failure handling");
+requireText(driverAvailability, "if(!isCurrentAction())return;", "availability workspace guard");
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
