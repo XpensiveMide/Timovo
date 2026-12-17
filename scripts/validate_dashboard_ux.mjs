@@ -52,6 +52,28 @@ if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication setti
 }
 if (!html.includes('["Book a ride","Choose a service and enter your journey","booking"]')) throw new Error("Passenger booking must remain the primary dashboard action.");
 if (!html.includes("function renderTimovoRoleQuickAccess(role)")) throw new Error("Role-aware quick access renderer is missing.");
+
+const roleActionTargets = [
+  "passengerBookingsPanel","notificationPanel","safetySupportPanel","supportCasesPanel",
+  "driverAvailability","driverOpenBookings","driverActiveTrips","driverCompletedTrips",
+  "driverApplication","driverVehicles","driverWeeklyGoals","driverAiPanel","profilePanel",
+  "adminOperationsOverview","adminBookingMonitor","adminApplications","ctPassengers",
+  "adminSafetyReports","adminDriverDocuments","ctTracking","ctRecords","ctVendors",
+  "adminOverviewCards","timovoSecurityCentre","adminAiPanel"
+];
+for (const target of roleActionTargets) {
+  if (!html.includes('id="' + target + '"') && !html.includes('id=\\\"' + target + '\\\"')) {
+    throw new Error("Role quick-access destination is missing: " + target);
+  }
+}
+if (!html.includes('if(target==="booking"){openPassengerBooking();return;}')) {
+  throw new Error("Passenger quick access must open the real booking flow.");
+}
+if (!html.includes('grid.replaceChildren();') ||
+    !html.includes('document.querySelector("#accountSettingsHub .timovo-role-more-tools")?.remove()')) {
+  throw new Error("Role switching must replace old quick-access actions instead of stacking duplicate controls.");
+}
+
 const adminClearStart = html.indexOf("function clearAdminPrivatePanels()");
 const adminClearEnd = html.indexOf("function clearAccountScopedWorkspace", adminClearStart);
 if (adminClearStart < 0 || adminClearEnd < 0) throw new Error("Administrator private-panel cleanup function is missing.");
