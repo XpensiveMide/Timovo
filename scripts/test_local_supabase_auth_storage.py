@@ -376,21 +376,21 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip()
     print("BOOKING INSERT DIAGNOSTICS: " + booking_diagnostics)
-    _, booking_insert, _ = rest(
+    booking_id = str(uuid.uuid4())
+    booking_payload["id"] = booking_id
+    rest(
         "POST", "bookings", users["other"]["token"], booking_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}, prefer="return=minimal"
     )
-    if not isinstance(booking_insert, list) or len(booking_insert) != 1:
-        fail("Passenger could not create its own pending booking")
-    booking_id = booking_insert[0].get("id")
-    if not booking_id or booking_insert[0].get("status") != "pending" or booking_insert[0].get("driver_id") is not None:
-        fail("New passenger booking did not remain pending and unassigned")
+    print("PASS: passenger INSERT accepted without coupling it to SELECT/RETURNING visibility")
     _, passenger_booking, _ = rest(
         "GET", "bookings", users["other"]["token"],
         query=f"id=eq.{booking_id}&select=id,customer_id,status,driver_id", expected={200}
     )
     if not isinstance(passenger_booking, list) or len(passenger_booking) != 1:
-        fail("Passenger could not read its own booking")
+        fail("Passenger could not read its own newly created booking")
+    if passenger_booking[0].get("customer_id") != passenger_id or passenger_booking[0].get("status") != "pending" or passenger_booking[0].get("driver_id") is not None:
+        fail("New passenger booking did not remain owned, pending, and unassigned")
     for role in ("driver", "observer"):
         _, hidden_booking, _ = rest(
             "GET", "bookings", users[role]["token"],
