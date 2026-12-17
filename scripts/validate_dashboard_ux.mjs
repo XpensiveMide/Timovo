@@ -47,6 +47,11 @@ if(!html.includes("const isApplicantContextCurrent=()=>!!applicantId&&currentUse
   throw new Error("Driver application cleanup must not re-enable controls after an account or workspace switch.");
 }
 
+if(!html.includes('if(dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")b.disabled=false;') ||
+   !html.includes('if(dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")button.disabled=false;')){
+  throw new Error("Driver onboarding save controls must only be restored in their original dashboard session.");
+}
+
 if (!html.includes('className="timovo-role-more-tools"') || !html.includes('className="timovo-role-more-grid"')) {
   throw new Error("Secondary dashboard actions must be grouped in a collapsed More tools section.");
 }
