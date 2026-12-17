@@ -279,6 +279,12 @@ if (rejectionHelperStart < 0 || rejectionHelperEnd < 0 ||
     !rejectionHelper.includes("editor.isConnected&&isCurrentAdminWorkspace()")) {
   throw new Error("Inline administrator rejection submissions must recover from interrupted requests without updating a revoked workspace.");
 }
+const passengerBookingStart=html.indexOf("async function loadBookingsInternal(loadId){");
+const passengerBookingEnd=html.indexOf("\nasync function loadBookings(",passengerBookingStart);
+const passengerBookingUi=html.slice(passengerBookingStart,passengerBookingEnd);
+if(passengerBookingStart<0||passengerBookingEnd<0||passengerBookingUi.includes("const progressNote=")||!passengerBookingUi.includes("const passengerStatusGuidance=")||!passengerBookingUi.includes("const stepList=document.createElement(\"ol\");")) {
+  throw new Error("Passenger booking cards should show one status explanation alongside the journey progress timeline.");
+}
 const driverRequestTitle=driverRequestUi.slice(driverRequestUi.indexOf("const title = document.createElement(\"strong\");"),driverRequestUi.indexOf("const route = document.createElement(\"div\");"));
 if(!driverRequestTitle.includes('title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · REQUEST";')) {
   throw new Error("Driver request cards should not repeat the city in both the title and route.");
