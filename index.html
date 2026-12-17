@@ -1333,6 +1333,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
   <section class="panel hidden" id="notificationPanel">
   <h2>Notifications <span id="notificationUnread" class="pill" aria-live="polite" aria-atomic="true">0 unread</span></h2>
+  <p id="notificationConnectionStatus" class="muted" role="status" aria-live="polite" style="margin:0 0 10px">Notification updates will appear here.</p>
   <div id="notificationActions" class="timovo-notification-actions"></div>
   <div id="notificationList" aria-live="polite" aria-relevant="additions text"><p class="muted">Your updates will appear here.</p></div>
 </section>
@@ -3921,13 +3922,25 @@ async function syncNotificationsRealtime(){
  }
  if(!notificationsRecoveryListenersBound){
   notificationsRecoveryListenersBound=true;
+  window.addEventListener("offline",()=>{
+   const status=document.getElementById("notificationConnectionStatus");
+   if(status)status.textContent="You're offline. Notifications will refresh when your connection returns.";
+   const unread=document.getElementById("notificationUnread");
+   if(unread)unread.title="Offline. Notification updates will resume when you reconnect.";
+  });
   window.addEventListener("online",()=>{
    const expectedUserId=currentUser?.id||null;
+   const status=document.getElementById("notificationConnectionStatus");
+   if(status)status.textContent="Connection restored. Checking for missed notifications…";
    if(!document.hidden&&expectedUserId)void recoverNotificationsRealtime(expectedUserId);
   });
   document.addEventListener("visibilitychange",()=>{
    const expectedUserId=currentUser?.id||null;
-   if(!document.hidden&&expectedUserId)void recoverNotificationsRealtime(expectedUserId);
+   if(!document.hidden&&expectedUserId){
+    const status=document.getElementById("notificationConnectionStatus");
+    if(status)status.textContent="TIMOVO is active again. Checking for missed notifications…";
+    void recoverNotificationsRealtime(expectedUserId);
+   }
   });
  }
  if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
@@ -3944,9 +3957,14 @@ async function syncNotificationsRealtime(){
  const subscribed=channel.subscribe(status=>{
   if(!isCurrent())return;
   const unread=document.getElementById("notificationUnread");
-  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){if(unread)unread.title="Live updates disconnected; periodic refresh remains active.";}
+  const connectionStatus=document.getElementById("notificationConnectionStatus");
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+   if(unread)unread.title="Live updates disconnected; periodic refresh remains active.";
+   if(connectionStatus)connectionStatus.textContent="Live updates are temporarily unavailable. TIMOVO will keep checking while the app is open.";
+  }
   else if(status==="SUBSCRIBED"){
    if(unread)unread.title="Live notification updates connected.";
+   if(connectionStatus)connectionStatus.textContent="Live notification updates connected.";
    // Reconcile after reconnect so notifications missed while iOS was suspended
    // or the network was unavailable appear without requiring a manual refresh.
    if(isCurrent())void loadNotificationsInternal();
