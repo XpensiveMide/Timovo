@@ -4664,10 +4664,13 @@ async function renderTripChat(container,bookingId){
     else chatStatus.textContent="We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";
    }
   }finally{
+   // A response from an old account/workspace must not mutate controls after
+   // the user switches roles or the booking card has been replaced.
+   if(!isChatCurrent()||!container.isConnected)return;
    send.dataset.sending="false";send.textContent="Send message";
-   input.disabled=!isChatCurrent();
-   quickReplies.querySelectorAll("button").forEach(button=>button.disabled=!isChatCurrent());
-   send.disabled=!isChatCurrent()||!input.value.trim();
+   input.disabled=false;
+   quickReplies.querySelectorAll("button").forEach(button=>button.disabled=false);
+   send.disabled=!input.value.trim();
   }
  };
  await load();
