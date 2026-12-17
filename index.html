@@ -7008,7 +7008,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     if(refreshTrips.disabled||!isCurrent())return;
     refreshTrips.disabled=true;refreshTrips.textContent="Checking latest status…";
     try{await loadDriverActiveTrips();}
-    finally{if(refreshTrips.isConnected){refreshTrips.disabled=false;refreshTrips.textContent="Refresh trip status";}}
+    finally{if(isCurrent()&&refreshTrips.isConnected){refreshTrips.disabled=false;refreshTrips.textContent="Refresh trip status";}}
   });
   const statusChecked=document.createElement("small");
   statusChecked.className="muted";statusChecked.style.display="block";statusChecked.style.marginTop="6px";
