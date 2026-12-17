@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Validate Supabase CLI roles/schema/data SQL exports without printing SQL contents."""
+import re
 import sys
 from pathlib import Path
 
-REQUIRED_SCHEMA_MARKERS = (
-    "CREATE TABLE public.profiles",
-    "CREATE TABLE public.bookings",
-)
-REQUIRED_DATA_MARKERS = (
-    "COPY public.profiles (",
-    "COPY public.bookings (",
-    "COPY auth.users (",
-    "COPY auth.identities (",
+REQUIRED_SCHEMA_TABLES = ("profiles", "bookings")
+REQUIRED_DATA_TABLES = (
+    "public.profiles",
+    "public.bookings",
+    "auth.users",
+    "auth.identities",
 )
 
 
@@ -24,15 +22,24 @@ def verify_cli_backup(roles_path, schema_path, data_path):
     schema = paths[1].read_text(encoding="utf-8", errors="replace")
     data = paths[2].read_text(encoding="utf-8", errors="replace")
 
-    missing_schema = [marker for marker in REQUIRED_SCHEMA_MARKERS if marker not in schema]
+    missing_schema = [
+        table for table in REQUIRED_SCHEMA_TABLES
+        if not re.search(
+            r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\\s+public\\." + re.escape(table) + r"\\b",
+            schema,
+        )
+    ]
     if missing_schema:
         raise RuntimeError("Application schema export is missing required TIMOVO tables")
 
-    missing_data = [marker for marker in REQUIRED_DATA_MARKERS if marker not in data]
+    missing_data = [
+        table for table in REQUIRED_DATA_TABLES
+        if not re.search(r"(?im)^COPY\\s+" + re.escape(table) + r"\\s*\\(", data)
+    ]
     if missing_data:
         raise RuntimeError("Data export is missing required application or Auth table data")
 
-    if "CREATE TABLE auth.users" in schema or "CREATE TABLE auth.identities" in schema:
+    if re.search(r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\\s+auth\\.(?:users|identities)\\b", schema):
         raise RuntimeError("Managed Auth schema DDL must not be copied from the source project")
 
     return tuple(path.stat().st_size for path in paths)
