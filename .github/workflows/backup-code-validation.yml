@@ -1,4 +1,5 @@
 name: TIMOVO backup code validation
+# PR validation is defined on the base branch so fork/feature PR code runs with read-only permissions.
 
 on:
   push:
