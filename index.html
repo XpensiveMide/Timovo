@@ -1606,6 +1606,7 @@ async function timovoStopDriverPresence(){
   if(button)button.textContent='Share live location';
   lastDriverPresenceWriteAt=0;
  }
+ return !!ownerUserId&&!clearFailed;
 }
 function timovoStartDriverPresence(){
  const ownerUserId=currentUser?.id||null;
@@ -2455,7 +2456,12 @@ async function switchTimovoWorkspace(workspace){
    return;
   }
   if(driverPresenceWatchId!==null||driverPresenceHeartbeatId!==null||driverPresenceUserEnabled){
-   await timovoStopDriverPresence();
+   const presenceCleared=await timovoStopDriverPresence();
+   if(!isCurrentSwitch())return;
+   if(!presenceCleared){
+    message("authMessage","Your device stopped location sharing, but TIMOVO couldn't confirm that your last driver location was cleared. Stay in Driver mode and retry when your connection is stable.");
+    return;
+   }
   }
   if(!isCurrentSwitch())return;
   stopDriverTripLocationWatch();
