@@ -3928,13 +3928,15 @@ async function renderTripReview(container,bookingId){
  panel.append(ratingGroup,ratingLabel,comment,submit);
 }
 
+let latestDriverWeeklyGoalsLoad=0;
 async function loadDriverWeeklyGoals(notice=""){
  const area=document.getElementById("driverWeeklyGoals");
  if(!area)return;
  const userId=currentUser?.id||null;
  const role=window.timovoAccountRole||null;
- if(!userId){area.innerHTML="";return;}
- const isCurrent=()=>currentUser?.id===userId&&window.timovoAccountRole===role&&area.isConnected;
+ const loadId=++latestDriverWeeklyGoalsLoad;
+ if(!userId||role!=="driver"){area.replaceChildren();return;}
+ const isCurrent=()=>loadId===latestDriverWeeklyGoalsLoad&&currentUser?.id===userId&&window.timovoAccountRole==="driver"&&area.isConnected;
  area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Loading your real trip activity...</p></section>";
  try{
   const {data,error}=await db.rpc("driver_get_my_weekly_goal");
