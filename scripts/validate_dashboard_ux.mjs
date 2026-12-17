@@ -83,7 +83,7 @@ const adminRefundEnd = html.indexOf("async function submitAdminTripRefund(", adm
 const adminRefund = html.slice(adminRefundStart, adminRefundEnd);
 if (adminRefundStart < 0 || adminRefundEnd < 0 ||
     !adminRefund.includes("const operation=beginAdminMfaOperation();") ||
-    (adminRefund.match(/isCurrentAdminMfaOperation\\(operation\\)/g) || []).length < 5) {
+    (adminRefund.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 5) {
   throw new Error("Refund queues and decision actions must remain bound to the initiating administrator identity.");
 }
 const refundSubmitStart = html.indexOf("async function submitAdminTripRefund(");
@@ -98,7 +98,7 @@ const driverDocs = html.slice(driverDocsStart, driverDocsEnd);
 if (driverDocsStart < 0 || driverDocsEnd < 0 ||
     !driverDocs.includes("const operation=beginAdminMfaOperation();") ||
     !driverDocs.includes("isCurrentAdminMfaOperation(operation)") ||
-    !driverDocs.includes("view.onclick=async()=>{\\n   if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")) {
+    !driverDocs.includes("view.onclick=async()=>{\n   if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")) {
   throw new Error("Driver document previews and review actions must remain bound to the initiating administrator identity.");
 }
 const vehicleReviewsStart = html.indexOf("async function loadAdminVehicleReviews(");
@@ -106,7 +106,7 @@ const vehicleReviewsEnd = html.indexOf("async function loadAdminSafetyReports(",
 const vehicleReviews = html.slice(vehicleReviewsStart, vehicleReviewsEnd);
 if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 ||
     !vehicleReviews.includes("const operation=beginAdminMfaOperation();") ||
-    (vehicleReviews.match(/isCurrentAdminMfaOperation\\(operation\\)/g) || []).length < 7) {
+    (vehicleReviews.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 7) {
   throw new Error("Vehicle previews and approval/rejection actions must remain bound to the initiating administrator identity.");
 }
 
@@ -124,10 +124,10 @@ for (const [name,nextName] of [
     throw new Error(name+" must not render stale administrator data after an account switch.");
   }
 }
-if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\\n    const term =')) {
+if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\n    const term =')) {
   throw new Error("Booking monitor filters must not redraw data from a previous administrator session.");
 }
-if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\\n  const q=')) {
+if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\n  const q=')) {
   throw new Error("Passenger support search must not redraw data from a previous administrator session.");
 }
 
