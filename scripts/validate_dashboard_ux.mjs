@@ -202,4 +202,13 @@ if (!html.includes("clearAdminPrivatePanels();")) {
 if (!html.includes('adminDashboard.classList.remove("admin-authorized","admin-mfa-gate")')) {
   throw new Error("Account transitions must revoke the previous administrator visual authorization state.");
 }
+const rejectionHelperStart = html.indexOf("function requestInlineAdminRejection(");
+const rejectionHelperEnd = html.indexOf("async function loadAdminDriverDocuments(", rejectionHelperStart);
+const rejectionHelper = html.slice(rejectionHelperStart, rejectionHelperEnd);
+if (rejectionHelperStart < 0 || rejectionHelperEnd < 0 ||
+    !rejectionHelper.includes('status.setAttribute("aria-live","polite")') ||
+    !rejectionHelper.includes("catch(_){") ||
+    !rejectionHelper.includes("editor.isConnected&&isCurrentAdminWorkspace()")) {
+  throw new Error("Inline administrator rejection submissions must recover from interrupted requests without updating a revoked workspace.");
+}
 console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
