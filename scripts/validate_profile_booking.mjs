@@ -137,6 +137,21 @@ for (const value of [
   "submitButton.disabled=false",
   "submitButton.textContent=originalButtonText"
 ]) requireText(booking, value, "booking invariant: " + value);
+const driverOfferHandler = section(
+  "function loadDriverOpenBookingsInternal()",
+  "function statusMessage(text)",
+  "driver fare offer submission"
+);
+for (const value of [
+  'window.timovoAccountRole==="driver"',
+  "const isCurrent=()=>loadId===latestDriverOpenBookingsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="+"\\"driver\\"",
+  'db.rpc("driver_submit_fare_offer"',
+  "if(!isCurrent())return;",
+  "if(send.disabled)return;",
+  "if(isCurrent()&&send.isConnected)",
+  'send.textContent = "Send fare to passenger"'
+]) requireText(driverOfferHandler, value, "driver fare offer workspace invariant: " + value);
+
 
 // Passenger booking reads and every asynchronous follow-up must remain bound
 // to the passenger workspace as well as the authenticated account.
