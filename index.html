@@ -7795,7 +7795,7 @@ function documentRenewalGuidance(docs,ownerField){
 function adminDocumentExpiryPriority(doc,allDocs,ownerField){
  const sameType=(allDocs||[]).filter(other=>other.document_type===doc.document_type
   &&(!ownerField||other[ownerField]===doc[ownerField]));
- const latest=sameType.sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0))[0];
+ const latest=sameType.sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0)||String(b.id||"").localeCompare(String(a.id||"")))[0];
  if(latest&&latest.id!==doc.id)return 5;
  if(doc.review_status==="pending")return 0;
  if(doc.review_status!=="approved"||!doc.valid_until)return 4;
@@ -7813,7 +7813,7 @@ function adminDocumentExpiryAttention(doc,allDocs,ownerField){
 function documentReplacementLabel(doc,allDocs,ownerField){
  const hasEarlier=allDocs.some(other=>other.document_type===doc.document_type
   &&(!ownerField||other[ownerField]===doc[ownerField])
-  &&other.submitted_at<doc.submitted_at);
+  &&(new Date(other.submitted_at||0)<new Date(doc.submitted_at||0)||(new Date(other.submitted_at||0).getTime()===new Date(doc.submitted_at||0).getTime()&&String(other.id||"").localeCompare(String(doc.id||""))<0)));
  if(!hasEarlier)return "";
  const state=doc.review_status==="pending"?"AWAITING REVIEW":doc.review_status==="rejected"?"REJECTED":"APPROVED";
  return " · REPLACEMENT "+state;
