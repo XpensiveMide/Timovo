@@ -19,6 +19,7 @@ for (const damagedCss of ["minmax(0, 243, 106", "readable on phones{font-size", 
 if (html.includes('id="timovo-simple-dashboard-navigation"') || html.includes("timovo-driver-shortcuts")) {
   throw new Error("Redundant second driver shortcut navigation remains.");
 }
+if (html.includes(".timovo-simple-shortcuts")) throw new Error("Unused duplicate shortcut styles remain.");
 
 for (const id of ["passengerBookingsPanel", "notificationPanel", "safetySupportPanel", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
   if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
