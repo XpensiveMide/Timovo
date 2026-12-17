@@ -194,3 +194,13 @@ This is the source-of-truth checklist for the TIMOVO product. Every item must re
 - The profile-photo runtime test is present in `scripts/test_local_supabase_auth_storage.py`: it exercises own-folder upload, blocks another user's upload, checks public image retrieval, persists `profiles.avatar_url`, and reads the profile again to simulate refresh. It has not yet been confirmed passing.
 - Driver-set fare rule remains: one final driver quote; passenger accepts or declines. No counter-offers.
 - No production migration, deployment, PR merge, live payment activation, or launch has occurred. PR #29 remains open and draft.
+
+
+## Migration-order correction (17 December 2026)
+
+- Disposable replay run `49970832636` completed with failure at the strict-fare function-definition assertion. The root cause was confirmed in `20261216190000_dual_workspace_passenger_capabilities.sql`: it redefined both driver fare submission and passenger offer acceptance using the retired counteroffer implementation after the strict-fare migrations.
+- Added `20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql` after the workspace migration. It restores the final driver-set fare RPC, requires the legacy minimum-fare argument to equal the offered fare, writes no private minimum terms, and revokes all four legacy counteroffer RPCs again.
+- The same corrective migration replaces passenger acceptance: only offers with `negotiation_status='none'` and `negotiation_enabled=false` can be accepted; the original driver quote is assigned server-side. Legacy driver counteroffer fields are not read.
+- The replay workflow now applies the corrective migration after the workspace migration and asserts that passenger acceptance contains no driver-counterfare path.
+- Latest correction commits: `42af7e21a8e742ebe4b0b81e1d8e46e002e3ec84` and workflow assertion `8f00f4886e307635323daeb7ec309ee62315984b`. The latest disposable replay and inline syntax workflow are pending/in progress. Do not mark strict fare tests, Auth/TOTP, Storage, or release readiness complete until the newest replay finishes.
+- Production database and Cloudflare deployment remain unchanged.
