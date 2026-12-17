@@ -11315,6 +11315,15 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b940f2552f16401980fb7bc7e22ec398"}'></script><!-- End Cloudflare Web Analytics -->
 
 
+<script>
+ // Register TIMOVO's existing PWA worker on secure origins. Registration is
+ // intentionally independent of notification permission and never prompts.
+ if("serviceWorker" in navigator&&window.isSecureContext){
+  window.addEventListener("load",()=>{
+   navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{});
+  },{once:true});
+ }
+</script>
 </body>
 </html>
 
