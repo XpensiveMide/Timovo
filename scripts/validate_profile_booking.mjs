@@ -489,6 +489,19 @@ requireText(notificationRealtime, "if(isCurrent())void loadNotificationsInternal
 requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer"', "fare decline must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "fare decline must confirm the expected rejected offer");
 
+const driverHistorySection=section(
+  "async function loadDriverCompletedTrips(){",
+  "async function renderTripCounterpartProfile(",
+  "driver completed and cancelled trip history"
+);
+requireText(driverHistorySection, 'eq("driver_id",driverId).eq("status","cancelled")', "driver cancellation history must be limited to trips assigned to the signed-in driver");
+requireText(driverHistorySection, 'cancellation_reason,cancelled_by,cancelled_at,created_at', "driver cancellation history must retrieve reason, actor and timestamp");
+requireText(driverHistorySection, 'Cancelled assigned trips', "driver cancellation history must be visibly separated from completed trips");
+requireText(driverHistorySection, 'trip.cancelled_by===driverId?"Cancelled by: You"', "driver history must identify a driver cancellation");
+requireText(driverHistorySection, 'Passenger or authorised TIMOVO operator', "driver history must distinguish a non-driver cancellation without guessing");
+requireText(driverHistorySection, 'trip.cancelled_at', "driver history must display the recorded cancellation time");
+requireText(driverHistorySection, 'These are not completed trips and are not included in earnings totals.', "cancelled trips must not be presented as completed or earnings-generating trips");
+
 const driverActiveTripActions=section(
   "async function loadDriverActiveTrips()",
   "function bookingVehicleCategory(",
