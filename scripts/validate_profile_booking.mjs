@@ -142,6 +142,25 @@ for (const value of [
   "profilePhotoUploadInProgress=true"
 ]) requireText(photoUpload, value, "photo upload invariant: " + value);
 
+const photoUploadOrder = [
+  '.upload(path,uploadFile',
+  '.update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})',
+  'if(avatarSaveError||!savedAvatar||savedAvatar.id!==uploadUserId||savedAvatar.avatar_url!==data.publicUrl)',
+  '.select("id,avatar_url").eq("id",uploadUserId).maybeSingle()',
+  'if(avatarReadError||!verifiedAvatar||verifiedAvatar.id!==uploadUserId||verifiedAvatar.avatar_url!==data.publicUrl)',
+  'currentProfileAvatarUrl=verifiedAvatar.avatar_url;',
+  'db.auth.updateUser({data:{avatar_url:currentProfileAvatarUrl}})',
+  'preview.src=currentProfileAvatarUrl',
+  'Your profile photo is saved.'
+];
+let previousPhotoStep = -1;
+for (const step of photoUploadOrder) {
+  const nextPhotoStep = photoUpload.indexOf(step, previousPhotoStep + 1);
+  if (nextPhotoStep < 0) throw new Error("Profile photo save/read-back sequence is missing or out of order: " + step);
+  previousPhotoStep = nextPhotoStep;
+}
+
+
 // Name/phone saves must target the same signed-in user, verify the returned
 // row, and preserve the avatar URL rather than relying on local preview state.
 const profileSave = section(
