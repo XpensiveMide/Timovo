@@ -8708,12 +8708,18 @@ async function loadAdminDriverDocuments(messageBox){
   view.onclick=async()=>{
    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
    view.disabled=true;
-   const {data,error}=await db.storage.from("driver-documents").createSignedUrl(doc.object_path,300);
-   if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
-   view.disabled=false;
-   if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}
-   const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open document (5-minute link)";
-   card.appendChild(link);
+   try{
+    const {data,error}=await db.storage.from("driver-documents").createSignedUrl(doc.object_path,300);
+    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+    if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}
+    const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open document (5-minute link)";
+    card.appendChild(link);
+   }catch(_){
+    if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
+    messageBox.textContent="The private document link request was interrupted. Refresh the driver queue and try again.";
+   }finally{
+    if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())view.disabled=false;
+   }
   };
   card.append(title,driver,view);
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Previous review note: "+doc.review_note;card.appendChild(note);}
