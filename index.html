@@ -3758,6 +3758,7 @@ let dispatchRealtimeKey=null;
 let dispatchRealtimeRefreshTimer=null;
 let dispatchRealtimeFallbackTimer=null;
 let driverRequestPollTimer=null;
+let passengerOfferPollTimer=null;
 function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expectedRole=window.timovoAccountRole||null){
  if(!expectedUserId||!["passenger","driver"].includes(expectedRole))return;
  if(dispatchRealtimeRefreshTimer)clearTimeout(dispatchRealtimeRefreshTimer);
@@ -3787,6 +3788,7 @@ async function syncDispatchRealtime(){
  }
  if(dispatchRealtimeFallbackTimer){clearInterval(dispatchRealtimeFallbackTimer);dispatchRealtimeFallbackTimer=null;}
  if(driverRequestPollTimer){clearInterval(driverRequestPollTimer);driverRequestPollTimer=null;}
+ if(passengerOfferPollTimer){clearInterval(passengerOfferPollTimer);passengerOfferPollTimer=null;}
  if(syncId!==dispatchRealtimeSyncSequence||currentUser?.id!==userId||window.timovoAccountRole!==role)return;
  if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
  if(!userId||!["passenger","driver"].includes(role))return;
@@ -3828,6 +3830,16 @@ async function syncDispatchRealtime(){
   driverRequestPollTimer=setInterval(()=>{
    if(document.hidden||currentUser?.id!==userId||window.timovoAccountRole!=="driver")return;
    void loadDriverOpenBookings();
+  },30000);
+ }
+ // Driver availability/location can change without changing the offer row.
+ // Recheck pending passenger bookings periodically even while Realtime is healthy,
+ // so an offer that has gone offline is promptly relabelled and acceptance stays locked.
+ if(role==="passenger"){
+  passengerOfferPollTimer=setInterval(()=>{
+   if(document.hidden||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
+   const history=document.getElementById("bookingHistory");
+   if(history?.querySelector('[data-trip-status="pending"]'))void loadBookings();
   },30000);
  }
 }
