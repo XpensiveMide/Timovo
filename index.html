@@ -2445,11 +2445,11 @@ async function switchTimovoWorkspace(workspace){
   const {data:activeTrips,error:activeTripsError}=await db.from("bookings")
    .select("id").eq("driver_id",userId).in("status",["accepted","arrived","in_progress"]).limit(1);
   if(!isCurrentSwitch())return;
-  if(activeTripsError){
+  if(activeTripsError||!Array.isArray(activeTrips)){
    message("authMessage","We couldn't verify your active trips. Stay in the driver workspace and refresh before switching.");
    return;
   }
-  if(activeTrips?.length){
+  if(activeTrips.length){
    message("authMessage","Finish or safely hand off your active trip before switching to the passenger workspace.");
    document.getElementById("driverActiveTrips")?.scrollIntoView({behavior:"smooth",block:"start"});
    return;
