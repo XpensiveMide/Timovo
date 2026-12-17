@@ -5235,16 +5235,21 @@ async function loadBookingsInternal(loadId){
    liveActions.append(createLiveLink,revokeLiveLink);
    liveSharePanel.append(liveTitle,liveNote,liveStatus,liveActions,liveUrl,trustedShareHeading,trustedShareList);
    const refreshLiveShareStatus=async()=>{
-    const {data,error}=await db.rpc("get_my_trip_share_status",{p_booking_id:item.id});
-    if(error){liveStatus.textContent="Sharing status could not be checked. You can still create a new link.";return;}
-    if(data?.active){
-     liveStatus.textContent="A live link is active until "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+".";
-     revokeLiveLink.style.display="inline-block";
-     createLiveLink.textContent="Create a new link";
-    }else{
-     liveStatus.textContent="No active live-sharing link.";
-     revokeLiveLink.style.display="none";
-     createLiveLink.textContent="Create live trip link";
+    try{
+     const {data,error}=await db.rpc("get_my_trip_share_status",{p_booking_id:item.id});
+     if(!isCurrentPassengerLoad()||!liveStatus.isConnected)return;
+     if(error){liveStatus.textContent="Sharing status could not be checked. You can still create a new link.";return;}
+     if(data?.active){
+      liveStatus.textContent="A live link is active until "+new Date(data.expires_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+"."; 
+      revokeLiveLink.style.display="inline-block";
+      createLiveLink.textContent="Create a new link";
+     }else{
+      liveStatus.textContent="No active live-sharing link."; 
+      revokeLiveLink.style.display="none";
+      createLiveLink.textContent="Create live trip link";
+     }
+    }catch(_){
+     if(isCurrentPassengerLoad()&&liveStatus.isConnected)liveStatus.textContent="Sharing status could not be checked. You can still create a new link."; 
     }
    };
    createLiveLink.onclick=async()=>{
