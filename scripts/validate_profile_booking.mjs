@@ -486,6 +486,14 @@ const notificationRealtime = section(
 );
 requireText(notificationRealtime, 'else if(status==="SUBSCRIBED"){', "notification reconnect must be handled explicitly");
 requireText(notificationRealtime, "if(isCurrent())void loadNotificationsInternal();", "notification reconnect must fetch missed notifications");
+const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
+requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "cancellation notification migration must identify passenger cancellations from the recorded actor");
+requireText(cancellationNotificationMigration, "new.cancelled_by = new.driver_id", "cancellation notification migration must identify assigned-driver cancellations from the recorded actor");
+requireText(cancellationNotificationMigration, "No reason was recorded.", "cancellation notification migration must not invent a passenger cancellation reason");
+requireText(cancellationNotificationMigration, "'Request no longer available'", "dispatch cancellation notification must use neutral wording");
+requireText(cancellationNotificationMigration, "'TIMOVO support'", "unknown non-null cancellation actors must be identified without blaming the passenger");
+requireText(cancellationNotificationMigration, "already_sent.notification_type = 'driver_booking_cancelled'", "dispatch cancellation notification migration must preserve duplicate prevention");
+
 // Cancellation notification text must not falsely attribute a dispatch cancellation to the passenger.
 const notificationRenderer=section(
   "async function loadNotificationsInternal() {",
