@@ -5604,19 +5604,12 @@ async function loadBookingsInternal(loadId){
       driverRating.textContent=Number(summary.rating_count)>0?Number(summary.rating_average).toFixed(2)+" / 5 · "+summary.rating_count+" verified trip ratings":"New to TIMOVO · No ratings yet";
       if(summary.avatar_url){try{const url=new URL(summary.avatar_url);if(url.protocol==="https:")driverAvatar.src=url.href;}catch(_){}}
     };
-    if(offerSummaries.has(offer.id))renderDriverSummary(offerSummaries.get(offer.id));
-    else void (async()=>{
-      try{
-        const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
-        if(summaryError||!summary){renderDriverSummary(null);return;}
-        renderDriverSummary(summary);
-      }catch(_){renderDriverSummary(null);}
-    })();
+    let driverSummary=offerSummaries.get(offer.id)||null;
+    if(driverSummary)renderDriverSummary(driverSummary);
     const vehicle=offer.vehicle;
-    const driverSummary=offerSummaries.get(offer.id);
-    const driverVerification=driverSummary?.verified_driver===true;
-    const dispatchReady=driverSummary?.dispatch_ready===true;
-    const offerEligible=driverVerification&&dispatchReady&&vehicle?.verification_status==="approved";
+    let driverVerification=driverSummary?.verified_driver===true;
+    let dispatchReady=driverSummary?.dispatch_ready===true;
+    let offerEligible=driverVerification&&dispatchReady&&vehicle?.verification_status==="approved";
     if(item.status==="pending"&&offerEligible&&lowestFare!==null&&activeDriverFare>lowestFare){
       const fareComparison=document.createElement("p");fareComparison.className="muted";
       const difference=activeDriverFare-lowestFare;
@@ -5642,34 +5635,45 @@ async function loadBookingsInternal(loadId){
       card.appendChild(vehicleDetails);
     }
     if(item.status==="pending" && offer.status==="pending"){
-      if(!offerEligible){
-        const eligibilityNote=document.createElement("p");eligibilityNote.className="muted";
-        eligibilityNote.textContent=!driverVerification
-          ?"Driver identity, licence or vehicle verification is not confirmed. Acceptance is locked."
-          :!dispatchReady
-            ?"This driver is verified but is currently offline, has an outdated location, or is already on an active trip. Acceptance is locked until the driver is available again."
-            :"The offered vehicle is not approved. Acceptance is locked until an approved vehicle is confirmed.";
-        card.appendChild(eligibilityNote);
-      }
-      const acceptBlockedLabel=!driverSummary?"Driver status unavailable"
-        :!driverVerification?"Verification required"
-        :!dispatchReady?"Driver unavailable":"Vehicle not approved";
+      const eligibilityNote=document.createElement("p");eligibilityNote.className="muted";
       const accept=document.createElement("button");
       accept.className="primary";accept.type="button";
-      accept.textContent=offerEligible?"Accept this driver and fare":acceptBlockedLabel;
-      accept.disabled=!offerEligible;
-      const acceptLabel=offerEligible?"Accept this driver and fare":acceptBlockedLabel;
-      accept.setAttribute("aria-label",offerEligible
-        ?"Accept this verified driver and quoted fare"
-        :acceptBlockedLabel+". Acceptance is disabled.");
+      const updateOfferEligibility=()=>{
+        driverVerification=driverSummary?.verified_driver===true;
+        dispatchReady=driverSummary?.dispatch_ready===true;
+        offerEligible=driverVerification&&dispatchReady&&vehicle?.verification_status==="approved";
+        const blockedLabel=!driverSummary?"Checking driver status…"
+          :!driverVerification?"Verification required"
+          :!dispatchReady?"Driver unavailable":"Vehicle not approved";
+        accept.textContent=offerEligible?"Accept this driver and fare":blockedLabel;
+        accept.disabled=!offerEligible;
+        accept.setAttribute("aria-label",offerEligible
+          ?"Accept this verified driver and quoted fare"
+          :blockedLabel+". Acceptance is disabled.");
+        if(offerEligible){
+          eligibilityNote.remove();
+        }else{
+          eligibilityNote.textContent=!driverSummary
+            ?"Checking driver identity and live availability. Acceptance is locked until confirmed."
+            :!driverVerification
+              ?"Driver identity, licence or vehicle verification is not confirmed. Acceptance is locked."
+              :!dispatchReady
+                ?"This driver is verified but is currently offline, has an outdated location, or is already on an active trip. Acceptance is locked until the driver is available again."
+                :"The offered vehicle is not approved. Acceptance is locked until an approved vehicle is confirmed.";
+          if(!eligibilityNote.isConnected)card.appendChild(eligibilityNote);
+        }
+      };
+      updateOfferEligibility();
       accept.onclick=async()=>{
         if(!isCurrentPassengerLoad()||accept.disabled)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
         let assignmentConfirmed=false;
+        let acceptanceNeedsRefresh=false;
         try{
           const {data:acceptData,error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(!isCurrentPassengerLoad())return;
           if(acceptError||!acceptData||acceptData.status!=="accepted"||acceptData.offer_id!==offer.id){
+            acceptanceNeedsRefresh=true;
             const detail=String(acceptError?.message||"").toLowerCase();
             const lostRace=detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
             message("bookingMessage",lostRace
@@ -5687,12 +5691,16 @@ async function loadBookingsInternal(loadId){
           }
         }catch(error){
           if(!isCurrentPassengerLoad())return;
+          acceptanceNeedsRefresh=true;
           message("bookingMessage",assignmentConfirmed
             ?"Your driver assignment was confirmed. Refresh My bookings to load the latest trip details."
             :"We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
           if(!assignmentConfirmed){try{await loadBookings();}catch(_){}}
         }finally{
-          if(isCurrentPassengerLoad()&&accept.isConnected&&!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
+          if(isCurrentPassengerLoad()&&accept.isConnected&&!assignmentConfirmed){
+            if(acceptanceNeedsRefresh){accept.disabled=true;accept.textContent="Refresh to check availability";}
+            else updateOfferEligibility();
+          }
         }
       };
       card.appendChild(accept);
@@ -5729,6 +5737,31 @@ async function loadBookingsInternal(loadId){
       };
       card.appendChild(decline);
 
+      // Fetch driver eligibility after controls exist, then update the same
+      // offer card. Previously the async result updated only the profile badge,
+      // leaving the accept button permanently disabled on a cold load.
+      if(!offerSummaries.has(offer.id)){
+        void (async()=>{
+          try{
+            const {data:summary,error:summaryError}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
+            if(!isCurrentPassengerLoad())return;
+            if(summaryError||!summary){
+              driverSummary=null;
+              renderDriverSummary(null);
+            }else{
+              driverSummary=summary;
+              offerSummaries.set(offer.id,summary);
+              renderDriverSummary(summary);
+            }
+            updateOfferEligibility();
+          }catch(_){
+            if(!isCurrentPassengerLoad())return;
+            driverSummary=null;
+            renderDriverSummary(null);
+            updateOfferEligibility();
+          }
+        })();
+      }
     }
     div.appendChild(card);
   });
