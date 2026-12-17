@@ -6,8 +6,10 @@ on:
       - feature/encrypted-production-backups
     paths:
       - "scripts/backup_supabase_storage.py"
+      - "scripts/verify_storage_backup.py"
+      - "scripts/verify_database_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
-      - "tests/test_storage_backup.py"
+      - "tests/**"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
@@ -16,7 +18,10 @@ on:
       - feature/dual-workspace-account-foundation
     paths:
       - "scripts/backup_supabase_storage.py"
+      - "scripts/verify_storage_backup.py"
+      - "scripts/verify_database_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
+      - "tests/**"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
