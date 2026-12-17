@@ -594,6 +594,11 @@ def main():
         "POST", "driver_locations", users["observer"]["token"],
         location_payload, expected={400, 401, 403}
     )
+    # TIMOVO intentionally enforces a three-second minimum interval between
+    # accepted location writes per active trip. The ownership-denial probe above
+    # must not weaken that production guard; wait out the real interval before
+    # verifying that the legitimate driver can update its own location.
+    time.sleep(3.1)
     _, updated_location, _ = rest(
         "PATCH", "driver_locations", users["driver"]["token"],
         {"latitude": 7.51},
