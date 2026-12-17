@@ -28,6 +28,25 @@ for (const value of [
   "applyAvatar(dashboardAvatar)"
 ]) requireText(profileLoad, value, "profile restore invariant: " + value);
 
+// iPhone photo preparation must explicitly support HEIC/HEIF and sequence MIME
+// variants, convert them to bounded JPEGs, and always release temporary resources.
+const photoPreparation = section(
+  "async function timovoPrepareProfilePhoto(file){",
+  'document.getElementById("profilePhoto").addEventListener("change",async event=>',
+  "profile photo preparation"
+);
+for (const value of [
+  '"image/heic","image/heif","image/heic-sequence","image/heif-sequence"',
+  'typeof createImageBitmap==="function"',
+  "await createImageBitmap(file)",
+  "await image.decode()",
+  "const maxSide=1200",
+  'canvas.toBlob(resolve,"image/jpeg",0.88)',
+  'new File([jpeg],"timovo-profile-photo.jpg",{type:"image/jpeg"',
+  "source.close()",
+  "URL.revokeObjectURL(objectUrl)"
+]) requireText(photoPreparation, value, "iPhone photo preparation invariant: " + value);
+
 // A photo upload is not considered saved until the profile row confirms the
 // same authenticated user and exact public URL.
 const photoUpload = section(
