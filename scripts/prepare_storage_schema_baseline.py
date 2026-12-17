@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
 
-url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
+url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL") or os.environ.get("TIMOVO_BACKUP_DB_URL")
 if not url:
     raise SystemExit("Missing TIMOVO_SCHEMA_SOURCE_DB_URL GitHub Actions secret.")
 
@@ -110,7 +110,7 @@ for policy in snapshot["policies"]:
         statement += f" WITH CHECK ({policy['check']})"
     statements.append(statement + ";")
 
-out = Path("/tmp/timovo-storage-baseline.sql")
+out = Path(os.environ.get("TIMOVO_STORAGE_BASELINE_OUTPUT", "/tmp/timovo-storage-baseline.sql"))
 out.write_text("\n".join(statements) + "\n", encoding="utf-8")
 print(
     "Captured Storage configuration only: "
