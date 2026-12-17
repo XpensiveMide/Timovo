@@ -16,9 +16,9 @@ for (const damagedCss of ["minmax(0, 243, 106", "readable on phones{font-size", 
   if (html.includes(damagedCss)) throw new Error("Damaged dashboard CSS remains: " + damagedCss);
 }
 
-const scriptMatches = [...html.matchAll(/<script\b[^>]*id=["']timovo-simple-dashboard-navigation["'][^>]*>([\s\S]*?)<\/script>/gi)];
-if (scriptMatches.length !== 1) throw new Error("Expected exactly one compact dashboard navigation script");
-new vm.Script(scriptMatches[0][1], { filename: "timovo-simple-dashboard-navigation.js" });
+if (html.includes('id="timovo-simple-dashboard-navigation"') || html.includes("timovo-driver-shortcuts")) {
+  throw new Error("Redundant second driver shortcut navigation remains.");
+}
 
 for (const id of ["passengerBookingsPanel", "notificationPanel", "safetySupportPanel", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
   if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
