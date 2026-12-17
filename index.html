@@ -5832,9 +5832,9 @@ async function loadBookingsInternal(loadId){
       if(!confirm("Cancel this assigned trip and notify the driver?"))return;
       cancelAssigned.disabled=true;cancelAssigned.textContent="Checking cancellation...";
       try{
-        const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
+        const {data:cancelData,error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
         if(!isCurrentPassengerLoad())return;
-        if(cancelError){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status before trying again.");return;}
+        if(cancelError||!cancelData||cancelData.status!=="cancelled"||cancelData.booking_id!==item.id){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm this trip cancellation. Refresh My bookings and verify the booking status before trying again.");return;}
         message("bookingMessage","Trip cancelled. The driver has been notified.");
         await loadBookings();
       }catch(error){
@@ -5855,9 +5855,9 @@ async function loadBookingsInternal(loadId){
       if(!confirm("Cancel this booking request?"))return;
       cancel.disabled=true;cancel.textContent="Checking cancellation...";
       try{
-        const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
+        const {data:cancelData,error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
         if(!isCurrentPassengerLoad())return;
-        if(cancelError){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the booking status before trying again.");return;}
+        if(cancelError||!cancelData||cancelData.status!=="cancelled"||cancelData.booking_id!==item.id){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm this booking cancellation. Refresh My bookings and verify the booking status before trying again.");return;}
         message("bookingMessage","Your booking request has been cancelled.");
         await loadBookings();
       }catch(error){
