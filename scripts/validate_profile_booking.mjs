@@ -125,7 +125,11 @@ const photoUpload = section(
 );
 for (const value of [
   "db.auth.getUser()",
+  "const uploadRole=window.timovoAccountRole||null",
+  "window.timovoAccountRole===uploadRole",
   'db.storage.from("profile-photos").upload(path,uploadFile',
+  "uploadedFile?.path!==path",
+  "TIMOVO could not confirm the uploaded photo.",
   '.update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})',
   '.eq("id",uploadUserId).select("id,avatar_url").maybeSingle()',
   "savedAvatar.id!==uploadUserId",
