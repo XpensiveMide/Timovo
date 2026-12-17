@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Export all Supabase Storage buckets and object bytes to a tar.gz archive."""
+import hashlib, json, os, pathlib, sys, tarfile, tempfile, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+BASE = os.environ["TIMOVO_SUPABASE_URL"].rstrip("/")
+KEY = os.environ["TIMOVO_SUPABASE_SERVICE_ROLE_KEY"]
+if not BASE.startswith("https://") or not KEY:
+    raise SystemExit("Invalid Supabase backup configuration")
+
+def api(path, method="GET", payload=None):
+    body = None if payload is None else json.dumps(payload).encode()
+    req = urllib.request.Request(BASE + "/storage/v1/" + path, data=body, method=method, headers={
+        "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json"
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=90) as response:
+            return response.read()
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError("Supabase Storage API HTTP " + str(exc.code)) from None
+
+def safe_path(value):
+    p = pathlib.PurePosixPath(value)
+    if p.is_absolute() or not value or any(part in ("", ".", "..") for part in p.parts):
+        raise RuntimeError("Unsafe object path returned by Storage")
+    return p
+
+def main():
+    output = pathlib.Path(sys.argv[1])
+    buckets = json.loads(api("bucket").decode())
+    if not isinstance(buckets, list):
+        raise RuntimeError("Unexpected bucket listing")
+    manifest = {"created_at": datetime.now(timezone.utc).isoformat(), "buckets": []}
+    with tempfile.TemporaryDirectory(prefix="timovo-storage-") as tmp:
+        root = pathlib.Path(tmp)
+        for bucket in buckets:
+            bucket_id = bucket.get("id")
+            if not isinstance(bucket_id, str) or not bucket_id:
+                raise RuntimeError("Invalid bucket metadata")
+            dest = root / bucket_id
+            dest.mkdir(parents=True, exist_ok=True)
+            bucket_record = {"id": bucket_id, "objects": []}
+            manifest["buckets"].append(bucket_record)
+            seen_dirs, seen_files = set(), set()
+
+            def walk(prefix=""):
+                offset = 0
+                while True:
+                    listing = json.loads(api(
+                        "object/list/" + urllib.parse.quote(bucket_id, safe=""),
+                        "POST", {"prefix": prefix, "limit": 100, "offset": offset,
+                                 "sortBy": {"column": "name", "order": "asc"}}
+                    ).decode())
+                    if not isinstance(listing, list):
+                        raise RuntimeError("Unexpected object-list response")
+                    for item in listing:
+                        name = item.get("name")
+                        if not isinstance(name, str) or not name or "/" in name or name in (".", ".."):
+                            raise RuntimeError("Invalid Storage object name")
+                        rel_text = prefix + name
+                        if item.get("id") is None and not item.get("metadata"):
+                            if rel_text not in seen_dirs:
+                                seen_dirs.add(rel_text)
+                                (dest / safe_path(rel_text)).mkdir(parents=True, exist_ok=True)
+                                walk(rel_text + "/")
+                            continue
+                        rel = safe_path(rel_text)
+                        if str(rel) in seen_files:
+                            continue
+                        seen_files.add(str(rel))
+                        target = dest.joinpath(*rel.parts)
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        encoded = "/".join(urllib.parse.quote(part, safe="") for part in rel.parts)
+                        raw = api("object/" + urllib.parse.quote(bucket_id, safe="") + "/" + encoded)
+                        target.write_bytes(raw)
+                        bucket_record["objects"].append({
+                            "path": str(rel), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()
+                        })
+                    if len(listing) < 100:
+                        break
+                    offset += len(listing)
+
+            walk()
+        (root / "TIMOVO-STORAGE-MANIFEST.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(output, "w:gz") as archive:
+            for item in sorted(root.rglob("*")):
+                archive.add(item, arcname=item.relative_to(root).as_posix(), recursive=False)
+    print("Storage export completed; object paths and SHA-256 hashes are inside the encrypted archive.")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("Storage export failed: " + type(exc).__name__, file=sys.stderr)
+        raise SystemExit(1)
