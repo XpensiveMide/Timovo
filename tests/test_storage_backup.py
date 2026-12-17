@@ -29,7 +29,8 @@ class StorageBackupTests(unittest.TestCase):
         objects = {
             "": [
                 {"name": "avatars", "id": None, "metadata": None},
-                {"name": "root.jpg", "id": "root-id", "metadata": {"mimetype": "image/jpeg"}},
+                {"name": "root.jpg", "id": "root-id", "metadata": {"mimetype": "image/jpeg"},
+                 "created_at": "2026-12-01T10:00:00Z", "updated_at": "2026-12-02T10:00:00Z"},
             ],
             "avatars/": [
                 {"name": "user.jpg", "id": "nested-id", "metadata": {"mimetype": "image/jpeg"}}
@@ -67,6 +68,8 @@ class StorageBackupTests(unittest.TestCase):
                 entries = {item["path"]: item for item in manifest["buckets"][0]["objects"]}
                 self.assertEqual(set(entries), {"root.jpg", "avatars/user.jpg"})
                 self.assertEqual(entries["root.jpg"]["sha256"], hashlib.sha256(b"root-photo").hexdigest())
+                self.assertEqual(entries["root.jpg"]["created_at"], "2026-12-01T10:00:00Z")
+                self.assertEqual(entries["root.jpg"]["updated_at"], "2026-12-02T10:00:00Z")
                 self.assertEqual(entries["avatars/user.jpg"]["bytes"], len(b"nested-photo"))
                 self.assertEqual(archive.extractfile("profile-photos/avatars/user.jpg").read(), b"nested-photo")
 
