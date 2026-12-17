@@ -418,4 +418,20 @@ requireText(passengerOfferActions, 'acceptData.status!=="accepted"||acceptData.o
 requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer"', "fare decline must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "fare decline must confirm the expected rejected offer");
 
+const driverActiveTripActions=section(
+  "async function loadDriverActiveTrips()",
+  "function bookingVehicleCategory(",
+  "driver active-trip actions"
+);
+requireText(driverActiveTripActions, 'data:cancelData,error:cancelError}=await db.rpc("driver_cancel_assigned_booking"', "driver cancellation must inspect its confirmation payload");
+requireText(driverActiveTripActions, 'cancelData.status!=="cancelled"||cancelData.booking_id!==trip.id', "driver cancellation must confirm the expected booking");
+requireText(driverActiveTripActions, 'updateData?.ok!==true||updateData.booking_id!==trip.id||updateData.status!==next', "driver trip progression must confirm the expected booking and next status");
+const driverFareOfferActions=section(
+  "async function loadDriverOpenBookingsInternal()",
+  "function statusMessage(",
+  "driver fare-offer actions"
+);
+requireText(driverFareOfferActions, 'data: offerId, error: insertError } = await db.rpc("driver_submit_fare_offer"', "driver fare offer must inspect the returned offer ID");
+requireText(driverFareOfferActions, 'typeof offerId!=="string"', "driver fare offer must reject a missing confirmation ID");
+
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
