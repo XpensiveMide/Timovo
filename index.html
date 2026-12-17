@@ -5590,7 +5590,7 @@ async function loadBookingsInternal(loadId){
           if(!isCurrentPassengerLoad())return;
           if(acceptError){
             const detail=String(acceptError.message||"").toLowerCase();
-            const lostRace=detail.includes("no longer available")||detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
+            const lostRace=detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
             message("bookingMessage",lostRace
               ?"This booking or offer has just changed, possibly because another driver was assigned. Refresh My bookings to see the confirmed result."
               :"We could not accept this offer. Refresh My bookings to check its current status before trying again.");
