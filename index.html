@@ -8400,15 +8400,23 @@ function requestInlineAdminRejection(card,trigger,onSubmit){
  const actions=document.createElement("div");actions.style.display="flex";actions.style.flexWrap="wrap";actions.style.gap="8px";
  const submit=document.createElement("button");submit.type="button";submit.className="secondary";submit.textContent="Submit rejection";
  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel";
+ const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.style.margin="0";
  submit.onclick=async()=>{
   const reason=note.value.trim();
   if(reason.length<5){note.setCustomValidity("Please enter at least 5 characters.");note.reportValidity();return;}
-  note.setCustomValidity("");submit.disabled=true;cancel.disabled=true;trigger.disabled=true;submit.textContent="Saving...";
-  try{await onSubmit(reason,submit);}
-  finally{submit.disabled=false;cancel.disabled=false;trigger.disabled=false;submit.textContent="Submit rejection";}
+  note.setCustomValidity("");status.textContent="";submit.disabled=true;cancel.disabled=true;trigger.disabled=true;submit.textContent="Saving...";
+  try{
+   await onSubmit(reason,submit);
+  }catch(_){
+   if(editor.isConnected&&isCurrentAdminWorkspace())status.textContent="The request was interrupted. Refresh the review queue and verify the status before retrying.";
+  }finally{
+   if(editor.isConnected&&isCurrentAdminWorkspace()){
+    submit.disabled=false;cancel.disabled=false;trigger.disabled=false;submit.textContent="Submit rejection";
+   }
+  }
  };
  cancel.onclick=()=>editor.remove();
- label.appendChild(note);actions.append(submit,cancel);editor.append(label,actions);card.appendChild(editor);
+ label.appendChild(note);actions.append(submit,cancel);editor.append(label,status,actions);card.appendChild(editor);
  note.focus();
 }
 async function loadAdminDriverDocuments(messageBox){
