@@ -148,6 +148,58 @@ def main():
         fail("Unrelated user modified another user's profile")
     print("PASS: profile RLS permits owner read/update and blocks cross-user access")
 
+    # Reproduce the profile-photo upload and refresh path in the disposable stack.
+    # The public bucket is needed for getPublicUrl(); uploads remain owner-folder only.
+    profile_bucket = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT CASE WHEN public AND file_size_limit=5242880 "
+         "AND allowed_mime_types @> ARRAY['image/png']::text[] THEN 'ready' ELSE 'invalid' END "
+         "FROM storage.buckets WHERE id='profile-photos'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if profile_bucket != "ready":
+        fail("profile-photos bucket is missing or its public/read upload limits do not match the app")
+    avatar_path = f"{driver_id}/{run_tag}-avatar.png"
+    avatar_bytes = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWQAAAABJRU5ErkJggg=="
+    )
+    avatar_upload_url = f"{api}/storage/v1/object/profile-photos/{avatar_path}"
+    request(
+        "POST", avatar_upload_url,
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}",
+         "Content-Type": "image/png", "x-upsert": "false"},
+        avatar_bytes, expected={200}
+    )
+    _, forged_avatar_upload, _ = request(
+        "POST", f"{api}/storage/v1/object/profile-photos/{driver_id}/{run_tag}-forged.png",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}",
+         "Content-Type": "image/png", "x-upsert": "false"},
+        avatar_bytes, expected={400, 401, 403}
+    )
+    avatar_public_url = f"{api}/storage/v1/object/public/profile-photos/{avatar_path}"
+    avatar_read_status, _, _ = request("GET", avatar_public_url, {"apikey": anon}, expected=None)
+    if not 200 <= avatar_read_status < 300:
+        fail(f"Public profile photo URL could not be read after upload (HTTP {avatar_read_status})")
+    _, avatar_saved, _ = rest(
+        "PATCH", "profiles", users["driver"]["token"],
+        {"avatar_url": avatar_public_url},
+        query=f"id=eq.{driver_id}&select=id,avatar_url",
+        expected={200}, prefer="return=representation"
+    )
+    if not isinstance(avatar_saved, list) or len(avatar_saved) != 1 or avatar_saved[0].get("avatar_url") != avatar_public_url:
+        fail("Profile photo URL was not persisted to profiles.avatar_url")
+    _, avatar_after_refresh, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,avatar_url", expected={200}
+    )
+    if not isinstance(avatar_after_refresh, list) or len(avatar_after_refresh) != 1 or avatar_after_refresh[0].get("avatar_url") != avatar_public_url:
+        fail("Profile photo URL did not survive a fresh profile read")
+    request(
+        "DELETE", f"{api}/storage/v1/object/profile-photos",
+        service_headers, {"prefixes": [avatar_path]}, expected={200}
+    )
+    print("PASS: profile photo upload is owner-folder restricted, publicly readable, and its URL persists after a fresh profile read")
+
     _, driver_insert, _ = rest(
         "POST", "drivers", users["driver"]["token"],
         {"id": driver_id, "verification_status": "pending", "is_available": False,
@@ -176,19 +228,163 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # Prove the exact vehicle INSERT policy predicate under the driver's
+    # local authenticated JWT context before exercising PostgREST. This makes
+    # policy-fixture failures distinguishable from API/schema failures.
+    # Reproduce the vehicle INSERT policy using the same local JWT claim shape
+    # as PostgREST, then roll back the synthetic row. This separates policy/RLS
+    # behavior from any PostgREST request-header or API-layer difference.
+    vehicle_policy_probe_sql = f"""
+    BEGIN;
+    SELECT '--- trigger-disabled INSERT probe ---';
+    ALTER TABLE public.vehicles DISABLE TRIGGER guard_vehicle_review_fields_trigger;
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+    SELECT auth.uid()::text, current_user, auth.role(),
+      (auth.uid()::text = '{driver_id}') AS driver_id_matches,
+      EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) AS own_driver_visible,
+      NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()) AS not_admin;
+    SELECT
+      (('{driver_id}'::uuid = (SELECT auth.uid()))) AS exact_driver_match,
+      EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = (SELECT auth.uid())) AS exact_driver_exists,
+      NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = (SELECT auth.uid())) AS exact_not_admin;
+    SELECT json_agg(json_build_object(
+      'name', policyname, 'command', cmd, 'roles', roles,
+      'permissive', permissive, 'using', qual, 'with_check', with_check
+    )) FROM pg_policies WHERE schemaname='public' AND tablename='vehicles';
+    INSERT INTO public.vehicles
+      (driver_id, vehicle_type, make, model, color, plate_number)
+    VALUES
+      ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:7].upper()}A');
+    RESET ROLE;
+    ALTER TABLE public.vehicles ENABLE TRIGGER guard_vehicle_review_fields_trigger;
+    SELECT '--- trigger-enabled INSERT probe ---';
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+    INSERT INTO public.vehicles
+      (driver_id, vehicle_type, make, model, color, plate_number)
+    VALUES
+      ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:7].upper()}B');
+    ROLLBACK;
+    """
+    vehicle_policy_probe = subprocess.run(
+        ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", vehicle_policy_probe_sql],
+        check=False, capture_output=True, text=True, timeout=20
+    )
+    if vehicle_policy_probe.returncode != 0:
+        # Isolate whether the vehicle policy's lookup of the caller's own
+        # drivers row is being affected by drivers-table RLS. This comparison
+        # disables drivers RLS only inside the disposable CI transaction,
+        # keeps vehicles RLS enabled, and rolls back the synthetic insert.
+        driver_rls_probe_sql = f"""
+        BEGIN;
+        ALTER TABLE public.vehicles DISABLE TRIGGER guard_vehicle_review_fields_trigger;
+        ALTER TABLE public.drivers DISABLE ROW LEVEL SECURITY;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles
+          (driver_id, vehicle_type, make, model, color, plate_number)
+        VALUES
+          ('{driver_id}', 'car', 'Toyota', 'Corolla', 'Silver', 'CI-{run_tag[:7].upper()}C');
+        ROLLBACK;
+        """
+        driver_rls_probe = subprocess.run(
+            ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", driver_rls_probe_sql],
+            check=False, capture_output=True, text=True, timeout=20
+        )
+        diagnosis = (
+            "The vehicle INSERT succeeds only when drivers-table RLS is disabled "
+                       if driver_rls_probe.returncode == 0 else
+            "The vehicle INSERT still fails when drivers-table RLS is disabled"
+        )
+        # Narrow down the WITH CHECK expression by rebuilding it incrementally.
+        # All DDL and synthetic INSERT attempts run in one disposable transaction
+        # and are rolled back. This does not touch hosted TIMOVO.
+        policy_clause_probe_sql = f"""
+        BEGIN;
+        ALTER TABLE public.vehicles DISABLE TRIGGER USER;
+        ALTER TABLE public.drivers DISABLE ROW LEVEL SECURITY;
+        DROP POLICY IF EXISTS "Registered non-admin drivers add own vehicles" ON public.vehicles;
+        CREATE POLICY "Registered non-admin drivers add own vehicles"
+          ON public.vehicles FOR INSERT TO authenticated
+          WITH CHECK (driver_id = (SELECT auth.uid()));
+        SAVEPOINT clause_one;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number)
+          VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:7].upper()}D');
+        ROLLBACK TO SAVEPOINT clause_one;
+        RESET ROLE;
+        DROP POLICY "Registered non-admin drivers add own vehicles" ON public.vehicles;
+        CREATE POLICY "Registered non-admin drivers add own vehicles"
+          ON public.vehicles FOR INSERT TO authenticated
+          WITH CHECK (
+            driver_id = (SELECT auth.uid())
+            AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = (SELECT auth.uid()))
+          );
+        SAVEPOINT clause_two;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number)
+          VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:7].upper()}E');
+        ROLLBACK TO SAVEPOINT clause_two;
+        RESET ROLE;
+        DROP POLICY "Registered non-admin drivers add own vehicles" ON public.vehicles;
+        CREATE POLICY "Registered non-admin drivers add own vehicles"
+          ON public.vehicles FOR INSERT TO authenticated
+          WITH CHECK (
+            driver_id = (SELECT auth.uid())
+            AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = (SELECT auth.uid()))
+            AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = (SELECT auth.uid()))
+          );
+        SAVEPOINT clause_three;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+        SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
+        INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number)
+          VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:7].upper()}F');
+        ROLLBACK TO SAVEPOINT clause_three;
+        RESET ROLE;
+        ROLLBACK;
+        """
+        clause_probe = subprocess.run(
+            ["psql", db_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=0", "-c", policy_clause_probe_sql],
+            check=False, capture_output=True, text=True, timeout=20
+        )
+        fail(
+            f"Vehicle INSERT failed under the normal authenticated PostgreSQL session. {diagnosis}; "
+            f"normal_stdout={vehicle_policy_probe.stdout.strip()!r}; "
+            f"normal_stderr={vehicle_policy_probe.stderr.strip()!r}; "
+            f"drivers_rls_stdout={driver_rls_probe.stdout.strip()!r}; "
+            f"drivers_rls_stderr={driver_rls_probe.stderr.strip()!r}; "
+            f"incremental_policy_stdout={clause_probe.stdout.strip()!r}; "
+            f"incremental_policy_stderr={clause_probe.stderr.strip()!r}"
+        )
+
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
         "model": "Corolla", "color": "Silver",
         "plate_number": f"CI-{run_tag[:8].upper()}"
     }
-    _, vehicle_insert, _ = rest(
+    vehicle_payload["plate_number"] = f"CI-{run_tag[:8].upper()}R"
+    rest(
         "POST", "vehicles", users["driver"]["token"], vehicle_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}, prefer="return=minimal"
     )
-    if not isinstance(vehicle_insert, list) or len(vehicle_insert) != 1:
-        fail("Driver could not register its own synthetic vehicle")
-    vehicle_id = vehicle_insert[0].get("id")
-    if not vehicle_id or vehicle_insert[0].get("verification_status") != "pending":
+    _, own_vehicle, _ = rest(
+        "GET", "vehicles", users["driver"]["token"],
+        query=f"driver_id=eq.{driver_id}&plate_number=eq.{vehicle_payload['plate_number']}&select=id,verification_status",
+        expected={200}
+    )
+    if not isinstance(own_vehicle, list) or len(own_vehicle) != 1:
+        fail("Vehicle INSERT succeeded without RETURNING, but the owner could not read the new vehicle")
+    vehicle_id = own_vehicle[0].get("id")
+    if not vehicle_id or own_vehicle[0].get("verification_status") != "pending":
         fail("New vehicle did not remain pending verification")
     _, hidden_vehicle, _ = rest(
         "GET", "vehicles", users["other"]["token"],
@@ -218,21 +414,67 @@ def main():
         "city": "Igbara-Odo", "state": "Ekiti", "vehicle_type": "car",
         "customer_offer": 1500, "status": "pending"
     }
-    _, booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], booking_payload,
-        expected={201}, prefer="return=representation"
+    booking_diagnostics = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT jsonb_build_object("
+         "'policies',(SELECT jsonb_agg(jsonb_build_object('name',policyname,'cmd',cmd,'permissive',permissive,'roles',roles,'qual',qual,'with_check',with_check)) FROM pg_policies WHERE schemaname='public' AND tablename='bookings'),"
+         "'table_rls',(SELECT jsonb_build_object('enabled',c.relrowsecurity,'forced',c.relforcerowsecurity) FROM pg_class c WHERE c.oid='public.bookings'::regclass),"
+         "'triggers',(SELECT jsonb_agg(jsonb_build_object('name',t.tgname,'definition',pg_get_triggerdef(t.oid),'function',pg_get_functiondef(t.tgfoid))) FROM pg_trigger t WHERE t.tgrelid='public.bookings'::regclass AND NOT t.tgisinternal),"
+         "'profile_role',(SELECT role FROM public.profiles WHERE id='" + passenger_id + "'::uuid),"
+         "'is_admin',(SELECT EXISTS(SELECT 1 FROM public.admin_users WHERE user_id='" + passenger_id + "'::uuid)),"
+         "'has_driver_row',(SELECT EXISTS(SELECT 1 FROM public.drivers WHERE id='" + passenger_id + "'::uuid)),"
+         "'service_city_active',(SELECT EXISTS(SELECT 1 FROM public.service_cities WHERE lower(city)='igbara-odo' AND lower(state)='ekiti' AND country='Nigeria' AND is_active=true)),"
+         "'insert_grant',has_table_privilege('authenticated','public.bookings','INSERT'))::text"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print("BOOKING INSERT DIAGNOSTICS: " + booking_diagnostics)
+    # Reproduce the passenger INSERT as the authenticated PostgreSQL role with
+    # the same JWT claims. This isolates policy/trigger behavior from PostgREST.
+    booking_id = str(uuid.uuid4())
+    booking_policy_probe_sql = f"""
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claim.sub','{passenger_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{passenger_id}","role":"authenticated","aal":"aal1"}}',true);
+    SELECT jsonb_build_object(
+      'auth_uid',auth.uid(),
+      'customer_matches',('{passenger_id}'::uuid = auth.uid()),
+      'pending_status_ok',('pending'::text = 'pending'::text),
+      'driver_null_ok',(NULL::uuid IS NULL),
+      'admin_exclusion_ok',NOT EXISTS(
+        SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid()
+      )
+    );
+    INSERT INTO public.bookings
+      (id,customer_id,service_type,pickup,destination,city,state,vehicle_type,customer_offer,status)
+    VALUES
+      ('{booking_id}','{passenger_id}','ride','TIMOVO CI pickup','TIMOVO CI destination',
+       'Igbara-Odo','Ekiti','car',1500,'pending');
+    ROLLBACK;
+    """
+    booking_policy_probe = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=0", "-c", booking_policy_probe_sql],
+        check=False, capture_output=True, text=True, timeout=20
     )
-    if not isinstance(booking_insert, list) or len(booking_insert) != 1:
-        fail("Passenger could not create its own pending booking")
-    booking_id = booking_insert[0].get("id")
-    if not booking_id or booking_insert[0].get("status") != "pending" or booking_insert[0].get("driver_id") is not None:
-        fail("New passenger booking did not remain pending and unassigned")
+    print("BOOKING AUTHENTICATED SQL PROBE: " +
+          json.dumps({"returncode": booking_policy_probe.returncode,
+                      "stdout": booking_policy_probe.stdout.strip(),
+                      "stderr": booking_policy_probe.stderr.strip()}))
+    booking_id = str(uuid.uuid4())
+    booking_payload["id"] = booking_id
+    rest(
+        "POST", "bookings", users["other"]["token"], booking_payload,
+        expected={201}, prefer="return=minimal"
+    )
+    print("PASS: passenger INSERT accepted without coupling it to SELECT/RETURNING visibility")
     _, passenger_booking, _ = rest(
         "GET", "bookings", users["other"]["token"],
         query=f"id=eq.{booking_id}&select=id,customer_id,status,driver_id", expected={200}
     )
     if not isinstance(passenger_booking, list) or len(passenger_booking) != 1:
-        fail("Passenger could not read its own booking")
+        fail("Passenger could not read its own newly created booking")
+    if passenger_booking[0].get("customer_id") != passenger_id or passenger_booking[0].get("status") != "pending" or passenger_booking[0].get("driver_id") is not None:
+        fail("New passenger booking did not remain owned, pending, and unassigned")
     for role in ("driver", "observer"):
         _, hidden_booking, _ = rest(
             "GET", "bookings", users[role]["token"],
@@ -261,406 +503,50 @@ def main():
     )
     print("PASS: passenger booking ownership, nonparticipant privacy, immutable assignment, and unapproved-driver offer denial")
 
-    # Exercise a real passenger counteroffer below the driver's private minimum.
-    # The synthetic offer is seeded with lifecycle triggers disabled only in this
-    # disposable CI database; the RPCs themselves run through real local Auth JWTs.
-    seed_offer = subprocess.run(
-        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.driver_offers DISABLE TRIGGER USER; "
-         f"INSERT INTO public.driver_offers "
-         f"(booking_id,driver_id,offered_fare,vehicle_id,status,negotiation_enabled) "
-         f"VALUES ('{booking_id}','{driver_id}',1500,NULL,'pending',true) RETURNING id; "
-         "ALTER TABLE public.driver_offers ENABLE TRIGGER USER; COMMIT;"],
+    # Current TIMOVO pricing is strict driver-set pricing, not fare negotiation.
+    # Verify legacy counteroffer fields are forcibly inert even if a caller tries
+    # to insert them, and that authenticated clients cannot execute legacy RPCs.
+    # Bypass only the unrelated driver eligibility/vehicle validation triggers
+    # for this synthetic row. Keep timovo_driver_set_fares_only enabled so this
+    # test directly proves that legacy negotiation fields are forced inert.
+    legacy_offer_sql = f"""
+    BEGIN;
+    ALTER TABLE public.driver_offers DISABLE TRIGGER validate_driver_offer_trigger;
+    ALTER TABLE public.driver_offers DISABLE TRIGGER validate_driver_offer_vehicle_trigger;
+    INSERT INTO public.driver_offers
+      (booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,
+       negotiation_status,passenger_counter_fare)
+    VALUES ('{booking_id}','{driver_id}',1500,NULL,true,'countered',1100)
+    RETURNING jsonb_build_object('negotiation_enabled',negotiation_enabled,
+      'negotiation_status',negotiation_status,
+      'passenger_counter_fare',passenger_counter_fare)::text;
+    ALTER TABLE public.driver_offers ENABLE TRIGGER validate_driver_offer_trigger;
+    ALTER TABLE public.driver_offers ENABLE TRIGGER validate_driver_offer_vehicle_trigger;
+    COMMIT;
+    """
+    legacy_offer = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", legacy_offer_sql],
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip().splitlines()
-    offer_id = next((line.strip() for line in reversed(seed_offer) if re.fullmatch(
-        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", line.strip()
-    )), None)
-    if not offer_id:
-        fail("Could not seed the synthetic pending driver offer")
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"INSERT INTO public.driver_offer_private_terms (offer_id,driver_id,minimum_fare) "
-         f"VALUES ('{offer_id}','{driver_id}',1400)"],
+    legacy_state = next((line for line in reversed(legacy_offer) if line.startswith("{")), None)
+    if not legacy_state:
+        fail("Could not read back the synthetic legacy-offer trigger result")
+    legacy_state = json.loads(legacy_state)
+    if legacy_state.get("negotiation_enabled") is not False or legacy_state.get("negotiation_status") != "none" or legacy_state.get("passenger_counter_fare") is not None:
+        fail("Legacy counteroffer fields were not forced inert by the driver-set-fares trigger: " + json.dumps(legacy_state))
+    legacy_acl = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT jsonb_build_object("
+         "'customer_counter',has_function_privilege('authenticated','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE'),"
+         "'driver_counter',has_function_privilege('authenticated','public.driver_counter_customer_offer(uuid,numeric)','EXECUTE'),"
+         "'driver_respond',has_function_privilege('authenticated','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE'),"
+         "'customer_decline_revision',has_function_privilege('authenticated','public.customer_decline_driver_counteroffer(uuid)','EXECUTE'))::text"],
         check=True, capture_output=True, text=True, timeout=20
-    )
-    _, passenger_counter, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": offer_id, "p_counter_fare": 1100}, expected={200}
-    )
-    if passenger_counter.get("negotiation_status") != "countered":
-        fail("Passenger counteroffer below the driver's private minimum was not accepted for driver review")
-    _, passenger_private_terms, _ = rest(
-        "GET", "driver_offer_private_terms", users["other"]["token"],
-        query=f"offer_id=eq.{offer_id}&select=minimum_fare", expected={200}
-    )
-    if passenger_private_terms != []:
-        fail("Passenger could read the driver's private minimum fare")
-    _, driver_private_terms, _ = rest(
-        "GET", "driver_offer_private_terms", users["driver"]["token"],
-        query=f"offer_id=eq.{offer_id}&select=minimum_fare", expected={200}
-    )
-    if not isinstance(driver_private_terms, list) or len(driver_private_terms) != 1 or float(driver_private_terms[0].get("minimum_fare", 0)) != 1400:
-        fail("Driver could not read its own private minimum fare")
-    _, unauthorized_counter, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['observer']['token']}"},
-        {"p_offer_id": offer_id, "p_counter_fare": 1200}, expected={400, 403}
-    )
-    _, driver_decline, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": offer_id, "p_accept": False}, expected={200}
-    )
-    if driver_decline.get("negotiation_status") != "rejected":
-        fail("Driver could not decline a passenger counteroffer below the private minimum")
-    _, offer_after_decline, _ = rest(
-        "GET", "driver_offers", users["other"]["token"],
-        query=f"id=eq.{offer_id}&select=id,status,negotiation_status,offered_fare,passenger_counter_fare",
-        expected={200}
-    )
-    if not isinstance(offer_after_decline, list) or len(offer_after_decline) != 1:
-        fail("Passenger could not read the declined offer state")
-    final_offer = offer_after_decline[0]
-    if final_offer.get("status") != "pending" or final_offer.get("negotiation_status") != "rejected" or float(final_offer.get("offered_fare", 0)) != 1500:
-        fail("Declining a below-minimum counteroffer did not preserve the original pending fare")
-    _, booking_after_decline, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if not isinstance(booking_after_decline, list) or len(booking_after_decline) != 1 or booking_after_decline[0].get("status") != "pending" or booking_after_decline[0].get("driver_id") is not None or booking_after_decline[0].get("agreed_fare") is not None:
-        fail("Counteroffer decline unexpectedly assigned the trip or changed the booking fare")
-    print("PASS: passenger counteroffer below private minimum, private-term RLS, ownership, driver decline, and original-fare preservation")
-
-    # Now test the full, successful driver-counter path using a second synthetic
-    # booking and verified synthetic documents in this disposable local database.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; "
-         "ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET verification_status='approved', is_available=true, "
-         f"operating_state='Ekiti', operating_city='Igbara-Odo' WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; "
-         "ALTER TABLE public.vehicles DISABLE TRIGGER USER; "
-         f"UPDATE public.vehicles SET verification_status='approved' WHERE id='{vehicle_id}'; "
-         "ALTER TABLE public.vehicles ENABLE TRIGGER USER; "
-         "ALTER TABLE public.driver_verification_documents DISABLE TRIGGER USER; "
-         f"INSERT INTO public.driver_verification_documents "
-         f"(driver_id,document_type,object_path,review_status,valid_until) VALUES "
-         f"('{driver_id}','drivers_license','{driver_id}/ci-license.pdf','approved',CURRENT_DATE + 365); "
-         "ALTER TABLE public.driver_verification_documents ENABLE TRIGGER USER; "
-         "ALTER TABLE public.vehicle_verification_documents DISABLE TRIGGER USER; "
-         f"INSERT INTO public.vehicle_verification_documents "
-         f"(vehicle_id,driver_id,document_type,object_path,review_status,valid_until) VALUES "
-         f"('{vehicle_id}','{driver_id}','vehicle_registration','{driver_id}/{vehicle_id}/ci-registration.pdf','approved',NULL), "
-         f"('{vehicle_id}','{driver_id}','insurance','{driver_id}/{vehicle_id}/ci-insurance.pdf','approved',CURRENT_DATE + 365); "
-         "ALTER TABLE public.vehicle_verification_documents ENABLE TRIGGER USER; "
-         "COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-    second_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI fare negotiation pickup",
-        "destination": "TIMOVO CI fare negotiation destination"}
-    _, second_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], second_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(second_booking_insert, list) or len(second_booking_insert) != 1:
-        fail("Passenger could not create the synthetic fare-negotiation booking")
-    second_booking_id = second_booking_insert[0].get("id")
-    if not second_booking_id:
-        fail("Synthetic fare-negotiation booking did not return an ID")
-    _, submitted_offer, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": second_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(submitted_offer, str) or not re.fullmatch(
-        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", submitted_offer
-    ):
-        fail("Driver could not submit a fare with a private minimum through the real RPC")
-    _, second_passenger_counter, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": submitted_offer, "p_counter_fare": 1300}, expected={200}
-    )
-    if second_passenger_counter.get("negotiation_status") != "countered":
-        fail("Passenger counteroffer was not recorded for the verified driver")
-    _, driver_revision, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_counter_customer_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": submitted_offer, "p_counter_fare": 1700}, expected={200}
-    )
-    if driver_revision.get("negotiation_status") != "driver_countered":
-        fail("Driver could not counter above the private minimum and passenger offer")
-    _, accepted_revision, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": submitted_offer}, expected={200}
-    )
-    if accepted_revision.get("status") != "accepted" or float(accepted_revision.get("agreed_fare", 0)) != 1700:
-        fail("Passenger acceptance did not assign the mutually accepted driver counter fare")
-    _, accepted_booking, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{second_booking_id}&select=id,status,driver_id,vehicle_id,agreed_fare",
-        expected={200}
-    )
-    if not isinstance(accepted_booking, list) or len(accepted_booking) != 1:
-        fail("Passenger could not read the accepted synthetic booking")
-    accepted_row = accepted_booking[0]
-    if accepted_row.get("status") != "accepted" or accepted_row.get("driver_id") != driver_id or accepted_row.get("vehicle_id") != vehicle_id or float(accepted_row.get("agreed_fare", 0)) != 1700:
-        fail("Accepted booking did not persist the correct driver, verified vehicle, and agreed counter fare")
-    print("PASS: verified driver submits private minimum, counters passenger, and passenger acceptance atomically assigns the agreed counter fare")
-
-    # The previous acceptance correctly took the synthetic driver offline.
-    # Restore availability only in this disposable CI database before the next isolated trip.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-
-    # Verify the driver can accept a passenger counteroffer at/above the private minimum.
-    third_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI driver-accept counter pickup",
-        "destination": "TIMOVO CI driver-accept counter destination"}
-    _, third_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], third_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(third_booking_insert, list) or len(third_booking_insert) != 1:
-        fail("Passenger could not create the driver-accept counteroffer booking")
-    third_booking_id = third_booking_insert[0].get("id")
-    _, third_offer, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": third_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(third_offer, str):
-        fail("Driver could not submit the third synthetic fare offer")
-    request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": third_offer, "p_counter_fare": 1600}, expected={200}
-    )
-    _, driver_accept_counter, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": third_offer, "p_accept": True}, expected={200}
-    )
-    if driver_accept_counter.get("status") != "accepted" or float(driver_accept_counter.get("agreed_fare", 0)) != 1600:
-        fail("Driver acceptance did not atomically assign the passenger counteroffer fare")
-    _, third_booking_state, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{third_booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if not isinstance(third_booking_state, list) or len(third_booking_state) != 1:
-        fail("Passenger could not read the driver-accepted counteroffer booking")
-    third_row = third_booking_state[0]
-    if third_row.get("status") != "accepted" or third_row.get("driver_id") != driver_id or float(third_row.get("agreed_fare", 0)) != 1600:
-        fail("Driver-accepted passenger counteroffer did not persist the agreed fare and assignment")
-    print("PASS: driver accepts passenger counteroffer at/above private minimum and trip is assigned at that exact fare")
-
-    # Restore only the synthetic driver's availability between isolated CI trips.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-
-    # Verify passenger decline of a driver's revised fare preserves the original
-    # quote, which the passenger can then accept at the original amount.
-    fourth_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI passenger-decline revised fare pickup",
-        "destination": "TIMOVO CI passenger-decline revised fare destination"}
-    _, fourth_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], fourth_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(fourth_booking_insert, list) or len(fourth_booking_insert) != 1:
-        fail("Passenger could not create the passenger-decline revised fare booking")
-    fourth_booking_id = fourth_booking_insert[0].get("id")
-    _, fourth_offer, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": fourth_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(fourth_offer, str):
-        fail("Driver could not submit the fourth synthetic fare offer")
-    request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": fourth_offer, "p_counter_fare": 1300}, expected={200}
-    )
-    request(
-        "POST", f"{api}/rest/v1/rpc/driver_counter_customer_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": fourth_offer, "p_counter_fare": 1700}, expected={200}
-    )
-    _, passenger_decline_revision, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_decline_driver_counteroffer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": fourth_offer}, expected={200}
-    )
-    if passenger_decline_revision.get("negotiation_status") != "driver_counter_declined":
-        fail("Passenger decline of the driver's revised fare was not recorded")
-    _, original_fare_accept, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": fourth_offer}, expected={200}
-    )
-    if original_fare_accept.get("status") != "accepted" or float(original_fare_accept.get("agreed_fare", 0)) != 2000:
-        fail("Passenger could not accept the original driver fare after declining the revised fare")
-    _, fourth_booking_state, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{fourth_booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if not isinstance(fourth_booking_state, list) or len(fourth_booking_state) != 1:
-        fail("Passenger could not read the original-fare acceptance booking")
-    fourth_row = fourth_booking_state[0]
-    if fourth_row.get("status") != "accepted" or fourth_row.get("driver_id") != driver_id or float(fourth_row.get("agreed_fare", 0)) != 2000:
-        fail("Original fare was not preserved and assigned after passenger declined driver's revision")
-    print("PASS: passenger declines driver's revised fare and can then accept the unchanged original fare")
-
-    # A cancelled booking must invalidate an otherwise pending driver offer.
-    # This is a real RPC rejection using synthetic identities in the disposable local stack.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-    stale_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI stale-offer pickup",
-        "destination": "TIMOVO CI stale-offer destination"}
-    _, stale_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], stale_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(stale_booking_insert, list) or len(stale_booking_insert) != 1:
-        fail("Passenger could not create the stale-offer test booking")
-    stale_booking_id = stale_booking_insert[0].get("id")
-    _, stale_offer_id, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": stale_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(stale_offer_id, str):
-        fail("Driver could not submit the synthetic stale-offer test fare")
-    # Seed the cancelled state directly in the disposable local DB. The
-    # production-facing passenger table policy intentionally does not expose
-    # arbitrary status updates; this test isolates stale-offer acceptance.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
-         f"UPDATE public.bookings SET status='cancelled' WHERE id='{stale_booking_id}'; "
-         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-    _, cancelled_booking, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{stale_booking_id}&select=id,status,driver_id",
-        expected={200}
-    )
-    if not isinstance(cancelled_booking, list) or len(cancelled_booking) != 1 or cancelled_booking[0].get("status") != "cancelled":
-        fail("Could not seed and verify the cancelled synthetic stale-offer booking")
-    _, stale_accept, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": stale_offer_id}, expected={400, 403, 409}
-    )
-    _, stale_booking_after, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{stale_booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if not isinstance(stale_booking_after, list) or len(stale_booking_after) != 1:
-        fail("Passenger could not verify the cancelled stale-offer booking")
-    stale_row = stale_booking_after[0]
-    if stale_row.get("status") != "cancelled" or stale_row.get("driver_id") is not None or stale_row.get("agreed_fare") is not None:
-        fail("A stale offer changed or assigned the cancelled booking")
-    print("PASS: cancelled booking invalidates its pending driver offer; stale acceptance is rejected without assignment")
-
-    # Race the passenger and driver acceptance RPCs against the same
-    # countered offer. Both paths must serialize on the booking row; exactly
-    # one side may win and the agreed fare must match that winning response.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-    race_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI concurrent acceptance pickup",
-        "destination": "TIMOVO CI concurrent acceptance destination"}
-    _, race_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], race_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(race_booking_insert, list) or len(race_booking_insert) != 1:
-        fail("Passenger could not create the concurrent-acceptance booking")
-    race_booking_id = race_booking_insert[0].get("id")
-    _, race_offer_id, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": race_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(race_offer_id, str):
-        fail("Driver could not submit the concurrent-acceptance offer")
-    request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": race_offer_id, "p_counter_fare": 1600}, expected={200}
-    )
-    def race_accept(role):
-        if role == "passenger":
-            return request(
-                "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-                {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-                {"p_offer_id": race_offer_id}
-            )
-        return request(
-            "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
-            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-            {"p_offer_id": race_offer_id, "p_accept": True}
-        )
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        race_results = list(pool.map(race_accept, ("passenger", "driver")))
-    winners = [(status, payload) for status, payload, _ in race_results if 200 <= status < 300]
-    losers = [(status, payload) for status, payload, _ in race_results if status >= 400]
-    if len(winners) != 1 or len(losers) != 1:
-        fail(f"Concurrent passenger/driver acceptance did not produce exactly one winner (HTTP statuses {[r[0] for r in race_results]})")
-    _, race_booking_after, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{race_booking_id}&select=id,status,driver_id,agreed_fare",
-        expected={200}
-    )
-    if not isinstance(race_booking_after, list) or len(race_booking_after) != 1:
-        fail("Passenger could not inspect the concurrently accepted booking")
-    race_row = race_booking_after[0]
-    winning_fare = winners[0][1].get("agreed_fare")
-    if (race_row.get("status") != "accepted" or race_row.get("driver_id") != driver_id
-        or winning_fare is None or float(race_row.get("agreed_fare", 0)) != float(winning_fare)):
-        fail("Concurrent acceptance left a mismatched booking assignment or agreed fare")
-    _, race_offer_state, _ = rest(
-        "GET", "driver_offers", users["other"]["token"],
-        query=f"id=eq.{race_offer_id}&select=id,status", expected={200}
-    )
-    if not isinstance(race_offer_state, list) or len(race_offer_state) != 1 or race_offer_state[0].get("status") != "accepted":
-        fail("Concurrent acceptance did not leave the single offer accepted")
-    print("PASS: concurrent passenger/driver acceptance is serialized; exactly one RPC wins and the booking/offer agree")
-
+    ).stdout.strip()
+    legacy_permissions = json.loads(legacy_acl)
+    if any(legacy_permissions.values()):
+        fail("One or more legacy fare-negotiation RPCs remain executable by authenticated users: " + json.dumps(legacy_permissions))
+    print("PASS: strict driver-set pricing forces legacy counteroffer fields inert and revokes legacy negotiation RPCs")
 
     # Exercise the real live-location write trigger and passenger/driver RLS in the
     # disposable local stack. Bypass only the booking/driver lifecycle triggers while
@@ -708,6 +594,11 @@ def main():
         "POST", "driver_locations", users["observer"]["token"],
         location_payload, expected={400, 401, 403}
     )
+    # TIMOVO intentionally enforces a three-second minimum interval between
+    # accepted location writes per active trip. The ownership-denial probe above
+    # must not weaken that production guard; wait out the real interval before
+    # verifying that the legitimate driver can update its own location.
+    time.sleep(3.1)
     _, updated_location, _ = rest(
         "PATCH", "driver_locations", users["driver"]["token"],
         {"latitude": 7.51},
@@ -765,12 +656,10 @@ def main():
         "Authorization": f"Bearer {users['admin']['token']}",
     }
     _, aal1_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
-        rpc_headers, {}, expected={200}
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
+        rpc_headers, {}, expected={401, 403}
     )
-    if aal1_result is not False:
-        fail(f"Admin at AAL1 unexpectedly passed is_admin_aal2: {aal1_result!r}")
-    print("PASS: real AAL1 admin session is not treated as MFA-verified")
+    print("PASS: real AAL1 admin session was denied by assert_admin_mfa")
 
     # Enrol and verify a real local TOTP factor, then inspect the signed JWT assurance claim.
     _, enrolled, _ = request(
@@ -807,13 +696,11 @@ def main():
     if claims.get("aal") != "aal2":
         fail(f"TOTP verification did not elevate JWT to aal2: {claims.get('aal')!r}")
     _, aal2_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
         {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
-        {}, expected={200}
+        {}, expected={200, 204}
     )
-    if aal2_result is not True:
-        fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
-    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
+    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and assert_admin_mfa accepted it")
 
     # Verify private-bucket metadata, then seed one fake object with the local service key.
     bucket_query = subprocess.run(

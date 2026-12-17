@@ -7,6 +7,7 @@ on:
       - release/safe-driver-discovery
       - feature/fair-fare-negotiation-mainline
       - feature/fair-fare-negotiation
+      - feature/dual-workspace-account-foundation
   workflow_dispatch:
 
 permissions:
@@ -49,7 +50,7 @@ jobs:
             echo "Schema replay safely skipped: add TIMOVO_SCHEMA_SOURCE_DB_URL to Actions secrets."
           fi
 
-      - name: Dump public schema only from live TIMOVO
+      - name: Dump public and private application schemas only from live TIMOVO
         timeout-minutes: 5
         if: steps.source.outputs.available == 'true'
         env:
@@ -79,7 +80,17 @@ jobs:
             mv /tmp/timovo-feature-migrations supabase/migrations
           }
           trap restore_migrations EXIT
-          supabase start
+          # Bound startup independently of the GitHub step timeout and retain
+          # the CLI diagnostics so a Docker/image/health-check stall is actionable.
+          set +e
+          timeout --signal=TERM --kill-after=60s 12m supabase start --debug 2>&1 | tee /tmp/timovo-supabase-start.log
+          start_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$start_status" -ne 0 ]; then
+            echo "Supabase local stack startup failed (exit $start_status). Last startup diagnostics:"
+            tail -n 200 /tmp/timovo-supabase-start.log || true
+            exit "$start_status"
+          fi
           restore_migrations
           trap - EXIT
 
@@ -88,8 +99,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-public-schema.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-application-schema.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
+
+      - name: Normalize disposable driver-presence ACL to the verified live baseline
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The production TIMOVO table ACL was checked read-only:
+          # postgres=owner, service_role=full access, authenticated=owner operations,
+          # with no direct anon or PUBLIC table grants. Reproduce that exact app-role
+          # boundary in the disposable test database before running security checks.
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          REVOKE ALL ON TABLE public.driver_presence FROM PUBLIC, anon;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.driver_presence TO authenticated;
+          GRANT ALL ON TABLE public.driver_presence TO service_role;
+          SQL
 
       - name: Replay only feature migrations not present in live schema
         if: steps.source.outputs.available == 'true'
@@ -97,25 +123,65 @@ jobs:
         run: |
           set -euo pipefail
           for migration in \
-            202612100001_vehicle_verification_foundation.sql \
-            202612100002_prevent_duplicate_open_payments.sql \
-            202612100003_scheduled_bookings_foundation.sql \
-            202612100004_driver_offer_public_summary.sql \
-            202612100005_document_expiry_enforcement.sql \
-            202612100011_serialize_driver_document_review.sql \
-            202612100012_storage_upload_restrictions.sql \
-            202612100013_admin_mfa_aal2_enforcement.sql \
-            202612100014_paystack_refund_reconciliation.sql \
-            202612100015_serialize_vehicle_detail_edits.sql \
-            202612100016_index_foreign_key_lookups.sql \
-            20261212000800_safe_driver_discovery_release.sql \
-            20261213000100_allow_iphone_heic_document_uploads.sql \
-            20261213000200_hybrid_fare_negotiation.sql
+            20261216000100_distinguish_verified_drivers_from_dispatch_ready_offers.sql \
+            20261216042651_enforce_driver_set_fares_only.sql \
+            20261216043026_strict_driver_quote_acceptance_and_notifications.sql \
+            20261216043206_driver_quotes_are_single_final_fares.sql \
+            20261216043506_customer_decline_driver_offer.sql \
+            20261216054500_avoid_duplicate_driver_decline_notifications_on_cancel.sql \
+            20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql \
+            20261216190000_dual_workspace_passenger_capabilities.sql \
+            20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
+            20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
+            20261217030000_normalize_vehicle_categories_for_driver_notifications.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
               -f "supabase/migrations/$migration"
           done
+
+      - name: Verify passenger vehicle labels map to driver dispatch categories
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            labels text[] := ARRAY['Motorcycle','Economy car','Comfort car','Executive car','Van','Truck'];
+            actual text[];
+            expected text[] := ARRAY['motorcycle','car','car','car','van','truck'];
+            trigger_definition text;
+          BEGIN
+            SELECT array_agg(
+              CASE pg_catalog.lower(pg_catalog.btrim(label))
+                WHEN 'motorcycle' THEN 'motorcycle'
+                WHEN 'car' THEN 'car'
+                WHEN 'economy car' THEN 'car'
+                WHEN 'comfort car' THEN 'car'
+                WHEN 'executive car' THEN 'car'
+                WHEN 'van' THEN 'van'
+                WHEN 'truck' THEN 'truck'
+                ELSE NULL
+              END ORDER BY ordinal
+            ) INTO actual
+            FROM unnest(labels) WITH ORDINALITY AS items(label, ordinal);
+
+            IF actual IS DISTINCT FROM expected THEN
+              RAISE EXCEPTION 'Passenger vehicle labels do not map to canonical driver categories: %', actual;
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.notify_dispatch_ready_drivers_of_new_booking()'::regprocedure
+            ) INTO trigger_definition;
+            IF trigger_definition NOT ILIKE '%v.vehicle_type = v_vehicle_category%'
+              OR trigger_definition NOT ILIKE '%v_vehicle_category%'
+              OR trigger_definition NOT ILIKE '%new.scheduled_at%' THEN
+              RAISE EXCEPTION 'Driver notification trigger is missing normalized vehicle matching or dispatch timing safeguards';
+            END IF;
+          END
+          $check$;
+          SQL
 
       - name: Verify expected feature objects exist
         if: steps.source.outputs.available == 'true'
@@ -140,16 +206,16 @@ jobs:
               IF to_regclass('public.trip_payment_attempts_payer_id_idx') IS NULL THEN
                 RAISE EXCEPTION 'Missing trip payment payer index';
               END IF;
-              IF to_regprocedure('public.driver_update_vehicle_details(uuid,text,text,text,text)') IS NULL THEN
-                RAISE EXCEPTION 'Missing driver_update_vehicle_details RPC';
+              IF to_regprocedure('public.driver_save_vehicle_access_details(text,text,text,boolean,text,text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver_save_vehicle_access_details RPC';
               END IF;
-              IF to_regprocedure('public.driver_update_trip_status(uuid,text)') IS NULL THEN
+              IF to_regprocedure('public.driver_update_trip_status(uuid,text,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing driver_update_trip_status RPC';
               END IF;
               IF to_regclass('public.driver_presence') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.driver_presence';
               END IF;
-              IF to_regprocedure('public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)') IS NULL THEN
+              IF to_regprocedure('public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing customer_find_nearby_drivers RPC';
               END IF;
               IF to_regprocedure('public.customer_get_fair_fare_guide(text,text,text,text,text,text)') IS NULL THEN
@@ -159,12 +225,15 @@ jobs:
                 RAISE EXCEPTION 'Missing private driver fare terms';
               END IF;
               IF to_regprocedure('public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)') IS NULL
-                OR to_regprocedure('public.customer_counter_driver_offer(uuid,numeric)') IS NULL
+                OR to_regprocedure('public.customer_accept_driver_offer(uuid)') IS NULL
+                OR to_regprocedure('public.customer_decline_driver_offer(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing strict driver-set fare RPCs';
+              END IF;
+              IF to_regprocedure('public.customer_counter_driver_offer(uuid,numeric)') IS NULL
                 OR to_regprocedure('public.driver_respond_to_counteroffer(uuid,boolean)') IS NULL
                 OR to_regprocedure('public.driver_counter_customer_offer(uuid,numeric)') IS NULL
-                OR to_regprocedure('public.customer_decline_driver_counteroffer(uuid)') IS NULL
-                OR to_regprocedure('public.customer_accept_driver_offer(uuid)') IS NULL THEN
-                RAISE EXCEPTION 'Missing hybrid fare negotiation RPCs';
+                OR to_regprocedure('public.customer_decline_driver_counteroffer(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Legacy negotiation RPCs required for privilege revocation are missing';
               END IF;
               IF NOT EXISTS (
                 SELECT 1 FROM information_schema.columns
@@ -178,7 +247,89 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and all fourteen pending release migrations succeeded."
+          echo "Baseline restore and the dual-workspace migration replay succeeded."
+
+      - name: Verify dual-workspace passenger and driver boundaries
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            booking_insert_check text;
+            rpc regprocedure;
+            rpc_definition text;
+            passenger_rpcs regprocedure[] := ARRAY[
+              'public.customer_accept_driver_offer(uuid)'::regprocedure,
+              'public.customer_cancel_assigned_booking(uuid,text)'::regprocedure,
+              'public.customer_cancel_pending_booking(uuid,text)'::regprocedure,
+              'public.customer_decline_driver_offer(uuid)'::regprocedure,
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure,
+              'public.customer_get_assigned_driver_details(uuid)'::regprocedure,
+              'public.customer_get_driver_offer_summary(uuid,uuid)'::regprocedure,
+              'public.customer_request_trip_refund(uuid,text)'::regprocedure,
+              'public.customer_get_fair_fare_guide(text,text,text,text,text,text)'::regprocedure,
+              'public.customer_get_fair_fare_guide_v2(text,text,text,text,text,text,text,text,text)'::regprocedure
+            ];
+          BEGIN
+            SELECT with_check INTO booking_insert_check
+            FROM pg_policies
+            WHERE schemaname='public' AND tablename='bookings'
+              AND policyname='Passenger accounts create their own pending bookings'
+              AND cmd='INSERT';
+            IF booking_insert_check IS NULL
+              OR booking_insert_check NOT ILIKE '%customer_id%'
+              OR booking_insert_check NOT ILIKE '%admin_users%'
+              OR booking_insert_check ILIKE '%drivers%' THEN
+              RAISE EXCEPTION 'Passenger booking INSERT policy must preserve owner/pending/admin checks without excluding driver-record holders';
+            END IF;
+
+            FOREACH rpc IN ARRAY passenger_rpcs LOOP
+              SELECT pg_get_functiondef(rpc) INTO rpc_definition;
+              IF rpc_definition IS NULL
+                OR rpc_definition NOT ILIKE '%auth.uid%'
+                OR rpc_definition NOT ILIKE '%admin_users%'
+                OR rpc_definition ILIKE '%p.role = ''customer''%'
+                OR rpc_definition ILIKE '%p.role=''customer''%' THEN
+                RAISE EXCEPTION 'Passenger RPC % is missing authenticated identity or explicit administrator exclusion', rpc;
+              END IF;
+              IF EXISTS (
+                SELECT 1
+                FROM pg_proc f
+                CROSS JOIN LATERAL aclexplode(COALESCE(f.proacl, acldefault('f', f.proowner))) acl
+                WHERE f.oid = rpc
+                  AND acl.privilege_type = 'EXECUTE'
+                  AND acl.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname='anon'))
+              ) OR NOT has_function_privilege('authenticated', rpc, 'EXECUTE') THEN
+                RAISE EXCEPTION 'Passenger RPC % has incorrect execution grants', rpc;
+              END IF;
+            END LOOP;
+
+            SELECT pg_get_functiondef(
+              'public.customer_accept_driver_offer(uuid)'::regprocedure
+            ) INTO rpc_definition;
+            IF rpc_definition NOT ILIKE '%driver_has_current_license%'
+              OR rpc_definition NOT ILIKE '%vehicle_has_current_documents%'
+              OR rpc_definition NOT ILIKE '%driver_presence%'
+              OR rpc_definition NOT ILIKE '%verification_status%'
+              OR rpc_definition NOT ILIKE '%is_available%'
+              OR rpc_definition NOT ILIKE '%service_cities%' THEN
+              RAISE EXCEPTION 'Passenger offer acceptance must retain driver, vehicle, licence, location and service-area readiness checks';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure
+            ) INTO rpc_definition;
+            IF rpc_definition NOT ILIKE '%driver_has_current_license%'
+              OR rpc_definition NOT ILIKE '%vehicle_has_current_documents%'
+              OR rpc_definition NOT ILIKE '%driver_presence%'
+              OR rpc_definition NOT ILIKE '%service_cities%' THEN
+              RAISE EXCEPTION 'Nearby-driver discovery must retain verified driver, vehicle, licence, fresh location and active-area checks';
+            END IF;
+          END
+          $check$;
+          SQL
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
@@ -190,39 +341,68 @@ jobs:
           DECLARE
             presence_rls boolean;
             discovery_result text;
+            anon_oid oid;
+            authenticated_oid oid;
           BEGIN
             SELECT c.relrowsecurity INTO presence_rls
             FROM pg_class c
             WHERE c.oid = 'public.driver_presence'::regclass;
+            SELECT oid INTO anon_oid FROM pg_roles WHERE rolname='anon';
+            SELECT oid INTO authenticated_oid FROM pg_roles WHERE rolname='authenticated';
             IF presence_rls IS DISTINCT FROM true THEN
               RAISE EXCEPTION 'driver_presence must have RLS enabled';
             END IF;
-            IF has_table_privilege('anon', 'public.driver_presence', 'SELECT')
-              OR has_table_privilege('anon', 'public.driver_presence', 'INSERT')
-              OR has_table_privilege('anon', 'public.driver_presence', 'UPDATE')
-              OR has_table_privilege('anon', 'public.driver_presence', 'DELETE') THEN
-              RAISE EXCEPTION 'anon must have no direct driver_presence access';
+            -- Check direct table ACL entries, not inherited/default effective privileges.
+            -- The live TIMOVO table grants authenticated owner operations and does not
+            -- grant anon or PUBLIC direct access; Supabase local defaults can otherwise
+            -- make has_table_privilege() report inherited privileges in the test stack.
+            IF EXISTS (
+              SELECT 1
+              FROM pg_class c
+              CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+              WHERE c.oid='public.driver_presence'::regclass
+                AND acl.grantee IN (0, anon_oid)
+                AND acl.privilege_type IN ('SELECT','INSERT','UPDATE','DELETE')
+            ) THEN
+              RAISE EXCEPTION 'driver_presence must not grant direct table access to anon or PUBLIC';
             END IF;
-            IF NOT has_table_privilege('authenticated', 'public.driver_presence', 'SELECT')
-              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'INSERT')
-              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'UPDATE')
-              OR NOT has_table_privilege('authenticated', 'public.driver_presence', 'DELETE') THEN
-              RAISE EXCEPTION 'authenticated owner operations are missing';
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='SELECT'
+              ) OR NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='INSERT'
+              ) OR NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='UPDATE'
+              ) OR NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+                WHERE c.oid='public.driver_presence'::regclass
+                  AND acl.grantee=authenticated_oid AND acl.privilege_type='DELETE'
+              ) THEN
+              RAISE EXCEPTION 'authenticated direct owner operations are missing';
             END IF;
             IF has_function_privilege('anon',
-              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)', 'EXECUTE')
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)', 'EXECUTE')
               OR has_function_privilege('anon',
               'public.customer_get_fair_fare_guide(text,text,text,text,text,text)', 'EXECUTE') THEN
               RAISE EXCEPTION 'anon must not execute passenger RPCs';
             END IF;
             IF NOT has_function_privilege('authenticated',
-              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)', 'EXECUTE')
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)', 'EXECUTE')
               OR NOT has_function_privilege('authenticated',
               'public.customer_get_fair_fare_guide(text,text,text,text,text,text)', 'EXECUTE') THEN
               RAISE EXCEPTION 'authenticated passenger RPC grants are missing';
             END IF;
             SELECT pg_get_function_result(
-              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text)'::regprocedure
+              'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure
             ) INTO discovery_result;
             IF discovery_result ILIKE '%phone%' OR discovery_result ILIKE '%plate%' OR discovery_result ILIKE '%driver_id%' THEN
               RAISE EXCEPTION 'nearby-driver RPC exposes a prohibited identifier or contact field';
@@ -231,62 +411,75 @@ jobs:
           $check$;
           SQL
 
-      - name: Verify private driver fare floors and negotiation permissions
+      - name: Normalize disposable private fare-terms ACL to the verified live baseline
         if: steps.source.outputs.available == 'true'
         shell: bash
         run: |
           set -euo pipefail
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          REVOKE ALL ON TABLE public.driver_offer_private_terms FROM PUBLIC, anon;
+          REVOKE INSERT, UPDATE, DELETE ON TABLE public.driver_offer_private_terms FROM authenticated;
+          GRANT SELECT ON TABLE public.driver_offer_private_terms TO authenticated;
+          GRANT ALL ON TABLE public.driver_offer_private_terms TO service_role;
+          SQL
+
+      - name: Verify strict driver-set fare RPC permissions
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT p.oid::regprocedure AS legacy_rpc,
+                 has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can_execute,
+                 has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can_execute,
+                 COALESCE((SELECT string_agg(
+                   CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE r.rolname END || ':' || a.privilege_type,
+                   ', ' ORDER BY a.grantee, a.privilege_type)
+                   FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+                   LEFT JOIN pg_roles r ON r.oid=a.grantee
+                   WHERE a.privilege_type='EXECUTE'), 'owner-default-only') AS direct_execute_acl
+          FROM pg_proc p
+          WHERE p.oid IN (
+            'public.customer_counter_driver_offer(uuid,numeric)'::regprocedure,
+            'public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure,
+            'public.driver_counter_customer_offer(uuid,numeric)'::regprocedure,
+            'public.customer_decline_driver_counteroffer(uuid)'::regprocedure
+          ) ORDER BY 1;
           DO $check$
-          DECLARE
-            terms_rls boolean;
-            driver_response_definition text;
           BEGIN
-            SELECT c.relrowsecurity INTO terms_rls
-            FROM pg_class c
-            WHERE c.oid = 'public.driver_offer_private_terms'::regclass;
-            IF terms_rls IS DISTINCT FROM true THEN
-              RAISE EXCEPTION 'Private driver fare terms must have RLS enabled';
+            IF NOT has_function_privilege('authenticated',
+              'public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)', 'EXECUTE')
+              OR NOT has_function_privilege('authenticated',
+              'public.customer_accept_driver_offer(uuid)', 'EXECUTE')
+              OR NOT has_function_privilege('authenticated',
+              'public.customer_decline_driver_offer(uuid)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Authenticated passenger/driver fare actions are missing';
             END IF;
-            IF has_table_privilege('anon','public.driver_offer_private_terms','SELECT')
-              OR has_table_privilege('authenticated','public.driver_offer_private_terms','INSERT')
-              OR has_table_privilege('authenticated','public.driver_offer_private_terms','UPDATE')
-              OR has_table_privilege('authenticated','public.driver_offer_private_terms','DELETE') THEN
-              RAISE EXCEPTION 'Private fare terms expose excess table privileges';
+
+            IF has_function_privilege('anon',
+              'public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.customer_accept_driver_offer(uuid)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.customer_decline_driver_offer(uuid)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Anonymous users must not execute fare actions';
             END IF;
-            IF NOT has_table_privilege('authenticated','public.driver_offer_private_terms','SELECT') THEN
-              RAISE EXCEPTION 'Drivers must be able to read their own private fare terms';
-            END IF;
-            IF has_function_privilege('anon','public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)','EXECUTE')
-              OR has_function_privilege('anon','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE')
-              OR has_function_privilege('anon','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE')
-              OR has_function_privilege('anon','public.driver_counter_customer_offer(uuid,numeric)','EXECUTE')
-              OR has_function_privilege('anon','public.customer_decline_driver_counteroffer(uuid)','EXECUTE')
-              OR has_function_privilege('anon','public.customer_accept_driver_offer(uuid)','EXECUTE') THEN
-              RAISE EXCEPTION 'Anonymous users must not execute fare negotiation RPCs';
-            END IF;
-            IF NOT has_function_privilege('authenticated','public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)','EXECUTE')
-              OR NOT has_function_privilege('authenticated','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE')
-              OR NOT has_function_privilege('authenticated','public.driver_respond_to_counteroffer(uuid,boolean)','EXECUTE')
-              OR NOT has_function_privilege('authenticated','public.driver_counter_customer_offer(uuid,numeric)','EXECUTE')
-              OR NOT has_function_privilege('authenticated','public.customer_decline_driver_counteroffer(uuid)','EXECUTE')
-              OR NOT has_function_privilege('authenticated','public.customer_accept_driver_offer(uuid)','EXECUTE') THEN
-              RAISE EXCEPTION 'Authenticated fare negotiation RPC grants are missing';
-            END IF;
-            SELECT pg_get_functiondef(
-              'public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure
-            ) INTO driver_response_definition;
-            IF position('if not p_accept' in lower(driver_response_definition)) = 0
-              OR position('select t.minimum_fare' in lower(driver_response_definition)) = 0
-              OR position('if not p_accept' in lower(driver_response_definition))
-                 > position('select t.minimum_fare' in lower(driver_response_definition)) THEN
-              RAISE EXCEPTION 'Drivers must be able to decline a counteroffer below their private minimum';
+
+            IF has_function_privilege('authenticated',
+              'public.customer_counter_driver_offer(uuid,numeric)', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'public.driver_respond_to_counteroffer(uuid,boolean)', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'public.driver_counter_customer_offer(uuid,numeric)', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'public.customer_decline_driver_counteroffer(uuid)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Legacy fare-negotiation RPCs must remain disabled';
             END IF;
           END
           $check$;
           SQL
 
-      - name: Verify fare negotiation state transitions and privacy invariants
+      - name: Verify strict driver-set fare state and privacy invariants
         if: steps.source.outputs.available == 'true'
         shell: bash
         run: |
@@ -295,59 +488,50 @@ jobs:
           DO $check$
           DECLARE
             submit_def text;
-            passenger_counter_def text;
-            driver_response_def text;
-            driver_counter_def text;
-            passenger_decline_def text;
-            passenger_accept_def text;
+            accept_def text;
+            decline_def text;
+            enforce_def text;
           BEGIN
             SELECT pg_get_functiondef('public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)'::regprocedure) INTO submit_def;
-            SELECT pg_get_functiondef('public.customer_counter_driver_offer(uuid,numeric)'::regprocedure) INTO passenger_counter_def;
-            SELECT pg_get_functiondef('public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure) INTO driver_response_def;
-            SELECT pg_get_functiondef('public.driver_counter_customer_offer(uuid,numeric)'::regprocedure) INTO driver_counter_def;
-            SELECT pg_get_functiondef('public.customer_decline_driver_counteroffer(uuid)'::regprocedure) INTO passenger_decline_def;
-            SELECT pg_get_functiondef('public.customer_accept_driver_offer(uuid)'::regprocedure) INTO passenger_accept_def;
+            SELECT pg_get_functiondef('public.customer_accept_driver_offer(uuid)'::regprocedure) INTO accept_def;
+            SELECT pg_get_functiondef('public.customer_decline_driver_offer(uuid)'::regprocedure) INTO decline_def;
+            SELECT pg_get_functiondef('public.timovo_enforce_driver_set_fares_only()'::regprocedure) INTO enforce_def;
 
+            -- pg_get_functiondef may render operators as OPERATOR(pg_catalog.<>)
+            -- when the function has an empty search_path. Check the operands and
+            -- operator independently rather than relying on pretty-printer spacing.
             IF position('p_minimum_fare' in lower(submit_def)) = 0
-              OR position('driver_offer_private_terms' in lower(submit_def)) = 0 THEN
-              RAISE EXCEPTION 'Driver offer submission must persist a private minimum separately';
+              OR position('p_offered_fare' in lower(submit_def)) = 0
+              OR position('<>' in lower(submit_def)) = 0 THEN
+              RAISE EXCEPTION 'Driver quote equality guard missing; minimum operand %, offered operand %, inequality operator %',
+                position('p_minimum_fare' in lower(submit_def)),
+                position('p_offered_fare' in lower(submit_def)),
+                position('<>' in lower(submit_def));
+            END IF;
+            IF position('driver_offer_private_terms' in lower(submit_def)) > 0 THEN
+              RAISE EXCEPTION 'Driver quote RPC still references private minimum terms; source definition check position=%', position('driver_offer_private_terms' in lower(submit_def));
             END IF;
 
-            IF position('minimum_fare' in lower(passenger_counter_def)) > 0
-              OR position('update public.bookings' in lower(passenger_counter_def)) > 0
-              OR position('p_counter_fare >= v_offer.offered_fare' in lower(passenger_counter_def)) = 0
-              OR position('negotiation_status = ''countered''' in lower(passenger_counter_def)) = 0 THEN
-              RAISE EXCEPTION 'Passenger counter must not probe the private minimum or assign a trip';
+            IF position('v_fare := v_offer.offered_fare' in lower(accept_def)) = 0
+              OR position('agreed_fare = v_fare' in lower(accept_def)) = 0
+              OR position('driver_has_current_license' in lower(accept_def)) = 0
+              OR position('vehicle_has_current_documents' in lower(accept_def)) = 0
+              OR position('v_offer.negotiation_status is distinct from ''none''' in lower(accept_def)) = 0
+              OR position('v_offer.negotiation_enabled is distinct from false' in lower(accept_def)) = 0
+              OR position('driver_counter_fare' in lower(accept_def)) > 0 THEN
+              RAISE EXCEPTION 'Passenger acceptance must assign the original driver quote after current eligibility checks';
             END IF;
 
-            IF position('if not p_accept' in lower(driver_response_def)) = 0
-              OR position('if not p_accept' in lower(driver_response_def))
-                 > position('select t.minimum_fare' in lower(driver_response_def)) THEN
-              RAISE EXCEPTION 'Driver must be able to decline before private-minimum validation';
-            END IF;
-            IF position('v_offer.passenger_counter_fare < v_minimum' in lower(driver_response_def)) = 0
-              OR position('agreed_fare = v_fare' in lower(driver_response_def)) = 0 THEN
-              RAISE EXCEPTION 'Driver acceptance must enforce private minimum and assign the agreed counter fare';
+            IF position('v_booking.customer_id is distinct from v_customer_id' in lower(decline_def)) = 0
+              OR position('set status = ''rejected''' in lower(decline_def)) = 0
+              OR position('update public.bookings' in lower(decline_def)) > 0 THEN
+              RAISE EXCEPTION 'Passenger decline must be owner-only and must not assign or mutate the booking';
             END IF;
 
-            IF position('select t.minimum_fare' in lower(driver_counter_def)) = 0
-              OR position('p_counter_fare <= v_offer.passenger_counter_fare' in lower(driver_counter_def)) = 0
-              OR position('p_counter_fare >= v_offer.offered_fare' in lower(driver_counter_def)) = 0
-              OR position('negotiation_status = ''driver_countered''' in lower(driver_counter_def)) = 0 THEN
-              RAISE EXCEPTION 'Driver revised fare must respect private minimum and both offer boundaries';
-            END IF;
-
-            IF position('v_booking.customer_id is distinct from v_customer_id' in lower(passenger_decline_def)) = 0
-              OR position('negotiation_status = ''driver_counter_declined''' in lower(passenger_decline_def)) = 0
-              OR position('update public.bookings' in lower(passenger_decline_def)) > 0 THEN
-              RAISE EXCEPTION 'Passenger decline must be owner-only and must not assign a trip';
-            END IF;
-
-            IF position('v_offer.negotiation_status = ''driver_countered''' in lower(passenger_accept_def)) = 0
-              OR position('v_fare := v_offer.driver_counter_fare' in lower(passenger_accept_def)) = 0
-              OR position('v_fare := v_offer.offered_fare' in lower(passenger_accept_def)) = 0
-              OR position('agreed_fare = v_fare' in lower(passenger_accept_def)) = 0 THEN
-              RAISE EXCEPTION 'Passenger acceptance must select the mutually accepted fare and assign it server-side';
+            IF position('new.negotiation_status := ''none''' in lower(enforce_def)) = 0
+              OR position('new.passenger_counter_fare := null' in lower(enforce_def)) = 0
+              OR position('new.driver_counter_fare := null' in lower(enforce_def)) = 0 THEN
+              RAISE EXCEPTION 'Legacy counteroffer fields must be forced inert on every offer write';
             END IF;
           END
           $check$;

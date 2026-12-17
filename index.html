@@ -972,7 +972,10 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 
 <style>
 /* Unified account shell for passenger, driver and administrator workspaces */
-#accountSettingsHub .timovo-profile-overview{margin-bottom:14px}
+#accountSettingsHub .timovo-profile-overview{margin-bottom:14px;flex-wrap:wrap}
+#timovoWorkspaceSwitcher{display:flex;flex:1 0 100%;width:100%;flex-basis:100%;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+#timovoWorkspaceSwitcher[hidden]{display:none!important}
+#timovoWorkspaceSwitcher button{min-height:36px;padding:8px 12px;font-size:11px}
 #roleDashboardWorkspace{display:grid;gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid rgba(185,196,204,.4)}
 #roleDashboardWorkspace>.panel,#roleDashboardWorkspace>#driverDashboard,#roleDashboardWorkspace>#adminDashboard{margin:0;min-width:0}
 #roleDashboardWorkspace #passengerBookingsPanel{margin:0}
@@ -1238,6 +1241,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <div class="timovo-profile-copy"><small>MY TIMOVO ACCOUNT</small><h2 id="dashboardProfileName">Your name</h2><p id="dashboardProfilePhone">Phone number not added</p><p id="dashboardProfileEmail">Sign-in identity unavailable</p></div>
  </div>
  <div class="timovo-profile-actions"><span id="dashboardAccountRole">ACCOUNT</span><button type="button" onclick="openAccountSection('profilePanel')">Edit profile</button></div>
+ <div id="timovoWorkspaceSwitcher" class="timovo-workspace-switcher" hidden aria-label="Switch TIMOVO workspace"></div>
 </section>
  <div class="timovo-settings-head">
   <div><small>ONE ACCOUNT · ROLE-BASED ACCESS</small><h3>My TIMOVO Account</h3><p>Your profile, services, work tools, safety, notifications and settings in one place.</p></div>
@@ -1981,8 +1985,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  const status=document.getElementById("profileMessage");
  const uploadUser=currentUser||null;
  const uploadUserId=uploadUser?.id||null;
- const uploadRole=window.timovoAccountRole||null;
- const isUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole===uploadRole;
+ const isUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId;
  const supported=["image/jpeg","image/png","image/webp","image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
  if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
  if(!uploadUserId){if(status)status.textContent="Sign in to upload a profile photo.";event.target.value="";return;}
@@ -2022,6 +2025,14 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
     return;
    }
    currentProfileAvatarUrl=savedAvatar.avatar_url;
+   // Keep the photo in Auth metadata as a secondary recovery source as well as
+   // the authoritative profiles.avatar_url field, so a temporary profile read
+   // issue after refresh does not make a successfully saved photo disappear.
+   try{
+    const {error:metadataError}=await db.auth.updateUser({data:{avatar_url:currentProfileAvatarUrl}});
+    if(!isUploadContextCurrent())return;
+    if(metadataError)console.warn("TIMOVO profile photo metadata backup was not updated.");
+   }catch(_){}
    const preview=document.getElementById("profileAvatarPreview");
    const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
    if(preview)preview.src=currentProfileAvatarUrl;
@@ -2045,8 +2056,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
  const profileUser=currentUser||null;
  const profileUserId=profileUser?.id||null;
- const profileRole=window.timovoAccountRole||null;
- const isProfileContextCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId&&window.timovoAccountRole===profileRole;
+ const isProfileContextCurrent=()=>!!profileUserId&&currentUser?.id===profileUserId;
  const status=document.getElementById("profileMessage");
  const button=document.getElementById("saveProfile");
  const nameField=document.getElementById("profileFullName");
@@ -2419,6 +2429,40 @@ async function logout(){
 
 
 
+function renderTimovoWorkspaceSwitcher(role,capabilities){
+ const host=document.getElementById("timovoWorkspaceSwitcher");
+ if(!host)return;
+ host.replaceChildren();
+ const canSwitch=!!capabilities&&!capabilities.isAdmin&&capabilities.passengerAllowed&&capabilities.driverAllowed;
+ host.hidden=!canSwitch;
+ if(!canSwitch)return;
+ [["passenger","Passenger workspace"],["driver","Driver workspace"]].forEach(([workspace,label])=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.className=role===workspace?"primary":"secondary";
+  button.textContent=(role===workspace?"✓ ":"")+label;
+  button.setAttribute("aria-pressed",String(role===workspace));
+  button.addEventListener("click",()=>void switchTimovoWorkspace(workspace));
+  host.appendChild(button);
+ });
+}
+async function switchTimovoWorkspace(workspace){
+ const user=currentUser||null;
+ const userId=user?.id||null;
+ const capabilities=window.timovoAccountCapabilities;
+ if(!userId||!capabilities||capabilities.isAdmin)return;
+ if(workspace==="driver"&&!capabilities.driverAllowed)return;
+ if(workspace==="passenger"&&!capabilities.passengerAllowed)return;
+ if(!["passenger","driver"].includes(workspace))return;
+ try{sessionStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){}
+ try{localStorage.setItem("timovo_active_workspace:"+userId,workspace);}catch(_){} 
+ message("authMessage","Switching to your "+workspace+" workspace…");
+ await refreshAccount(user);
+ if(currentUser?.id===userId&&window.timovoAccountRole===workspace){
+  message("authMessage","You are now in your "+workspace+" workspace. Your account, bookings and driver records remain connected.");
+ }
+}
+
 function renderTimovoRoleQuickAccess(role){
  const grid=document.querySelector("#accountSettingsHub .timovo-account-grid");
  if(!grid)return;
@@ -2500,6 +2544,7 @@ function renderTimovoRoleQuickAccess(role){
   });
   grid.appendChild(button);
  });
+ renderTimovoWorkspaceSwitcher(role,window.timovoAccountCapabilities);
  const heading=document.querySelector("#accountSettingsHub .timovo-account-heading p");
  if(heading)heading.textContent=role==="admin"?"Your operations tools, security and account services in one place.":role==="driver"?"Your driving tools, trips, safety and account services in one place.":"Your everyday TIMOVO services, all in one dashboard.";
  const coming=document.querySelector("#accountSettingsHub .timovo-account-coming");
@@ -2680,6 +2725,7 @@ async function refreshAccount(knownUser=null){
   setHidden(consentGate,true);
   timovoTrustedContacts=[];
   window.timovoAccountRole=null;
+  window.timovoAccountCapabilities=null;
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,false);
   setHidden(document.getElementById("passengerBookingsPanel"),true);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);setHidden(document.getElementById("driverApplicationEntry"),true);
@@ -2740,6 +2786,7 @@ async function refreshAccount(knownUser=null){
  if(!isCurrentAccount())return;
  if(adminResult.error || (!adminResult.data && driverResult.error)){
   window.timovoAccountRole=null;
+  window.timovoAccountCapabilities=null;
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,true);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);setHidden(document.getElementById("driverApplicationEntry"),true);
   setHidden(document.getElementById("profilePanel"),true);
@@ -2754,7 +2801,13 @@ async function refreshAccount(knownUser=null){
  }
  const admin=adminResult.data;
  const driver=driverResult.data;
- const role=admin?"admin":driver?"driver":"passenger";
+ const isAdmin=!!admin;
+ const hasDriverRecord=!!driver;
+ const capabilities={isAdmin,hasDriverRecord,passengerAllowed:!isAdmin,driverAllowed:!isAdmin&&hasDriverRecord};
+ window.timovoAccountCapabilities=capabilities;
+ let preferredWorkspace=null;
+ try{preferredWorkspace=sessionStorage.getItem("timovo_active_workspace:"+refreshUserId)||localStorage.getItem("timovo_active_workspace:"+refreshUserId);}catch(_){}
+ const role=isAdmin?"admin":hasDriverRecord?(preferredWorkspace==="passenger"?"passenger":"driver"):"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
  // Rehydrate the profile once the account role is confirmed. This second, role-aware
@@ -2777,7 +2830,7 @@ async function refreshAccount(knownUser=null){
  setHidden(document.getElementById("openUniversalPrivacyControls"),role==="passenger");
  setHidden(document.getElementById("safetySupportPanel"),false);
  setHidden(notificationSection,false);
- setHidden(document.getElementById("trustedContactsCard"),role!=="passenger");
+ setHidden(document.getElementById("trustedContactsCard"),role!=="passenger"&&role!=="driver");
  setHidden(document.getElementById("passengerQuickBook"),role!=="passenger");
  setHidden(document.getElementById("passengerQuickBookings"),role!=="passenger");
  setHidden(document.getElementById("quickDriverRecruitment"),role!=="passenger");
@@ -3486,6 +3539,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    journey_type:journeyType,
    destination_city:journeyType==="intercity"?destinationCity:null,
    destination_state:journeyType==="intercity"?destinationState:null,
+   // Preserve the passenger-selected display tier; dispatch normalizes it for matching.
    vehicle_type:document.getElementById("vehicle").value,
    customer_offer:null,
    currency:"NGN",
@@ -5839,7 +5893,7 @@ async function loadDriverDashboard() {
   const dashboardUserId=currentUser?.id||null;
   const dashboardRole=window.timovoAccountRole;
   const dashboardIsCurrent=()=>dashboardLoadId===latestDriverDashboardLoad&&currentUser?.id===dashboardUserId&&window.timovoAccountRole===dashboardRole;
-  const applicationEntry = window.timovoAccountRole === "passenger";
+  const applicationEntry = window.timovoAccountRole === "passenger" && !window.timovoAccountCapabilities?.hasDriverRecord;
   const status = document.getElementById(applicationEntry ? "driverApplicationEntryMessage" : "driverMessage");
   const application = document.getElementById(applicationEntry ? "driverApplicationEntryForm" : "driverApplication");
   const vehicles = document.getElementById("driverVehicles");
@@ -5931,8 +5985,8 @@ async function loadDriverDashboard() {
       const applicantId=applicant?.id||null;
       const applicantRole=window.timovoAccountRole||null;
       const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;
-      if(!applicantId||applicantRole!=="driver"){
-        status.textContent="Sign in to your driver account before submitting an application.";
+      if(!applicantId||applicantRole!=="passenger"||window.timovoAccountCapabilities?.isAdmin||window.timovoAccountCapabilities?.hasDriverRecord){
+        status.textContent="Sign in to your passenger workspace to submit a new driver application.";
         return;
       }
       const selectedState=newDriverState.value;
@@ -5980,6 +6034,7 @@ async function loadDriverDashboard() {
         status.textContent=selectedArea.is_active
           ?"Your driver application has been submitted for "+selectedCity+", "+selectedState+". You remain pending and offline until verification is complete."
           :"Your nationwide driver-interest application has been submitted for "+selectedCity+", "+selectedState+". This area is not yet open for rides; you remain pending and offline until TIMOVO activates local operations and completes verification.";
+        try{sessionStorage.setItem("timovo_active_workspace:"+applicantId,"passenger");localStorage.setItem("timovo_active_workspace:"+applicantId,"passenger");}catch(_){}
         await refreshAccount();
         if(!isApplicantContextCurrent())return;
         await loadDriverDashboard();
@@ -10316,6 +10371,10 @@ footer{color:#d4dfe0}
 .timovo-profile-actions{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:0 0 auto}
 .timovo-profile-actions span{color:#e5c77f;font-size:9px;font-weight:900;letter-spacing:1px}
 .timovo-profile-actions button{padding:9px 13px;border:1px solid rgba(228,189,105,.48);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:10px}
+.timovo-workspace-switcher{display:flex;flex:1 0 100%;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;width:100%;margin-top:2px}
+.timovo-workspace-switcher button{width:auto;min-width:0;flex:0 1 auto;padding:9px 13px;border:1px solid rgba(228,189,105,.42);border-radius:999px;font-size:10px;letter-spacing:.01em}
+.timovo-workspace-switcher button.primary{background:linear-gradient(110deg,#d7f68c,#a9dc4f);border-color:transparent;color:#10202c}
+.timovo-workspace-switcher button.secondary{background:rgba(255,255,255,.08);color:#f7f7ef}
 .timovo-account-heading h3{font-size:21px}
 @media(max-width:560px){
  .timovo-profile-overview{align-items:flex-start;flex-direction:column;gap:12px;padding:15px;border-radius:17px}
@@ -10323,6 +10382,8 @@ footer{color:#d4dfe0}
  .timovo-profile-identity img{width:60px;height:60px;flex-basis:60px}
  .timovo-profile-copy h2{font-size:18px}
  .timovo-profile-actions{width:100%;flex-direction:row;align-items:center;justify-content:space-between}
+ .timovo-workspace-switcher{flex:0 0 auto;width:100%;margin-top:0;justify-content:flex-start}
+ .timovo-workspace-switcher button{min-height:40px;padding:9px 12px}
 }
 
 /* TIMOVO dashboard consolidation: one unified card */
