@@ -49,8 +49,11 @@ def upload(source, destination, token, opener=urllib.request.urlopen):
 
     if (
         not isinstance(result, dict)
-        or result.get("size") != size
-        or result.get("path_lower", "").lower() != destination.lower()
+        or not isinstance(result.get("path_lower"), str)
+        or not isinstance(result.get("size"), int)
+        or isinstance(result.get("size"), bool)
+        or result["size"] != size
+        or result["path_lower"].lower() != destination.lower()
     ):
         raise RuntimeError("Dropbox returned metadata that did not match the uploaded archive")
     return size
