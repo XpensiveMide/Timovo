@@ -45,6 +45,16 @@ def check_file(html_path):
                 raise SystemExit("FAIL: missing mobile document-upload support: " + required)
         print("PASS: driver and vehicle document inputs support iPhone HEIC/HEIF")
 
+        pwa_checks = {
+            "service worker registers on secure origins": 'navigator.serviceWorker.register("./sw.js",{scope:"./"})',
+            "service worker registration waits for page load": 'window.addEventListener("load",()=>',
+            "service worker registration does not request notification permission": 'Registration is intentionally independent of notification permission',
+        }
+        for label, marker in pwa_checks.items():
+            if marker not in html_source:
+                raise SystemExit(f"FAIL: missing {label}")
+            print(f"PASS: {label}")
+
         onboarding_safety_checks = {
             "new driver applications start pending": 'verification_status: "pending"',
             "new driver applications start offline": "is_available: false",
