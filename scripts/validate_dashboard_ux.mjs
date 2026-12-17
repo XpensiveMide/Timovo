@@ -12,6 +12,16 @@ for (const id of ["passengerQuickBook", "passengerQuickBookings", "driverDashboa
 for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Documents", "More tools"]) {
   if (!html.includes(label)) throw new Error("Missing concise admin navigation label: " + label);
 }
+for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & support", "Earn with TIMOVO", "Communication settings", "Privacy & account controls"]) {
+  if (!html.includes("<strong>" + label + "</strong>")) throw new Error("Missing passenger quick action: " + label);
+}
+if (/timovo-account-tile:nth-child\\(6\\)[\\s\\S]{0,120}display:none/i.test(html)) {
+  throw new Error("Passenger communication/privacy controls must not be hidden by position.");
+}
+for (const id of ["driverAvailability", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
+  if (!html.includes('id="' + id + '"')) throw new Error("Missing driver quick-action destination: " + id);
+}
+if (!html.includes('moreTools.appendChild(button)')) throw new Error("Admin secondary tools are not grouped under More tools.");
 if (!html.includes('id="timovo-simple-dashboards"')) throw new Error("Missing compact dashboard styles");
 if (!html.includes('id="timovo-simple-dashboard-navigation"')) throw new Error("Missing quick dashboard navigation");
 console.log("TIMOVO dashboard UX checks passed; no database or production files changed.");
