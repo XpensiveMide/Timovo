@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/manage-push-subscription/**'
+      - 'supabase/functions/push-notification-policy*'
       - '.github/workflows/push-subscription-check.yml'
 
 permissions:
