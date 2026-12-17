@@ -2524,6 +2524,12 @@ function renderTimovoRoleQuickAccess(role){
   ]
  };
  function activate(target){
+  // No administrator shortcut may open a private panel before two-step verification.
+  if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
+   document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+   message("adminMessage","Complete administrator two-step verification to open this section.");
+   return;
+  }
   if(target==="booking"){openPassengerBooking();return;}
   if(target==="driveSection"){
    const section=document.getElementById(target);
@@ -2535,11 +2541,6 @@ function renderTimovoRoleQuickAccess(role){
   if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target)){openAccountSection(target);return;}
   const element=document.getElementById(target);
   if(!element){message("authMessage","This TIMOVO section is not available yet.");return;}
-  if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
-   document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
-   message("adminMessage","Complete administrator two-step verification to open this section.");
-   return;
-  }
   // Some role panels (for example passenger booking history) are intentionally
   // hidden until selected. Reveal the authorised destination before scrolling.
   element.classList.remove("hidden");
