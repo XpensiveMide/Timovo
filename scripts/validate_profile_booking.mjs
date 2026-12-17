@@ -23,6 +23,7 @@ const profileLoad = section(
 for (const value of [
   'select("full_name,phone,avatar_url")',
   '.eq("id",expectedUserId)',
+  "(!expectedRole||window.timovoAccountRole===expectedRole)",
   'profile.avatar_url||authProfile.avatar_url',
   "applyAvatar(avatarPreview)",
   "applyAvatar(dashboardAvatar)"
