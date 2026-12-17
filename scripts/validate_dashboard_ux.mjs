@@ -349,4 +349,11 @@ if (roleQuickAccessStart < 0 || roleQuickAccessEnd < 0 ||
     !roleQuickAccess.includes('if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate"))')) {
   throw new Error("Role shortcuts must retain their special booking entry and administrator MFA gate.");
 }
+const adminGatePosition=roleQuickAccess.indexOf('if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate"))');
+for(const specialTarget of ['if(target==="safetySupportPanel")','if(target==="supportCasesPanel")','if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target))']){
+  if(adminGatePosition<0||roleQuickAccess.indexOf(specialTarget)<0||adminGatePosition>roleQuickAccess.indexOf(specialTarget)){
+    throw new Error("Administrator two-step verification must run before every special-case shortcut action.");
+  }
+}
+
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
