@@ -148,7 +148,10 @@ for (const value of [
   "if(!isCurrentPassengerLoad())return;",
   "if(!isCurrentPassengerLoad())return;",
   "if(!isCurrentPassengerLoad()||refreshBooking.disabled||!refreshBooking.isConnected)return;",
-  "if(isCurrentPassengerLoad()&&refreshBooking.isConnected)"
+  "if(isCurrentPassengerLoad()&&refreshBooking.isConnected)",
+  "const refreshLiveShareStatus=async()=>{",
+  "if(!isCurrentPassengerLoad()||!liveStatus.isConnected)return;",
+  "Sharing status could not be checked. You can still create a new link."
 ]) requireText(passengerBookings, value, "passenger booking workspace invariant: " + value);
 
 const tripPaymentHandler = section(
