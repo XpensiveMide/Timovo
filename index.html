@@ -5055,12 +5055,6 @@ async function loadBookingsInternal(loadId){
    progress.appendChild(cancelled);
   }else{
    const activeStep=progressIndex[item.status]??0;
-   const progressNote=document.createElement("p");progressNote.className="muted";
-   progressNote.style.cssText="margin:5px 0 10px";
-   progressNote.textContent=item.status==="pending"
-    ?(item.scheduled_at?"Your reservation is saved. Driver offers open within 30 minutes of pickup.":"Your request is saved. Eligible drivers can now send fare offers.")
-    :progressSteps[activeStep][1];
-   progress.appendChild(progressNote);
    const stepList=document.createElement("ol");
    stepList.style.cssText="list-style:none;padding:0;margin:0;display:grid;gap:9px";
    progressSteps.forEach(([label,detail],index)=>{
