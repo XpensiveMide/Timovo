@@ -33,6 +33,19 @@ if(driverVehiclesStart<0||driverVehiclesEnd<0||
   throw new Error("Vehicle readiness must use deterministic latest-document selection, current approved required documents, and account-scoped edit recovery.");
 }
 
+const adminDocumentPriorityStart=html.indexOf("function adminDocumentExpiryPriority(doc,allDocs,ownerField){");
+const adminDocumentPriorityEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",adminDocumentPriorityStart);
+const adminDocumentPriority=html.slice(adminDocumentPriorityStart,adminDocumentPriorityEnd);
+const replacementLabelStart=html.indexOf("function documentReplacementLabel(doc,allDocs,ownerField){");
+const replacementLabelEnd=html.indexOf("\nlet latestDriverVerificationDocumentRequest",replacementLabelStart);
+const replacementLabel=html.slice(replacementLabelStart,replacementLabelEnd);
+if(adminDocumentPriorityStart<0||adminDocumentPriorityEnd<0||
+   !adminDocumentPriority.includes('String(b.id||"").localeCompare(String(a.id||""))')||
+   replacementLabelStart<0||replacementLabelEnd<0||
+   !replacementLabel.includes('String(other.id||"").localeCompare(String(doc.id||""))<0')){
+  throw new Error("Admin document queue must use the same deterministic submitted-at plus document-ID ordering as driver and database readiness checks.");
+}
+
 const driverFormStart=html.indexOf('document.getElementById("vehicleForm").onsubmit');
 const driverFormEnd=html.indexOf("\n  const driverDocuments=await loadDriverVerificationDocuments();",driverFormStart);
 const driverForms=html.slice(driverFormStart,driverFormEnd);
