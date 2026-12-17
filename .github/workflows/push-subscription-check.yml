@@ -5,6 +5,7 @@ on:
     branches: [main, feature/simple-role-dashboards]
     paths:
       - 'supabase/functions/manage-push-subscription/**'
+      - 'supabase/functions/push-notification-policy*'
       - '.github/workflows/push-subscription-check.yml'
   pull_request:
     paths:
@@ -26,5 +27,9 @@ jobs:
           deno-version: v2.x
       - name: Test push subscription ownership and input validation
         run: deno test supabase/functions/manage-push-subscription/security_test.ts
+      - name: Test privacy-safe push payload policy
+        run: deno test supabase/functions/push-notification-policy_test.ts
+      - name: Type-check push notification policy
+        run: deno check supabase/functions/push-notification-policy.ts
       - name: Type-check push subscription endpoint
         run: deno check supabase/functions/manage-push-subscription/index.ts
