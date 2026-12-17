@@ -6790,17 +6790,22 @@ async function loadDriverDashboard() {
       locationShareButton.setAttribute('aria-pressed',String(locationIsActive));
       if(locationIsActive){const locationStatus=document.getElementById('driverLocationStatus');if(locationStatus)locationStatus.textContent='Location sharing is active. Your map position updates while this page is allowed to use location.';}
       locationShareButton.onclick=async()=>{
-        if(locationShareButton.disabled)return;
+        if(locationShareButton.disabled||!dashboardIsCurrent()||currentUser?.id!==driver.id||window.timovoAccountRole!=="driver")return;
         locationShareButton.disabled=true;
         try{
           if(driverPresenceWatchId!==null)await timovoStopDriverPresence();
           else timovoStartDriverPresence();
-          if(!dashboardIsCurrent()||currentUser?.id!==driver.id||!locationShareButton.isConnected)return;
+          if(!dashboardIsCurrent()||currentUser?.id!==driver.id||window.timovoAccountRole!=="driver"||!locationShareButton.isConnected)return;
           const active=driverPresenceWatchId!==null&&!driverPresenceStopping;
           locationShareButton.textContent=active?'Stop sharing location':'Share live location';
           locationShareButton.setAttribute('aria-pressed',String(active));
+        }catch(error){
+          if(dashboardIsCurrent()&&currentUser?.id===driver.id&&window.timovoAccountRole==="driver"){
+            const locationStatus=document.getElementById('driverLocationStatus');
+            if(locationStatus)locationStatus.textContent='Location sharing could not be changed. Check your connection and try again.';
+          }
         }finally{
-          if(dashboardIsCurrent()&&currentUser?.id===driver.id&&locationShareButton.isConnected)locationShareButton.disabled=false;
+          if(dashboardIsCurrent()&&currentUser?.id===driver.id&&window.timovoAccountRole==="driver"&&locationShareButton.isConnected)locationShareButton.disabled=false;
         }
       };
     }
