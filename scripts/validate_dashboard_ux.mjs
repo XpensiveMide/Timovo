@@ -41,6 +41,30 @@ if (!html.includes('className="timovo-role-more-tools"') || !html.includes('clas
 for (const obsolete of ["ctControlTowerNav", "ct-menu-toggle", "ct-more-tools", "timovo-account-coming", "driver-visual-banner", "driver-photo-sticker", "driver-visual-copy", "Apply to become a TIMOVO driver"]) {
   if (html.includes(obsolete)) throw new Error("Obsolete hidden or duplicated content remains: " + obsolete);
 }
+
+const profilePhotoHandlerStart = html.indexOf('document.getElementById("profilePhoto").addEventListener("change",async event=>{');
+const profileSaveHandlerStart = html.indexOf('document.getElementById("saveProfile").addEventListener("click",async()=>{');
+const profileSaveHandlerEnd = html.indexOf('});', profileSaveHandlerStart) + 3;
+const profilePhotoHandlerEnd = profileSaveHandlerStart;
+const profilePhotoHandler = html.slice(profilePhotoHandlerStart, profilePhotoHandlerEnd);
+const profileSaveHandler = html.slice(profileSaveHandlerStart, profileSaveHandlerEnd);
+if (profilePhotoHandlerStart < 0 || profileSaveHandlerStart < 0 ||
+    !profilePhotoHandler.includes('const uploadId=++latestProfilePhotoUpload;') ||
+    !profilePhotoHandler.includes('uploadId===latestProfilePhotoUpload') ||
+    !profilePhotoHandler.includes('if(isUploadContextCurrent()){') ||
+    !profileSaveHandler.includes('if(isProfileContextCurrent())button.disabled=false;')) {
+  throw new Error("Profile photo uploads and profile saves must not update another account's controls after an identity change.");
+}
+const accountClearStart = html.indexOf("function clearAccountScopedWorkspace()");
+const accountClearEnd = html.indexOf("async function loadAdminPassengerSupport", accountClearStart);
+const accountClear = html.slice(accountClearStart, accountClearEnd);
+if (!accountClear.includes("latestProfilePhotoUpload++") ||
+    !accountClear.includes("profilePhotoUploadInProgress=false") ||
+    !accountClear.includes('document.getElementById("saveProfile")') ||
+    !accountClear.includes('document.getElementById("profilePhoto")')) {
+  throw new Error("Account changes must invalidate pending photo uploads and unlock profile controls for the next identity.");
+}
+
 if (!html.includes("async function loadAdminPassengerSupport()")) throw new Error("Admin passenger activity loader is missing.");
 if (!html.includes("async function loadDriverDashboard()")) throw new Error("Driver dashboard loader is missing.");
 if (!html.includes("function openPublicBooking()")) throw new Error("Public booking entry point is missing.");
