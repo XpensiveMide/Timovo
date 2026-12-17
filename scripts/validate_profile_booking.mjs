@@ -384,4 +384,28 @@ for (const value of [
   "Your reply could not be confirmed"
 ]) requireText(supportLoader, value, "support case isolation invariant: " + value);
 
+// Driver trip cancellation and status transitions must recover from network
+// failures without updating a different account or re-enabling stale controls.
+const driverTripActions = section(
+  "async function loadDriverActiveTripsInternal",
+  "function bookingVehicleCategory",
+  "driver trip action recovery"
+);
+for (const value of [
+  'cancelTrip.onclick=async()=>{',
+  'if(!isCurrent()||cancelTrip.disabled)return;',
+  'db.rpc("driver_cancel_assigned_booking"',
+  "catch(error){",
+  "statusMessage(\"We couldn't confirm cancellation. Refresh active trips before trying again.\")",
+  "finally{",
+  "if(isCurrent()&&cancelTrip.isConnected)cancelTrip.disabled=false",
+  'button.onclick = async () => {',
+  'db.rpc("driver_update_trip_status"',
+  "if(!isCurrent())return;",
+  "statusMessage(\"We couldn't confirm the trip update. Refresh active trips before trying again.\")",
+  "if(isCurrent()&&button.isConnected)",
+  'next==="in_progress"',
+  'next==="completed"'
+]) requireText(driverTripActions, value, "driver trip action recovery invariant: " + value);
+
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
