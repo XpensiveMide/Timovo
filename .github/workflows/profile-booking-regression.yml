@@ -1,0 +1,30 @@
+name: TIMOVO profile and passenger booking regression checks
+
+on:
+  push:
+    branches: [main, feature/dual-workspace-account-foundation, feature/simple-role-dashboards]
+    paths:
+      - 'index.html'
+      - 'scripts/validate_profile_booking.mjs'
+      - '.github/workflows/profile-booking-regression.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'scripts/validate_profile_booking.mjs'
+      - '.github/workflows/profile-booking-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  profile-booking:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate profile persistence and passenger booking safeguards
+        run: node scripts/validate_profile_booking.mjs
