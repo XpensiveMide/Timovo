@@ -1481,7 +1481,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p>Only begin your trip after the driver and vehicle details match. If anything looks different, do not board and contact TIMOVO support.</p>
 </div>
 </form>
-<div id="bookingMessage" class="status">Your booking updates will appear here.</div>
+<div id="bookingMessage" class="status" role="status" aria-live="polite" aria-atomic="true">Your booking updates will appear here.</div>
 </section>
 
 <div class="timovo-ai-overlay hidden" id="timovoAiExperience" role="dialog" aria-modal="true" aria-labelledby="timovoAiTitle">
@@ -5887,7 +5887,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 </section>
 <section class="panel" id="driverDashboard">
   <h2 class="driver-dashboard-heading">Driver workspace</h2>
-  <div id="driverMessage" class="status">Checking driver account...</div>
+  <div id="driverMessage" class="status" role="status" aria-live="polite" aria-atomic="true">Checking driver account...</div>
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
