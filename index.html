@@ -9347,6 +9347,8 @@ function clearAccountScopedWorkspace() {
   if(profilePhotoInput){profilePhotoInput.disabled=false;profilePhotoInput.value="";}
   latestNotificationsLoad++;
   latestChatLoad++;
+  latestSupportCasesLoad++;
+  latestDriverWeeklyGoalsLoad++;
   latestPassengerBookingsLoad++;
   latestDriverDashboardLoad++;
   latestDriverActiveTripsLoad++;
@@ -9372,7 +9374,7 @@ function clearAccountScopedWorkspace() {
   [
     "bookingHistory","notificationList","notificationActions",
     "driverVehicles","driverAvailability","driverOpenBookings",
-    "driverActiveTrips","driverCompletedTrips","driverVerificationDocuments",
+    "driverActiveTrips","driverCompletedTrips","driverWeeklyGoals","supportCaseList","adminSupportCaseList","driverVerificationDocuments",
     "driverVehicleDocuments","trustedContactsList"
   ].forEach(id => {
     const element = document.getElementById(id);
