@@ -1,4 +1,4 @@
-const CACHE='timovo-prototype-v7';
+const CACHE='timovo-prototype-v8';
 const FILES=['./','./index.html','./manifests.webmanifest'];
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -12,6 +12,40 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await Promise.all(keys.filter(key=>key.startsWith('timovo-prototype-')&&key!==CACHE).map(key=>caches.delete(key)));
   await self.clients.claim();
 })()));
+
+self.addEventListener('push',event=>{
+  let payload={};
+  try{payload=event.data?event.data.json():{};}catch(_){
+    payload={body:event.data?event.data.text():"You have a new update in TIMOVO."};
+  }
+  const title=typeof payload.title==="string"&&payload.title.trim()
+    ?payload.title.trim().slice(0,80)
+    :"TIMOVO update";
+  const body=typeof payload.body==="string"&&payload.body.trim()
+    ?payload.body.trim().slice(0,220)
+    :"Open TIMOVO to view your latest update.";
+  const options={
+    body,
+    tag:typeof payload.tag==="string"?payload.tag.slice(0,100):"timovo-update",
+    data:{url:"./"},
+    renotify:false
+  };
+  event.waitUntil(self.registration.showNotification(title,options));
+});
+
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    for(const client of windows){
+      if(new URL(client.url).origin===self.location.origin){
+        await client.focus();
+        return;
+      }
+    }
+    if(self.clients.openWindow)await self.clients.openWindow("./");
+  })());
+});
 
 self.addEventListener('fetch',event=>{
   const request=event.request;
