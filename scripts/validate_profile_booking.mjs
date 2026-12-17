@@ -169,6 +169,23 @@ for (const value of [
   "await db.rpc(\"driver_get_my_weekly_goal\")"
 ]) requireText(weeklyGoalsLoader, value, "driver weekly goals invariant: " + value);
 
+// Live trip-location writes must be bound to the originating driver and
+// invalidated when the account/workspace changes.
+const tripLocationWriter = section(
+  "let latestDriverTripLocationWrite=0;",
+  "function stopDriverTripLocationWatch(){",
+  "driver trip-location writer"
+);
+for (const value of [
+  'window.timovoAccountRole!=="driver"',
+  "const writeId=++latestDriverTripLocationWrite",
+  "const bookingIds=[...sharedLocationBookingIds]",
+  "currentUser?.id===driverId",
+  "writeId===latestDriverTripLocationWrite",
+  "if(!isCurrent())return;",
+  "if(writeId===latestDriverTripLocationWrite)driverLocationWriteBusy=false"
+]) requireText(tripLocationWriter, value, "trip location writer invariant: " + value);
+
 // Account/workspace teardown must invalidate support and weekly-goal reads,
  // and remove their previous rendered data before another role is shown.
 const workspaceCleanup = section(
