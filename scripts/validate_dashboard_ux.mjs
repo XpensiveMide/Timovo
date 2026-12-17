@@ -323,4 +323,30 @@ if(!liveAvailability.includes("for(const marker of driverMarkers.values())map.re
    !liveAvailability.includes("driverMarkers.clear();")) {
   throw new Error("Passenger live-driver map markers must be cleared when live availability is stopped.");
 }
+// Every role shortcut must resolve to a real destination. These controls are
+// generated dynamically, so a missing target would otherwise fail silently
+// only after a signed-in user taps it on a phone.
+const roleShortcutTargets = [
+  "passengerBookingsPanel", "notificationPanel", "safetySupportPanel",
+  "driverAvailability", "driverOpenBookings", "driverActiveTrips",
+  "driverCompletedTrips", "driverApplication", "driverVehicles",
+  "driverWeeklyGoals", "driverAiPanel", "adminOperationsOverview",
+  "adminBookingMonitor", "adminApplications", "ctPassengers",
+  "adminSafetyReports", "adminDriverDocuments", "ctTracking", "ctRecords",
+  "ctVendors", "adminOverviewCards", "timovoSecurityCentre", "adminAiPanel",
+  "supportCasesPanel", "profilePanel"
+];
+for (const target of roleShortcutTargets) {
+  if (!html.includes('id="' + target + '"')) {
+    throw new Error("Role dashboard shortcut points to a missing destination: " + target);
+  }
+}
+const roleQuickAccessStart = html.indexOf("function renderTimovoRoleQuickAccess(role){");
+const roleQuickAccessEnd = html.indexOf("\\nfunction moveTimovoRolePanelsIntoAccount()", roleQuickAccessStart);
+const roleQuickAccess = html.slice(roleQuickAccessStart, roleQuickAccessEnd);
+if (roleQuickAccessStart < 0 || roleQuickAccessEnd < 0 ||
+    !roleQuickAccess.includes('if(target==="booking"){openPassengerBooking();return;}') ||
+    !roleQuickAccess.includes('if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate"))')) {
+  throw new Error("Role shortcuts must retain their special booking entry and administrator MFA gate.");
+}
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
