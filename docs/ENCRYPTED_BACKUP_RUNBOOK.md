@@ -26,11 +26,11 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 ## Run
 
 1. Add all five secrets.
-2. Open GitHub Actions and select “TIMOVO encrypted production backup (manual only)”.
-3. Select “Run workflow” on this feature branch.
-4. Tick confirm_live_backup only when ready to export live production data.
+2. This workflow is not available for manual dispatch until its workflow file is present on the repository default branch. Keep this PR draft and unmerged until code review and an isolated restore plan are approved.
+3. After the PR is reviewed and merged to the default branch, open GitHub Actions and select “TIMOVO encrypted production backup (manual only)”.
+4. Select “Run workflow” and tick confirm_live_backup only when ready to export live production data.
 5. A successful run creates an encrypted database archive in 01-DATABASE and an encrypted Storage archive in 03-STORAGE-FILES.
-6. Check the workflow result and Dropbox file metadata. A green run confirms encrypted files were uploaded and byte sizes matched. It does not yet prove a complete project restore.
+6. Check the workflow result and Dropbox file metadata. A green run confirms encrypted files were uploaded and byte sizes matched. It does not prove a complete project restore.
 
 ## Archive contents
 
