@@ -498,6 +498,19 @@ def main():
         {"apikey": anon, "Authorization": f"Bearer {users['observer']['token']}"},
         {"p_offer_id": offer_id, "p_counter_fare": 1200}, expected={400, 403}
     )
+    diagnostic_sql = (
+        "SELECT jsonb_build_object("
+        "'booking', (SELECT jsonb_build_object('id',id,'customer_id',customer_id,'status',status,'driver_id',driver_id) FROM public.bookings WHERE id=(SELECT booking_id FROM public.driver_offers WHERE id='" + offer_id + "'::uuid)), "
+        "'offer', (SELECT jsonb_build_object('id',id,'booking_id',booking_id,'driver_id',driver_id,'status',status,'negotiation_status',negotiation_status,'passenger_counter_fare',passenger_counter_fare) FROM public.driver_offers WHERE id='" + offer_id + "'::uuid), "
+        "'driver', (SELECT jsonb_build_object('id',id,'user_id',user_id,'is_available',is_available,'verification_status',verification_status) FROM public.drivers WHERE id='" + driver_id + "'::uuid), "
+        "'function', pg_get_functiondef('public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure)"
+        ")::text"
+    )
+    diagnostic = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", diagnostic_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print("COUNTEROFFER DECLINE PRECHECK:", diagnostic)
     _, driver_decline, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
         {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
