@@ -8680,7 +8680,7 @@ async function loadAdminDriverDocuments(messageBox){
  const seen=new Set(pending.map(doc=>doc.id));
  const docs=[...pending,...(recentResult.data||[]).filter(doc=>!seen.has(doc.id))];
  docs.sort((a,b)=>adminDocumentExpiryPriority(a,docs,"driver_id")-adminDocumentExpiryPriority(b,docs,"driver_id")
-  ||new Date(a.submitted_at||0)-new Date(b.submitted_at||0));
+  ||new Date(a.submitted_at||0)-new Date(b.submitted_at||0)||String(a.id||"").localeCompare(String(b.id||"")));
  area.innerHTML="";
  const summary=document.createElement("div");summary.className="ct-metrics-grid";
  [[ "Awaiting review",pendingResult.count??pending.length ],[ "Pending loaded",pending.length ],[ "Recent records loaded",docs.length ]].forEach(([label,value])=>{
@@ -8770,7 +8770,7 @@ async function loadAdminVehicleReviews(messageBox){
   if(vehicle.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Vehicle note: "+vehicle.review_note;card.appendChild(note);}
   const docs=vehicle.vehicle_verification_documents||[];
   docs.sort((a,b)=>adminDocumentExpiryPriority(a,docs,"vehicle_id")-adminDocumentExpiryPriority(b,docs,"vehicle_id")
-   ||new Date(a.submitted_at||0)-new Date(b.submitted_at||0));
+   ||new Date(a.submitted_at||0)-new Date(b.submitted_at||0)||String(a.id||"").localeCompare(String(b.id||"")));
   if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
   for(const doc of docs){
    const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"vehicle_id")+adminDocumentExpiryAttention(doc,docs,"vehicle_id")+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,!!doc.vehicle_id);card.appendChild(line);
