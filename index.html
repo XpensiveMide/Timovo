@@ -7240,7 +7240,19 @@ function bookingVehicleCategory(requestedType) {
 }
 
 let latestDriverOpenBookingsLoad = 0;
-async function loadDriverOpenBookings() {
+async function loadDriverOpenBookings(){
+  const expectedUserId=currentUser?.id||null;
+  const expectedRole=window.timovoAccountRole||null;
+  try{
+    await loadDriverOpenBookingsInternal();
+  }catch(_){
+    if(!expectedUserId||currentUser?.id!==expectedUserId||window.timovoAccountRole!==expectedRole||expectedRole!=="driver")return;
+    const area=document.getElementById("driverOpenBookings");
+    if(area)area.textContent="Booking requests could not be confirmed because the connection was interrupted. Refresh your driver workspace before sending any fare offer.";
+  }
+}
+
+async function loadDriverOpenBookingsInternal() {
   const loadId = ++latestDriverOpenBookingsLoad;
   const driverId = currentUser?.id;
   const isCurrent=()=>loadId===latestDriverOpenBookingsLoad&&currentUser?.id===driverId&&window.timovoAccountRole==="driver";
