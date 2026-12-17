@@ -174,6 +174,15 @@ requireText(driverOpenBookings, "card.append(journeyBadge,title,route,requestDet
 requireText(driverOpenBookings, "card.appendChild(fareNote);", "fare explanation appended after route details");
 if (driverOpenBookings.includes("card.append(title, route, fareNote);")) throw new Error("Driver request card must not move its title and route after request details.");
 
+// Active-trip refresh controls must not be re-enabled by an obsolete
+// request after the account or workspace changes.
+const activeTripRefresh = section(
+  "async function loadDriverActiveTripsInternal",
+  "function bookingVehicleCategory",
+  "driver active-trip refresh control"
+);
+requireText(activeTripRefresh, "finally{if(isCurrent()&&refreshTrips.isConnected){refreshTrips.disabled=false;", "active-trip refresh cleanup must verify current account and role");
+
 // Driver navigation must reject out-of-range pickup coordinates and fall back
 // to the written address, matching destination-coordinate validation.
 const activeTripNavigation = section(
