@@ -472,6 +472,10 @@ requireText(tripChat,'window.addEventListener("online",handleChatOnline);',"trip
 requireText(tripChat,'window.addEventListener("offline",handleChatOffline);',"trip chat must explain offline state");
 requireText(tripChat,'window.removeEventListener("online",handleChatOnline);',"trip chat must remove online listener when card is removed");
 requireText(tripChat,'window.removeEventListener("offline",handleChatOffline);',"trip chat must remove offline listener when card is removed");
+requireText(tripChat,'const handleChatVisibility=()=>{',"trip chat must refresh when the app returns to foreground");
+requireText(tripChat,'document.visibilityState==="visible"&&isChatCurrent()&&container.isConnected',"foreground refresh must be scoped to the current chat");
+requireText(tripChat,'window.addEventListener("visibilitychange",handleChatVisibility);',"trip chat must listen for foreground resume");
+requireText(tripChat,'window.removeEventListener("visibilitychange",handleChatVisibility);',"trip chat must clean up foreground listener");
 for(const value of [
   "let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceLimitTimer=null,voiceBusy=false,discardVoiceOnStop=false;",
   "const stopBackgroundVoiceRecording=()=>{",
