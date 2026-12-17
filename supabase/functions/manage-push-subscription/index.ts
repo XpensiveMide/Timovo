@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { subscriptionOwnedByUser, validSubscription } from "./security.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://timovo.pages.dev",
@@ -18,27 +19,6 @@ function json(body: Record<string, unknown>, status = 200, origin = "") {
   });
   if (ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
   return new Response(JSON.stringify(body), { status, headers });
-}
-
-function validSubscription(value: unknown): value is {
-  endpoint: string;
-  keys: { p256dh: string; auth: string };
-} {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const item = value as Record<string, unknown>;
-  if (typeof item.endpoint !== "string" || item.endpoint.length > 2048) return false;
-  try {
-    const endpoint = new URL(item.endpoint);
-    if (endpoint.protocol !== "https:" || !endpoint.hostname) return false;
-  } catch {
-    return false;
-  }
-  if (!item.keys || typeof item.keys !== "object" || Array.isArray(item.keys)) return false;
-  const keys = item.keys as Record<string, unknown>;
-  return typeof keys.p256dh === "string" &&
-    /^[A-Za-z0-9_-]{40,160}$/.test(keys.p256dh) &&
-    typeof keys.auth === "string" &&
-    /^[A-Za-z0-9_-]{16,64}$/.test(keys.auth);
 }
 
 async function endpointHash(endpoint: string): Promise<string> {
@@ -109,7 +89,7 @@ Deno.serve(async (req: Request) => {
     if (lookupError) {
       return json({ error: "Push registration is temporarily unavailable." }, 503, origin);
     }
-    if (existing && existing.user_id !== userId) {
+    if (!subscriptionOwnedByUser(existing?.user_id, userId)) {
       return json({ error: "This device subscription is already linked to another account." }, 409, origin);
     }
 
