@@ -21,9 +21,17 @@ select jsonb_build_object(
     select jsonb_agg(jsonb_build_object(
       'id', id,
       'name', name,
+      'owner', owner,
+      'owner_id', owner_id,
+      'created_at', created_at,
+      'updated_at', updated_at,
       'public', public,
+      'avif_autodetection', avif_autodetection,
       'file_size_limit', file_size_limit,
-      'allowed_mime_types', allowed_mime_types
+      'allowed_mime_types', allowed_mime_types,
+      'type', type::text,
+      'versioning_status', versioning_status,
+      'lifecycle_configuration', lifecycle_configuration
     ) order by id)
     from storage.buckets
   ), '[]'::jsonb),
@@ -81,16 +89,29 @@ for bucket in snapshot["buckets"]:
         "NULL" if mime is None else
         "ARRAY[" + ", ".join(lit(v) for v in mime) + "]::text[]"
     )
+    lifecycle = bucket["lifecycle_configuration"]
+    lifecycle_sql = "NULL" if lifecycle is None else lit(json.dumps(lifecycle)) + "::jsonb"
     statements.append(
         "INSERT INTO storage.buckets "
-        "(id, name, public, file_size_limit, allowed_mime_types) VALUES "
+        "(id, name, owner, owner_id, created_at, updated_at, public, "
+        "avif_autodetection, file_size_limit, allowed_mime_types, type, "
+        "versioning_status, lifecycle_configuration) VALUES "
         f"({lit(bucket['id'])}, {lit(bucket['name'])}, "
+        f"{lit(bucket['owner'])}::uuid, {lit(bucket['owner_id'])}, "
+        f"{lit(bucket['created_at'])}::timestamptz, {lit(bucket['updated_at'])}::timestamptz, "
         f"{'TRUE' if bucket['public'] else 'FALSE'}, "
+        f"{'TRUE' if bucket['avif_autodetection'] else 'FALSE'}, "
         f"{'NULL' if bucket['file_size_limit'] is None else int(bucket['file_size_limit'])}, "
-        f"{mime_sql}) ON CONFLICT (id) DO UPDATE SET "
-        "name=EXCLUDED.name, public=EXCLUDED.public, "
+        f"{mime_sql}, {lit(bucket['type'])}::storage.buckettype, "
+        f"{lit(bucket['versioning_status'])}, {lifecycle_sql}) "
+        "ON CONFLICT (id) DO UPDATE SET "
+        "name=EXCLUDED.name, owner=EXCLUDED.owner, owner_id=EXCLUDED.owner_id, "
+        "created_at=EXCLUDED.created_at, updated_at=EXCLUDED.updated_at, "
+        "public=EXCLUDED.public, avif_autodetection=EXCLUDED.avif_autodetection, "
         "file_size_limit=EXCLUDED.file_size_limit, "
-        "allowed_mime_types=EXCLUDED.allowed_mime_types;"
+        "allowed_mime_types=EXCLUDED.allowed_mime_types, type=EXCLUDED.type, "
+        "versioning_status=EXCLUDED.versioning_status, "
+        "lifecycle_configuration=EXCLUDED.lifecycle_configuration;"
     )
 
 for policy in snapshot["policies"]:
