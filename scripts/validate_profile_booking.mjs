@@ -444,6 +444,9 @@ const passengerOfferActions=section(
 );
 requireText(passengerOfferActions, 'const {data:acceptData,error:acceptError}=await db.rpc("customer_accept_driver_offer"', "driver acceptance must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'acceptData.status!=="accepted"||acceptData.offer_id!==offer.id', "driver acceptance must confirm the expected accepted offer");
+requireText(passengerOfferActions, 'const acceptBlockedLabel=!driverSummary?"Driver status unavailable"', "missing driver summary must not look like a verification failure");
+requireText(passengerOfferActions, ':!dispatchReady?"Driver unavailable":"Vehicle not approved"', "passengers must see the actual reason fare acceptance is blocked");
+requireText(passengerOfferActions, 'accept.setAttribute("aria-label",offerEligible', "fare acceptance state must be accessible to screen readers");
 requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer"', "fare decline must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "fare decline must confirm the expected rejected offer");
 
