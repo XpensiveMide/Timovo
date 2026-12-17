@@ -1680,6 +1680,7 @@ function message(id,text){
 
 let currentProfileAvatarUrl="";
 let profilePhotoUploadInProgress=false;
+let latestProfilePhotoUpload=0;
 function timovoSignInIdentity(user){
  if(user?.email)return user.email;
  if(user?.phone)return user.phone+" (phone sign-in)";
@@ -1964,7 +1965,8 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  const status=document.getElementById("profileMessage");
  const uploadUser=currentUser||null;
  const uploadUserId=uploadUser?.id||null;
- const isUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId;
+ const uploadId=++latestProfilePhotoUpload;
+ const isUploadContextCurrent=()=>uploadId===latestProfilePhotoUpload&&!!uploadUserId&&currentUser?.id===uploadUserId;
  const supported=["image/jpeg","image/png","image/webp","image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
  if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
  if(!uploadUserId){if(status)status.textContent="Sign in to upload a profile photo.";event.target.value="";return;}
@@ -2026,9 +2028,11 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
    event.target.value="";
   }
  }finally{
-  event.target.disabled=false;
-  profilePhotoUploadInProgress=false;
-  if(saveButton&&!saveButtonWasDisabled)saveButton.disabled=false;
+  if(isUploadContextCurrent()){
+   event.target.disabled=false;
+   profilePhotoUploadInProgress=false;
+   if(saveButton&&!saveButtonWasDisabled)saveButton.disabled=false;
+  }
  }
 });
 document.getElementById("saveProfile").addEventListener("click",async()=>{
@@ -2098,7 +2102,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  }catch(error){
   if(isProfileContextCurrent())status.textContent="The save response could not be confirmed. Refresh your profile to verify the saved details before retrying.";
  }finally{
-  button.disabled=false;
+  if(isProfileContextCurrent())button.disabled=false;
  }
 });
 
@@ -9307,6 +9311,12 @@ function clearAccountScopedWorkspace() {
 
   // Invalidate in-flight reads before removing the previous account's rendered data.
   latestProfileLoad++;
+  latestProfilePhotoUpload++;
+  profilePhotoUploadInProgress=false;
+  const profileSaveButton=document.getElementById("saveProfile");
+  if(profileSaveButton)profileSaveButton.disabled=false;
+  const profilePhotoInput=document.getElementById("profilePhoto");
+  if(profilePhotoInput){profilePhotoInput.disabled=false;profilePhotoInput.value="";}
   latestNotificationsLoad++;
   latestChatLoad++;
   latestPassengerBookingsLoad++;
