@@ -86,6 +86,11 @@ if (adminRefundStart < 0 || adminRefundEnd < 0 ||
     (adminRefund.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 5) {
   throw new Error("Refund queues and decision actions must remain bound to the initiating administrator identity.");
 }
+if (!adminRefund.includes("catch(_){") ||
+    (adminRefund.match(/finally\{/g) || []).length < 3 ||
+    !adminRefund.includes("if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())")) {
+  throw new Error("Refund review actions must recover from interrupted requests without leaving controls disabled or updating another admin session.");
+}
 const refundSubmitStart = html.indexOf("async function submitAdminTripRefund(");
 const refundSubmitEnd = html.indexOf("async function loadAdminDashboard(", refundSubmitStart);
 const refundSubmit = html.slice(refundSubmitStart, refundSubmitEnd);
