@@ -103,6 +103,15 @@ if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 || (vehicleReviews.match(/i
   throw new Error("Vehicle and document review actions must stop updating the dashboard after administrator access is revoked.");
 }
 
+const safetyStart = html.indexOf("async function loadAdminSafetyReports(");
+const safetyEnd = html.indexOf("let pendingAdminMfaFactorId", safetyStart);
+const safetyQueue = html.slice(safetyStart, safetyEnd);
+if (safetyStart < 0 || safetyEnd < 0 || !safetyQueue.includes("const expectedAdminUserId=currentUser?.id||null;") || !safetyQueue.includes("if(!isSameAdmin())return;")) {
+  throw new Error("Confidential safety-report decisions must stop after the reviewing administrator account changes.");
+}
+if (!safetyQueue.includes("const safeReports=Array.isArray(reports)?reports:[];")) {
+  throw new Error("Safety report rendering must safely handle an empty or unavailable result set.");
+}
 if (!html.includes("Finish or safely hand off your active trip before switching to the passenger workspace.")) {
   throw new Error("Driver workspace switching must be blocked while an assigned trip is active.");
 }
