@@ -75,6 +75,8 @@ const profileSave = section(
 );
 for (const value of [
   "db.auth.getUser()",
+  "expectedProfileRole=window.timovoAccountRole||null",
+  "window.timovoAccountRole===expectedProfileRole",
   "authResult.data?.user?.id!==profileUserId",
   '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()})',
   '.eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle()',
