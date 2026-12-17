@@ -103,6 +103,18 @@ if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 || (vehicleReviews.match(/i
   throw new Error("Vehicle and document review actions must stop updating the dashboard after administrator access is revoked.");
 }
 
+const serviceAreasStart = html.indexOf("async function loadAdminServiceAreas(");
+const serviceAreasEnd = html.indexOf("function requestInlineAdminRejection(", serviceAreasStart);
+const serviceAreas = html.slice(serviceAreasStart, serviceAreasEnd);
+if (serviceAreasStart < 0 || serviceAreasEnd < 0 || !serviceAreas.includes("const isSameAdmin=()=>isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace();") || !serviceAreas.includes("if(!isSameAdmin())return;")) {
+  throw new Error("Service-area changes must stop updating the page after administrator identity changes.");
+}
+const mfaStart = html.indexOf("async function startAdminMfaEnrollment()");
+const mfaEnd = html.indexOf("async function prepareAdminMfa(", mfaStart);
+const mfaEnrollment = html.slice(mfaStart, mfaEnd);
+if (mfaStart < 0 || mfaEnd < 0 || !mfaEnrollment.includes("if(isCurrentAdminMfaOperation(operation)){") || !mfaEnrollment.includes("adminMfaSetupBusy = false;")) {
+  throw new Error("An old MFA enrollment request must not reset the busy state of a newer administrator session.");
+}
 const safetyStart = html.indexOf("async function loadAdminSafetyReports(");
 const safetyEnd = html.indexOf("let pendingAdminMfaFactorId", safetyStart);
 const safetyQueue = html.slice(safetyStart, safetyEnd);
