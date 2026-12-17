@@ -4150,7 +4150,7 @@ async function loadDriverCompletedTrips(){
   cancellationNote.textContent="A separate record of trips assigned to you that were later cancelled. These are not completed trips and are not included in earnings totals.";
   area.appendChild(cancellationNote);
   const {data:cancelledTrips,error:cancelledTripsError}=await db.from("bookings")
-   .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,cancellation_reason,cancelled_by,cancelled_at,created_at")
+   .select("id,customer_id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,cancellation_reason,cancelled_by,cancelled_at,created_at")
    .eq("driver_id",driverId).eq("status","cancelled")
    .order("cancelled_at",{ascending:false}).limit(50);
   if(!isCurrent())return;
@@ -4175,7 +4175,7 @@ async function loadDriverCompletedTrips(){
     const reason=document.createElement("p");reason.className="muted";
     reason.textContent=trip.cancellation_reason?"Reason: "+String(trip.cancellation_reason).slice(0,300):"No cancellation reason was recorded.";
     const actor=document.createElement("p");actor.className="muted";
-    actor.textContent=trip.cancelled_by===driverId?"Cancelled by: You":trip.cancelled_by?"Cancelled by: Passenger or authorised TIMOVO operator":"Cancelled by: Not recorded";
+    actor.textContent=trip.cancelled_by===driverId?"Cancelled by: You":trip.cancelled_by&&trip.cancelled_by===trip.customer_id?"Cancelled by: Passenger":trip.cancelled_by?"Cancelled by: Authorised TIMOVO operator":"Cancelled by: Not recorded";
     record.append(title,route,reason,actor);
     if(trip.cancelled_at){
      const when=document.createElement("time");when.className="muted";when.dateTime=trip.cancelled_at;
