@@ -78,4 +78,13 @@ if (!html.includes("clearAccountScopedWorkspace();")) {
 if (!html.includes("if(driverPresenceWatchId!==null)await timovoStopDriverPresence();")) {
   throw new Error("Leaving the driver workspace must stop online-presence location sharing.");
 }
+if (!html.includes("adminDashboardLoadSequence++;")) {
+  throw new Error("Account transitions must invalidate in-flight administrator dashboard reads.");
+}
+if (!html.includes("clearAdminPrivatePanels();")) {
+  throw new Error("Account transitions must clear previously rendered administrator records.");
+}
+if (!html.includes('adminDashboard.classList.remove("admin-authorized","admin-mfa-gate")')) {
+  throw new Error("Account transitions must revoke the previous administrator visual authorization state.");
+}
 console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
