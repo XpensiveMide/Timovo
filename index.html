@@ -7525,6 +7525,7 @@ async function loadDriverOpenBookings() {
           "Send this fare offer?"
         ].join("\\n");
         if(!window.confirm(fareReview))return;
+        if(!isCurrent())return;
         if(send.disabled)return;
         send.disabled = true;
         send.textContent = "Sending offer…";
@@ -7550,7 +7551,7 @@ async function loadDriverOpenBookings() {
           statusMessage("Your fare quote has been sent to the passenger.");
           await loadDriverOpenBookings();
         } catch (error) {
-          statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
+          if(isCurrent())statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
         } finally {
           if(isCurrent()){
             send.disabled = false;
