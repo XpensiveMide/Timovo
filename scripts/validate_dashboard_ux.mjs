@@ -5,11 +5,11 @@ const html = fs.readFileSync("index.html", "utf8");
 
 // Mobile layout guardrails: retain the device viewport, stack the public landing
 // columns at phone widths, and keep keyboard focus visibly distinguishable.
-if (!/<meta\\s+name=["']viewport["']\\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
+if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
   throw new Error("The page must declare a device-width viewport for phone rendering.");
 }
 const phoneLayoutStart = html.indexOf("@media(max-width:820px){");
-const phoneLayoutEnd = html.indexOf("\\n}", phoneLayoutStart);
+const phoneLayoutEnd = html.indexOf("\n}", phoneLayoutStart);
 const phoneLayout = phoneLayoutStart >= 0 && phoneLayoutEnd > phoneLayoutStart
   ? html.slice(phoneLayoutStart, phoneLayoutEnd)
   : "";
@@ -22,7 +22,7 @@ for (const rule of [
     throw new Error("Phone layout must preserve a single-column, shrink-safe landing view: " + rule);
   }
 }
-if (!/:focus-visible\\s*\\{[^}]*outline:\\s*3px/i.test(html)) {
+if (!/:focus-visible\s*\{[^}]*outline:\s*3px/i.test(html)) {
   throw new Error("Keyboard users must receive a visible focus indicator.");
 }
 
