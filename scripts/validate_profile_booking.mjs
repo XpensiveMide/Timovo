@@ -154,6 +154,19 @@ for (const value of [
   "if(!isCurrentNotificationContext())return;"
 ]) requireText(notificationLoader, value, "notification workspace invariant: " + value);
 
+// Completed-trip history must reject older overlapping loads and account switches.
+const completedTripsLoader = section(
+  "let latestDriverCompletedTripsLoad=0;",
+  "async function loadAdminDashboard",
+  "driver completed-trip history isolation"
+);
+for (const value of [
+  "const loadId=++latestDriverCompletedTripsLoad",
+  "loadId===latestDriverCompletedTripsLoad",
+  'window.timovoAccountRole===role',
+  "latestDriverCompletedTripsLoad++"
+]) requireText(completedTripsLoader, value, "completed-trip history invariant: " + value);
+
 // Driver weekly goals must ignore older overlapping requests and any response
 // from a workspace that is no longer the active driver workspace.
 const weeklyGoalsLoader = section(
