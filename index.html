@@ -1692,7 +1692,7 @@ async function loadProfile(){
  const expectedUserId=currentUser?.id||null;
  const expectedRole=window.timovoAccountRole||null;
  const panel=document.getElementById("profilePanel");
- const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId;
+ const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId&&(!expectedRole||window.timovoAccountRole===expectedRole);
  if(!expectedUserId){if(panel)panel.classList.add("hidden");return;}
  try{
   // refreshAccount has already verified this account and loaded its user.
