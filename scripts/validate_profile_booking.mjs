@@ -189,6 +189,22 @@ for (const value of [
   "if(writeId===latestDriverTripLocationWrite)driverLocationWriteBusy=false"
 ]) requireText(tripLocationWriter, value, "trip location writer invariant: " + value);
 
+// Stopping live trip location sharing must recover from both returned
+// database errors and rejected requests without losing the active share state.
+const stopTripLocation = section(
+  "async function stopTripLocationSharing(bookingId) {",
+  "let latestDriverActiveTripsLoad=0;",
+  "stop trip location recovery"
+);
+for (const value of [
+  "let stopError=null",
+  "try {",
+  "stopError=result.error||null",
+  "catch (_) { stopError=true; }",
+  "if(!isCurrent())return;",
+  "sharedLocationBookingIds.add(bookingId)"
+]) requireText(stopTripLocation, value, "stop trip location invariant: " + value);
+
 // Account/workspace teardown must invalidate support and weekly-goal reads,
  // and remove their previous rendered data before another role is shown.
 const workspaceCleanup = section(
