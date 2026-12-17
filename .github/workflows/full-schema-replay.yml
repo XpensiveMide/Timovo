@@ -442,9 +442,11 @@ jobs:
             SELECT pg_get_functiondef('public.customer_decline_driver_offer(uuid)'::regprocedure) INTO decline_def;
             SELECT pg_get_functiondef('public.timovo_enforce_driver_set_fares_only()'::regprocedure) INTO enforce_def;
 
-            IF position('p_minimum_fare <> p_offered_fare' in lower(submit_def)) = 0
-              OR position('driver_offer_private_terms' in lower(submit_def)) > 0 THEN
-              RAISE EXCEPTION 'Driver quote must be one final fare, with no separately stored private minimum';
+            IF position('p_minimum_fare <> p_offered_fare' in lower(submit_def)) = 0 THEN
+              RAISE EXCEPTION 'Driver quote equality guard missing; source definition check position=%', position('p_minimum_fare <> p_offered_fare' in lower(submit_def));
+            END IF;
+            IF position('driver_offer_private_terms' in lower(submit_def)) > 0 THEN
+              RAISE EXCEPTION 'Driver quote RPC still references private minimum terms; source definition check position=%', position('driver_offer_private_terms' in lower(submit_def));
             END IF;
 
             IF position('v_fare := v_offer.offered_fare' in lower(accept_def)) = 0
