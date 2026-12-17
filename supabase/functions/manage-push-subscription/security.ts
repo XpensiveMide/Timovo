@@ -20,7 +20,7 @@ function safePushEndpoint(value: unknown): value is string {
       hostname.endsWith(".internal") ||
       hostname.endsWith(".test") ||
       hostname.includes(":") ||
-      /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(hostname)
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)
     ) return false;
     return true;
   } catch {
