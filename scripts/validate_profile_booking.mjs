@@ -231,9 +231,6 @@ for (const value of [
   'if(item.status==="arrived"&&!identity.error&&identity.data?.verified===true&&identity.data?.vehicle_verified===true)',
   'db.rpc("customer_get_pickup_code",{p_booking_id:item.id})',
   'if(!pinError&&typeof pin?.pickup_code==="string"&&/^\\d{6}$/.test(pin.pickup_code))',
-  'if(next==="in_progress")',
-  'if(!/^\\d{6}$/.test(pickupCode))',
-  'db.rpc("driver_update_trip_status"',
 ]) requireText(passengerBookingActions, value, "pickup-code safety invariant: " + value);
 
 // Fare-offer UI must not display stale errors or submit after a workspace switch.
@@ -420,7 +417,10 @@ for (const value of [
   "statusMessage(\"We couldn't confirm the trip update. Refresh active trips before trying again.\")",
   "if(isCurrent()&&button.isConnected)",
   'next==="in_progress"',
-  'next==="completed"'
+  'next==="completed"',
+  'if(next==="in_progress")',
+  'if(!/^\\d{6}$/.test(pickupCode))',
+  'db.rpc("driver_update_trip_status"'
 ]) requireText(driverTripActions, value, "driver trip action recovery invariant: " + value);
 
 // Driver must be confirmed offline by the server before local GPS sharing
