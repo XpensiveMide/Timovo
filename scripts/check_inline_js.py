@@ -54,6 +54,9 @@ def check_file(html_path):
             if marker not in html_source:
                 raise SystemExit(f"FAIL: missing {label}")
             print(f"PASS: {label}")
+        if "Notification.requestPermission" in html_source:
+            raise SystemExit("FAIL: service worker registration must not prompt for notification permission")
+        print("PASS: service worker registration does not prompt for notification permission")
 
         onboarding_safety_checks = {
             "new driver applications start pending": 'verification_status: "pending"',
