@@ -230,7 +230,7 @@ const driverDocsStart = html.indexOf("async function loadAdminDriverDocuments(")
 const driverDocsEnd = html.indexOf("async function loadAdminVehicleReviews(", driverDocsStart);
 const driverDocs = html.slice(driverDocsStart, driverDocsEnd);
 if (driverDocsStart < 0 || driverDocsEnd < 0 ||
-    !driverDocs.includes("const operation=beginAdminMfaOperation();") ||
+    !driverDocs.includes('const operation=beginAdminMfaOperation("driver-document-queue");') ||
     !driverDocs.includes("isCurrentAdminMfaOperation(operation)") ||
     !driverDocs.includes("view.onclick=async()=>{\n   if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")) {
   throw new Error("Driver document previews and review actions must remain bound to the initiating administrator identity.");
@@ -239,7 +239,7 @@ const vehicleReviewsStart = html.indexOf("async function loadAdminVehicleReviews
 const vehicleReviewsEnd = html.indexOf("async function loadAdminSafetyReports(", vehicleReviewsStart);
 const vehicleReviews = html.slice(vehicleReviewsStart, vehicleReviewsEnd);
 if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 ||
-    !vehicleReviews.includes("const operation=beginAdminMfaOperation();") ||
+    !vehicleReviews.includes('const operation=beginAdminMfaOperation("vehicle-document-queue");') ||
     (vehicleReviews.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 7) {
   throw new Error("Vehicle previews and approval/rejection actions must remain bound to the initiating administrator identity.");
 }
