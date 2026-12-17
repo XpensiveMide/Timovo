@@ -175,6 +175,23 @@ requireText(notificationTripAction, "if(currentUser?.id!==uid||window.timovoAcco
 requireText(notificationTripAction, "if(currentUser?.id===uid&&window.timovoAccountRole===role){", "notification trip errors must remain in the original workspace");
 requireText(notificationTripAction, "if(currentUser?.id===uid&&window.timovoAccountRole===role&&openTrip.isConnected){", "notification trip controls must only recover in the original workspace");
 
+// Passenger cancellation and refund controls must remain tied to the
+// account/workspace that rendered the booking cards.
+const passengerBookingActions = section(
+  "async function loadBookingsInternal(loadId){",
+  "async function loadBookings(){",
+  "passenger booking action context isolation"
+);
+for (const value of [
+  "submitRefund.onclick=async()=>{",
+  "cancelAssigned.onclick=async()=>{",
+  "cancel.onclick=async()=>{",
+  "if(!isCurrentPassengerLoad())return;",
+  "if(!isCurrentPassengerLoad())return;",
+  "finally{if(isCurrentPassengerLoad()&&submitRefund.isConnected)",
+  "if(!isCurrentPassengerLoad())return;\\n        if(cancelError)"
+]) requireText(passengerBookingActions, value, "passenger booking action isolation: " + value);
+
 // Fare-offer UI must not display stale errors or submit after a workspace switch.
 const driverOfferHandler = section(
   "send.onclick = async () => {",
