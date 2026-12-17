@@ -3565,16 +3565,21 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    destination_latitude:selectedDestinationCoordinates?.latitude??null,
    destination_longitude:selectedDestinationCoordinates?.longitude??null
   };
-  const {error}=await db.from("bookings").insert(booking);
+  const {data:createdBooking,error}=await db.from("bookings").insert(booking).select("id,status").single();
   if(!isBookingSessionCurrent())return;
   if(error){
    message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
    return;
   }
+  if(!createdBooking?.id||createdBooking.status!=="pending"){
+   message("bookingMessage","TIMOVO received an incomplete booking confirmation. Check My bookings before trying again so you do not create a duplicate request.");
+   return;
+  }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
+  const bookingReference=String(createdBooking.id).slice(0,8).toUpperCase();
   message("bookingMessage",scheduledAt
-   ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
-   :(chosenLocation?.is_active?"Your request has been saved! Status: Pending. A local driver may respond when available. No driver has been dispatched yet.":"Your request has been recorded, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
+   ?(chosenLocation?.is_active?"Reservation "+bookingReference+" saved as Pending for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". A driver is not assigned yet.":"Reservation "+bookingReference+" saved, but this area is not active yet.")
+   :(chosenLocation?.is_active?"Booking "+bookingReference+" saved. Status: Pending. A driver may respond when available; no driver has been dispatched or assigned yet.":"Booking "+bookingReference+" saved, but TIMOVO has not activated service in this area yet. No driver will be dispatched until local operations launch."));
   document.getElementById("bookingForm").reset();
   updateIntercityFields();
   selectedPickupCoordinates=null;
