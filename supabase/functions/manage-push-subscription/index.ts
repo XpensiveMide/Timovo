@@ -57,9 +57,22 @@ Deno.serve(async (req: Request) => {
   const userId = userResult.user?.id;
   if (userError || !userId) return json({ error: "Your session could not be verified." }, 401, origin);
 
+  const contentType = req.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    return json({ error: "JSON content is required." }, 415, origin);
+  }
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 16_384) {
+    return json({ error: "Request is too large." }, 413, origin);
+  }
+
   let body: Record<string, unknown>;
   try {
-    const parsed: unknown = await req.json();
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 16_384) {
+      return json({ error: "Request is too large." }, 413, origin);
+    }
+    const parsed: unknown = JSON.parse(rawBody);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return json({ error: "Invalid request." }, 400, origin);
     }
