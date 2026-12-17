@@ -496,8 +496,8 @@ requireText(notificationRealtime, "async function recoverNotificationsRealtime(e
 requireText(notificationRealtime, "void recoverNotificationsRealtime(expectedUserId);", "online and foreground events must invoke notification channel recovery");
 requireText(notificationRealtime, "const recoveryId=++notificationsRealtimeSyncSequence;", "notification recovery must invalidate stale channel subscription attempts");
 requireText(notificationRealtime, "await loadNotificationsInternal();", "notification recovery must reconcile database notifications before resubscribing");
-requireText(s, "notificationsFallbackUserId=null;", "notification fallback ownership must be cleared on account change and sign-out");
-requireText(s, "if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}", "notification fallback timer must be cleared on account change and sign-out");
+requireText(html, "notificationsFallbackUserId=null;", "notification fallback ownership must be cleared on account change and sign-out");
+requireText(html, "if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}", "notification fallback timer must be cleared on account change and sign-out");
 
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "cancellation notification migration must identify passenger cancellations from the recorded actor");
