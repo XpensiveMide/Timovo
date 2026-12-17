@@ -293,7 +293,7 @@ if(driverRequestUi.includes("NEW REQUEST")||!driverRequestUi.includes('fareNote.
   throw new Error("Driver request cards should avoid redundant freshness badges and use concise fare guidance.");
 }
 const tripChatStart=html.indexOf("function renderTripChat(container,bookingId){");
-const tripChatEnd=html.indexOf("\nfunction ",tripChatStart+20);
+const tripChatEnd=html.indexOf("\nasync function startTripPayment(",tripChatStart+20);
 const tripChatUi=html.slice(tripChatStart,tripChatEnd);
 if(tripChatStart<0||tripChatEnd<0||!tripChatUi.includes('list.setAttribute("role","log");')||!tripChatUi.includes('list.setAttribute("aria-live","polite");')||!tripChatUi.includes('list.setAttribute("aria-relevant","additions");')||!tripChatUi.includes('list.setAttribute("aria-atomic","false");')){
   throw new Error("Trip chat should announce new messages without repeatedly reading the entire conversation.");
