@@ -130,6 +130,19 @@ for (const value of [
   "if(!isCurrentPassengerLoad())return;"
 ]) requireText(passengerBookings, value, "passenger booking workspace invariant: " + value);
 
+const tripPaymentHandler = section(
+  "async function startTripPayment(bookingId,button){",
+  "let passengerLocationRefreshSequence=0;",
+  "trip payment workspace isolation"
+);
+for (const value of [
+  'window.timovoAccountRole!=="passenger"',
+  "const isCurrent=()=>currentUser?.id===expectedUserId",
+  "if(!isCurrent())return;",
+  "catch(error){if(isCurrent())message(",
+  "finally{if(isCurrent()&&button.isConnected)"
+]) requireText(tripPaymentHandler, value, "trip payment account isolation: " + value);
+
 // Driver active-trip recovery and notification recovery must not write into
 // another workspace after an asynchronous request is interrupted.
 const driverTripLoader = section(
