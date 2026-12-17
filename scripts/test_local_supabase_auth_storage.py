@@ -502,7 +502,7 @@ def main():
         "SELECT jsonb_build_object("
         "'booking', (SELECT jsonb_build_object('id',id,'customer_id',customer_id,'status',status,'driver_id',driver_id) FROM public.bookings WHERE id=(SELECT booking_id FROM public.driver_offers WHERE id='" + offer_id + "'::uuid)), "
         "'offer', (SELECT jsonb_build_object('id',id,'booking_id',booking_id,'driver_id',driver_id,'status',status,'negotiation_status',negotiation_status,'passenger_counter_fare',passenger_counter_fare) FROM public.driver_offers WHERE id='" + offer_id + "'::uuid), "
-        "'driver', (SELECT jsonb_build_object('id',id,'user_id',user_id,'is_available',is_available,'verification_status',verification_status) FROM public.drivers WHERE id='" + driver_id + "'::uuid), "
+        "'driver', (SELECT jsonb_build_object('id',id,'is_available',is_available,'verification_status',verification_status) FROM public.drivers WHERE id='" + driver_id + "'::uuid), "
         "'function', pg_get_functiondef('public.driver_respond_to_counteroffer(uuid,boolean)'::regprocedure)"
         ")::text"
     )
