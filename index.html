@@ -3593,7 +3593,12 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   message("bookingMessage","We couldn't confirm the booking response. Refresh My bookings before trying again, so you don't accidentally submit a duplicate request.");
  }finally{
   bookingSubmissionInProgress=false;
-  if(submitButton){submitButton.disabled=false;submitButton.textContent=originalButtonText;}
+  // Do not re-enable or rewrite a booking control after the user has
+  // switched accounts/workspaces or the original form has been replaced.
+  if(isBookingSessionCurrent()&&submitButton?.isConnected){
+   submitButton.disabled=false;
+   submitButton.textContent=originalButtonText;
+  }
  }
 });
 
