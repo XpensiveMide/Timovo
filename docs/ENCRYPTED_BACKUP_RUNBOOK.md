@@ -57,7 +57,7 @@ No production export or restore is approved by this runbook. Keep `TIMOVO_BACKUP
 ## Archive layout
 
 - `01-DATABASE`: encrypted `roles.sql`, `schema.sql`, and `data.sql` archives.
-- `03-STORAGE-FILES`: encrypted Storage object archive and manifest.
-- `02-AUTHENTICATION`: retained folder for future Auth-specific configuration/recovery materials; Auth account rows are in the encrypted `data.sql` export, not duplicated in a second archive.
+- `03-STORAGE-FILES`: encrypted Storage object archive and manifest, plus bucket settings and Storage RLS policy SQL.
+- `02-AUTHENTICATION`: encrypted Auth account rows are in `data.sql`, with custom Auth trigger attachments in a separate encrypted SQL file. Auth provider configuration and signing keys still need separate recovery.
 
 A green CI run validates code and test fixtures only. A successful live workflow would confirm encrypted upload and integrity checks, not a complete project restore. Disaster recovery remains incomplete until a clean isolated restore succeeds.
