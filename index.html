@@ -7243,10 +7243,11 @@ let latestDriverOpenBookingsLoad = 0;
 async function loadDriverOpenBookings(){
   const expectedUserId=currentUser?.id||null;
   const expectedRole=window.timovoAccountRole||null;
+  const expectedLoadId=latestDriverOpenBookingsLoad+1;
   try{
     await loadDriverOpenBookingsInternal();
   }catch(_){
-    if(!expectedUserId||currentUser?.id!==expectedUserId||window.timovoAccountRole!==expectedRole||expectedRole!=="driver")return;
+    if(!expectedUserId||currentUser?.id!==expectedUserId||window.timovoAccountRole!==expectedRole||expectedRole!=="driver"||latestDriverOpenBookingsLoad!==expectedLoadId)return;
     const area=document.getElementById("driverOpenBookings");
     if(area)area.textContent="Booking requests could not be confirmed because the connection was interrupted. Refresh your driver workspace before sending any fare offer.";
   }
