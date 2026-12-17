@@ -1,5 +1,16 @@
 import { subscriptionOwnedByUser, validSubscription } from "./security.ts";
 
+function encodedKey(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+
+const validKeys = {
+  p256dh: encodedKey(Uint8Array.from([4, ...new Array(64).fill(1)])),
+  auth: encodedKey(Uint8Array.from(new Array(16).fill(2))),
+};
+
 Deno.test("new subscriptions may be claimed when no owner exists", () => {
   if (!subscriptionOwnedByUser(null, "user-a")) throw new Error("Expected unowned subscription to be claimable");
 });
@@ -15,7 +26,7 @@ Deno.test("another account cannot take over a subscription", () => {
 Deno.test("valid HTTPS push subscription is accepted", () => {
   const value = {
     endpoint: "https://push.example.test/subscription/abc",
-    keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
+    keys: { p256dh: validKeys.p256dh, auth: validKeys.auth },
   };
   if (!validSubscription(value)) throw new Error("Expected valid subscription");
 });
@@ -44,7 +55,7 @@ Deno.test("subscription endpoint credentials are rejected", () => {
 Deno.test("wrong cryptographic key lengths are rejected", () => {
   const value = {
     endpoint: "https://push.example.test/subscription/abc",
-    keys: { p256dh: "A".repeat(65), auth: "B".repeat(22) },
+    keys: { p256dh: "A".repeat(65), auth: validKeys.auth },
   };
   if (validSubscription(value)) throw new Error("Incorrect P-256 key length must be rejected");
 });
