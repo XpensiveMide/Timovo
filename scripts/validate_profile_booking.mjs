@@ -486,6 +486,17 @@ const notificationRealtime = section(
 );
 requireText(notificationRealtime, 'else if(status==="SUBSCRIBED"){', "notification reconnect must be handled explicitly");
 requireText(notificationRealtime, "if(isCurrent())void loadNotificationsInternal();", "notification reconnect must fetch missed notifications");
+// Cancellation notification text must not falsely attribute a dispatch cancellation to the passenger.
+const notificationRenderer=section(
+  "async function loadNotificationsInternal() {",
+  "async function syncNotificationsRealtime(){",
+  "notification renderer"
+);
+requireText(notificationRenderer, 'n.notification_type==="driver_booking_cancelled"?"Request no longer available"', "dispatch cancellation title must be neutral");
+requireText(notificationRenderer, 'n.notification_type==="driver_booking_cancelled"?(n.body||"").replace(/^This booking is no longer available\\.\\s*/i,"This request is no longer available. ")', "dispatch cancellation body must use neutral wording");
+requireText(notificationRenderer, 'n.notification_type==="trip_cancelled"', "assigned cancellation must be distinguished from open-request cancellation");
+requireText(notificationRenderer, "await loadDriverCompletedTrips();", "cancelled assigned-trip notification must load trip history");
+requireText(notificationRenderer, 'getElementById("driverCompletedTrips")', "cancelled assigned-trip notification must target its history record");
 requireText(passengerOfferActions, 'const {data:declineData,error:declineError}=await db.rpc("customer_decline_driver_offer"', "fare decline must inspect the RPC confirmation payload");
 requireText(passengerOfferActions, 'declineData.status!=="rejected"||declineData.offer_id!==offer.id', "fare decline must confirm the expected rejected offer");
 
