@@ -9150,16 +9150,29 @@ async function loadAdminBookingMonitor() {
 document.getElementById("refreshAdminBookings")?.addEventListener("click", () => void loadAdminBookingMonitor());
 
 function clearAdminPrivatePanels() {
-  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
+  // Remove all administrator-specific rendered records and conversations before
+  // another identity can be loaded. Hiding the dashboard alone is not sufficient.
+  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
+   "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
+   "adminServiceAreas","adminAiThread"].forEach(id => {
     const element = document.getElementById(id);
-    if (element) element.innerHTML = "";
+    if (element) element.replaceChildren();
   });
+  ["adminBookingSearch","adminAiPrompt"].forEach(id => {
+    const element = document.getElementById(id);
+    if (element) element.value = "";
+  });
+  const bookingFilter = document.getElementById("adminBookingStatusFilter");
+  if (bookingFilter) bookingFilter.value = "all";
   const overviewStatus = document.getElementById("adminOverviewStatus");
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
   if (bookingStatus) bookingStatus.textContent = "Administrator verification required.";
+  const refundStatus = document.getElementById("adminRefundStatus");
+  if (refundStatus) refundStatus.textContent = "Administrator verification required.";
+  const aiStatus = document.getElementById("adminAiStatus");
+  if (aiStatus) aiStatus.textContent = "Locked until administrator MFA is verified.";
   // Keep the MFA panel visible when tools are locked: this is the recovery/enrolment path.
-  // Only the privileged operational and AI data panels are cleared while AAL2 is missing.
   const adminAiPanel = document.getElementById("adminAiPanel");
   if (adminAiPanel) adminAiPanel.style.display = "none";
   const mfaPanel = document.getElementById("adminMfaPanel");
