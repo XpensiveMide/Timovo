@@ -307,4 +307,20 @@ for(const id of ["bookingMessage","driverMessage"]){
     throw new Error(id+" must announce changing trip status messages to assistive technology.");
   }
 }
+const liveAvailabilityStart=html.indexOf('<script id="timovo-live-availability-script">');
+const liveAvailabilityEnd=html.indexOf("</script>",liveAvailabilityStart);
+const liveAvailability=html.slice(liveAvailabilityStart,liveAvailabilityEnd);
+if(liveAvailabilityStart<0||liveAvailabilityEnd<0||
+   !liveAvailability.includes("liveSession=0")||
+   !liveAvailability.includes("const session=liveSession,passengerId=currentUser?.id;")||
+   !liveAvailability.includes('session===liveSession&&!!passengerId&&currentUser?.id===passengerId&&window.timovoAccountRole==="passenger"')||
+   !liveAvailability.includes("if(!isCurrent())return;")||
+   !liveAvailability.includes("active=false;liveSession++;")||
+   !liveAvailability.includes("if(active&&session!==liveSession&&currentUser&&window.timovoAccountRole==="+"\"passenger\""+")refresh();")) {
+  throw new Error("Passenger live-driver refreshes must ignore stale results after the panel closes or the account/workspace changes, and restart promptly on a new session.");
+}
+if(!liveAvailability.includes("for(const marker of driverMarkers.values())map.removeLayer(marker);")||
+   !liveAvailability.includes("driverMarkers.clear();")) {
+  throw new Error("Passenger live-driver map markers must be cleared when live availability is stopped.");
+}
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
