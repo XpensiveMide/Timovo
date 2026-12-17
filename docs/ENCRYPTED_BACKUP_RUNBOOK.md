@@ -39,6 +39,16 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 - The manifest and all user data are inside the encrypted archive.
 - The Storage exporter avoids printing object names or API response bodies in workflow logs.
 
+
+## Read-only archive validation
+
+Before encryption, the workflow now runs two local checks on the runner:
+
+- `scripts/verify_database_backup.py` checks the PostgreSQL custom-format header and asks `pg_restore --list` to parse the archive. It counts restorable entries and never connects to a database or executes a restore.
+- `scripts/verify_storage_backup.py` compares every archived Storage object against its manifest path, byte count, and SHA-256 digest.
+
+These checks detect damaged or incomplete archive files before upload. They do not prove that PostgreSQL extensions, roles, Auth configuration, secrets, edge functions, or application behavior can be reconstructed. A clean isolated restore remains mandatory before declaring disaster recovery complete.
+
 ## Restore gate
 
 This is an export and transfer foundation, not a certified disaster-recovery system yet. A restore test to a separate, clean Supabase project is still required. Never test restoration over the live TIMOVO project.
