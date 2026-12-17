@@ -1,0 +1,83 @@
+import importlib.util
+import json
+import os
+import pathlib
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+SPEC = importlib.util.spec_from_file_location(
+    "prepare_auth_trigger_baseline", "scripts/prepare_auth_trigger_baseline.py"
+)
+module = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(module)
+
+
+class AuthTriggerBaselineTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            {"trigger_name": "on_auth_user_created", "function_name": "handle_new_user"},
+            {
+                "trigger_name": "timovo_create_communication_preferences",
+                "function_name": "timovo_create_communication_preferences",
+            },
+            {
+                "trigger_name": "timovo_record_signup_consent",
+                "function_name": "timovo_record_signup_consent",
+            },
+        ]
+
+    def test_builds_only_expected_idempotent_auth_triggers(self):
+        sql = module.build_trigger_sql(self.rows)
+        self.assertEqual(sql.count("CREATE TRIGGER"), 3)
+        self.assertEqual(sql.count("DROP TRIGGER IF EXISTS"), 3)
+        self.assertIn("ON auth.users", sql)
+        self.assertIn("public.\\"handle_new_user\\"()", sql)
+        self.assertIn("public.\\"timovo_record_signup_consent\\"()", sql)
+
+    def test_rejects_missing_trigger(self):
+        with self.assertRaisesRegex(RuntimeError, "missing"):
+            module.build_trigger_sql(self.rows[:-1])
+
+    def test_rejects_unexpected_custom_trigger(self):
+        with self.assertRaisesRegex(RuntimeError, "unexpected"):
+            module.build_trigger_sql(self.rows + [
+                {"trigger_name": "unexpected_trigger", "function_name": "other"}
+            ])
+
+    def test_rejects_wrong_function_mapping(self):
+        changed = list(self.rows)
+        changed[0] = {
+            "trigger_name": "on_auth_user_created",
+            "function_name": "unexpected_function",
+        }
+        with self.assertRaisesRegex(RuntimeError, "mismatched"):
+            module.build_trigger_sql(changed)
+
+    def test_capture_writes_sql_without_logging_query_rows(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = pathlib.Path(temp) / "auth-triggers.sql"
+            runner = Mock(return_value=SimpleNamespace(
+                stdout=json.dumps(self.rows)
+            ))
+            old = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
+            os.environ["TIMOVO_SCHEMA_SOURCE_DB_URL"] = (
+                "postgresql://readonly:secret@db.example.test:5432/postgres?sslmode=require"
+            )
+            try:
+                self.assertEqual(module.capture(target, runner=runner), 3)
+            finally:
+                if old is None:
+                    os.environ.pop("TIMOVO_SCHEMA_SOURCE_DB_URL", None)
+                else:
+                    os.environ["TIMOVO_SCHEMA_SOURCE_DB_URL"] = old
+            sql = target.read_text()
+            self.assertIn("CREATE TRIGGER", sql)
+            self.assertNotIn("secret", sql)
+            args = runner.call_args
+            self.assertNotIn("secret", " ".join(args.args[0]))
+
+
+if __name__ == "__main__":
+    unittest.main()
