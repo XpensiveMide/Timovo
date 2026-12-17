@@ -461,7 +461,10 @@ jobs:
             IF position('v_fare := v_offer.offered_fare' in lower(accept_def)) = 0
               OR position('agreed_fare = v_fare' in lower(accept_def)) = 0
               OR position('driver_has_current_license' in lower(accept_def)) = 0
-              OR position('vehicle_has_current_documents' in lower(accept_def)) = 0 THEN
+              OR position('vehicle_has_current_documents' in lower(accept_def)) = 0
+              OR position('v_offer.negotiation_status is distinct from ''none''' in lower(accept_def)) = 0
+              OR position('v_offer.negotiation_enabled is distinct from false' in lower(accept_def)) = 0
+              OR position('driver_counter_fare' in lower(accept_def)) > 0 THEN
               RAISE EXCEPTION 'Passenger acceptance must assign the original driver quote after current eligibility checks';
             END IF;
 
