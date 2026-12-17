@@ -65,6 +65,19 @@ for (const id of ["adminBookingSearch", "adminAiPrompt"]) {
 if (!adminClear.includes('adminBookingStatusFilter') || !adminClear.includes('adminAiStatus')) {
   throw new Error("Administrator filters and AI status must reset when privileged access is locked.");
 }
+if (!adminClear.includes('adminMfaQr') || !adminClear.includes('adminMfaSecret') || !adminClear.includes('adminMfaChallengeCode')) {
+  throw new Error("Account transitions must clear rendered MFA QR codes, setup secrets and challenge codes.");
+}
+if (!adminClear.includes('pendingAdminMfaFactorId=null') || !adminClear.includes('adminMfaSetupBusy=false')) {
+  throw new Error("Account transitions must reset in-memory MFA state before another identity is loaded.");
+}
+const mfaRestartStart = html.indexOf('document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", async () => {');
+const mfaRestartEnd = html.indexOf('document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {', mfaRestartStart);
+if (mfaRestartStart < 0 || mfaRestartEnd < 0) throw new Error("Administrator MFA restart handler is missing.");
+const mfaRestart = html.slice(mfaRestartStart, mfaRestartEnd);
+if (!mfaRestart.includes('const operation=beginAdminMfaOperation()') || (mfaRestart.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 5) {
+  throw new Error("Administrator MFA restart must re-check the original account after asynchronous security operations.");
+}
 
 if (!html.includes("Finish or safely hand off your active trip before switching to the passenger workspace.")) {
   throw new Error("Driver workspace switching must be blocked while an assigned trip is active.");
