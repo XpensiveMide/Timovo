@@ -279,4 +279,11 @@ if (rejectionHelperStart < 0 || rejectionHelperEnd < 0 ||
     !rejectionHelper.includes("editor.isConnected&&isCurrentAdminWorkspace()")) {
   throw new Error("Inline administrator rejection submissions must recover from interrupted requests without updating a revoked workspace.");
 }
+const driverRequestTitle=driverRequestUi.slice(driverRequestUi.indexOf("const title = document.createElement(\"strong\");"),driverRequestUi.indexOf("const route = document.createElement(\"div\");"));
+if(!driverRequestTitle.includes('title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · REQUEST";')) {
+  throw new Error("Driver request cards should not repeat the city in both the title and route.");
+}
+if(driverRequestUi.includes("NEW REQUEST")||!driverRequestUi.includes('fareNote.textContent = "Set your final fare. The passenger chooses; the trip is assigned only after acceptance.";')) {
+  throw new Error("Driver request cards should avoid redundant freshness badges and use concise fare guidance.");
+}
 console.log("TIMOVO dashboard cleanup checks passed; core actions remain available and secondary tools are collapsed.");
