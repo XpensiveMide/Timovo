@@ -421,4 +421,20 @@ const stopPresence=driverAvailability.indexOf("if(wasAvailable)await timovoStopD
 if(availabilityRpc<0||stopPresence<0||stopPresence<availabilityRpc)throw new Error("Driver GPS sharing must stop only after the server confirms offline status.");
 requireText(driverAvailability, "if (error) {", "availability failure handling");
 requireText(driverAvailability, "if(!isCurrentAction())return;", "availability workspace guard");
+// Manual driver GPS sharing must be restricted to the active driver workspace
+// and recover visibly from unexpected failures without touching stale controls.
+const driverLocationToggle = section(
+  "locationShareButton.onclick=async()=>{",
+  'document.getElementById("toggleDriverAvailability").onclick = async () => {',
+  "driver location sharing toggle"
+);
+for (const value of [
+  'if(locationShareButton.disabled||!dashboardIsCurrent()||currentUser?.id!==driver.id||window.timovoAccountRole!=="driver")return;',
+  "locationShareButton.disabled=true;",
+  "catch(error){",
+  "Location sharing could not be changed. Check your connection and try again.",
+  'window.timovoAccountRole==="driver"&&locationShareButton.isConnected)locationShareButton.disabled=false',
+  'locationShareButton.setAttribute("aria-pressed",String(active));'
+]) requireText(driverLocationToggle, value, "driver location sharing invariant: " + value);
+
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
