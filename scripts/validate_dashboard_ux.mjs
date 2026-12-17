@@ -81,8 +81,10 @@ if (!mfaRestart.includes('const operation=beginAdminMfaOperation()') || (mfaRest
 const adminRefundStart = html.indexOf("async function loadAdminRefundQueue()");
 const adminRefundEnd = html.indexOf("async function submitAdminTripRefund(", adminRefundStart);
 const adminRefund = html.slice(adminRefundStart, adminRefundEnd);
-if (adminRefundStart < 0 || adminRefundEnd < 0 || !adminRefund.includes("if(!isCurrentAdminWorkspace())return;")) {
-  throw new Error("Administrator refund queue responses must stop after access is revoked.");
+if (adminRefundStart < 0 || adminRefundEnd < 0 ||
+    !adminRefund.includes("const operation=beginAdminMfaOperation();") ||
+    (adminRefund.match(/isCurrentAdminMfaOperation\\(operation\\)/g) || []).length < 5) {
+  throw new Error("Refund queues and decision actions must remain bound to the initiating administrator identity.");
 }
 const refundSubmitStart = html.indexOf("async function submitAdminTripRefund(");
 const refundSubmitEnd = html.indexOf("async function loadAdminDashboard(", refundSubmitStart);
@@ -93,14 +95,40 @@ if (refundSubmitStart < 0 || refundSubmitEnd < 0 || !refundSubmit.includes("isCu
 const driverDocsStart = html.indexOf("async function loadAdminDriverDocuments(");
 const driverDocsEnd = html.indexOf("async function loadAdminVehicleReviews(", driverDocsStart);
 const driverDocs = html.slice(driverDocsStart, driverDocsEnd);
-if (driverDocsStart < 0 || driverDocsEnd < 0 || !driverDocs.includes("if(!isCurrentAdminWorkspace())return;")) {
-  throw new Error("Driver document queue responses must stop after administrator access is revoked.");
+if (driverDocsStart < 0 || driverDocsEnd < 0 ||
+    !driverDocs.includes("const operation=beginAdminMfaOperation();") ||
+    !driverDocs.includes("isCurrentAdminMfaOperation(operation)") ||
+    !driverDocs.includes("view.onclick=async()=>{\\n   if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")) {
+  throw new Error("Driver document previews and review actions must remain bound to the initiating administrator identity.");
 }
 const vehicleReviewsStart = html.indexOf("async function loadAdminVehicleReviews(");
 const vehicleReviewsEnd = html.indexOf("async function loadAdminSafetyReports(", vehicleReviewsStart);
 const vehicleReviews = html.slice(vehicleReviewsStart, vehicleReviewsEnd);
-if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 || (vehicleReviews.match(/if\(!isCurrentAdminWorkspace\(\)\)return;/g) || []).length < 4) {
-  throw new Error("Vehicle and document review actions must stop updating the dashboard after administrator access is revoked.");
+if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 ||
+    !vehicleReviews.includes("const operation=beginAdminMfaOperation();") ||
+    (vehicleReviews.match(/isCurrentAdminMfaOperation\\(operation\\)/g) || []).length < 7) {
+  throw new Error("Vehicle previews and approval/rejection actions must remain bound to the initiating administrator identity.");
+}
+
+for (const [name,nextName] of [
+  ["loadAdminBookingMonitor","loadAdminPassengerSupport"],
+  ["loadAdminPassengerSupport","loadAdminRefundQueue"],
+  ["loadAdminOperationsOverview","loadAdminBookingMonitor"]
+]) {
+  const start=html.indexOf("async function "+name+"(");
+  const end=html.indexOf("async function "+nextName+"(",start+1);
+  const source=html.slice(start,end);
+  if(start<0||end<0||!source.includes("const operation=beginAdminMfaOperation();")||
+     !source.includes("isCurrentAdminMfaOperation(operation)")||
+     !source.includes("isCurrentAdminWorkspace()")) {
+    throw new Error(name+" must not render stale administrator data after an account switch.");
+  }
+}
+if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\\n    const term =')) {
+  throw new Error("Booking monitor filters must not redraw data from a previous administrator session.");
+}
+if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\\n  const q=')) {
+  throw new Error("Passenger support search must not redraw data from a previous administrator session.");
 }
 
 const adminLoadStart = html.indexOf("async function loadAdminDashboard()");
