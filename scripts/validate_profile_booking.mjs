@@ -491,6 +491,11 @@ requireText(notificationRealtime, "notificationsFallbackTimer=setInterval(()=>{"
 requireText(notificationRealtime, "},30000);", "notification fallback must run at a bounded 30-second cadence");
 requireText(notificationRealtime, "currentUser.id!==notificationsFallbackUserId", "notification fallback must be scoped to its originating account");
 requireText(notificationRealtime, 'window.addEventListener("online"', "notification refresh must run when network connectivity returns");
+requireText(notificationRealtime, 'window.addEventListener("offline"', "notification panel must explain when the device loses connectivity");
+requireText(notificationRealtime, 'notificationConnectionStatus', "notification panel must expose an accessible connection status");
+requireText(notificationRealtime, "You're offline. Notifications will refresh when your connection returns.", "offline notification status must explain the recovery behavior");
+requireText(notificationRealtime, "Connection restored. Checking for missed notifications…", "reconnection must visibly announce notification reconciliation");
+requireText(notificationRealtime, "Live updates are temporarily unavailable. TIMOVO will keep checking while the app is open.", "Realtime failure must explain the foreground fallback honestly");
 requireText(notificationRealtime, 'document.addEventListener("visibilitychange"', "notification refresh must run when the app returns to foreground");
 requireText(notificationRealtime, "async function recoverNotificationsRealtime(expectedUserId){", "foreground recovery must force a fresh notification channel");
 requireText(notificationRealtime, "void recoverNotificationsRealtime(expectedUserId);", "online and foreground events must invoke notification channel recovery");
