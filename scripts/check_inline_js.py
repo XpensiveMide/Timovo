@@ -112,7 +112,27 @@ def check_file(html_path):
     return 0
 
 
+def check_service_worker():
+    worker_path = Path("sw.js")
+    if not worker_path.exists():
+        raise SystemExit("FAIL: sw.js is missing")
+    source = worker_path.read_text(encoding="utf-8")
+    required = {
+        "versioned cache was advanced": "timovo-prototype-v8",
+        "push event receiver exists": "self.addEventListener('push'",
+        "notification display uses the service worker registration": "self.registration.showNotification(title,options)",
+        "notification click handler exists": "self.addEventListener('notificationclick'",
+        "notification click only focuses same-origin app windows": 'new URL(client.url).origin===self.location.origin',
+        "notification click opens only the app root": 'self.clients.openWindow("./")',
+    }
+    for label, marker in required.items():
+        if marker not in source:
+            raise SystemExit("FAIL: service worker " + label)
+        print("PASS: service worker " + label)
+
+
 def main():
+    check_service_worker()
     html_paths = [Path(value) for value in sys.argv[1:]] or [Path("index.html")]
     for html_path in html_paths:
         result = check_file(html_path)
