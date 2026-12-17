@@ -7648,7 +7648,9 @@ async function loadDriverOpenBookingsInternal() {
         } catch (error) {
           if(isCurrent())statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
         } finally {
-          if(isCurrent()){
+          // A request from an old driver workspace must not alter a detached
+          // control after the account or dashboard has changed.
+          if(isCurrent()&&send.isConnected){
             send.disabled = false;
             send.textContent = "Send fare to passenger";
           }
