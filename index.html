@@ -1983,8 +1983,9 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  const status=document.getElementById("profileMessage");
  const uploadUser=currentUser||null;
  const uploadUserId=uploadUser?.id||null;
+ const uploadRole=window.timovoAccountRole||null;
  const uploadId=++latestProfilePhotoUpload;
- const isUploadContextCurrent=()=>uploadId===latestProfilePhotoUpload&&!!uploadUserId&&currentUser?.id===uploadUserId;
+ const isUploadContextCurrent=()=>uploadId===latestProfilePhotoUpload&&!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole===uploadRole;
  const supported=["image/jpeg","image/png","image/webp","image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
  if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
  if(!uploadUserId){if(status)status.textContent="Sign in to upload a profile photo.";event.target.value="";return;}
@@ -2005,9 +2006,9 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
   const ext=uploadFile.type==="image/jpeg"?"jpg":uploadFile.type==="image/png"?"png":"webp";
   const path=uploadUserId+"/"+crypto.randomUUID()+"."+ext;
   if(status)status.textContent="Uploading profile photo...";
-  const {error}=await db.storage.from("profile-photos").upload(path,uploadFile,{contentType:uploadFile.type,upsert:false});
+  const {data:uploadedFile,error}=await db.storage.from("profile-photos").upload(path,uploadFile,{contentType:uploadFile.type,upsert:false});
   if(!isUploadContextCurrent())return;
-  if(error){if(status)status.textContent="The photo could not be uploaded. Please check your connection and try again.";event.target.value="";return;}
+  if(error||uploadedFile?.path!==path){if(status)status.textContent="TIMOVO could not confirm the uploaded photo. Please check your connection and try again.";event.target.value="";return;}
   const {data}=db.storage.from("profile-photos").getPublicUrl(path);
   if(!isUploadContextCurrent())return;
   if(data?.publicUrl){
