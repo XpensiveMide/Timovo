@@ -656,12 +656,10 @@ def main():
         "Authorization": f"Bearer {users['admin']['token']}",
     }
     _, aal1_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
-        rpc_headers, {}, expected={200}
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
+        rpc_headers, {}, expected={401, 403}
     )
-    if aal1_result is not False:
-        fail(f"Admin at AAL1 unexpectedly passed is_admin_aal2: {aal1_result!r}")
-    print("PASS: real AAL1 admin session is not treated as MFA-verified")
+    print("PASS: real AAL1 admin session was denied by assert_admin_mfa")
 
     # Enrol and verify a real local TOTP factor, then inspect the signed JWT assurance claim.
     _, enrolled, _ = request(
@@ -698,13 +696,11 @@ def main():
     if claims.get("aal") != "aal2":
         fail(f"TOTP verification did not elevate JWT to aal2: {claims.get('aal')!r}")
     _, aal2_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
         {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
-        {}, expected={200}
+        {}, expected={200, 204}
     )
-    if aal2_result is not True:
-        fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
-    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
+    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and assert_admin_mfa accepted it")
 
     # Verify private-bucket metadata, then seed one fake object with the local service key.
     bucket_query = subprocess.run(
