@@ -1536,6 +1536,10 @@ if(IS_DEPLOY_PREVIEW){
 
 let currentUser = null;
 let adminDashboardLoadSequence = 0;
+function isCurrentAdminWorkspace(){
+  const dashboard=document.getElementById("adminDashboard");
+  return !!currentUser&&!!dashboard&&!dashboard.hidden&&dashboard.classList.contains("admin-authorized");
+}
 let selectedService = "ride";
 let bookingSubmissionInProgress = false;
 let smartBookingFutureIntent = false;
@@ -8237,6 +8241,7 @@ async function loadAdminServiceAreas(messageBox) {
     .order("state")
     .order("city");
 
+  if (!isCurrentAdminWorkspace()) return;
   if (error) {
     area.textContent = "Could not load service areas: " + error.message;
     return;
@@ -8347,7 +8352,7 @@ async function loadAdminServiceAreas(messageBox) {
           }
           messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
           await loadAdminServiceAreas(messageBox);
-  if (!isCurrentAdminLoad()) return;
+  if (!isCurrentAdminWorkspace()) return;
         } catch (_) {
           messageBox.textContent = "The connection was interrupted. Refresh the area list and verify its status before retrying.";
         } finally {
@@ -8449,7 +8454,7 @@ async function loadAdminDriverDocuments(messageBox){
        if(updateError){messageBox.textContent=updateError.message||"Document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
        messageBox.textContent="Driver document rejected. Refreshing the review queue.";
        await loadAdminDriverDocuments(messageBox);
-  if (!isCurrentAdminLoad()) return;
+  if (!isCurrentAdminWorkspace()) return;
       });
       return;
      }
@@ -8503,7 +8508,7 @@ async function loadAdminVehicleReviews(messageBox){
         if(error){messageBox.textContent=error.message||"Vehicle document rejection could not be confirmed. Refresh the queue and verify its status.";return;}
         messageBox.textContent="Vehicle document rejected.";
         await loadAdminVehicleReviews(messageBox);
-  if (!isCurrentAdminLoad()) return;
+  if (!isCurrentAdminWorkspace()) return;
        });
        return;
       }
@@ -8540,6 +8545,7 @@ async function loadAdminSafetyReports(messageBox){
  const {data:reports,error}=await db.from("trip_safety_reports")
   .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at")
   .order("created_at",{ascending:false}).limit(100);
+ if(!isCurrentAdminWorkspace())return;
  if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
  // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
  reports.sort((a,b)=>{
@@ -8626,7 +8632,7 @@ async function loadAdminSafetyReports(messageBox){
       if(updateError){if(messageBox)messageBox.textContent="The safety-report review could not be confirmed. Refresh the report queue and verify its status before retrying.";return;}
       if(messageBox)messageBox.textContent="Safety report updated.";
       await loadAdminSafetyReports(messageBox);
-  if (!isCurrentAdminLoad()) return;
+  if (!isCurrentAdminWorkspace()) return;
      }catch(_){
       if(messageBox)messageBox.textContent="The connection was interrupted. Refresh the report queue and verify the report status before retrying.";
      }finally{saveReview.disabled=false;saveReview.textContent="Save review";}
@@ -9060,6 +9066,7 @@ async function loadAdminBookingMonitor() {
     .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")
     .order("created_at", { ascending: false })
     .limit(100);
+  if (!isCurrentAdminWorkspace()) return;
   if (error) {
     status.textContent = "The booking monitor is temporarily unavailable. Refresh the Control Tower and try again.";
     totals.innerHTML = "";
@@ -9340,7 +9347,7 @@ async function loadAdminRefundQueue(){
     const {error:decisionError}=await db.rpc("admin_decide_trip_refund",{p_request_id:item.id,p_approve:false,p_note:decisionNote});
     if(decisionError){status.textContent="Rejection was not recorded: "+decisionError.message;approve.disabled=false;reject.disabled=false;return;}
     await loadAdminRefundQueue();
-  if (!isCurrentAdminLoad()) return;
+  if (!isCurrentAdminWorkspace()) return;
    };
    actions.append(approve,reject);card.appendChild(actions);
   }else if(item.status==="approved"||item.status==="processing"){
