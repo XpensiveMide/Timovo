@@ -51,6 +51,23 @@ for (const value of [
   'encodeURIComponent(destinationMapAddress)'
 ]) requireText(passengerBookingRenderer,value,"safe full-route map preview invariant: "+value);
 
+// Execute the actual coordinate validator against malformed and boundary inputs,
+// rather than relying only on source-text assertions.
+const coordinateValidatorMatch=html.match(/const validBookingMapPoint=\(latitude,longitude\)=>[^;]+;/);
+if(!coordinateValidatorMatch) throw new Error("Passenger route coordinate validator could not be extracted.");
+const validBookingMapPoint=vm.runInNewContext(coordinateValidatorMatch[0]+";validBookingMapPoint");
+for(const [latitude,longitude] of [
+  [0,0],["-90","180"],["90","-180"]
+]){
+  if(!validBookingMapPoint(latitude,longitude)) throw new Error("Valid geographic boundary coordinates must be accepted: "+latitude+","+longitude);
+}
+for(const [latitude,longitude] of [
+  [null,1],[1,null],["",1],[1,"   "],["NaN",1],[1,"Infinity"],
+  [91,0],[-91,0],[0,181],[0,-181],[undefined,undefined]
+]){
+  if(validBookingMapPoint(latitude,longitude)) throw new Error("Invalid route coordinates must be rejected: "+latitude+","+longitude);
+}
+
 // Passenger offer eligibility must be reconciled periodically even while
 // Realtime is connected, because driver availability/location can change
 // without mutating the driver's existing offer row.
