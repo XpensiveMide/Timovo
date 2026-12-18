@@ -65,3 +65,7 @@ The public site contains a concise brand introduction and two primary actions: *
 ## Release and data safety
 
 This document describes the target product capability, not a claim that all integrations are already live. Implement in stages, preserve existing accounts and records, test against isolated data first, and do not enable autonomous high-impact decisions. No production migration, deployment or account-role change is authorised by this specification alone.
+
+
+## Shared AI knowledge foundation
+The shared assistant prompt establishes common TIMOVO product knowledge across passenger, driver and admin modes: mission, service catalogue, roadmap principles, driver-set fares, passenger acceptance, vehicle transparency, safety, and honest service-availability claims. Each mode then receives a workspace-specific responsibility and privacy boundary. Admin mode can draft Growth AI campaign material and partnership outreach, but must distinguish drafts from sent/published actions. It must not claim document authenticity from visual appearance alone or perform high-impact actions without authorised tools, explicit confirmation and audit logging. Prompt guidance is not a substitute for server-side tool permissions.
