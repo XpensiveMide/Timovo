@@ -721,7 +721,7 @@ for(const token of ['id="accountSessionSecurity"','id="signOutAllSessionsButton"
  if(!html.includes(token))throw new Error("Account-wide session security control is missing "+token);
 }
 const adminMfaChallengeStart=html.indexOf('document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click"');
-const adminMfaChallengeEnd=html.indexOf("\\n\\nasync function loadAdminOperationsOverview()",adminMfaChallengeStart);
+const adminMfaChallengeEnd=html.indexOf("\n\nasync function loadAdminOperationsOverview()",adminMfaChallengeStart);
 const adminMfaChallenge=adminMfaChallengeStart>=0&&adminMfaChallengeEnd>adminMfaChallengeStart?html.slice(adminMfaChallengeStart,adminMfaChallengeEnd):"";
 for(const token of ["button.disabled = true","try {","db.auth.mfa.listFactors()","db.auth.mfa.challenge({ factorId: factor.id })","db.auth.mfa.verify({","finally {","isCurrentAdminMfaOperation(operation)"]) {
  if(!adminMfaChallenge.includes(token))throw new Error("Administrator MFA challenge must safely handle asynchronous failures and stale operations: "+token);
