@@ -1035,7 +1035,7 @@ for(const token of [
  "if v_user_id is null",
  "exists (select 1 from public.admin_users a where a.user_id = v_user_id)",
  "p_partner_vehicle_permission is distinct from true",
- "set is_available = false",
+ "is_available = false",
  "revoke all on function public.driver_save_vehicle_access_details"
 ]) {
  if(!driverArrangementMigration.includes(token))throw new Error("Driver vehicle arrangement security safeguard is missing: "+token);
