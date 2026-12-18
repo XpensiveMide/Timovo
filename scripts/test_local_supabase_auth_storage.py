@@ -105,6 +105,21 @@ def main():
         )
         if not session.get("access_token"):
             fail(f"Password sign-in did not return a token for {role}")
+        # Confirm the access token resolves to the exact Auth user returned by
+        # the admin-create endpoint before using it in RLS/trigger integration
+        # tests. This catches fixture/session mix-ups before they look like
+        # production ownership-policy failures.
+        _, authenticated_user, _ = request(
+            "GET", f"{api}/auth/v1/user",
+            {"apikey": anon, "Authorization": f"Bearer {session['access_token']}"},
+            expected={200}
+        )
+        token_user_id = authenticated_user.get("id")
+        if token_user_id != user_id:
+            fail(
+                f"Auth fixture identity mismatch for {role}: "
+                f"created_user_id={user_id}, token_user_id={token_user_id}"
+            )
         users[role] = {"id": user_id, "token": session["access_token"]}
     print("PASS: local GoTrue created four synthetic users, matching profiles, and password sign-in succeeded")
 
