@@ -8517,15 +8517,18 @@ async function loadDriverVehicleDocuments(){
  if(!area||!ownerId||window.timovoAccountRole!=="driver")return;
  try{
  const {data,error}=await db.from("vehicle_verification_documents")
-  .select("vehicle_id,document_type,review_status,review_note,submitted_at,valid_until")
-  .eq("driver_id",ownerId).order("submitted_at",{ascending:false});
+  .select("id,vehicle_id,document_type,review_status,review_note,submitted_at,valid_until")
+  .eq("driver_id",ownerId).order("submitted_at",{ascending:false}).order("id",{ascending:false});
  if(!isCurrent())return;
  if(error){area.textContent="Your vehicle documents could not be loaded. Check your connection and refresh.";return;}
  area.innerHTML="<h4>Vehicle document status</h4>";
  if(!data||!data.length){area.innerHTML+="<p class='muted'>No vehicle documents submitted yet. Each upload must be linked to the correct registered vehicle.</p>";return;}
- const countStatus=key=>data.filter(doc=>(doc.review_status||"").toLowerCase()===key).length;
+ const today=nigeriaDateString();
+ const isExpired=doc=>!!doc.valid_until&&doc.valid_until<=today;
+ const effectiveStatus=doc=>doc.review_status==="approved"&&isExpired(doc)?"expired":(doc.review_status||"unknown").toLowerCase();
+ const countStatus=key=>data.filter(doc=>effectiveStatus(doc)===key).length;
  const summary=document.createElement("p");summary.className="muted";
- summary.textContent="Document overview: "+countStatus("approved")+" approved · "+countStatus("pending")+" pending review · "+countStatus("rejected")+" rejected";
+ summary.textContent="Document overview: "+countStatus("approved")+" approved · "+countStatus("pending")+" pending review · "+countStatus("rejected")+" rejected · "+countStatus("expired")+" expired";
  area.appendChild(summary);
  const renewalNotice=document.createElement("p");renewalNotice.className="bookingitem";
  renewalNotice.textContent="Registered vehicle documents: "+documentRenewalGuidance(data,"vehicle_id");
@@ -8540,15 +8543,49 @@ async function loadDriverVehicleDocuments(){
   const row=document.createElement("div");row.className="bookingitem";
   const title=document.createElement("strong");title.textContent=(doc.document_type||"Vehicle document").replaceAll("_"," ").toUpperCase();
   const vehicle=document.createElement("p");vehicle.className="muted";vehicle.textContent="Vehicle: "+(vehicleNames.get(doc.vehicle_id)||"Registered vehicle");
+  const rawStatus=(doc.review_status||"unknown").toLowerCase();
+  const statusValue=effectiveStatus(doc);
   const status=document.createElement("p");status.className="muted";
-  const reviewStatus=(doc.review_status||"status unavailable").replaceAll("_"," ").toUpperCase();
   const submitted=doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"}):"date unavailable";
-  status.textContent="Review: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,true)+documentReplacementLabel(doc,data,"vehicle_id");
-  row.append(title,vehicle,status);
-  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=(doc.review_status==="rejected"?"What needs correcting: ":"Administrator note: ")+doc.review_note;row.appendChild(note);}
+  status.textContent="Status: "+statusValue.replaceAll("_"," ").toUpperCase()+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,true)+documentReplacementLabel(doc,data,"vehicle_id");
+  const guidance=document.createElement("p");guidance.className="muted";
+  if(rawStatus==="pending"){
+   guidance.textContent="This vehicle document is safely submitted and waiting for an administrator's review. Do not upload another copy while this review is pending.";
+  }else if(rawStatus==="rejected"){
+   guidance.textContent="This vehicle document was not approved. Read the administrator's correction note, then prepare a clear corrected replacement for the same vehicle.";
+  }else if(statusValue==="expired"){
+   guidance.textContent="This approved vehicle document has expired. Upload a current replacement for this vehicle; it must be reviewed before the vehicle can be used for trips.";
+  }else if(rawStatus==="approved"){
+   guidance.textContent="Approved. Keep this document current. If it expires, submit a replacement for the same vehicle before accepting trips.";
+  }else{
+   guidance.textContent="The review status is not recognised. Contact TIMOVO support before submitting another copy.";
+  }
+  row.append(title,vehicle,status,guidance);
+  if(doc.review_note){
+   const note=document.createElement("p");note.className="muted";
+   note.textContent=(rawStatus==="rejected"?"Administrator's correction note: ":"Administrator's note: ")+doc.review_note;
+   row.appendChild(note);
+  }
+  if(rawStatus==="rejected"||statusValue==="expired"){
+   const replace=document.createElement("button");replace.type="button";replace.className="secondary";
+   replace.textContent="Prepare corrected replacement";
+   replace.addEventListener("click",()=>{
+    if(!isCurrent())return;
+    const form=document.getElementById("vehicleDocumentForm");
+    const vehicleSelect=document.getElementById("vehicleDocumentVehicle");
+    const typeSelect=document.getElementById("vehicleDocumentType");
+    const fileInput=document.getElementById("vehicleDocumentFile");
+    if(vehicleSelect)vehicleSelect.value=doc.vehicle_id||"";
+    if(typeSelect)typeSelect.value=doc.document_type||"";
+    if(fileInput)fileInput.value="";
+    form?.scrollIntoView({behavior:"smooth",block:"center"});
+    fileInput?.focus({preventScroll:true});
+   });
+   row.appendChild(replace);
+  }
   area.appendChild(row);
  });
- }catch(error){
+ }catch(_){
   if(isCurrent())area.textContent="Your vehicle documents could not be loaded. Check your connection and refresh.";
  }
 }
