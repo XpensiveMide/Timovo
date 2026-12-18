@@ -141,3 +141,12 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - The Control Tower now flags missing private file paths, missing required expiry dates (driver licences, vehicle insurance and roadworthiness), expired/expiry-today documents, vehicle/document driver-owner mismatches, and multiple pending versions of the same document type.
 - Blocking metadata flags disable the Approve Document control; administrators can still reject or request a corrected upload. Database review RPCs remain the final enforcement layer for expiry, ownership and latest-version checks.
 - Multiple pending versions are a comparison warning, not a fraud conclusion. No automated facial matching, OCR authenticity score, issuer verification or AI-based fraud verdict is claimed or implemented by this change.
+
+
+### Server-side private document object integrity
+- Staged migration `20261218090100_enforce_private_document_object_integrity.sql` strengthens the existing MFA-protected driver/vehicle document review RPCs and vehicle readiness checker.
+- Before a driver document can be reviewed, the RPC now requires a non-empty object path under that driver's UUID prefix and a live object in the private `driver-documents` bucket. Vehicle documents must be under the exact driver UUID / vehicle UUID prefix and exist in the private `vehicle-documents` bucket.
+- Vehicle readiness now checks the latest approved registration, insurance and (when submitted) roadworthiness object still exists in private storage, has the correct driver/vehicle path, and meets existing expiry rules. Missing/deleted files cannot satisfy readiness.
+- This prevents approval/readiness based only on a database row or an unrelated file path. It does not authenticate the document issuer, prove the document is genuine, or perform OCR/facial/plate matching. Human review remains mandatory.
+- The app's existing upload paths were checked: driver documents use `auth-user-id/random-uuid.ext`; vehicle documents use `auth-user-id/vehicle-id/random-uuid.ext`. The private buckets are configured with a 10 MB limit and accepted PDF/JPEG/PNG/HEIC/HEIF MIME types.
+- Migration is staged only and has not been applied to production or replayed in an isolated database. Validate storage metadata behaviour, function privileges, backups and rollback before release.
