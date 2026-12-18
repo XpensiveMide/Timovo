@@ -215,7 +215,7 @@ for (const value of [
   'db.storage.from("profile-photos").upload(path,uploadFile',
   "uploadedFile?.path!==path",
   "TIMOVO could not confirm the uploaded photo.",
-  '.update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})',
+  '.update({avatar_url:data.publicUrl})',
   '.eq("id",uploadUserId).select("id,avatar_url").maybeSingle()',
   '.select("id,avatar_url").eq("id",uploadUserId).maybeSingle()',
   "verifiedAvatar.id!==uploadUserId",
@@ -226,10 +226,11 @@ for (const value of [
   'db.auth.updateUser({data:{avatar_url:currentProfileAvatarUrl}})',
   "profilePhotoUploadInProgress=true"
 ]) requireText(photoUpload, value, "photo upload invariant: " + value);
+if (photoUpload.includes("updated_at")) throw new Error("Profile photo upload must not submit the database-managed timestamp.");
 
 const photoUploadOrder = [
   '.upload(path,uploadFile',
-  '.update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})',
+  '.update({avatar_url:data.publicUrl})',
   'if(avatarSaveError||!savedAvatar||savedAvatar.id!==uploadUserId||savedAvatar.avatar_url!==data.publicUrl)',
   '.select("id,avatar_url").eq("id",uploadUserId).maybeSingle()',
   'if(avatarReadError||!verifiedAvatar||verifiedAvatar.id!==uploadUserId||verifiedAvatar.avatar_url!==data.publicUrl)',
