@@ -121,7 +121,7 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 
 
 ### Application security event monitoring
-- Staged migration `20261218080000_add_application_security_event_monitoring.sql` adds a private append-only event table and database triggers for booking cancellations, driver-offer creation, refund requests and vehicle verification decisions.
+- Staged migration `20261218080000_add_application_security_event_monitoring.sql` adds a private event table with no application-role update/delete access and database triggers for booking cancellations, driver-offer creation, refund requests and vehicle verification decisions.
 - The triggers store only event category, actor UUID (private, for future controlled investigation), actor role, target UUID and timestamp/severity. They do not copy trip addresses, passenger reasons, admin notes, plate numbers, contact details, IP addresses or raw application payloads.
 - Repeated activity thresholds are conservative review signals only: four cancellations by one actor within 15 minutes, ten driver offers within five minutes, or three refund requests within 24 hours. These are not proof of abuse and do not block, suspend, reject, or otherwise restrict any account.
 - The MFA-protected `admin_list_application_security_events(p_limit)` RPC returns only event time, event type, actor role and severity. It never returns actor or target IDs. The Control Tower panel is read-only, manually refreshable, and cleared on admin lockout.
