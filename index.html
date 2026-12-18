@@ -1462,6 +1462,31 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <label>PHONE NUMBER</label>
 <input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" required placeholder="08012345678">
 </div>
+<section id="deliveryDetails" class="field hidden" aria-labelledby="deliveryDetailsTitle">
+ <h3 id="deliveryDetailsTitle">Parcel delivery details</h3>
+ <p class="muted">These details are shared only with the assigned driver and the recipient contact is used for delivery coordination.</p>
+ <label for="recipientName">RECIPIENT FULL NAME</label>
+ <input id="recipientName" maxlength="120" autocomplete="name" placeholder="Who should receive the package?">
+ <label for="recipientPhone" style="margin-top:10px">RECIPIENT PHONE NUMBER</label>
+ <input id="recipientPhone" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="Recipient's reachable phone number">
+ <label for="packageCategory" style="margin-top:10px">PACKAGE TYPE</label>
+ <select id="packageCategory">
+  <option value="">Choose package type</option>
+  <option value="document">Documents</option>
+  <option value="parcel">Personal parcel</option>
+  <option value="food">Food</option>
+  <option value="fragile">Fragile item</option>
+  <option value="commercial_goods">Commercial goods</option>
+  <option value="other">Other permitted item</option>
+ </select>
+ <label for="packageDescription" style="margin-top:10px">WHAT ARE WE DELIVERING?</label>
+ <textarea id="packageDescription" rows="3" maxlength="500" placeholder="Describe the item and packaging. Do not send prohibited or dangerous items."></textarea>
+ <label for="packageWeight" style="margin-top:10px">APPROXIMATE WEIGHT (KG)</label>
+ <input id="packageWeight" type="number" min="0.1" max="1000" step="0.1" inputmode="decimal" placeholder="e.g. 2.5">
+ <label for="deliveryInstructions" style="margin-top:10px">DELIVERY INSTRUCTIONS (OPTIONAL)</label>
+ <textarea id="deliveryInstructions" rows="2" maxlength="1000" placeholder="Gate, landmark or safe handover instructions"></textarea>
+ <p class="muted">TIMOVO does not accept illegal goods, weapons, explosives, hazardous chemicals, cash shipments or other prohibited items. The driver may refuse an unsafe or undeclared package.</p>
+</section>
 <div class="field">
 <label for="scheduledAt">Pickup date and time (Nigeria time · WAT · optional)</label>
 <input id="scheduledAt" type="datetime-local" step="60" autocomplete="off">
@@ -3106,15 +3131,29 @@ function updateCoverageNote(){
  const serviceName=messages[selectedService]||"Your service";
  note.textContent="AREA ENABLED · "+city+", "+state+". "+serviceName+" requests can be submitted here. This does not guarantee a driver is online; your request remains pending until an eligible driver responds.";
 }
+function updateDeliveryFields(){
+ const panel=document.getElementById("deliveryDetails");
+ if(!panel)return;
+ const needsDelivery=selectedService==="express"||selectedService==="logistics";
+ panel.classList.toggle("hidden",!needsDelivery);
+ for(const id of ["recipientName","recipientPhone","packageCategory","packageDescription"]){
+  const field=document.getElementById(id);
+  if(field)field.required=needsDelivery;
+ }
+ const recipientPhone=document.getElementById("recipientPhone");
+ if(recipientPhone)recipientPhone.autocomplete="off";
+}
 document.querySelectorAll(".service").forEach(button=>{
  button.addEventListener("click",()=>{
   document.querySelectorAll(".service").forEach(b=>b.classList.remove("active"));
   button.classList.add("active");
   selectedService=button.dataset.service;
   document.getElementById("formTitle").textContent=messages[selectedService];
+  updateDeliveryFields();
   updateCoverageNote();
  });
 });
+updateDeliveryFields();
 
 function formatNigeriaDateTimeInput(date){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
@@ -3133,7 +3172,7 @@ document.getElementById("scheduledAt").addEventListener("focus",refreshScheduled
 
 function openTimovoAi(){document.getElementById("timovoAiExperience").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>document.getElementById("timovoAiInput").focus(),180);}
 function savePendingAiJourney(booking){const j={pickup:booking?.pickup||document.getElementById("pickup").value,destination:booking?.destination||document.getElementById("destination").value,service:booking?.service||selectedService,vehicle:booking?.vehicle||document.getElementById("vehicle").value,scheduled:booking?.scheduled===true||smartBookingFutureIntent,datePhrase:booking?.date_phrase||"",scheduledAt:document.getElementById("scheduledAt").value,draft:booking||timovoAiDraft||null};try{sessionStorage.setItem("timovo_pending_ai_journey",JSON.stringify(j));}catch(_){}}
-function resumePendingAiJourney(){let j=null;try{j=JSON.parse(sessionStorage.getItem("timovo_pending_ai_journey")||"null");}catch(_){}if(!j||window.timovoAccountRole!=="passenger")return;timovoAiDraft=j.draft||{pickup:j.pickup||null,destination:j.destination||null,service:j.service||null,vehicle:j.vehicle||null,scheduled:j.scheduled===true,date_phrase:j.datePhrase||null};applyAiJourneyType(timovoAiDraft);document.getElementById("pickup").value=j.pickup||"";document.getElementById("destination").value=j.destination||"";document.getElementById("vehicle").value=j.vehicle||"Economy car";document.getElementById("scheduledAt").value=j.scheduledAt||"";selectedService=j.service||"ride";smartBookingFutureIntent=j.scheduled===true;document.querySelectorAll(".service").forEach(b=>{const active=b.dataset.service===selectedService;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});document.getElementById("formTitle").textContent=messages[selectedService]||"Book your journey";const pickupText=(j.pickup||"").toLowerCase();const matches=nationalLocations.filter(item=>pickupText.includes(item.city.toLowerCase())).sort((a,b)=>b.city.length-a.city.length);const pickupCity=matches[0]&&(!matches[1]||matches[0].city.length>matches[1].city.length)?matches[0]:null;if(pickupCity){document.getElementById("state").value=pickupCity.state;populateCities(pickupCity.state);document.getElementById("city").value=pickupCity.city;updateCoverageNote();}openPassengerBooking();const scheduleNote=j.scheduled?(j.datePhrase?" TIMOVO AI understood your requested timing as: "+j.datePhrase+". Choose the exact pickup date and time below; it will not guess.":" Select the exact pickup date and time below."):"";const areaNote=pickupCity?"":" Confirm your actual pickup state and active town in the booking form.";message("bookingMessage","Your AI-prepared journey is ready. Review pickup and destination, add your phone number, and confirm the booking."+scheduleNote+areaNote);try{sessionStorage.removeItem("timovo_pending_ai_journey");}catch(_){}}
+function resumePendingAiJourney(){let j=null;try{j=JSON.parse(sessionStorage.getItem("timovo_pending_ai_journey")||"null");}catch(_){}if(!j||window.timovoAccountRole!=="passenger")return;timovoAiDraft=j.draft||{pickup:j.pickup||null,destination:j.destination||null,service:j.service||null,vehicle:j.vehicle||null,scheduled:j.scheduled===true,date_phrase:j.datePhrase||null};applyAiJourneyType(timovoAiDraft);document.getElementById("pickup").value=j.pickup||"";document.getElementById("destination").value=j.destination||"";document.getElementById("vehicle").value=j.vehicle||"Economy car";document.getElementById("scheduledAt").value=j.scheduledAt||"";selectedService=j.service||"ride";updateDeliveryFields();smartBookingFutureIntent=j.scheduled===true;document.querySelectorAll(".service").forEach(b=>{const active=b.dataset.service===selectedService;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});document.getElementById("formTitle").textContent=messages[selectedService]||"Book your journey";const pickupText=(j.pickup||"").toLowerCase();const matches=nationalLocations.filter(item=>pickupText.includes(item.city.toLowerCase())).sort((a,b)=>b.city.length-a.city.length);const pickupCity=matches[0]&&(!matches[1]||matches[0].city.length>matches[1].city.length)?matches[0]:null;if(pickupCity){document.getElementById("state").value=pickupCity.state;populateCities(pickupCity.state);document.getElementById("city").value=pickupCity.city;updateCoverageNote();}openPassengerBooking();const scheduleNote=j.scheduled?(j.datePhrase?" TIMOVO AI understood your requested timing as: "+j.datePhrase+". Choose the exact pickup date and time below; it will not guess.":" Select the exact pickup date and time below."):"";const areaNote=pickupCity?"":" Confirm your actual pickup state and active town in the booking form.";message("bookingMessage","Your AI-prepared journey is ready. Review pickup and destination, add your phone number, and confirm the booking."+scheduleNote+areaNote);try{sessionStorage.removeItem("timovo_pending_ai_journey");}catch(_){}}
 
 function closeTimovoAi(){document.getElementById("timovoAiExperience").classList.add("hidden");document.body.style.overflow="";}
 let timovoAiVoiceEnabled=false;
@@ -3183,7 +3222,7 @@ async function interpretSmartBooking(overridePrompt){
   if(!booking.pickup||!booking.destination){const clarification=booking.clarification||"Please tell me both your pickup and destination.";addTimovoAiMessage(clarification,"bot");status.textContent="One more detail needed.";return;}
   smartBookingFutureIntent=booking.scheduled===true;
   if(!previousDraft||booking.pickup!==previousDraft.pickup||booking.destination!==previousDraft.destination)document.getElementById("scheduledAt").value="";
-  const service=booking.service||"ride";selectedService=service;
+  const service=booking.service||"ride";selectedService=service;updateDeliveryFields();
   document.querySelectorAll(".service").forEach(serviceButton=>{const active=serviceButton.dataset.service===service;serviceButton.classList.toggle("active",active);serviceButton.setAttribute("aria-pressed",String(active));});
   document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
   if(booking.vehicle)document.getElementById("vehicle").value=booking.vehicle;
@@ -3529,6 +3568,35 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   document.getElementById("phone").focus();
   return;
  }
+ const deliveryFields=selectedService==="express"||selectedService==="logistics";
+ const recipientName=(document.getElementById("recipientName")?.value||"").trim().replace(/\s+/g," ");
+ const recipientPhoneRaw=(document.getElementById("recipientPhone")?.value||"").trim();
+ const normalizedRecipientPhone=recipientPhoneRaw.replace(/[\s().-]/g,"");
+ const packageDescription=(document.getElementById("packageDescription")?.value||"").trim();
+ const packageCategory=document.getElementById("packageCategory")?.value||null;
+ const packageWeightRaw=document.getElementById("packageWeight")?.value||"";
+ const packageWeight=packageWeightRaw===""?null:Number(packageWeightRaw);
+ const deliveryInstructions=(document.getElementById("deliveryInstructions")?.value||"").trim();
+ if(deliveryFields){
+  if(recipientName.length<2||recipientName.length>120){
+   message("bookingMessage","Enter the recipient's full name (2–120 characters).");document.getElementById("recipientName").focus();return;
+  }
+  if(!/^(?:\+?234|0)[789]\d{9}$/.test(normalizedRecipientPhone)){
+   message("bookingMessage","Enter a valid Nigerian recipient phone number.");document.getElementById("recipientPhone").focus();return;
+  }
+  if(!["document","parcel","food","fragile","commercial_goods","other"].includes(packageCategory)){
+   message("bookingMessage","Choose a package type.");document.getElementById("packageCategory").focus();return;
+  }
+  if(packageDescription.length<3||packageDescription.length>500){
+   message("bookingMessage","Describe the package in 3–500 characters.");document.getElementById("packageDescription").focus();return;
+  }
+  if(packageWeight!==null&&(!Number.isFinite(packageWeight)||packageWeight<0.1||packageWeight>1000)){
+   message("bookingMessage","Enter a package weight between 0.1 and 1,000 kg, or leave it blank.");document.getElementById("packageWeight").focus();return;
+  }
+  if(deliveryInstructions.length>1000){
+   message("bookingMessage","Delivery instructions must be 1,000 characters or fewer.");document.getElementById("deliveryInstructions").focus();return;
+  }
+ }
  const journeyType=document.getElementById("journeyType")?.value==="intercity"?"intercity":"local";
  const destinationState=document.getElementById("destinationState")?.value||null;
  const destinationCity=document.getElementById("destinationCity")?.value||null;
@@ -3574,6 +3642,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   "Vehicle: "+document.getElementById("vehicle").value,
   "Pickup time: "+(scheduledAt?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"}).format(new Date(scheduledAt))+" WAT":"As soon as an eligible driver accepts"),
   "Phone ending: "+normalizedPhone.slice(-4),
+  ...(deliveryFields?["Delivery recipient: "+recipientName,"Recipient phone ending: "+normalizedRecipientPhone.slice(-4),"Package: "+packageCategory+" — "+packageDescription,"Approximate weight: "+(packageWeight===null?"Not provided":packageWeight+" kg")]:[]),
   "Pickup pin: "+(selectedPickupCoordinates?"Attached":"Not attached"),
   "Destination pin: "+(selectedDestinationCoordinates?"Attached":"Not attached"),
   "",
@@ -3617,7 +3686,13 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    pickup_latitude:selectedPickupCoordinates?.latitude??null,
    pickup_longitude:selectedPickupCoordinates?.longitude??null,
    destination_latitude:selectedDestinationCoordinates?.latitude??null,
-   destination_longitude:selectedDestinationCoordinates?.longitude??null
+   destination_longitude:selectedDestinationCoordinates?.longitude??null,
+   recipient_name:deliveryFields?recipientName:null,
+   recipient_phone:deliveryFields?normalizedRecipientPhone:null,
+   package_description:deliveryFields?packageDescription:null,
+   package_category:deliveryFields?packageCategory:null,
+   package_weight_kg:deliveryFields?packageWeight:null,
+   delivery_instructions:deliveryFields?(deliveryInstructions||null):null
   };
   const {data:createdBooking,error}=await db.from("bookings").insert(booking).select("id,status").single();
   if(!isBookingSessionCurrent())return;
