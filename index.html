@@ -386,7 +386,7 @@ button{padding:10px 13px;border-radius:9px;font-size:12px}
 
 
 /* Administrator AI: dedicated compact conversation workspace */
-#adminDashboard #adminAiPanel{display:none;position:relative;min-width:0;overflow:hidden;padding:16px!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(17,39,53,.98),rgba(8,22,34,.98))!important;border:1px solid rgba(198,243,106,.3)!important}
+#adminDashboard #adminAiPanel{display:block;position:relative;min-width:0;overflow:hidden;padding:16px!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(17,39,53,.98),rgba(8,22,34,.98))!important;border:1px solid rgba(198,243,106,.3)!important}
 #adminDashboard #adminAiPanel h3{font-size:18px!important;line-height:1.25;margin:0 0 7px;color:#f7faef}
 #adminDashboard #adminAiPanel>p:first-of-type{font-size:12px;line-height:1.5;margin:0 0 12px}
 #adminDashboard #adminAiThread{display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:390px;overflow-y:auto;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(2,11,19,.45);scroll-behavior:smooth}
@@ -8647,7 +8647,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="adminRefundStatus" aria-live="polite">Waiting for administrator verification...</p>
     <div id="adminRefundList"></div>
   </section>
-  <section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
+  <section class="bookingitem" id="adminAiPanel" style="margin:14px 0;border:1px solid rgba(198,243,106,.25)">
     <h3>Administrator AI operations aide</h3>
     <p class="muted">MFA-protected guidance for recruitment, service readiness, safety procedures and operations planning. It cannot access private records or execute admin actions.</p>
     <div id="adminAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
