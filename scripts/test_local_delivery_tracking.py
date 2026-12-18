@@ -393,7 +393,7 @@ def main():
         # Exercise Logistics with its own assigned driver; one active trip per driver.
         logistics_driver_headers = {"apikey": anon, "Authorization": "Bearer " + users["logistics_driver"]["token"]}
         request("POST", f"{api}/storage/v1/object/delivery-proof/{logistics_proof_path}",
-                {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
+                {**logistics_driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
                 image_bytes, expected={200})
         request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{logistics_proof_path}",
