@@ -91,3 +91,9 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - Production inspection confirmed the existing `protect_profile_role` and `protect_profile_system_fields` triggers reject client attempts to change the account role or account creation metadata. The profile UPDATE RLS policy also restricts writes to the signed-in user's own row; the `updated_at` trigger assigns timestamps server-side.
 - Defense in depth is staged in PR #33: revoke client UPDATE privileges for `profiles.id`, `profiles.role`, `profiles.created_at` and `profiles.updated_at`. The profile editor now submits only editable fields (name, phone and avatar); database triggers maintain timestamps. The existing profile save/refresh workflow is retained.
 - This permission tightening is not yet applied to production. The migration remains part of the release-gated PR and must be tested before rollout.
+
+
+### Account-wide session revocation
+- Account settings now include an explicit **Sign out all devices** action. It requires a confirmation, calls Supabase Auth `signOut({ scope: "global" })`, clears the current browser's account-scoped workspace and admin panels, and requires the user to sign in again on devices they continue using.
+- This action is user-initiated; it is not automatic on ordinary password changes and is not presented as a device/session inventory. Supabase's Auth session-lifetime and inactivity controls still need to be reviewed in project settings.
+- The control is staged in PR #33 and disabled in development preview; it has not been deployed to production.
