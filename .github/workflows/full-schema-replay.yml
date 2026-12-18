@@ -1,4 +1,4 @@
-name: TIMOVO custom schema replay (feature branch only)
+name: TIMOVO custom schema replay (launch candidate and feature branches)
 
 on:
   push:
@@ -8,6 +8,10 @@ on:
       - feature/fair-fare-negotiation-mainline
       - feature/fair-fare-negotiation
       - feature/dual-workspace-account-foundation
+      - release/launch-candidate
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -133,7 +137,9 @@ jobs:
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
             20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
-            20261217030000_normalize_vehicle_categories_for_driver_notifications.sql
+            20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
+            20261217040000_correct_cancellation_notification_attribution.sql \
+            20261218010000_add_express_logistics_delivery_tracking.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
