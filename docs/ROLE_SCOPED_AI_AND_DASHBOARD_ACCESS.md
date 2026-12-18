@@ -153,9 +153,9 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 
 ### Preview-only AI environment gate
 - The AI endpoint accepts the production hostname `timovo.pages.dev` as before.
-- Non-production preview hostnames ending in `.timovo.pages.dev` are accepted only when the preview environment has `TIMOVO_AI_PREVIEW_ENABLED=true`.
-- The production hostname does not depend on this preview flag. Do not add the flag to the Production environment; configure it only for a dedicated Preview environment when an authorised preview test is planned.
+- Exactly one non-production preview hostname ending in `.timovo.pages.dev` is accepted, and only when it exactly matches `TIMOVO_AI_PREVIEW_HOST` in the Preview environment.
+- The production hostname does not depend on this preview setting. Do not add `TIMOVO_AI_PREVIEW_HOST` to the Production environment; configure it only for a dedicated Preview deployment when an authorised preview test is planned. Use the exact hostname, without `https://` or a trailing slash.
 - Other hostnames remain blocked, and the request Origin must still match the request URL origin. Existing Supabase session validation, passenger/driver workspace checks, admin allow-list and admin AAL2 checks remain mandatory.
 - This is a host-level preview gate, not a substitute for role authorization or rate limiting. The current in-memory request limiter is best-effort per worker isolate and is not a global abuse-control system.
-- The flag has not been enabled in Cloudflare and no preview deployment has been made. Test only after confirming the Preview/Production variable scopes in Cloudflare; never change Production as part of preview testing.
+- The Preview hostname setting has not been configured in Cloudflare. No preview deployment has been made available for this feature. Test only after confirming the Preview/Production variable scopes in Cloudflare; never change Production as part of preview testing.
 
