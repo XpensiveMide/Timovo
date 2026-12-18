@@ -10221,40 +10221,49 @@ document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click", as
   const code = document.getElementById("adminMfaChallengeCode").value.trim();
   const status = document.getElementById("adminMfaStatus");
   const error = document.getElementById("adminMfaError");
-  if (!/^\d{6}$/.test(code)) {
+  const button = document.getElementById("adminMfaVerifyChallenge");
+  if (!/^\\d{6}$/.test(code)) {
     error.textContent = "Enter the six-digit code from your authenticator app.";
     return;
   }
-  const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
-  if (!isCurrentAdminMfaOperation(operation)) return;
-  const factor = (factors?.totp || []).find(f => f.status === "verified");
-  if (factorsError || !factor) {
-    error.textContent = factorsError?.message || "No verified authenticator was found.";
-    return;
-  }
-  const button = document.getElementById("adminMfaVerifyChallenge");
   button.disabled = true;
-  const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: factor.id });
-  if (!isCurrentAdminMfaOperation(operation)) return;
-  if (challengeError) {
-    button.disabled = false;
-    error.textContent = challengeError.message;
-    return;
+  error.textContent = "";
+  status.textContent = "Verifying your administrator authenticator...";
+  try {
+    const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
+    if (!isCurrentAdminMfaOperation(operation)) return;
+    if (factorsError) throw factorsError;
+    const factor = (factors?.totp || []).find(f => f.status === "verified");
+    if (!factor) {
+      status.textContent = "Administrator tools remain locked.";
+      error.textContent = "No verified authenticator was found. Contact the account administrator for recovery.";
+      return;
+    }
+    const { data: challenge, error: challengeError } = await db.auth.mfa.challenge({ factorId: factor.id });
+    if (!isCurrentAdminMfaOperation(operation)) return;
+    if (challengeError) throw challengeError;
+    if (!challenge?.id) throw new Error("The authenticator challenge could not be created.");
+    const { error: verifyError } = await db.auth.mfa.verify({
+      factorId: factor.id,
+      challengeId: challenge.id,
+      code
+    });
+    if (!isCurrentAdminMfaOperation(operation)) return;
+    if (verifyError) throw verifyError;
+    document.getElementById("adminMfaChallengeCode").value = "";
+    status.textContent = "Authenticator verified. Checking administrator access...";
+    const unlocked = await loadAdminDashboard();
+    if (!isCurrentAdminMfaOperation(operation)) return;
+    if (unlocked === false) {
+      status.textContent = "Administrator tools remain locked. Complete the security check and try again.";
+    }
+  } catch (challengeFailure) {
+    if (!isCurrentAdminMfaOperation(operation)) return;
+    status.textContent = "Administrator tools remain locked. The authenticator check could not be completed.";
+    error.textContent = "Check the current six-digit code and your connection, then try again.";
+  } finally {
+    if (isCurrentAdminMfaOperation(operation)) button.disabled = false;
   }
-  const { error: verifyError } = await db.auth.mfa.verify({
-    factorId: factor.id,
-    challengeId: challenge.id,
-    code
-  });
-  if (!isCurrentAdminMfaOperation(operation)) return;
-  button.disabled = false;
-  if (verifyError) {
-    status.textContent = "The code was not accepted. Administrator tools remain locked.";
-    error.textContent = verifyError.message;
-    return;
-  }
-  document.getElementById("adminMfaChallengeCode").value = "";
-  await loadAdminDashboard();
 });
 
 async function loadAdminOperationsOverview() {
