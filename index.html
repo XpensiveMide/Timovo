@@ -9024,7 +9024,59 @@ function enhanceTimovoControlTower(){
  pipelineRefresh.addEventListener("click",loadGrowthContacts);pipelineStatusFilter.addEventListener("change",loadGrowthContacts);pipelineAudienceFilter.addEventListener("change",loadGrowthContacts);
  pipeline.append(pipelineForm,pipelineCounts,pipelineToolbar,pipelineList);
  growth.append(growthGrid,growthPromptLabel,growthGenerate,growthStatus,growthThread,growthPrompt);
- growth.append(pipeline);
+
+ const growthAnalytics=document.createElement("section");growthAnalytics.id="growthAiAnalytics";growthAnalytics.className="bookingitem";growthAnalytics.style.marginTop="14px";
+ growthAnalytics.innerHTML='<div class="ct-module-heading"><div><h3>Recruitment &amp; growth analytics</h3><p class="muted">Aggregated counts by driver status, Nigerian operating state, recruitment-only area and partner pipeline. No private contact details are shown.</p></div><span class="ct-status-pill">PRIVATE · MFA</span></div>';
+ const growthAnalyticsToolbar=document.createElement("div");growthAnalyticsToolbar.className="inlineactions";growthAnalyticsToolbar.style.margin="10px 0";
+ const growthAnalyticsRefresh=document.createElement("button");growthAnalyticsRefresh.type="button";growthAnalyticsRefresh.className="secondary";growthAnalyticsRefresh.textContent="Refresh growth analytics";
+ const growthAnalyticsStatus=document.createElement("p");growthAnalyticsStatus.id="growthAnalyticsStatus";growthAnalyticsStatus.className="muted";growthAnalyticsStatus.setAttribute("aria-live","polite");growthAnalyticsStatus.textContent="Administrator verification required.";
+ const growthAnalyticsCards=document.createElement("div");growthAnalyticsCards.id="growthAnalyticsCards";growthAnalyticsCards.style.display="grid";growthAnalyticsCards.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%,145px),1fr))";growthAnalyticsCards.style.gap="8px";
+ const growthAnalyticsBreakdowns=document.createElement("div");growthAnalyticsBreakdowns.id="growthAnalyticsBreakdowns";growthAnalyticsBreakdowns.style.display="grid";growthAnalyticsBreakdowns.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%,220px),1fr))";growthAnalyticsBreakdowns.style.gap="10px";growthAnalyticsBreakdowns.style.marginTop="12px";
+ growthAnalyticsToolbar.append(growthAnalyticsRefresh);
+ growthAnalytics.append(growthAnalyticsToolbar,growthAnalyticsStatus,growthAnalyticsCards,growthAnalyticsBreakdowns);
+ function growthAnalyticsNode(tag,value,cls){const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value);if(cls)el.className=cls;return el;}
+ function growthAnalyticsCard(label,value){const card=growthAnalyticsNode("article",undefined,"bookingitem");card.style.margin="0";const strong=growthAnalyticsNode("strong",Number(value||0).toLocaleString("en-NG"));strong.style.display="block";strong.style.fontSize="1.35rem";card.append(strong,growthAnalyticsNode("span",label,"muted"));return card;}
+ function growthAnalyticsBreakdown(title,rows,labelKey,countKey){const panel=growthAnalyticsNode("section",undefined,"bookingitem");panel.style.margin="0";panel.append(growthAnalyticsNode("strong",title));if(!rows.length){panel.append(growthAnalyticsNode("p","No records yet.","muted"));return panel;}rows.forEach(row=>{const line=growthAnalyticsNode("p",String(row[labelKey]||"Not specified").replaceAll("_"," ")+" · "+Number(row[countKey]||0).toLocaleString("en-NG"));line.style.margin="7px 0";panel.append(line);});return panel;}
+ async function loadGrowthAnalytics(){
+  if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized")){growthAnalyticsStatus.textContent="Administrator two-step verification is required.";growthAnalyticsCards.replaceChildren();growthAnalyticsBreakdowns.replaceChildren();return;}
+  const operation=beginAdminMfaOperation();
+  growthAnalyticsRefresh.disabled=true;growthAnalyticsStatus.textContent="Loading aggregated recruitment and partner metrics…";
+  let result;try{result=await db.rpc("admin_get_growth_analytics");}catch(_){result={error:{message:"Analytics could not be loaded. Refresh and try again."}};}
+  growthAnalyticsRefresh.disabled=false;
+  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized"))return;
+  if(result.error){growthAnalyticsStatus.textContent=result.error.message||"Growth analytics are unavailable. Confirm that the reviewed analytics migration has been applied to the connected database.";growthAnalyticsCards.replaceChildren();growthAnalyticsBreakdowns.replaceChildren();return;}
+  const data=result.data||{};
+  const driverRows=Array.isArray(data.driver_applications_by_status)?data.driver_applications_by_status:[];
+  const driverTotal=driverRows.reduce((sum,row)=>sum+Number(row.count||0),0);
+  const driverCount=status=>driverRows.filter(row=>row.status===status).reduce((sum,row)=>sum+Number(row.count||0),0);
+  const recruitmentRows=Array.isArray(data.recruitment_areas_by_state)?data.recruitment_areas_by_state:[];
+  const recruitmentTotal=recruitmentRows.reduce((sum,row)=>sum+Number(row.towns||0),0);
+  const followUps=Number(data.follow_ups_due||0);
+  growthAnalyticsCards.replaceChildren(
+   growthAnalyticsCard("Driver records",driverTotal),
+   growthAnalyticsCard("Pending driver reviews",driverCount("pending")),
+   growthAnalyticsCard("Approved drivers",driverCount("approved")),
+   growthAnalyticsCard("Business & audience leads",data.pipeline_total),
+   growthAnalyticsCard("Follow-ups due",followUps),
+   growthAnalyticsCard("Overdue follow-ups",data.follow_ups_overdue),
+   growthAnalyticsCard("Recruitment-only towns",recruitmentTotal)
+  );
+  const driverStates=Array.isArray(data.drivers_by_operating_state)?data.drivers_by_operating_state:[];
+  const pipelineStatuses=Array.isArray(data.pipeline_by_status)?data.pipeline_by_status:[];
+  const pipelineAudiences=Array.isArray(data.pipeline_by_audience)?data.pipeline_by_audience:[];
+  growthAnalyticsBreakdowns.replaceChildren(
+   growthAnalyticsBreakdown("Driver records by verification status",driverRows,"status","count"),
+   growthAnalyticsBreakdown("Drivers by operating state",driverStates,"state","count"),
+   growthAnalyticsBreakdown("Recruitment-only towns by state",recruitmentRows,"state","towns"),
+   growthAnalyticsBreakdown("Partner pipeline by status",pipelineStatuses,"status","count"),
+   growthAnalyticsBreakdown("Partner pipeline by audience",pipelineAudiences,"audience","count")
+  );
+  growthAnalyticsStatus.textContent="Aggregated database metrics · Updated "+new Date(data.generated_at||Date.now()).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+". Recruitment-only towns are not open for live rides.";
+ }
+ window.timovoLoadGrowthAnalytics=loadGrowthAnalytics;
+ growthAnalyticsRefresh.addEventListener("click",loadGrowthAnalytics);
+
+ growth.append(pipeline,growthAnalytics);
 
  original.forEach(node=>main.appendChild(node));
  const overview=document.getElementById("adminOperationsOverview");
@@ -10075,7 +10127,7 @@ function clearAdminPrivatePanels() {
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
-   "adminServiceAreas","adminAiThread","growthAiThread","growthContactList"].forEach(id => {
+   "adminServiceAreas","adminAiThread","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.replaceChildren();
   });
@@ -10093,6 +10145,8 @@ function clearAdminPrivatePanels() {
   if (refundStatus) refundStatus.textContent = "Administrator verification required.";
   const aiStatus = document.getElementById("adminAiStatus");
   if (aiStatus) aiStatus.textContent = "Locked until administrator MFA is verified.";
+  const growthAnalyticsStatus=document.getElementById("growthAnalyticsStatus");
+  if(growthAnalyticsStatus)growthAnalyticsStatus.textContent="Locked until administrator MFA is verified.";
   const growthStatus=document.getElementById("growthAiStatus");
   if(growthStatus)growthStatus.textContent="Locked until administrator MFA is verified.";
   const growthForm=document.getElementById("growthContactForm");
@@ -10474,6 +10528,8 @@ async function loadAdminDashboard() {
   document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
 
   await loadAdminOperationsOverview();
+  if (!isCurrentAdminLoad()) return;
+  if(typeof window.timovoLoadGrowthAnalytics==="function") await window.timovoLoadGrowthAnalytics();
   if (!isCurrentAdminLoad()) return;
   await loadAdminBookingMonitor();
   if (!isCurrentAdminLoad()) return;
