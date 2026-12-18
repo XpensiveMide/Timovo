@@ -961,3 +961,20 @@ for(const token of [
 if(!scheduledDispatchMigration.includes("v.vehicle_type = case")) {
  throw new Error("Scheduled dispatch must match normalized booking categories to canonical vehicle categories.");
 }
+
+
+const bookingExpiryMigration=fs.readFileSync("supabase/migrations/20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql","utf8").toLowerCase();
+for(const token of [
+ "driver_submit_fare_offer(uuid,numeric,numeric,uuid)",
+ "customer_accept_driver_offer(uuid)",
+ "v_booking.created_at <= pg_catalog.now() - interval '30 minutes'",
+ "this immediate booking has expired",
+ "v_booking.scheduled_at <= pg_catalog.now()",
+ "could not locate driver offer expiry guard insertion point",
+ "could not locate passenger acceptance expiry guard insertion point"
+]) {
+ if(!bookingExpiryMigration.toLowerCase().includes(token))throw new Error("Server-side immediate/scheduled booking expiry guard is missing: "+token);
+}
+if(!html.includes('and(scheduled_at.is.null,created_at.gte.') && !html.includes('and(scheduled_at.is.null,created_at.gte.')) {
+ throw new Error("Driver dispatch list must hide immediate requests older than 30 minutes.");
+}
