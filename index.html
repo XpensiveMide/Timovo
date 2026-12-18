@@ -9823,8 +9823,16 @@ function clearAccountScopedWorkspace() {
   if (profileName) profileName.textContent = "";
   const profilePhone = document.getElementById("dashboardProfilePhone");
   if (profilePhone) profilePhone.textContent = "";
-  const avatar = document.getElementById("profileAvatarPreview");
-  if (avatar) avatar.removeAttribute("src");
+  // Remove every visible profile identity field before another account loads.
+  // The dashboard header can remain mounted during an auth/workspace handoff.
+  ["profileFullName","profilePhone","profileLoginEmail","dashboardProfileEmail"].forEach(id=>{
+    const field=document.getElementById(id);
+    if(field){if("value" in field)field.value="";else field.textContent="";}
+  });
+  ["profileAvatarPreview","dashboardProfileAvatar"].forEach(id=>{
+    const image=document.getElementById(id);
+    if(image)image.removeAttribute("src");
+  });
 }
 
 async function loadAdminPassengerSupport(){
