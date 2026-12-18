@@ -1,10 +1,13 @@
-name: TIMOVO custom schema replay (launch candidate and feature branches)
+name: TIMOVO targeted schema replay (isolated, read-only source)
 
 on:
   pull_request:
     branches:
+      - release/launch-candidate
       - main
-  workflow_dispatch:
+  push:
+    branches:
+      - feature/role-private-ai
 
 permissions:
   contents: read
@@ -113,7 +116,7 @@ jobs:
           GRANT ALL ON TABLE public.driver_presence TO service_role;
           SQL
 
-      - name: Replay only feature migrations not present in live schema
+      - name: Replay the explicitly reconciled migration subset only
         if: steps.source.outputs.available == 'true'
         shell: bash
         run: |
@@ -242,7 +245,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and the dual-workspace migration replay succeeded."
+          echo "Schema baseline restore and targeted migration subset replay succeeded. This is not full branch-chain validation."
 
       - name: Verify Express and Logistics delivery security and transitions
         if: steps.source.outputs.available == 'true'
