@@ -190,3 +190,12 @@ It does **not** currently replay the later branch migrations, including the grow
 The workflow still requires the GitHub Actions secret `TIMOVO_SCHEMA_SOURCE_DB_URL`. If it is absent, source export and replay steps are skipped safely. No secret was created, requested from the live database, or added during this update. Therefore a passing workflow that skips those steps is not evidence of a successful schema replay.
 
 The workflow now labels its success output as a targeted subset replay and explicitly warns maintainers not to add unreconciled migrations. Full branch-chain replay remains blocked until every migration is reconciled and an isolated integrated test environment covers the complete intended sequence.
+
+
+### Duplicate-run cancellation fix — 18 December 2026
+
+The first replay attempt after the trigger correction was cancelled because the workflow listened to both `pull_request` and `push`, while both events shared the same concurrency group with `cancel-in-progress: true`. The PR and push runs therefore superseded one another before the schema export began.
+
+The push trigger has now been removed. The workflow runs once per pull-request revision targeting `release/launch-candidate` (or `main`), avoiding duplicate PR/push jobs. A newer PR revision may still supersede an older replay, which is intentional. The cancelled runs did not reach the source-schema export or migration replay steps.
+
+The latest workflow run must now be observed from start to finish. A missing `TIMOVO_SCHEMA_SOURCE_DB_URL` secret will still cause the export/replay steps to skip safely; a skipped replay is not a pass.
