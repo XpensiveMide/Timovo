@@ -660,6 +660,16 @@ if(!html.includes('db.rpc("admin_get_growth_analytics")')||
    !html.includes('"growthAnalyticsCards","growthAnalyticsBreakdowns"')) {
  throw new Error("Growth analytics must load only in the protected admin workspace and clear on lockout.");
 }
+// Driver recruitment workspace includes aggregated state triage without exposing applicant contact details.
+for(const token of ["Recruitment progress by state","renderStateRecruitmentProgress","Pending over 7 days","adminDriverStateFilter","adminDriverSearch","Open secure contact & follow-up","Contact history"]) {
+ if(!html.includes(token))throw new Error("Driver recruitment workspace is missing "+token);
+}
+if(!html.includes('button.disabled=true;')||!html.includes('aria-label","Filter driver applications for "+state')) {
+ throw new Error("Applicants without a recorded state must not create a misleading state filter.");
+}
+if(!html.includes('admin_get_driver_recruitment_contact')||!html.includes('driver_recruitment_followups')) {
+ throw new Error("Recruitment contact and follow-up history must remain on the existing secure admin workflow.");
+}
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
 if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
