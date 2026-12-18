@@ -632,6 +632,10 @@ if(/grant\s+(select|insert|update|delete|all)\s+on\s+public\.growth_contacts\s+t
 if(!migration.includes("limit greatest(1,least(coalesce(p_limit,100),200))"))throw new Error("Growth pipeline reads must enforce a bounded result limit.");
 if(!migration.includes("from (\n  select * from public.growth_contacts"))throw new Error("Growth pipeline result limit must be applied before JSON aggregation.");
 if(/sendGrowthCampaign|publishGrowthCampaign|bulkMessageGrowthContacts/.test(html))throw new Error("The draft-only partner pipeline must not expose a campaign publishing or bulk messaging action.");
+// Public recruitment and partnership interest must use existing authenticated workflows.
+if(!html.includes('id="publicApplyDriver"')||!html.includes('openPublicAccount("driver")')&&!html.includes("openPublicAccount('driver')")) throw new Error("Public driver application entry point is missing.");
+if(!html.includes('id="publicPartnerEnquiry"')||!html.includes("openPublicAccount('partnership')")||!html.includes('timovo_partnership_enquiry_intent')||!html.includes('value="partnership"')||!html.includes('customer_open_support_case')) throw new Error("Public partnership enquiry must route through authenticated support.");
+if(!html.includes("resumePartnershipEnquiry")||!html.includes("await openSupportCases()")) throw new Error("Partnership intent must resume after signup.");
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
 if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
