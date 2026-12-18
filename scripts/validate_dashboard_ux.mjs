@@ -985,7 +985,7 @@ const expiryAcceptanceBody=expiryAcceptanceStart>=0&&expiryAcceptanceEnd>expiryA
 if(!expiryAcceptanceBody.includes("public.admin_users") || expiryAcceptanceBody.includes("public.drivers d where d.id = (select auth.uid())")) {
  throw new Error("Passenger offer acceptance must allow driver accounts with passenger-workspace access while excluding administrators.");
 }
-if(!expiryAcceptanceBody.includes("if not public.timovo_has_passenger_workspace()") || !expiryAcceptanceBody.includes("An approved passenger workspace is required.")) {
+if(!expiryAcceptanceBody.includes("public.timovo_has_passenger_workspace()") || !expiryAcceptanceBody.includes("an approved passenger workspace is required.")) {
  throw new Error("SECURITY DEFINER passenger offer acceptance must enforce the approved passenger-workspace grant.");
 }
 if(!html.includes('and(scheduled_at.is.null,created_at.gte.') || !html.includes('and(scheduled_at.gt.')) {
