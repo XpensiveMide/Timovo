@@ -382,3 +382,8 @@ The live driver-presence cleanup function also withdraws unaccepted offers and n
 - Before any rollout, replay them against a disposable schema and add focused regression cases for booking creation/dispatch, scheduled dispatch, partnership support submission, and driver vehicle-arrangement validation.
 - Confirm the booking form's actual persisted vehicle-type values and review notification trigger/cron wiring before declaring dispatch repaired.
 - Do not apply migrations, edit production objects, or deploy from this review. Preserve the existing production ledger and the one-final-driver-fare policy.
+
+
+### Production booking-value confirmation
+
+A separate read-only aggregate query of production `bookings.vehicle_type` returned one stored value, `Motorcycle` (one row). This confirms that at least one passenger-facing label is actually persisted in production and is not merely a hypothetical UI label. The live immediate-dispatch trigger currently compares the value directly with lowercase canonical categories, so this booking would not pass that category gate for driver notifications. The scheduled notification function also compares against canonical values. The staged normalization fixes therefore address an evidenced production mismatch. No booking row was changed and no notification was sent by this inspection.
