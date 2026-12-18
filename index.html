@@ -9030,6 +9030,11 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <button type="button" class="secondary" id="refreshAdminAuthSecurityEvents">Refresh authentication activity</button>
     <p class="muted" id="adminAuthSecurityEventsStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
     <div id="adminAuthSecurityEventsList" aria-live="polite"></div>
+    <h4>Application activity · last 30 days</h4>
+    <p class="muted">Selected booking, driver-offer, refund-request and vehicle-review events. Repeated activity is flagged for human review only; these indicators are not proof of fraud and do not automatically restrict an account.</p>
+    <button type="button" class="secondary" id="refreshAdminApplicationSecurityEvents">Refresh application activity</button>
+    <p class="muted" id="adminApplicationSecurityEventsStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
+    <div id="adminApplicationSecurityEventsList" aria-live="polite"></div>
     <h4>Security priorities</h4>
     <ol>
       <li>Complete administrator TOTP enrolment and verify the six-digit challenge before relying on privileged Control Tower tools. Leaked-password protection requires a Supabase plan that supports it.</li>
@@ -9454,6 +9459,50 @@ async function loadAdminAuthSecurityEvents(){
  }
 }
 document.getElementById("refreshAdminAuthSecurityEvents")?.addEventListener("click",()=>void loadAdminAuthSecurityEvents());
+
+async function loadAdminApplicationSecurityEvents(){
+ const list=document.getElementById("adminApplicationSecurityEventsList");
+ const status=document.getElementById("adminApplicationSecurityEventsStatus");
+ const button=document.getElementById("refreshAdminApplicationSecurityEvents");
+ if(!list||!status||!isCurrentAdminWorkspace())return;
+ const operation=beginAdminMfaOperation();
+ if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+ if(button)button.disabled=true;
+ status.textContent="Loading application activity…";
+ try{
+  const {data,error}=await db.rpc("admin_list_application_security_events",{p_limit:50});
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+  if(error)throw error;
+  const events=Array.isArray(data)?data:[];
+  list.replaceChildren();
+  if(!events.length){
+   status.textContent="No selected application events were recorded in the last 30 days.";
+   return;
+  }
+  for(const event of events){
+   const item=document.createElement("div");
+   item.className="bookingitem";
+   item.style.margin="8px 0";
+   const title=document.createElement("strong");
+   title.textContent=String(event.event_type||"Application event").replaceAll("_"," ").replace(/\b\w/g,char=>char.toUpperCase());
+   const detail=document.createElement("p");
+   detail.className="muted";
+   const date=new Date(event.event_time);
+   const role=String(event.actor_role||"unknown").replaceAll("_"," ");
+   detail.textContent=(Number.isNaN(date.getTime())?"Time unavailable":date.toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+" · "+role+" · "+(event.severity==="review"?"Review recommended":"Informational");
+   item.append(title,detail);
+   list.appendChild(item);
+  }
+  status.textContent="Showing "+events.length+" application events · read-only · review labels require human assessment.";
+ }catch(_){
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+  list.replaceChildren();
+  status.textContent="Application activity could not be loaded. Confirm its database migration is installed and administrator MFA is active.";
+ }finally{
+  if(button&&isCurrentAdminWorkspace()&&isCurrentAdminMfaOperation(operation))button.disabled=false;
+ }
+}
+document.getElementById("refreshAdminApplicationSecurityEvents")?.addEventListener("click",()=>void loadAdminApplicationSecurityEvents());
 
 async function loadAdminServiceAreas(messageBox) {
   const area = document.getElementById("adminServiceAreas");
@@ -10486,7 +10535,7 @@ function clearAdminPrivatePanels() {
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
-   "adminServiceAreas","adminAiThread","adminAuthSecurityEventsList","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
+   "adminServiceAreas","adminAiThread","adminAuthSecurityEventsList","adminApplicationSecurityEventsList","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.replaceChildren();
   });
@@ -10496,6 +10545,10 @@ function clearAdminPrivatePanels() {
   });
   const bookingFilter = document.getElementById("adminBookingStatusFilter");
   if (bookingFilter) bookingFilter.value = "all";
+  const appSecurityStatus=document.getElementById("adminApplicationSecurityEventsStatus");
+  if(appSecurityStatus)appSecurityStatus.textContent="Locked until administrator MFA is verified.";
+  const appSecurityButton=document.getElementById("refreshAdminApplicationSecurityEvents");
+  if(appSecurityButton)appSecurityButton.disabled=true;
   const authSecurityStatus=document.getElementById("adminAuthSecurityEventsStatus");
   if(authSecurityStatus)authSecurityStatus.textContent="Locked until administrator MFA is verified.";
   const authSecurityButton=document.getElementById("refreshAdminAuthSecurityEvents");
@@ -10894,6 +10947,8 @@ async function loadAdminDashboard() {
   }
   messageBox.textContent = "Administrator access confirmed · MFA verified.";
   await loadAdminAuthSecurityEvents();
+  if (!isCurrentAdminLoad()) return;
+  await loadAdminApplicationSecurityEvents();
   if (!isCurrentAdminLoad()) return;
   await loadAdminWorkspaceRoleRequests();
   if (!isCurrentAdminLoad()) return;
