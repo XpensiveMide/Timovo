@@ -1081,4 +1081,12 @@ for (const token of ["tx?.reference !== reference", "tx?.currency !== attempt.cu
 }
 if (!paymentStatus.includes("}, 503, origin);") || !paymentStatus.includes("attempt.status !== \"pending\"")) throw new Error("Unreachable Paystack must return a retryable 503 without changing a non-pending attempt.");
 
+const paystackWebhook=fs.readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
+if (!paystackWebhook.includes("const expectedRequestAmountKobo = Math.round(Number(request.amount) * 100);") ||
+    !paystackWebhook.includes("eventAmountKobo !== expectedRequestAmountKobo") ||
+    !paystackWebhook.includes("Refund amount does not match the selected refund request")) {
+ throw new Error("Paystack refund webhooks must match the selected request's exact amount before changing refund status.");
+}
+
+
 
