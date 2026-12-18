@@ -1221,6 +1221,13 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <div class="timovo-profile-actions"><span id="dashboardAccountRole">ACCOUNT</span><button type="button" onclick="openAccountSection('profilePanel')">Edit profile</button></div>
  <div id="timovoWorkspaceSwitcher" class="timovo-workspace-switcher" hidden aria-label="Switch TIMOVO workspace"></div>
 </section>
+ <section class="bookingitem" id="workspaceRoleRequestPanel" hidden aria-live="polite" style="margin:12px 0">
+  <h3>Additional workspace access</h3>
+  <p class="muted" id="workspaceRoleRequestStatus">Checking your workspace access…</p>
+  <label for="workspaceRoleRequestReason">WHY DO YOU NEED PASSENGER ACCESS? (OPTIONAL)</label>
+  <textarea id="workspaceRoleRequestReason" rows="3" maxlength="1000" placeholder="Tell TIMOVO why you would like to use passenger services as well as your driver workspace."></textarea>
+  <button type="button" class="secondary" id="workspaceRoleRequestSubmit">Request passenger workspace</button>
+ </section>
  <div class="timovo-settings-head">
   <div><small>ONE ACCOUNT · ROLE-BASED ACCESS</small><h3>My TIMOVO Account</h3><p>Your profile, services, work tools, safety, notifications and settings in one place.</p></div>
   <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
@@ -2472,6 +2479,103 @@ async function logout(){
  }
 }
 
+async function loadWorkspaceRoleRequestPanel(){
+ const panel=document.getElementById("workspaceRoleRequestPanel");
+ const status=document.getElementById("workspaceRoleRequestStatus");
+ const submit=document.getElementById("workspaceRoleRequestSubmit");
+ if(!panel||!status||!submit)return;
+ const userId=currentUser?.id||null;
+ const caps=window.timovoAccountCapabilities;
+ const role=window.timovoAccountRole;
+ const requestId=++latestWorkspaceRolePanelLoad;
+ const isCurrent=()=>requestId===latestWorkspaceRolePanelLoad&&currentUser?.id===userId&&window.timovoAccountRole===role;
+ panel.hidden=!(userId&&role==="driver"&&caps?.driverAllowed);
+ if(panel.hidden)return;
+ panel.querySelector("#workspaceRoleRequestReason").value="";
+ if(caps.passengerAllowed){
+  status.textContent="Passenger workspace access is approved for this account. Use the workspace switcher above to change workspaces.";
+  submit.hidden=true;return;
+ }
+ submit.hidden=false;
+ if(caps.passengerRequestPending){
+  status.textContent="Your request is waiting for administrator review. You can continue using your driver workspace while it is reviewed.";
+  submit.disabled=true;submit.textContent="Request pending";return;
+ }
+ const latest=caps.latestPassengerRequest;
+ if(latest?.status==="rejected"){
+  status.textContent="Your previous request was not approved. Administrator note: "+(latest.admin_note||"No additional note was provided.")+" You may submit a new request if your circumstances have changed.";
+ }else{
+  status.textContent="You can request passenger access without losing your driver account. TIMOVO administrators must review and approve it.";
+ }
+ submit.disabled=false;submit.textContent="Request passenger workspace";
+ submit.onclick=async()=>{
+  if(!isCurrent()||submit.disabled)return;
+  const reason=panel.querySelector("#workspaceRoleRequestReason").value.trim();
+  if(reason.length>1000){status.textContent="Please shorten your reason to 1,000 characters or fewer.";return;}
+  submit.disabled=true;submit.textContent="Submitting request…";
+  try{
+   const {data,error}=await db.rpc("timovo_request_passenger_workspace",{p_reason:reason||null});
+   if(!isCurrent())return;
+   if(error||!data){status.textContent=error?.message||"Your request could not be confirmed. Refresh before retrying.";submit.disabled=false;submit.textContent="Request passenger workspace";return;}
+   const {data:access,error:accessError}=await db.rpc("timovo_get_my_workspace_access");
+   if(!isCurrent())return;
+   if(accessError||!access){status.textContent="Your request was submitted, but its status could not be refreshed. Please refresh this page.";return;}
+   window.timovoAccountCapabilities={...window.timovoAccountCapabilities,passengerAllowed:access.passenger_allowed===true,passengerGranted:access.passenger_granted===true,passengerRequestPending:access.passenger_request_pending===true,latestPassengerRequest:access.latest_passenger_request||null};
+   status.textContent=access.passenger_request_pending?"Your request has been submitted and is waiting for administrator review.":"Passenger workspace access is already approved.";
+   submit.disabled=access.passenger_request_pending;submit.textContent=access.passenger_request_pending?"Request pending":"Request passenger workspace";
+   renderTimovoWorkspaceSwitcher(window.timovoAccountRole,window.timovoAccountCapabilities);
+  }catch(_){
+   if(isCurrent()){status.textContent="We could not confirm your request. Refresh this panel before trying again.";submit.disabled=false;submit.textContent="Request passenger workspace";}
+  }
+ };
+}
+let latestWorkspaceRolePanelLoad=0;
+async function loadAdminWorkspaceRoleRequests(){
+ const host=document.getElementById("workspaceRoleAdminList");
+ const status=document.getElementById("workspaceRoleAdminStatus");
+ if(!host||!status)return;
+ const userId=currentUser?.id||null;
+ const requestId=++latestAdminWorkspaceRoleLoad;
+ const isCurrent=()=>requestId===latestAdminWorkspaceRoleLoad&&currentUser?.id===userId&&window.timovoAccountRole==="admin"&&isCurrentAdminWorkspace();
+ if(!isCurrentAdminWorkspace()){host.replaceChildren();status.textContent="Locked until administrator MFA is verified.";return;}
+ status.textContent="Loading workspace access requests…";host.replaceChildren();
+ let result;
+ try{result=await db.rpc("admin_list_workspace_role_requests",{p_status:"pending",p_limit:100});}
+ catch(_){if(isCurrent())status.textContent="Requests could not be loaded. Refresh the Control Tower.";return;}
+ if(!isCurrent())return;
+ if(result.error){status.textContent="Requests could not be loaded. "+(result.error.message||"Check your connection.");return;}
+ const rows=Array.isArray(result.data)?result.data:[];
+ status.textContent=rows.length+" pending request(s). Every approval or rejection requires an administrator note and is recorded.";
+ if(!rows.length){host.append(supportNode("p","There are no pending additional-workspace requests.","muted"));return;}
+ rows.forEach(item=>{
+  const card=supportNode("article",undefined,"bookingitem");card.style.margin="10px 0";
+  card.append(supportNode("strong",item.full_name||"TIMOVO driver"),supportNode("p","Driver status: "+String(item.driver_verification_status||"unknown").replaceAll("_"," ")+" · "+[item.operating_city,item.operating_state].filter(Boolean).join(", "),"muted"));
+  card.append(supportNode("p","Requested: "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}),"muted"));
+  if(item.reason)card.append(supportNode("p","Driver's reason: "+item.reason));
+  const note=supportNode("textarea");note.rows=2;note.maxLength=1000;note.placeholder="Required decision note (5–1,000 characters)";note.setAttribute("aria-label","Administrator decision note");
+  const actions=supportNode("div",undefined,"inlineactions");
+  [["Approve passenger access",true],["Reject request",false]].forEach(([label,approve])=>{
+   const button=supportNode("button",label,approve?"primary":"secondary");button.type="button";
+   button.addEventListener("click",async()=>{
+    if(!isCurrent()||!isCurrentAdminWorkspace())return;
+    const decisionNote=note.value.trim();
+    if(decisionNote.length<5||decisionNote.length>1000){status.textContent="Add a decision note between 5 and 1,000 characters before deciding.";note.focus();return;}
+    if(!window.confirm((approve?"Approve":"Reject")+" this driver's passenger workspace request?"))return;
+    button.disabled=true;button.textContent="Saving decision…";
+    try{
+     const decision=await db.rpc("admin_decide_workspace_role_request",{p_request_id:item.id,p_approve:approve,p_admin_note:decisionNote});
+     if(!isCurrent())return;
+     if(decision.error||!decision.data){button.disabled=false;button.textContent=label;status.textContent=decision.error?.message||"Decision could not be confirmed. Refresh before retrying.";return;}
+     status.textContent="Request "+decision.data.status+". The decision and note have been recorded.";
+     await loadAdminWorkspaceRoleRequests();
+    }catch(_){if(isCurrent()){button.disabled=false;button.textContent=label;status.textContent="The decision could not be confirmed. Refresh the queue before retrying.";}}
+   });
+   actions.append(button);
+  });
+  card.append(note,actions);host.append(card);
+ });
+}
+let latestAdminWorkspaceRoleLoad=0;
 function renderTimovoWorkspaceSwitcher(role,capabilities){
  const host=document.getElementById("timovoWorkspaceSwitcher");
  if(!host)return;
@@ -2920,12 +3024,13 @@ async function refreshAccount(knownUser=null){
  if(!isCurrentAccount())return;
  timovoAccountHandoffStage="checking your passenger, driver or administrator access";
  message("authMessage","Profile restored. Checking your passenger, driver or administrator access...");
- const [adminResult,driverResult] = await Promise.all([
+ const [adminResult,driverResult,workspaceAccessResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",refreshUserId).maybeSingle(),
-  db.from("drivers").select("id").eq("id",refreshUserId).maybeSingle()
+  db.from("drivers").select("id").eq("id",refreshUserId).maybeSingle(),
+  db.rpc("timovo_get_my_workspace_access")
  ]);
  if(!isCurrentAccount())return;
- if(adminResult.error || (!adminResult.data && driverResult.error)){
+ if(adminResult.error || (!adminResult.data && driverResult.error) || workspaceAccessResult.error || !workspaceAccessResult.data){
   window.timovoAccountRole=null;
   window.timovoAccountCapabilities=null;
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,true);
@@ -2942,21 +3047,41 @@ async function refreshAccount(knownUser=null){
  }
  const admin=adminResult.data;
  const driver=driverResult.data;
- const isAdmin=!!admin;
+ const workspaceAccess=workspaceAccessResult.data;
+ const isAdmin=!!admin&&workspaceAccess.is_admin===true;
  const hasDriverRecord=!!driver;
- const capabilities={isAdmin,hasDriverRecord,passengerAllowed:!isAdmin&&!hasDriverRecord,driverAllowed:!isAdmin&&hasDriverRecord};
+ const capabilities={
+  isAdmin,
+  hasDriverRecord,
+  passengerAllowed:!isAdmin&&workspaceAccess.passenger_allowed===true,
+  driverAllowed:!isAdmin&&workspaceAccess.driver_allowed===true,
+  passengerGranted:workspaceAccess.passenger_granted===true,
+  passengerRequestPending:workspaceAccess.passenger_request_pending===true,
+  latestPassengerRequest:workspaceAccess.latest_passenger_request||null
+ };
+ if(!isAdmin&&hasDriverRecord&&!capabilities.driverAllowed){
+  window.timovoAccountRole=null;window.timovoAccountCapabilities=null;
+  message("authMessage","Your driver workspace access could not be confirmed. Your private workspace is temporarily locked.");
+  return;
+ }
+ if(!isAdmin&&!capabilities.passengerAllowed&&!capabilities.driverAllowed){
+  window.timovoAccountRole=null;window.timovoAccountCapabilities=null;
+  message("authMessage","No active TIMOVO workspace permission was returned. Your account data is safe; contact support.");
+  return;
+ }
  window.timovoAccountCapabilities=capabilities;
  let preferredWorkspace=null;
  try{preferredWorkspace=sessionStorage.getItem("timovo_active_workspace:"+refreshUserId)||localStorage.getItem("timovo_active_workspace:"+refreshUserId);}catch(_){}
- const role=isAdmin?"admin":hasDriverRecord?"driver":"passenger";
+ const role=isAdmin?"admin":preferredWorkspace==="passenger"&&capabilities.passengerAllowed?"passenger":capabilities.driverAllowed?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
+ renderTimovoRoleQuickAccess(role);
+ void loadWorkspaceRoleRequestPanel();
  // Rehydrate the profile once the account role is confirmed. This second, role-aware
  // read makes the signed-in overview authoritative after the account handoff completes.
  await loadProfile();
  if(!isCurrentAccount())return;
  message("authMessage","Your TIMOVO account is ready.");
- renderTimovoRoleQuickAccess(role);
  if(role!=="passenger")timovoTrustedContacts=[];
  setHidden(bookingSection,true);
  setHidden(serviceSection,true);
@@ -8743,6 +8868,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <div id="adminOverviewStatus" class="muted" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</div>
     <div id="adminOverviewCards" class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
   </section>
+  <section class="bookingitem" id="adminWorkspaceRoleRequests" style="margin:14px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">Additional workspace access requests</h3><p class="muted" style="margin:5px 0">Review driver requests for passenger access. Approval grants passenger workspace only; it does not remove driver access or approve trips.</p></div>
+      <button class="secondary" id="refreshWorkspaceRoleRequests" type="button">Refresh requests</button>
+    </div>
+    <p class="muted" id="workspaceRoleAdminStatus" aria-live="polite">Waiting for administrator MFA verification…</p>
+    <div id="workspaceRoleAdminList"></div>
+  </section>
   <section class="bookingitem" id="adminBookingMonitor" style="margin:14px 0">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div><h3 style="margin:0">Passenger booking control</h3><p class="muted" style="margin:5px 0">Latest 100 passenger booking requests across TIMOVO. Read-only oversight; trip changes remain with the authorised passenger and driver workflows.</p></div>
@@ -10612,6 +10745,9 @@ async function loadAdminDashboard() {
     identityBox.hidden = false;
   }
   messageBox.textContent = "Administrator access confirmed · MFA verified.";
+  await loadAdminWorkspaceRoleRequests();
+  if (!isCurrentAdminLoad()) return;
+  document.getElementById("refreshWorkspaceRoleRequests")?.addEventListener("click",()=>void loadAdminWorkspaceRoleRequests());
   document.getElementById("adminAiPanel").style.display = "block";
   document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
 
