@@ -778,7 +778,7 @@ if(!vehicleReadiness.includes("not exists (") || !vehicleReadiness.includes("d.d
 }
 const driverUploadGuardStart=documentObjectIntegrityMigration.indexOf("private.disable_driver_after_core_document_upload()");
 const driverUploadGuard=documentObjectIntegrityMigration.slice(driverUploadGuardStart);
-for(const token of ["new.document_type not in ('identity','drivers_license')","v_has_active_trip","public.bookings","accepted","arrived","in_progress","public.driver_offers","o.status = 'pending'","b.status = 'pending'","b.driver_id is null","public.notifications","driver_document_offer_withdrawn","set is_available = false","return new"]) {
+for(const token of ["new.document_type not in ('identity','drivers_license')","v_has_active_trip","public.bookings","accepted","arrived","in_progress","public.driver_offers","o.status = 'pending'","b.status = 'pending'","b.driver_id is null","public.notifications","driver_document_offer_withdrawn","is_available = false","return new"]) {
  if(!driverUploadGuard.includes(token))throw new Error("Core driver document replacement must withdraw stale unassigned offers while preserving active trips: "+token);
 }
 if(!driverUploadGuard.includes("if not v_has_active_trip then") ||
