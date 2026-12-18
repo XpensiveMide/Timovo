@@ -120,7 +120,7 @@ def check_service_worker():
         raise SystemExit("FAIL: sw.js is missing")
     source = worker_path.read_text(encoding="utf-8")
     required = {
-        "versioned cache was advanced": "timovo-prototype-v8",
+        "versioned cache was advanced": "timovo-prototype-v9",
         "push event receiver exists": "self.addEventListener('push'",
         "notification display uses the service worker registration": "self.registration.showNotification(message.title,options)",
         "notification click handler exists": "self.addEventListener('notificationclick'",
