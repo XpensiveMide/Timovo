@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a schema-only public dump using the runner's PostgreSQL client."""
+"""Create a schema-only public/private application dump using PostgreSQL client."""
 import os
 import re
 import subprocess
@@ -50,12 +50,13 @@ env = os.environ.copy()
 env["PGPASSWORD"] = password
 env["PGSSLMODE"] = "require"
 env["PGCONNECT_TIMEOUT"] = "15"
-out = "/tmp/timovo-public-schema.sql"
+out = "/tmp/timovo-application-schema.sql"
 command = [
     "pg_dump",
     "--dbname", safe_url,
     "--schema-only",
     "--schema=public",
+    "--schema=private",
     "--no-owner",
     "--no-acl",
     "--lock-wait-timeout=30s",
@@ -85,4 +86,4 @@ with open(out, "w", encoding="utf-8") as handle:
     handle.write(sql)
 if re.search(r"(?im)^\s*(CREATE|ALTER)\s+ROLE\b", sql):
     raise SystemExit("Unexpected role statement found in schema dump.")
-print("Public schema-only dump created; pg_dump schema-only mode excludes table rows and custom roles.")
+print("Public/private schema-only dump created; pg_dump schema-only mode excludes table rows and custom roles.")
