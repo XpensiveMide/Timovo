@@ -738,7 +738,11 @@ requireText(html, 'if(delivery.delivery_status==="awaiting_pickup")action("picke
 requireText(html, 'action("delivered","Complete delivery · upload proof",true)', "delivery completion requires proof upload");
 requireText(html, 'deliveryRequestById=new Map()', "driver package summary lookup before fare quote");
 requireText(html, 'parcelRequest.package_description', "driver sees package summary before quoting");
-requireText(html, 'deliveryHistoryError=!!eventError', "delivery history read failure handling");
+requireText(html, 'deliveryHistoryError=eventResults.some(result=>!!result.error)', "per-delivery history read failure handling");
+requireText(html, '.eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(30)', "driver timeline has an independent bounded query per delivery");
+requireText(html, '.eq("booking_id",bookingId)\n      .order("created_at",{ascending:false}).limit(30)', "passenger timeline has an independent bounded query per delivery");
+requireText(html, 'confirmedEvent=existingEvent', "proof-backed delivery writes reconcile an uncertain insert response");
+requireText(html, 'The proof image uploaded, but its delivery update is not confirmed.', "proof upload failure recovery tells drivers to check before retrying");
 requireText(deliveryMigration, "SET delivery_status = v_next_status", "tracking event atomically updates delivery status");
 
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
