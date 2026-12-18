@@ -1040,3 +1040,14 @@ for(const token of [
 ]) {
  if(!driverArrangementMigration.includes(token))throw new Error("Driver vehicle arrangement security safeguard is missing: "+token);
 }
+
+// Payment checkout must fail closed when the pending-attempt lookup fails.
+// The database partial unique index is the final concurrency guard; this
+// static regression check prevents accidental removal of either safeguard.
+const paymentCheckout=fs.readFileSync("supabase/functions/trip-payment-checkout/index.ts","utf8");
+const openPaymentIndex=fs.readFileSync("supabase/migrations/202612100002_prevent_duplicate_open_payments.sql","utf8").toLowerCase();
+if(!paymentCheckout.includes("error: pendingLookupError")) throw new Error("Payment checkout must capture pending-attempt lookup errors.");
+if(!paymentCheckout.includes("if (pendingLookupError) return reply(")) throw new Error("Payment checkout must stop safely when the pending-attempt lookup fails.");
+if(!paymentCheckout.includes("No new checkout was started.")) throw new Error("Pending payment lookup failure must tell the passenger no new checkout was started.");
+if(!openPaymentIndex.includes("create unique index if not exists trip_payment_attempts_one_open_paystack_per_booking")) throw new Error("Database must prevent concurrent open Paystack attempts for the same booking.");
+if(!openPaymentIndex.includes("status in ('created', 'pending')")) throw new Error("Open-payment uniqueness must cover both created and pending attempts.");
