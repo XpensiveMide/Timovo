@@ -67,9 +67,12 @@ begin
   'source',g.source,'status',g.status,'notes',g.notes,'follow_up_on',g.follow_up_on,
   'created_at',g.created_at,'updated_at',g.updated_at
  ) order by (g.follow_up_on is not null and g.follow_up_on<=current_date) desc,g.updated_at desc)
- from public.growth_contacts g
- where (p_status='all' or g.status=p_status) and (p_audience='all' or g.audience=p_audience)
- limit greatest(1,least(coalesce(p_limit,100),200))),'[]'::jsonb);
+ from (
+  select * from public.growth_contacts
+  where (p_status='all' or status=p_status) and (p_audience='all' or audience=p_audience)
+  order by (follow_up_on is not null and follow_up_on<=current_date) desc,updated_at desc
+  limit greatest(1,least(coalesce(p_limit,100),200))
+ ) g),'[]'::jsonb);
 end; $$;
 
 create or replace function public.admin_create_growth_contact(
