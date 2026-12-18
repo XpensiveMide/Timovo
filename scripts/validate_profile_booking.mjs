@@ -903,6 +903,9 @@ for(const value of [
   "IF NEW.event_type = 'delivered' AND NEW.proof_object_path IS NULL THEN",
   "The proof-of-delivery file could not be verified",
   'CREATE POLICY "Delivery participants read proof files"',
+  "AND b.delivery_status = 'delivered'",
+  "e.event_type = 'delivered'",
+  "e.proof_object_path = storage.objects.name",
   'CREATE POLICY "Assigned delivery drivers upload proof files"',
   "REVOKE ALL ON FUNCTION public.timovo_apply_delivery_tracking_event() FROM PUBLIC, anon, authenticated;"
 ]) requireText(deliverySecurityMigration,value,"delivery database security invariant: "+value);
