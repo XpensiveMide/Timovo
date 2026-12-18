@@ -673,7 +673,7 @@ requireText(cancellationNotificationMigration, "SECURITY DEFINER", "notification
 requireText(cancellationNotificationMigration, "SET search_path TO ''", "notification trigger functions must use an empty search path");
 requireText(cancellationNotificationMigration, "EXCEPTION WHEN OTHERS", "dispatch cancellation notification failure must not roll back a valid cancellation");
 requireText(cancellationNotificationMigration, "RAISE WARNING", "non-blocking notification failures must remain visible to database operators");
-requireText(cancellationNotificationMigration, "ON public.bookings", "trigger wiring guards must target the bookings table");
+requireText(cancellationNotificationMigration, "c.relname = 'bookings'", "trigger wiring guards must target the bookings table");
 requireText(cancellationNotificationMigration, "t.tgname = 'trg_notify_booking_status_change'", "migration must validate the exact passenger/assigned-driver trigger name");
 requireText(cancellationNotificationMigration, "t.tgname = 'trg_notify_drivers_when_booking_becomes_unavailable'", "migration must validate the exact dispatch trigger name");
 
