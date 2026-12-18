@@ -552,7 +552,8 @@ if (html.includes('id="driverPublicAiSend"') || html.includes('id="driverPublicA
 const passengerAiStart = html.indexOf('id="passengerAiPanel"');
 const passengerDashboardStart = html.indexOf('id="passengerBookingsPanel"');
 const passengerDashboardEnd = html.indexOf('id="supportCasesPanel"', passengerDashboardStart);
-if (passengerAiStart < passengerDashboardStart || passengerAiStart > passengerDashboardEnd) throw new Error("Passenger AI must live inside the passenger dashboard.");
+if (passengerAiStart < passengerDashboardStart || passengerAiStart > passengerDashboardEnd || !html.includes('["passengerBookingsPanel","passengerAiPanel","driverApplicationEntry","driverDashboard","adminDashboard"]')) throw new Error("Passenger AI must be moved into the passenger dashboard workspace.");
+if (!html.includes('["Passenger AI","Private help with bookings, journeys and safety","passengerAiPanel"]') || !html.includes('["Driver AI","Private guidance for safe and professional service","driverAiPanel"]') || !html.includes('["Admin AI","Private operational planning and platform guidance","adminAiPanel"]')) throw new Error("Each dashboard must provide a primary AI entry point.");
 const driverAiStart = html.indexOf('id="driverAiPanel"');
 const driverDashboardStart = html.indexOf('id="driverDashboard"');
 const driverDashboardEnd = html.indexOf('moveTimovoRolePanelsIntoAccount()', driverDashboardStart);
