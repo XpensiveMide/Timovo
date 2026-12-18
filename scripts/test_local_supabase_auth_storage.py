@@ -1002,6 +1002,20 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
+    # Refresh the disposable fixtures' presence timestamp after document review.
+    # The review workflow can take long enough for the original seeded location
+    # to exceed the real 90-second freshness window. Keep the live offer guard
+    # intact and provide a fresh location as an online driver would.
+    race_presence_refresh_sql = f"""
+    UPDATE public.driver_presence
+    SET latitude=7.5, longitude=5.0, updated_at=now()
+    WHERE driver_id IN ('{driver_id}','{observer_id}');
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_presence_refresh_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
     # Offer creation is driver-owned and eligibility-gated. Insert only after
     # MFA-protected review has approved each driver's identity, licence,
     # registration and insurance documents.
