@@ -127,3 +127,11 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - The MFA-protected `admin_list_application_security_events(p_limit)` RPC returns only event time, event type, actor role and severity. It never returns actor or target IDs. The Control Tower panel is read-only, manually refreshable, and cleared on admin lockout.
 - This is selected-event monitoring, not complete fraud detection or 24/7 alerting. No automatic enforcement, notifications or external SIEM integration is included.
 - Migration is staged only, not applied to production or replayed on an isolated database. Validate trigger compatibility, schema permissions, backup/restore and thresholds in an isolated environment before release.
+
+
+### Driver and vehicle document decision history
+- Staged migration `20261218090000_add_driver_document_review_audit.sql` records every driver/vehicle verification document status transition to approved or rejected, including document scope/type, previous and new status, document/driver/vehicle references, administrator reference, timestamp and the administrator's decision note.
+- The audit is stored in the private schema with RLS enabled and no direct public/anon/authenticated table privileges. Its trigger independently requires administrator MFA and an allow-listed admin before recording a decision. The admin list RPC also requires MFA and the admin allow-list.
+- The Control Tower provides a read-only newest-first history and clears it when administrator access is locked. No file contents, storage paths, document images, IP addresses or contact fields are copied into the audit.
+- This history records application decisions; it does not prove that an identity card, licence, registration or insurance document is genuine. Human review and trusted issuer verification remain necessary. AI may flag inconsistencies but must not make final approval/rejection decisions.
+- Migration is staged only and has not been applied to production or replayed on an isolated database. Test trigger permissions, admin MFA, rollback/restore and historical coverage before release. Earlier decisions cannot be reconstructed retroactively; the history starts after this migration is installed.
