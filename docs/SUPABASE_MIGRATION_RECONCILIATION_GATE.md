@@ -243,3 +243,21 @@ This is direct evidence that these three unmatched migration names do not repres
 At branch commit `64584dfcdb55213d359da2367499e72042f48aab`, all four workflows completed successfully: dashboard UX validation, profile/passenger booking regression, inline JavaScript syntax, and Paystack refund reconciliation SQL tests. This is automated CI evidence only; isolated migration replay and full integration testing remain outstanding.
 
 No production data, schema, grants, secrets, payment settings, or deployments were changed during these checks.
+
+
+## Duplicate-version provenance inventory (18 December 2026)
+
+A read-only GitHub history check was performed for all 17 files in the six duplicate-version groups. The latest file-creation or modification commits provide useful provenance clues, but commit time is not proof of SQL dependency order and must not be used alone to assign new migration versions.
+
+Observed commit chronology within each duplicate group (UTC):
+
+- `20261214120000`: `move_vehicle_storage_upload_guard_into_private_schema` — 05:03:55; `prevent_duplicate_open_paystack_attempts` — 07:36:02 (latest content correction); `harden_intercity_booking_routes` — 10:31:17.
+- `20261214130000`: `optimize_verified_driver_discovery_indexes` — 06:01:47; `fix_refund_selection_after_failed_retry` — 07:37:15; `enforce_scheduled_dispatch_window_during_negotiation` — 11:44:23.
+- `20261214133000`: `require_fresh_driver_presence_for_dispatch` — 11:46:15 (latest content correction); `index_support_and_refund_foreign_keys` — 12:35:08.
+- `20261214140000`: `restrict_internal_verification_helpers` — 06:03:44; `enforce_one_active_trip_per_driver` — 07:38:48; `remove_duplicate_driver_offer_notifications` — 12:36:18.
+- `20261214150000`: `throttle_driver_trip_location_writes` — 06:05:26; `exclude_busy_drivers_from_nearby_matching` — 07:41:33; `prevent_approval_of_superseded_driver_documents` — 12:58:49.
+- `20261214160000`: `harden_admin_safety_report_review_concurrency` — 06:06:41; `revalidate_driver_eligibility_when_countering_fares` — 13:34:02; `queue_refund_for_payment_after_cancellation` — 19:43:24.
+
+This inventory narrows the historical investigation, but does not authorize renaming or replay. Before changing any prefix, compare each SQL body with the production migration ledger and resulting objects, identify dependencies across groups, inspect whether the migration has already been recorded under another version, and replay the proposed unique sequence on a restored isolated database. In particular, do not infer that a later commit must run later if its SQL replaces an object introduced or changed by another migration.
+
+The branch still contains 120 migration files and exactly six duplicate version groups. No migration filename, SQL body, production ledger entry, or live database object was changed by this provenance check.
