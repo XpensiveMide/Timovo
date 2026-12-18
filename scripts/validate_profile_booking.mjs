@@ -431,6 +431,9 @@ for (const value of [
   "latestDriverWeeklyGoalsLoad++",
   '"driverWeeklyGoals","supportCaseList","adminSupportCaseList"'
 ]) requireText(workspaceCleanup, value, "account cleanup invariant: " + value);
+for (const id of ["profileFullName","profilePhone","profileLoginEmail","dashboardProfileEmail","profileAvatarPreview","dashboardProfileAvatar"]) {
+  if (!workspaceCleanup.includes('"'+id+'"')) throw new Error("Account transitions must clear prior profile identity display: "+id);
+}
 
 // Support queue reads and both customer/admin reply actions must stay tied
 // to the same authenticated workspace; admin replies require current MFA access.
