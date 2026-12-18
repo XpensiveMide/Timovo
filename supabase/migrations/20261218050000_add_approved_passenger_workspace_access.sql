@@ -230,7 +230,7 @@ language plpgsql
 stable
 security definer
 set search_path=''
-as $
+as $$
 declare v_user uuid:=auth.uid();
 begin
  perform public.assert_admin_mfa();
