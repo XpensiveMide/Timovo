@@ -2,7 +2,20 @@
 
 This checklist defines the release gates for the public TIMOVO website and first operating pilot. It is intentionally stricter than a successful static Pages build.
 
-## Product scope for first public release
+## Two-stage public launch strategy
+
+TIMOVO should become publicly visible before a driver network exists. The founder has confirmed that real admin and passenger accounts are already in use on a real phone. The absence of recruited drivers is therefore a supply-building task, not a reason to hide the product.
+
+### Stage 1 — Public discovery and driver recruitment
+
+- Make the public landing page explain rides, deliveries, driver-set fares, safety and the TIMOVO driver opportunity.
+- Keep the driver recruitment section visible without requiring visitors to discover a collapsed menu.
+- Let interested drivers create one account, open the Driver workspace and submit an application.
+- Be transparent that applications can be received nationwide, while actual ride dispatch is enabled only in activated service areas.
+- Do not promise guaranteed earnings, instant activation, or available rides where no approved driver is online.
+- Existing admin and passenger accounts remain intact; do not reset, recreate or migrate their identities.
+
+### Stage 2 — Local operating pilot
 
 - Passenger account creation, sign-in, profile persistence, booking, offer review, cancellation and trip history.
 - Driver account creation, driver application, vehicle details, identity/licence/vehicle document uploads, application status and admin review.
