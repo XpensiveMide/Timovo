@@ -261,3 +261,31 @@ Observed commit chronology within each duplicate group (UTC):
 This inventory narrows the historical investigation, but does not authorize renaming or replay. Before changing any prefix, compare each SQL body with the production migration ledger and resulting objects, identify dependencies across groups, inspect whether the migration has already been recorded under another version, and replay the proposed unique sequence on a restored isolated database. In particular, do not infer that a later commit must run later if its SQL replaces an object introduced or changed by another migration.
 
 The branch still contains 120 migration files and exactly six duplicate version groups. No migration filename, SQL body, production ledger entry, or live database object was changed by this provenance check.
+
+
+## Live migration-ledger mapping for the six duplicate groups (18 December 2026)
+
+A fresh read-only query of `supabase_migrations.schema_migrations` on the production project matched 14 of the 17 duplicate-group migration names to applied production entries. The production ledger stores unique versions that differ from the colliding prefixes currently used in the branch. This is a direct name-to-ledger match; it is stronger evidence than Git commit chronology.
+
+| Branch filename suffix | Applied production version |
+| --- | --- |
+| `move_vehicle_storage_upload_guard_into_private_schema` | `20261214050349` |
+| `optimize_verified_driver_discovery_indexes` | `20261214060141` |
+| `throttle_driver_trip_location_writes` | `20261214060515` |
+| `harden_admin_safety_report_review_concurrency` | `20261214060632` |
+| `prevent_duplicate_open_paystack_attempts` | `20261214073542` |
+| `fix_refund_selection_after_failed_retry` | `20261214073713` |
+| `harden_intercity_booking_routes` | `20261214103119` |
+| `enforce_scheduled_dispatch_window_during_negotiation` | `20261214114430` |
+| `require_fresh_driver_presence_for_dispatch` | `20261214114607` |
+| `index_support_and_refund_foreign_keys` | `20261214123511` |
+| `remove_duplicate_driver_offer_notifications` | `20261214123622` |
+| `prevent_approval_of_superseded_driver_documents` | `20261214125852` |
+| `revalidate_driver_eligibility_when_countering_fares` | `20261214133419` |
+| `queue_refund_for_payment_after_cancellation` | `20261214194327` |
+
+The other three duplicate-group names do not appear in the production ledger by name: `enforce_one_active_trip_per_driver`, `restrict_internal_verification_helpers`, and `exclude_busy_drivers_from_nearby_matching`. The earlier read-only catalog verification documented in this report found their intended effects already present in production (the unique partial active-trip index, restricted helper EXECUTE grants, and active-trip exclusion in nearby-driver discovery). Do not apply these three files to production based only on filename absence. Their original applied migration provenance remains to be located, and the object-level evidence must be retained in the final reconciliation record.
+
+This result means the 14 matching migrations have an authoritative production version available for a carefully reviewed branch filename reconciliation. It does not authorize changing filenames yet: first compare the exact SQL blob at each mapped branch file with the deployed effect, confirm the migration's full content corresponds to that ledger entry, and test the renamed unique sequence against a restored isolated baseline. The three object-represented migrations require a separate decision for local replay (baseline already contains the effects, so replaying replacements may be redundant or unsafe).
+
+No migration filenames, SQL, production migration rows, database objects, or deployments were changed by this read-only check.
