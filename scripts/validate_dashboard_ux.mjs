@@ -580,3 +580,5 @@ if (!aiEndpoint.includes('if (mode === "passenger" || mode === "booking")') ||
     !aiEndpoint.includes('/rest/v1/drivers')) {
   throw new Error("Passenger, driver and administrator AI modes must retain independent server-side role checks.");
 }
+
+if (!aiEndpoint.includes('if (!mode) return json({ error: "Choose an authorised TIMOVO dashboard assistant." }, 400, url.origin);')) throw new Error("Unknown AI modes must be rejected rather than falling back to another role.");
