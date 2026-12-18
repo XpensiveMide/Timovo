@@ -11251,10 +11251,11 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   drivers.forEach((driver,index)=>{
    const card=document.createElement("div");card.className="timovo-live-driver-card";
    const name=document.createElement("strong");name.textContent=driver.driver_name||"Verified TIMOVO driver";
-   const meta=document.createElement("small");meta.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(" ")+" · "+(driver.distance_m<1000?driver.distance_m+" m":(driver.distance_m/1000).toFixed(1)+" km")+" straight-line from you";
+   const meta=document.createElement("small");const vehicleDetails=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(" ");const distanceLabel=liveDriverDistanceLabel(driver.distance_m);meta.textContent=[vehicleDetails,distanceLabel].filter(Boolean).join(" · ");
    card.append(name,meta);list.appendChild(card);
   });
  }
+ const liveDriverDistanceLabel=distance=>{if(distance===null||distance===undefined||String(distance).trim()==="")return "Distance unavailable";const metres=Number(distance);if(!Number.isFinite(metres)||metres<0)return "Distance unavailable";return (metres<1000?Math.round(metres)+" m":(metres/1000).toFixed(1)+" km")+" straight-line from you";};
  const validLiveDriverPoint=(latitude,longitude)=>latitude!==null&&latitude!==undefined&&String(latitude).trim()!==""&&longitude!==null&&longitude!==undefined&&String(longitude).trim()!==""&&Number.isFinite(Number(latitude))&&Number.isFinite(Number(longitude))&&Number(latitude)>=-90&&Number(latitude)<=90&&Number(longitude)>=-180&&Number(longitude)<=180;
  async function refresh(){
   if(!active||requestBusy||!currentUser||window.timovoAccountRole!=="passenger")return;
