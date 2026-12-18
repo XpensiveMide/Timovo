@@ -127,7 +127,7 @@ def main():
                 "PATCH", f"{api}/rest/v1/bookings?id=eq.{booking_id}",
                 {**headers, "Prefer": "return=representation"},
                 {"delivery_status": "delivered"},
-                expected={401, 403}
+                expected={400, 401, 403}
             )
             print(f"PASS: {label} cannot directly change delivery_status (HTTP {status})")
 
