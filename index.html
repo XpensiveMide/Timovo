@@ -7395,6 +7395,106 @@ async function loadDriverActiveTrips() {
   }
 }
 
+function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurrent,refresh){
+ const panel=document.createElement("section");
+ panel.className="timovo-driver-delivery-panel";
+ panel.style.cssText="margin:12px 0;padding:13px;border:1px solid #d7e4d5;border-radius:13px;background:#f7faf5";
+ const title=document.createElement("strong");title.textContent="TIMOVO DELIVERY · "+String(trip.service_type).toUpperCase();
+ const status=document.createElement("p");status.className="muted";
+ const labels={awaiting_pickup:"Awaiting parcel pickup",picked_up:"Parcel picked up",in_transit:"In transit",delivery_attempted:"Delivery attempted",delivered:"Delivered",failed_delivery:"Delivery unsuccessful"};
+ status.textContent="Delivery status: "+(labels[delivery.delivery_status]||"Status unavailable");
+ const details=document.createElement("p");details.className="muted";
+ details.style.whiteSpace="pre-line";
+ details.textContent=[
+  "Recipient: "+(delivery.recipient_name||"Not recorded"),
+  "Recipient phone: "+(delivery.recipient_phone||"Not recorded"),
+  "Package: "+(delivery.package_category||"Other")+" · "+(delivery.package_description||"No description"),
+  delivery.package_weight_kg!==null&&delivery.package_weight_kg!==undefined?"Approx. weight: "+delivery.package_weight_kg+" kg":null,
+  delivery.delivery_instructions?"Instructions: "+delivery.delivery_instructions:null
+ ].filter(Boolean).join("\n");
+ panel.append(title,status,details);
+ if(eventsError){
+  const warning=document.createElement("p");warning.className="muted";
+  warning.textContent="Delivery history is temporarily unavailable. Refresh before recording another handover.";
+  panel.appendChild(warning);card.appendChild(panel);return;
+ }
+ const history=document.createElement("div");
+ history.style.cssText="display:grid;gap:6px;margin:8px 0";
+ (events||[]).slice(0,8).forEach(item=>{
+  const line=document.createElement("small");line.className="muted";
+  line.textContent=(labels[item.event_type]||item.event_type.replaceAll("_"," "))+" · "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+(item.proof_object_path?" · Proof image saved":"")+(item.note?" · "+String(item.note).slice(0,180):"");
+  history.appendChild(line);
+ });
+ if(history.childElementCount){const historyTitle=document.createElement("strong");historyTitle.textContent="Delivery activity";historyTitle.style.display="block";panel.append(historyTitle,history);}
+ const addEvent=async(eventType,file=null,note="")=>{
+  if(!isCurrent())return;
+  let proofPath=null;
+  if(file){
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){
+    status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;
+   }
+   const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+   const token=window.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+   proofPath=trip.id+"/"+token+"."+ext;
+   status.textContent="Uploading private proof image…";
+   const {error:uploadError}=await db.storage.from("delivery-proof").upload(proofPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+   if(!isCurrent())return;
+   if(uploadError){status.textContent="Proof image upload failed. Check your connection and try again.";return;}
+  }
+  status.textContent="Saving delivery update…";
+  const {data:savedEvent,error}=await db.from("delivery_tracking_events").insert({
+   booking_id:trip.id,actor_id:currentUser.id,event_type:eventType,note:note.slice(0,500),proof_object_path:proofPath
+  }).select("id").single();
+  if(!isCurrent())return;
+  if(error||!savedEvent?.id){
+   status.textContent=proofPath?"The proof image uploaded, but the delivery update could not be confirmed. Refresh before retrying.":"The delivery update could not be confirmed. Refresh before retrying.";
+   return;
+  }
+  status.textContent="Delivery update saved.";
+  await refresh();
+ };
+ const action=(eventType,label,needsProof=false)=>{
+  const button=document.createElement("button");button.type="button";button.className="secondary";
+  button.style.cssText="width:100%;margin-top:7px";
+  button.textContent=label;
+  if(needsProof){
+   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";picker.capture="environment";picker.hidden=true;
+   picker.addEventListener("change",async()=>{
+    const file=picker.files?.[0];picker.value="";
+    if(!file)return;
+    if(!isCurrent())return;
+    const confirmation=window.confirm("Confirm that the parcel has been handed to the named recipient at the correct destination. Upload this proof image and mark the delivery completed?");
+    if(!confirmation)return;
+    await addEvent(eventType,file,"Delivery completed; proof image recorded.");
+   });
+   panel.appendChild(picker);
+   button.addEventListener("click",()=>{if(isCurrent()&&!button.disabled)picker.click();});
+  }else{
+   button.addEventListener("click",async()=>{
+    if(!isCurrent()||button.disabled)return;
+    let note="";
+    if(eventType==="delivery_attempted"||eventType==="failed_delivery"){
+     note=(window.prompt("Briefly record what happened (5–500 characters):")||"").trim();
+     if(note.length<5||note.length>500){status.textContent="Enter a short explanation between 5 and 500 characters.";return;}
+    }else if(!window.confirm("Confirm this delivery milestone is accurate?"))return;
+    button.disabled=true;
+    try{await addEvent(eventType,null,note);}
+    finally{if(isCurrent()&&button.isConnected)button.disabled=false;}
+   });
+  }
+  panel.appendChild(button);
+ };
+ if(delivery.delivery_status==="awaiting_pickup")action("picked_up","Confirm parcel picked up");
+ if(delivery.delivery_status==="picked_up")action("in_transit","Mark parcel in transit");
+ if(["picked_up","in_transit"].includes(delivery.delivery_status))action("delivery_attempted","Record delivery attempt");
+ if(["picked_up","in_transit","delivery_attempted"].includes(delivery.delivery_status))action("delivered","Complete delivery · upload proof",true);
+ if(["picked_up","in_transit","delivery_attempted"].includes(delivery.delivery_status))action("failed_delivery","Mark delivery unsuccessful");
+ if(!["awaiting_pickup","picked_up","in_transit","delivery_attempted"].includes(delivery.delivery_status)){
+  const finalNote=document.createElement("p");finalNote.className="muted";finalNote.textContent="This delivery is in a final state. Contact TIMOVO support if it needs review.";panel.appendChild(finalNote);
+ }
+ card.appendChild(panel);
+}
+
 async function loadDriverActiveTripsInternal(loadId,driverId) {
   const area = document.getElementById("driverActiveTrips");
   if (!area) return;
@@ -7452,6 +7552,27 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   if(!isCurrent())return;
   if(activeLocationError){area.textContent="Your active trips loaded, but location-sharing status could not be checked. Refresh before changing sharing settings.";return;}
   const locationByTrip=new Map((locationRows||[]).map(row=>[row.booking_id,row]));
+  let deliveryById=new Map(),deliveryEventsByBooking=new Map(),deliverySchemaReady=false,deliveryHistoryError=false;
+  const deliveryIds=(data||[]).filter(trip=>["express","logistics"].includes(trip.service_type)).map(trip=>trip.id);
+  if(deliveryIds.length){
+    const {data:deliveryRows,error:deliverySchemaError}=await db.from("bookings")
+      .select("id,recipient_name,recipient_phone,package_description,package_category,package_weight_kg,delivery_instructions,delivery_status")
+      .in("id",deliveryIds);
+    if(!isCurrent())return;
+    if(!deliverySchemaError&&deliveryRows?.length){
+      deliverySchemaReady=true;
+      deliveryById=new Map(deliveryRows.map(row=>[row.id,row]));
+      const {data:eventRows,error:eventError}=await db.from("delivery_tracking_events")
+        .select("booking_id,event_type,note,proof_object_path,created_at")
+        .in("booking_id",deliveryIds).order("created_at",{ascending:false}).limit(100);
+      if(!isCurrent())return;
+      deliveryHistoryError=!!eventError;
+      if(!eventError)(eventRows||[]).forEach(item=>{
+        if(!deliveryEventsByBooking.has(item.booking_id))deliveryEventsByBooking.set(item.booking_id,[]);
+        deliveryEventsByBooking.get(item.booking_id).push(item);
+      });
+    }
+  }
   data.forEach(trip => {
     const card = document.createElement("div");
     card.className = "driverjob";
@@ -7462,6 +7583,16 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     const route = document.createElement("p");
     route.textContent = (trip.journey_type==="intercity"?"INTERCITY · ":"") + trip.pickup + " → " + trip.destination + (trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
     card.append(heading, route);
+    if(["express","logistics"].includes(trip.service_type)){
+      const delivery=deliveryById.get(trip.id);
+      if(deliverySchemaReady&&delivery){
+        renderDriverDeliveryPanel(card,trip,delivery,deliveryEventsByBooking.get(trip.id)||[],deliveryHistoryError,isCurrent,loadDriverActiveTrips);
+      }else{
+        const pending=document.createElement("p");pending.className="muted";
+        pending.textContent="Delivery tracking setup is not available yet. The ride/trip controls remain separate; do not mark this parcel delivered outside TIMOVO.";
+        card.appendChild(pending);
+      }
+    }
     const tripOrigin=trip.pickup_latitude!==null&&trip.pickup_latitude!==undefined&&trip.pickup_longitude!==null&&trip.pickup_longitude!==undefined&&Number.isFinite(Number(trip.pickup_latitude))&&Number.isFinite(Number(trip.pickup_longitude))&&Number(trip.pickup_latitude)>=-90&&Number(trip.pickup_latitude)<=90&&Number(trip.pickup_longitude)>=-180&&Number(trip.pickup_longitude)<=180
       ?Number(trip.pickup_latitude)+","+Number(trip.pickup_longitude)
       :[trip.pickup,trip.city,trip.state,"Nigeria"].filter(Boolean).join(", ");
