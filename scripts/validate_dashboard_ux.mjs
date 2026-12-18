@@ -720,6 +720,18 @@ if (!aiEndpoint.includes('timovo_get_my_workspace_access') || !aiEndpoint.includ
 for(const token of ['id="accountSessionSecurity"','id="signOutAllSessionsButton"','signOutAllSessions()','db.auth.signOut({scope:"global"})','window.confirm("Sign out of TIMOVO on every device']) {
  if(!html.includes(token))throw new Error("Account-wide session security control is missing "+token);
 }
+const passwordRecoveryStart=html.indexOf("async function updatePassword()");
+const passwordRecoveryEnd=html.indexOf("\nfunction timovoPasswordIssue",passwordRecoveryStart);
+const passwordRecovery=passwordRecoveryStart>=0&&passwordRecoveryEnd>passwordRecoveryStart?html.slice(passwordRecoveryStart,passwordRecoveryEnd):"";
+if(!passwordRecovery.includes('db.auth.updateUser({password})') ||
+   !passwordRecovery.includes('db.auth.signOut({scope:"global"})') ||
+   passwordRecovery.indexOf('db.auth.signOut({scope:"global"})')<passwordRecovery.indexOf('db.auth.updateUser({password})') ||
+   !passwordRecovery.includes("sessionRevokeError")) {
+ throw new Error("Password recovery must revoke all sessions after a successful password change and report revocation failures accurately.");
+}
+if(!html.includes('db.auth.resetPasswordForEmail(email,{redirectTo:"https://timovo.pages.dev"})')) {
+ throw new Error("Password recovery must return users to the production TIMOVO site.");
+}
 const profileSecurityMigration=fs.readFileSync("supabase/migrations/20261218060000_restrict_profile_system_field_updates.sql","utf8");
 for(const token of ["revoke update (id, role, created_at, updated_at)","on table public.profiles","from authenticated, anon","comment on column public.profiles.role"]) {
  if(!profileSecurityMigration.toLowerCase().includes(token))throw new Error("Profile system-field migration is missing "+token);
