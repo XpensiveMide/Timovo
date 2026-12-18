@@ -9063,6 +9063,11 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h3 style="margin-top:24px">Driver document review</h3>
   <p class="muted">Open each private file and approve or reject it. Driver approval requires approved identity evidence and a current approved driver's licence. Vehicle registration, insurance and roadworthiness are reviewed separately for each vehicle.</p>
   <div id="adminDriverDocuments"></div>
+  <h3 style="margin-top:24px">Document decision history</h3>
+  <p class="muted">Read-only administrator audit of driver identity/licence and vehicle-document approvals or rejections. Decision notes are retained for accountability. This records review decisions; it does not independently authenticate documents.</p>
+  <button type="button" class="secondary" id="refreshDriverDocumentAudit">Refresh document history</button>
+  <p class="muted" id="driverDocumentAuditStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
+  <div id="driverDocumentAuditList" aria-live="polite"></div>
   <h3 style="margin-top:24px">Individual vehicle verification</h3>
   <p class="muted">Review vehicle details and private registration/insurance documents. A vehicle can only be approved after both required documents are approved.</p>
   <div id="adminVehicleReviews"></div>
@@ -9781,6 +9786,56 @@ async function loadAdminDriverDocuments(messageBox){
   area.appendChild(card);
  });
 }
+async function loadAdminDriverDocumentAudit(){
+ const list=document.getElementById("driverDocumentAuditList");
+ const status=document.getElementById("driverDocumentAuditStatus");
+ const button=document.getElementById("refreshDriverDocumentAudit");
+ if(!list||!status||!isCurrentAdminWorkspace())return;
+ const operation=beginAdminMfaOperation("driver-document-audit");
+ if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+ if(button)button.disabled=true;
+ status.textContent="Loading document decision history…";
+ try{
+  const {data,error}=await db.rpc("admin_list_driver_document_review_audit",{p_limit:50});
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+  if(error)throw error;
+  const events=Array.isArray(data)?data:[];
+  list.replaceChildren();
+  if(!events.length){
+   status.textContent="No document review decisions have been recorded yet.";
+   return;
+  }
+  for(const event of events){
+   const card=document.createElement("article");
+   card.className="bookingitem";
+   card.style.margin="8px 0";
+   const title=document.createElement("strong");
+   const scope=event.document_scope==="vehicle"?"Vehicle":"Driver";
+   const type=String(event.document_type||"document").replaceAll("_"," ");
+   title.textContent=scope+" · "+type+" · "+String(event.new_status||"reviewed").toUpperCase();
+   const detail=document.createElement("p");
+   detail.className="muted";
+   const date=new Date(event.reviewed_at);
+   detail.textContent=(Number.isNaN(date.getTime())?"Time unavailable":date.toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+" · "+String(event.previous_status||"unknown")+" → "+String(event.new_status||"unknown")+" · administrator review";
+   card.append(title,detail);
+   if(event.admin_note){
+    const note=document.createElement("p");
+    note.textContent="Decision note: "+String(event.admin_note).slice(0,1000);
+    card.append(note);
+   }
+   list.append(card);
+  }
+  status.textContent="Showing "+events.length+" recent document decisions · read-only · newest first.";
+ }catch(_){
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+  list.replaceChildren();
+  status.textContent="Document history could not be loaded. Confirm the audit migration is installed and administrator MFA is active.";
+ }finally{
+  if(button&&isCurrentAdminWorkspace()&&isCurrentAdminMfaOperation(operation))button.disabled=false;
+ }
+}
+document.getElementById("refreshDriverDocumentAudit")?.addEventListener("click",()=>void loadAdminDriverDocumentAudit());
+
 async function loadAdminVehicleReviews(messageBox){
  const operation=beginAdminMfaOperation("vehicle-document-queue");
  const area=document.getElementById("adminVehicleReviews");
@@ -10969,6 +11024,9 @@ async function loadAdminDashboard() {
   await loadAdminPassengerSupport();
   if (!isCurrentAdminLoad()) return;
   await loadAdminDriverDocuments(messageBox);
+  if (!isCurrentAdminLoad()) return;
+  await loadAdminDriverDocumentAudit();
+  if (!isCurrentAdminLoad()) return;
   await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
   await loadAdminServiceAreas(messageBox);
