@@ -145,8 +145,13 @@ DECLARE
   v_vehicle public.vehicles%rowtype;
   v_fare numeric;
 BEGIN
-  -- Passenger capability is independent of a driver record. A driver with an
-  -- approved passenger-workspace grant may accept passenger bookings; admins may not.
+  -- A driver account needs an explicitly approved passenger-workspace grant.
+  -- SECURITY DEFINER bypasses row policies, so enforce the capability here.
+  IF NOT public.timovo_has_passenger_workspace() THEN
+    RAISE EXCEPTION 'An approved passenger workspace is required.' USING ERRCODE = '42501';
+  END IF;
+
+  -- Administrators are never passenger accounts.
   IF EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = (SELECT auth.uid())) THEN
     RAISE EXCEPTION 'Only passenger accounts can use this action' USING ERRCODE = '42501';
   END IF;
