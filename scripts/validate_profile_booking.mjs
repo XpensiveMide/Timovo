@@ -856,7 +856,7 @@ for(const value of [
   'select("id,recipient_name,recipient_phone,package_description,package_category,package_weight_kg,delivery_instructions,delivery_status")',
   'select("booking_id,event_type,note,created_at,proof_object_path")',
   "deliveryTrackingAvailable=true;",
-  "deliveryEventsAvailable=true;",
+  "deliveryEventsAvailable=deliveryEventResults.every(result=>!result.error);",
   'deliveryStatus.setAttribute("role","status");',
   'deliveryStatus.setAttribute("aria-live","polite");',
   'deliveryEventsByBooking.get(event.booking_id).push(event);',
