@@ -96,12 +96,10 @@ Deno.serve(async (req) => {
   }, 503, origin);
   if (existingPending?.checkout_url) return reply({ authorization_url: existingPending.checkout_url, reference: existingPending.provider_reference, amount: Number(booking.agreed_fare), currency: "NGN", resumed: true }, 200, origin);
   if (existingPending) {
-    const age = Date.now() - new Date(existingPending.created_at).getTime();
-    if (age < 30 * 60 * 1000) return reply({ error: "A payment attempt is already being prepared. Please refresh your bookings shortly." }, 409, origin);
-
-    // Never expire a pending payment locally based only on age. Verify it with
-    // Paystack first, otherwise a delayed customer could be offered a second
-    // checkout while the first transaction is still payable.
+    // A pending attempt without a saved checkout URL is a recovery case,
+    // regardless of age. Verify the same provider reference before deciding
+    // whether it is paid, still processing, or definitively failed. Never
+    // create a second checkout based only on elapsed time.
     let verifyResponse: Response;
     try {
       verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`, {
@@ -203,17 +201,33 @@ Deno.serve(async (req) => {
       error: "We could not confirm whether Paystack started this checkout. Do not try to pay again yet; refresh your bookings shortly or contact TIMOVO support."
     }, 503, origin);
   }
-  const { data: savedCheckout, error: checkoutUrlSaveError } = await admin.from("trip_payment_attempts")
+  let { data: savedCheckout, error: checkoutUrlSaveError } = await admin.from("trip_payment_attempts")
     .update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id).eq("status", "pending")
     .select("id").maybeSingle();
-  if (checkoutUrlSaveError || !savedCheckout) {
-    // Paystack has already initialized this reference. Preserve the usable URL,
-    // but record the persistence failure for safe recovery and operations review.
-    console.error("Paystack checkout URL could not be persisted", {
-      attemptId: attempt.id, error: checkoutUrlSaveError?.message ?? "No pending attempt row was updated"
+  let checkoutUrlPersisted = Boolean(savedCheckout) && !checkoutUrlSaveError;
+  if (!checkoutUrlPersisted && checkoutUrlSaveError) {
+    // Retry only the database save, against the same attempt and same URL.
+    // Never call Paystack initialize again to recover a persistence failure.
+    const retrySave = await admin.from("trip_payment_attempts")
+      .update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id).eq("status", "pending")
+      .select("id").maybeSingle();
+    savedCheckout = retrySave.data;
+    checkoutUrlSaveError = retrySave.error;
+    checkoutUrlPersisted = Boolean(savedCheckout) && !checkoutUrlSaveError;
+  }
+  if (!checkoutUrlPersisted) {
+    // Keep the already-created URL usable for this passenger. A later request
+    // verifies this same provider reference before any new attempt is allowed.
+    const { data: currentAttempt, error: currentAttemptError } = await admin.from("trip_payment_attempts")
+      .select("status,checkout_url").eq("id", attempt.id).maybeSingle();
+    console.error("Paystack checkout URL could not be persisted after retry", {
+      attemptId: attempt.id,
+      error: checkoutUrlSaveError?.message ?? "No pending attempt row was updated",
+      currentStatus: currentAttemptError ? "unavailable" : currentAttempt?.status ?? "missing",
+      urlPresent: Boolean(currentAttempt?.checkout_url),
     });
   }
   return reply({ authorization_url: result.data.authorization_url, reference, amount: amountNaira, currency: "NGN",
-    checkout_url_persisted: Boolean(savedCheckout) && !checkoutUrlSaveError,
+    checkout_url_persisted: checkoutUrlPersisted,
     message: "Continue to Paystack to complete payment." }, 200, origin);
 });
