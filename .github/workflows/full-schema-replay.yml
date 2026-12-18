@@ -13,6 +13,7 @@ on:
       - 'scripts/prepare_storage_schema_baseline.py'
       - 'scripts/audit_migration_versions.py'
       - 'scripts/test_local_supabase_auth_storage.py'
+      - 'scripts/test_local_delivery_tracking.py'
 
 permissions:
   contents: read
@@ -1015,6 +1016,12 @@ jobs:
         env:
           LOCAL_DB_URL: ${{ env.LOCAL_DB_URL }}
         run: python3 scripts/test_local_supabase_auth_storage.py
+
+      - name: Test end-to-end Express delivery tracking and proof privacy
+        if: steps.source.outputs.available == 'true'
+        env:
+          LOCAL_DB_URL: ${{ env.LOCAL_DB_URL }}
+        run: python3 scripts/test_local_delivery_tracking.py
 
       - name: Stop disposable local Supabase stack
         if: always()
