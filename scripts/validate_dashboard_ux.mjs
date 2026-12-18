@@ -174,7 +174,7 @@ if (!driverDashboardSource.includes("const clearDriverOperationalPanels=()=>{") 
 
 if (!html.includes("async function loadDriverDashboard()")) throw new Error("Driver dashboard loader is missing.");
 if (!html.includes("function openPublicBooking()")) throw new Error("Public booking entry point is missing.");
-for (const id of ["publicBookRide", "publicSmartBookingPanel", "driveSection"]) {
+for (const id of ["publicBookRide", "publicApplyDriver", "publicSignIn"]) {
   if (!html.includes('id="' + id + '"')) throw new Error("Missing public landing action: " + id);
 }
 if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication settings"') || html.includes('["Privacy & account controls"')) {
