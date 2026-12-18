@@ -8205,14 +8205,23 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     if(!deliverySchemaError&&deliveryRows?.length){
       deliverySchemaReady=true;
       deliveryById=new Map(deliveryRows.map(row=>[row.id,row]));
-      const {data:eventRows,error:eventError}=await db.from("delivery_tracking_events")
-        .select("booking_id,event_type,note,proof_object_path,created_at")
-        .in("booking_id",deliveryIds).order("created_at",{ascending:false}).limit(100);
+      // Give every assigned delivery its own bounded history so a busy route
+      // cannot consume a shared limit and hide events from another parcel.
+      const eventResults=await Promise.all(deliveryIds.map(async bookingId=>{
+        try{
+          return await db.from("delivery_tracking_events")
+            .select("booking_id,event_type,note,proof_object_path,created_at")
+            .eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(30);
+        }catch(error){return {data:null,error};}
+      }));
       if(!isCurrent())return;
-      deliveryHistoryError=!!eventError;
-      if(!eventError)(eventRows||[]).forEach(item=>{
-        if(!deliveryEventsByBooking.has(item.booking_id))deliveryEventsByBooking.set(item.booking_id,[]);
-        deliveryEventsByBooking.get(item.booking_id).push(item);
+      deliveryHistoryError=eventResults.some(result=>!!result.error);
+      eventResults.forEach(result=>{
+        if(result.error)return;
+        (result.data||[]).forEach(item=>{
+          if(!deliveryEventsByBooking.has(item.booking_id))deliveryEventsByBooking.set(item.booking_id,[]);
+          deliveryEventsByBooking.get(item.booking_id).push(item);
+        });
       });
     }
   }
