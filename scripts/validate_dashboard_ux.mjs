@@ -1070,5 +1070,5 @@ const pendingRecoveryStart=paymentCheckout.indexOf("if (existingPending) {");
 const providerVerification=paymentCheckout.indexOf("transaction/verify/");
 const newPaymentInsert=paymentCheckout.indexOf('admin.from("trip_payment_attempts").insert({');
 if(pendingRecoveryStart<0||providerVerification<=pendingRecoveryStart||newPaymentInsert<=providerVerification) throw new Error("An unresolved pending attempt must be verified before a new payment attempt can be inserted.");
-if((paymentCheckout.match(/transaction\\/initialize/g)||[]).length!==1) throw new Error("Payment recovery must not add another Paystack initialization path.");
+if(paymentCheckout.split("transaction/initialize").length-1!==1) throw new Error("Payment recovery must not add another Paystack initialization path.");
 
