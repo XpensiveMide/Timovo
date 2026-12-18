@@ -278,3 +278,32 @@ The exact migration subset applied by this run was:
 **Scope remains limited:** this successful baseline restore and targeted replay is not a clean replay of all 120 migration files in the branch, nor does it resolve the six duplicate timestamp groups or complete the historical production-ledger mapping. It is not a verified encrypted backup archive restore or a full backup disaster-recovery exercise. Complete migration-chain reconciliation, backup archive/restore validation, integrated two-session concurrency tests, hosted isolated staging journeys, staging Edge Functions, Paystack test-mode checkout/webhooks, device/browser validation, security review, and operational readiness remain release gates.
 
 No production schema, rows, migration ledger, credentials, payment settings, deployment, or live account was changed. PR #33 remains draft and unmerged.
+
+
+## Fresh production migration-ledger and security-advisor snapshot — 18 December 2026
+
+A read-only check against the active TIMOVO Supabase project (`xgtqeoeuxlvqwyqyolki`, PostgreSQL 17) confirmed the project is healthy and the migration registry currently contains **169 applied versions**, from `20261206080843` through `20261216044008`. The latest applied production migration remains `20261216044008_lock_accepted_booking_driver_vehicle_and_fare`. No `20261218*` branch migration is recorded as applied. This registry snapshot supersedes the older 43-migration count earlier in this document; it does not imply that the 120-file feature-branch directory is a clean, ordered migration chain.
+
+A read-only Supabase security-advisor review returned these warning categories:
+
+- One anonymous-executable `SECURITY DEFINER` RPC: `public.get_public_trip_share(text)`.
+- 50 authenticated-executable `SECURITY DEFINER` RPCs.
+- Leaked-password protection is disabled in Supabase Auth.
+
+A read-only catalog inventory found 87 `SECURITY DEFINER` functions in `public`; all 87 have an explicit function-level `search_path` setting and are owned by `postgres`. Of these, 50 are executable by `authenticated`, and one is executable by `anon`. The three authenticated-executable functions whose configured search path includes `public` are `customer_find_nearby_drivers`, `customer_get_fair_fare_guide`, and `customer_get_fair_fare_guide_v2`; separate catalog checks confirmed that `anon`, `authenticated`, and `PUBLIC` cannot create objects in the `public` schema. This is useful hardening evidence, but it is not a substitute for reviewing every function's ownership, row-level authorization, role checks, and output fields.
+
+### Anonymous trip-share RPC classification
+
+The anonymous-executable `get_public_trip_share(text)` appears to be an intentional public share-link endpoint, not an anonymous admin/data-management RPC. Its current definition validates a 64-character lowercase hex token, hashes it for lookup, requires a non-revoked and unexpired token, and returns data only while the associated trip is accepted/arrived/in progress. It returns a limited trip summary and driver coordinates only when the location update is recent. Its paired authenticated `create_my_trip_share(uuid,integer)` function checks `auth.uid()` owns the assigned active booking, constrains link duration to 15–120 minutes, applies a daily creation limit, revokes prior links for the booking, generates 32 random bytes, and stores only the SHA-256 token hash.
+
+This supports classifying the anonymous advisor finding as **intentional but security-sensitive**, not as a proven exploit. Keep it exposed only if public trip sharing remains a product requirement. Add dedicated tests for invalid/malformed tokens, expired/revoked tokens, ended trips, stale/future locations, and confirming that no passenger/driver identity, phone, plate, or private document data is returned. Review logging and caching so bearer tokens and live coordinates are not leaked.
+
+### Remaining security work (no production changes made)
+
+The 50 authenticated-executable `SECURITY DEFINER` findings must be reviewed one by one. The catalog check found that these functions are owned by `postgres` and that their bodies reference `auth.uid()` (apart from the token-authorized public share reader); this is only a useful screening signal, not proof that each function enforces the correct caller-to-row relationship or administrator/MFA boundary. Preserve the existing explicit grants needed by TIMOVO until each RPC has a verified authorization test; do not blanket-revoke function execution or switch all functions to `SECURITY INVOKER`.
+
+Supabase reports leaked-password protection disabled. Supabase documentation says this feature is available on the Pro plan and above. Do not upgrade the project or change Auth settings as part of this no-cost, read-only review. Record it as a security-hardening item to revisit if the plan supports it.
+
+Official guidance reviewed: [Supabase SECURITY DEFINER advisor 0028](https://supabase.com/docs/guides/observability/advisors?queryGroups=lint&lint=0028_anon_security_definer_function_executable), [advisor 0029](https://supabase.com/docs/guides/observability/advisors?queryGroups=lint&lint=0029_authenticated_security_definer_function_executable), and [Auth password security](https://supabase.com/docs/guides/auth/password-security).
+
+All queries in this section were read-only. No production schema, grants, data, migration ledger, Auth configuration, payment configuration, or deployments were changed. The warning review is an additional release-review item, not evidence that the targeted replay failed.
