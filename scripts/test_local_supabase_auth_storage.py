@@ -785,7 +785,7 @@ def main():
     race_seed_sql = f"""
     INSERT INTO public.drivers
       (id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city)
-    VALUES ('{observer_id}','approved',false,'no_vehicle','Ekiti','Igbara-Odo')
+    VALUES ('{observer_id}','approved',false,'own_vehicle','Ekiti','Igbara-Odo')
     ON CONFLICT (id) DO UPDATE SET verification_status='approved',is_available=false,
       operating_state='Ekiti',operating_city='Igbara-Odo';
     UPDATE public.drivers SET verification_status='approved',is_available=false,
