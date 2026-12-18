@@ -1071,4 +1071,7 @@ const providerVerification=paymentCheckout.indexOf("transaction/verify/");
 const newPaymentInsert=paymentCheckout.indexOf('admin.from("trip_payment_attempts").insert({');
 if(pendingRecoveryStart<0||providerVerification<=pendingRecoveryStart||newPaymentInsert<=providerVerification) throw new Error("An unresolved pending attempt must be verified before a new payment attempt can be inserted.");
 if(paymentCheckout.split("transaction/initialize").length-1!==1) throw new Error("Payment recovery must not add another Paystack initialization path.");
+const paymentStatus=fs.readFileSync("supabase/functions/trip-payment-status/index.ts","utf8");
+if(!paymentStatus.includes("We could not reach Paystack to verify this payment. Its status has not been changed. Do not pay again; refresh and check again shortly.")) throw new Error("Payment return verification must give a safe retry response when Paystack is unreachable.");
+if(!paymentStatus.includes("catch {") || !paymentStatus.includes("let verifyResponse: Response;")) throw new Error("Payment return verification must catch provider network failures rather than leave an unhandled exception.");
 
