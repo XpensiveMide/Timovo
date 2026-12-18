@@ -18,11 +18,11 @@ For custom objects inside managed schemas, current Supabase CLI documentation sa
 
 Supabase documents a separate schema-diff/export procedure for custom policies and triggers on managed `auth`/`storage` tables. TIMOVO must capture only its own custom objects—not copy Supabase's internal managed triggers/functions wholesale. The database data export should include Auth records and Storage metadata; the object bytes and bucket configuration still need separate verification/recovery. Raw `pg_dump` must not be substituted for the CLI-filtered commands.
 
-The separate “Restore to a new project” beta is another database cloning option, but it is not required merely to preserve Auth records if the CLI logical export is correctly configured. Regardless of method, Auth provider settings/API keys, Storage object bytes/settings, Edge Functions, Realtime settings, and other project configuration require separate recovery steps.
+The separate Supabase “Restore to a new project” capability may be an alternative recovery route only if the project is eligible and the exact restoration behavior is verified. Do not assume it is included in the CLI logical export or that it preserves every Auth/session detail. Regardless of method, Auth provider settings/API keys, Storage object bytes/settings, Edge Functions, Realtime settings, and other project configuration require separate recovery steps.
 
 **Correct conclusion:** the standard Supabase CLI application dump excludes managed Auth and Storage schema definitions. Supabase's Auth migration guidance separately confirms that Auth users and password hashes can be migrated using a full dashboard backup or SQL export/import through the CLI. The current repository workflow does **not** add a dedicated data-only dump of the `auth` schema and does not verify `auth.users` or `auth.identities`. A future implementation may evaluate a supported Auth export, but no Auth data export or restore is currently proven for TIMOVO. It must be validated in a disposable Supabase project with a compatible Auth schema version before any production export is approved. Existing sessions are preserved only if signing-key requirements are met; otherwise users must sign in again. The application database, custom managed-schema objects, Storage metadata, and Storage bytes each need separately validated restore steps.
 
-**Fail-closed control:** the GitHub Actions job requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. Before changing the workflow from raw `pg_dump` to the documented CLI flow or approving a live export, validate all of the following on a disposable target:
+**Fail-closed control:** the GitHub Actions job requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. The workflow already uses filtered Supabase CLI exports for application roles/schema/data. Before approving a live export, validate all of the following on a disposable target:
 
 1. Replace raw `pg_dump` with the documented Supabase CLI role/schema/data export for application database objects; verify the exact output against TIMOVO's schema and migrations.
 2. Validate the dedicated data-only `auth` schema dump against an isolated project with a compatible Auth schema version. Confirm users, identities, password sign-in, MFA factors, and sessions; verify signing-key/session behavior. Never print sensitive row contents or query password hashes ad hoc.
@@ -32,7 +32,7 @@ The separate “Restore to a new project” beta is another database cloning opt
 6. Recreate and verify project settings, Auth providers, secrets, Edge Functions, Realtime publications, and other configuration not included in the logical dump.
 7. Run end-to-end passenger/driver sign-in, profile access, booking history, and file-access checks.
 
-No production export or restore is approved by this runbook. Keep the workflow fail-closed until raw `pg_dump` is replaced by a validated export design, a supported Auth recovery path is proven, custom managed-schema objects are captured, and the complete isolated restore passes.
+No production export or restore is approved by this runbook. Keep the workflow fail-closed until the existing CLI application export is validated end-to-end, a supported Auth recovery path is proven, custom managed-schema objects are captured and restored, and the complete isolated restore passes.
 
 ## Safety model
 
