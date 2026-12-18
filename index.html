@@ -1110,6 +1110,9 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 .timovo-landing-showcase .hero h1{font-size:clamp(38px,7vw,76px);max-width:720px}
 .timovo-landing-showcase .hero p{font-size:14px;max-width:540px}
 .timovo-public-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;position:relative;z-index:2}
+.timovo-partner-link{position:relative;z-index:2;margin:12px 0 0;font-size:12px}
+.timovo-partner-link .link-button{border:0;background:transparent;padding:4px 0;color:#e7d4a7;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
+.timovo-partner-link .link-button:focus-visible{outline:2px solid #e7d4a7;outline-offset:4px;border-radius:3px}
 .timovo-public-actions button{min-height:48px;min-width:180px;padding:12px 20px}
 #publicApplyDriver{border:1px solid rgba(198,243,106,.45);background:rgba(9,28,35,.9);color:#f4e9c9}
 #publicApplyDriver:hover{background:#183b3e}
@@ -1142,6 +1145,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <button class="primary" type="button" id="publicBookRide" onclick="openPublicAccount('booking')">Book a ride</button>
  <button class="secondary" type="button" id="publicApplyDriver" onclick="openPublicAccount('driver')">Apply to become a driver</button>
 </div>
+<p class="timovo-partner-link"><button type="button" class="link-button" id="publicPartnerEnquiry" onclick="openPublicAccount('partnership')">Business &amp; fleet partnerships</button></p>
 <div class="hero-scene" aria-hidden="true"><div class="hero-glow"></div><div class="hero-road"></div><div class="hero-car c1"></div><div class="hero-car c2"></div><div class="hero-car c3"></div><div class="hero-car c4"></div></div>
 </section>
 </div><div class="timovo-landing-account">
@@ -1354,7 +1358,7 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <section class="panel hidden" id="supportCasesPanel" style="margin-top:14px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><small style="letter-spacing:1px;color:#64833c;font-weight:800">TIMOVO CUSTOMER CARE</small><h2 style="margin:5px 0">Support centre</h2><p class="muted" style="margin:0">Open a case, follow replies and track its status.</p></div><button class="secondary" type="button" onclick="loadSupportCases()">Refresh cases</button></div>
  <div id="supportCaseCreate" style="margin-top:14px"><h3>Contact support</h3>
-  <label for="supportCaseCategory">What do you need help with?</label><select id="supportCaseCategory"><option value="trip">Trip or booking</option><option value="payment">Payment or refund</option><option value="account">Account access</option><option value="driver">Driver or vehicle</option><option value="safety">Safety concern</option><option value="other">Something else</option></select>
+  <label for="supportCaseCategory">What do you need help with?</label><select id="supportCaseCategory"><option value="trip">Trip or booking</option><option value="payment">Payment or refund</option><option value="account">Account access</option><option value="driver">Driver or vehicle</option><option value="partnership">Business / fleet partnership</option><option value="safety">Safety concern</option><option value="other">Something else</option></select>
   <label for="supportCaseBooking" style="display:block;margin-top:9px">Related booking (optional)</label><input id="supportCaseBooking" type="text" placeholder="Paste booking ID if available" maxlength="80">
   <label for="supportCaseSubject" style="display:block;margin-top:9px">Subject</label><input id="supportCaseSubject" type="text" maxlength="120" placeholder="Briefly describe the issue">
   <label for="supportCaseMessage" style="display:block;margin-top:9px">Message</label><textarea id="supportCaseMessage" rows="4" maxlength="3000" placeholder="Tell our support team what happened (at least 10 characters)"></textarea>
@@ -2675,6 +2679,16 @@ function openAccountSection(id){
 
 function openPublicAccount(intent="login"){
  const panel=document.querySelector(".timovo-landing-account");
+ if(intent==="partnership"&&currentUser){
+  if(window.timovoAccountRole==="admin"){message("authMessage","Administrator accounts cannot open customer partnership enquiries.");return;}
+  document.getElementById("supportCaseCategory").value="partnership";
+  document.getElementById("supportCaseSubject").value="TIMOVO business / fleet partnership enquiry";
+  document.getElementById("supportCaseMessage").value="Hello TIMOVO, I would like to discuss a business or fleet partnership.\n\nOrganisation and location:\nPartnership interest:\nBest way to follow up:";
+  void openSupportCases();
+  return;
+ }
+ if(intent==="partnership"&&!currentUser){try{sessionStorage.setItem("timovo_partnership_enquiry_intent","1");}catch(_){}}
+
  panel?.classList.add("is-open");
  const account=document.getElementById("account");
  const role=window.timovoAccountRole;
@@ -3003,6 +3017,22 @@ async function refreshAccount(knownUser=null){
   message("authMessage","Your passenger account is ready. Continue with the separate TIMOVO driver application below; your account will remain a passenger account until the application is submitted and reviewed.");
   await loadDriverDashboard();
   if(!isCurrentAccount())return;
+ }
+ let resumePartnershipEnquiry=false;
+ try{
+  resumePartnershipEnquiry=sessionStorage.getItem("timovo_partnership_enquiry_intent")==="1";
+  if(resumePartnershipEnquiry)sessionStorage.removeItem("timovo_partnership_enquiry_intent");
+ }catch(_){}
+ if(resumePartnershipEnquiry){
+  if(role==="admin"){message("authMessage","Administrator accounts cannot submit customer partnership enquiries.");}
+  else{
+   document.getElementById("supportCaseCategory").value="partnership";
+   document.getElementById("supportCaseSubject").value="TIMOVO business / fleet partnership enquiry";
+   document.getElementById("supportCaseMessage").value="Hello TIMOVO, I would like to discuss a business or fleet partnership.\n\nOrganisation and location:\nPartnership interest:\nBest way to follow up:";
+   await openSupportCases();
+   if(!isCurrentAccount())return;
+   message("authMessage","Your account is ready. Complete the partnership enquiry and submit it to TIMOVO.");
+  }
  }
  if(role==="passenger")resumePendingAiJourney();
 }
