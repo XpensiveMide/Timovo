@@ -83,7 +83,7 @@ def main():
          "SELECT pg_get_functiondef('public.handle_new_user()'::regprocedure)"],
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.lower()
-    normalized_handler = re.sub(r"\\s+", " ", handler)
+    normalized_handler = re.sub(r"\s+", " ", handler)
     if "insert into public.profiles" not in normalized_handler or "new.id" not in normalized_handler:
         fail("Auth signup handler does not create a profile for the newly registered Auth user")
     if "raw_user_meta_data" not in normalized_handler or "full_name" not in normalized_handler:
@@ -91,8 +91,6 @@ def main():
 
     # Recreate the hosted trigger binding in the disposable local stack so
     # Auth-created synthetic users exercise the verified handler end-to-end.
-    # Recreate that exact integration hook in this disposable local stack so
-    # Auth-created synthetic users receive the same customer profile as live.
     db_url = os.environ.get("LOCAL_DB_URL")
     if not db_url:
         fail("LOCAL_DB_URL is missing")
