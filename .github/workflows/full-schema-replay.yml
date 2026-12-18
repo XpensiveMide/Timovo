@@ -150,11 +150,11 @@ jobs:
             20261218080000_add_application_security_event_monitoring.sql \
             20261218090000_add_driver_document_review_audit.sql \
             20261218090100_enforce_private_document_object_integrity.sql \
-            20261218160000_bind_driver_eligibility_to_private_document_objects.sql \
             20261218100000_fix_dispatch_vehicle_category_notifications.sql \
             20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql \
             20261218130000_fix_partnership_support_case_rpc.sql \
-            20261218150000_reject_null_driver_vehicle_arrangement.sql
+            20261218150000_reject_null_driver_vehicle_arrangement.sql \
+            20261218160000_bind_driver_eligibility_to_private_document_objects.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
