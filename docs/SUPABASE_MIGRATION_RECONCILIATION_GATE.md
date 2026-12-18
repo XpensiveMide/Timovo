@@ -129,3 +129,9 @@ Static review only. No Edge Function was deployed, no secret was read or changed
 ## Paystack refund status regression test (18 December 2026)
 
 The refund source-transaction status check was extracted into the shared pure helper `isRefundReconciliationTransactionStatus`, used by `admin-submit-trip-refund`, and covered by Deno tests. The test accepts only `success` and `reversed` (case-insensitive) and rejects pending, failed, abandoned, processing, empty and null-like statuses. The Paystack refund workflow path filter now also runs when `admin-submit-trip-refund` changes; previously that function was not included in its path filter. This is a test-coverage improvement, not proof the workflow has passed yet.
+
+## Payment checkout request validation (18 December 2026)
+
+The draft `trip-payment-checkout` Edge Function now parses request JSON as untrusted data, rejects non-object payloads, validates the booking ID as a UUID, and validates the idempotency key as a bounded string before using either value in database queries or the Paystack idempotency header. The browser currently generates the idempotency key with `crypto.randomUUID()`, which satisfies the validation. Static regression guards were added to `scripts/validate_dashboard_ux.mjs`, and the dashboard validation workflow path filters include checkout changes. These are branch-only changes; the workflow has not yet reported a run for the latest commits.
+
+The checkout path also now stops if its pending-attempt lookup returns a database error, rather than continuing towards a new initialization. A partial unique index is staged to prevent more than one open Paystack attempt per booking, but migration-ledger reconciliation and isolated database testing remain release blockers. No production migration, Edge Function deployment, payment, or refund was performed.
