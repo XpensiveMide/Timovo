@@ -74,3 +74,7 @@ This document describes the target product capability, not a claim that all inte
 
 ## Shared AI knowledge foundation
 The shared assistant prompt establishes common TIMOVO product knowledge across passenger, driver and admin modes: mission, service catalogue, roadmap principles, driver-set fares, passenger acceptance, vehicle transparency, safety, and honest service-availability claims. Each mode then receives a workspace-specific responsibility and privacy boundary. Admin mode can draft Growth AI campaign material and partnership outreach, but must distinguish drafts from sent/published actions. It must not claim document authenticity from visual appearance alone or perform high-impact actions without authorised tools, explicit confirmation and audit logging. Prompt guidance is not a substitute for server-side tool permissions.
+
+
+## Implementation status — feature branch draft
+The driver-to-passenger additional-workspace request, MFA-protected admin review, audited grant, server-confirmed switcher, passenger AI access check, passenger booking/offer/payment/refund privacy guards, and regression assertions are implemented in the feature branch. The database migration `20261218050000_add_approved_passenger_workspace_access.sql` is staged only. It has not been applied to production or replayed on an isolated Supabase database. The feature is not live until migration replay, security review, backup/restore validation, and a verified release are complete. Existing production accounts and roles have not been changed.
