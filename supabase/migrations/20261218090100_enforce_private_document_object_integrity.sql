@@ -337,3 +337,62 @@ as $function$
     ), false);
 $function$;
 
+-- A replacement identity/licence immediately invalidates outstanding, unassigned
+-- offers. Preserve accepted trips and their live tracking; never cancel a trip here.
+create or replace function private.disable_driver_after_core_document_upload()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public', 'private'
+as $function$
+declare
+  v_has_active_trip boolean;
+begin
+  if new.document_type not in ('identity','drivers_license') then
+    return new;
+  end if;
+
+  select exists (
+    select 1 from public.bookings b
+    where b.driver_id = new.driver_id
+      and b.status in ('accepted','arrived','in_progress')
+  ) into v_has_active_trip;
+
+  if not v_has_active_trip then
+    perform pg_catalog.set_config('timovo.driver_availability','on',true);
+    update public.drivers
+       set is_available = false
+     where id = new.driver_id;
+  end if;
+
+  with withdrawn as (
+    update public.driver_offers o
+       set status = 'rejected',
+           negotiation_status = case
+             when o.negotiation_status in ('countered','driver_countered')
+               then 'rejected'
+             else o.negotiation_status
+           end,
+           counter_response_at = pg_catalog.now()
+     where o.driver_id = new.driver_id
+       and o.status = 'pending'
+       and exists (
+         select 1 from public.bookings b
+         where b.id = o.booking_id
+           and b.status = 'pending'
+           and b.driver_id is null
+       )
+    returning o.booking_id
+  )
+  insert into public.notifications
+    (user_id,booking_id,notification_type,title,body)
+  select distinct b.customer_id,b.id,'driver_document_offer_withdrawn',
+    'Driver offer withdrawn',
+    'This driver has submitted a replacement identity or licence document for review. You can continue reviewing other available offers.'
+  from withdrawn w
+  join public.bookings b on b.id = w.booking_id
+  where b.customer_id is not null;
+
+  return new;
+end;
+$function$;
