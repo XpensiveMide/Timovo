@@ -717,6 +717,9 @@ if (!aiEndpoint.includes('timovo_get_my_workspace_access') || !aiEndpoint.includ
 
 }
 
+for(const token of ['id="accountSessionSecurity"','id="signOutAllSessionsButton"','signOutAllSessions()','db.auth.signOut({scope:"global"})','window.confirm("Sign out of TIMOVO on every device']) {
+ if(!html.includes(token))throw new Error("Account-wide session security control is missing "+token);
+}
 const profileSecurityMigration=fs.readFileSync("supabase/migrations/20261218060000_restrict_profile_system_field_updates.sql","utf8");
 for(const token of ["revoke update (id, role, created_at, updated_at)","on table public.profiles","from authenticated, anon","comment on column public.profiles.role"]) {
  if(!profileSecurityMigration.toLowerCase().includes(token))throw new Error("Profile system-field migration is missing "+token);
