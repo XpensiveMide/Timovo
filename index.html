@@ -2578,6 +2578,7 @@ function renderTimovoRoleQuickAccess(role){
    ["Account settings","Profile, privacy and communication","profilePanel"]
   ],
   admin:[
+   ["Growth AI","Prepare campaigns and partner outreach drafts","ctGrowthAi"],
    ["Live tracking","Driver and active-trip location oversight","ctTracking"],
    ["Platform records","Operational records and audit views","ctRecords"],
    ["Vendors","Partner and vendor operations","ctVendors"],
@@ -8890,6 +8891,37 @@ function enhanceTimovoControlTower(){
  '<article class="ct-vendor-card"><span class="ct-vendor-symbol">06</span><h4>Fuel & fleet services</h4><p>Potential fuel, charging, fleet care and driver support providers for future expansion.</p><small>Readiness: Commercial review required</small></article></div>'+
  '<div class="ct-vendor-process"><h4>Vendor approval pathway</h4><ol><li><b>Receive an application</b><span>Capture the legal business name, contact person, service category and operating locations.</span></li><li><b>Verify the organisation</b><span>Review registration details, identity and relevant licences or professional credentials.</span></li><li><b>Review safety and service standards</b><span>Check insurance where relevant, safeguarding, response capacity and complaint handling.</span></li><li><b>Agree commercial terms</b><span>Document pricing, service levels, data handling, payment terms and contract responsibilities.</span></li><li><b>Approve and monitor</b><span>Only then publish a verified partner record and monitor service quality and renewals.</span></li></ol></div>'+
  '<p class="muted ct-vendor-footnote">No partner is presented as approved until its records have been reviewed and an authorised administrator has approved onboarding. Vendor activation will not automatically activate a TIMOVO service area.</p>';
+ const growth=document.createElement("section");growth.id="ctGrowthAi";growth.className="bookingitem ct-section";
+ growth.innerHTML='<div class="ct-module-heading"><div><h3>TIMOVO Growth AI</h3><p class="muted">Prepare Nigeria-wide campaigns for passengers, drivers, vehicle owners, logistics businesses and the wider public.</p></div><span class="ct-status-pill">ADMIN ONLY · DRAFT MODE</span></div>'+
+ '<div class="ct-module-note"><b>Shared TIMOVO vision, audience-specific communication</b>Growth AI can prepare campaign and partnership drafts. Nothing is published, sent to contacts or paid for from this workspace. Nationwide awareness must not be confused with live ride availability in every city.</div>';
+ const growthGrid=document.createElement("div");growthGrid.style.display="grid";growthGrid.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%,220px),1fr))";growthGrid.style.gap="12px";growthGrid.style.margin="14px 0";
+ function growthField(label,control){const wrap=document.createElement("label");wrap.style.display="grid";wrap.style.gap="6px";wrap.style.fontWeight="700";wrap.style.fontSize="12px";wrap.textContent=label;control.style.width="100%";control.style.minHeight="44px";control.style.borderRadius="10px";control.style.padding="10px";wrap.appendChild(control);growthGrid.appendChild(wrap);}
+ const growthAudience=document.createElement("select");growthAudience.id="growthAiAudience";growthAudience.setAttribute("aria-label","Campaign audience");
+ [["all_nigerians","All Nigerians · brand awareness"],["passengers","Potential passengers"],["drivers","Professional and prospective drivers"],["vehicle_owners","Private and fleet vehicle owners"],["logistics","Logistics and delivery companies"],["corporate","Corporate and institutional customers"],["vehicle_businesses","Vehicle dealers and automotive businesses"],["communities","Community groups, creators and media"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;growthAudience.appendChild(o);});
+ const growthChannel=document.createElement("select");growthChannel.id="growthAiChannel";growthChannel.setAttribute("aria-label","Campaign channel");
+ [["multi","Multi-platform content pack"],["instagram_facebook","Instagram and Facebook"],["tiktok","TikTok short video"],["youtube","YouTube"],["whatsapp","WhatsApp Business · opt-in only"],["email","Email · consent-based"],["sms","SMS · consent-based"],["business_letter","Direct business partnership letter"],["google","Google Search campaign draft"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;growthChannel.appendChild(o);});
+ const growthLocation=document.createElement("input");growthLocation.id="growthAiLocation";growthLocation.type="text";growthLocation.maxLength=100;growthLocation.value="Nigeria-wide";growthLocation.placeholder="e.g. Nigeria-wide or Akure";
+ const growthGoal=document.createElement("select");growthGoal.id="growthAiGoal";growthGoal.setAttribute("aria-label","Campaign goal");
+ [["awareness","Introduce TIMOVO and build awareness"],["recruitment","Generate driver applications"],["partners","Attract logistics and business partners"],["passengers","Encourage passenger registrations"],["education","Explain services, safety and how TIMOVO works"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;growthGoal.appendChild(o);});
+ growthField("WHO SHOULD THIS REACH?",growthAudience);growthField("CHANNEL / FORMAT",growthChannel);growthField("LOCATION OR SERVICE AREA",growthLocation);growthField("CAMPAIGN OBJECTIVE",growthGoal);
+ const growthBrief=document.createElement("textarea");growthBrief.id="growthAiBrief";growthBrief.rows=3;growthBrief.maxLength=1200;growthBrief.placeholder="Optional details: launch message, special audience, partnership type or key point to explain.";growthBrief.style.width="100%";growthBrief.style.borderRadius="12px";growthBrief.style.padding="12px";growthBrief.setAttribute("aria-label","Additional campaign brief");
+ const growthPromptLabel=document.createElement("label");growthPromptLabel.textContent="ADDITIONAL CAMPAIGN BRIEF";growthPromptLabel.style.display="block";growthPromptLabel.style.margin="10px 0 6px";growthPromptLabel.appendChild(growthBrief);
+ const growthGenerate=document.createElement("button");growthGenerate.id="growthAiGenerate";growthGenerate.type="button";growthGenerate.className="primary";growthGenerate.textContent="Generate campaign draft with Admin AI";growthGenerate.style.width="100%";growthGenerate.style.minHeight="46px";
+ const growthStatus=document.createElement("p");growthStatus.id="growthAiStatus";growthStatus.className="muted";growthStatus.setAttribute("aria-live","polite");growthStatus.textContent="Administrator MFA is required. Generated material is a draft only.";
+ const growthThread=document.createElement("div");growthThread.id="growthAiThread";growthThread.setAttribute("aria-live","polite");growthThread.style.maxHeight="440px";growthThread.style.overflowY="auto";growthThread.style.marginTop="12px";
+ const growthPrompt=document.createElement("textarea");growthPrompt.id="growthAiPrompt";growthPrompt.hidden=true;growthPrompt.maxLength=1600;
+ growthGenerate.addEventListener("click",()=>{
+  if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized")){growthStatus.textContent="Complete administrator two-step verification before generating campaign material.";return;}
+  const audience=growthAudience.options[growthAudience.selectedIndex].text;
+  const channel=growthChannel.options[growthChannel.selectedIndex].text;
+  const goal=growthGoal.options[growthGoal.selectedIndex].text;
+  const location=growthLocation.value.trim()||"Nigeria-wide";
+  const brief=growthBrief.value.trim();
+  growthPrompt.value="Prepare a TIMOVO Growth AI campaign draft. Audience: "+audience+". Channel: "+channel+". Location: "+location+". Objective: "+goal+". Additional brief: "+(brief||"None supplied")+". Return a practical campaign pack with: core message, 3 alternative headlines, platform-appropriate copy, call to action, visual/video concept, relevant hashtags or partner outreach subject where appropriate, and a short measurement plan. Be truthful about TIMOVO's current operating status: do not claim live rides, active drivers, guaranteed earnings, coverage, prices, insurance, partnerships or integrations unless supplied as verified facts. For inactive cities, frame this as awareness, driver recruitment or expressions of interest, not an available ride service. For WhatsApp, email and SMS, state that messages must only go to people who opted in or businesses contacted through legitimate published enquiry channels. Do not fabricate testimonials, statistics or endorsements. This is a draft for human review; do not claim to publish, send or spend money.";
+  growthStatus.textContent="Preparing a draft. No campaign will be published or sent.";
+  void sendTimovoAssistantMessage("admin","growthAiPrompt","growthAiThread","growthAiStatus","growthAiGenerate");
+ });
+ growth.append(growthGrid,growthPromptLabel,growthGenerate,growthStatus,growthThread,growthPrompt);
  original.forEach(node=>main.appendChild(node));
  const overview=document.getElementById("adminOperationsOverview");
  if(overview){overview.classList.add("ct-section");overview.id="adminOperationsOverview";}
@@ -8902,6 +8934,7 @@ function enhanceTimovoControlTower(){
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
  main.insertBefore(records,document.getElementById("adminServiceAreas")||null);
  main.insertBefore(vendors,document.getElementById("adminServiceAreas")||null);
+ main.insertBefore(growth,document.getElementById("adminAiPanel")||null);
  layout.appendChild(main);root.appendChild(layout);
 
 }
