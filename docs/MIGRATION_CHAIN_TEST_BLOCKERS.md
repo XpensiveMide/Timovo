@@ -352,3 +352,27 @@ Commit `a90e8bb981eff5216a72e70a96ff4709e1978fb5` corrected the migration filena
 **Scope limitation:** this is a successful schema-baseline plus explicitly selected migration-subset replay, not a clean replay of all 120 migration files or all 20 migration versions absent from the production registry. The six duplicate timestamp groups remain unresolved. The backup workflow has not demonstrated a complete project restore, and hosted end-to-end journeys, live Paystack test webhooks, and device/browser testing remain release gates. Do not treat this run as production migration approval.
 
 No production schema, migration ledger, Auth configuration, payments, user records or deployment was changed by this validation.
+
+
+## Additional migration preflight — growth pipeline, security feeds and profile ACL — 18 December 2026
+
+A source review of the five migrations not included in the earlier targeted replay identified an important privilege interaction in `20261218060000_restrict_profile_system_field_updates.sql`.
+
+The production catalog (read-only) showed that `authenticated` currently has a **table-level UPDATE grant** on `public.profiles`. A column-level `REVOKE UPDATE (role, id, created_at, updated_at)` does not override a table-level UPDATE grant in PostgreSQL. Therefore the original draft would not actually prevent authenticated clients from changing those protected columns.
+
+The migration has been corrected to:
+1. Revoke table-level UPDATE from `authenticated` and `anon`.
+2. Revoke protected column-level UPDATE privileges.
+3. Grant authenticated UPDATE only on `full_name`, `phone`, and `avatar_url`.
+4. Preserve the existing row-level security policy, so users remain limited to their own profile rows.
+
+The isolated replay workflow now includes the previously omitted migrations in dependency order:
+- growth contact pipeline before growth analytics;
+- approved passenger workspace access after the dual-workspace capability migration;
+- profile field ACL hardening;
+- MFA-protected authentication security event feed;
+- private application security event capture and admin feed.
+
+A new replay assertion checks that profile table-level UPDATE is absent, only the three intended profile columns are updateable by authenticated users, growth analytics has its MFA/admin gate, security feeds are not executable by anon, security feed outputs do not expose prohibited identifiers, and the four application event triggers/private trigger-function boundary exist.
+
+**Validation status:** commits `cdbff59` and `80460a7` contain the ACL correction and expanded isolated replay workflow. The latest commit's Actions run has not yet appeared, so these new migrations and assertions are **not yet validated**. The prior successful targeted replay does not cover this expanded set. No production migration, ACL, data, Auth setting, payment configuration or deployment was changed.
