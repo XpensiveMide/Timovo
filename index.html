@@ -5645,18 +5645,25 @@ async function loadBookingsInternal(loadId){
   if(!deliveryRowsError){
    deliveryTrackingAvailable=true;
    (deliveryRows||[]).forEach(row=>deliveryByBooking.set(row.id,row));
-   const {data:deliveryEvents,error:deliveryEventsError}=await db.from("delivery_tracking_events")
-    .select("booking_id,event_type,note,created_at,proof_object_path")
-    .in("booking_id",courierBookingIds)
-    .order("created_at",{ascending:false}).limit(200);
+   // Bound each trip's timeline independently. A single global limit could let
+   // a busy account's newest trips hide every event from older deliveries.
+   const deliveryEventResults=await Promise.all(courierBookingIds.map(async bookingId=>{
+    try{
+     return await db.from("delivery_tracking_events")
+      .select("booking_id,event_type,note,created_at,proof_object_path")
+      .eq("booking_id",bookingId)
+      .order("created_at",{ascending:false}).limit(30);
+    }catch(error){return {data:null,error};}
+   }));
    if(!isCurrentPassengerLoad())return;
-   if(!deliveryEventsError){
-    deliveryEventsAvailable=true;
-    (deliveryEvents||[]).forEach(event=>{
-    if(!deliveryEventsByBooking.has(event.booking_id))deliveryEventsByBooking.set(event.booking_id,[]);
-    deliveryEventsByBooking.get(event.booking_id).push(event);
+   deliveryEventsAvailable=deliveryEventResults.every(result=>!result.error);
+   deliveryEventResults.forEach(result=>{
+    if(result.error)return;
+    (result.data||[]).forEach(event=>{
+     if(!deliveryEventsByBooking.has(event.booking_id))deliveryEventsByBooking.set(event.booking_id,[]);
+     deliveryEventsByBooking.get(event.booking_id).push(event);
     });
-   }
+   });
   }
  }
  const refundByBooking=new Map();
