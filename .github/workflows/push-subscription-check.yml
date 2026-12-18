@@ -1,0 +1,37 @@
+name: TIMOVO push subscription function check
+# Includes strict Web Push key-shape and request-size validation.
+
+on:
+  push:
+    branches: [main, feature/simple-role-dashboards]
+    paths:
+      - 'supabase/functions/manage-push-subscription/**'
+      - 'supabase/functions/push-notification-policy*'
+      - '.github/workflows/push-subscription-check.yml'
+  pull_request:
+    paths:
+      - 'supabase/functions/manage-push-subscription/**'
+      - 'supabase/functions/push-notification-policy*'
+      - '.github/workflows/push-subscription-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test push subscription ownership and input validation
+        run: deno test supabase/functions/manage-push-subscription/security_test.ts
+      - name: Test privacy-safe push payload policy
+        run: deno test supabase/functions/push-notification-policy_test.ts
+      - name: Type-check push notification policy
+        run: deno check supabase/functions/push-notification-policy.ts
+      - name: Type-check push subscription endpoint
+        run: deno check supabase/functions/manage-push-subscription/index.ts

@@ -1,0 +1,545 @@
+import fs from "node:fs";
+import vm from "node:vm";
+
+const html = fs.readFileSync("index.html", "utf8");
+
+// Mobile layout guardrails: retain the device viewport, stack the public landing
+// columns at phone widths, and keep keyboard focus visibly distinguishable.
+if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
+  throw new Error("The page must declare a device-width viewport for phone rendering.");
+}
+const phoneLayoutStart = html.indexOf("@media(max-width:820px){");
+const phoneLayoutEnd = html.indexOf("\n}", phoneLayoutStart);
+const phoneLayout = phoneLayoutStart >= 0 && phoneLayoutEnd > phoneLayoutStart
+  ? html.slice(phoneLayoutStart, phoneLayoutEnd)
+  : "";
+for (const rule of [
+  ".timovo-landing-grid{grid-template-columns:minmax(0,1fr)",
+  "min-height:0",
+  ".timovo-landing-showcase,.timovo-landing-account{min-width:0"
+]) {
+  if (!phoneLayout.includes(rule) && !html.includes(rule)) {
+    throw new Error("Phone layout must preserve a single-column, shrink-safe landing view: " + rule);
+  }
+}
+if (!/:focus-visible\s*\{[^}]*outline:\s*3px/i.test(html)) {
+  throw new Error("Keyboard users must receive a visible focus indicator.");
+}
+
+const styleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((match) => match[1]);
+if (styleBlocks.length === 0) throw new Error("No stylesheet blocks found.");
+for (const [index, css] of styleBlocks.entries()) {
+  const openingComments = (css.match(/\/\*/g) || []).length;
+  const closingComments = (css.match(/\*\//g) || []).length;
+  if (openingComments !== closingComments) {
+    throw new Error("Unbalanced CSS comments in style block " + (index + 1));
+  }
+}
+for (const damagedCss of ["minmax(0, 243, 106", "readable on phones{font-size", "compact{display:none}"]) {
+  if (html.includes(damagedCss)) throw new Error("Damaged dashboard CSS remains: " + damagedCss);
+}
+
+if (html.includes('id="timovo-simple-dashboard-navigation"') || html.includes("timovo-driver-shortcuts")) {
+  throw new Error("Redundant second driver shortcut navigation remains.");
+}
+if (html.includes(".timovo-simple-shortcuts")) throw new Error("Unused duplicate shortcut styles remain.");
+
+const driverVehiclesStart=html.indexOf("async function loadDriverVehiclesInternal()");
+const driverVehiclesEnd=html.indexOf("\nasync function loadDriverVehicleDocuments()",driverVehiclesStart);
+const driverVehicles=html.slice(driverVehiclesStart,driverVehiclesEnd);
+if(driverVehiclesStart<0||driverVehiclesEnd<0||
+   !driverVehicles.includes('String(b.id||"").localeCompare(String(a.id||""))')||
+   !driverVehicles.includes('if(currentUser?.id===editUserId&&window.timovoAccountRole==="driver"&&save.isConnected)')||
+   !driverVehicles.includes('v.verification_status==="approved"&&vehicleDocsCurrent(v)')||
+   !driverVehicles.includes('current(insurance,true)')||
+   !driverVehicles.includes('(!road||current(road,true))')){
+  throw new Error("Vehicle readiness must use deterministic latest-document selection, current approved required documents, and account-scoped edit recovery.");
+}
+
+const adminDriverQueueStart=html.indexOf("async function loadAdminDriverDocuments(messageBox){");
+const adminDriverQueueEnd=html.indexOf("\nasync function loadAdminVehicleReviews",adminDriverQueueStart);
+const adminVehicleQueueStart=adminDriverQueueEnd;
+const adminVehicleQueueEnd=html.indexOf("\nfunction ",adminVehicleQueueStart+10);
+const adminDocumentQueues=html.slice(adminDriverQueueStart,adminVehicleQueueEnd);
+if(adminDriverQueueStart<0||adminDriverQueueEnd<0||
+   (adminDocumentQueues.match(/String\(a\.id\|\|""\)\.localeCompare\(String\(b\.id\|\|""\)\)/g)||[]).length<2){
+  throw new Error("Administrator driver and vehicle document queues must use stable ID tie-breakers after submission time.");
+}
+if(!html.includes("const adminMfaScopedOperationSequences = new Map();")||
+   !html.includes('beginAdminMfaOperation("driver-document-queue")')||
+   !html.includes('beginAdminMfaOperation("vehicle-document-queue")')||
+   !html.includes("adminMfaScopedOperationSequences.get(operation.scope)===operation.scopeSequence")){
+  throw new Error("Administrator document queue refreshes must invalidate stale actions without cancelling unrelated admin work.");
+}
+
+const adminDocumentPriorityStart=html.indexOf("function adminDocumentExpiryPriority(doc,allDocs,ownerField){");
+const adminDocumentPriorityEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",adminDocumentPriorityStart);
+const adminDocumentPriority=html.slice(adminDocumentPriorityStart,adminDocumentPriorityEnd);
+const replacementLabelStart=html.indexOf("function documentReplacementLabel(doc,allDocs,ownerField){");
+const replacementLabelEnd=html.indexOf("\nlet latestDriverVerificationDocumentRequest",replacementLabelStart);
+const replacementLabel=html.slice(replacementLabelStart,replacementLabelEnd);
+if(adminDocumentPriorityStart<0||adminDocumentPriorityEnd<0||
+   !adminDocumentPriority.includes('String(b.id||"").localeCompare(String(a.id||""))')||
+   replacementLabelStart<0||replacementLabelEnd<0||
+   !replacementLabel.includes('String(other.id||"").localeCompare(String(doc.id||""))<0')){
+  throw new Error("Admin document queue must use the same deterministic submitted-at plus document-ID ordering as driver and database readiness checks.");
+}
+
+const driverFormStart=html.indexOf('document.getElementById("vehicleForm").onsubmit');
+const driverFormEnd=html.indexOf("\n  const driverDocuments=await loadDriverVerificationDocuments();",driverFormStart);
+const driverForms=html.slice(driverFormStart,driverFormEnd);
+if(driverFormStart<0||driverFormEnd<0||
+   !driverForms.includes('dashboardIsCurrent()&&currentUser?.id===formUserId&&window.timovoAccountRole==="driver"&&form.isConnected')||
+   !driverForms.includes('dashboardIsCurrent()&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&documentForm.isConnected')||
+   !driverForms.includes('dashboardIsCurrent()&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&vehicleDocumentForm.isConnected')){
+  throw new Error("Driver vehicle and verification forms must reject stale dashboard sessions and detached form controls.");
+}
+
+const driverRequestStart=html.indexOf("async function loadDriverOpenBookingsInternal()");
+const driverRequestEnd=html.indexOf("\nfunction statusMessage(",driverRequestStart);
+const driverRequestUi=html.slice(driverRequestStart,driverRequestEnd);
+if(driverRequestStart<0||driverRequestEnd<0||driverRequestUi.includes("pickupNavigation")||driverRequestUi.includes("destinationNavigation")||!driverRequestUi.includes('fullRoutePreview.textContent="Preview route in Google Maps ↗"')){
+  throw new Error("Driver booking cards must offer one clear full-route map action, not three overlapping map links.");
+}
+
+for (const id of ["passengerBookingsPanel", "notificationPanel", "safetySupportPanel", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
+  if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
+}
+for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Documents", "More tools"]) {
+  if (!html.includes('["' + label + '"') && !(label === "More tools" && html.includes('summary.textContent="More tools"'))) {
+    throw new Error("Missing concise dashboard navigation label: " + label);
+  }
+}
+for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & support"]) {
+  if (!html.includes('["' + label + '"')) throw new Error("Missing passenger primary action: " + label);
+}
+for (const label of ["Availability", "Trip requests", "Active trips", "Completed trips"]) {
+  if (!html.includes('["' + label + '"')) throw new Error("Missing driver primary action: " + label);
+}
+if(!html.includes("const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;") ||
+   !html.includes("      }finally{\n        if(isApplicantContextCurrent())button.disabled=false;\n      }")){
+  throw new Error("Driver application cleanup must not re-enable controls after an account or workspace switch.");
+}
+
+if(!html.includes('if(dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")b.disabled=false;') ||
+   !html.includes('if(dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver")button.disabled=false;')){
+  throw new Error("Driver onboarding save controls must only be restored in their original dashboard session.");
+}
+
+if (!html.includes('className="timovo-role-more-tools"') || !html.includes('className="timovo-role-more-grid"')) {
+  throw new Error("Secondary dashboard actions must be grouped in a collapsed More tools section.");
+}
+for (const obsolete of ["ctControlTowerNav", "ct-menu-toggle", "ct-more-tools", "timovo-account-coming", "driver-visual-banner", "driver-photo-sticker", "driver-visual-copy", "Apply to become a TIMOVO driver"]) {
+  if (html.includes(obsolete)) throw new Error("Obsolete hidden or duplicated content remains: " + obsolete);
+}
+
+const profilePhotoHandlerStart = html.indexOf('document.getElementById("profilePhoto").addEventListener("change",async event=>{');
+const profileSaveHandlerStart = html.indexOf('document.getElementById("saveProfile").addEventListener("click",async()=>{');
+const profileSaveHandlerEnd = html.indexOf('\n});\n', profileSaveHandlerStart) + 4;
+const profilePhotoHandlerEnd = profileSaveHandlerStart;
+const profilePhotoHandler = html.slice(profilePhotoHandlerStart, profilePhotoHandlerEnd);
+const profileSaveHandler = html.slice(profileSaveHandlerStart, profileSaveHandlerEnd);
+if (profilePhotoHandlerStart < 0 || profileSaveHandlerStart < 0 ||
+    !profilePhotoHandler.includes('const uploadId=++latestProfilePhotoUpload;') ||
+    !profilePhotoHandler.includes('uploadId===latestProfilePhotoUpload') ||
+    !profilePhotoHandler.includes('if(isUploadContextCurrent()){') ||
+    !profileSaveHandler.includes('if(isProfileContextCurrent())button.disabled=false;')) {
+  throw new Error("Profile photo uploads and profile saves must not update another account's controls after an identity change.");
+}
+const accountClearStart = html.indexOf("function clearAccountScopedWorkspace()");
+const accountClearEnd = html.indexOf("async function loadAdminPassengerSupport", accountClearStart);
+const accountClear = html.slice(accountClearStart, accountClearEnd);
+if (!accountClear.includes("latestProfilePhotoUpload++") ||
+    !accountClear.includes("profilePhotoUploadInProgress=false") ||
+    !accountClear.includes('document.getElementById("saveProfile")') ||
+    !accountClear.includes('document.getElementById("profilePhoto")')) {
+  throw new Error("Account changes must invalidate pending photo uploads and unlock profile controls for the next identity.");
+}
+
+if (!html.includes("async function loadAdminPassengerSupport()")) throw new Error("Admin passenger activity loader is missing.");
+
+const driverDashboardStart = html.indexOf("async function loadDriverDashboard()");
+const driverDashboardEnd = html.indexOf("async function timovoPublishTripLocation", driverDashboardStart);
+const driverDashboardSource = html.slice(driverDashboardStart, driverDashboardEnd);
+if (!driverDashboardSource.includes("const clearDriverOperationalPanels=()=>{") ||
+    (driverDashboardSource.match(/clearDriverOperationalPanels\(\);/g) || []).length < 2 ||
+    !driverDashboardSource.includes("latestDriverActiveTripsLoad++") ||
+    !driverDashboardSource.includes("latestDriverOpenBookingsLoad++") ||
+    !driverDashboardSource.includes('"driverActiveTrips"') ||
+    !driverDashboardSource.includes('"driverCompletedTrips"') ||
+    !driverDashboardSource.includes('"driverWeeklyGoals"') ||
+    !driverDashboardSource.includes("stopDriverTripLocationWatch()")) {
+  throw new Error("Driver operational panels and location sharing must be cleared when driver access cannot be confirmed.");
+}
+
+if (!html.includes("async function loadDriverDashboard()")) throw new Error("Driver dashboard loader is missing.");
+if (!html.includes("function openPublicBooking()")) throw new Error("Public booking entry point is missing.");
+for (const id of ["publicBookRide", "publicSmartBookingPanel", "driveSection"]) {
+  if (!html.includes('id="' + id + '"')) throw new Error("Missing public landing action: " + id);
+}
+if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication settings"') || html.includes('["Privacy & account controls"')) {
+  throw new Error("Passenger secondary actions duplicate the dedicated recruitment or account settings controls.");
+}
+if (!html.includes('["Book a ride","Choose a service and enter your journey","booking"]')) throw new Error("Passenger booking must remain the primary dashboard action.");
+if (!html.includes("function renderTimovoRoleQuickAccess(role)")) throw new Error("Role-aware quick access renderer is missing.");
+
+const roleActionTargets = [
+  "passengerBookingsPanel","notificationPanel","safetySupportPanel","supportCasesPanel",
+  "driverAvailability","driverOpenBookings","driverActiveTrips","driverCompletedTrips",
+  "driverApplication","driverVehicles","driverWeeklyGoals","driverAiPanel","profilePanel",
+  "adminOperationsOverview","adminBookingMonitor","adminApplications","ctPassengers",
+  "adminSafetyReports","adminDriverDocuments","ctTracking","ctRecords","ctVendors",
+  "adminOverviewCards","timovoSecurityCentre","adminAiPanel"
+];
+for (const target of roleActionTargets) {
+  if (!html.includes('id="' + target + '"') && !html.includes('.id="' + target + '"') && !html.includes('id=\\\"' + target + '\\\"')) {
+    throw new Error("Role quick-access destination is missing: " + target);
+  }
+}
+if (!html.includes('if(target==="booking"){openPassengerBooking();return;}')) {
+  throw new Error("Passenger quick access must open the real booking flow.");
+}
+if (!html.includes('grid.replaceChildren();') ||
+    !html.includes('document.querySelector("#accountSettingsHub .timovo-role-more-tools")?.remove()')) {
+  throw new Error("Role switching must replace old quick-access actions instead of stacking duplicate controls.");
+}
+
+const adminClearStart = html.indexOf("function clearAdminPrivatePanels()");
+const adminClearEnd = html.indexOf("function clearAccountScopedWorkspace", adminClearStart);
+if (adminClearStart < 0 || adminClearEnd < 0) throw new Error("Administrator private-panel cleanup function is missing.");
+const adminClear = html.slice(adminClearStart, adminClearEnd);
+for (const id of ["adminBookingMonitorList", "adminRefundList", "adminDriverDocuments", "adminVehicleReviews", "adminSafetyReports", "adminServiceAreas", "adminAiThread"]) {
+  if (!adminClear.includes('"' + id + '"')) throw new Error("Administrator private content is not cleared on access lock: " + id);
+}
+for (const id of ["adminBookingSearch", "adminAiPrompt"]) {
+  if (!adminClear.includes('"' + id + '"')) throw new Error("Administrator private input is not reset on access lock: " + id);
+}
+if (!adminClear.includes('adminBookingStatusFilter') || !adminClear.includes('adminAiStatus')) {
+  throw new Error("Administrator filters and AI status must reset when privileged access is locked.");
+}
+if (!adminClear.includes('adminMfaQr') || !adminClear.includes('adminMfaSecret') || !adminClear.includes('adminMfaChallengeCode')) {
+  throw new Error("Account transitions must clear rendered MFA QR codes, setup secrets and challenge codes.");
+}
+if (!adminClear.includes('pendingAdminMfaFactorId=null') || !adminClear.includes('adminMfaSetupBusy=false')) {
+  throw new Error("Account transitions must reset in-memory MFA state before another identity is loaded.");
+}
+const mfaRestartStart = html.indexOf('document.getElementById("adminMfaRestartEnroll")?.addEventListener("click", async () => {');
+const mfaRestartEnd = html.indexOf('document.getElementById("adminMfaVerifyEnroll")?.addEventListener("click", async () => {', mfaRestartStart);
+if (mfaRestartStart < 0 || mfaRestartEnd < 0) throw new Error("Administrator MFA restart handler is missing.");
+const mfaRestart = html.slice(mfaRestartStart, mfaRestartEnd);
+if (!mfaRestart.includes('const operation=beginAdminMfaOperation()') || (mfaRestart.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 5) {
+  throw new Error("Administrator MFA restart must re-check the original account after asynchronous security operations.");
+}
+const adminRefundStart = html.indexOf("async function loadAdminRefundQueue()");
+const adminRefundEnd = html.indexOf("async function submitAdminTripRefund(", adminRefundStart);
+const adminRefund = html.slice(adminRefundStart, adminRefundEnd);
+if (adminRefundStart < 0 || adminRefundEnd < 0 ||
+    !adminRefund.includes("const operation=beginAdminMfaOperation();") ||
+    (adminRefund.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 5) {
+  throw new Error("Refund queues and decision actions must remain bound to the initiating administrator identity.");
+}
+if (!adminRefund.includes("catch(_){") ||
+    (adminRefund.match(/finally\{/g) || []).length < 3 ||
+    !adminRefund.includes("if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())")) {
+  throw new Error("Refund review actions must recover from interrupted requests without leaving controls disabled or updating another admin session.");
+}
+const refundSubmitStart = html.indexOf("async function submitAdminTripRefund(");
+const refundSubmitEnd = html.indexOf("async function loadAdminDashboard(", refundSubmitStart);
+const refundSubmit = html.slice(refundSubmitStart, refundSubmitEnd);
+if (refundSubmitStart < 0 || refundSubmitEnd < 0 || !refundSubmit.includes("isCurrentAdminMfaOperation(operation)") || (refundSubmit.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 3) {
+  throw new Error("Paystack refund submission must stop before or after network work if administrator identity changes.");
+}
+const driverDocsStart = html.indexOf("async function loadAdminDriverDocuments(");
+const driverDocsEnd = html.indexOf("async function loadAdminVehicleReviews(", driverDocsStart);
+const driverDocs = html.slice(driverDocsStart, driverDocsEnd);
+if (driverDocsStart < 0 || driverDocsEnd < 0 ||
+    !driverDocs.includes('const operation=beginAdminMfaOperation("driver-document-queue");') ||
+    !driverDocs.includes("isCurrentAdminMfaOperation(operation)") ||
+    !driverDocs.includes("view.onclick=async()=>{\n   if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")) {
+  throw new Error("Driver document previews and review actions must remain bound to the initiating administrator identity.");
+}
+const vehicleReviewsStart = html.indexOf("async function loadAdminVehicleReviews(");
+const vehicleReviewsEnd = html.indexOf("async function loadAdminSafetyReports(", vehicleReviewsStart);
+const vehicleReviews = html.slice(vehicleReviewsStart, vehicleReviewsEnd);
+if (vehicleReviewsStart < 0 || vehicleReviewsEnd < 0 ||
+    !vehicleReviews.includes('const operation=beginAdminMfaOperation("vehicle-document-queue");') ||
+    (vehicleReviews.match(/isCurrentAdminMfaOperation\(operation\)/g) || []).length < 7) {
+  throw new Error("Vehicle previews and approval/rejection actions must remain bound to the initiating administrator identity.");
+}
+if (!vehicleReviews.includes('The vehicle rejection request was interrupted. Refresh the review queue and verify its status before retrying.') ||
+    !vehicleReviews.includes('The private document link request was interrupted. Refresh the vehicle queue and try again.') ||
+    !vehicleReviews.includes('finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())view.disabled=false;}')) {
+  throw new Error("Vehicle rejection and private document preview actions must recover safely from interrupted requests.");
+}
+const vehicleDocumentDecision=vehicleReviews.slice(vehicleReviews.indexOf('db.rpc("admin_review_vehicle_document"'),vehicleReviews.indexOf('if(vehicle.verification_status!=="approved")'));
+const vehicleApprovalDecision=vehicleReviews.slice(vehicleReviews.indexOf('if(vehicle.verification_status!=="approved")'),vehicleReviews.indexOf('if(vehicle.verification_status!=="rejected")'));
+const vehicleRejectionDecision=vehicleReviews.slice(vehicleReviews.indexOf('if(vehicle.verification_status!=="rejected")'));
+if(!vehicleDocumentDecision.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;") ||
+   (vehicleDocumentDecision.match(/if\(!isCurrentAdminMfaOperation\(operation\)\|\|!isCurrentAdminWorkspace\(\)\)return;/g)||[]).length<4 ||
+   !vehicleApprovalDecision.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;") ||
+   !vehicleApprovalDecision.includes("finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())") ||
+   !vehicleRejectionDecision.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;") ||
+   !vehicleRejectionDecision.includes("The vehicle rejection request was interrupted.")){
+ throw new Error("Every vehicle document and vehicle decision must recheck administrator identity after confirmation and network work, and recover controls safely.");
+}
+
+const tripSafetyStart=html.indexOf("function addTripSafetyReport(");
+const tripSafetyEnd=html.indexOf("function requestCancellationReason",tripSafetyStart);
+const tripSafety=html.slice(tripSafetyStart,tripSafetyEnd);
+if(tripSafetyStart<0||tripSafetyEnd<0||
+   !tripSafety.includes("panel.isConnected&&container.isConnected")||
+   !tripSafety.includes("submit_trip_safety_report")||
+   !tripSafety.includes("if(!isReportCurrent())return;")||
+   !tripSafety.includes("Your report history request was interrupted. Refresh the trip to try again.")||
+   !tripSafety.includes("contact TIMOVO support before submitting again, to avoid duplicate reports.")||
+   !tripSafety.includes("Call Nigeria's emergency number 112 first.")){
+ throw new Error("Passenger and driver safety reporting must be tied to the active trip panel, preserve emergency guidance, and recover interrupted report-history requests.");
+}
+
+const safetyReportsStart=html.indexOf("async function loadAdminSafetyReports(");
+const safetyReportsEnd=html.indexOf("let pendingAdminMfaFactorId",safetyReportsStart);
+const safetyReports=html.slice(safetyReportsStart,safetyReportsEnd);
+if(safetyReportsStart<0||safetyReportsEnd<0||
+   !safetyReports.includes('beginAdminMfaOperation("safety-report-queue")')||
+   !safetyReports.includes('The safety-report queue request was interrupted. Refresh and try again.')||
+   !safetyReports.includes("const render=()=>{\n  if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")||
+   !safetyReports.includes("if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")||
+   !safetyReports.includes("const isSameAdmin=()=>isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace()")||
+   !safetyReports.includes("refresh.onclick=()=>{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())")||
+   !safetyReports.includes("button.onclick=()=>{if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;")){
+ throw new Error("Safety report queues and review actions must be scoped to the active administrator queue load.");
+}
+
+for (const [name,nextName] of [
+  ["loadAdminBookingMonitor","loadAdminPassengerSupport"],
+  ["loadAdminPassengerSupport","loadAdminRefundQueue"],
+  ["loadAdminOperationsOverview","loadAdminBookingMonitor"]
+]) {
+  const start=html.indexOf("async function "+name+"(");
+  const end=html.indexOf("async function "+nextName+"(",start+1);
+  const source=html.slice(start,end);
+  if(start<0||end<0||!source.includes("const operation=beginAdminMfaOperation();")||
+     !source.includes("isCurrentAdminMfaOperation(operation)")||
+     !source.includes("isCurrentAdminWorkspace()")) {
+    throw new Error(name+" must not render stale administrator data after an account switch.");
+  }
+}
+if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\n    const term =')) {
+  throw new Error("Booking monitor filters must not redraw data from a previous administrator session.");
+}
+if (!html.includes('if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;\n  const q=')) {
+  throw new Error("Passenger support search must not redraw data from a previous administrator session.");
+}
+
+const adminLoadStart = html.indexOf("async function loadAdminDashboard()");
+const adminLoadEnd = html.indexOf("function start()", adminLoadStart);
+const adminLoad = html.slice(adminLoadStart, adminLoadEnd);
+if (adminLoadStart < 0 || adminLoadEnd < 0 ||
+    !adminLoad.includes('if(!isCurrentAdminLoad()||!isCurrentAdminWorkspace())return;') ||
+    !adminLoad.includes('admin_set_driver_verification')) {
+  throw new Error("Driver approval and private recruitment contact actions must stop after administrator identity changes.");
+}
+const privacyRecordsStart = html.indexOf("async function loadPlatformRecords(reset=true)");
+const privacyRecordsEnd = html.indexOf("function renderPlatformRecords()", privacyRecordsStart);
+const privacyRecords = html.slice(privacyRecordsStart, privacyRecordsEnd);
+if (privacyRecordsStart < 0 || privacyRecordsEnd < 0 ||
+    !privacyRecords.includes("isCurrentAdminMfaOperation(operation)") ||
+    !privacyRecords.includes("isCurrentAdminWorkspace()")) {
+  throw new Error("Administrator privacy records must not render after the privileged workspace is revoked.");
+}
+if (!html.includes('PRIVACY REQUEST · "+nextStatus.replaceAll("_"," ").toUpperCase()')) {
+  throw new Error("Privacy request review controls are missing from the administrator workspace.");
+}
+const serviceAreasStart = html.indexOf("async function loadAdminServiceAreas(");
+const serviceAreasEnd = html.indexOf("function requestInlineAdminRejection(", serviceAreasStart);
+const serviceAreas = html.slice(serviceAreasStart, serviceAreasEnd);
+if (serviceAreasStart < 0 || serviceAreasEnd < 0 || !serviceAreas.includes("const isSameAdmin=()=>isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace();") || !serviceAreas.includes("if(!isSameAdmin())return;")) {
+  throw new Error("Service-area changes must stop updating the page after administrator identity changes.");
+}
+const mfaStart = html.indexOf("async function startAdminMfaEnrollment()");
+const mfaEnd = html.indexOf("async function prepareAdminMfa(", mfaStart);
+const mfaEnrollment = html.slice(mfaStart, mfaEnd);
+if (mfaStart < 0 || mfaEnd < 0 || !mfaEnrollment.includes("if(isCurrentAdminMfaOperation(operation)){") || !mfaEnrollment.includes("adminMfaSetupBusy = false;")) {
+  throw new Error("An old MFA enrollment request must not reset the busy state of a newer administrator session.");
+}
+const safetyStart = html.indexOf("async function loadAdminSafetyReports(");
+const safetyEnd = html.indexOf("let pendingAdminMfaFactorId", safetyStart);
+const safetyQueue = html.slice(safetyStart, safetyEnd);
+if (safetyStart < 0 || safetyEnd < 0 || !safetyQueue.includes("const expectedAdminUserId=currentUser?.id||null;") || !safetyQueue.includes("if(!isSameAdmin())return;")) {
+  throw new Error("Confidential safety-report decisions must stop after the reviewing administrator account changes.");
+}
+if (!safetyQueue.includes("const safeReports=Array.isArray(reports)?reports:[];")) {
+  throw new Error("Safety report rendering must safely handle an empty or unavailable result set.");
+}
+if (!html.includes("Finish or safely hand off your active trip before switching to the passenger workspace.")) {
+  throw new Error("Driver workspace switching must be blocked while an assigned trip is active.");
+}
+if (!html.includes('.in("status",["accepted","arrived","in_progress"]).limit(1)')) {
+  throw new Error("Workspace switching must verify active driver trips before leaving.");
+}
+if (!html.includes("clearAccountScopedWorkspace();")) {
+  throw new Error("Workspace switching must clear stale role-specific rendered data before reloading.");
+}
+const workspaceCleanupStart=html.indexOf("function clearAccountScopedWorkspace()");
+const workspaceCleanupEnd=html.indexOf("async function loadAdminPassengerSupport()",workspaceCleanupStart);
+const workspaceCleanup=html.slice(workspaceCleanupStart,workspaceCleanupEnd);
+for(const panelId of ["supportCasesPanel","driverAiPanel","safetySupportPanel","trustedContactsCard","notificationPanel","profilePanel"]){
+  if(!workspaceCleanup.includes('"'+panelId+'"')){
+    throw new Error("Account transitions must hide the previously opened private panel: "+panelId+".");
+  }
+}
+if(!workspaceCleanup.includes("timovoAiRequestSequence.passenger++")||
+   !workspaceCleanup.includes("timovoAiRequestSequence.driver++")||
+   !workspaceCleanup.includes("timovoAiRequestSequence.admin++")||
+   !workspaceCleanup.includes('"passengerAiThread","driverAiThread","adminAiThread"')||
+   !workspaceCleanup.includes('"passengerAiPrompt","driverAiPrompt","adminAiPrompt"')||
+   !workspaceCleanup.includes('"passengerAiSend","driverAiSend","adminAiSend"')){
+  throw new Error("Account transitions must invalidate and clear every passenger, driver and administrator AI conversation and prompt.");
+}
+const aiHandlerStart=html.indexOf("async function sendTimovoAssistantMessage(");
+const aiHandlerEnd=html.indexOf('\ndocument.addEventListener("click",event=>',aiHandlerStart);
+const aiHandler=html.slice(aiHandlerStart,aiHandlerEnd);
+if(aiHandlerStart<0||aiHandlerEnd<0||
+   !aiHandler.includes("const isCurrentRequest=()")||
+   !aiHandler.includes("if(!isCurrentRequest())return;")||
+   !aiHandler.includes("if(isCurrentRequest())button.disabled=false;")){
+  throw new Error("Private AI replies must be tied to the same signed-in account and role across every async boundary.");
+}
+if (!html.includes("if(driverPresenceWatchId!==null)await timovoStopDriverPresence();")) {
+  throw new Error("Leaving the driver workspace must stop online-presence location sharing.");
+}
+if (!html.includes("adminDashboardLoadSequence++;")) {
+  throw new Error("Account transitions must invalidate in-flight administrator dashboard reads.");
+}
+if (!html.includes("clearAdminPrivatePanels();")) {
+  throw new Error("Account transitions must clear previously rendered administrator records.");
+}
+if (!html.includes('adminDashboard.classList.remove("admin-authorized","admin-mfa-gate")')) {
+  throw new Error("Account transitions must revoke the previous administrator visual authorization state.");
+}
+const rejectionHelperStart = html.indexOf("function requestInlineAdminRejection(");
+const rejectionHelperEnd = html.indexOf("async function loadAdminDriverDocuments(", rejectionHelperStart);
+const rejectionHelper = html.slice(rejectionHelperStart, rejectionHelperEnd);
+if (rejectionHelperStart < 0 || rejectionHelperEnd < 0 ||
+    !rejectionHelper.includes('status.setAttribute("aria-live","polite")') ||
+    !rejectionHelper.includes("catch(_){") ||
+    !rejectionHelper.includes("editor.isConnected&&isCurrentAdminWorkspace()")) {
+  throw new Error("Inline administrator rejection submissions must recover from interrupted requests without updating a revoked workspace.");
+}
+const passengerBookingStart=html.indexOf("async function loadBookingsInternal(loadId){");
+const passengerBookingEnd=html.indexOf("\nasync function loadBookings(",passengerBookingStart);
+const passengerBookingUi=html.slice(passengerBookingStart,passengerBookingEnd);
+if(passengerBookingStart<0||passengerBookingEnd<0||passengerBookingUi.includes("const progressNote=")||!passengerBookingUi.includes("const passengerStatusGuidance=")||!passengerBookingUi.includes("const stepList=document.createElement(\"ol\");")) {
+  throw new Error("Passenger booking cards should show one status explanation alongside the journey progress timeline.");
+}
+const driverRequestTitle=driverRequestUi.slice(driverRequestUi.indexOf("const title = document.createElement(\"strong\");"),driverRequestUi.indexOf("const route = document.createElement(\"div\");"));
+if(!driverRequestTitle.includes('title.textContent = (job.service_type || "BOOKING").toUpperCase() + " · REQUEST";')) {
+  throw new Error("Driver request cards should not repeat the city in both the title and route.");
+}
+if(driverRequestUi.includes("NEW REQUEST")||!driverRequestUi.includes('fareNote.textContent = "Set your final fare. The passenger chooses; the trip is assigned only after acceptance.";')) {
+  throw new Error("Driver request cards should avoid redundant freshness badges and use concise fare guidance.");
+}
+const tripChatStart=html.indexOf("function renderTripChat(container,bookingId){");
+const tripChatEnd=html.indexOf("\nasync function startTripPayment(",tripChatStart+20);
+const tripChatUi=html.slice(tripChatStart,tripChatEnd);
+if(!tripChatUi.includes("const renderedChatMessageIds=new Set();")||!tripChatUi.includes("renderedChatMessageIds.has(item.id)")||tripChatUi.includes('list.innerHTML=""')){
+  throw new Error("Trip chat refresh must preserve existing message nodes and append only new messages.");
+}
+if(tripChatStart<0||tripChatEnd<0||!tripChatUi.includes('list.setAttribute("role","log");')||!tripChatUi.includes('list.setAttribute("aria-live","polite");')||!tripChatUi.includes('list.setAttribute("aria-relevant","additions");')||!tripChatUi.includes('list.setAttribute("aria-atomic","false");')){
+  throw new Error("Trip chat should announce new messages without repeatedly reading the entire conversation.");
+}
+for(const id of ["bookingMessage","driverMessage"]){
+  const statusMarkup=html.match(new RegExp('<div id="'+id+'" class="status"[^>]*>'));
+  if(!statusMarkup||!statusMarkup[0].includes('role="status"')||!statusMarkup[0].includes('aria-live="polite"')||!statusMarkup[0].includes('aria-atomic="true"')){
+    throw new Error(id+" must announce changing trip status messages to assistive technology.");
+  }
+}
+const liveAvailabilityStart=html.indexOf('<script id="timovo-live-availability-script">');
+const liveAvailabilityEnd=html.indexOf("</script>",liveAvailabilityStart);
+const liveAvailability=html.slice(liveAvailabilityStart,liveAvailabilityEnd);
+if(liveAvailabilityStart<0||liveAvailabilityEnd<0||
+   !liveAvailability.includes("liveSession=0")||
+   !liveAvailability.includes("const session=liveSession,passengerId=currentUser?.id;")||
+   !liveAvailability.includes('session===liveSession&&!!passengerId&&currentUser?.id===passengerId&&window.timovoAccountRole==="passenger"')||
+   !liveAvailability.includes("if(!isCurrent())return;")||
+   !liveAvailability.includes("active=false;liveSession++;")||
+   !liveAvailability.includes("if(active&&session!==liveSession&&currentUser&&window.timovoAccountRole==="+"\"passenger\""+")refresh();")) {
+  throw new Error("Passenger live-driver refreshes must ignore stale results after the panel closes or the account/workspace changes, and restart promptly on a new session.");
+}
+if(!liveAvailability.includes("for(const marker of driverMarkers.values())map.removeLayer(marker);")||
+   !liveAvailability.includes("driverMarkers.clear();")) {
+  throw new Error("Passenger live-driver map markers must be cleared when live availability is stopped.");
+}
+const liveFailureHandler=liveAvailability.slice(liveAvailability.indexOf("}catch(error){"),liveAvailability.indexOf("}finally{"));
+if(!liveFailureHandler.includes("for(const marker of driverMarkers.values()){if(map)map.removeLayer(marker);}")||
+   !liveFailureHandler.includes("driverMarkers.clear();")||
+   !liveFailureHandler.includes("renderDrivers([]);")||
+   !liveFailureHandler.includes('updated.textContent="Availability not verified"')) {
+  throw new Error("A failed passenger live-availability refresh must remove stale driver markers and cards instead of presenting old locations as live.");
+}
+// Every role shortcut must resolve to a real destination. These controls are
+// generated dynamically, so a missing target would otherwise fail silently
+// only after a signed-in user taps it on a phone.
+const roleShortcutTargets = [
+  "passengerBookingsPanel", "notificationPanel", "safetySupportPanel",
+  "driverAvailability", "driverOpenBookings", "driverActiveTrips",
+  "driverCompletedTrips", "driverApplication", "driverVehicles",
+  "driverWeeklyGoals", "driverAiPanel", "adminOperationsOverview",
+  "adminBookingMonitor", "adminApplications", "ctPassengers",
+  "adminSafetyReports", "adminDriverDocuments", "ctTracking", "ctRecords",
+  "ctVendors", "adminOverviewCards", "timovoSecurityCentre", "adminAiPanel",
+  "supportCasesPanel", "profilePanel"
+];
+for (const target of roleShortcutTargets) {
+  if (!html.includes('id="' + target + '"')) {
+    throw new Error("Role dashboard shortcut points to a missing destination: " + target);
+  }
+}
+const roleQuickAccessStart = html.indexOf("function renderTimovoRoleQuickAccess(role){");
+const roleQuickAccessEnd = html.indexOf("\nfunction moveTimovoRolePanelsIntoAccount()", roleQuickAccessStart);
+const roleQuickAccess = html.slice(roleQuickAccessStart, roleQuickAccessEnd);
+if (roleQuickAccessStart < 0 || roleQuickAccessEnd < 0 ||
+    !roleQuickAccess.includes('if(target==="booking"){openPassengerBooking();return;}') ||
+    !roleQuickAccess.includes('if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate"))')) {
+  throw new Error("Role shortcuts must retain their special booking entry and administrator MFA gate.");
+}
+const adminGatePosition=roleQuickAccess.indexOf('if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate"))');
+for(const specialTarget of ['if(target==="safetySupportPanel")','if(target==="supportCasesPanel")','if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target))']){
+  if(adminGatePosition<0||roleQuickAccess.indexOf(specialTarget)<0||adminGatePosition>roleQuickAccess.indexOf(specialTarget)){
+    throw new Error("Administrator two-step verification must run before every special-case shortcut action.");
+  }
+}
+
+const workspaceSwitchStart=html.indexOf("async function switchTimovoWorkspace(workspace){");
+const workspaceSwitchEnd=html.indexOf("\nfunction renderTimovoRoleQuickAccess(role)",workspaceSwitchStart);
+const workspaceSwitch=html.slice(workspaceSwitchStart,workspaceSwitchEnd);
+if(workspaceSwitchStart<0||workspaceSwitchEnd<0||
+   !workspaceSwitch.includes('if(activeTripsError||!Array.isArray(activeTrips))')||
+   !workspaceSwitch.includes('if(activeTrips.length){')||
+   workspaceSwitch.indexOf('if(activeTripsError||!Array.isArray(activeTrips))')>workspaceSwitch.indexOf('clearAccountScopedWorkspace();')){
+  throw new Error("Driver workspace switching must fail closed unless the active-trip check returns a confirmed array with no active journeys.");
+}
+if(!workspaceSwitch.includes('driverPresenceWatchId!==null||driverPresenceHeartbeatId!==null||driverPresenceUserEnabled')||
+   !workspaceSwitch.includes('const presenceCleared=await timovoStopDriverPresence();')||
+   !workspaceSwitch.includes('if(!presenceCleared){')||
+   !workspaceSwitch.includes('stopDriverTripLocationWatch();')||
+   !html.includes('return !!ownerUserId&&!clearFailed;')){
+  throw new Error("Leaving the driver workspace must confirm server-side presence cleanup and block the switch if clearing the last location fails.");
+}
+
+
+const profilePhotoLabel=html.slice(html.indexOf('id="profilePanel"'),html.indexOf('id="communicationSettingsPanel"'));
+if(!profilePhotoLabel.includes('for="profilePhoto"')||
+   !profilePhotoLabel.includes('JPG, PNG, WEBP or iPhone HEIC/HEIF')||
+   !profilePhotoLabel.includes('role="status" aria-live="polite" aria-atomic="true"')){
+  throw new Error("Profile photo guidance must name supported iPhone formats, and save feedback must be announced accessibly.");
+}
+
+const profilePhotoInput=profilePhotoLabel.match(/<input\b[^>]*id="profilePhoto"[^>]*>/i)?.[0]||"";
+for(const mime of ["image/jpeg","image/png","image/webp","image/heic","image/heif"]){
+  if(!profilePhotoInput.includes(mime)) throw new Error("The iPhone profile photo picker must accept "+mime+".");
+}
+if(!profilePhotoInput.includes('type="file"')) throw new Error("Profile photo selection must remain a native file picker.");
+
+
+console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
