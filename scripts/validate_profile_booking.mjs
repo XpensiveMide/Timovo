@@ -841,4 +841,71 @@ for (const [label, snippet] of [
 }
 if ((html.match(/mailto:timovo\.official@gmail\.com/g) || []).length < 4) throw new Error("Official support email must be linked from public and account support surfaces.");
 
-console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
+// Express/Logistics passenger tracking must remain optional until its additive migration is present.
+const passengerDeliverySection=section(
+  "async function loadBookingsInternal(loadId){",
+  "function statusMessage(",
+  "passenger Express/Logistics delivery history"
+);
+for(const value of [
+  'const courierBookingIds=data.filter(item=>["express","logistics"].includes(item.service_type)).map(item=>item.id);',
+  'select("id,recipient_name,recipient_phone,package_description,package_category,package_weight_kg,delivery_instructions,delivery_status")',
+  'select("booking_id,event_type,note,created_at,proof_object_path")',
+  "deliveryTrackingAvailable=true;",
+  "deliveryEventsAvailable=true;",
+  'deliveryEventsByBooking.get(event.booking_id).push(event);',
+  'if(event.proof_object_path&&event.event_type==="delivered"){',
+  'createSignedUrl(event.proof_object_path,300)',
+  'if(!isCurrentPassengerLoad()||!proof.isConnected)return;',
+  'image.referrerPolicy="no-referrer";',
+  'image.alt="Private proof-of-delivery image";',
+  'deliveryEventsAvailable?"No parcel handover updates have been recorded yet.":"Delivery activity could not be loaded right now. Refresh to try again."'
+]) requireText(passengerDeliverySection,value,"passenger delivery tracking invariant: "+value);
+if(passengerDeliverySection.includes("getPublicUrl(")||passengerDeliverySection.includes("createPublicUrl(")){
+  throw new Error("Passenger proof-of-delivery display must never create a public storage URL.");
+}
+
+// Driver delivery controls must only advance supported milestones, require a
+// confirmation for handovers, and require a proof image for delivery completion.
+const driverDeliverySection=section(
+  "function renderDriverDeliveryPanel(",
+  "async function loadDriverActiveTripsInternal(",
+  "driver Express/Logistics delivery controls"
+);
+for(const value of [
+  'if(delivery.delivery_status==="awaiting_pickup")action("picked_up","Confirm parcel picked up");',
+  'if(delivery.delivery_status==="picked_up")action("in_transit","Mark parcel in transit");',
+  'if(["picked_up","in_transit"].includes(delivery.delivery_status))action("delivery_attempted","Record delivery attempt");',
+  'action("delivered","Complete delivery · upload proof",true)',
+  'action("failed_delivery","Mark delivery unsuccessful")',
+  'window.confirm("Confirm that the parcel has been handed to the named recipient at the correct destination.',
+  'if(eventType==="delivered"&&file===null)',
+  'db.storage.from("delivery-proof").upload(proofPath,file',
+  'db.from("delivery_tracking_events").insert({',
+  'if(!isCurrent())return;',
+  'if(!savedEvent?.id)'
+]) requireText(driverDeliverySection,value,"driver delivery milestone invariant: "+value);
+
+// Database-side controls are the authority: an assigned driver must be active,
+// delivered events require a real private proof object, and proof access is
+// restricted to booking participants.
+const deliveryMigration=fs.readFileSync(
+  "supabase/migrations/20261218010000_add_express_logistics_delivery_tracking.sql",
+  "utf8"
+);
+for(const value of [
+  "VALUES ('delivery-proof', 'delivery-proof', false, 5242880",
+  'CREATE POLICY "Delivery participants read tracking events"',
+  'b.customer_id = (SELECT auth.uid()) OR b.driver_id = (SELECT auth.uid())',
+  'CREATE POLICY "Assigned delivery drivers record tracking events"',
+  'actor_id = (SELECT auth.uid())',
+  'b.driver_id = (SELECT auth.uid())',
+  "b.status IN ('accepted','arrived','in_progress')",
+  "IF NEW.event_type = 'delivered' AND NEW.proof_object_path IS NULL THEN",
+  "The proof-of-delivery file could not be verified",
+  'CREATE POLICY "Delivery participants read proof files"',
+  'CREATE POLICY "Assigned delivery drivers upload proof files"',
+  "REVOKE ALL ON FUNCTION public.timovo_apply_delivery_tracking_event() FROM PUBLIC, anon, authenticated;"
+]) requireText(deliveryMigration,value,"delivery database security invariant: "+value);
+
+console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking, Express/Logistics tracking, private proof access, and delivery database security checks.");
