@@ -78,19 +78,22 @@ stable
 security definer
 set search_path=''
 as $$
-declare v_user uuid:=auth.uid(); v_admin boolean; v_driver boolean; v_passenger_grant boolean; v_pending boolean;
+declare v_user uuid:=auth.uid(); v_admin boolean; v_driver boolean; v_passenger_grant boolean; v_pending boolean; v_latest_request jsonb;
 begin
  if v_user is null then raise exception 'Sign in required.' using errcode='42501'; end if;
  select exists(select 1 from public.admin_users a where a.user_id=v_user) into v_admin;
  select exists(select 1 from public.drivers d where d.id=v_user) into v_driver;
  select exists(select 1 from public.workspace_role_grants g where g.user_id=v_user and g.workspace='passenger') into v_passenger_grant;
  select exists(select 1 from public.workspace_role_requests r where r.user_id=v_user and r.requested_workspace='passenger' and r.status='pending') into v_pending;
+ select jsonb_build_object('status',r.status,'admin_note',r.admin_note,'created_at',r.created_at,'updated_at',r.updated_at)
+ into v_latest_request from public.workspace_role_requests r where r.user_id=v_user and r.requested_workspace='passenger' order by r.created_at desc limit 1;
  return jsonb_build_object(
   'is_admin',v_admin,
   'driver_allowed',not v_admin and v_driver,
   'passenger_allowed',not v_admin and exists(select 1 from public.profiles p where p.id=v_user and p.role='customer') and (not v_driver or v_passenger_grant),
   'passenger_granted',v_passenger_grant,
-  'passenger_request_pending',v_pending
+  'passenger_request_pending',v_pending,
+  'latest_passenger_request',v_latest_request
  );
 end;
 $$;
