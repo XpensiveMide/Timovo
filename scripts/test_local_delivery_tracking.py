@@ -129,7 +129,9 @@ def main():
                 {"delivery_status": "delivered"},
                 expected={200, 400, 401, 403}
             )
-            print(f"PASS: {label} cannot directly change delivery_status (HTTP {status})")
+            if status == 200 and payload:
+                fail(f"{label} directly changed delivery_status: {payload!r}")
+            print(f"PASS: {label} direct update was denied (HTTP {status}; empty RLS result is allowed)")
 
         _, initial_booking, _ = request(
             "GET", f"{api}/rest/v1/bookings?id=eq.{booking_id}&select=delivery_status",
