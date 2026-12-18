@@ -885,6 +885,48 @@ def main():
         check=True, capture_output=True, text=True, timeout=30
     )
 
+    # The real INSERT guard intentionally forces every driver upload to pending.
+    # Approve these disposable fixtures through the same MFA-protected RPCs used
+    # by administrators; do not disable document review or integrity triggers.
+    admin_review_headers = {
+        **anon_headers,
+        "Authorization": f"Bearer {aal2_token}",
+    }
+
+    def approve_fixture_document(table, rpc, object_path_value):
+        lookup = subprocess.run(
+            ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+             f"SELECT id FROM public.{table} WHERE object_path='{object_path_value}'"],
+            check=True, capture_output=True, text=True, timeout=20
+        ).stdout.strip()
+        if not lookup:
+            fail(f"Could not find seeded {table} fixture for {object_path_value}")
+        request(
+            "POST", f"{api}/rest/v1/rpc/{rpc}", admin_review_headers,
+            {"p_document_id": lookup, "p_status": "approved",
+             "p_admin_note": "Disposable local CI fixture"},
+            expected={200}
+        )
+
+    for index, (race_driver_id, race_vehicle_id) in enumerate(zip(race_driver_ids, race_vehicle_ids)):
+        approve_fixture_document(
+            "driver_verification_documents", "admin_review_driver_document",
+            f"{race_driver_id}/{run_tag}-race-identity-{index}.pdf"
+        )
+        approve_fixture_document(
+            "driver_verification_documents", "admin_review_driver_document",
+            f"{race_driver_id}/{run_tag}-race-licence-{index}.pdf"
+        )
+        approve_fixture_document(
+            "vehicle_verification_documents", "admin_review_vehicle_document",
+            f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-registration-{index}.pdf"
+        )
+        approve_fixture_document(
+            "vehicle_verification_documents", "admin_review_vehicle_document",
+            f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-insurance-{index}.pdf"
+        )
+    print("PASS: synthetic race documents were approved through the real AAL2 administrator review RPCs")
+
     race_sql_a = (
         "BEGIN; SET LOCAL ROLE authenticated; "
         f"SELECT set_config('request.jwt.claim.sub','{passenger_id}',true); "
