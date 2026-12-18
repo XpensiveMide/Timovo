@@ -1022,12 +1022,23 @@ def main():
     race_offer_seed_sql = f"""
     SELECT set_config('request.jwt.claim.sub','{driver_id}',false);
     SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',false);
+    -- Refresh immediately before each real offer trigger checks the 90-second
+    -- location window. Use clock_timestamp() so the value is current even
+    -- when this SQL batch has spent time in earlier statements.
+    INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
+    VALUES ('{driver_id}',7.5,5.0,clock_timestamp())
+    ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
+      longitude=excluded.longitude,updated_at=excluded.updated_at;
     INSERT INTO public.driver_offers
       (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
     VALUES ('{race_offer_a}','{race_booking_id}','{driver_id}',1800,
       '{vehicle_id}',false,'none');
     SELECT set_config('request.jwt.claim.sub','{observer_id}',false);
     SELECT set_config('request.jwt.claims','{{"sub":"{observer_id}","role":"authenticated","aal":"aal1"}}',false);
+    INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
+    VALUES ('{observer_id}',7.5,5.0,clock_timestamp())
+    ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
+      longitude=excluded.longitude,updated_at=excluded.updated_at;
     INSERT INTO public.driver_offers
       (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
     VALUES ('{race_offer_b}','{race_booking_id}','{observer_id}',1900,
