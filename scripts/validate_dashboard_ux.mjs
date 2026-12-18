@@ -973,9 +973,9 @@ for(const token of [
  "v_booking.created_at <= pg_catalog.now() - interval '30 minutes'",
  "this immediate booking has expired",
  "v_booking.scheduled_at <= pg_catalog.now()",
- "could not align scheduled offer submission with the pickup-time expiry boundary",
- "could not locate driver offer expiry guard insertion point",
- "could not locate passenger acceptance expiry guard insertion point"
+ "this booking is outside its active dispatch window",
+ "the scheduled pickup time has passed",
+ "this scheduled booking is not yet in its driver dispatch window"
 ]) {
  if(!bookingExpiryMigration.toLowerCase().includes(token))throw new Error("Server-side immediate/scheduled booking expiry guard is missing: "+token);
 }
