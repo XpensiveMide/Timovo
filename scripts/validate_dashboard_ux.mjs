@@ -1075,3 +1075,10 @@ const paymentStatus=fs.readFileSync("supabase/functions/trip-payment-status/inde
 if(!paymentStatus.includes("We could not reach Paystack to verify this payment. Its status has not been changed. Do not pay again; refresh and check again shortly.")) throw new Error("Payment return verification must give a safe retry response when Paystack is unreachable.");
 if(!paymentStatus.includes("catch {") || !paymentStatus.includes("let verifyResponse: Response;")) throw new Error("Payment return verification must catch provider network failures rather than leave an unhandled exception.");
 
+if (!paymentStatus.includes('.eq("payer_id", userData.user.id)')) throw new Error("Payment return lookup must be restricted to the authenticated payer.");
+for (const token of ["tx?.reference !== reference", "tx?.currency !== attempt.currency", "Number(tx?.amount) !== expectedKobo", 'String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)', 'attempt.status !== "pending"', "return reply({ status: \"pending\", reference"]) {
+ if (!paymentStatus.includes(token)) throw new Error("Payment return must validate Paystack reference, currency, exact amount, booking metadata and pending state: "+token);
+}
+if (!paymentStatus.includes("}, 503, origin);") || !paymentStatus.includes("attempt.status !== \"pending\"")) throw new Error("Unreachable Paystack must return a retryable 503 without changing a non-pending attempt.");
+
+
