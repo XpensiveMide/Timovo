@@ -34,6 +34,8 @@ Duplicated branch versions observed:
 
 These are version-ledger comparisons, not proof that the live schema is missing the corresponding SQL changes. Some live migrations may have been applied under different versions or names. The schema and function definitions must be compared before deciding whether a migration is already represented.
 
+A source-level review of the 21 files across those 8 duplicate-version groups confirms they are not safely reorderable by filename alone: the set includes table constraints and indexes, replacement definitions for booking/dispatch/refund RPCs, private-schema storage authorization changes, driver-location write guards, and notification trigger/function changes. In particular, the two `20261215170000` files define distinct notification paths, while a later migration removes older duplicate offer-notification triggers. This is a dependency signal to trace through the subsequent migration history, not permission to choose an arbitrary order or renumber the files. No duplicate version was changed.
+
 ## Required release procedure
 
 1. Freeze migration pushes and do not use `migration repair` as a shortcut.
