@@ -75,3 +75,13 @@ Complete and record:
 - Payment and settlement remain disabled until their separate sandbox and operational checks pass.
 
 Passing automated tests is necessary but does not replace these live operational checks.
+
+## 8. Additional server-side eligibility audit — 18 December 2026
+
+A read-only review of the live database confirmed that the offer-insert guards independently require the signed-in driver to be the offer owner, approved, online, in the booking's operating area, sharing a valid location updated within 90 seconds, and not already assigned to an active trip. They also require an owned, approved vehicle with current documents and a vehicle category matching the booking. The booking must still be pending, within its scheduling window, and in an active Nigerian service city. The database insert policy also restricts offer creation to the driver's own approved, online account.
+
+The live `driver_set_availability(true)` RPC separately checks driver approval, partner-owner permission/details or rental-provider details where applicable, current identity/licence eligibility, absence of another active trip, an approved vehicle with current documents, and an active operating city. A driver with `no_vehicle` cannot satisfy the approved-vehicle/arrangement gate.
+
+The staged PR #33 document-integrity migration additionally makes the identity/licence and vehicle-document checkers fail closed when the latest approved private file is missing, archived, marked deleted, or stored outside the owner's expected private folder. Its scheduled eligibility monitor preserves the live service-city and approved-vehicle requirements while disabling ineligible drivers only when they have no active trip, and withdrawing only pending offers attached to unassigned bookings.
+
+**Release distinction:** the private-file integrity enhancements are staged in PR #33 only. They have not been applied to production or replayed against an isolated database. Do not describe those enhanced file-presence checks as live until migration replay, CI, backup/restore validation, and an approved release are complete. The read-only audit does not prove document authenticity or replace human verification.
