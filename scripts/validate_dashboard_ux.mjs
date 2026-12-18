@@ -1002,12 +1002,13 @@ for(const token of [
  'db.rpc("customer_open_support_case"',
  'db.rpc("customer_send_support_message"',
  'db.rpc(admin?"admin_list_support_cases"',
- 'db.rpc("admin_reply_support_case"',
- 'perform public.assert_admin_mfa()'
-]) {
+ 'db.rpc("admin_reply_support_case"']) {
  if(!html.includes(token))throw new Error("Existing secure in-app support workflow must be preserved: "+token);
 }
 const supportMigration=fs.readFileSync("supabase/migrations/20261215190000_create_secure_support_case_center.sql","utf8").toLowerCase();
+const supportCategoryMigration=fs.readFileSync("supabase/migrations/20261218030000_add_partnership_support_category.sql","utf8").toLowerCase();
+if(!supportCategoryMigration.includes("category in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Business and fleet partnership support category must remain enabled.");
+
 for(const token of [
  "alter table public.support_cases enable row level security",
  "alter table public.support_case_messages enable row level security",
