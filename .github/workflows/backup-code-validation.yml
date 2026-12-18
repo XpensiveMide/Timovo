@@ -3,27 +3,25 @@ name: TIMOVO backup code validation
 on:
   push:
     branches:
-      - feature/encrypted-production-backups
+      - release/launch-candidate
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
-      - "scripts/verify_database_backup.py"
-      - "scripts/verify_auth_backup.py"
+      - "scripts/verify_supabase_cli_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
-      - "tests/**"
+      - "scripts/test_backup_helpers.py"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
   pull_request:
     branches:
-      - feature/dual-workspace-account-foundation
+      - main
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
-      - "scripts/verify_database_backup.py"
-      - "scripts/verify_auth_backup.py"
+      - "scripts/verify_supabase_cli_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
-      - "tests/**"
+      - "scripts/test_backup_helpers.py"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
@@ -39,9 +37,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile backup scripts
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_database_backup.py scripts/verify_auth_backup.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_database_backup_verifier.py tests/test_auth_backup_verifier.py
-      - name: Run isolated backup tests
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Compile backup helpers
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py scripts/test_backup_helpers.py
+      - name: Run offline backup integrity tests
+        run: python scripts/test_backup_helpers.py
       - name: Validate workflow YAML syntax
         run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/encrypted-production-backup.yml"); YAML.parse_file(".github/workflows/backup-code-validation.yml")'
