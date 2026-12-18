@@ -135,8 +135,13 @@ jobs:
             20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
             20261217040000_correct_cancellation_notification_attribution.sql \
             20261218010000_add_express_logistics_delivery_tracking.sql \
+            20261218030000_add_partnership_support_category.sql \
             20261218090000_add_driver_document_review_audit.sql \
-            20261218090100_enforce_private_document_object_integrity.sql
+            20261218090100_enforce_private_document_object_integrity.sql \
+            20261218100000_fix_dispatch_vehicle_category_notifications.sql \
+            20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql \
+            20261218130000_fix_partnership_support_case_rpc.sql \
+            20261218150000_reject_null_driver_vehicle_arrangement.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -193,6 +198,8 @@ jobs:
             trigger_definition text;
             scheduled_definition text;
             arrangement_definition text;
+            support_definition text;
+            support_constraint text;
           BEGIN
             SELECT array_agg(
               CASE pg_catalog.lower(pg_catalog.btrim(label))
@@ -238,6 +245,22 @@ jobs:
             IF arrangement_definition NOT ILIKE '%v_arrangement is null%'
               OR arrangement_definition NOT ILIKE '%v_arrangement not in%' THEN
               RAISE EXCEPTION 'Driver vehicle arrangement RPC is missing explicit NULL-safe allow-list validation';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.customer_open_support_case(uuid,text,text,text)'::regprocedure
+            ) INTO support_definition;
+            IF support_definition NOT ILIKE '%partnership%'
+              OR support_definition NOT ILIKE '%p_category is null%' THEN
+              RAISE EXCEPTION 'Partnership support RPC is missing the category allow-list and NULL guard';
+            END IF;
+
+            SELECT pg_get_constraintdef(oid) INTO support_constraint
+            FROM pg_constraint
+            WHERE conrelid='public.support_cases'::regclass
+              AND conname='support_cases_category_check';
+            IF support_constraint IS NULL OR support_constraint NOT ILIKE '%partnership%' THEN
+              RAISE EXCEPTION 'Support case category constraint does not allow partnership enquiries';
             END IF;
           END
           $check$;
