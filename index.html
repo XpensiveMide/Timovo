@@ -2063,7 +2063,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
    // successful-looking local preview from disappearing after a page refresh
    // when the user leaves before the separate profile-details save.
    const {data:savedAvatar,error:avatarSaveError}=await db.from("profiles")
-    .update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})
+    .update({avatar_url:data.publicUrl})
     .eq("id",uploadUserId).select("id,avatar_url").maybeSingle();
    if(!isUploadContextCurrent())return;
    if(avatarSaveError||!savedAvatar||savedAvatar.id!==uploadUserId||savedAvatar.avatar_url!==data.publicUrl){
