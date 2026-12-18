@@ -2038,7 +2038,10 @@ async function saveCommunicationPreferences(){
 }
 async function timovoPrepareProfilePhoto(file){
  const heicTypes=["image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
- if(!heicTypes.includes(String(file.type||"").toLowerCase()))return file;
+ const isHeic=heicTypes.includes(String(file.type||"").toLowerCase());
+ const maxUploadBytes=5*1024*1024;
+ // Keep small browser-ready images unchanged; convert HEIC and compress any oversized image.
+ if(!isHeic&&file.size<=maxUploadBytes)return file;
  let source=null;
  const objectUrl=URL.createObjectURL(file);
  try{
@@ -2051,7 +2054,6 @@ async function timovoPrepareProfilePhoto(file){
    await image.decode();
    source=image;
   }
-  const maxUploadBytes=5*1024*1024;
   const contextCanvas=document.createElement("canvas");
   const context=contextCanvas.getContext("2d");
   if(!context)throw new Error("Image conversion is unavailable.");
