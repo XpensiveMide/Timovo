@@ -140,6 +140,30 @@ def main():
         assert_event_write_denied(outsider_headers, users["outsider"]["id"], "Unrelated user")
         assert_event_write_denied(outsider_headers, driver_id, "Unrelated user spoofing the assigned driver")
 
+        def assert_driver_event_rejected(event_type, note, expected_message):
+            status, payload, _ = request(
+                "POST", f"{api}/rest/v1/delivery_tracking_events",
+                {**driver_headers, "Prefer": "return=representation"},
+                {"booking_id": booking_id, "actor_id": driver_id,
+                 "event_type": event_type, "note": note},
+                expected={400}
+            )
+            if (not isinstance(payload, dict) or payload.get("code") != "P0001"
+                    or payload.get("message") != expected_message):
+                fail(f"Invalid driver event {event_type!r} was rejected for an unexpected reason: {payload!r}")
+            print(f"PASS: driver event {event_type} rejected by delivery rules")
+
+        # Reject invalid transitions and incomplete proof/attempt details before the happy path.
+        assert_driver_event_rejected(
+            "in_transit", "", "Invalid delivery tracking transition from awaiting_pickup using in_transit"
+        )
+        assert_driver_event_rejected(
+            "delivery_attempted", "", "A note is required for an attempted or unsuccessful delivery"
+        )
+        assert_driver_event_rejected(
+            "delivered", "", "A proof-of-delivery image is required before marking a parcel delivered"
+        )
+
         # Assigned driver uploads proof privately before completion; passengers cannot sign it yet.
         request("POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
                 {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
