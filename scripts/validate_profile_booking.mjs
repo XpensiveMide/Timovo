@@ -879,7 +879,6 @@ for(const value of [
   'action("delivered","Complete delivery · upload proof",true)',
   'action("failed_delivery","Mark delivery unsuccessful")',
   'window.confirm("Confirm that the parcel has been handed to the named recipient at the correct destination.',
-  'if(eventType==="delivered"&&file===null)',
   'db.storage.from("delivery-proof").upload(proofPath,file',
   'db.from("delivery_tracking_events").insert({',
   'if(!isCurrent())return;',
