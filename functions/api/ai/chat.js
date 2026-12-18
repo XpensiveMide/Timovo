@@ -79,7 +79,11 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
   const isProductionHost = url.hostname === "timovo.pages.dev";
-  const isApprovedPreviewHost = env.TIMOVO_AI_PREVIEW_ENABLED === "true"
+  const configuredPreviewHost = typeof env.TIMOVO_AI_PREVIEW_HOST === "string"
+    ? env.TIMOVO_AI_PREVIEW_HOST.trim().toLowerCase()
+    : "";
+  const isApprovedPreviewHost = configuredPreviewHost !== ""
+    && url.hostname === configuredPreviewHost
     && url.hostname.endsWith(".timovo.pages.dev")
     && url.hostname !== "timovo.pages.dev";
   if (!isProductionHost && !isApprovedPreviewHost) {
