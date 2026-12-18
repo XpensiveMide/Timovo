@@ -738,10 +738,179 @@ def main():
     storage_read(None, False, "Anonymous user")
     print("PASS: private Storage object is readable by its owner and AAL2 admin only")
 
+    # Run a real two-session race against the restored integrated Supabase schema.
+    # Both synthetic drivers receive current document metadata and matching private
+    # Storage objects; the production eligibility helpers are not stubbed or replaced.
+    observer_id = str(uuid.UUID(users["observer"]["id"]))
+    race_vehicle_b_id = str(uuid.uuid4())
+    race_booking_id = str(uuid.uuid4())
+    race_offer_a = str(uuid.uuid4())
+    race_offer_b = str(uuid.uuid4())
+    race_driver_ids = [driver_id, observer_id]
+    race_vehicle_ids = [vehicle_id, race_vehicle_b_id]
+    race_object_paths = {"driver-documents": [], "vehicle-documents": []}
+
+    def upload_race_document(bucket, path):
+        request(
+            "POST", f"{api}/storage/v1/object/{bucket}/{path}",
+            {**service_headers, "Content-Type": "application/pdf", "x-upsert": "false"},
+            fake_pdf, expected={200}
+        )
+        race_object_paths[bucket].append(path)
+
+    race_doc_rows = []
+    for index, (race_driver_id, race_vehicle_id) in enumerate(zip(race_driver_ids, race_vehicle_ids)):
+        identity_path = f"{race_driver_id}/{run_tag}-race-identity-{index}.pdf"
+        licence_path = f"{race_driver_id}/{run_tag}-race-licence-{index}.pdf"
+        registration_path = f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-registration-{index}.pdf"
+        insurance_path = f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-insurance-{index}.pdf"
+        for bucket, object_path_value in (
+            ("driver-documents", identity_path),
+            ("driver-documents", licence_path),
+            ("vehicle-documents", registration_path),
+            ("vehicle-documents", insurance_path),
+        ):
+            upload_race_document(bucket, object_path_value)
+        race_doc_rows.extend([
+            f"""INSERT INTO public.driver_verification_documents
+                (driver_id,document_type,object_path,review_status,valid_until)
+                VALUES ('{race_driver_id}','identity','{identity_path}','approved',NULL),
+                       ('{race_driver_id}','drivers_license','{licence_path}','approved',CURRENT_DATE+365);""",
+            f"""INSERT INTO public.vehicle_verification_documents
+                (vehicle_id,driver_id,document_type,object_path,review_status,valid_until)
+                VALUES ('{race_vehicle_id}','{race_driver_id}','vehicle_registration','{registration_path}','approved',CURRENT_DATE+365),
+                       ('{race_vehicle_id}','{race_driver_id}','insurance','{insurance_path}','approved',CURRENT_DATE+365);""",
+        ])
+
+    race_seed_sql = f"""
+    INSERT INTO public.drivers
+      (id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city)
+    VALUES ('{observer_id}','approved',true,'no_vehicle','Ekiti','Igbara-Odo')
+    ON CONFLICT (id) DO UPDATE SET verification_status='approved',is_available=true,
+      operating_state='Ekiti',operating_city='Igbara-Odo';
+    UPDATE public.drivers SET verification_status='approved',is_available=true,
+      operating_state='Ekiti',operating_city='Igbara-Odo'
+    WHERE id='{driver_id}';
+    UPDATE public.vehicles SET verification_status='approved',
+      color='Silver',make='Toyota',model='Corolla'
+    WHERE id='{vehicle_id}';
+    INSERT INTO public.vehicles
+      (id,driver_id,vehicle_type,make,model,color,plate_number,verification_status)
+    VALUES ('{race_vehicle_b_id}','{observer_id}','car','Honda','Accord','Black',
+      'CI-{run_tag[:8].upper()}B','approved');
+    INSERT INTO public.service_cities(city,state,country,is_active)
+      VALUES ('Igbara-Odo','Ekiti','Nigeria',true)
+      ON CONFLICT (city,state,country) DO UPDATE SET is_active=true;
+    INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
+      VALUES ('{driver_id}',7.5,5.0,now()),('{observer_id}',7.5,5.0,now())
+      ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
+        longitude=excluded.longitude,updated_at=excluded.updated_at;
+    {''.join(race_doc_rows)}
+    INSERT INTO public.bookings
+      (id,customer_id,service_type,pickup,destination,city,state,vehicle_type,
+       status,scheduled_at,journey_type)
+    VALUES ('{race_booking_id}','{passenger_id}','ride','CI race pickup',
+      'CI race destination','Igbara-Odo','Ekiti','car','pending',
+      now()+interval '5 minutes','local');
+    INSERT INTO public.driver_offers
+      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
+    VALUES ('{race_offer_a}','{race_booking_id}','{driver_id}',1800,
+      '{vehicle_id}',false,'none'),
+      ('{race_offer_b}','{race_booking_id}','{observer_id}',1900,
+      '{race_vehicle_b_id}',false,'none');
+    CREATE OR REPLACE FUNCTION public.fixture_delay_integrated_acceptance()
+    RETURNS trigger LANGUAGE plpgsql AS $function$
+    BEGIN
+      IF NEW.id='{race_booking_id}' AND NEW.status='accepted' AND OLD.status='pending' THEN
+        PERFORM pg_sleep(1.5);
+      END IF;
+      RETURN NEW;
+    END;
+    $function$;
+    DROP TRIGGER IF EXISTS fixture_delay_integrated_acceptance ON public.bookings;
+    CREATE TRIGGER fixture_delay_integrated_acceptance
+      BEFORE UPDATE ON public.bookings
+      FOR EACH ROW EXECUTE FUNCTION public.fixture_delay_integrated_acceptance();
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_seed_sql],
+        check=True, capture_output=True, text=True, timeout=30
+    )
+
+    race_sql_a = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        f"SELECT set_config('request.jwt.claim.sub','{passenger_id}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{passenger_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
+        f"SELECT public.customer_accept_driver_offer('{race_offer_a}'); COMMIT;"
+    )
+    race_sql_b = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        f"SELECT set_config('request.jwt.claim.sub','{passenger_id}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{passenger_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
+        f"SELECT public.customer_accept_driver_offer('{race_offer_b}'); COMMIT;"
+    )
+    race_processes = [
+        subprocess.Popen(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", sql],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        for sql in (race_sql_a, race_sql_b)
+    ]
+    race_results = [proc.communicate(timeout=25) + (proc.returncode,) for proc in race_processes]
+    race_statuses = [result[2] for result in race_results]
+    if sorted(race_statuses) != [0, 1]:
+        fail("Integrated competing acceptance race expected exactly one winner; "
+             + json.dumps([{"stdout": x[0][-500:], "stderr": x[1][-800:], "status": x[2]} for x in race_results]))
+    race_assert_sql = f"""
+    DO $race_check$
+    DECLARE
+      v_booking public.bookings%rowtype;
+      v_accepted integer;
+      v_rejected integer;
+      v_expected_fare numeric;
+    BEGIN
+      SELECT * INTO v_booking FROM public.bookings WHERE id='{race_booking_id}';
+      IF v_booking.status <> 'accepted' OR v_booking.driver_id NOT IN ('{driver_id}','{observer_id}') THEN
+        RAISE EXCEPTION 'Integrated acceptance race left an invalid booking: %',v_booking;
+      END IF;
+      SELECT count(*) INTO v_accepted FROM public.driver_offers
+        WHERE booking_id='{race_booking_id}' AND status='accepted';
+      SELECT count(*) INTO v_rejected FROM public.driver_offers
+        WHERE booking_id='{race_booking_id}' AND status='rejected';
+      SELECT offered_fare INTO v_expected_fare FROM public.driver_offers
+        WHERE booking_id='{race_booking_id}' AND driver_id=v_booking.driver_id;
+      IF v_accepted<>1 OR v_rejected<>1 OR v_booking.agreed_fare IS DISTINCT FROM v_expected_fare THEN
+        RAISE EXCEPTION 'Integrated race did not preserve one final driver-set fare: accepted %, rejected %, fare %, expected %',
+          v_accepted,v_rejected,v_booking.agreed_fare,v_expected_fare;
+      END IF;
+      IF (SELECT is_available FROM public.drivers WHERE id=v_booking.driver_id) IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'Winning driver was not taken offline after acceptance';
+      END IF;
+    END
+    $race_check$;
+    SELECT 'integrated Supabase two-session passenger acceptance race passed' AS result;
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_assert_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "DROP TRIGGER IF EXISTS fixture_delay_integrated_acceptance ON public.bookings; "
+         "DROP FUNCTION IF EXISTS public.fixture_delay_integrated_acceptance();"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PASS: real integrated-schema passenger acceptance race serialized two independent authenticated sessions; one final driver-set fare won")
+
+
     # Remove the synthetic object and users from the local disposable stack.
     request(
         "DELETE", f"{api}/storage/v1/object/driver-documents",
-        {**service_headers}, {"prefixes": [object_path]}, expected={200}
+        {**service_headers}, {"prefixes": [object_path, *race_object_paths["driver-documents"]]}, expected={200}
+    )
+    request(
+        "DELETE", f"{api}/storage/v1/object/vehicle-documents",
+        {**service_headers}, {"prefixes": race_object_paths["vehicle-documents"]}, expected={200}
     )
     # Remove synthetic booking dependants before deleting Auth users.
     # The profiles.customer_id foreign key intentionally protects booking history.
