@@ -636,6 +636,12 @@ if(/sendGrowthCampaign|publishGrowthCampaign|bulkMessageGrowthContacts/.test(htm
 if(!html.includes('id="publicApplyDriver"')||!html.includes('openPublicAccount("driver")')&&!html.includes("openPublicAccount('driver')")) throw new Error("Public driver application entry point is missing.");
 if(!html.includes('id="publicPartnerEnquiry"')||!html.includes("openPublicAccount('partnership')")||!html.includes('timovo_partnership_enquiry_intent')||!html.includes('value="partnership"')||!html.includes('customer_open_support_case')) throw new Error("Public partnership enquiry must route through authenticated support.");
 if(!html.includes("resumePartnershipEnquiry")||!html.includes("await openSupportCases()")) throw new Error("Partnership intent must resume after signup.");
+const partnershipMigration=fs.readFileSync("supabase/migrations/20261218030000_add_partnership_support_category.sql","utf8");
+if(!partnershipMigration.includes("alter table public.support_cases add constraint support_cases_category_check")||
+   !partnershipMigration.includes("'partnership'")||
+   partnershipMigration.includes("to anon")) {
+ throw new Error("Business partnership enquiries must extend the authenticated support workflow without opening anonymous contact access.");
+}
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
 if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
