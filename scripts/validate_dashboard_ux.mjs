@@ -1061,5 +1061,9 @@ if(!paymentCheckout.includes("error: checkoutUrlSaveError")) throw new Error("Ch
 if(!paymentCheckout.includes("if (checkoutUrlSaveError || !savedCheckout)")) throw new Error("Checkout URL persistence must be checked without discarding the initialized Paystack URL.");
 if(!paymentCheckout.includes("checkout_url_persisted: Boolean(savedCheckout) && !checkoutUrlSaveError")) throw new Error("Checkout response must expose whether the initialized URL was persisted.");
 if(!paymentCheckout.includes("We could not reach Paystack to verify the previous payment. No second checkout was started.")) throw new Error("Verification network failures must preserve the existing pending attempt.");
+if(paymentCheckout.includes("age < 30 * 60 * 1000")) throw new Error("Missing-checkout recovery must verify the existing Paystack reference immediately, not wait on an arbitrary age gate.");
+if(!paymentCheckout.includes("Retry only the database save, against the same attempt and same URL.")) throw new Error("Checkout URL recovery must retry persistence without reinitializing Paystack.");
+if(!paymentCheckout.includes("const retrySave = await admin.from(\"trip_payment_attempts\")")) throw new Error("Checkout URL persistence must have a bounded database-only retry.");
+if(!paymentCheckout.includes("checkout_url_persisted: checkoutUrlPersisted")) throw new Error("Checkout response must report the final persistence result after retry.");
 if(!paymentCheckout.includes("A network exception does not prove Paystack failed to initialize the reference.")) throw new Error("Initialization network failures must not be treated as definite payment failures.");
-if(!paymentCheckout.includes("We could not reach Paystack to verify the previous payment. No second checkout was started.")) throw new Error("Verification network failures must preserve the existing pending attempt.");
+
