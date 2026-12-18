@@ -5,6 +5,12 @@ on:
     branches:
       - release/launch-candidate
       - main
+    paths:
+      - '.github/workflows/full-schema-replay.yml'
+      - 'supabase/migrations/**'
+      - 'supabase/config.toml'
+      - 'scripts/dump_public_schema.py'
+      - 'scripts/prepare_storage_schema_baseline.py'
 
 permissions:
   contents: read
