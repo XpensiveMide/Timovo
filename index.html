@@ -1299,6 +1299,19 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  #passengerLiveAvailability .timovo-live-map{height:132px!important;min-height:132px!important}
 }
 </style>
+<style id="timovo-delivery-mobile-ux">
+/* Express and Logistics tracking: keep status, proof and actions usable on phones. */
+.timovo-passenger-delivery-progress,.timovo-driver-delivery-panel{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.timovo-passenger-delivery-progress ol,.timovo-driver-delivery-panel div{min-width:0;max-width:100%}
+.timovo-passenger-delivery-progress img{max-width:100%;height:auto}
+.timovo-driver-delivery-panel button{min-height:44px;white-space:normal;line-height:1.35}
+.timovo-driver-delivery-panel input[type=file]{max-width:100%}
+@media(max-width:560px){
+ .timovo-passenger-delivery-progress,.timovo-driver-delivery-panel{padding:11px!important;border-radius:12px!important}
+ .timovo-passenger-delivery-progress li,.timovo-driver-delivery-panel small{overflow-wrap:anywhere}
+ .timovo-driver-delivery-panel button{padding:11px 12px!important;font-size:14px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
