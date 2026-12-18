@@ -475,6 +475,32 @@ def main():
           json.dumps({"returncode": booking_policy_probe.returncode,
                       "stdout": booking_policy_probe.stdout.strip(),
                       "stderr": booking_policy_probe.stderr.strip()}))
+    # Check the exact JWT context PostgREST supplies to SQL triggers. The
+    # direct psql probe above sets claims manually, so it cannot by itself prove
+    # the HTTP session reaches auth.uid() with the expected passenger identity.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "CREATE OR REPLACE FUNCTION public.ci_auth_context_probe() "
+         "RETURNS jsonb LANGUAGE sql STABLE AS $ "
+         "SELECT jsonb_build_object('uid', auth.uid(), 'role', auth.role(), "
+         "'claims', current_setting('request.jwt.claims', true)) $"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    _, http_auth_context, _ = request(
+        "POST", f"{api}/rest/v1/rpc/ci_auth_context_probe",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+        {}, expected={200}
+    )
+    http_auth_uid = (http_auth_context or {}).get("uid")
+    http_auth_role = (http_auth_context or {}).get("role")
+    if http_auth_uid != passenger_id or http_auth_role != "authenticated":
+        fail(
+            "PostgREST booking session has an unexpected SQL JWT identity: "
+            f"uid={http_auth_uid!r}, role={http_auth_role!r}, "
+            f"expected_uid={passenger_id!r}, expected_role='authenticated'"
+        )
+    print("PASS: PostgREST supplies the passenger's expected auth.uid() and authenticated role")
+
     booking_id = str(uuid.uuid4())
     booking_payload["id"] = booking_id
     rest(
@@ -1039,6 +1065,11 @@ def main():
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "DROP FUNCTION IF EXISTS public.ci_auth_context_probe()"],
         check=True, capture_output=True, text=True, timeout=20
     )
     print("PASS: synthetic users and private test object cleaned up")
