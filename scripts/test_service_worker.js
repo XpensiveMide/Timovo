@@ -72,7 +72,7 @@ async function runFetch(request){
   cacheAddFailure=false;
 
   await runLifecycle("activate");
-  assert.deepEqual(deletedCaches,["timovo-prototype-v7"],"activation must remove only obsolete TIMOVO caches");
+  assert.deepEqual(deletedCaches,["timovo-prototype-v7","timovo-prototype-v8"],"activation must remove every obsolete TIMOVO cache, including the previous query-key cache, while preserving unrelated caches");
   assert.equal(claimCount,1,"activation should claim eligible app clients");
   assert.ok(cacheNames.includes("unrelated-app-cache"),"unrelated app caches must be preserved");
 
