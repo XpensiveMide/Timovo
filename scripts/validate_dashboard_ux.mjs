@@ -1062,3 +1062,4 @@ if(!paymentCheckout.includes("if (checkoutUrlSaveError || !savedCheckout)")) thr
 if(!paymentCheckout.includes("checkout_url_persisted: Boolean(savedCheckout) && !checkoutUrlSaveError")) throw new Error("Checkout response must expose whether the initialized URL was persisted.");
 if(!paymentCheckout.includes("We could not reach Paystack to verify the previous payment. No second checkout was started.")) throw new Error("Verification network failures must preserve the existing pending attempt.");
 if(!paymentCheckout.includes("A network exception does not prove Paystack failed to initialize the reference.")) throw new Error("Initialization network failures must not be treated as definite payment failures.");
+if(!paymentCheckout.includes("We could not reach Paystack to verify the previous payment. No second checkout was started.")) throw new Error("Verification network failures must preserve the existing pending attempt.");
