@@ -720,6 +720,24 @@ if (!aiEndpoint.includes('timovo_get_my_workspace_access') || !aiEndpoint.includ
 for(const token of ['id="accountSessionSecurity"','id="signOutAllSessionsButton"','signOutAllSessions()','db.auth.signOut({scope:"global"})','window.confirm("Sign out of TIMOVO on every device']) {
  if(!html.includes(token))throw new Error("Account-wide session security control is missing "+token);
 }
+const authSecurityFeedMigration=fs.readFileSync("supabase/migrations/20261218070000_add_admin_auth_security_event_feed.sql","utf8").toLowerCase();
+for(const token of ["admin_list_auth_security_events","public.assert_admin_mfa()","auth.audit_log_entries","interval '30 days'","revoke all on function","from public, anon","to authenticated"]) {
+ if(!authSecurityFeedMigration.includes(token))throw new Error("Authentication security event feed migration is missing required MFA, scope or permission guard: "+token);
+}
+if(!authSecurityFeedMigration.includes("security definer") || !authSecurityFeedMigration.includes("set search_path=''"))throw new Error("Authentication audit feed must use a locked search path and guarded server-side execution.");
+for(const forbidden of ["ip_address","actor_id","actor_username","email","raw_payload"]) {
+ if(authSecurityFeedMigration.includes(forbidden))throw new Error("Authentication audit feed must not expose private identity or network fields: "+forbidden);
+}
+for(const token of ['id="refreshAdminAuthSecurityEvents"','id="adminAuthSecurityEventsStatus"','id="adminAuthSecurityEventsList"','db.rpc("admin_list_auth_security_events"','await loadAdminAuthSecurityEvents()']) {
+ if(!html.includes(token))throw new Error("Administrator authentication activity panel is missing "+token);
+}
+const authSecurityLoaderStart=html.indexOf("async function loadAdminAuthSecurityEvents()");
+const authSecurityLoaderEnd=html.indexOf("\nasync function loadAdminServiceAreas",authSecurityLoaderStart);
+const authSecurityLoader=authSecurityLoaderStart>=0&&authSecurityLoaderEnd>authSecurityLoaderStart?html.slice(authSecurityLoaderStart,authSecurityLoaderEnd):"";
+for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
+ if(!authSecurityLoader.includes(token))throw new Error("Authentication activity loader must remain admin/MFA scoped and clear stale data: "+token);
+}
+if(!authSecurityLoader.includes('timeZone:"Africa/Lagos"'))throw new Error("Authentication activity timestamps must display in Nigeria local time.");
 const adminMfaChallengeStart=html.indexOf('document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click"');
 const adminMfaChallengeEnd=html.indexOf("\n\nasync function loadAdminOperationsOverview()",adminMfaChallengeStart);
 const adminMfaChallenge=adminMfaChallengeStart>=0&&adminMfaChallengeEnd>adminMfaChallengeStart?html.slice(adminMfaChallengeStart,adminMfaChallengeEnd):"";
