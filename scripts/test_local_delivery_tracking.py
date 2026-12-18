@@ -198,6 +198,43 @@ def main():
         )
         print("PASS: Logistics bookings also start at awaiting_pickup despite forged client status")
 
+        # Logistics bookings use the same server-enforced initial milestone.
+        logistics_booking_id = str(uuid.uuid4())
+        request(
+            "POST", f"{api}/rest/v1/bookings", forged_headers,
+            {
+                "id": logistics_booking_id,
+                "customer_id": passenger_id,
+                "service_type": "logistics",
+                "pickup": "CI logistics pickup",
+                "destination": "CI logistics destination",
+                "city": "Igbara-Odo",
+                "state": "Ekiti",
+                "vehicle_type": "van",
+                "customer_offer": 2500,
+                "status": "pending",
+                "journey_type": "local",
+                "recipient_name": "TIMOVO Logistics Recipient",
+                "recipient_phone": "08012345678",
+                "package_description": "Synthetic logistics test consignment",
+                "package_category": "commercial_goods",
+                "delivery_status": "delivered",
+            },
+            expected={201}
+        )
+        _, logistics_rows, _ = request(
+            "GET", f"{api}/rest/v1/bookings?id=eq.{logistics_booking_id}&select=delivery_status",
+            service_headers, expected={200}
+        )
+        if (not isinstance(logistics_rows, list) or len(logistics_rows) != 1
+                or logistics_rows[0].get("delivery_status") != "awaiting_pickup"):
+            fail(f"Logistics booking accepted a forged initial delivery status: {logistics_rows!r}")
+        request(
+            "DELETE", f"{api}/rest/v1/bookings?id=eq.{logistics_booking_id}",
+            service_headers, expected={200, 204}
+        )
+        print("PASS: Logistics bookings also start at awaiting_pickup despite forged client status")
+
         driver_headers = {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"}
         passenger_headers = {"apikey": anon, "Authorization": f"Bearer {users['passenger']['token']}"}
         outsider_headers = {"apikey": anon, "Authorization": f"Bearer {users['outsider']['token']}"}
