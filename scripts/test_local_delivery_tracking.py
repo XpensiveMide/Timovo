@@ -117,43 +117,43 @@ def main():
         # in the initial INSERT payload. The BEFORE INSERT trigger always resets
         # courier bookings to awaiting_pickup, regardless of client-supplied status.
         forged_booking_id = str(uuid.uuid4())
-        forged_insert_sql = f"""
-        BEGIN;
-        SET LOCAL ROLE authenticated;
-        SELECT set_config('request.jwt.claim.sub','{passenger_id}',true);
-        SELECT set_config(
-          'request.jwt.claims',
-          pg_catalog.jsonb_build_object(
-            'sub','{passenger_id}',
-            'role','authenticated',
-            'aal','aal1'
-          )::text,
-          true
-        );
-        DO $test$
-        DECLARE v_status text;
-        BEGIN
-          INSERT INTO public.bookings
-            (id,customer_id,service_type,pickup,destination,city,state,
-             vehicle_type,customer_offer,status,scheduled_at,journey_type,
-             recipient_name,recipient_phone,package_description,package_category,
-             delivery_status)
-          VALUES
-            ('{forged_booking_id}','{passenger_id}','express',
-             'CI forged pickup','CI forged destination','Igbara-Odo','Ekiti',
-             'motorcycle',1500,'pending',NULL,'local','TIMOVO Test Recipient',
-             '08012345678','Synthetic forged-status test parcel','parcel','delivered')
-          RETURNING delivery_status INTO v_status;
-          IF v_status <> 'awaiting_pickup' THEN
-            RAISE EXCEPTION 'Client forged initial delivery status: %', v_status;
-          END IF;
-        END
-        $test$;
-        ROLLBACK;
-        """
-        subprocess.run(["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", forged_insert_sql],
-                       check=True, capture_output=True, text=True, timeout=30)
-        print("PASS: new courier bookings cannot forge an initial delivery status")
+        # Exercise the same PostgREST + JWT + RLS path used by the app.
+        # A direct SQL SET ROLE/claim simulation can differ from PostgREST's
+        # request context and produced a misleading RLS setup failure.
+        forged_headers = {
+            "apikey": anon,
+            "Authorization": f"Bearer {users['passenger']['token']}",
+            "Prefer": "return=representation",
+        }
+        _, forged_rows, _ = request(
+            "POST", f"{api}/rest/v1/bookings", forged_headers,
+            {
+                "id": forged_booking_id,
+                "customer_id": passenger_id,
+                "service_type": "express",
+                "pickup": "CI forged pickup",
+                "destination": "CI forged destination",
+                "city": "Igbara-Odo",
+                "state": "Ekiti",
+                "vehicle_type": "motorcycle",
+                "customer_offer": 1500,
+                "status": "pending",
+                "journey_type": "local",
+                "recipient_name": "TIMOVO Test Recipient",
+                "recipient_phone": "08012345678",
+                "package_description": "Synthetic forged-status test parcel",
+                "package_category": "parcel",
+                "delivery_status": "delivered",
+            },
+            expected={201}
+        )
+        if not isinstance(forged_rows, list) or len(forged_rows) != 1 or forged_rows[0].get("delivery_status") != "awaiting_pickup":
+            fail(f"New courier booking accepted a forged initial delivery status: {forged_rows!r}")
+        request(
+            "DELETE", f"{api}/rest/v1/bookings?id=eq.{forged_booking_id}",
+            service_headers, expected={200, 204}
+        )
+        print("PASS: PostgREST passenger bookings cannot forge an initial delivery status")
 
         driver_headers = {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"}
         passenger_headers = {"apikey": anon, "Authorization": f"Bearer {users['passenger']['token']}"}
