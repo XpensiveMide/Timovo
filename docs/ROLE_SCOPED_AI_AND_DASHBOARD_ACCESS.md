@@ -110,3 +110,11 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - Hardened the existing administrator TOTP challenge flow: the verify action is disabled before asynchronous factor lookup, duplicate submissions are prevented, and factor lookup, challenge creation, and code verification failures are caught without unlocking administrator tools.
 - Stale operations are ignored after an account/MFA state change, and the control is re-enabled only while the same MFA operation remains current. Failed checks keep the Control Tower locked and show a safe retry message.
 - Added regression assertions for the guarded async flow. This is still feature-branch code; administrator MFA was not changed for any live account.
+
+
+### Administrator authentication activity feed
+- Read-only admin feed for Supabase Auth audit events from the last 30 days, exposed through `admin_list_auth_security_events(p_limit)`.
+- The RPC calls the existing `assert_admin_mfa()` guard and independently checks the admin allow-list. It returns only a friendly event type, timestamp and review/informational classification, with a hard maximum of 100 rows.
+- The RPC deliberately excludes IP addresses, actor IDs/names, email addresses, tokens and raw audit payloads. It is not a full security information and event management (SIEM) system and does not claim to detect every attack or application-level event.
+- The Control Tower loads the feed only after admin MFA is verified, clears rendered events when admin access is locked, and provides a manual refresh. No automated alerting, blocking or account action is performed.
+- Migration `20261218070000_add_admin_auth_security_event_feed.sql` is staged only. It has not been applied to production or replayed on an isolated database. Database migration validation and restore/backup gate remain mandatory before release.
