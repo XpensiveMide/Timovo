@@ -259,6 +259,29 @@ end;
 $$;
 
 
+-- Passenger payment and refund records also require the approved passenger workspace.
+drop policy if exists "authenticated_select_combined" on public.trip_payment_attempts;
+create policy "authenticated_select_combined"
+on public.trip_payment_attempts for select to authenticated
+using (
+ (payer_id=(select auth.uid()) and public.timovo_has_passenger_workspace())
+ or (
+  exists(select 1 from public.admin_users a where a.user_id=(select auth.uid()))
+  and coalesce((select auth.jwt())->>'aal','aal1')='aal2'
+ )
+);
+
+drop policy if exists "trip_refund_requests_select_own_or_admin" on public.trip_refund_requests;
+create policy "trip_refund_requests_select_own_or_admin"
+on public.trip_refund_requests for select to authenticated
+using (
+ (passenger_id=(select auth.uid()) and public.timovo_has_passenger_workspace())
+ or (
+  exists(select 1 from public.admin_users a where a.user_id=(select auth.uid()))
+  and coalesce((select auth.jwt())->>'aal','aal1')='aal2'
+ )
+);
+
 -- Passenger-owned booking and offer rows remain hidden from driver-only workspace sessions.
 do $$
 declare v record; v_definition text; v_updated text; v_count integer:=0;
