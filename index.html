@@ -2687,7 +2687,7 @@ function openPublicAccount(intent="login"){
   return;
  }
  if(intent==="passenger"&&currentUser&&role==="driver"){
-  message("authMessage","Request passenger access from your account settings. Your driver workspace remains active until approval.");
+  message("authMessage","Passenger access is not enabled for this driver account. TIMOVO must approve a role change before passenger booking can open.");
   account?.scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
@@ -2929,11 +2929,11 @@ async function refreshAccount(knownUser=null){
  const driver=driverResult.data;
  const isAdmin=!!admin;
  const hasDriverRecord=!!driver;
- const capabilities={isAdmin,hasDriverRecord,passengerAllowed:!isAdmin,driverAllowed:!isAdmin&&hasDriverRecord};
+ const capabilities={isAdmin,hasDriverRecord,passengerAllowed:!isAdmin&&!hasDriverRecord,driverAllowed:!isAdmin&&hasDriverRecord};
  window.timovoAccountCapabilities=capabilities;
  let preferredWorkspace=null;
  try{preferredWorkspace=sessionStorage.getItem("timovo_active_workspace:"+refreshUserId)||localStorage.getItem("timovo_active_workspace:"+refreshUserId);}catch(_){}
- const role=isAdmin?"admin":hasDriverRecord?(preferredWorkspace==="passenger"?"passenger":"driver"):"passenger";
+ const role=isAdmin?"admin":hasDriverRecord?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
  // Rehydrate the profile once the account role is confirmed. This second, role-aware
