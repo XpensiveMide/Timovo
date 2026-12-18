@@ -44,7 +44,8 @@ begin
     raise exception 'The document owner is no longer a registered driver';
   end if;
 
-  if v_document.object_path is null
+  if p_status = 'approved' and (
+    v_document.object_path is null
     or v_document.object_path not like v_document.driver_id::text || '/%'
     or not exists (
       select 1 from storage.objects o
@@ -52,7 +53,8 @@ begin
         and o.name = v_document.object_path
         and o.archived_at is null
         and coalesce(o.is_delete_marker,false) = false
-    ) then
+    )
+  ) then
     raise exception 'The private driver document file is missing or does not belong to this driver. Request a fresh upload.';
   end if;
 
@@ -150,7 +152,8 @@ begin
   for update;
   if not found then raise exception 'The document is not attached to a vehicle owned by this driver'; end if;
 
-  if v_document.object_path is null
+  if p_status = 'approved' and (
+    v_document.object_path is null
     or v_document.object_path not like v_document.driver_id::text || '/' || v_document.vehicle_id::text || '/%'
     or not exists (
       select 1 from storage.objects o
@@ -158,7 +161,8 @@ begin
         and o.name = v_document.object_path
         and o.archived_at is null
         and coalesce(o.is_delete_marker,false) = false
-    ) then
+    )
+  ) then
     raise exception 'The private vehicle document file is missing or does not match this driver and vehicle. Request a fresh upload.';
   end if;
 
