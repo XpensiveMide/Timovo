@@ -882,7 +882,11 @@ for(const value of [
   'db.storage.from("delivery-proof").upload(proofPath,file',
   'db.from("delivery_tracking_events").insert({',
   'if(!isCurrent())return;',
-  'if(error||!savedEvent?.id)'
+  'if(error||!savedEvent?.id)',
+  "let deliveryUpdateInProgress=false;",
+  "if(!isCurrent()||deliveryUpdateInProgress)return;",
+  "controls.forEach(control=>control.disabled=true);",
+  "controls.forEach(control=>{if(control.isConnected)control.disabled=false;});"
 ]) requireText(driverDeliverySection,value,"driver delivery milestone invariant: "+value);
 
 // Database-side controls are the authority: an assigned driver must be active,
