@@ -1103,3 +1103,17 @@ if (!paystackWebhook.includes("const expectedRequestAmountKobo = Math.round(Numb
 
 
 
+
+// Driver-offer notifications must use one trigger path. Both same-version
+// migrations create triggers on the same events; the later ordered migration
+// removes the legacy path after extending the authoritative handler.
+const offerNotificationMigration=fs.readFileSync("supabase/migrations/20261215171000_notify_driver_when_passenger_declines_revised_fare.sql","utf8").toLowerCase();
+for(const token of [
+ "drop trigger if exists trg_notify_driver_offer_changes on public.driver_offers",
+ "drop trigger if exists trg_notify_new_driver_offer on public.driver_offers",
+ "tgname = 'trg_notify_dispatch_offer_events'",
+ "expected exactly one authoritative driver-offer notification trigger",
+ "new.negotiation_status = 'driver_counter_declined' and old.negotiation_status = 'driver_countered'"
+]) {
+ if(!offerNotificationMigration.includes(token)) throw new Error("Driver-offer notification migration must retain one authoritative trigger and notify the driver when a passenger declines a revised fare: "+token);
+}
