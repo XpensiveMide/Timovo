@@ -711,6 +711,15 @@ requireText(html, 'field.required=needsDelivery;', "required parcel details for 
 requireText(html, 'const deliveryFields=selectedService==="express"||selectedService==="logistics";', "delivery booking input validation");
 requireText(html, "recipient_name:deliveryFields?recipientName:null", "recipient details persisted to booking");
 requireText(html, "package_description:deliveryFields?packageDescription:null", "package description persisted to booking");
+requireText(html, "function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurrent,refresh){", "driver delivery milestone controls");
+requireText(html, 'db.storage.from("delivery-proof").upload(proofPath,file', "private proof-of-delivery upload");
+requireText(html, 'db.from("delivery_tracking_events").insert({', "driver delivery event persistence");
+requireText(html, 'actor_id:currentUser.id,event_type:eventType', "driver identity attribution for delivery events");
+requireText(html, 'if(delivery.delivery_status==="awaiting_pickup")action("picked_up"', "driver parcel pickup action");
+requireText(html, 'action("delivered","Complete delivery · upload proof",true)', "delivery completion requires proof upload");
+requireText(html, 'deliveryRequestById=new Map()', "driver package summary lookup before fare quote");
+requireText(html, 'parcelRequest.package_description', "driver sees package summary before quoting");
+requireText(html, 'deliveryHistoryError=!!eventError', "delivery history read failure handling");
 requireText(deliveryMigration, "SET delivery_status = v_next_status", "tracking event atomically updates delivery status");
 
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
