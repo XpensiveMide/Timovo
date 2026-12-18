@@ -1245,6 +1245,60 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 }
 </style>
 
+<style id="timovo-role-workspace-compact">
+/* Shared compact rhythm for Admin, Driver and Passenger workspaces. Keep controls comfortably tappable. */
+#adminDashboard,#driverDashboard,#passengerBookingsPanel{margin-top:12px!important;padding:clamp(12px,2vw,18px)!important;border-radius:18px!important}
+#adminDashboard>h2,#driverDashboard>h2,#passengerBookingsPanel>h2{margin:0 0 8px!important;line-height:1.2}
+#adminDashboard>p,#driverDashboard>p,#passengerBookingsPanel>p{margin:0 0 10px!important;line-height:1.45}
+#adminDashboard .bookingitem,#driverDashboard .bookingitem,#passengerBookingsPanel .bookingitem{margin:8px 0!important;padding:11px!important;border-radius:13px!important}
+#adminDashboard h3,#driverDashboard h3,#passengerBookingsPanel h3{margin-top:0;line-height:1.25}
+#adminDashboard p,#driverDashboard p,#passengerBookingsPanel p{line-height:1.45}
+#adminDashboard .grid,#driverDashboard .grid,#passengerBookingsPanel .grid{gap:8px!important}
+#adminDashboard .field,#driverDashboard .field,#passengerBookingsPanel .field{margin:6px 0!important}
+#adminDashboard .ct-section,#adminDashboard .ct-module,#adminDashboard .ct-card{margin:8px 0!important}
+#adminDashboard .ct-main{padding:12px!important}
+#adminDashboard .ct-topline{margin-bottom:9px!important}
+#adminDashboard .ct-section>h3{margin:0 0 7px!important}
+#adminDashboard .ct-module-note{padding:9px!important}
+#driverDashboard{display:grid;gap:9px!important}
+#driverDashboard #driverApplication,#driverDashboard #driverVehicles,#driverDashboard #driverAvailability,#driverDashboard #driverWeeklyGoals,#driverDashboard #driverOpenBookings,#driverDashboard #driverActiveTrips,#driverDashboard #driverCompletedTrips{min-width:0;margin:0!important}
+#driverDashboard #driverApplication{gap:8px!important}
+#driverDashboard #driverApplication>h3:not(.driver-section-title){margin:12px 0 3px!important;padding-bottom:6px!important}
+#driverDashboard #driverApplication .driver-section-title{margin:11px 0 6px!important}
+#driverDashboard #driverApplication form{gap:1px!important;margin:0 0 6px!important;padding:10px!important}
+#driverDashboard #driverApplication .field label{margin-bottom:5px!important}
+#driverDashboard #driverApplication .field small{margin-top:4px!important}
+#driverDashboard #driverApplication #driverVehicleDocumentList,#driverDashboard #driverApplication #driverDocumentList{gap:6px!important;margin:6px 0 9px!important}
+#passengerBookingsPanel #passengerAiPanel{margin:8px 0!important;padding:11px!important}
+#passengerBookingsPanel #passengerAiPanel>p{margin:4px 0 7px!important}
+#passengerBookingsPanel #bookingHistory{margin-top:8px!important}
+#passengerLiveAvailability{margin:8px 0!important;padding:11px!important}
+#passengerLiveAvailability .timovo-live-head{gap:8px!important;margin-bottom:8px!important}
+#passengerLiveAvailability .timovo-live-map{margin:7px 0!important}
+#passengerLiveAvailability .timovo-live-legend{gap:6px!important;margin:6px 0!important}
+#smartBookingPanel{margin:8px 0!important;padding:12px!important}
+@media(max-width:760px){
+ #adminDashboard,#driverDashboard,#passengerBookingsPanel{margin-top:8px!important;padding:10px!important;border-radius:14px!important}
+ #adminDashboard .ct-main{padding:9px!important}
+ #adminDashboard .ct-topline{margin-bottom:7px!important}
+ #adminDashboard #adminOverviewCards{gap:6px!important}
+ #adminDashboard #adminOverviewCards>*{padding:8px!important}
+ #adminDashboard .ct-section,#adminDashboard .ct-module,#adminDashboard .ct-card{margin:6px 0!important}
+ #driverDashboard{gap:7px!important}
+ #driverDashboard #driverApplication form{padding:9px!important}
+ #driverDashboard #driverApplication .bookingitem{padding:9px!important}
+ #passengerBookingsPanel #passengerAiPanel{padding:9px!important}
+ #passengerLiveAvailability{padding:9px!important}
+ #smartBookingPanel{padding:10px!important}
+}
+@media(max-width:390px){
+ #adminDashboard,#driverDashboard,#passengerBookingsPanel{padding:8px!important}
+ #adminDashboard .ct-main{padding:7px!important}
+ #adminDashboard #adminOverviewCards{gap:5px!important}
+ #driverDashboard{gap:6px!important}
+ #passengerLiveAvailability .timovo-live-map{height:132px!important;min-height:132px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
