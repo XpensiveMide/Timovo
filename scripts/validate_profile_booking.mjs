@@ -656,6 +656,15 @@ requireText(cancellationNotificationMigration, "No reason was recorded.", "cance
 requireText(cancellationNotificationMigration, "'Request no longer available'", "dispatch cancellation notification must use neutral wording");
 requireText(cancellationNotificationMigration, "'TIMOVO support'", "unknown non-null cancellation actors must be identified without blaming the passenger");
 requireText(cancellationNotificationMigration, "already_sent.notification_type = 'driver_booking_cancelled'", "dispatch cancellation notification migration must preserve duplicate prevention");
+requireText(cancellationNotificationMigration, "WHEN new.cancelled_by IS NOT NULL THEN 'TIMOVO support'", "unknown recorded cancellation actors must be attributed to support");
+requireText(cancellationNotificationMigration, "ELSE 'an unrecorded source'", "missing cancellation actors must not be guessed");
+requireText(cancellationNotificationMigration, "'your assigned driver'", "passenger cancellation copy must identify a driver cancellation accurately");
+requireText(cancellationNotificationMigration, "'the passenger'", "driver cancellation copy must identify a passenger cancellation accurately");
+requireText(cancellationNotificationMigration, "'This trip was cancelled by ' || v_driver_actor", "assigned driver must receive actor-specific cancellation copy");
+requireText(cancellationNotificationMigration, "'Your booking was cancelled by ' || v_customer_actor", "passenger must receive actor-specific cancellation copy");
+requireText(cancellationNotificationMigration, "recipients.user_id IS DISTINCT FROM new.driver_id", "assigned driver must not receive a duplicate open-request cancellation notice");
+requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "both notification functions must use the database-recorded cancellation actor");
+
 
 // Cancellation notification text must not falsely attribute a dispatch cancellation to the passenger.
 const notificationRenderer=section(
