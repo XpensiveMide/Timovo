@@ -13,6 +13,8 @@ let cacheNames=["timovo-prototype-v7","timovo-prototype-v8","unrelated-app-cache
 let claimCount=0;
 let skipWaitingCount=0;
 let precachedFiles=[];
+const cacheWrites=[];
+const cacheLookups=[];
 let cacheAddFailure=false;
 let cachePutCount=0;
 let cacheMatchCount=0;
@@ -35,7 +37,7 @@ const self={
   skipWaiting:async()=>{skipWaitingCount++;},
   addEventListener:(name,handler)=>{handlers[name]=handler;}
 };
-vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async files=>{if(cacheAddFailure)throw new Error("precache failed");precachedFiles=files;},put:async()=>{if(cachePutFailure)throw new Error("quota exceeded");cachePutCount++;}}),keys:async()=>cacheNames,delete:async key=>{deletedCaches.push(key);return true;},match:async()=>{cacheMatchCount++;if(cacheMatchFailure)throw new Error("cache unavailable");return new Response("cached offline page");}}});
+vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async files=>{if(cacheAddFailure)throw new Error("precache failed");precachedFiles=files;},put:async(key)=>{if(cachePutFailure)throw new Error("quota exceeded");cacheWrites.push(key);cachePutCount++;}}),keys:async()=>cacheNames,delete:async key=>{deletedCaches.push(key);return true;},match:async key=>{cacheLookups.push(key);cacheMatchCount++;if(cacheMatchFailure)throw new Error("cache unavailable");return new Response("cached offline page");}}});
 
 async function runLifecycle(name){
   let promise;
@@ -117,16 +119,18 @@ async function runFetch(request){
   assert.equal(fetched.length,1);
   assert.equal(fetched[0],authenticatedApiRequest);
 
-  const navigationRequest={method:"GET",url:"https://timovo.example/",mode:"navigate"};
+  const navigationRequest={method:"GET",url:"https://timovo.example/?access_token=PRIVATE_RESET_TOKEN",mode:"navigate"};
   const onlineNavigation=await runFetch(navigationRequest);
   assert.equal(onlineNavigation.intercepted,true);
   assert.equal(await onlineNavigation.response.text(),"network");
   assert.equal(cachePutCount,1,"successful online navigation should refresh the app shell cache");
+  assert.deepEqual(cacheWrites,["./index.html"],"navigation query strings and tokens must never become cache keys");
 
   networkFailure=true;
   const offlineNavigation=await runFetch(navigationRequest);
   assert.equal(await offlineNavigation.response.text(),"cached offline page");
   assert.equal(cacheMatchCount,1,"offline navigation should fall back to the cached app shell");
+  assert.deepEqual(cacheLookups,["./index.html"],"offline fallback must use only the canonical app-shell cache key");
   networkFailure=false;
 
   networkStatus=503;
