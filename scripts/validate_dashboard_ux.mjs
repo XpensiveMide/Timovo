@@ -1057,3 +1057,6 @@ if(!paymentCheckout.includes("typeof body.booking_id === \"string\"")) throw new
 if(!paymentCheckout.includes("typeof body.idempotency_key === \"string\"")) throw new Error("Payment checkout must reject non-string idempotency keys.");
 if(!paymentCheckout.includes("const idempotencyKey =")) throw new Error("Payment checkout must use a validated idempotency key.");
 if(!paymentCheckout.includes('"Idempotency-Key": idempotencyKey')) throw new Error("Paystack must receive only the validated idempotency key.");
+if(!paymentCheckout.includes("error: checkoutUrlSaveError")) throw new Error("Checkout URL persistence errors must be captured.");
+if(!paymentCheckout.includes("if (checkoutUrlSaveError || !savedCheckout)")) throw new Error("Checkout URL persistence must be checked without discarding the initialized Paystack URL.");
+if(!paymentCheckout.includes("checkout_url_persisted: Boolean(savedCheckout) && !checkoutUrlSaveError")) throw new Error("Checkout response must expose whether the initialized URL was persisted.");
