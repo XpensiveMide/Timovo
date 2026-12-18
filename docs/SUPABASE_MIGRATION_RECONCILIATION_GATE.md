@@ -34,7 +34,7 @@ Duplicated branch versions observed:
 
 These are version-ledger comparisons, not proof that the live schema is missing the corresponding SQL changes. Some live migrations may have been applied under different versions or names. The schema and function definitions must be compared before deciding whether a migration is already represented.
 
-A source-level review of the 21 files across those 8 duplicate-version groups confirms they are not safely reorderable by filename alone: the set includes table constraints and indexes, replacement definitions for booking/dispatch/refund RPCs, private-schema storage authorization changes, driver-location write guards, and notification trigger/function changes. In particular, the two `20261215170000` files define distinct notification paths, while a later migration removes older duplicate offer-notification triggers. This is a dependency signal to trace through the subsequent migration history, not permission to choose an arbitrary order or renumber the files. No duplicate version was changed.
+A source-level review of the 21 files across those 8 duplicate-version groups confirms they are not safely reorderable by filename alone: the set includes table constraints and indexes, replacement definitions for booking/dispatch/refund RPCs, private-schema storage authorization changes, driver-location write guards, and notification trigger/function changes. In particular, the two `20261215170000` files each install a trigger on the same driver-offer insert/update events. The later `20261215171000` migration now removes the legacy `trg_notify_driver_offer_changes` trigger after extending the authoritative transactional handler to notify drivers when passengers decline revised fares. A migration-level assertion requires exactly one authoritative trigger to remain. This is a branch-only correction; the duplicate `20261215170000` version collision still blocks replay until migration history is reconciled. No duplicate version was renumbered.
 
 ## Required release procedure
 
@@ -156,3 +156,12 @@ The completed runs covered dashboard UX validation, profile and passenger bookin
 At branch commit `5c7da234bd37a8b91a648cfeb96970c4bfa97ac8`, all four branch CI workflows completed successfully, including the Paystack refund reconciliation SQL workflow. The webhook's charge-verification network call is isolated in a helper that returns a retryable failure when the provider request throws; the handler responds with HTTP 503 and does not record payment success in that case. Added helper tests cover simulated network failure, authorization header construction, and URL-encoded transaction references. This is automated helper coverage, not a live Paystack sandbox transaction or end-to-end webhook delivery test.
 
 A read-only check of the production migration ledger on 18 December 2026 still showed the latest applied version as `20261216044008`. The migration reconciliation gate remains blocked until production history is mapped to repository SQL and replayed safely in an isolated database.
+
+## Driver-offer notification deduplication (18 December 2026)
+
+Source review found that the two `20261215170000` migrations installed separate triggers for the same `driver_offers` insert/update events. This could generate duplicate notifications for new offers and overlapping negotiation transitions. The later unique-version migration `20261215171000_notify_driver_when_passenger_declines_revised_fare.sql` now:
+- retains the comprehensive transactional dispatch notification function, including the passenger-declined-revised-fare event;
+- removes the legacy `trg_notify_driver_offer_changes` and older `trg_notify_new_driver_offer` triggers; and
+- fails closed unless exactly one authoritative `trg_notify_dispatch_offer_events` trigger remains.
+
+A static regression guard was added to the dashboard validator, and its pull-request path filter now includes all migration files so this check runs when database migrations change. This is branch-only. The duplicate `20261215170000` version prefix still requires dependency-aware reconciliation before any isolated replay or production application. No live schema or notifications were changed.
