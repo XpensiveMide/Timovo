@@ -2536,6 +2536,7 @@ function renderTimovoRoleQuickAccess(role){
   passenger:[
    ["Book a ride","Choose a service and enter your journey","booking"],
    ["My bookings","View trip requests and journey history","passengerBookingsPanel"],
+   ["Passenger AI","Private help with bookings, journeys and safety","passengerAiPanel"],
    ["Notifications","Booking and account updates","notificationPanel"],
    ["Safety & support","Trusted contacts and trip issue reporting","safetySupportPanel"]
   ],
@@ -2543,7 +2544,8 @@ function renderTimovoRoleQuickAccess(role){
    ["Availability","Go online or manage your availability","driverAvailability"],
    ["Trip requests","Review available passenger requests","driverOpenBookings"],
    ["Active trips","Manage your current journeys","driverActiveTrips"],
-   ["Completed trips","Review completed journeys and payment status","driverCompletedTrips"]
+   ["Completed trips","Review completed journeys and payment status","driverCompletedTrips"],
+   ["Driver AI","Private guidance for safe and professional service","driverAiPanel"]
   ],
   admin:[
    ["Overview","Live platform activity and readiness","adminOperationsOverview"],
@@ -2551,7 +2553,8 @@ function renderTimovoRoleQuickAccess(role){
    ["Drivers","Applications and driver records","adminApplications"],
    ["Passengers","Passenger activity and support","ctPassengers"],
    ["Safety","Safety reports and incident handling","adminSafetyReports"],
-   ["Documents","Driver and vehicle verification","adminDriverDocuments"]
+   ["Documents","Driver and vehicle verification","adminDriverDocuments"],
+   ["Admin AI","Private operational planning and platform guidance","adminAiPanel"]
   ]
  };
  const moreItems={
@@ -2562,7 +2565,6 @@ function renderTimovoRoleQuickAccess(role){
    ["Driver application","Your driver and onboarding details","driverApplication"],
    ["My vehicles","Manage registered vehicles and documents","driverVehicles"],
    ["Weekly goals","Track your real completed trips and goals","driverWeeklyGoals"],
-   ["Driver AI assistant","Guidance for safe and professional service","driverAiPanel"],
    ["Notifications","Driver and account updates","notificationPanel"],
    ["Safety & support","Get help and report a trip concern","safetySupportPanel"],
    ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"],
@@ -2574,7 +2576,6 @@ function renderTimovoRoleQuickAccess(role){
    ["Vendors","Partner and vendor operations","ctVendors"],
    ["Reports","Platform performance summaries","adminOverviewCards"],
    ["Security settings","Administrator security and access","timovoSecurityCentre"],
-   ["AI operations","Protected AI administration tools","adminAiPanel"],
    ["Notifications","Administrator account updates","notificationPanel"],
    ["Safety & support","Open the administrator safety workspace","safetySupportPanel"],
    ["Support inbox","Respond to passenger and driver cases","supportCasesPanel"],
@@ -2633,7 +2634,7 @@ function renderTimovoRoleQuickAccess(role){
 function moveTimovoRolePanelsIntoAccount(){
  const host=document.getElementById("roleDashboardWorkspace");
  if(!host)return;
- ["passengerBookingsPanel","driverApplicationEntry","driverDashboard","adminDashboard"].forEach(id=>{
+ ["passengerBookingsPanel","passengerAiPanel","driverApplicationEntry","driverDashboard","adminDashboard"].forEach(id=>{
   const panel=document.getElementById(id);
   if(panel&&panel.parentElement!==host)host.appendChild(panel);
  });
@@ -2808,6 +2809,7 @@ async function refreshAccount(knownUser=null){
   window.timovoAccountCapabilities=null;
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(accountSection,false);
   setHidden(document.getElementById("passengerBookingsPanel"),true);
+  setHidden(document.getElementById("passengerAiPanel"),true);
   setHidden(notificationSection,true);setHidden(driverDashboard,true);setHidden(document.getElementById("driverApplicationEntry"),true);
   setHidden(document.getElementById("accountSettingsHub"),true);
   setHidden(document.getElementById("communicationSettingsPanel"),true);
@@ -2900,6 +2902,7 @@ async function refreshAccount(knownUser=null){
  setHidden(bookingSection,true);
  setHidden(serviceSection,true);
  setHidden(document.getElementById("passengerBookingsPanel"),true);
+ setHidden(document.getElementById("passengerAiPanel"),role!=="passenger");
  setHidden(accountSection,false);
  setHidden(document.querySelector(".timovo-account-hub"),false);
  setHidden(document.getElementById("bookingHistory"),role!=="passenger");
