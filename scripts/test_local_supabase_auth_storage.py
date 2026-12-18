@@ -808,6 +808,18 @@ def main():
     WHERE id='{vehicle_id}';
     UPDATE public.vehicles SET verification_status='approved'
     WHERE id='{race_vehicle_b_id}';
+    DO $eligibility_check$
+    BEGIN
+      IF NOT public.driver_has_current_license('{driver_id}')
+         OR NOT public.driver_has_current_license('{observer_id}') THEN
+        RAISE EXCEPTION 'Integrated race fixtures must pass the real approved identity/licence and private Storage eligibility checks';
+      END IF;
+      IF NOT public.vehicle_has_current_documents('{vehicle_id}')
+         OR NOT public.vehicle_has_current_documents('{race_vehicle_b_id}') THEN
+        RAISE EXCEPTION 'Integrated race fixtures must pass the real vehicle-document and private Storage eligibility checks';
+      END IF;
+    END;
+    $eligibility_check$;
     INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
       VALUES ('{driver_id}',7.5,5.0,now()),('{observer_id}',7.5,5.0,now())
       ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
