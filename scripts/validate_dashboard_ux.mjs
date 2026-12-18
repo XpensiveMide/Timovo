@@ -729,6 +729,9 @@ if(!html.includes('id="workspaceRoleRequestPanel"') || !html.includes('id="admin
 if(!html.includes('workspaceAccess.passenger_allowed===true') || !html.includes('preferredWorkspace==="passenger"&&capabilities.passengerAllowed')) {
  throw new Error("Workspace switching must use server-granted access, never a browser-selected role alone.");
 }
+for(const token of ["timovo_can_view_booking","timovo_can_view_driver_offer","customer_counter_driver_offer","customer_decline_driver_counteroffer","customer_get_pickup_code","v_count<>2","v_count<>3"]) {
+ if(!workspaceMigration.includes(token))throw new Error("Passenger workspace access migration is missing the guard for "+token);
+}
 if(!workspaceMigration.includes("v_count<>7") || !workspaceMigration.includes("public.timovo_has_passenger_workspace()")) {
  throw new Error("Passenger RPCs and booking insertion must enforce the approved additional role.");
 }
