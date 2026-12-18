@@ -10065,6 +10065,10 @@ function clearAdminPrivatePanels() {
   if (aiStatus) aiStatus.textContent = "Locked until administrator MFA is verified.";
   const growthStatus=document.getElementById("growthAiStatus");
   if(growthStatus)growthStatus.textContent="Locked until administrator MFA is verified.";
+  const growthForm=document.getElementById("growthContactForm");
+  if(growthForm)growthForm.querySelectorAll("input,select,textarea").forEach(field=>{if(field.type==="checkbox")field.checked=false;else field.value="";});
+  const growthPipelineStatus=document.querySelector("#growthAiPipeline [aria-live]");
+  if(growthPipelineStatus)growthPipelineStatus.textContent="Private partner records are locked until administrator MFA is verified.";
   // Remove the previous account's MFA seed from the rendered page on every
   // identity change. The per-user short-lived browser copy remains available
   // for that same account to restore after it is re-authorised.
