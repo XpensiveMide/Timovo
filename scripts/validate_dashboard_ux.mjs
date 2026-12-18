@@ -793,6 +793,16 @@ for(const token of ["returns integer","security definer","set search_path to 'pg
 if(!expiryMonitor.includes("and not exists (") || !expiryMonitor.includes("where b.driver_id = d.id")) {
  throw new Error("Scheduled driver offline action must exclude drivers with active trips.");
 }
+for(const token of ["public.vehicle_has_current_documents(v.id)","public.service_cities","sc.is_active = true","v.verification_status = 'approved'","public.driver_offers","b.status = 'pending'","b.driver_id is null"]) {
+ if(!expiryMonitor.includes(token))throw new Error("Driver expiry monitor must retain approved-vehicle and active-Nigeria-service-city rules and withdraw only unassigned offers: "+token);
+}
+const vehicleExpiryCheckerStart=documentObjectIntegrityMigration.indexOf("create or replace function public.vehicle_has_current_documents");
+const vehicleExpiryCheckerEnd=documentObjectIntegrityMigration.indexOf("create or replace function public.driver_has_current_driver_documents",vehicleExpiryCheckerStart);
+const vehicleExpiryChecker=documentObjectIntegrityMigration.slice(vehicleExpiryCheckerStart,vehicleExpiryCheckerEnd);
+for(const token of ["insurance","vehicle_registration","roadworthiness","vehicle-documents","storage.objects","archived_at is null","is_delete_marker","l.valid_until >","not exists ("]) {
+ if(!vehicleExpiryChecker.includes(token))throw new Error("Scheduled vehicle expiry/missing-file eligibility must fail closed for current private documents: "+token);
+}
+
 
 
 
