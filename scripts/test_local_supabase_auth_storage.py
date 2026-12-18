@@ -1138,9 +1138,24 @@ def main():
          f"OR driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    # Remove the synthetic admin allow-list entry before deleting its Auth
-    # identity. Auth-user cascades can fire document-review guards, which
-    # correctly require the actor to remain an allow-listed administrator.
+    # Remove synthetic reviewed documents while the synthetic administrator
+    # still has an allow-listed AAL2 context. Auth-user deletion otherwise
+    # cascades reviewed_by references and correctly trips the document-review
+    # guard. This cleanup runs only in the disposable local database.
+    cleanup_documents_sql = f"""
+    SELECT set_config('request.jwt.claim.sub','{admin_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{admin_id}","role":"authenticated","aal":"aal2"}}',false);
+    DELETE FROM public.driver_verification_documents
+      WHERE driver_id IN ('{driver_id}','{observer_id}');
+    DELETE FROM public.vehicle_verification_documents
+      WHERE driver_id IN ('{driver_id}','{observer_id}');
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", cleanup_documents_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    # With all reviewed synthetic documents removed through the authorised
+    # admin context, the allow-list row can now be removed before Auth deletion.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
