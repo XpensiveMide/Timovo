@@ -123,9 +123,11 @@ def main():
         forged_headers = {
             "apikey": anon,
             "Authorization": f"Bearer {users['passenger']['token']}",
-            "Prefer": "return=representation",
+            # Avoid coupling INSERT permission to passenger SELECT visibility.
+            # Inspect the synthetic row separately with the local service role.
+            "Prefer": "return=minimal",
         }
-        _, forged_rows, _ = request(
+        request(
             "POST", f"{api}/rest/v1/bookings", forged_headers,
             {
                 "id": forged_booking_id,
@@ -146,6 +148,10 @@ def main():
                 "delivery_status": "delivered",
             },
             expected={201}
+        )
+        _, forged_rows, _ = request(
+            "GET", f"{api}/rest/v1/bookings?id=eq.{forged_booking_id}&select=delivery_status",
+            service_headers, expected={200}
         )
         if not isinstance(forged_rows, list) or len(forged_rows) != 1 or forged_rows[0].get("delivery_status") != "awaiting_pickup":
             fail(f"New courier booking accepted a forged initial delivery status: {forged_rows!r}")
