@@ -2,16 +2,20 @@ name: TIMOVO inline JavaScript syntax
 
 on:
   push:
-    branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline]
+    branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, feature/dual-workspace-account-foundation]
     paths:
       - 'index.html'
       - 'trip-share.html'
+      - 'sw.js'
+      - 'scripts/test_service_worker.js'
       - 'scripts/check_inline_js.py'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'trip-share.html'
+      - 'sw.js'
+      - 'scripts/test_service_worker.js'
       - 'scripts/check_inline_js.py'
       - '.github/workflows/inline-js-syntax.yml'
 
@@ -34,3 +38,7 @@ jobs:
           node-version: '22'
       - name: Syntax-check inline JavaScript
         run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Syntax-check service worker
+        run: node --check sw.js
+      - name: Test service worker notification privacy and navigation
+        run: node scripts/test_service_worker.js

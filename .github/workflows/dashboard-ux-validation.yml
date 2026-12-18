@@ -1,0 +1,39 @@
+name: TIMOVO dashboard UX validation
+
+on:
+  push:
+    branches:
+      - feature/simple-role-dashboards
+      - release/launch-candidate
+      - feature/role-private-ai
+    paths:
+      - "index.html"
+      - "scripts/validate_dashboard_ux.mjs"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/dashboard-ux-validation.yml"
+  pull_request:
+    branches:
+      - feature/dual-workspace-account-foundation
+      - main
+      - release/launch-candidate
+    paths:
+      - "index.html"
+      - "scripts/validate_dashboard_ux.mjs"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/dashboard-ux-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-ux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate dashboard navigation and JavaScript syntax
+        run: node scripts/validate_dashboard_ux.mjs

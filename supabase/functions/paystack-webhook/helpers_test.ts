@@ -1,7 +1,9 @@
 import {
+  fetchPaystackTransactionVerification,
   aggregateProcessedRefunds,
   fetchAllPaystackRefunds,
   hmacSha512,
+  isRefundReconciliationTransactionStatus,
   refundHistoryContainsEvent,
   verifyPaystackSignature,
   verifyPaystackTransaction,
@@ -145,4 +147,34 @@ Deno.test("fails closed when a refund page errors or page cap is reached", async
   });
   const capped = await fetchAllPaystackRefunds(fullPageFetch, "test-secret", 77, 2);
   if (failed !== null || capped !== null) throw new Error("Incomplete refund history must not be accepted");
+});
+
+
+Deno.test("refund reconciliation accepts only successful or reversed source transactions", () => {
+  for (const status of ["success", "reversed", "SUCCESS", "REVERSED"]) {
+    if (!isRefundReconciliationTransactionStatus(status)) throw new Error(`Expected ${status} to be accepted`);
+  }
+  for (const status of ["pending", "failed", "abandoned", "processing", "", null, undefined]) {
+    if (isRefundReconciliationTransactionStatus(status)) throw new Error(`Expected ${status} to be rejected`);
+  }
+});
+
+Deno.test("returns retryable null when Paystack transaction verification network call fails", async () => {
+  const result = await fetchPaystackTransactionVerification(async () => {
+    throw new Error("simulated network outage");
+  }, "test-secret", "TIMOVO-REF-RETRY");
+  if (result !== null) throw new Error("Network failure must be surfaced as retryable null");
+});
+
+Deno.test("sends the expected authorization and encoded reference to Paystack verification", async () => {
+  let requestedUrl = "";
+  let authorization = "";
+  const result = await fetchPaystackTransactionVerification(async (input, init) => {
+    requestedUrl = String(input);
+    authorization = new Headers(init?.headers).get("Authorization") ?? "";
+    return new Response("{}", { status: 200 });
+  }, "test-secret", "TIMOVO/REF 1");
+  if (!result || requestedUrl !== "https://api.paystack.co/transaction/verify/TIMOVO%2FREF%201" || authorization !== "Bearer test-secret") {
+    throw new Error("Paystack verification request was not constructed safely");
+  }
 });

@@ -1,3 +1,4 @@
+import { fetchPaystackTransactionVerification } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -130,6 +131,16 @@ Deno.serve(async (req) => {
     }
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
+    // When Paystack supplies the refund amount, bind the event to this exact
+    // refund request as well as its payment reference/refund identifier.
+    if (data.amount != null) {
+      const eventAmountKobo = Number(data.amount);
+      const expectedRequestAmountKobo = Math.round(Number(request.amount) * 100);
+      if (!Number.isSafeInteger(eventAmountKobo) || !Number.isSafeInteger(expectedRequestAmountKobo) ||
+          eventAmountKobo <= 0 || eventAmountKobo !== expectedRequestAmountKobo) {
+        return new Response("Refund amount does not match the selected refund request", { status: 409 });
+      }
+    }
     // needs_attention can return to processing after a Paystack retry.
     // Processed remains terminal; stale pending events cannot roll states back.
     const allowedRefundTransitions: Record<string, string[]> = {
@@ -187,7 +198,10 @@ Deno.serve(async (req) => {
   // not the local timeout label, is authoritative for whether money was captured.
   if (!["pending", "failed"].includes(attempt.status)) return new Response("Payment is not eligible for recovery", { status: 409 });
 
-  const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secretKey}` } });
+  // A temporary Paystack/network failure must be retryable. Do not mark the
+  // attempt paid or failed when authoritative verification is unavailable.
+  const verifyResponse = await fetchPaystackTransactionVerification(fetch, secretKey, reference);
+  if (!verifyResponse) return new Response("Paystack verification temporarily unavailable; retry webhook", { status: 503 });
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
