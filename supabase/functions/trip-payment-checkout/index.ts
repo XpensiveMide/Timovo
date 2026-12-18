@@ -39,13 +39,26 @@ Deno.serve(async (req) => {
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: userData, error: userError } = await userClient.auth.getUser(token);
   if (userError || !userData.user?.id || !userData.user.email) return reply({ error: "Your session could not be verified." }, 401, origin);
-  let body: { booking_id?: string; idempotency_key?: string };
-  try { body = await req.json(); } catch { return reply({ error: "Invalid request." }, 400, origin); }
-  if (!body.booking_id || !body.idempotency_key || body.idempotency_key.length > 120) return reply({ error: "Booking and idempotency key are required." }, 400, origin);
+  let body: { booking_id?: unknown; idempotency_key?: unknown };
+  try {
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return reply({ error: "Invalid request." }, 400, origin);
+    }
+    body = parsed as { booking_id?: unknown; idempotency_key?: unknown };
+  } catch {
+    return reply({ error: "Invalid request." }, 400, origin);
+  }
+  const bookingId = typeof body.booking_id === "string" ? body.booking_id.trim() : "";
+  const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key.trim() : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId) ||
+      !/^[A-Za-z0-9._:-]{16,120}$/.test(idempotencyKey)) {
+    return reply({ error: "A valid booking ID and idempotency key are required." }, 400, origin);
+  }
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: booking, error: bookingError } = await admin.from("bookings")
     .select("id,customer_id,status,agreed_fare,currency,driver_id,vehicle_id")
-    .eq("id", body.booking_id).maybeSingle();
+    .eq("id", bookingId).maybeSingle();
   if (bookingError || !booking || booking.customer_id !== userData.user.id) return reply({ error: "Booking not found." }, 404, origin);
   if (booking.status !== "accepted" || !booking.driver_id || !booking.agreed_fare || booking.currency !== "NGN") return reply({ error: "This trip is not ready for payment. Payment is available after a driver accepts the fare and before pickup." }, 409, origin);
   if (!booking.vehicle_id) return reply({ error: "The assigned vehicle could not be confirmed. No payment was started." }, 409, origin);
@@ -131,7 +144,7 @@ Deno.serve(async (req) => {
   const reference = `TIMOVO_${crypto.randomUUID().replaceAll("-", "")}`;
   const { data: attempt, error: insertError } = await admin.from("trip_payment_attempts").insert({
     booking_id: booking.id, payer_id: userData.user.id, provider: "paystack", provider_reference: reference,
-    idempotency_key: body.idempotency_key, amount: amountNaira, currency: "NGN", status: "pending",
+    idempotency_key: idempotencyKey, amount: amountNaira, currency: "NGN", status: "pending",
   }).select("id").single();
   if (insertError || !attempt) {
     // A parallel request may have reserved this booking or reused the same idempotency key.
@@ -158,7 +171,7 @@ Deno.serve(async (req) => {
   const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
-    headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": body.idempotency_key },
+    headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ email: userData.user.email, amount: amountKobo, currency: "NGN", reference, callback_url: callbackUrl, metadata: { booking_id: booking.id, timovo_payment_reference: reference } }),
   });
   const result = await response.json().catch(() => ({}));
