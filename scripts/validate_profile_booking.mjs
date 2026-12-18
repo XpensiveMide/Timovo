@@ -910,4 +910,25 @@ for(const value of [
   "REVOKE ALL ON FUNCTION public.timovo_apply_delivery_tracking_event() FROM PUBLIC, anon, authenticated;"
 ]) requireText(deliverySecurityMigration,value,"delivery database security invariant: "+value);
 
+
+// Admin, Driver and Passenger workspaces must keep compact spacing on phones
+// without shrinking tap targets or removing desktop layout rules.
+const compactRoleWorkspaceStyle=section(
+  '<style id="timovo-role-workspace-compact">',
+  '</style>',
+  'compact role workspace styles'
+);
+for(const value of [
+  '#adminDashboard,#driverDashboard,#passengerBookingsPanel',
+  '#adminDashboard .ct-main{padding:12px!important}',
+  '#driverDashboard #driverApplication form',
+  '#passengerBookingsPanel #passengerAiPanel',
+  '#passengerLiveAvailability',
+  '@media(max-width:760px)',
+  '@media(max-width:390px)',
+  'min-height:132px!important'
+]) requireText(compactRoleWorkspaceStyle,value,"compact role workspace spacing invariant: "+value);
+if(compactRoleWorkspaceStyle.includes('button{min-height:')||compactRoleWorkspaceStyle.includes('input{height:')){
+  throw new Error("Compact workspace styles must not globally shrink mobile tap targets.");
+}
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking, Express/Logistics tracking, private proof access, and delivery database security checks.");
