@@ -236,17 +236,35 @@ def main():
     )
     if not isinstance(avatar_saved, list) or len(avatar_saved) != 1 or avatar_saved[0].get("avatar_url") != avatar_public_url:
         fail("Profile photo URL was not persisted to profiles.avatar_url")
+    # Match the actual profile editor's combined save payload: name, phone,
+    # and avatar must survive together, not merely in separate isolated updates.
+    profile_phone = "+23480" + run_tag[:8]
+    _, combined_profile_save, _ = rest(
+        "PATCH", "profiles", users["driver"]["token"],
+        {"full_name": "TIMOVO Profile Persistence Check",
+         "phone": profile_phone, "avatar_url": avatar_public_url},
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url",
+        expected={200}, prefer="return=representation"
+    )
+    if (not isinstance(combined_profile_save, list) or len(combined_profile_save) != 1
+            or combined_profile_save[0].get("full_name") != "TIMOVO Profile Persistence Check"
+            or combined_profile_save[0].get("phone") != profile_phone
+            or combined_profile_save[0].get("avatar_url") != avatar_public_url):
+        fail("Combined profile save did not confirm name, phone, and avatar together")
     _, avatar_after_refresh, _ = rest(
         "GET", "profiles", users["driver"]["token"],
-        query=f"id=eq.{driver_id}&select=id,avatar_url", expected={200}
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url", expected={200}
     )
-    if not isinstance(avatar_after_refresh, list) or len(avatar_after_refresh) != 1 or avatar_after_refresh[0].get("avatar_url") != avatar_public_url:
-        fail("Profile photo URL did not survive a fresh profile read")
+    if (not isinstance(avatar_after_refresh, list) or len(avatar_after_refresh) != 1
+            or avatar_after_refresh[0].get("full_name") != "TIMOVO Profile Persistence Check"
+            or avatar_after_refresh[0].get("phone") != profile_phone
+            or avatar_after_refresh[0].get("avatar_url") != avatar_public_url):
+        fail("Combined profile name, phone, and photo did not survive a fresh profile read")
     request(
         "DELETE", f"{api}/storage/v1/object/profile-photos",
         service_headers, {"prefixes": [avatar_path]}, expected={200}
     )
-    print("PASS: profile photo upload is owner-folder restricted, publicly readable, and its URL persists after a fresh profile read")
+    print("PASS: profile photo upload is owner-folder restricted; combined name, phone, and avatar save survives a fresh profile read")
 
     _, driver_insert, _ = rest(
         "POST", "drivers", users["driver"]["token"],
