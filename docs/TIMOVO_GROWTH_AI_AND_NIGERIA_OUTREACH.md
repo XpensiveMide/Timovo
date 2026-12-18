@@ -101,6 +101,14 @@ The Admin Control Tower now includes a private partner/audience register:
 - The migration is a draft in the feature branch only. It has NOT been applied to the production Supabase project. Database replay, migration review and backup/restore validation remain release gates.
 - The pipeline does not send email, SMS, WhatsApp, calls or bulk outreach. A status such as "contacted" is an admin-maintained record, not proof that TIMOVO sent a message.
 
+## Driver recruitment management — state triage
+
+- The existing administrator driver application workspace now includes an aggregated state-by-state recruitment view.
+- Each state card shows applicant totals, pending/approved/rejected counts, applicants with no vehicle arranged, and pending applications older than seven days.
+- Selecting a state applies the existing state filter to the driver application list. Applications without a recorded state are shown separately and cannot trigger an inaccurate state filter.
+- The existing secure contact workspace and append-only follow-up history remain the place to record outreach. This addition does not reveal applicant phone numbers in the summary or alter driver approval.
+- Age is a review reminder only; it does not automatically approve, reject or deprioritise an applicant.
+
 ## Recruitment and growth analytics
 
 - The protected Control Tower now includes aggregated analytics for driver records by verification status, driver operating-state distribution, recruitment-only towns by state, partner pipeline by status and audience, and due/overdue follow-ups.
