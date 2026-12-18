@@ -21,9 +21,6 @@ data_text = data.read_text(encoding="utf-8", errors="replace")
 
 if "CREATE ROLE" not in role_text and "ALTER ROLE" not in role_text:
     raise SystemExit("Role-only export contains no role definitions.")
-for marker in ("CREATE TABLE", "CREATE FUNCTION", "CREATE SCHEMA"):
-    if marker in ("CREATE TABLE", "CREATE FUNCTION") and marker not in schema_text:
-        continue
 if "public" not in schema_text.lower():
     raise SystemExit("Schema export does not appear to contain the public application schema.")
 if "COPY " not in data_text and "INSERT INTO " not in data_text:
