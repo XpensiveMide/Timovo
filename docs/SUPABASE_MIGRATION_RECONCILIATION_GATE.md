@@ -17,7 +17,7 @@ The current `feature/role-private-ai` branch contains 120 SQL migration files. O
 - 162 production ledger versions have no exact-version file in the reviewed branch.
 - 80 applied migration names are not present as exact filenames in the branch.
 - 31 branch migration names are not present in the production ledger by name.
-- 8 version prefixes are duplicated across branch files. A Supabase migration directory must not contain multiple files with the same version.
+- 7 version prefixes are duplicated across branch files. A Supabase migration directory must not contain multiple files with the same version.
 
 These are filename/version-ledger comparisons, not proof that 162 production schema changes are missing or that all 31 unmatched branch migrations are safe to apply. Several production migration names do exist in the branch under different version prefixes. SQL content and actual schema/function state must be reconciled before any replay or deployment.
 
@@ -30,11 +30,10 @@ Duplicated branch versions observed:
 - `20261214150000` — 3 files
 - `20261214160000` — 3 files
 - `20261214170000` — 2 files
-- `20261215170000` — 2 files
 
 These are version-ledger comparisons, not proof that the live schema is missing the corresponding SQL changes. Some live migrations may have been applied under different versions or names. The schema and function definitions must be compared before deciding whether a migration is already represented.
 
-A source-level review of the 21 files across those 8 duplicate-version groups confirms they are not safely reorderable by filename alone: the set includes table constraints and indexes, replacement definitions for booking/dispatch/refund RPCs, private-schema storage authorization changes, driver-location write guards, and notification trigger/function changes. In particular, the two `20261215170000` files each install a trigger on the same driver-offer insert/update events. The later `20261215171000` migration now removes the legacy `trg_notify_driver_offer_changes` trigger after extending the authoritative transactional handler to notify drivers when passengers decline revised fares. A migration-level assertion requires exactly one authoritative trigger to remain. This is a branch-only correction; the duplicate `20261215170000` version collision still blocks replay until migration history is reconciled. No duplicate version was renumbered.
+A source-level review of the 19 files across those 7 remaining duplicate-version groups confirms they are not safely reorderable by filename alone: the set includes table constraints and indexes, replacement definitions for booking/dispatch/refund RPCs, private-schema storage authorization changes, driver-location write guards, and notification trigger/function changes. In particular, the two `20261215170000` files each install a trigger on the same driver-offer insert/update events. The later `20261215171000` migration now removes the legacy `trg_notify_driver_offer_changes` trigger after extending the authoritative transactional handler to notify drivers when passengers decline revised fares. A migration-level assertion requires exactly one authoritative trigger to remain. This is a branch-only correction; the duplicate `20261215170000` version collision still blocks replay until migration history is reconciled. No duplicate version was renumbered.
 
 ## Required release procedure
 
@@ -159,9 +158,14 @@ A read-only check of the production migration ledger on 18 December 2026 still s
 
 ## Driver-offer notification deduplication (18 December 2026)
 
-Source review found that the two `20261215170000` migrations installed separate triggers for the same `driver_offers` insert/update events. This could generate duplicate notifications for new offers and overlapping negotiation transitions. The later unique-version migration `20261215171000_notify_driver_when_passenger_declines_revised_fare.sql` now:
+Source review found that the `20261215170000` and `20261215170500` migrations installed separate triggers for the same `driver_offers` insert/update events. This could generate duplicate notifications for new offers and overlapping negotiation transitions. The later unique-version migration `20261215171000_notify_driver_when_passenger_declines_revised_fare.sql` now:
 - retains the comprehensive transactional dispatch notification function, including the passenger-declined-revised-fare event;
 - removes the legacy `trg_notify_driver_offer_changes` and older `trg_notify_new_driver_offer` triggers; and
 - fails closed unless exactly one authoritative `trg_notify_dispatch_offer_events` trigger remains.
 
-A static regression guard was added to the dashboard validator, and its pull-request path filter now includes all migration files so this check runs when database migrations change. This is branch-only. The duplicate `20261215170000` version prefix still requires dependency-aware reconciliation before any isolated replay or production application. No live schema or notifications were changed.
+A static regression guard was added to the dashboard validator, and its pull-request path filter now includes all migration files so this check runs when database migrations change. This is branch-only. The former `20261215170000` version collision has been resolved by sequencing the legacy notification migration at `20261215170500`; the remaining seven duplicate-version groups still require dependency-aware reconciliation before isolated replay or production application. No live schema or notifications were changed.
+
+
+## Migration ordering correction (18 December 2026)
+
+The notification migration collision was resolved in the development branch after confirming its dependency sequence. `20261215170000_add_transactional_dispatch_offer_notifications.sql` creates the authoritative trigger, `20261215170500_notify_driver_offer_negotiation_changes.sql` creates the legacy trigger temporarily, and `20261215171000_notify_driver_when_passenger_declines_revised_fare.sql` extends the authoritative handler and removes the legacy trigger. This leaves seven duplicate-version groups (19 files) instead of eight (21 files). The migration count remains 120. The other duplicate groups have not been renumbered. The production ledger remains unchanged, and no migration replay was run.
