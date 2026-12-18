@@ -757,6 +757,11 @@ const applicationSecurityLoader=applicationSecurityLoaderStart>=0&&applicationSe
 for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
  if(!applicationSecurityLoader.includes(token))throw new Error("Application activity loader must remain admin/MFA scoped and clear stale data: "+token);
 }
+const documentObjectIntegrityMigration=fs.readFileSync("supabase/migrations/20261218090100_enforce_private_document_object_integrity.sql","utf8").toLowerCase();
+for(const token of ["public.admin_review_driver_document","public.admin_review_vehicle_document","public.vehicle_has_current_documents","storage.objects","driver-documents","vehicle-documents","archived_at is null","is_delete_marker","v_document.driver_id::text || '/%'","v_document.driver_id::text || '/' || v_document.vehicle_id::text || '/%'","public.assert_admin_mfa()"]) {
+ if(!documentObjectIntegrityMigration.includes(token))throw new Error("Private document object integrity migration is missing a required storage, ownership or MFA guard: "+token);
+}
+if((documentObjectIntegrityMigration.match(/create or replace function/g)||[]).length!==3)throw new Error("Document object integrity migration must replace exactly the two review RPCs and the current vehicle-document checker.");
 const documentReviewFlagStart=html.indexOf("function adminDocumentReviewFlags(");
 const documentReviewFlagEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",documentReviewFlagStart);
 const documentReviewFlagHelper=documentReviewFlagStart>=0&&documentReviewFlagEnd>documentReviewFlagStart?html.slice(documentReviewFlagStart,documentReviewFlagEnd):"";
