@@ -78,3 +78,10 @@ The shared assistant prompt establishes common TIMOVO product knowledge across p
 
 ## Implementation status — feature branch draft
 The driver-to-passenger additional-workspace request, MFA-protected admin review, audited grant, server-confirmed switcher, passenger AI access check, passenger booking/offer/payment/refund privacy guards, and regression assertions are implemented in the feature branch. The database migration `20261218050000_add_approved_passenger_workspace_access.sql` is staged only. It has not been applied to production or replayed on an isolated Supabase database. The feature is not live until migration replay, security review, backup/restore validation, and a verified release are complete. Existing production accounts and roles have not been changed.
+
+
+### Workspace permission audit viewer
+- The protected Control Tower includes a read-only, newest-first history for additional workspace requests and decisions. It shows the target account, acting administrator, event, status transition, timestamp, request reference and recorded note; it does not expose email addresses, phone numbers or document contents.
+- The history is returned by `admin_list_workspace_role_audit`, which requires administrator MFA and membership on every call, and is capped at 200 rows (the UI requests 100). Direct client access to the audit table remains revoked.
+- Audit history is cleared from the page when administrator access is revoked or MFA is no longer current. This is an in-app review tool, not an immutable external compliance archive; production retention, backup and tamper-evidence still require separate operational controls.
+- The audit viewer and RPC are staged in PR #33 and are not live until the database migration is tested and released.
