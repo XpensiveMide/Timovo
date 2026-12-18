@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Report known duplicate Supabase migration versions without renaming files.
+"""Audit Supabase migration filename formats and known duplicate versions.
 
-This is an inventory guard, not a migration repair. Known collisions remain
-visible as GitHub warnings until their dependency-aware reconciliation is
-reviewed and approved.
+Supports both the repository's legacy 12-digit and current 14-digit version
+prefixes. This is an inventory guard, not a migration repair: it never renames
+or reorders migration files.
 """
 from collections import defaultdict
 from pathlib import Path
@@ -12,10 +12,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "supabase" / "migrations"
-VERSION = re.compile(r"^(\d{14})_(.+)\.sql$")
+VERSION = re.compile(r"^(\d{14}|\d{12})_(.+)\.sql$")
 
-# Exact known collisions reviewed on 2026-12-18. Keep this manifest in sync
-# with the dependency analysis; do not resolve collisions by filename sorting.
 EXPECTED = {
     "20261214120000": {
         "harden_intercity_booking_routes.sql",
@@ -56,12 +54,21 @@ def main() -> int:
 
     groups = defaultdict(list)
     malformed = []
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    files = sorted(MIGRATIONS.glob("*.sql"))
+    legacy_count = 0
+    current_count = 0
+
+    for path in files:
         match = VERSION.match(path.name)
         if not match:
             malformed.append(path.name)
             continue
-        groups[match.group(1)].append(match.group(2) + ".sql")
+        version = match.group(1)
+        if len(version) == 12:
+            legacy_count += 1
+        else:
+            current_count += 1
+        groups[version].append(match.group(2) + ".sql")
 
     actual = {
         version: set(names)
@@ -70,8 +77,8 @@ def main() -> int:
     }
 
     if malformed:
-        print("::error::Migration filenames must start with a 14-digit version: "
-              + ", ".join(malformed))
+        print("::error::Migration filenames must start with a 12- or 14-digit "
+              "version: " + ", ".join(malformed))
         return 1
 
     if actual != EXPECTED:
@@ -93,8 +100,9 @@ def main() -> int:
         return 1
 
     total = sum(len(names) for names in actual.values())
-    print(f"Scanned {len(list(MIGRATIONS.glob('*.sql')))} SQL migrations.")
-    print(f"Known unresolved collisions: {len(actual)} timestamp groups, "
+    print(f"Scanned {len(files)} SQL migrations: {legacy_count} legacy 12-digit "
+          f"and {current_count} current 14-digit filenames.")
+    print(f"Known unresolved collisions: {len(actual)} version groups, "
           f"{total} files.")
     for version in sorted(actual):
         names = ", ".join(sorted(actual[version]))
