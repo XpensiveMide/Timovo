@@ -281,6 +281,11 @@ BEGIN
     RAISE EXCEPTION 'Invalid delivery tracking transition from % using %', v_current_status, NEW.event_type;
   END IF;
 
+  -- This SECURITY DEFINER trigger has already verified the assigned driver,
+  -- booking state, valid transition and proof object. Reuse the existing
+  -- trusted-service guard bypass for this one transaction-local status update.
+  PERFORM pg_catalog.set_config('timovo.accept_offer', 'on', true);
+
   UPDATE public.bookings
   SET delivery_status = v_next_status
   WHERE id = NEW.booking_id;
