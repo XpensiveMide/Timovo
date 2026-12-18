@@ -543,3 +543,21 @@ if(!profilePhotoInput.includes('type="file"')) throw new Error("Profile photo se
 
 
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
+
+
+// TIMOVO AI must be private to its matching dashboard; the public website has no AI widget.
+if (html.includes('id="driverPublicAiSend"') || html.includes('id="driverPublicAiThread"') || html.includes('data-driver-question')) {
+  throw new Error("The public website must not expose a Driver AI assistant.");
+}
+const passengerAiStart = html.indexOf('id="passengerAiPanel"');
+const passengerDashboardStart = html.indexOf('id="passengerBookingsPanel"');
+const passengerDashboardEnd = html.indexOf('id="supportCasesPanel"', passengerDashboardStart);
+if (passengerAiStart < passengerDashboardStart || passengerAiStart > passengerDashboardEnd) throw new Error("Passenger AI must live inside the passenger dashboard.");
+const driverAiStart = html.indexOf('id="driverAiPanel"');
+const driverDashboardStart = html.indexOf('id="driverDashboard"');
+const driverDashboardEnd = html.indexOf('moveTimovoRolePanelsIntoAccount()', driverDashboardStart);
+if (driverAiStart < driverDashboardStart || driverAiStart > driverDashboardEnd) throw new Error("Driver AI must live inside the driver dashboard.");
+const adminAiStart = html.indexOf('id="adminAiPanel"');
+const adminDashboardStart = html.indexOf('id="adminDashboard"');
+const adminDashboardEnd = html.indexOf('async function loadAdminDashboard', adminDashboardStart);
+if (adminAiStart < adminDashboardStart || adminAiStart > adminDashboardEnd) throw new Error("Admin AI must live inside the administrator dashboard.");
