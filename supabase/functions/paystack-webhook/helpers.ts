@@ -172,3 +172,7 @@ export async function fetchAllPaystackRefunds(
   }
   return null;
 }
+
+export function isRefundReconciliationTransactionStatus(status: unknown): boolean {
+  return ["success", "reversed"].includes(String(status ?? "").toLowerCase());
+}
