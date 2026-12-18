@@ -211,3 +211,16 @@ The production migration ledger was refreshed. Its latest recorded version remai
 - `customer_open_support_case(uuid,text,text,text)`: production definition does not yet accept the `partnership` category from `20261218130000_fix_partnership_support_case_rpc.sql`.
 
 These are confirmed production gaps, not merely ledger-name mismatches. Keep them staged until the isolated replay and complete release validation pass; do not manually patch production or replay individual migrations out of order. The checks above were SELECT/catalog reads only.
+
+
+### Private document-object integrity comparison — 18 December 2026
+
+A further read-only comparison of live production definitions confirmed that the following protections from `20261218090100_enforce_private_document_object_integrity.sql` are also absent from production:
+
+- `admin_review_driver_document` currently checks latest-submission and expiry rules, but does not verify that an approved document's object exists in the private `driver-documents` bucket under the owning driver's path.
+- `admin_review_vehicle_document` currently checks ownership, latest submission and expiry, but does not verify the object exists in `vehicle-documents` under the matching driver/vehicle path.
+- `vehicle_has_current_documents` checks approval and expiry but does not verify the underlying private object still exists and remains correctly scoped.
+- `driver_has_current_driver_documents` checks approval and expiry but does not verify the identity/licence objects still exist in the driver's private folder.
+- The current `private.disable_ineligible_online_drivers()` does not withdraw pending, unassigned offers when a required document becomes invalid or disappears. The staged replacement adds that cleanup while explicitly preserving accepted/arrived/in-progress trips.
+
+The required table columns and Storage object metadata columns were confirmed in read-only catalog queries. These are verified production gaps; the replacement migration remains staged pending isolated replay and review.
