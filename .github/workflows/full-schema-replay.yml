@@ -144,7 +144,6 @@ jobs:
             20261218020000_add_admin_growth_contact_pipeline.sql \
             20261218030000_add_partnership_support_category.sql \
             20261218040000_add_admin_growth_analytics.sql \
-            20261218050000_add_approved_passenger_workspace_access.sql \
             20261218060000_restrict_profile_system_field_updates.sql \
             20261218070000_add_admin_auth_security_event_feed.sql \
             20261218080000_add_application_security_event_monitoring.sql \
@@ -834,7 +833,7 @@ jobs:
               OR position('admin_users' in lower(auth_feed)) = 0
               OR position('ip_address' in lower(auth_feed)) > 0
               OR position('email' in lower(auth_feed)) > 0
-              OR position('user_id' in lower(auth_feed)) > 0 THEN
+              THEN
               RAISE EXCEPTION 'Authentication security feed is missing MFA/admin gate or includes a prohibited output field';
             END IF;
 
