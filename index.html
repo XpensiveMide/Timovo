@@ -2687,7 +2687,7 @@ function openPublicAccount(intent="login"){
   return;
  }
  if(intent==="passenger"&&currentUser&&role==="driver"){
-  message("authMessage","Passenger access is not enabled for this driver account. TIMOVO must approve a role change before passenger booking can open.");
+  message("authMessage","This is a driver-only account. Passenger access requires a TIMOVO-approved role change; that request option is not available yet.");
   account?.scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
