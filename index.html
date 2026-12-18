@@ -7907,6 +7907,17 @@ async function loadDriverOpenBookingsInternal() {
   }
   const jobs=jobsWithDistance;
   const ids = jobs.map(job => job.id);
+  // Keep parcel fields in a separate optional read so this branch remains
+  // compatible with production until the additive delivery migration is approved.
+  let deliveryRequestById=new Map();
+  const deliveryRequestIds=jobs.filter(job=>["express","logistics"].includes(job.service_type)).map(job=>job.id);
+  if(deliveryRequestIds.length){
+    const {data:deliveryRequestRows,error:deliveryRequestError}=await db.from("bookings")
+      .select("id,package_description,package_category,package_weight_kg")
+      .in("id",deliveryRequestIds);
+    if(!isCurrent())return;
+    if(!deliveryRequestError)deliveryRequestById=new Map((deliveryRequestRows||[]).map(row=>[row.id,row]));
+  }
   const { data: offers, error: offerError } = await db.from("driver_offers")
     .select("id,booking_id,offered_fare,status,vehicle_id")
     .eq("driver_id", driverId)
@@ -7967,7 +7978,9 @@ async function loadDriverOpenBookingsInternal() {
     requestDetails.style.cssText="margin:7px 0;padding:9px 10px;border-radius:9px;background:#f7f8fa;line-height:1.65";
     const pickupPinAvailable=job.pickup_latitude!==null&&job.pickup_latitude!==undefined&&job.pickup_longitude!==null&&job.pickup_longitude!==undefined;
     const destinationPinAvailable=job.destination_latitude!==null&&job.destination_latitude!==undefined&&job.destination_longitude!==null&&job.destination_longitude!==undefined;
-    requestDetails.textContent="Vehicle requested: "+(job.vehicle_type||"Not specified")+"\nPickup map pin: "+(pickupPinAvailable?"Available":"Address only")+" · Destination map pin: "+(destinationPinAvailable?"Available":"Address only");
+    const parcelRequest=deliveryRequestById.get(job.id);
+    requestDetails.textContent="Vehicle requested: "+(job.vehicle_type||"Not specified")+"\nPickup map pin: "+(pickupPinAvailable?"Available":"Address only")+" · Destination map pin: "+(destinationPinAvailable?"Available":"Address only")+
+      (parcelRequest?"\nPackage: "+(parcelRequest.package_category||"Not specified")+" · "+(parcelRequest.package_description||"No description")+(parcelRequest.package_weight_kg!==null&&parcelRequest.package_weight_kg!==undefined?" · Approx. "+parcelRequest.package_weight_kg+" kg":""):"");
     requestDetails.style.whiteSpace="pre-line";
     const requestAge=document.createElement("small");requestAge.className="muted";
     const requestAgeMinutes=Math.max(0,Math.floor((Date.now()-new Date(job.created_at).getTime())/60000));
