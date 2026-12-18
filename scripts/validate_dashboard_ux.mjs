@@ -713,9 +713,23 @@ if (!aiEndpoint.includes('if (mode === "passenger" || mode === "booking")') ||
 }
 
 if (!aiEndpoint.includes('if (!mode) return json({ error: "Choose an authorised TIMOVO dashboard assistant." }, 400, url.origin);')) throw new Error("Unknown AI modes must be rejected rather than falling back to another role.");
-if (!aiEndpoint.includes('Passenger AI is available only to passenger-only accounts.') || !aiEndpoint.includes('/rest/v1/drivers?select=id&id=eq.')) throw new Error("The passenger AI endpoint must reject driver-only accounts.");
+if (!aiEndpoint.includes('timovo_get_my_workspace_access') || !aiEndpoint.includes('workspaceAccess.passenger_allowed !== true') || !aiEndpoint.includes('claims.aal !== "aal2"')) throw new Error("Passenger AI must require a server-confirmed approved passenger workspace; admin AI must retain MFA.");
 
 }
 
-if (!html.includes("passengerAllowed:!isAdmin&&!hasDriverRecord,driverAllowed:!isAdmin&&hasDriverRecord") || !html.includes('const role=isAdmin?"admin":hasDriverRecord?"driver":"passenger";')) throw new Error("Passenger and driver accounts must remain separate until an additional role is explicitly approved.");
+const workspaceMigration=await readFile("supabase/migrations/20261218050000_add_approved_passenger_workspace_access.sql");
+for(const token of ["workspace_role_requests","workspace_role_grants","workspace_role_request_audit","timovo_request_passenger_workspace","timovo_get_my_workspace_access","admin_list_workspace_role_requests","admin_decide_workspace_role_request","assert_admin_mfa","timovo_has_passenger_workspace","revoke all on public.workspace_role_requests from anon,authenticated","Passenger workspaces create their own pending bookings"]) {
+ if(!workspaceMigration.includes(token))throw new Error("Additional workspace migration is missing "+token);
+}
+if(!html.includes('id="workspaceRoleRequestPanel"') || !html.includes('id="adminWorkspaceRoleRequests"') ||
+   !html.includes('timovo_request_passenger_workspace') || !html.includes('admin_decide_workspace_role_request') ||
+   !html.includes('admin_list_workspace_role_requests') || !html.includes('renderTimovoWorkspaceSwitcher(role,window.timovoAccountCapabilities)')) {
+ throw new Error("Driver workspace request, MFA-protected admin review, and approved workspace switcher must be present.");
+}
+if(!html.includes('workspaceAccess.passenger_allowed===true') || !html.includes('preferredWorkspace==="passenger"&&capabilities.passengerAllowed')) {
+ throw new Error("Workspace switching must use server-granted access, never a browser-selected role alone.");
+}
+if(!workspaceMigration.includes("v_count<>7") || !workspaceMigration.includes("public.timovo_has_passenger_workspace()")) {
+ throw new Error("Passenger RPCs and booking insertion must enforce the approved additional role.");
+}
 
