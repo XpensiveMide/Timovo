@@ -9,6 +9,7 @@ on:
     paths:
       - "index.html"
       - "scripts/validate_dashboard_ux.mjs"
+      - "supabase/functions/trip-payment-checkout/**"
       - "supabase/migrations/**"
       - ".github/workflows/dashboard-ux-validation.yml"
   pull_request:
