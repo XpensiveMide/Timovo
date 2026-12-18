@@ -867,12 +867,27 @@ def main():
         ).stdout.strip()
         if not lookup:
             fail(f"Could not find seeded {table} fixture for {object_path_value}")
-        request(
+        review_status, review_result, review_body = request(
             "POST", f"{api}/rest/v1/rpc/{rpc}", admin_review_headers,
             {"p_document_id": lookup, "p_status": "approved",
              "p_admin_note": "Disposable local CI fixture"},
             expected={200}
         )
+        if not isinstance(review_result, dict) or review_result.get("review_status") != "approved":
+            fail(
+                f"{rpc} did not confirm approval for {table} fixture {lookup}; "
+                f"HTTP {review_status}, response={review_body[:500]!r}"
+            )
+        persisted = subprocess.run(
+            ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+             f"SELECT review_status FROM public.{table} WHERE id='{lookup}'"],
+            check=True, capture_output=True, text=True, timeout=20
+        ).stdout.strip()
+        if persisted != "approved":
+            fail(
+                f"{rpc} returned approval but {table} fixture {lookup} persisted as "
+                f"{persisted!r}; response={review_body[:500]!r}"
+            )
 
     for index, (race_driver_id, race_vehicle_id) in enumerate(zip(race_driver_ids, race_vehicle_ids)):
         approve_fixture_document(
