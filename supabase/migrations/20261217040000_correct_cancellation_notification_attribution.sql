@@ -10,7 +10,10 @@ BEGIN
     JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
+    JOIN pg_catalog.pg_namespace pn ON pn.oid = p.pronamespace
     WHERE NOT t.tgisinternal
+      AND t.tgenabled <> 'D'
+      AND pn.nspname = 'public'
       AND n.nspname = 'public'
       AND c.relname = 'bookings'
       AND t.tgname = 'trg_notify_booking_status_change'
@@ -25,7 +28,10 @@ BEGIN
     JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
+    JOIN pg_catalog.pg_namespace pn ON pn.oid = p.pronamespace
     WHERE NOT t.tgisinternal
+      AND t.tgenabled <> 'D'
+      AND pn.nspname = 'public'
       AND n.nspname = 'public'
       AND c.relname = 'bookings'
       AND t.tgname = 'trg_notify_drivers_when_booking_becomes_unavailable'
