@@ -260,12 +260,13 @@ for (const value of [
   "authResult.data?.user?.id!==profileUserId",
   '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl})',
   '.eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle()',
-  '!profileSave.includes("updated_at")',
-  '!profileSave.includes("role:")',
   "savedProfile.id!==profileUserId",
   '(savedProfile.avatar_url||"")!==avatarUrl',
   'db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})'
 ]) requireText(profileSave, value, "profile save invariant: " + value);
+if (profileSave.includes("updated_at") || profileSave.includes("role:")) {
+  throw new Error("Profile editor must not submit system-managed timestamp or role fields.");
+}
 
 // Passenger booking must guard duplicate submissions, validate the route and
 // phone number, enforce schedule bounds, and let the database own final rules.
