@@ -814,4 +814,15 @@ requireText(driverFareOfferActions, "The passenger will see your selected vehicl
 requireText(driverFareOfferActions, "Assignment happens only after passenger acceptance.", "sending a quote must not assign a trip before passenger acceptance");
 
 
+// The official support inbox must be reachable from public and signed-in support surfaces.
+const officialSupportEmail = "timovo.official@gmail.com";
+for (const [label, snippet] of [
+  ["public footer", '<footer>© 2026 TIMOVO · Every Move, Elevated. · Nationwide location directory; service activates area by area<br><span style="display:inline-block;margin-top:7px">Official support: <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request"'],
+  ["account safety support", '<a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request" style="font-weight:800;color:#52752f">timovo.official@gmail.com</a>'],
+  ["support centre", 'Prefer email? <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request"']
+]) {
+  if (!html.includes(snippet)) throw new Error("Official support email missing from " + label);
+}
+if ((html.match(/mailto:timovo\\.official@gmail\\.com/g) || []).length < 3) throw new Error("Official support email must be linked from public and account support surfaces.");
+
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
