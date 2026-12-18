@@ -224,7 +224,10 @@ for (const value of [
   "savedAvatar.id!==uploadUserId",
   "savedAvatar.avatar_url!==data.publicUrl",
   'db.auth.updateUser({data:{avatar_url:currentProfileAvatarUrl}})',
-  "profilePhotoUploadInProgress=true"
+  "profilePhotoUploadInProgress=true",
+  "file.size>15*1024*1024",
+  "Choose a JPG, PNG, WEBP or iPhone HEIC photo under 15MB.",
+  "TIMOVO will compress it to fit the 5MB upload limit."
 ]) requireText(photoUpload, value, "photo upload invariant: " + value);
 if (photoUpload.includes("updated_at")) throw new Error("Profile photo upload must not submit the database-managed timestamp.");
 
