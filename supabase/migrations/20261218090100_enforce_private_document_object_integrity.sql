@@ -410,10 +410,25 @@ declare
   v_disabled_ids uuid[];
   v_disabled integer := 0;
 begin
+  -- Preserve every existing eligibility rule while using the strengthened
+  -- identity/licence and vehicle private-object checkers.
   with ineligible as materialized (
     select d.id
     from public.drivers d
-    where not public.driver_has_current_license(d.id)
+    where
+      not public.driver_has_current_license(d.id)
+      or not exists (
+        select 1
+        from public.vehicles v
+        join public.service_cities sc
+          on lower(sc.state) = lower(d.operating_state)
+         and lower(sc.city) = lower(d.operating_city)
+         and sc.country = 'Nigeria'
+         and sc.is_active = true
+        where v.driver_id = d.id
+          and v.verification_status = 'approved'
+          and public.vehicle_has_current_documents(v.id)
+      )
   ),
   disabled as (
     update public.drivers d
@@ -433,12 +448,25 @@ begin
 
   v_disabled := coalesce(pg_catalog.cardinality(v_disabled_ids),0);
 
-  -- Offers are not valid merely because a driver is protecting an active trip.
-  -- Withdraw only unassigned pending offers; never modify an assigned booking.
+  -- Withdraw only unassigned pending offers for ineligible drivers.
+  -- Accepted/arrived/in-progress journeys are never modified.
   with ineligible as materialized (
     select d.id
     from public.drivers d
-    where not public.driver_has_current_license(d.id)
+    where
+      not public.driver_has_current_license(d.id)
+      or not exists (
+        select 1
+        from public.vehicles v
+        join public.service_cities sc
+          on lower(sc.state) = lower(d.operating_state)
+         and lower(sc.city) = lower(d.operating_city)
+         and sc.country = 'Nigeria'
+         and sc.is_active = true
+        where v.driver_id = d.id
+          and v.verification_status = 'approved'
+          and public.vehicle_has_current_documents(v.id)
+      )
   ),
   withdrawn as (
     update public.driver_offers o
@@ -463,7 +491,7 @@ begin
     (user_id,booking_id,notification_type,title,body)
   select distinct b.customer_id,b.id,'driver_document_offer_withdrawn',
     'Driver offer withdrawn',
-    'The driver no longer has current approved identity and driving-licence documents. You can continue reviewing other available offers.'
+    'This driver or vehicle no longer meets current document or active service-area requirements. You can continue reviewing other available offers.'
   from withdrawn w
   join public.bookings b on b.id = w.booking_id
   where b.customer_id is not null;
@@ -474,7 +502,7 @@ begin
 
     insert into public.notifications(user_id,notification_type,title,body)
     select id,'driver_documents_expired','You have been taken offline',
-      'A required driver identity or licence document is expired, missing or awaiting approval. Upload current documents and wait for approval before going online again. Any active trip was left uninterrupted.'
+      'A required identity, driving licence or vehicle document is expired, missing or awaiting approval, or your service area is inactive. Upload current documents and wait for approval before going online again. Any active trip was left uninterrupted.'
     from unnest(v_disabled_ids) as id;
   end if;
 
