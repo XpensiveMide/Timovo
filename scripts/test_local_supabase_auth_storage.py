@@ -179,6 +179,13 @@ def main():
     )
     if not isinstance(updated_profile, list) or len(updated_profile) != 1:
         fail("Driver could not update its own profile")
+    _, profile_after_refresh, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,full_name", expected={200}
+    )
+    if (not isinstance(profile_after_refresh, list) or len(profile_after_refresh) != 1
+            or profile_after_refresh[0].get("full_name") != "TIMOVO Synthetic Driver"):
+        fail("Profile name did not survive a fresh profile read")
     _, cross_profile_update, _ = rest(
         "PATCH", "profiles", users["other"]["token"],
         {"full_name": "Unauthorized Change"},
