@@ -804,12 +804,12 @@ def main():
     WHERE id='{vehicle_id}';
     UPDATE public.vehicles SET verification_status='approved'
     WHERE id='{race_vehicle_b_id}';
-    UPDATE public.drivers SET is_available=true
-    WHERE id IN ('{driver_id}','{observer_id}');
     INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
       VALUES ('{driver_id}',7.5,5.0,now()),('{observer_id}',7.5,5.0,now())
       ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
         longitude=excluded.longitude,updated_at=excluded.updated_at;
+    UPDATE public.drivers SET is_available=true
+    WHERE id IN ('{driver_id}','{observer_id}');
     INSERT INTO public.bookings
       (id,customer_id,service_type,pickup,destination,city,state,vehicle_type,
        status,scheduled_at,journey_type)
