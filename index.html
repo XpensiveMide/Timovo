@@ -6691,6 +6691,12 @@ async function loadBookingsInternal(loadId){
 }
 
 db.auth.onAuthStateChange((event,session)=>{
+ // A visual preview shares the production Supabase project. Never restore a
+ // persisted production identity or load account-scoped records in that preview.
+ if(IS_DEPLOY_PREVIEW){
+  if(currentUser){clearAccountScopedWorkspace();currentUser=null;window.timovoAccountRole=null;}
+  return;
+ }
  // Token refreshes do not change account permissions or workspace data.
  // Avoid reloading every dashboard and its database records on routine refresh.
  if(!["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"].includes(event))return;
@@ -6799,6 +6805,7 @@ async function verifyReturnedPayment(){
 async function start(){
  const paymentReturn=new URLSearchParams(window.location.search).get("payment");
  await loadCities();
+ if(IS_DEPLOY_PREVIEW)return;
  // Restore the browser's persisted Supabase session before rendering the signed-out
  // state. getSession() reads the saved session locally; refreshAccount(user) then
  // restores the existing workspace without creating a new login or account.
