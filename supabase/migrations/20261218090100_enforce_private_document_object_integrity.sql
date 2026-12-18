@@ -1,3 +1,53 @@
+-- Supabase Storage object-versioning columns are not present in every deployed
+-- Storage schema. Detect them at runtime so this migration works on both older
+-- non-versioned schemas and newer version-aware Storage installations.
+create or replace function private.storage_object_is_current(p_bucket_id text, p_object_path text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path to 'pg_catalog', 'storage', 'private'
+as $function$
+declare
+  v_has_archived_at boolean;
+  v_has_delete_marker boolean;
+  v_sql text;
+  v_exists boolean;
+begin
+  if p_bucket_id is null or p_object_path is null then
+    return false;
+  end if;
+
+  select exists (
+    select 1 from pg_catalog.pg_attribute
+    where attrelid = pg_catalog.to_regclass('storage.objects')
+      and attname = 'archived_at'
+      and attnum > 0 and not attisdropped
+  ) into v_has_archived_at;
+  select exists (
+    select 1 from pg_catalog.pg_attribute
+    where attrelid = pg_catalog.to_regclass('storage.objects')
+      and attname = 'is_delete_marker'
+      and attnum > 0 and not attisdropped
+  ) into v_has_delete_marker;
+
+  v_sql := 'select exists (select 1 from storage.objects where bucket_id = $1 and name = $2';
+  if v_has_archived_at then
+    v_sql := v_sql || ' and archived_at is null';
+  end if;
+  if v_has_delete_marker then
+    v_sql := v_sql || ' and coalesce(is_delete_marker, false) = false';
+  end if;
+  v_sql := v_sql || ')';
+
+  execute v_sql into v_exists using p_bucket_id, p_object_path;
+  return coalesce(v_exists, false);
+end;
+$function$;
+
+revoke all on function private.storage_object_is_current(text,text)
+  from public, anon, authenticated;
+
 -- Approval RPCs must verify that the private file exists at the correct account/vehicle path.
 -- No document bytes or OCR claims are introduced by this migration.
 
@@ -47,13 +97,7 @@ begin
   if p_status = 'approved' and (
     v_document.object_path is null
     or v_document.object_path not like v_document.driver_id::text || '/%'
-    or not exists (
-      select 1 from storage.objects o
-      where o.bucket_id = 'driver-documents'
-        and o.name = v_document.object_path
-        and o.archived_at is null
-        and coalesce(o.is_delete_marker,false) = false
-    )
+    or not private.storage_object_is_current('driver-documents', v_document.object_path)
   ) then
     raise exception 'The private driver document file is missing or does not belong to this driver. Request a fresh upload.';
   end if;
@@ -155,13 +199,7 @@ begin
   if p_status = 'approved' and (
     v_document.object_path is null
     or v_document.object_path not like v_document.driver_id::text || '/' || v_document.vehicle_id::text || '/%'
-    or not exists (
-      select 1 from storage.objects o
-      where o.bucket_id = 'vehicle-documents'
-        and o.name = v_document.object_path
-        and o.archived_at is null
-        and coalesce(o.is_delete_marker,false) = false
-    )
+    or not private.storage_object_is_current('vehicle-documents', v_document.object_path)
   ) then
     raise exception 'The private vehicle document file is missing or does not match this driver and vehicle. Request a fresh upload.';
   end if;
@@ -248,13 +286,7 @@ as $function$
       select l.review_status = 'approved'
         and (l.valid_until is null or l.valid_until > ((now() at time zone 'Africa/Lagos')::date))
         and l.object_path like l.driver_id::text || '/' || l.vehicle_id::text || '/%'
-        and exists (
-          select 1 from storage.objects o
-          where o.bucket_id='vehicle-documents'
-            and o.name=l.object_path
-            and o.archived_at is null
-            and coalesce(o.is_delete_marker,false)=false
-        )
+        and private.storage_object_is_current('vehicle-documents', l.object_path)
       from latest l where l.document_type = 'vehicle_registration'
     ), false)
     and coalesce((
@@ -262,13 +294,7 @@ as $function$
         and l.valid_until is not null
         and l.valid_until > ((now() at time zone 'Africa/Lagos')::date)
         and l.object_path like l.driver_id::text || '/' || l.vehicle_id::text || '/%'
-        and exists (
-          select 1 from storage.objects o
-          where o.bucket_id='vehicle-documents'
-            and o.name=l.object_path
-            and o.archived_at is null
-            and coalesce(o.is_delete_marker,false)=false
-        )
+        and private.storage_object_is_current('vehicle-documents', l.object_path)
       from latest l where l.document_type = 'insurance'
     ), false)
     and coalesce((
@@ -276,13 +302,7 @@ as $function$
         and l.valid_until is not null
         and l.valid_until > ((now() at time zone 'Africa/Lagos')::date)
         and l.object_path like l.driver_id::text || '/' || l.vehicle_id::text || '/%'
-        and exists (
-          select 1 from storage.objects o
-          where o.bucket_id='vehicle-documents'
-            and o.name=l.object_path
-            and o.archived_at is null
-            and coalesce(o.is_delete_marker,false)=false
-        )
+        and private.storage_object_is_current('vehicle-documents', l.object_path)
       from latest l where l.document_type = 'roadworthiness'
     ), not exists (
       select 1 from public.vehicle_verification_documents d
@@ -312,13 +332,7 @@ as $function$
       select l.review_status = 'approved'
         and (l.valid_until is null or l.valid_until >= ((now() at time zone 'Africa/Lagos')::date))
         and l.object_path like l.driver_id::text || '/%'
-        and exists (
-          select 1 from storage.objects o
-          where o.bucket_id = 'driver-documents'
-            and o.name = l.object_path
-            and o.archived_at is null
-            and coalesce(o.is_delete_marker,false) = false
-        )
+        and private.storage_object_is_current('driver-documents', l.object_path)
       from latest l where l.document_type = 'identity'
     ), false)
     and coalesce((
@@ -326,13 +340,7 @@ as $function$
         and l.valid_until is not null
         and l.valid_until > ((now() at time zone 'Africa/Lagos')::date)
         and l.object_path like l.driver_id::text || '/%'
-        and exists (
-          select 1 from storage.objects o
-          where o.bucket_id = 'driver-documents'
-            and o.name = l.object_path
-            and o.archived_at is null
-            and coalesce(o.is_delete_marker,false) = false
-        )
+        and private.storage_object_is_current('driver-documents', l.object_path)
       from latest l where l.document_type = 'drivers_license'
     ), false);
 $function$;
