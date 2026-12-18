@@ -109,12 +109,22 @@ def main():
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
-            {**service_headers}, {"email": email, "password": password, "email_confirm": True},
+            {**service_headers}, {"email": email, "password": password, "email_confirm": True,
+             "user_metadata": {"full_name": f"TIMOVO Test {role} {run_tag}"}},
             expected={200, 201}
         )
         user_id = (created.get("user") or created).get("id")
         if not user_id:
             fail(f"Auth did not return the synthetic {role} user ID")
+        _, signup_profile, _ = request(
+            "GET", f"{api}/rest/v1/profiles?id=eq.{user_id}&select=id,full_name",
+            service_headers, expected={200}
+        )
+        expected_name = f"TIMOVO Test {role} {run_tag}"
+        if (not isinstance(signup_profile, list) or len(signup_profile) != 1
+                or signup_profile[0].get("id") != user_id
+                or signup_profile[0].get("full_name") != expected_name):
+            fail(f"Auth signup did not create the expected profile/name for {role}")
         _, session, _ = request(
             "POST", f"{api}/auth/v1/token?grant_type=password",
             anon_headers, {"email": email, "password": password}, expected={200}
