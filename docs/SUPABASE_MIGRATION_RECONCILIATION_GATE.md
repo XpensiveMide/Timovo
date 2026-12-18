@@ -138,11 +138,11 @@ The checkout path also now stops if its pending-attempt lookup returns a databas
 
 ## Latest branch verification update (18 December 2026)
 
-The latest reviewed branch head at this update is `c4c4a913c826e3c35ad6fa6f50c74c6cec4b38be`. Its GitHub Actions checks completed successfully:
+The documentation update at branch commit `02ad9fea9d192a3599782811d7d09256c12df08e` was also checked by GitHub Actions. All four workflows completed successfully:
 
 - Dashboard UX validation — passed.
 - Profile and passenger booking regression checks — passed.
 - Inline JavaScript syntax — passed.
 - Paystack refund reconciliation SQL tests — passed.
 
-These results validate the checks that ran; they do not replace isolated-database migration replay, full integration testing, or production release approval. The migration reconciliation gate above remains blocked. PR #33 remains open and draft, and no production deployment or migration was performed.
+The completed runs covered dashboard UX validation, profile and passenger booking regression checks, inline JavaScript syntax, and Paystack refund reconciliation SQL tests. These results validate the checks that ran; they do not replace isolated-database migration replay, full integration testing, or production release approval. The migration reconciliation gate above remains blocked. PR #33 remains open and draft, and no production deployment or migration was performed.
