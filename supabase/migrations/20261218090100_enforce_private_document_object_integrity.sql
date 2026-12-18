@@ -396,3 +396,88 @@ begin
   return new;
 end;
 $function$;
+
+-- The five-minute eligibility job also withdraws outstanding driver offers
+-- when a core identity/licence expires or its private file disappears.
+-- Accepted/arrived/in-progress trips remain untouched.
+create or replace function private.disable_ineligible_online_drivers()
+returns integer
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public', 'private'
+as $function$
+declare
+  v_disabled_ids uuid[];
+  v_disabled integer := 0;
+begin
+  with ineligible as materialized (
+    select d.id
+    from public.drivers d
+    where not public.driver_has_current_license(d.id)
+  ),
+  disabled as (
+    update public.drivers d
+       set is_available = false
+     where d.is_available is true
+       and d.id in (select i.id from ineligible i)
+       and not exists (
+         select 1 from public.bookings b
+         where b.driver_id = d.id
+           and b.status in ('accepted','arrived','in_progress')
+       )
+    returning d.id
+  )
+  select coalesce(array_agg(id),array[]::uuid[])
+    into v_disabled_ids
+    from disabled;
+
+  v_disabled := coalesce(pg_catalog.cardinality(v_disabled_ids),0);
+
+  -- Offers are not valid merely because a driver is protecting an active trip.
+  -- Withdraw only unassigned pending offers; never modify an assigned booking.
+  with ineligible as materialized (
+    select d.id
+    from public.drivers d
+    where not public.driver_has_current_license(d.id)
+  ),
+  withdrawn as (
+    update public.driver_offers o
+       set status = 'rejected',
+           negotiation_status = case
+             when o.negotiation_status in ('countered','driver_countered')
+               then 'rejected'
+             else o.negotiation_status
+           end,
+           counter_response_at = pg_catalog.now()
+     where o.driver_id in (select i.id from ineligible i)
+       and o.status = 'pending'
+       and exists (
+         select 1 from public.bookings b
+         where b.id = o.booking_id
+           and b.status = 'pending'
+           and b.driver_id is null
+       )
+    returning o.booking_id
+  )
+  insert into public.notifications
+    (user_id,booking_id,notification_type,title,body)
+  select distinct b.customer_id,b.id,'driver_document_offer_withdrawn',
+    'Driver offer withdrawn',
+    'The driver no longer has current approved identity and driving-licence documents. You can continue reviewing other available offers.'
+  from withdrawn w
+  join public.bookings b on b.id = w.booking_id
+  where b.customer_id is not null;
+
+  if v_disabled > 0 then
+    delete from public.driver_presence
+     where driver_id = any(v_disabled_ids);
+
+    insert into public.notifications(user_id,notification_type,title,body)
+    select id,'driver_documents_expired','You have been taken offline',
+      'A required driver identity or licence document is expired, missing or awaiting approval. Upload current documents and wait for approval before going online again. Any active trip was left uninterrupted.'
+    from unnest(v_disabled_ids) as id;
+  end if;
+
+  return v_disabled;
+end;
+$function$;
