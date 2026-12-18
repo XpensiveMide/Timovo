@@ -3986,6 +3986,7 @@ document.getElementById("setPickupLocation")?.addEventListener("click",()=>{
 });
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
+ if(IS_DEPLOY_PREVIEW){message("bookingMessage","Development preview only. Booking submissions are disabled here; no ride or delivery request was sent.");return;}
  if(bookingSubmissionInProgress)return;
  refreshScheduledBookingLimits();
  const scheduleInput=document.getElementById("scheduledAt").value;
@@ -6810,6 +6811,7 @@ async function start(){
 }
 
 document.getElementById("driverRecruitmentApply")?.addEventListener("click",async()=>{
+ if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Driver applications are disabled here.");return;}
  if(!currentUser){
   try{sessionStorage.setItem("timovo_driver_application_intent","1");}catch(_){}
   const account=document.getElementById("account");
