@@ -10590,7 +10590,7 @@ function clearAdminPrivatePanels() {
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
-   "adminServiceAreas","adminAiThread","adminAuthSecurityEventsList","adminApplicationSecurityEventsList","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
+   "adminServiceAreas","adminAiThread","adminAuthSecurityEventsList","adminApplicationSecurityEventsList","driverDocumentAuditList","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.replaceChildren();
   });
@@ -10600,6 +10600,10 @@ function clearAdminPrivatePanels() {
   });
   const bookingFilter = document.getElementById("adminBookingStatusFilter");
   if (bookingFilter) bookingFilter.value = "all";
+  const documentAuditStatus=document.getElementById("driverDocumentAuditStatus");
+  if(documentAuditStatus)documentAuditStatus.textContent="Locked until administrator MFA is verified.";
+  const documentAuditButton=document.getElementById("refreshDriverDocumentAudit");
+  if(documentAuditButton)documentAuditButton.disabled=true;
   const appSecurityStatus=document.getElementById("adminApplicationSecurityEventsStatus");
   if(appSecurityStatus)appSecurityStatus.textContent="Locked until administrator MFA is verified.";
   const appSecurityButton=document.getElementById("refreshAdminApplicationSecurityEvents");
