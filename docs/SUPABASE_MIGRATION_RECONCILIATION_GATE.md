@@ -348,3 +348,37 @@ This is stricter than the earlier migration's rejection-only active-trip guard. 
 **Reconciliation decision:** these override chains are now classified as intentional historical-to-current evolution. Keep the chronological production ledger history intact; do not rename the old migrations to later timestamps, and do not replay the obsolete hybrid-negotiation behavior. The branch release gate should compare the final desired schema to the latest production definitions, not demand that every historical migration body still match today's RPC body.
 
 This was read-only inspection plus a documentation-only feature-branch update. No production schema, data, grants, migration ledger, payments or deployments were changed.
+
+
+## Additional live dispatch and workflow gaps — 18 December 2026
+
+A further read-only comparison of live production function bodies against the branch migrations identified four concrete differences. These are not safe to dismiss as historical naming drift; they affect current feature behavior and require isolated validation before any production rollout.
+
+### 1. Passenger-facing vehicle labels currently fail dispatch notification matching
+
+The live `notify_dispatch_ready_drivers_of_new_booking()` checks `new.vehicle_type` directly against the canonical values `motorcycle`, `car`, `van`, and `truck`. The live scheduled-booking notification function likewise expects canonical values. The branch migrations `20261218100000_fix_dispatch_vehicle_category_notifications.sql` and `20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql` normalize labels such as `Economy car`, `Comfort car`, and `Executive car` to `car`, and `Motorcycle` to `motorcycle`.
+
+**Risk:** if the passenger booking form persists those display labels, the live trigger/cron may silently skip notifying eligible drivers. Keep both fixes staged until isolated tests confirm every supported label maps correctly and unknown labels fail closed. Verify the actual production booking values before deciding whether a live hotfix is needed.
+
+### 2. Partnership support category is not accepted by the live support RPC
+
+The live `customer_open_support_case(uuid,text,text,text)` allow-list contains `trip, payment, account, driver, safety, other`; it does not contain `partnership`. The branch migration `20261218130000_fix_partnership_support_case_rpc.sql` aligns the RPC with the support category constraint/UI.
+
+**Risk:** partnership enquiries may be rejected by the server even if the UI offers that category. Keep the RPC fix staged pending isolated authorization, ownership, validation, and notification tests.
+
+### 3. Blank driver vehicle arrangement is not explicitly rejected by the live RPC
+
+The live `driver_save_vehicle_access_details(...)` normalizes the supplied arrangement with `nullif(btrim(...),'')`, then checks `v_arrangement NOT IN (...)` without a preceding `v_arrangement IS NULL` guard. In PostgreSQL, a NULL result in an IF condition does not enter the branch, so NULL/blank input can bypass that allow-list check unless another downstream constraint rejects it. The branch migration `20261218150000_reject_null_driver_vehicle_arrangement.sql` adds the explicit null-safe validation.
+
+**Risk:** server-side validation is incomplete for blank input. Keep the explicit guard staged and test NULL, empty, whitespace-only, and every allowed value against the isolated database. Do not assume the client form is a sufficient security boundary.
+
+### 4. Current production objects already include several other absent-ledger effects
+
+The live driver-presence cleanup function also withdraws unaccepted offers and notifies affected passengers; pickup coordinate columns and the trip-message body-length constraint exist. These effects should be classified as already represented in production, not replayed solely because a particular migration filename is absent from the ledger.
+
+### Reconciliation and release decision
+
+- Treat the three fixes above (dispatch label normalization, partnership support RPC alignment, and null-safe vehicle-arrangement validation) as **staged production-gap candidates**, not approved production changes.
+- Before any rollout, replay them against a disposable schema and add focused regression cases for booking creation/dispatch, scheduled dispatch, partnership support submission, and driver vehicle-arrangement validation.
+- Confirm the booking form's actual persisted vehicle-type values and review notification trigger/cron wiring before declaring dispatch repaired.
+- Do not apply migrations, edit production objects, or deploy from this review. Preserve the existing production ledger and the one-final-driver-fare policy.
