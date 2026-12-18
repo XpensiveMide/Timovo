@@ -12,6 +12,8 @@ let cachePutCount=0;
 let cacheMatchCount=0;
 let networkFailure=false;
 let networkStatus=200;
+let cachePutFailure=false;
+let cacheMatchFailure=false;
 let matchedWindows=[];
 
 const self={
@@ -25,7 +27,7 @@ const self={
   },
   addEventListener:(name,handler)=>{handlers[name]=handler;}
 };
-vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async()=>{},put:async()=>{cachePutCount++;}}),keys:async()=>[],delete:async()=>true,match:async()=>{cacheMatchCount++;return new Response("cached offline page");}}});
+vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async()=>{},put:async()=>{if(cachePutFailure)throw new Error("quota exceeded");cachePutCount++;}}),keys:async()=>[],delete:async()=>true,match:async()=>{cacheMatchCount++;if(cacheMatchFailure)throw new Error("cache unavailable");return new Response("cached offline page");}}});
 
 async function runPush(payload){
   let promise;
@@ -106,6 +108,18 @@ async function runFetch(request){
   assert.equal(cachePutCount,1,"unsuccessful HTTP responses must not replace the cached app shell");
   networkStatus=200;
 
+  cachePutFailure=true;
+  const freshDespiteCacheFailure=await runFetch(navigationRequest);
+  assert.equal(await freshDespiteCacheFailure.response.text(),"network","cache quota failures must not discard a fresh page");
+  cachePutFailure=false;
+
+  networkFailure=true;
+  cacheMatchFailure=true;
+  const unavailableOfflineCache=await runFetch(navigationRequest);
+  assert.equal(unavailableOfflineCache.response.type,"error","cache read failures should fail safely rather than throw");
+  cacheMatchFailure=false;
+  networkFailure=false;
+
   matchedWindows=[{url:"https://evil.example",focus:async()=>focused.push("evil")}];
   await runClick();
   assert.deepEqual(opened,["./"]);
@@ -122,4 +136,5 @@ async function runFetch(request){
   console.log("PASS: notification clicks only focus TIMOVO or open its app root");
   console.log("PASS: POST and cross-origin requests are not intercepted; same-origin API GET stays network-only");
   console.log("PASS: app navigation is network-first, caches successful responses, and falls back offline");
+  console.log("PASS: cache write/read failures do not discard fresh pages or crash navigation");
 })().catch(error=>{console.error(error);process.exitCode=1;});
