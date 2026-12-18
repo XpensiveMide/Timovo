@@ -113,6 +113,42 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Bind every Paystack response (including the normal success response) to
+  // the exact payment, amount, currency and stable refund reference we submitted.
+  const verifiedTransactionResponse = await fetch(
+    `https://api.paystack.co/transaction/verify/${encodeURIComponent(claim.payment_reference)}`,
+    { headers: { Authorization: `Bearer ${secret}` } },
+  ).catch(() => null);
+  const verifiedTransactionResult = verifiedTransactionResponse
+    ? await verifiedTransactionResponse.json().catch(() => ({}))
+    : {};
+  const verifiedTransaction = verifiedTransactionResult?.data;
+  const refundTransactionId = typeof refundData?.transaction === "object"
+    ? refundData.transaction?.id
+    : refundData?.transaction;
+  const refundMatchesSubmission = Boolean(
+    verifiedTransactionResponse?.ok && verifiedTransactionResult?.status &&
+    verifiedTransaction?.reference === claim.payment_reference &&
+    verifiedTransaction?.currency === "NGN" &&
+    Number.isSafeInteger(Number(verifiedTransaction?.id)) &&
+    refundTransactionId != null &&
+    String(refundTransactionId) === String(verifiedTransaction.id) &&
+    String(refundData?.reference ?? "") === claim.refund_reference &&
+    refundData?.currency === "NGN" &&
+    Number(refundData?.amount) === Number(claim.amount_kobo)
+  );
+  if (!refundMatchesSubmission) {
+    await admin.from("trip_refund_requests").update({
+      status: "needs_attention",
+      provider_status: "submission_response_unverified",
+      updated_at: new Date().toISOString(),
+    }).eq("id", claim.request_id).eq("status", "processing");
+    return new Response(JSON.stringify({
+      status: "needs_attention",
+      message: "Paystack's refund response could not be matched to this exact payment and refund request. TIMOVO has paused further action for manual reconciliation.",
+    }), { status: 202, headers });
+  }
+
   const providerStatus = String(refundData.status ?? "pending").toLowerCase();
   const allowed = ["pending", "processing", "processed", "failed"];
   const status = providerStatus === "needs-attention" ? "needs_attention" :
