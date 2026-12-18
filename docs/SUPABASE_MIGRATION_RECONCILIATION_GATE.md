@@ -46,3 +46,14 @@ These are version-ledger comparisons, not proof that the live schema is missing 
 ## Safety boundary
 
 This review used read-only GitHub and Supabase queries. It did not alter the production database, migration ledger, user accounts, or deployments. The staged migrations in this branch remain unreleased.
+
+## Targeted live-schema comparison (18 December 2026)
+
+A second read-only inspection compared the live definitions of two RPCs directly against the draft migrations that are intended to correct them:
+
+- `public.driver_save_vehicle_access_details(...)` still validates with `v_arrangement NOT IN (...)` but does not first reject NULL. Because SQL three-valued logic makes that condition NULL for a missing arrangement, the validation branch is bypassed. The draft migration `20261218150000_reject_null_driver_vehicle_arrangement.sql` adds an explicit NULL rejection. This is a confirmed live/draft difference.
+- `public.customer_open_support_case(...)` still accepts only `trip, payment, account, driver, safety, other`; it does not accept `partnership`. Its booking ownership check uses ordinary inequality, which can also fail to reject a NULL ownership column. The draft migration `20261218130000_fix_partnership_support_case_rpc.sql` adds the partnership category, explicit missing-category rejection, and NULL-safe ownership checks. The live `support_cases_category_check` constraint also currently excludes `partnership`; draft migration `20261218030000_add_partnership_support_category.sql` is intended to extend it.
+
+The pull request currently contains 14 migration files, all versioned after the live ledger's latest version `20261216044008`. Their presence in the pull request does not mean they are applied. The two confirmed differences above are evidence that at least these targeted fixes remain unapplied in production; they do not establish the state of every other draft migration.
+
+The live function ACL inspection also confirmed the affected support and vehicle-arrangement RPCs are SECURITY DEFINER functions executable by authenticated users, so their internal authorization checks must be retained exactly when these functions are replaced. No live function, constraint, or migration ledger entry was changed during this inspection.
