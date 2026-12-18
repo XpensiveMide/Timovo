@@ -693,6 +693,10 @@ for (const value of [
   "b.service_type IN ('express','logistics')",
   "FOR UPDATE",
   "Invalid delivery tracking transition",
+  "Express and Logistics bookings require valid recipient and package details",
+  "NEW.recipient_phone !~",
+  "A proof-of-delivery image is required before marking a parcel delivered",
+  "The proof-of-delivery file could not be verified",
   "GRANT SELECT, INSERT ON public.delivery_tracking_events TO authenticated"
 ]) requireText(deliveryMigration, value, "secure Express/Logistics delivery schema invariant: " + value);
 for (const eventType of ["picked_up","in_transit","delivery_attempted","delivered","failed_delivery"]) {
