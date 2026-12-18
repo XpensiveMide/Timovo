@@ -915,4 +915,25 @@ for(const token of ["p_minimum_fare <> p_offered_fare","v_fare := v_offer.offere
  if(!strictFareMigration.toLowerCase().includes(token))throw new Error("Driver-set fare-only dispatch policy is incomplete: "+token);
 }
 
+const acceptanceStart=strictFareMigration.indexOf("create or replace function public.customer_accept_driver_offer");
+const acceptanceEnd=strictFareMigration.indexOf("$function$;",acceptanceStart);
+const acceptanceBody=acceptanceStart>=0&&acceptanceEnd>acceptanceStart?strictFareMigration.slice(acceptanceStart,acceptanceEnd):"";
+for(const token of [
+ "where id = v_booking_id for update",
+ "where id = v_driver_id for update",
+ "where id = p_offer_id and booking_id = v_booking_id and driver_id = v_driver_id",
+ "for update",
+ "negotiation_status is distinct from 'none'",
+ "negotiation_enabled is distinct from false",
+ "update public.driver_offers",
+ "where booking_id = v_booking_id and status = 'pending'",
+ "where driver_id = v_driver_id and id <> p_offer_id and status = 'pending'",
+ "update public.drivers set is_available = false"
+]) {
+ if(!acceptanceBody.includes(token))throw new Error("Offer acceptance must serialize booking/driver assignment and close competing offers: "+token);
+}
+if(acceptanceBody.indexOf("where id = v_driver_id for update")>acceptanceBody.indexOf("select 1 from public.bookings active_trip")) {
+ throw new Error("Driver lock must be acquired before checking active trips during offer acceptance.");
+}
+
 
