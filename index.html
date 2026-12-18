@@ -1125,19 +1125,6 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
  <p class="muted">You do not need to wait for rides to be active in your town to express interest. Create one TIMOVO account, open your Driver workspace and submit your application. Our team will review your details before any driving work is activated.</p>
  <button class="primary" type="button" onclick="setAuthMode('signup');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'center'})">Create an account to apply as a driver</button>
- <section class="driver-public-ai" aria-labelledby="driverPublicAiTitle">
-  <div class="driver-public-ai-top"><span class="driver-public-ai-orb" aria-hidden="true">✦</span><div><small>YOUR DRIVER JOURNEY, GUIDED</small><h3 id="driverPublicAiTitle">Meet TIMOVO Driver AI</h3><p>Get clear answers about joining, vehicle arrangements, documents, operating towns and getting ready to drive.</p></div></div>
-  <div class="driver-public-ai-prompts" aria-label="Popular driver questions">
-   <button type="button" data-driver-question="How do I apply to become a TIMOVO driver?">How do I apply?</button>
-   <button type="button" data-driver-question="Can I apply if I do not own a vehicle yet?">No vehicle yet?</button>
-   <button type="button" data-driver-question="Which documents and checks should I prepare?">Documents and checks</button>
-  </div>
-  <div class="driver-public-ai-chat" id="driverPublicAiThread" aria-live="polite"><div class="driver-public-ai-message"><strong>TIMOVO AI GUIDE</strong><p>Welcome. Ask me anything about becoming a TIMOVO driver or courier. I can guide you through the steps, but only TIMOVO's review team can approve an application.</p></div></div>
-  <label for="driverPublicAiPrompt">ASK YOUR DRIVER QUESTION</label>
-  <textarea id="driverPublicAiPrompt" rows="2" maxlength="1200" placeholder="For example: I live in Akure and want to drive a car. What should I do?"></textarea>
-  <div class="driver-public-ai-actions"><span id="driverPublicAiStatus" aria-live="polite">Free guidance · No account needed</span><button type="button" id="driverPublicAiSend">Ask TIMOVO AI <span aria-hidden="true">↗</span></button></div>
-  <p class="driver-public-ai-note">AI guidance only. It cannot submit or approve applications, confirm live trips, or guarantee earnings or activation dates. Never share passwords, OTPs or sensitive identity details here.</p>
- </section>
  <div class="offeritem" style="margin:14px 0">
   <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
   <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
@@ -1345,6 +1332,15 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </section>
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
+ <section class="bookingitem" id="passengerAiPanel" style="margin:14px 0;padding:16px;border:1px solid #dce8d7;border-radius:16px;background:linear-gradient(135deg,#f7faf2,#fff)">
+  <h3 style="margin:0 0 6px">TIMOVO Passenger AI</h3>
+  <p class="muted">Your private assistant for booking guidance, service choices, trip preparation and passenger safety. It cannot book, pay, dispatch or change account details for you.</p>
+  <div id="passengerAiThread" aria-live="polite" style="max-height:230px;overflow:auto"></div>
+  <label for="passengerAiPrompt">ASK YOUR PASSENGER ASSISTANT</label>
+  <textarea id="passengerAiPrompt" rows="2" maxlength="1000" placeholder="How do I prepare for an intercity trip?"></textarea>
+  <button class="secondary" id="passengerAiSend" type="button" style="margin-top:8px">Ask Passenger AI</button>
+  <p class="muted" id="passengerAiStatus" aria-live="polite">Ready to help with your TIMOVO journey.</p>
+ </section>
  <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
  <div id="bookingHistory" class="muted" role="region" aria-label="Passenger booking history" aria-live="polite" aria-atomic="false" style="margin-top:12px">Your booking history will appear here.</div>
 </section>
@@ -3341,9 +3337,6 @@ document.addEventListener("click",event=>{
  const id=event.target?.closest?.("button")?.id || event.target?.id;
  if(id==="passengerAiSend")sendTimovoAssistantMessage("passenger","passengerAiPrompt","passengerAiThread","passengerAiStatus","passengerAiSend");
  if(id==="driverAiSend")sendTimovoAssistantMessage("driver","driverAiPrompt","driverAiThread","driverAiStatus","driverAiSend");
- if(id==="driverPublicAiSend")sendTimovoAssistantMessage("driver_public","driverPublicAiPrompt","driverPublicAiThread","driverPublicAiStatus","driverPublicAiSend");
- const question=event.target?.closest?.("[data-driver-question]");
- if(question){const prompt=document.getElementById("driverPublicAiPrompt");prompt.value=question.dataset.driverQuestion;sendTimovoAssistantMessage("driver_public","driverPublicAiPrompt","driverPublicAiThread","driverPublicAiStatus","driverPublicAiSend");}
  if(id==="adminAiSend")sendTimovoAssistantMessage("admin","adminAiPrompt","adminAiThread","adminAiStatus","adminAiSend");
 });
 
