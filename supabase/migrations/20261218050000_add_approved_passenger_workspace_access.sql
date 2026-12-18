@@ -216,6 +216,46 @@ $$;
 revoke all on function public.admin_decide_workspace_role_request(uuid,boolean,text) from public,anon;
 grant execute on function public.admin_decide_workspace_role_request(uuid,boolean,text) to authenticated;
 
+-- MFA-protected, read-only history for administrator review of workspace access decisions.
+create index if not exists workspace_role_request_audit_created_idx
+ on public.workspace_role_request_audit(created_at desc,id desc);
+
+create or replace function public.admin_list_workspace_role_audit(p_limit integer default 100)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=''
+as $
+declare v_user uuid:=auth.uid();
+begin
+ perform public.assert_admin_mfa();
+ if v_user is null or not exists(select 1 from public.admin_users a where a.user_id=v_user) then
+  raise exception 'Administrator access required.' using errcode='42501';
+ end if;
+ return coalesce((
+  select jsonb_agg(jsonb_build_object(
+   'audit_id',q.audit_id,'request_id',q.request_id,'action',q.action,
+   'old_status',q.old_status,'new_status',q.new_status,'note',q.note,
+   'created_at',q.created_at,'target_name',q.target_name,'actor_name',q.actor_name
+  ) order by q.created_at desc,q.audit_id desc)
+  from (
+   select a.id as audit_id,a.request_id,a.action,a.old_status,a.new_status,a.note,a.created_at,
+    coalesce(nullif(btrim(target.full_name),''),'TIMOVO account') as target_name,
+    coalesce(nullif(btrim(actor.full_name),''),'TIMOVO administrator') as actor_name
+   from public.workspace_role_request_audit a
+   join public.workspace_role_requests r on r.id=a.request_id
+   left join public.profiles target on target.id=r.user_id
+   left join public.profiles actor on actor.id=a.actor_id
+   order by a.created_at desc,a.id desc
+   limit greatest(1,least(coalesce(p_limit,100),200))
+  ) q
+ ),'[]'::jsonb);
+end;
+$;
+revoke all on function public.admin_list_workspace_role_audit(integer) from public,anon;
+grant execute on function public.admin_list_workspace_role_audit(integer) to authenticated;
+
 -- Allow an approved additional passenger workspace without changing or deleting the driver's record.
 drop policy if exists "Passenger accounts create their own pending bookings" on public.bookings;
 create policy "Passenger workspaces create their own pending bookings"
