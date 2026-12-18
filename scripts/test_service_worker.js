@@ -50,6 +50,20 @@ async function runClick(){
   assert.equal(shown[1].title,"TIMOVO update");
   assert.ok(!JSON.stringify(shown[1]).includes("PRIVATE DATA"));
 
+  await runPush(null);
+  assert.equal(shown[2].title,"TIMOVO update");
+  assert.ok(!JSON.stringify(shown[2]).includes("null"));
+
+  await runPush(["trip_update","PRIVATE DATA"]);
+  assert.equal(shown[3].title,"TIMOVO update");
+  assert.ok(!JSON.stringify(shown[3]).includes("PRIVATE DATA"));
+
+  let malformedPromise;
+  handlers.push({data:{json:()=>{throw new Error("malformed JSON");}},waitUntil:value=>{malformedPromise=value;}});
+  await malformedPromise;
+  assert.equal(shown[4].title,"TIMOVO update");
+  assert.equal(shown[4].options.body,"You have a new update. Open TIMOVO to review it.");
+
   matchedWindows=[{url:"https://evil.example",focus:async()=>focused.push("evil")}];
   await runClick();
   assert.deepEqual(opened,["./"]);
@@ -62,6 +76,6 @@ async function runClick(){
   assert.deepEqual(focused,["timovo"]);
 
   console.log("PASS: push payload cannot inject lock-screen text or external URLs");
-  console.log("PASS: unknown event types fall back to generic notification copy");
+  console.log("PASS: unknown and malformed payloads fall back to generic notification copy");
   console.log("PASS: notification clicks only focus TIMOVO or open its app root");
 })().catch(error=>{console.error(error);process.exitCode=1;});
