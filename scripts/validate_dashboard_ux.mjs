@@ -85,6 +85,14 @@ if(adminDocumentPriorityStart<0||adminDocumentPriorityEnd<0||
   throw new Error("Admin document queue must use the same deterministic submitted-at plus document-ID ordering as driver and database readiness checks.");
 }
 
+// Driver document feedback must clearly distinguish review states and offer a deliberate replacement path.
+const driverDocumentRendererStart=html.indexOf("async function loadDriverVerificationDocuments(){");
+const driverDocumentRendererEnd=html.indexOf("\\nlet latestDriverVehicleListRequest",driverDocumentRendererStart);
+const driverDocumentRenderer=html.slice(driverDocumentRendererStart,driverDocumentRendererEnd);
+for(const token of ["Status: ","waiting for an administrator's review","Administrator's correction note: ","This approved document has expired","Prepare corrected replacement","typeSelect.value=doc.document_type"]) {
+ if(!driverDocumentRenderer.includes(token))throw new Error("Driver document status guidance is missing "+token);
+}
+if(driverDocumentRenderer.includes('db.storage.from("driver-documents").upload'))throw new Error("Viewing a rejected document must never trigger an automatic replacement upload.");
 const driverFormStart=html.indexOf('document.getElementById("vehicleForm").onsubmit');
 const driverFormEnd=html.indexOf("\n  const driverDocuments=await loadDriverVerificationDocuments();",driverFormStart);
 const driverForms=html.slice(driverFormStart,driverFormEnd);
