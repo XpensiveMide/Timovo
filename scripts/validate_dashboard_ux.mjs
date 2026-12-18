@@ -762,6 +762,20 @@ for(const token of ["public.admin_review_driver_document","public.admin_review_v
  if(!documentObjectIntegrityMigration.includes(token))throw new Error("Private document object integrity migration is missing a required storage, ownership or MFA guard: "+token);
 }
 if((documentObjectIntegrityMigration.match(/create or replace function/g)||[]).length!==3)throw new Error("Document object integrity migration must replace exactly the two review RPCs and the current vehicle-document checker.");
+const driverObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_driver_document"),documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"));
+const vehicleObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"),documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents"));
+for(const [scope,guard] of [["driver",driverObjectGuard],["vehicle",vehicleObjectGuard]]) {
+ if(!guard.includes("if p_status = 'approved' and (") ||
+    !guard.includes("storage.objects") ||
+    !guard.includes("archived_at is null") ||
+    !guard.includes("is_delete_marker")) {
+  throw new Error(scope+" document approval must require a live object in its private bucket.");
+ }
+ if(!guard.includes("p_status = 'rejected'")) {
+  // Rejection must remain possible when an uploaded file is missing or malformed.
+  if(guard.indexOf("if p_status = 'approved' and (")<0) throw new Error(scope+" document rejection must not depend on file existence.");
+ }
+}
 const documentReviewFlagStart=html.indexOf("function adminDocumentReviewFlags(");
 const documentReviewFlagEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",documentReviewFlagStart);
 const documentReviewFlagHelper=documentReviewFlagStart>=0&&documentReviewFlagEnd>documentReviewFlagStart?html.slice(documentReviewFlagStart,documentReviewFlagEnd):"";
