@@ -817,7 +817,30 @@ def main():
     BEGIN
       IF NOT public.driver_has_current_license('{driver_id}')
          OR NOT public.driver_has_current_license('{observer_id}') THEN
-        RAISE EXCEPTION 'Integrated race fixtures must pass the real approved identity/licence and private Storage eligibility checks';
+        RAISE EXCEPTION 'Integrated race driver eligibility diagnostics: %',
+          (SELECT jsonb_agg(jsonb_build_object(
+            'driver_id', target.driver_id,
+            'eligible', public.driver_has_current_license(target.driver_id),
+            'documents', coalesce((
+              SELECT jsonb_agg(jsonb_build_object(
+                'type', d.document_type,
+                'status', d.review_status,
+                'valid_until', d.valid_until,
+                'path', d.object_path,
+                'file_exists', private.storage_object_is_current('driver-documents', d.object_path),
+                'latest', d.id = (
+                  SELECT newest.id FROM public.driver_verification_documents newest
+                  WHERE newest.driver_id = d.driver_id
+                    AND newest.document_type = d.document_type
+                  ORDER BY newest.submitted_at DESC, newest.id DESC LIMIT 1
+                )
+              ))
+              FROM public.driver_verification_documents d
+              WHERE d.driver_id = target.driver_id
+                AND d.document_type IN ('identity','drivers_license')
+            ), '[]'::jsonb)
+          ))
+          FROM (VALUES ('{driver_id}'::uuid), ('{observer_id}'::uuid)) target(driver_id));
       END IF;
       IF NOT public.vehicle_has_current_documents('{vehicle_id}')
          OR NOT public.vehicle_has_current_documents('{race_vehicle_b_id}') THEN
