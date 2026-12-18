@@ -74,10 +74,13 @@ Deno.serve(async (req) => {
     amount: Number(existingPaid.amount), currency: "NGN",
     message: "This booking already has a successful online payment. No second charge was started."
   }, 200, origin);
-  const { data: existingPending } = await admin.from("trip_payment_attempts")
+  const { data: existingPending, error: pendingLookupError } = await admin.from("trip_payment_attempts")
     .select("id,status,provider_reference,checkout_url,created_at")
     .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
     .eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (pendingLookupError) return reply({
+    error: "Could not verify whether a previous payment is still open. No new checkout was started. Please refresh or contact TIMOVO support."
+  }, 503, origin);
   if (existingPending?.checkout_url) return reply({ authorization_url: existingPending.checkout_url, reference: existingPending.provider_reference, amount: Number(booking.agreed_fare), currency: "NGN", resumed: true }, 200, origin);
   if (existingPending) {
     const age = Date.now() - new Date(existingPending.created_at).getTime();
