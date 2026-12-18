@@ -47,6 +47,7 @@ Use a synthetic driver assigned to the synthetic delivery.
 - [ ] Driver can confirm pickup.
 - [ ] Driver can mark the parcel in transit after pickup.
 - [ ] Driver can record an attempted or unsuccessful delivery with the required note.
+- [ ] After an attempted delivery, driver can resume the route and record a later handover.
 - [ ] Driver must confirm handover before marking delivered.
 - [ ] Driver must provide an allowed image file as proof before marking delivered.
 - [ ] Driver cannot skip or replay invalid status transitions.
