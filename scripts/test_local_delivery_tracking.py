@@ -255,6 +255,13 @@ def main():
 
         add_event("picked_up")
         add_event("in_transit")
+        # A failed first attempt can be followed by a resumed route and a later handover.
+        request("POST", f"{api}/rest/v1/delivery_tracking_events",
+                {**driver_headers, "Prefer": "return=representation"},
+                {"booking_id": booking_id, "actor_id": driver_id,
+                 "event_type": "delivery_attempted", "note": "Recipient was temporarily unavailable"},
+                expected={201})
+        add_event("in_transit")
         add_event("delivered", proof_path)
 
         _, booking, _ = request(
