@@ -888,7 +888,7 @@ for(const value of [
 // Database-side controls are the authority: an assigned driver must be active,
 // delivered events require a real private proof object, and proof access is
 // restricted to booking participants.
-const deliveryMigration=fs.readFileSync(
+const deliverySecurityMigration=fs.readFileSync(
   "supabase/migrations/20261218010000_add_express_logistics_delivery_tracking.sql",
   "utf8"
 );
@@ -905,6 +905,6 @@ for(const value of [
   'CREATE POLICY "Delivery participants read proof files"',
   'CREATE POLICY "Assigned delivery drivers upload proof files"',
   "REVOKE ALL ON FUNCTION public.timovo_apply_delivery_tracking_event() FROM PUBLIC, anon, authenticated;"
-]) requireText(deliveryMigration,value,"delivery database security invariant: "+value);
+]) requireText(deliverySecurityMigration,value,"delivery database security invariant: "+value);
 
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking, Express/Logistics tracking, private proof access, and delivery database security checks.");
