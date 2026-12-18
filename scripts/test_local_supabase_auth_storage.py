@@ -1138,16 +1138,19 @@ def main():
          f"OR driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    for role in ("admin", "driver", "other", "observer"):
-        request(
-            "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
-            service_headers, expected={200, 204}
-        )
+    # Remove the synthetic admin allow-list entry before deleting its Auth
+    # identity. Auth-user cascades can fire document-review guards, which
+    # correctly require the actor to remain an allow-listed administrator.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
         check=True, capture_output=True, text=True, timeout=20
     )
+    for role in ("admin", "driver", "other", "observer"):
+        request(
+            "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
+            service_headers, expected={200, 204}
+        )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "DROP FUNCTION IF EXISTS public.ci_auth_context_probe()"],
