@@ -65,6 +65,14 @@ Use official advertising/marketing APIs and approved scheduling integrations whe
 - Add campaign orchestration across verified channels, regional/localised creative, partner programmes and fraud-resistant referral tracking.
 - Provide admin reporting and AI-assisted optimisation, with audit logs and access controls.
 
+## Public driver and business partnership interest funnel
+
+- The homepage keeps its two primary actions: book a ride and apply to become a driver. The driver CTA continues into the existing authenticated application and verification workflow.
+- A discreet "Business & fleet partnerships" link now lets a visitor create/sign in to a TIMOVO account and then opens a prefilled partnership enquiry in the existing customer support centre.
+- Partnership enquiries are inbound requests submitted by the account holder. The admin inbox receives them through the existing support-case system; no external contact list is collected and no outbound message is sent.
+- A small database migration extends the support-case category constraint with `partnership`. It is staged in the feature branch only and has NOT been applied to production.
+- This initial flow does not yet provide a standalone public business form, marketing opt-in, CRM synchronisation or automated follow-up. Those require separate consent and privacy design.
+
 ## Admin governance and privacy
 
 Growth AI should be an admin-only capability inside the protected Control Tower. It must not be exposed to passenger or driver assistants except for general, non-sensitive information. Admin actions use server-side permissions, least-privilege integrations, audit logs and human confirmation for publishing, contacting lists or spending money. Store only necessary prospect information, protect it with access controls and apply retention/deletion policies.
