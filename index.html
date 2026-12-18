@@ -1232,6 +1232,12 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   <div><small>ONE ACCOUNT · ROLE-BASED ACCESS</small><h3>My TIMOVO Account</h3><p>Your profile, services, work tools, safety, notifications and settings in one place.</p></div>
   <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
  </div>
+  <section class="bookingitem" id="accountSessionSecurity" style="margin:14px 0">
+   <h3>Account session security</h3>
+   <p class="muted">If you used TIMOVO on a shared or lost device, sign out all active sessions. You will need to sign in again on this device and your other devices.</p>
+   <button type="button" class="secondary" id="signOutAllSessionsButton" onclick="signOutAllSessions()">Sign out all devices</button>
+   <p class="muted" id="accountSessionSecurityStatus" aria-live="polite"></p>
+  </section>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
   <button type="button" onclick="document.querySelector('.timovo-settings-security').open=true;document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
   <button type="button" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
@@ -2452,6 +2458,36 @@ document.getElementById("authEmailPrimary")?.addEventListener("click",()=>{
  if(timovoAuthMode==="login")void login();
  else void register();
 });
+
+async function signOutAllSessions(){
+ if(IS_DEPLOY_PREVIEW){const status=document.getElementById("accountSessionSecurityStatus");if(status)status.textContent="Development preview only. Session actions are disabled.";return;}
+ const button=document.getElementById("signOutAllSessionsButton");
+ const status=document.getElementById("accountSessionSecurityStatus");
+ if(!currentUser){if(status)status.textContent="Sign in before managing account sessions.";return;}
+ if(button?.disabled)return;
+ if(!window.confirm("Sign out of TIMOVO on every device, including this one? You will need your password to sign in again."))return;
+ if(button)button.disabled=true;
+ if(status)status.textContent="Revoking active sessions…";
+ try{
+  if(typeof window.timovoStopPassengerLiveAvailability==="function")window.timovoStopPassengerLiveAvailability();
+  clearAdminMfaSetup();
+  const {error}=await db.auth.signOut({scope:"global"});
+  if(error){if(status)status.textContent="TIMOVO could not confirm that all sessions were revoked. Check your connection and try again.";return;}
+  currentUser=null;
+  clearAccountScopedWorkspace();
+  clearAdminPrivatePanels();
+  window.timovoAccountRole=null;
+  const adminDashboard=document.getElementById("adminDashboard");
+  if(adminDashboard){adminDashboard.hidden=true;adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");}
+  const adminIdentity=document.getElementById("adminIdentity");
+  if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
+  await refreshAccount();
+  if(status)status.textContent="All TIMOVO sessions have been signed out. Sign in again on devices you still use.";
+ }catch(error){
+  console.error("TIMOVO global session revocation failed",error);
+  if(status)status.textContent="Session revocation could not be confirmed. Check your connection and try again.";
+ }finally{if(button)button.disabled=false;}
+}
 
 async function logout(){
  const signOutButton=document.querySelector(".timovo-settings-signout");
