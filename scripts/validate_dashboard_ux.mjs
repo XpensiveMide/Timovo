@@ -720,6 +720,16 @@ if (!aiEndpoint.includes('timovo_get_my_workspace_access') || !aiEndpoint.includ
 for(const token of ['id="accountSessionSecurity"','id="signOutAllSessionsButton"','signOutAllSessions()','db.auth.signOut({scope:"global"})','window.confirm("Sign out of TIMOVO on every device']) {
  if(!html.includes(token))throw new Error("Account-wide session security control is missing "+token);
 }
+const adminMfaChallengeStart=html.indexOf('document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click"');
+const adminMfaChallengeEnd=html.indexOf("\\n\\nasync function loadAdminOperationsOverview()",adminMfaChallengeStart);
+const adminMfaChallenge=adminMfaChallengeStart>=0&&adminMfaChallengeEnd>adminMfaChallengeStart?html.slice(adminMfaChallengeStart,adminMfaChallengeEnd):"";
+for(const token of ["button.disabled = true","try {","db.auth.mfa.listFactors()","db.auth.mfa.challenge({ factorId: factor.id })","db.auth.mfa.verify({","finally {","isCurrentAdminMfaOperation(operation)"]) {
+ if(!adminMfaChallenge.includes(token))throw new Error("Administrator MFA challenge must safely handle asynchronous failures and stale operations: "+token);
+}
+if(adminMfaChallenge.indexOf("button.disabled = true")>adminMfaChallenge.indexOf("db.auth.mfa.listFactors()") ||
+   !adminMfaChallenge.includes('status.textContent = "Administrator tools remain locked."')) {
+ throw new Error("Administrator MFA challenge must prevent duplicate submissions and keep tools locked until verification.");
+}
 const passwordRecoveryStart=html.indexOf("async function updatePassword()");
 const passwordRecoveryEnd=html.indexOf("\nfunction timovoPasswordIssue",passwordRecoveryStart);
 const passwordRecovery=passwordRecoveryStart>=0&&passwordRecoveryEnd>passwordRecoveryStart?html.slice(passwordRecoveryStart,passwordRecoveryEnd):"";
