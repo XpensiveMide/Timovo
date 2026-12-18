@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
 
