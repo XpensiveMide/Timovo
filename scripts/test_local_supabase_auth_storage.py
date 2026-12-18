@@ -785,27 +785,31 @@ def main():
     race_seed_sql = f"""
     INSERT INTO public.drivers
       (id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city)
-    VALUES ('{observer_id}','approved',true,'no_vehicle','Ekiti','Igbara-Odo')
-    ON CONFLICT (id) DO UPDATE SET verification_status='approved',is_available=true,
+    VALUES ('{observer_id}','approved',false,'no_vehicle','Ekiti','Igbara-Odo')
+    ON CONFLICT (id) DO UPDATE SET verification_status='approved',is_available=false,
       operating_state='Ekiti',operating_city='Igbara-Odo';
-    UPDATE public.drivers SET verification_status='approved',is_available=true,
+    UPDATE public.drivers SET verification_status='approved',is_available=false,
       operating_state='Ekiti',operating_city='Igbara-Odo'
     WHERE id='{driver_id}';
-    UPDATE public.vehicles SET verification_status='approved',
-      color='Silver',make='Toyota',model='Corolla'
-    WHERE id='{vehicle_id}';
     INSERT INTO public.vehicles
       (id,driver_id,vehicle_type,make,model,color,plate_number,verification_status)
     VALUES ('{race_vehicle_b_id}','{observer_id}','car','Honda','Accord','Black',
-      'CI-{run_tag[:8].upper()}B','approved');
+      'CI-{run_tag[:8].upper()}B','pending');
     INSERT INTO public.service_cities(city,state,country,is_active)
       VALUES ('Igbara-Odo','Ekiti','Nigeria',true)
       ON CONFLICT (city,state,country) DO UPDATE SET is_active=true;
+    {''.join(race_doc_rows)}
+    UPDATE public.vehicles SET verification_status='approved',
+      color='Silver',make='Toyota',model='Corolla'
+    WHERE id='{vehicle_id}';
+    UPDATE public.vehicles SET verification_status='approved'
+    WHERE id='{race_vehicle_b_id}';
+    UPDATE public.drivers SET is_available=true
+    WHERE id IN ('{driver_id}','{observer_id}');
     INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
       VALUES ('{driver_id}',7.5,5.0,now()),('{observer_id}',7.5,5.0,now())
       ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
         longitude=excluded.longitude,updated_at=excluded.updated_at;
-    {''.join(race_doc_rows)}
     INSERT INTO public.bookings
       (id,customer_id,service_type,pickup,destination,city,state,vehicle_type,
        status,scheduled_at,journey_type)
