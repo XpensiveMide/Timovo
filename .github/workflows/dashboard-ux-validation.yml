@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/simple-role-dashboards
+      - release/launch-candidate
     paths:
       - "index.html"
       - "scripts/validate_dashboard_ux.mjs"
@@ -11,6 +12,7 @@ on:
   pull_request:
     branches:
       - feature/dual-workspace-account-foundation
+      - main
     paths:
       - "index.html"
       - "scripts/validate_dashboard_ux.mjs"
