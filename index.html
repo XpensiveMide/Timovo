@@ -5803,8 +5803,37 @@ async function loadBookingsInternal(loadId){
       const label=deliveryLabels[event.event_type]||String(event.event_type||"Update").replaceAll("_"," ");
       const when=new Date(event.created_at);
       const timestamp=Number.isNaN(when.getTime())?"":when.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
-      entry.textContent=label+(timestamp?" · "+timestamp:"")+(event.proof_object_path?" · Proof of delivery recorded":"")+(event.note?" · "+String(event.note).slice(0,180):"");
+      entry.textContent=label+(timestamp?" · "+timestamp:"")+(event.proof_object_path?" · Private proof recorded":"")+(event.note?" · "+String(event.note).slice(0,180):"");
       timeline.appendChild(entry);
+      if(event.proof_object_path&&event.event_type==="delivered"){
+       const proof=document.createElement("div");
+       proof.style.cssText="margin:7px 0 10px;padding:9px;border:1px solid #dce5dc;border-radius:10px;background:#fff";
+       const proofStatus=document.createElement("small");proofStatus.className="muted";
+       proofStatus.textContent="Loading private proof image…";
+       proof.appendChild(proofStatus);
+       timeline.appendChild(proof);
+       void (async()=>{
+        try{
+         const {data:signed,error:signedError}=await db.storage.from("delivery-proof").createSignedUrl(event.proof_object_path,300);
+         if(!isCurrentPassengerLoad()||!proof.isConnected)return;
+         if(signedError||!signed?.signedUrl){
+          proofStatus.textContent="Proof image is securely stored but cannot be displayed right now.";
+          return;
+         }
+         const image=document.createElement("img");
+         image.src=signed.signedUrl;
+         image.alt="Private proof-of-delivery image";
+         image.loading="lazy";
+         image.referrerPolicy="no-referrer";
+         image.style.cssText="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;border-radius:8px;margin-top:6px";
+         image.addEventListener("error",()=>{if(proof.isConnected)proofStatus.textContent="Proof image could not be displayed. Refresh to try again.";});
+         proofStatus.textContent="Proof of delivery · private image (temporary access)";
+         proof.appendChild(image);
+        }catch(_){
+         if(isCurrentPassengerLoad()&&proof.isConnected)proofStatus.textContent="Proof image could not be displayed right now.";
+        }
+       })();
+      }
      });
      deliveryPanel.append(timelineTitle,timeline);
     }else{
