@@ -902,4 +902,12 @@ for(const token of ["trip_payment_attempts","trip_refund_requests_select_own_or_
 if(!workspaceMigration.includes("v_count<>7") || !workspaceMigration.includes("public.timovo_has_passenger_workspace()")) {
  throw new Error("Passenger RPCs and booking insertion must enforce the approved additional role.");
 }
+for(const token of ["customer_accept_driver_offer","customer_cancel_assigned_booking","customer_cancel_pending_booking","customer_decline_driver_offer","customer_get_assigned_driver_details","customer_get_driver_offer_summary","customer_request_trip_refund","regexp_replace(v_definition","(\\mBEGIN\\M)","chr(10)","Could not add an approved passenger-workspace guard"]) {
+ if(!workspaceMigration.includes(token))throw new Error("Passenger RPC migration must handle both legacy and strict-fare function definitions: "+token);
+}
+const strictFareMigration=fs.readFileSync("supabase/migrations/20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql","utf8").toLowerCase();
+for(const token of ["p_minimum_fare <> p_offered_fare","v_fare := v_offer.offered_fare","negotiation_status is distinct from 'none'","negotiation_enabled is distinct from false","revoke all on function public.customer_counter_driver_offer","no private terms are written"]) {
+ if(!strictFareMigration.toLowerCase().includes(token))throw new Error("Driver-set fare-only dispatch policy is incomplete: "+token);
+}
+
 
