@@ -258,8 +258,10 @@ for (const value of [
   "expectedProfileRole=window.timovoAccountRole||null",
   "window.timovoAccountRole===expectedProfileRole",
   "authResult.data?.user?.id!==profileUserId",
-  '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()})',
+  '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl})',
   '.eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle()',
+  '!profileSave.includes("updated_at")',
+  '!profileSave.includes("role:")',
   "savedProfile.id!==profileUserId",
   '(savedProfile.avatar_url||"")!==avatarUrl',
   'db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})'
