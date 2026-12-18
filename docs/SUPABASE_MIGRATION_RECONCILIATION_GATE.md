@@ -125,3 +125,7 @@ Compared the draft branch implementations of `admin-submit-trip-refund` and `pay
 - The timestamped webhook signature path has replay-window protection, while legacy signatures do not carry an event timestamp. Keep legacy compatibility only if required by the configured Paystack webhook format; otherwise retire it after verifying the active provider format. Ensure duplicate deliveries remain idempotent in test-mode integration tests.
 
 Static review only. No Edge Function was deployed, no secret was read or changed, and no Paystack request was sent. Live refunds remain blocked pending a complete test-mode lifecycle and explicit launch approval.
+
+## Paystack refund status regression test (18 December 2026)
+
+The refund source-transaction status check was extracted into the shared pure helper `isRefundReconciliationTransactionStatus`, used by `admin-submit-trip-refund`, and covered by Deno tests. The test accepts only `success` and `reversed` (case-insensitive) and rejects pending, failed, abandoned, processing, empty and null-like statuses. The Paystack refund workflow path filter now also runs when `admin-submit-trip-refund` changes; previously that function was not included in its path filter. This is a test-coverage improvement, not proof the workflow has passed yet.
