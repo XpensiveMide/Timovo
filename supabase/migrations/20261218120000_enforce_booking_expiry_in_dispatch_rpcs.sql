@@ -24,7 +24,7 @@ begin
   end if;
 
   if v_booking.scheduled_at is not null$new$;
-  if pg_catalog.position(v_old in v_def)=0 then
+  if pg_catalog.strpos(v_def,v_old)=0 then
     raise exception 'Could not locate driver offer expiry guard insertion point';
   end if;
   v_def := pg_catalog.replace(v_def,v_old,v_new);
@@ -48,7 +48,7 @@ begin
   end if;
 
   if v_booking.scheduled_at is not null and v_booking.scheduled_at <= pg_catalog.now() then$new$;
-  if pg_catalog.position(v_old in v_def)=0 then
+  if pg_catalog.strpos(v_def,v_old)=0 then
     raise exception 'Could not locate passenger acceptance expiry guard insertion point';
   end if;
   v_def := pg_catalog.replace(v_def,v_old,v_new);
