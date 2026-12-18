@@ -629,6 +629,8 @@ for(const required of [
  'grant execute on function public.admin_create_growth_contact'
 ]) if(!migration.includes(required))throw new Error("Growth pipeline migration is missing a required security or consent control: "+required);
 if(/grant\s+(select|insert|update|delete|all)\s+on\s+public\.growth_contacts\s+to\s+(anon|authenticated)/i.test(migration))throw new Error("Growth contacts must not have direct table grants.");
+if(!migration.includes("limit greatest(1,least(coalesce(p_limit,100),200))"))throw new Error("Growth pipeline reads must enforce a bounded result limit.");
+if(!migration.includes("from (\n  select * from public.growth_contacts"))throw new Error("Growth pipeline result limit must be applied before JSON aggregation.");
 if(/sendgrid|twilio|whatsapp.*send|messages\.create|fetch\(.*graph\.facebook/i.test(html))throw new Error("The draft-only partner pipeline must not introduce an outreach sender.");
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
