@@ -487,11 +487,28 @@ def main():
          "NOTIFY pgrst, 'reload schema'"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    _, http_auth_context, _ = request(
-        "POST", f"{api}/rest/v1/rpc/ci_auth_context_probe",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {}, expected={200}
-    )
+    # PostgREST reloads its schema cache asynchronously after NOTIFY. Poll
+    # briefly for the new test-only RPC instead of treating the normal cache
+    # propagation window as an integration failure.
+    auth_probe_headers = {
+        "apikey": anon,
+        "Authorization": f"Bearer {users['other']['token']}",
+    }
+    auth_probe_url = f"{api}/rest/v1/rpc/ci_auth_context_probe"
+    auth_probe_deadline = time.monotonic() + 15
+    while True:
+        auth_probe_status, http_auth_context, auth_probe_payload = request(
+            "POST", auth_probe_url, auth_probe_headers, {}, expected=None
+        )
+        if auth_probe_status == 200:
+            break
+        if auth_probe_status != 404 or time.monotonic() >= auth_probe_deadline:
+            fail(
+                "PostgREST auth-context probe did not become available after "
+                f"schema reload: HTTP {auth_probe_status}; "
+                f"body={auth_probe_payload[:400]!r}"
+            )
+        time.sleep(0.5)
     http_auth_uid = (http_auth_context or {}).get("uid")
     http_auth_role = (http_auth_context or {}).get("role")
     if http_auth_uid != passenger_id or http_auth_role != "authenticated":
