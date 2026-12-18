@@ -879,6 +879,10 @@ def main():
         longitude=excluded.longitude,updated_at=excluded.updated_at;
     UPDATE public.drivers SET is_available=true
     WHERE id IN ('{driver_id}','{observer_id}');
+    -- The SQL fixture runs as the database owner, so set the passenger JWT
+    -- context explicitly before exercising the real booking INSERT trigger.
+    SELECT set_config('request.jwt.claim.sub','{passenger_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{passenger_id}","role":"authenticated","aal":"aal1"}}',true);
     INSERT INTO public.bookings
       (id,customer_id,service_type,pickup,destination,city,state,vehicle_type,
        status,scheduled_at,journey_type)
