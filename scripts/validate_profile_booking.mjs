@@ -69,6 +69,19 @@ for(const [latitude,longitude] of [
   if(validBookingMapPoint(latitude,longitude)) throw new Error("Invalid route coordinates must be rejected: "+latitude+","+longitude);
 }
 
+// Live driver markers must reject null, blank, non-finite and out-of-range
+// coordinates rather than coercing null to (0, 0) in the Gulf of Guinea.
+const liveCoordinateValidatorMatch=html.match(/const validLiveDriverPoint=\(latitude,longitude\)=>[^;]+;/);
+if(!liveCoordinateValidatorMatch) throw new Error("Live driver coordinate validator could not be extracted.");
+const validLiveDriverPoint=vm.runInNewContext(liveCoordinateValidatorMatch[0]+";validLiveDriverPoint");
+for(const [latitude,longitude] of [[0,0],["-90","180"],["90","-180"]]){
+  if(!validLiveDriverPoint(latitude,longitude)) throw new Error("Valid live driver coordinates must be accepted: "+latitude+","+longitude);
+}
+for(const [latitude,longitude] of [[null,1],[1,null],["",1],[1,"   "],["NaN",1],[1,"Infinity"],[91,0],[-91,0],[0,181],[0,-181],[undefined,undefined]]){
+  if(validLiveDriverPoint(latitude,longitude)) throw new Error("Invalid live driver coordinates must be rejected: "+latitude+","+longitude);
+}
+requireText(html,'filter(d=>validLiveDriverPoint(d.approximate_latitude,d.approximate_longitude))',"live driver list rejects invalid GPS coordinates");
+
 // Passenger offer eligibility must be reconciled periodically even while
 // Realtime is connected, because driver availability/location can change
 // without mutating the driver's existing offer row.
