@@ -130,6 +130,16 @@ Deno.serve(async (req) => {
     }
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
+    // When Paystack supplies the refund amount, bind the event to this exact
+    // refund request as well as its payment reference/refund identifier.
+    if (data.amount != null) {
+      const eventAmountKobo = Number(data.amount);
+      const expectedRequestAmountKobo = Math.round(Number(request.amount) * 100);
+      if (!Number.isSafeInteger(eventAmountKobo) || !Number.isSafeInteger(expectedRequestAmountKobo) ||
+          eventAmountKobo <= 0 || eventAmountKobo !== expectedRequestAmountKobo) {
+        return new Response("Refund amount does not match the selected refund request", { status: 409 });
+      }
+    }
     // needs_attention can return to processing after a Paystack retry.
     // Processed remains terminal; stale pending events cannot roll states back.
     const allowedRefundTransitions: Record<string, string[]> = {
