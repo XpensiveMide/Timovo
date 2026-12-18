@@ -543,6 +543,10 @@ jobs:
               OR rpc_definition NOT ILIKE '%service_cities%' THEN
               RAISE EXCEPTION 'Passenger offer acceptance must retain driver, vehicle, licence, location and service-area readiness checks';
             END IF;
+            IF rpc_definition NOT ILIKE '%timovo_has_passenger_workspace%'
+              OR rpc_definition NOT ILIKE '%An approved passenger workspace is required.%' THEN
+              RAISE EXCEPTION 'SECURITY DEFINER passenger offer acceptance must enforce the approved passenger-workspace grant';
+            END IF;
 
             SELECT pg_get_functiondef(
               'public.customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)'::regprocedure
