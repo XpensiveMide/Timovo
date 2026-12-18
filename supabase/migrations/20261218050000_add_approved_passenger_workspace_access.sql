@@ -275,7 +275,11 @@ with check (
 -- Existing passenger RPCs keep their full booking ownership and business rules.
 -- Only their old driver-record exclusion is replaced by the approved-workspace check.
 do $$
-declare v record; v_definition text; v_updated text; v_count integer:=0;
+declare
+ v record;
+ v_definition text;
+ v_updated text;
+ v_count integer:=0;
 begin
  for v in
   select p.oid,p.proname from pg_proc p
@@ -289,16 +293,31 @@ begin
    )
  loop
   v_definition:=pg_get_functiondef(v.oid);
+
+  -- Replace a legacy driver-record exclusion when that version has one.
   v_updated:=regexp_replace(v_definition,
    'exists[[:space:]]*\([[:space:]]*select[[:space:]]+1[[:space:]]+from[[:space:]]+public\.drivers[[:space:]]+d[[:space:]]+where[[:space:]]+d\.id[[:space:]]*=[[:space:]]*(\(select[[:space:]]+auth\.uid\(\)\)|v_customer_id|v_user)[[:space:]]*\)',
    'not public.timovo_has_passenger_workspace()','gi');
+
+  -- Some migration-chain versions (including the strict fare-policy
+  -- acceptance RPC) have no legacy clause. Add the same check at entry.
   if v_updated=v_definition then
-   raise exception 'Expected passenger-role guard not found in %; migration stopped safely.',v.proname;
+   v_updated:=regexp_replace(v_definition,
+    '(\mBEGIN\M)',
+    E'\1\n  if not public.timovo_has_passenger_workspace() then\n   raise exception ''An approved passenger workspace is required.'' using errcode=''42501'';\n  end if;',
+    'i');
   end if;
+
+  if v_updated=v_definition
+     or (position('not public.timovo_has_passenger_workspace()' in lower(v_updated))=0
+         and position('if not public.timovo_has_passenger_workspace()' in lower(v_updated))=0) then
+   raise exception 'Could not add an approved passenger-workspace guard to %; migration stopped safely.',v.proname;
+  end if;
+
   execute v_updated;
   v_count:=v_count+1;
  end loop;
- if v_count<>7 then raise exception 'Expected to update 7 passenger RPCs; updated %.',v_count; end if;
+ if v_count<>7 then raise exception 'Expected to secure 7 passenger RPCs; updated %.',v_count; end if;
 end;
 $$;
 
