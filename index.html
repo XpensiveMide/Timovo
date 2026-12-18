@@ -6809,7 +6809,7 @@ async function start(){
  if(paymentReturn==="return")await verifyReturnedPayment();
 }
 
-document.getElementById("driverRecruitmentApply").addEventListener("click",async()=>{
+document.getElementById("driverRecruitmentApply")?.addEventListener("click",async()=>{
  if(!currentUser){
   try{sessionStorage.setItem("timovo_driver_application_intent","1");}catch(_){}
   const account=document.getElementById("account");
