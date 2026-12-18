@@ -2088,7 +2088,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  const uploadId=++latestProfilePhotoUpload;
  const isUploadContextCurrent=()=>uploadId===latestProfilePhotoUpload&&!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole===uploadRole;
  const supported=["image/jpeg","image/png","image/webp","image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
- if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
+ if(!supported.includes(String(file.type||"").toLowerCase())||file.size>15*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 15MB. TIMOVO will compress it to fit the 5MB upload limit.";event.target.value="";return;}
  if(!uploadUserId){if(status)status.textContent="Sign in to upload a profile photo.";event.target.value="";return;}
  if(event.target.disabled)return;
  const saveButton=document.getElementById("saveProfile");
