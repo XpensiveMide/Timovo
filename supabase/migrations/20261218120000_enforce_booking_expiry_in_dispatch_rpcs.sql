@@ -145,8 +145,9 @@ DECLARE
   v_vehicle public.vehicles%rowtype;
   v_fare numeric;
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = (SELECT auth.uid()))
-     OR EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = (SELECT auth.uid())) THEN
+  -- Passenger capability is independent of a driver record. A driver with an
+  -- approved passenger-workspace grant may accept passenger bookings; admins may not.
+  IF EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = (SELECT auth.uid())) THEN
     RAISE EXCEPTION 'Only passenger accounts can use this action' USING ERRCODE = '42501';
   END IF;
 
