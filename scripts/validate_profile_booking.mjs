@@ -641,6 +641,7 @@ const driverFareOfferActions=section(
 );
 requireText(driverFareOfferActions, 'data: offerId, error: insertError } = await db.rpc("driver_submit_fare_offer"', "driver fare offer must inspect the returned offer ID");
 requireText(driverFareOfferActions, 'typeof offerId!=="string"', "driver fare offer must reject a missing confirmation ID");
+requireText(driverFareOfferActions, 'if(insertError?.code==="23505")', "fare offer error handling must tolerate a missing RPC error object");
 requireText(driverFareOfferActions, 'p_offered_fare: amount,', "driver must submit the fare they entered");
 requireText(driverFareOfferActions, 'p_minimum_fare: amount,', "driver fare must not be silently reduced below their chosen quote");
 requireText(driverFareOfferActions, 'p_vehicle_id: vehicleSelect.value', "driver fare must be tied to the selected approved vehicle");
