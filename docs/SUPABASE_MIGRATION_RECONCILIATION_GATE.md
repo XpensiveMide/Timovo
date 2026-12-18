@@ -289,3 +289,27 @@ The other three duplicate-group names do not appear in the production ledger by 
 This result means the 14 matching migrations have an authoritative production version available for a carefully reviewed branch filename reconciliation. It does not authorize changing filenames yet: first compare the exact SQL blob at each mapped branch file with the deployed effect, confirm the migration's full content corresponds to that ledger entry, and test the renamed unique sequence against a restored isolated baseline. The three object-represented migrations require a separate decision for local replay (baseline already contains the effects, so replaying replacements may be redundant or unsafe).
 
 No migration filenames, SQL, production migration rows, database objects, or deployments were changed by this read-only check.
+
+
+## Live SQL body-drift check for duplicate-group migrations (18 December 2026)
+
+A further read-only production catalog comparison checked live indexes, constraints, grants, and selected RPC body markers against the 17 duplicate-group SQL files. This confirms why a migration-ledger name match must not be treated as proof of exact SQL equivalence.
+
+Confirmed live object presence:
+- The intercity destination constraint `bookings_intercity_destination_required` exists with the expected non-empty, distinct destination-city/state checks.
+- The partial unique active-trip index, three driver/service-area/vehicle discovery indexes, open Paystack-attempt unique index, and four support/refund foreign-key indexes all exist with the expected indexed columns and predicates.
+- The driver-location write guard uses the private guard table and a three-second throttle.
+- The safety-report review RPC locks the report row.
+- The nearby-driver discovery RPC retains customer-role validation and excludes drivers with active trips.
+- The helper ACLs for `driver_has_current_license(uuid)` and `vehicle_has_current_documents(uuid)` grant execution to the database owner and service role, not PUBLIC, anon, or authenticated.
+
+Important live-vs-branch SQL differences were also found:
+1. `customer_accept_driver_offer(uuid)`: production enforces fresh presence and the scheduled dispatch window, but still accepts only the original driver quote. It does not contain the branch migration's `driver_countered` fare acceptance path. The branch file `require_fresh_driver_presence_for_dispatch` therefore is not body-equivalent to the current live RPC.
+2. `driver_counter_customer_offer(uuid,numeric)`: production has the scheduled dispatch-window check, but the inspected live body did not contain the branch migration's fresh-presence and approved/current vehicle-document checks.
+3. `admin_review_driver_document(uuid,text,text)`: production prevents approval of superseded documents, but it blocks all identity/licence document review during an active trip. The branch migration blocks rejection during an active trip while allowing approval. These are materially different policies and must not be collapsed into a presumed exact match.
+
+Other inspected live RPC markers are consistent with the intended behavior in their corresponding branch files: refund selection chooses the newest successful refundable payment and locks the booking; verified Paystack success queues an administrator-review refund for a payment detected after cancellation; the driver-location trigger uses the private write guard and three-second throttle; and safety-report review locks its target row. Marker checks are targeted comparisons, not byte-for-byte migration equivalence or a complete semantic proof.
+
+**Reconciliation consequence:** do not rename the 14 ledger-matched files to their production ledger versions yet. A ledger entry proves that a migration name was recorded, while the live function may subsequently have been changed by later migrations or may differ from the current branch body. Build a per-object timeline from the applied migration SQL and later replacements, then reconcile the branch's desired final state separately. The three object-represented but name-unmatched migrations also remain excluded from any production apply plan unless their original provenance and replay treatment are established.
+
+This was a read-only catalog inspection. No production DDL, data, grants, migration rows, payment state, or deployment was changed.
