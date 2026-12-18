@@ -1051,3 +1051,9 @@ if(!paymentCheckout.includes("if (pendingLookupError) return reply(")) throw new
 if(!paymentCheckout.includes("No new checkout was started.")) throw new Error("Pending payment lookup failure must tell the passenger no new checkout was started.");
 if(!openPaymentIndex.includes("create unique index if not exists trip_payment_attempts_one_open_paystack_per_booking")) throw new Error("Database must prevent concurrent open Paystack attempts for the same booking.");
 if(!openPaymentIndex.includes("status in ('created', 'pending')")) throw new Error("Open-payment uniqueness must cover both created and pending attempts.");
+
+if(!paymentCheckout.includes("const parsed: unknown = await req.json()")) throw new Error("Payment checkout must parse untrusted JSON as unknown.");
+if(!paymentCheckout.includes("typeof body.booking_id === \"string\"")) throw new Error("Payment checkout must reject non-string booking IDs.");
+if(!paymentCheckout.includes("typeof body.idempotency_key === \"string\"")) throw new Error("Payment checkout must reject non-string idempotency keys.");
+if(!paymentCheckout.includes("const idempotencyKey =")) throw new Error("Payment checkout must use a validated idempotency key.");
+if(!paymentCheckout.includes('"Idempotency-Key": idempotencyKey')) throw new Error("Paystack must receive only the validated idempotency key.");
