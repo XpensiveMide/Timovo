@@ -118,3 +118,12 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - The RPC deliberately excludes IP addresses, actor IDs/names, email addresses, tokens and raw audit payloads. It is not a full security information and event management (SIEM) system and does not claim to detect every attack or application-level event.
 - The Control Tower loads the feed only after admin MFA is verified, clears rendered events when admin access is locked, and provides a manual refresh. No automated alerting, blocking or account action is performed.
 - Migration `20261218070000_add_admin_auth_security_event_feed.sql` is staged only. It has not been applied to production or replayed on an isolated database. Database migration validation and restore/backup gate remain mandatory before release.
+
+
+### Application security event monitoring
+- Staged migration `20261218080000_add_application_security_event_monitoring.sql` adds a private append-only event table and database triggers for booking cancellations, driver-offer creation, refund requests and vehicle verification decisions.
+- The triggers store only event category, actor UUID (private, for future controlled investigation), actor role, target UUID and timestamp/severity. They do not copy trip addresses, passenger reasons, admin notes, plate numbers, contact details, IP addresses or raw application payloads.
+- Repeated activity thresholds are conservative review signals only: four cancellations by one actor within 15 minutes, ten driver offers within five minutes, or three refund requests within 24 hours. These are not proof of abuse and do not block, suspend, reject, or otherwise restrict any account.
+- The MFA-protected `admin_list_application_security_events(p_limit)` RPC returns only event time, event type, actor role and severity. It never returns actor or target IDs. The Control Tower panel is read-only, manually refreshable, and cleared on admin lockout.
+- This is selected-event monitoring, not complete fraud detection or 24/7 alerting. No automatic enforcement, notifications or external SIEM integration is included.
+- Migration is staged only, not applied to production or replayed on an isolated database. Validate trigger compatibility, schema permissions, backup/restore and thresholds in an isolated environment before release.
