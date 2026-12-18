@@ -328,7 +328,7 @@ def main():
 
         # Assigned driver uploads proof privately before completion; passengers cannot sign it yet.
         request("POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
-                {**logistics_driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
+                {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
                 image_bytes, expected={200})
         _, premature_sign, _ = request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
