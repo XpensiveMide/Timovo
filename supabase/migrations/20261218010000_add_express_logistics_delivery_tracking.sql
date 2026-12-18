@@ -188,6 +188,14 @@ USING (
     WHERE b.id::text = split_part(storage.objects.name, '/', 1)
       AND (b.customer_id = (SELECT auth.uid()) OR b.driver_id = (SELECT auth.uid()))
       AND b.service_type IN ('express','logistics')
+      AND b.delivery_status = 'delivered'
+      AND EXISTS (
+        SELECT 1
+        FROM public.delivery_tracking_events e
+        WHERE e.booking_id = b.id
+          AND e.event_type = 'delivered'
+          AND e.proof_object_path = storage.objects.name
+      )
   )
 );
 
