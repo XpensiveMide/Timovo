@@ -852,6 +852,7 @@ def main():
     ON CONFLICT (id) DO UPDATE SET verification_status='approved',is_available=false,
       operating_state='Ekiti',operating_city='Igbara-Odo';
     UPDATE public.drivers SET verification_status='approved',is_available=false,
+      vehicle_arrangement='own_vehicle',
       operating_state='Ekiti',operating_city='Igbara-Odo'
     WHERE id='{driver_id}';
     INSERT INTO public.vehicles
@@ -984,6 +985,22 @@ def main():
     )
     print("PASS: real driver and vehicle eligibility checks passed after MFA-protected document approval")
     print("PASS: synthetic race documents were approved through the real AAL2 administrator review RPCs")
+
+    # The primary driver application starts with no_vehicle. The synthetic
+    # race vehicle represents a reviewed own-vehicle setup, so align that
+    # fixture state and go online only after the real document approvals.
+    race_online_sql = f"""
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',false);
+    SELECT public.driver_set_availability(true);
+    SELECT set_config('request.jwt.claim.sub','{observer_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{observer_id}","role":"authenticated","aal":"aal1"}}',false);
+    SELECT public.driver_set_availability(true);
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_online_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
 
     # Offer creation is driver-owned and eligibility-gated. Insert only after
     # MFA-protected review has approved each driver's identity, licence,
