@@ -135,3 +135,9 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - The Control Tower provides a read-only newest-first history and clears it when administrator access is locked. No file contents, storage paths, document images, IP addresses or contact fields are copied into the audit.
 - This history records application decisions; it does not prove that an identity card, licence, registration or insurance document is genuine. Human review and trusted issuer verification remain necessary. AI may flag inconsistencies but must not make final approval/rejection decisions.
 - Migration is staged only and has not been applied to production or replayed on an isolated database. Test trigger permissions, admin MFA, rollback/restore and historical coverage before release. Earlier decisions cannot be reconstructed retroactively; the history starts after this migration is installed.
+
+
+### Document metadata review flags
+- The Control Tower now flags missing private file paths, missing required expiry dates (driver licences, vehicle insurance and roadworthiness), expired/expiry-today documents, vehicle/document driver-owner mismatches, and multiple pending versions of the same document type.
+- Blocking metadata flags disable the Approve Document control; administrators can still reject or request a corrected upload. Database review RPCs remain the final enforcement layer for expiry, ownership and latest-version checks.
+- Multiple pending versions are a comparison warning, not a fraud conclusion. No automated facial matching, OCR authenticity score, issuer verification or AI-based fraud verdict is claimed or implemented by this change.
