@@ -827,3 +827,66 @@ for (const [label, snippet] of [
 if ((html.match(/mailto:timovo\.official@gmail\.com/g) || []).length < 4) throw new Error("Official support email must be linked from public and account support surfaces.");
 
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
+
+
+// Execute the real profile loader with a fresh-page Auth session and mocked
+// Supabase response. These tests catch regressions that source-text checks
+// alone cannot detect (for example, a photo/name visible before refresh only).
+function makeProfileRuntime(profileResult,user,role="passenger"){
+  const ids=["profilePanel","profileFullName","profilePhone","profileLoginEmail","profileAvatarPreview","dashboardProfileName","dashboardProfilePhone","dashboardProfileEmail","dashboardProfileAvatar","dashboardAccountRole","profileMessage"];
+  const elements=Object.fromEntries(ids.map(id=>[id,{id,value:"",textContent:"",src:"",onerror:null,classList:{add(){},remove(){},toggle(){}}}]));
+  const context={
+    currentUser:user,
+    window:{timovoAccountRole:role},
+    document:{getElementById:id=>elements[id]||null},
+    db:{from(table){
+      if(table!=="profiles")throw new Error("Unexpected table read: "+table);
+      return {select(){return this;},eq(column,value){if(column!=="id"||value!==user.id)throw new Error("Profile query must remain scoped to the signed-in user.");return this;},maybeSingle:async()=>profileResult};
+    }},
+    message(){},
+    console:{warn(){}}
+  };
+  return {context,elements};
+}
+const refreshedUser={id:"profile-user-1",email:"passenger@example.com",user_metadata:{full_name:"Auth backup name",phone:"+2348011111111",avatar_url:"https://images.example/auth-backup.webp"}};
+const persistedProfile={full_name:"Saved Passenger Name",phone:"+2348022222222",avatar_url:"https://images.example/persisted-avatar.webp"};
+const persistedRuntime=makeProfileRuntime({data:persistedProfile,error:null},refreshedUser);
+await vm.runInNewContext(profileLoad+"\nloadProfile()",persistedRuntime.context);
+for(const [id,actual,expected] of [
+  ["profileFullName",persistedRuntime.elements.profileFullName.value,persistedProfile.full_name],
+  ["profilePhone",persistedRuntime.elements.profilePhone.value,persistedProfile.phone],
+  ["profileAvatarPreview",persistedRuntime.elements.profileAvatarPreview.src,persistedProfile.avatar_url],
+  ["dashboardProfileName",persistedRuntime.elements.dashboardProfileName.textContent,persistedProfile.full_name],
+  ["dashboardProfilePhone",persistedRuntime.elements.dashboardProfilePhone.textContent,persistedProfile.phone],
+  ["dashboardProfileAvatar",persistedRuntime.elements.dashboardProfileAvatar.src,persistedProfile.avatar_url],
+  ["dashboardProfileEmail",persistedRuntime.elements.dashboardProfileEmail.textContent,refreshedUser.email],
+  ["dashboardAccountRole",persistedRuntime.elements.dashboardAccountRole.textContent,"PASSENGER ACCOUNT"]
+]){
+  if(actual!==expected)throw new Error("Fresh-session profile restoration failed for "+id+": expected "+expected+", got "+actual);
+}
+
+// If the profile row is temporarily unavailable, the authenticated user's
+// metadata remains a secondary recovery source rather than a blank profile.
+const fallbackRuntime=makeProfileRuntime({data:null,error:{message:"temporary read failure"}},refreshedUser);
+await vm.runInNewContext(profileLoad+"\nloadProfile()",fallbackRuntime.context);
+if(fallbackRuntime.elements.dashboardProfileName.textContent!==refreshedUser.user_metadata.full_name||
+   fallbackRuntime.elements.dashboardProfileAvatar.src!==refreshedUser.user_metadata.avatar_url||
+   fallbackRuntime.elements.profilePhone.value!==refreshedUser.user_metadata.phone){
+  throw new Error("Auth metadata fallback did not restore the profile after a profile-row read failure.");
+}
+
+// An older, slower profile request must not overwrite the next signed-in
+// account's screen after an account switch.
+let releaseOldProfile;
+const oldRead=new Promise(resolve=>{releaseOldProfile=resolve;});
+const staleRuntime=makeProfileRuntime(null,refreshedUser);
+staleRuntime.context.db.from=()=>({select(){return this;},eq(){return this;},maybeSingle(){return oldRead;}});
+staleRuntime.elements.dashboardProfileName.textContent="Next account profile";
+const staleLoad=vm.runInNewContext(profileLoad+"\nloadProfile()",staleRuntime.context);
+staleRuntime.context.currentUser={id:"profile-user-2",email:"next@example.com",user_metadata:{}};
+releaseOldProfile({data:persistedProfile,error:null});
+await staleLoad;
+if(staleRuntime.elements.dashboardProfileName.textContent!=="Next account profile"){
+  throw new Error("A stale profile response overwrote the newly signed-in account.");
+}
+console.log("PASS: runtime profile restoration after refresh, Auth metadata fallback, and stale-account response isolation.");
