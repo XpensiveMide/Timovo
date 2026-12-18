@@ -224,3 +224,22 @@ A further read-only comparison of live production definitions confirmed that the
 - The current `private.disable_ineligible_online_drivers()` does not withdraw pending, unassigned offers when a required document becomes invalid or disappears. The staged replacement adds that cleanup while explicitly preserving accepted/arrived/in-progress trips.
 
 The required table columns and Storage object metadata columns were confirmed in read-only catalog queries. These are verified production gaps; the replacement migration remains staged pending isolated replay and review.
+
+
+## Latest isolated Supabase replay evidence — 18 December 2026
+
+The feature branch now has a successful targeted replay run on GitHub Actions: [run 50246328433](https://github.com/XpensiveMide/Timovo/actions/runs/50246328433), for code head `e842a0ebb6a748aad6eb6a7800b821d19f282221`. The job completed successfully.
+
+The workflow exported a schema-only baseline from the live project using its read-only source credential, captured Storage bucket configuration and policies without copying Storage objects, started a disposable local Supabase stack, restored the baseline, and replayed the explicitly reconciled 13-migration subset. The following integrated checks passed in that disposable environment:
+
+- Private driver-document integrity trigger and execution boundary.
+- Passenger vehicle-label to canonical driver dispatch-category mapping, scheduled dispatch notification, NULL-safe vehicle-arrangement validation, and partnership support RPC/constraint.
+- Express/Logistics delivery tracking security, proof storage and lifecycle transitions.
+- Passenger/driver dual-workspace boundaries and passenger RPC grants.
+- Driver location privacy and RPC permissions.
+- Strict driver-set fare permissions, state and privacy invariants; legacy counteroffer RPCs remain disabled.
+- Local Supabase Auth, TOTP MFA and private Storage access.
+
+The separate dashboard UX, profile/passenger booking regression, inline JavaScript syntax, and Paystack refund reconciliation checks also completed successfully on the same head. All five required checks are green.
+
+**Scope limitation remains:** this is a successful targeted replay of the explicitly reconciled subset against a schema-only production snapshot, not a clean replay of every migration file in the branch and not proof that the entire 120-file historical migration directory is chronologically reproducible. The six duplicate timestamp groups and production-ledger/name reconciliation described above remain release blockers for a full-chain migration claim. Backup/restore evidence, a complete migration mapping and a separately reviewed production migration plan are still required. No production migration, data write, deployment or merge was performed.
