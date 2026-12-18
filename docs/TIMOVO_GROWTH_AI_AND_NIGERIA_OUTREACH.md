@@ -1,0 +1,78 @@
+# TIMOVO Growth AI and Nigeria-wide outreach
+
+## Goal
+
+Build a responsible AI-assisted growth system that introduces TIMOVO to Nigerians nationwide and attracts passengers, drivers, vehicle owners, logistics/delivery businesses, corporate customers and strategic partners. This is a growth and communications capability, not unsolicited bulk messaging.
+
+## Audience groups and tailored journeys
+
+1. Passengers: explain ride booking, delivery/logistics options, safety, transparent trip information and how to get started.
+2. Professional drivers and prospective drivers: explain driver applications, verification, vehicle requirements, operating rules, service areas and how to join.
+3. Private vehicle owners and fleet owners: explain legitimate driver/fleet participation options and requirements; never promise guaranteed earnings.
+4. Vehicle sellers/dealers and automotive businesses: invite relevant businesses to explore lawful partnerships and customer referrals; do not imply TIMOVO is a vehicle marketplace unless that product is approved.
+5. Logistics, courier and delivery companies: explain potential delivery/fleet partnerships, coverage, operational requirements and a clear contact path.
+6. Corporate organisations, schools, hotels, hospitals and other institutions: introduce staff transport, scheduled transport and business delivery use cases where supported.
+7. Community groups, associations, creators and media: offer accurate press/brand information and referral opportunities.
+8. General Nigerian public: clear brand awareness, service availability and how to join or express interest.
+
+## Growth AI capabilities
+
+- Maintain one approved brand/product knowledge base: TIMOVO mission, service catalogue, current operating cities, actual launch status, pricing rules, safety policies, driver requirements, FAQs and approved claims.
+- Generate channel-specific copy, campaign plans, image/video briefs, short-form scripts, landing-page variants, FAQs and partner outreach drafts.
+- Adapt language and tone for Nigerian audiences and relevant local languages only when reviewed for accuracy.
+- Segment audiences by stated interest, location at an appropriate coarse level and consent; do not infer sensitive traits.
+- Maintain a CRM-style prospect and partner pipeline with source, organisation, contact permission, status, owner, follow-up date and opt-out/suppression state.
+- Track referral links and campaign attribution, registrations, completed driver applications, approved drivers, booking conversion, active users and partner leads.
+- Summarise performance and recommend experiments; do not fabricate reach, conversions, testimonials or market claims.
+
+## Channels and integrations
+
+Potential channels include Instagram, Facebook, TikTok, YouTube, Google Search, WhatsApp Business, email, SMS, partner websites, community associations, radio/press and in-person business outreach. Each requires the relevant account, API/product access, platform policy compliance and often business verification. Do not promise automatic publishing or advertising on every platform until each integration is connected and tested.
+
+Use official advertising/marketing APIs and approved scheduling integrations where available. Human approval is required for initial connection, campaign publication, targeting, creative claims and spend. Organic scheduling and paid advertising are separate workflows. Paid campaigns must have explicit budget caps, billing-owner approval, geographic/service-availability checks and a kill switch.
+
+## Responsible outreach
+
+- No scraped personal phone lists, purchased contact databases of unclear provenance, unsolicited WhatsApp blasts, deceptive messages or repeated unwanted contact.
+- Contact businesses through published business enquiry channels or contacts who have consented to receive partnership communications.
+- For email/SMS/WhatsApp campaigns, capture the source and lawful permission/consent, identify TIMOVO clearly, provide an easy opt-out, honour suppression lists promptly and respect applicable Nigerian law and platform rules.
+- Use rate limits, deduplication, quiet hours and complaint monitoring.
+- Never imply TIMOVO is available in a city for live rides unless dispatch and support are actually operational there. Nationwide awareness and driver recruitment may run ahead of city-by-city service activation, with the distinction stated clearly.
+- Do not promise guaranteed driver income, instant rides, insurance, payment protection or logistics coverage unless verified and approved.
+- Do not let AI independently send mass campaigns or spend advertising money without authorised approval.
+
+## Staged rollout
+
+### Stage 1 — no-cost foundations
+- Build an approved TIMOVO brand and product knowledge base.
+- Create audience-specific campaign templates and partner invitation drafts.
+- Prepare a public interest/driver/business partner enquiry funnel using existing site capabilities where safe.
+- Generate organic content calendars and track manual publishing/results.
+- Recruit early interest across Nigeria while clearly labelling service availability.
+
+### Stage 2 — consent-based outreach and CRM
+- Add contact records, consent/source fields, opt-outs, suppression, deduplication and follow-up tasks.
+- Add partner pipeline and referral attribution.
+- Integrate one official channel at a time after account ownership and API permissions are confirmed.
+
+### Stage 3 — approved automation
+- Schedule organic posts through connected official APIs.
+- Send opt-in email/SMS/WhatsApp updates with compliance controls.
+- Add analytics, experiments, conversion tracking and automated recommendations.
+- Add paid advertising only with an approved spend limit and human confirmation.
+
+### Stage 4 — scalable growth operations
+- Add campaign orchestration across verified channels, regional/localised creative, partner programmes and fraud-resistant referral tracking.
+- Provide admin reporting and AI-assisted optimisation, with audit logs and access controls.
+
+## Admin governance and privacy
+
+Growth AI should be an admin-only capability inside the protected Control Tower. It must not be exposed to passenger or driver assistants except for general, non-sensitive information. Admin actions use server-side permissions, least-privilege integrations, audit logs and human confirmation for publishing, contacting lists or spending money. Store only necessary prospect information, protect it with access controls and apply retention/deletion policies.
+
+## Success measures
+
+Measure qualified leads, consent rate, opt-out/complaint rate, cost per qualified lead, driver application completion, driver approval, active drivers by city, passenger registration, first completed booking, repeat usage, partner conversion and campaign-attributed growth. Report actual denominators and date ranges; distinguish awareness from operational availability.
+
+## Current status
+
+This is the approved product direction and implementation specification. It does not mean social accounts are connected, campaigns are running, messages have been sent, advertising has been purchased or Growth AI is live. Start with a no-cost organic and partner-outreach foundation; do not alter production data or spend money without explicit authorisation.
