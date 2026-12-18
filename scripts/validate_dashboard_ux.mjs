@@ -996,6 +996,8 @@ if(supportContactCount<4)throw new Error("Official support email must remain ava
 if(!html.includes('mailto:'+supportEmail+'?subject=TIMOVO%20Support%20Request'))throw new Error("Customer-facing support links must open a correctly addressed support email.");
 if(!html.includes('mailto:'+supportEmail+'?subject=TIMOVO%20Driver%20Enquiry'))throw new Error("Driver recruitment contact must use the official TIMOVO support email.");
 for(const token of [
+ '["Support cases","Contact TIMOVO and track replies","supportCasesPanel"]',
+ '["Support inbox","Respond to passenger and driver cases","supportCasesPanel"]',
  'id="supportCasesPanel"',
  'id="supportCaseCreate"',
  'onclick="submitSupportCase()"',
