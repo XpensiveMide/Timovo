@@ -876,6 +876,11 @@ const profileUpdateStart=html.indexOf('db.from("profiles").update(');
 const profileUpdate=profileUpdateStart<0?"":html.slice(profileUpdateStart,html.indexOf(").eq(",profileUpdateStart));
 if(profileUpdateStart<0 || /updated_at|\brole\s*:|\bid\s*:/.test(profileUpdate))throw new Error("Profile editor must not write system-managed profile fields.");
 const workspaceMigration=fs.readFileSync("supabase/migrations/20261218050000_add_approved_passenger_workspace_access.sql","utf8");
+const dispatchCategoryMigration=fs.readFileSync("supabase/migrations/20261218100000_fix_dispatch_vehicle_category_notifications.sql","utf8").toLowerCase();
+for(const token of ["notify_dispatch_ready_drivers_of_new_booking","lower(pg_catalog.btrim(coalesce(new.vehicle_type,'')))","when 'motorcycle' then 'motorcycle'","when 'economy car' then 'car'","when 'comfort car' then 'car'","when 'executive car' then 'car'","when 'van' then 'van'","when 'truck' then 'truck'","v.vehicle_type = v_vehicle_category","driver_presence","interval '90 seconds'","public.driver_has_current_license","public.vehicle_has_current_documents","sc.is_active = true","active_trip.status in ('accepted','arrived','in_progress')"]) {
+ if(!dispatchCategoryMigration.includes(token))throw new Error("New-booking dispatch notifications must normalize passenger vehicle labels and retain driver eligibility: "+token);
+}
+
 for(const token of ["workspace_role_requests","workspace_role_grants","workspace_role_request_audit","timovo_request_passenger_workspace","timovo_get_my_workspace_access","admin_list_workspace_role_requests","admin_decide_workspace_role_request","admin_list_workspace_role_audit","workspace_role_request_audit_created_idx","revoke update (id,role,created_at,updated_at) on public.profiles from authenticated","assert_admin_mfa","timovo_has_passenger_workspace","revoke all on public.workspace_role_requests from anon,authenticated","Passenger workspaces create their own pending bookings"]) {
  if(!workspaceMigration.includes(token))throw new Error("Additional workspace migration is missing "+token);
 }
