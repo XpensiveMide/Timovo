@@ -313,3 +313,38 @@ Other inspected live RPC markers are consistent with the intended behavior in th
 **Reconciliation consequence:** do not rename the 14 ledger-matched files to their production ledger versions yet. A ledger entry proves that a migration name was recorded, while the live function may subsequently have been changed by later migrations or may differ from the current branch body. Build a per-object timeline from the applied migration SQL and later replacements, then reconcile the branch's desired final state separately. The three object-represented but name-unmatched migrations also remain excluded from any production apply plan unless their original provenance and replay treatment are established.
 
 This was a read-only catalog inspection. No production DDL, data, grants, migration rows, payment state, or deployment was changed.
+
+
+## Follow-up override-chain reconciliation — fare policy and active-trip document review (18 December 2026)
+
+The earlier live-vs-branch differences for fare negotiation and active-trip document review are now explained by later production ledger entries. They are intentional product-policy changes, not evidence that the live database missed the earlier migrations.
+
+### Fare negotiation was deliberately retired
+Production migration ledger sequence:
+- `20261213222813 hybrid_fare_negotiation`
+- `20261214114607 require_fresh_driver_presence_for_dispatch`
+- `20261214133419 revalidate_driver_eligibility_when_countering_fares`
+- `20261216042651 enforce_driver_set_fares_only`
+- `20261216043026 strict_driver_quote_acceptance_and_notifications`
+- `20261216043206 driver_quotes_are_single_final_fares`
+
+The later migration `20261216042651` adds the active `timovo_driver_set_fares_only` BEFORE trigger, forcing negotiation fields to inert defaults on insert/update and revoking EXECUTE from all four legacy counteroffer RPCs. A fresh production ACL check confirms anon, authenticated, and service_role cannot execute those four counteroffer RPCs. The later acceptance RPC `customer_accept_driver_offer(uuid)` accepts only `driver_offers.offered_fare`, and the later submission RPC requires the driver's single submitted fare to be at least ₦100 with the legacy minimum-fare argument equal to that quote.
+
+**Product decision preserved:** drivers set one final fare; passengers accept or decline. The earlier hybrid-negotiation migrations are historical foundations and must not be replayed as the final product behavior. Their presence in the branch migration tree is not a reason to re-enable counteroffers.
+
+### Active-trip identity/licence document review was deliberately tightened
+Production migration `20261216031341 prevent_driver_verification_changes_during_active_trip` supersedes the earlier branch behavior in `20261214125852 prevent_approval_of_superseded_driver_documents`. The current live `admin_review_driver_document(uuid,text,text)`:
+- still prevents approval of a superseded document;
+- blocks both approval and rejection of identity/licence documents while the driver has an active trip;
+- takes the driver offline after review, and changes verification status to pending on rejection.
+
+This is stricter than the earlier migration's rejection-only active-trip guard. It preserves an assigned driver's active trip and tracking from a mid-trip identity/licence review interruption. Do not restore the earlier behavior by replaying or renaming the earlier file.
+
+### Fresh production confirmation
+- The current live `customer_accept_driver_offer(uuid)` uses the original driver quote and retains scheduled-window, fresh-presence, no-active-trip, service-area, approved-vehicle, current-vehicle-document and current-licence checks.
+- The current live counteroffer functions still exist as database objects for compatibility, but their EXECUTE privileges are false for anon, authenticated and service_role, and the active trigger neutralizes legacy negotiation fields.
+- The current live document-review RPC has the stricter active-trip guard described above.
+
+**Reconciliation decision:** these override chains are now classified as intentional historical-to-current evolution. Keep the chronological production ledger history intact; do not rename the old migrations to later timestamps, and do not replay the obsolete hybrid-negotiation behavior. The branch release gate should compare the final desired schema to the latest production definitions, not demand that every historical migration body still match today's RPC body.
+
+This was read-only inspection plus a documentation-only feature-branch update. No production schema, data, grants, migration ledger, payments or deployments were changed.
