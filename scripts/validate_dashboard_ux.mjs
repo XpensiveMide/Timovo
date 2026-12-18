@@ -1058,8 +1058,8 @@ if(!paymentCheckout.includes("typeof body.idempotency_key === \"string\"")) thro
 if(!paymentCheckout.includes("const idempotencyKey =")) throw new Error("Payment checkout must use a validated idempotency key.");
 if(!paymentCheckout.includes('"Idempotency-Key": idempotencyKey')) throw new Error("Paystack must receive only the validated idempotency key.");
 if(!paymentCheckout.includes("error: checkoutUrlSaveError")) throw new Error("Checkout URL persistence errors must be captured.");
-if(!paymentCheckout.includes("if (checkoutUrlSaveError || !savedCheckout)")) throw new Error("Checkout URL persistence must be checked without discarding the initialized Paystack URL.");
-if(!paymentCheckout.includes("checkout_url_persisted: Boolean(savedCheckout) && !checkoutUrlSaveError")) throw new Error("Checkout response must expose whether the initialized URL was persisted.");
+if(!paymentCheckout.includes("let checkoutUrlPersisted = Boolean(savedCheckout) && !checkoutUrlSaveError;") || !paymentCheckout.includes("if (!checkoutUrlPersisted)")) throw new Error("Checkout URL persistence must be checked without discarding the initialized Paystack URL.");
+if(!paymentCheckout.includes("checkout_url_persisted: checkoutUrlPersisted")) throw new Error("Checkout response must expose the final checkout URL persistence result.");
 if(!paymentCheckout.includes("We could not reach Paystack to verify the previous payment. No second checkout was started.")) throw new Error("Verification network failures must preserve the existing pending attempt.");
 if(paymentCheckout.includes("age < 30 * 60 * 1000")) throw new Error("Missing-checkout recovery must verify the existing Paystack reference immediately, not wait on an arbitrary age gate.");
 if(!paymentCheckout.includes("Retry only the database save, against the same attempt and same URL.")) throw new Error("Checkout URL recovery must retry persistence without reinitializing Paystack.");
