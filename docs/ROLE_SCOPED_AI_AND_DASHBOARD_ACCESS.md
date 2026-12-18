@@ -59,8 +59,13 @@ The public site contains a concise brand introduction and two primary actions: *
 ## Additional-role requests
 
 - A passenger can apply to become a driver. Pending applications do not grant driver workspace access; after admin approval, the account becomes driver-only.
-- A driver who wants passenger access must submit a separate role-change request. TIMOVO must approve it before passenger workspace access is enabled. This request/approval interface is a follow-up feature and must not be presented as available until implemented and tested.
-- If simultaneous approved capabilities are introduced later, a small Switch Workspace control appears only after the additional role is explicitly approved. At any moment only the selected workspace and its assistant are rendered.
+- A driver who wants passenger access submits a separate request from the authenticated account. A pending request grants no passenger access.
+- The MFA-protected Control Tower lists requests with the driver's application status and stated reason. An administrator must explicitly approve or reject with a recorded decision note.
+- Approval creates a separate passenger workspace grant. It does not delete, suspend or downgrade the driver's record, approve the driver, or make the driver dispatch-ready.
+- The existing workspace switcher appears only when the server confirms both role grants. The selected workspace is a preference only; every refresh, AI request, booking insert and passenger RPC rechecks server-side access.
+- A driver cannot leave the driver workspace while an active trip exists. Driver presence must be safely cleared before switching away. Passenger and driver private panels are cleared and reloaded for the selected workspace.
+- Passenger booking insertion and passenger-only booking actions accept an existing driver only when an explicit passenger workspace grant exists. The underlying driver record and driver-only controls remain separately authorised.
+- The staged migration adds request, grant and audit tables with no direct client table grants, authenticated request/status RPCs, MFA-checked administrator queue/decision RPCs, and a server-side passenger-workspace helper. It also updates the passenger booking-insert policy and seven passenger RPC guards without changing their booking ownership checks.
 
 ## Release and data safety
 
