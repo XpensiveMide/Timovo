@@ -199,3 +199,15 @@ The first replay attempt after the trigger correction was cancelled because the 
 The push trigger has now been removed. The workflow runs once per pull-request revision targeting `release/launch-candidate` (or `main`), avoiding duplicate PR/push jobs. A newer PR revision may still supersede an older replay, which is intentional. The cancelled runs did not reach the source-schema export or migration replay steps.
 
 The latest workflow run must now be observed from start to finish. A missing `TIMOVO_SCHEMA_SOURCE_DB_URL` secret will still cause the export/replay steps to skip safely; a skipped replay is not a pass.
+
+
+### Additional read-only live-object comparison — 18 December 2026
+
+The production migration ledger was refreshed. Its latest recorded version remains `20261216044008`; none of the later `20261218*` branch migrations is recorded as applied. A read-only `pg_get_functiondef` inspection also confirmed that the following branch fixes are not yet present in the current live function definitions:
+
+- `driver_save_vehicle_access_details(text,text,text,boolean,text,text)`: production definition does not contain the explicit NULL/blank arrangement rejection from `20261218150000_reject_null_driver_vehicle_arrangement.sql`.
+- `driver_submit_fare_offer(uuid,numeric,numeric,uuid)` and `customer_accept_driver_offer(uuid)`: neither production definition contains the immediate-booking-expiry guard added by `20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql`.
+- `notify_dispatch_ready_drivers_of_new_booking()`: production definition does not contain the passenger-label normalization (e.g. Economy car / Comfort car / Executive car) from `20261218100000_fix_dispatch_vehicle_category_notifications.sql`.
+- `customer_open_support_case(uuid,text,text,text)`: production definition does not yet accept the `partnership` category from `20261218130000_fix_partnership_support_case_rpc.sql`.
+
+These are confirmed production gaps, not merely ledger-name mismatches. Keep them staged until the isolated replay and complete release validation pass; do not manually patch production or replay individual migrations out of order. The checks above were SELECT/catalog reads only.
