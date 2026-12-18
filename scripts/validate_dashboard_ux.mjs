@@ -757,6 +757,15 @@ const applicationSecurityLoader=applicationSecurityLoaderStart>=0&&applicationSe
 for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
  if(!applicationSecurityLoader.includes(token))throw new Error("Application activity loader must remain admin/MFA scoped and clear stale data: "+token);
 }
+const documentReviewFlagStart=html.indexOf("function adminDocumentReviewFlags(");
+const documentReviewFlagEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",documentReviewFlagStart);
+const documentReviewFlagHelper=documentReviewFlagStart>=0&&documentReviewFlagEnd>documentReviewFlagStart?html.slice(documentReviewFlagStart,documentReviewFlagEnd):"";
+for(const token of ["drivers_license","insurance","roadworthiness","valid_until","object_path","vehicle.driver_id","Multiple pending versions","blocking:true"]) {
+ if(!documentReviewFlagHelper.includes(token))throw new Error("Driver/vehicle document review flags are missing a required metadata consistency check: "+token);
+}
+for(const token of ['"Resolve the blocking metadata flags before approval."','adminDocumentReviewFlags(doc,docs,"driver_id",false)','adminDocumentReviewFlags(doc,docs,"vehicle_id",true,vehicle.driver_id)']) {
+ if(!html.includes(token))throw new Error("Document approval controls are not enforcing visible metadata review flags: "+token);
+}
 const documentAuditMigration=fs.readFileSync("supabase/migrations/20261218090000_add_driver_document_review_audit.sql","utf8").toLowerCase();
 for(const token of ["private.driver_document_review_audit","private.capture_driver_document_review_audit()","public.admin_list_driver_document_review_audit","public.assert_admin_mfa()","enable row level security","revoke all on table private.driver_document_review_audit","revoke all on function private.capture_driver_document_review_audit()","revoke all on function public.admin_list_driver_document_review_audit","from public,anon,authenticated","to authenticated","new.review_status","new.reviewed_by","old.review_status","new.document_type","new.driver_id","new.vehicle_id"]) {
  if(!documentAuditMigration.includes(token))throw new Error("Driver document review audit migration is missing a required audit, MFA or permission safeguard: "+token);
