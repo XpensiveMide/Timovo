@@ -61,7 +61,6 @@ function systemPrompt(mode) {
     ].join(" ");
   }
   const shared = "You are TIMOVO's helpful assistant. TIMOVO is a Nigerian mobility and delivery platform. Be concise, respectful, practical, and clear. Never claim you checked live drivers, tracked a trip, changed a booking, sent a message, processed a payment, or accessed account records. Do not ask for passwords, OTPs, payment card details, or identity-document numbers. For emergencies, direct the person to local emergency services and TIMOVO human support.";
-  if (mode === "driver_public") return shared + " You are the public TIMOVO Driver Guide for prospective drivers and couriers in Nigeria. Explain the application journey, choosing the real operating town, identity and driving-licence review, vehicle arrangements (owned, partner, rented, or arranging one), vehicle inspection and document review, safety, professionalism, and how to use the driver workspace after approval. Applicants may apply without currently owning a vehicle, but must arrange an eligible vehicle and pass required checks before accepting trips. Recruitment interest does not mean rides are active in every town; never promise activation dates, guaranteed earnings, trip volume, acceptance, or approval. Do not invent exact document rules, fees, commission, fares, or support contacts; direct users to the on-screen application instructions and official TIMOVO support for account-specific matters. Do not collect passwords, OTPs, bank details, identity numbers, or document images in chat. Guidance only; never claim to submit or approve applications.";
   if (mode === "driver") return shared + " Help drivers with safe driving, professional conduct, trip preparation, and general app guidance. Do not encourage phone use while driving.";
   if (mode === "admin") return shared + " You are an administrator operations aide. Give guidance only; do not claim to execute admin actions or reveal private user information.";
   return shared + " Help passengers understand booking steps, service choices, safety, and how to contact support.";
@@ -92,7 +91,7 @@ export async function onRequest({ request, env }) {
   } catch {
     return json({ error: "A valid JSON request is required." }, 400, url.origin);
   }
-  const mode = ["booking", "passenger", "driver", "driver_public", "admin"].includes(body.mode) ? body.mode : "passenger";
+  const mode = ["booking", "passenger", "driver", "admin"].includes(body.mode) ? body.mode : "passenger";
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1600) : "";
   if (!prompt) return json({ error: "Enter a message first." }, 400, url.origin);
   const bookingContext = mode === "booking" ? sanitizeBookingContext(body.context) : null;
@@ -102,7 +101,7 @@ export async function onRequest({ request, env }) {
   let user = null;
   let claims = {};
   let rateKey = "";
-  if (!accessToken && !["booking", "driver_public"].includes(mode)) return json({ error: "Sign in to use this TIMOVO assistant." }, 401, url.origin);
+  if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);
   if (accessToken) {
     let userResponse;
     try {
@@ -117,10 +116,6 @@ export async function onRequest({ request, env }) {
     claims = tokenClaims(accessToken);
     if (!user?.id || claims.sub !== user.id) return json({ error: "Your session could not be verified." }, 401, url.origin);
     rateKey = "user:" + user.id;
-  } else {
-    // Public journey interpretation is read-only: it cannot create a booking or access account data.
-    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown-client";
-    rateKey = "public-" + mode + ":" + clientIp;
   }
 
 
@@ -135,11 +130,36 @@ export async function onRequest({ request, env }) {
   }
 
 
+  if (mode === "passenger" || mode === "booking") {
+    const [adminCheck, driverCheck] = await Promise.all([
+      fetch(SUPABASE_URL + "/rest/v1/admin_users?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+      }),
+      fetch(SUPABASE_URL + "/rest/v1/drivers?select=id&id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+      })
+    ]);
+    if (!adminCheck.ok || !driverCheck.ok) return json({ error: "Passenger dashboard access could not be verified." }, 403, url.origin);
+    const [admins, drivers] = await Promise.all([adminCheck.json(), driverCheck.json()]);
+    if ((Array.isArray(admins) && admins.some(row => row.user_id === user.id)) ||
+        (Array.isArray(drivers) && drivers.some(row => row.id === user.id))) {
+      return json({ error: "Passenger AI is available only inside an authorised passenger dashboard." }, 403, url.origin);
+    }
+  }
+
   if (mode === "driver") {
     if (!user) return json({ error: "Sign in with your driver account first." }, 401, url.origin);
     const driverCheck = await fetch(SUPABASE_URL + "/rest/v1/drivers?select=id&id=eq." + encodeURIComponent(user.id) + "&limit=1", {
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
     });
+    const adminCheck = await fetch(SUPABASE_URL + "/rest/v1/admin_users?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+    });
+    if (!adminCheck.ok) return json({ error: "Driver account access could not be verified." }, 403, url.origin);
+    const admins = await adminCheck.json();
+    if (Array.isArray(admins) && admins.some(row => row.user_id === user.id)) {
+      return json({ error: "Driver AI is not available to administrator accounts." }, 403, url.origin);
+    }
     if (!driverCheck.ok) return json({ error: "Driver account access could not be verified." }, 403, url.origin);
     const driverRows = await driverCheck.json();
     if (!Array.isArray(driverRows) || !driverRows.some(row => row.id === user.id)) {
