@@ -110,6 +110,8 @@ create trigger timovo_security_vehicle_review_decided
 after update of verification_status on public.vehicles
 for each row execute function private.capture_timovo_security_event();
 
+revoke all on function private.capture_timovo_security_event() from public,anon,authenticated;
+
 create or replace function public.admin_list_application_security_events(p_limit integer default 50)
 returns jsonb
 language plpgsql
