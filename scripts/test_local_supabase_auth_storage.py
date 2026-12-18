@@ -889,20 +889,7 @@ def main():
     VALUES ('{race_booking_id}','{passenger_id}','ride','CI race pickup',
       'CI race destination','Igbara-Odo','Ekiti','car','pending',
       now()+interval '2 hours','local');
-    -- Offer creation is driver-owned: set each synthetic driver's own JWT
-    -- context before inserting that driver's offer, just as the real API does.
-    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
-    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
-    INSERT INTO public.driver_offers
-      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
-    VALUES ('{race_offer_a}','{race_booking_id}','{driver_id}',1800,
-      '{vehicle_id}',false,'none');
-    SELECT set_config('request.jwt.claim.sub','{observer_id}',true);
-    SELECT set_config('request.jwt.claims','{{"sub":"{observer_id}","role":"authenticated","aal":"aal1"}}',true);
-    INSERT INTO public.driver_offers
-      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
-    VALUES ('{race_offer_b}','{race_booking_id}','{observer_id}',1900,
-      '{race_vehicle_b_id}',false,'none');
+    -- Offers are seeded after the real document-review RPCs approve both drivers.
     CREATE OR REPLACE FUNCTION public.fixture_delay_integrated_acceptance()
     RETURNS trigger LANGUAGE plpgsql AS $function$
     BEGIN
@@ -997,6 +984,28 @@ def main():
     )
     print("PASS: real driver and vehicle eligibility checks passed after MFA-protected document approval")
     print("PASS: synthetic race documents were approved through the real AAL2 administrator review RPCs")
+
+    # Offer creation is driver-owned and eligibility-gated. Insert only after
+    # MFA-protected review has approved each driver's identity, licence,
+    # registration and insurance documents.
+    race_offer_seed_sql = f"""
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',false);
+    INSERT INTO public.driver_offers
+      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
+    VALUES ('{race_offer_a}','{race_booking_id}','{driver_id}',1800,
+      '{vehicle_id}',false,'none');
+    SELECT set_config('request.jwt.claim.sub','{observer_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{observer_id}","role":"authenticated","aal":"aal1"}}',false);
+    INSERT INTO public.driver_offers
+      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
+    VALUES ('{race_offer_b}','{race_booking_id}','{observer_id}',1900,
+      '{race_vehicle_b_id}',false,'none');
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_offer_seed_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
 
     race_sql_a = (
         "BEGIN; SET LOCAL ROLE authenticated; "
