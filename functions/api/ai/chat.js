@@ -91,7 +91,8 @@ export async function onRequest({ request, env }) {
   } catch {
     return json({ error: "A valid JSON request is required." }, 400, url.origin);
   }
-  const mode = ["booking", "passenger", "driver", "admin"].includes(body.mode) ? body.mode : "passenger";
+  const mode = ["booking", "passenger", "driver", "admin"].includes(body.mode) ? body.mode : null;
+  if (!mode) return json({ error: "Choose an authorised TIMOVO dashboard assistant." }, 400, url.origin);
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1600) : "";
   if (!prompt) return json({ error: "Enter a message first." }, 400, url.origin);
   const bookingContext = mode === "booking" ? sanitizeBookingContext(body.context) : null;
