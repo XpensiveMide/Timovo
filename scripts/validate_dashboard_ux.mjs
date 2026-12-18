@@ -764,8 +764,12 @@ for(const token of ["public.admin_review_driver_document","public.admin_review_v
 if((documentObjectIntegrityMigration.match(/create or replace function/g)||[]).length!==7)throw new Error("Document integrity migration must define the storage-object helper, both review RPCs, both driver/vehicle readiness checkers, and both driver-eligibility safety triggers.");
 const driverReadinessStart=documentObjectIntegrityMigration.indexOf("public.driver_has_current_driver_documents");
 const driverReadiness=documentObjectIntegrityMigration.slice(driverReadinessStart);
-for(const token of ["driver-documents","storage.objects","archived_at is null","is_delete_marker","l.object_path like l.driver_id::text || '/%'","l.document_type = 'identity'","l.document_type = 'drivers_license'","l.valid_until >"]) {
+for(const token of ["driver-documents","private.storage_object_is_current","l.object_path like l.driver_id::text || '/%'","l.document_type = 'identity'","l.document_type = 'drivers_license'","l.valid_until >"]) {
  if(!driverReadiness.includes(token))throw new Error("Driver online eligibility must require current, live private identity and licence objects: "+token);
+}
+const storageObjectHelper=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("create or replace function private.storage_object_is_current"),documentObjectIntegrityMigration.indexOf("revoke all on function private.storage_object_is_current"));
+for(const token of ["storage.objects","archived_at","is_delete_marker","pg_catalog.pg_attribute","execute v_sql into v_exists using p_bucket_id, p_object_path"]) {
+ if(!storageObjectHelper.includes(token))throw new Error("Storage object integrity helper must safely support available Storage schema versions: "+token);
 }
 const vehicleReadinessStart=documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents");
 const vehicleReadinessEnd=documentObjectIntegrityMigration.indexOf("public.driver_has_current_driver_documents",vehicleReadinessStart);
