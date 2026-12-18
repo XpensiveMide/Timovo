@@ -8006,32 +8006,43 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
   history.appendChild(line);
  });
  if(history.childElementCount){const historyTitle=document.createElement("strong");historyTitle.textContent="Delivery activity";historyTitle.style.display="block";panel.append(historyTitle,history);}
+ let deliveryUpdateInProgress=false;
  const addEvent=async(eventType,file=null,note="")=>{
-  if(!isCurrent())return;
-  let proofPath=null;
-  if(file){
-   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){
-    status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;
+  if(!isCurrent()||deliveryUpdateInProgress)return;
+  deliveryUpdateInProgress=true;
+  const controls=[...panel.querySelectorAll("button,input[type=file]")];
+  controls.forEach(control=>control.disabled=true);
+  try{
+   let proofPath=null;
+   if(file){
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){
+     status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;
+    }
+    const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+    const token=window.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+    proofPath=trip.id+"/"+token+"."+ext;
+    status.textContent="Uploading private proof image…";
+    const {error:uploadError}=await db.storage.from("delivery-proof").upload(proofPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(!isCurrent())return;
+    if(uploadError){status.textContent="Proof image upload failed. Check your connection and try again.";return;}
    }
-   const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
-   const token=window.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
-   proofPath=trip.id+"/"+token+"."+ext;
-   status.textContent="Uploading private proof image…";
-   const {error:uploadError}=await db.storage.from("delivery-proof").upload(proofPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+   status.textContent="Saving delivery update…";
+   const {data:savedEvent,error}=await db.from("delivery_tracking_events").insert({
+    booking_id:trip.id,actor_id:currentUser.id,event_type:eventType,note:note.slice(0,500),proof_object_path:proofPath
+   }).select("id").single();
    if(!isCurrent())return;
-   if(uploadError){status.textContent="Proof image upload failed. Check your connection and try again.";return;}
+   if(error||!savedEvent?.id){
+    status.textContent=proofPath?"The proof image uploaded, but the delivery update could not be confirmed. Refresh before retrying.":"The delivery update could not be confirmed. Refresh before retrying.";
+    return;
+   }
+   status.textContent="Delivery update saved.";
+   await refresh();
+  }catch(_){
+   if(isCurrent())status.textContent="The delivery update could not be confirmed. Refresh the trip before trying again.";
+  }finally{
+   deliveryUpdateInProgress=false;
+   controls.forEach(control=>{if(control.isConnected)control.disabled=false;});
   }
-  status.textContent="Saving delivery update…";
-  const {data:savedEvent,error}=await db.from("delivery_tracking_events").insert({
-   booking_id:trip.id,actor_id:currentUser.id,event_type:eventType,note:note.slice(0,500),proof_object_path:proofPath
-  }).select("id").single();
-  if(!isCurrent())return;
-  if(error||!savedEvent?.id){
-   status.textContent=proofPath?"The proof image uploaded, but the delivery update could not be confirmed. Refresh before retrying.":"The delivery update could not be confirmed. Refresh before retrying.";
-   return;
-  }
-  status.textContent="Delivery update saved.";
-  await refresh();
  };
  const action=(eventType,label,needsProof=false)=>{
   const button=document.createElement("button");button.type="button";button.className="secondary";
