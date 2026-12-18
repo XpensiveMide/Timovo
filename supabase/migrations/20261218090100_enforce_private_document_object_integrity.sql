@@ -509,3 +509,16 @@ begin
   return v_disabled;
 end;
 $function$;
+
+-- Run the availability safeguard whenever a driver submits a replacement
+-- identity or licence document. The helper itself ignores all other types.
+drop trigger if exists disable_driver_after_core_document_upload
+  on public.driver_verification_documents;
+create trigger disable_driver_after_core_document_upload
+after insert on public.driver_verification_documents
+for each row
+execute function private.disable_driver_after_core_document_upload();
+
+-- This helper is trigger-only; application roles must not invoke it directly.
+revoke all on function private.disable_driver_after_core_document_upload()
+  from public, anon, authenticated;
