@@ -481,9 +481,9 @@ def main():
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "CREATE OR REPLACE FUNCTION public.ci_auth_context_probe() "
-         "RETURNS jsonb LANGUAGE sql STABLE AS $ "
+         "RETURNS jsonb LANGUAGE sql STABLE AS $$ "
          "SELECT jsonb_build_object('uid', auth.uid(), 'role', auth.role(), "
-         "'claims', current_setting('request.jwt.claims', true)) $"],
+         "'claims', current_setting('request.jwt.claims', true)) $$"],
         check=True, capture_output=True, text=True, timeout=20
     )
     _, http_auth_context, _ = request(
