@@ -238,7 +238,7 @@ def main():
         fail("Profile photo URL was not persisted to profiles.avatar_url")
     # Match the actual profile editor's combined save payload: name, phone,
     # and avatar must survive together, not merely in separate isolated updates.
-    profile_phone = "+23480" + run_tag[:8]
+    profile_phone = f"080{uuid.uuid4().int % 100000000:08d}"
     _, combined_profile_save, _ = rest(
         "PATCH", "profiles", users["driver"]["token"],
         {"full_name": "TIMOVO Profile Persistence Check",
