@@ -85,3 +85,9 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - The history is returned by `admin_list_workspace_role_audit`, which requires administrator MFA and membership on every call, and is capped at 200 rows (the UI requests 100). Direct client access to the audit table remains revoked.
 - Audit history is cleared from the page when administrator access is revoked or MFA is no longer current. This is an in-app review tool, not an immutable external compliance archive; production retention, backup and tamper-evidence still require separate operational controls.
 - The audit viewer and RPC are staged in PR #33 and are not live until the database migration is tested and released.
+
+
+### Profile system-field protection
+- Production inspection confirmed the existing `protect_profile_role` and `protect_profile_system_fields` triggers reject client attempts to change the account role or account creation metadata. The profile UPDATE RLS policy also restricts writes to the signed-in user's own row; the `updated_at` trigger assigns timestamps server-side.
+- Defense in depth is staged in PR #33: revoke client UPDATE privileges for `profiles.id`, `profiles.role`, `profiles.created_at` and `profiles.updated_at`. The profile editor now submits only editable fields (name, phone and avatar); database triggers maintain timestamps. The existing profile save/refresh workflow is retained.
+- This permission tightening is not yet applied to production. The migration remains part of the release-gated PR and must be tested before rollout.
