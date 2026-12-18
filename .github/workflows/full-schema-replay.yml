@@ -141,6 +141,41 @@ jobs:
               -f "supabase/migrations/$migration"
           done
 
+      - name: Verify private driver document integrity trigger and execution boundary
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            v_trigger_count integer;
+            v_function_oid oid;
+          BEGIN
+            SELECT count(*) INTO v_trigger_count
+            FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public'
+              AND c.relname='driver_verification_documents'
+              AND t.tgname='disable_driver_after_core_document_upload'
+              AND NOT t.tgisinternal
+              AND (t.tgtype & 4) = 4;
+
+            IF v_trigger_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one AFTER INSERT driver document eligibility trigger; found %',v_trigger_count;
+            END IF;
+
+            v_function_oid := 'private.disable_driver_after_core_document_upload()'::regprocedure;
+            IF has_function_privilege('anon',v_function_oid,'EXECUTE')
+              OR has_function_privilege('authenticated',v_function_oid,'EXECUTE')
+              OR has_function_privilege('public',v_function_oid,'EXECUTE') THEN
+              RAISE EXCEPTION 'Trigger-only driver document helper is executable by an application role';
+            END IF;
+          END
+          $check$;
+          SQL
+
       - name: Verify passenger vehicle labels map to driver dispatch categories
         if: steps.source.outputs.available == 'true'
         shell: bash
