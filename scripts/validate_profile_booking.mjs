@@ -40,7 +40,12 @@ for (const value of [
   '[item.pickup,item.city,item.state,"Nigeria"].filter(Boolean).join(", ")',
   '[item.destination,item.journey_type==="intercity"?item.destination_city:item.city,item.journey_type==="intercity"?item.destination_state:item.state,"Nigeria"].filter(Boolean).join(", ")',
   '"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pickupMapAddress)+"&destination="+encodeURIComponent(destinationMapAddress)+"&travelmode=driving"',
-  'routeMap.target="_blank";routeMap.rel="noopener noreferrer";'
+  'routeMap.target="_blank";routeMap.rel="noopener noreferrer";',
+  'if(pickupMapAddress&&destinationMapAddress){',
+  'routeMap.textContent="Preview full journey in Maps";',
+  'routeMap.setAttribute("aria-label","Preview this booking from pickup to destination in Google Maps");',
+  'encodeURIComponent(pickupMapAddress)',
+  'encodeURIComponent(destinationMapAddress)'
 ]) requireText(passengerBookingRenderer,value,"safe full-route map preview invariant: "+value);
 
 // Passenger offer eligibility must be reconciled periodically even while
