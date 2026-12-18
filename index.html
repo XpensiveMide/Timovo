@@ -2576,6 +2576,35 @@ async function loadAdminWorkspaceRoleRequests(){
  });
 }
 let latestAdminWorkspaceRoleLoad=0;
+async function loadAdminWorkspaceRoleAudit(){
+ const host=document.getElementById("workspaceRoleAuditList");
+ const status=document.getElementById("workspaceRoleAuditStatus");
+ if(!host||!status)return;
+ const userId=currentUser?.id||null;
+ const requestId=++latestAdminWorkspaceAuditLoad;
+ const isCurrent=()=>requestId===latestAdminWorkspaceAuditLoad&&currentUser?.id===userId&&window.timovoAccountRole==="admin"&&isCurrentAdminWorkspace();
+ if(!isCurrentAdminWorkspace()){host.replaceChildren();status.textContent="Locked until administrator MFA is verified.";return;}
+ host.replaceChildren();status.textContent="Loading read-only audit history…";
+ let result;
+ try{result=await db.rpc("admin_list_workspace_role_audit",{p_limit:100});}
+ catch(_){if(isCurrent())status.textContent="Audit history could not be loaded. Refresh the Control Tower.";return;}
+ if(!isCurrent())return;
+ if(result.error){status.textContent="Audit history could not be loaded. "+(result.error.message||"Check your connection.");return;}
+ const rows=Array.isArray(result.data)?result.data:[];
+ status.textContent=rows.length+" audit event(s) shown · newest first · maximum 100.";
+ if(!rows.length){host.append(supportNode("p","No workspace permission events have been recorded yet.","muted"));return;}
+ rows.forEach(item=>{
+  const card=supportNode("article",undefined,"bookingitem");card.style.margin="8px 0";
+  const action=String(item.action||"event").replaceAll("_"," ");
+  card.append(supportNode("strong",action.charAt(0).toUpperCase()+action.slice(1)));
+  card.append(supportNode("p",String(item.target_name||"TIMOVO account")+" · by "+String(item.actor_name||"TIMOVO administrator"),"muted"));
+  card.append(supportNode("p",String(item.old_status||"new")+" → "+String(item.new_status||"unknown")+" · "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}),"muted"));
+  if(item.note)card.append(supportNode("p","Decision / request note: "+item.note));
+  card.append(supportNode("p","Request reference: "+String(item.request_id||"—"),"muted"));
+  host.append(card);
+ });
+}
+let latestAdminWorkspaceAuditLoad=0;
 function renderTimovoWorkspaceSwitcher(role,capabilities){
  const host=document.getElementById("timovoWorkspaceSwitcher");
  if(!host)return;
@@ -8876,6 +8905,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="workspaceRoleAdminStatus" aria-live="polite">Waiting for administrator MFA verification…</p>
     <div id="workspaceRoleAdminList"></div>
   </section>
+  <section class="bookingitem" id="adminWorkspaceRoleAudit" style="margin:14px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">Workspace permission audit history</h3><p class="muted" style="margin:5px 0">Read-only record of who requested, approved or rejected additional workspace access, including decision notes.</p></div>
+      <button class="secondary" id="refreshWorkspaceRoleAudit" type="button">Load audit history</button>
+    </div>
+    <p class="muted" id="workspaceRoleAuditStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
+    <div id="workspaceRoleAuditList"></div>
+  </section>
   <section class="bookingitem" id="adminBookingMonitor" style="margin:14px 0">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div><h3 style="margin:0">Passenger booking control</h3><p class="muted" style="margin:5px 0">Latest 100 passenger booking requests across TIMOVO. Read-only oversight; trip changes remain with the authorised passenger and driver workflows.</p></div>
@@ -10358,6 +10395,10 @@ function clearAdminPrivatePanels() {
   });
   const bookingFilter = document.getElementById("adminBookingStatusFilter");
   if (bookingFilter) bookingFilter.value = "all";
+  const workspaceRoleAuditList=document.getElementById("workspaceRoleAuditList");
+  if(workspaceRoleAuditList)workspaceRoleAuditList.replaceChildren();
+  const workspaceRoleAuditStatus=document.getElementById("workspaceRoleAuditStatus");
+  if(workspaceRoleAuditStatus)workspaceRoleAuditStatus.textContent="Locked until administrator MFA is verified.";
   const workspaceRoleAdminStatus=document.getElementById("workspaceRoleAdminStatus");
   if(workspaceRoleAdminStatus)workspaceRoleAdminStatus.textContent="Locked until administrator MFA is verified.";
   const overviewStatus = document.getElementById("adminOverviewStatus");
@@ -10751,6 +10792,8 @@ async function loadAdminDashboard() {
   if (!isCurrentAdminLoad()) return;
   const refreshRoleRequests=document.getElementById("refreshWorkspaceRoleRequests");
   if(refreshRoleRequests)refreshRoleRequests.onclick=()=>void loadAdminWorkspaceRoleRequests();
+  const refreshRoleAudit=document.getElementById("refreshWorkspaceRoleAudit");
+  if(refreshRoleAudit)refreshRoleAudit.onclick=()=>void loadAdminWorkspaceRoleAudit();
   document.getElementById("adminAiPanel").style.display = "block";
   document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
 
