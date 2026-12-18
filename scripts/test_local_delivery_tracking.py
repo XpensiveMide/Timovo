@@ -121,6 +121,15 @@ def main():
         BEGIN;
         SET LOCAL ROLE authenticated;
         SELECT set_config('request.jwt.claim.sub','{passenger_id}',true);
+        SELECT set_config(
+          'request.jwt.claims',
+          pg_catalog.jsonb_build_object(
+            'sub','{passenger_id}',
+            'role','authenticated',
+            'aal','aal1'
+          )::text,
+          true
+        );
         DO $test$
         DECLARE v_status text;
         BEGIN
