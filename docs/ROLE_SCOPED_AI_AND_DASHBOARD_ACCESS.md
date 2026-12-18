@@ -104,3 +104,9 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - After a successful password change through the recovery flow, the client now calls Supabase Auth `signOut({ scope: "global" })` to revoke all sessions, including the recovery browser. The user must sign in again with the new password.
 - If the password update succeeds but global revocation returns an error, the interface explicitly reports that revocation could not be confirmed and directs the user to the existing account-wide session control. It does not claim every session was revoked.
 - Regression validation checks the password-update/revocation order and production reset redirect. This remains staged in PR #33; it has not been deployed.
+
+
+### Administrator MFA challenge reliability
+- Hardened the existing administrator TOTP challenge flow: the verify action is disabled before asynchronous factor lookup, duplicate submissions are prevented, and factor lookup, challenge creation, and code verification failures are caught without unlocking administrator tools.
+- Stale operations are ignored after an account/MFA state change, and the control is re-enabled only while the same MFA operation remains current. Failed checks keep the Control Tower locked and show a safe retry message.
+- Added regression assertions for the guarded async flow. This is still feature-branch code; administrator MFA was not changed for any live account.
