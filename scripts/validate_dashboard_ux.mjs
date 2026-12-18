@@ -785,6 +785,15 @@ if(!driverUploadGuard.includes("if not v_has_active_trip then") ||
    driverUploadGuard.indexOf("update public.driver_offers")<driverUploadGuard.indexOf("if not v_has_active_trip then")) {
  throw new Error("Pending offers must be withdrawn even during an active trip, without changing that trip or its live presence.");
 }
+const expiryMonitorStart=documentObjectIntegrityMigration.indexOf("private.disable_ineligible_online_drivers()");
+const expiryMonitor=documentObjectIntegrityMigration.slice(expiryMonitorStart);
+for(const token of ["returns integer","security definer","set search_path to 'pg_catalog', 'public', 'private'","public.driver_has_current_license(d.id)","public.driver_offers","o.status = 'pending'","b.status = 'pending'","b.driver_id is null","driver_document_offer_withdrawn","public.driver_presence","accepted","arrived","in_progress","return v_disabled"]) {
+ if(!expiryMonitor.includes(token))throw new Error("Scheduled core-document expiry/missing-file handling must disable eligible drivers, withdraw unassigned offers, and preserve active trips: "+token);
+}
+if(!expiryMonitor.includes("and not exists (") || !expiryMonitor.includes("where b.driver_id = d.id")) {
+ throw new Error("Scheduled driver offline action must exclude drivers with active trips.");
+}
+
 
 
 const driverObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_driver_document"),documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"));
