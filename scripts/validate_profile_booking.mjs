@@ -35,6 +35,9 @@ if(passengerBookingRenderer.includes("pickupMap=document.createElement")||passen
 // Route previews must encode user-entered addresses, use validated coordinates
 // only, and open an external map without granting it access to the app window.
 for (const value of [
+  'latitude!==null&&latitude!==undefined&&String(latitude).trim()!==""',
+  'longitude!==null&&longitude!==undefined&&String(longitude).trim()!==""',
+  'Number.isFinite(Number(latitude))&&Number.isFinite(Number(longitude))',
   'Number(latitude)>=-90&&Number(latitude)<=90',
   'Number(longitude)>=-180&&Number(longitude)<=180',
   '[item.pickup,item.city,item.state,"Nigeria"].filter(Boolean).join(", ")',
