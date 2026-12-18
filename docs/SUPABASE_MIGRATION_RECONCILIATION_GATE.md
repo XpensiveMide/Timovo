@@ -81,3 +81,17 @@ Read-only inspection of the live function bodies and grants found:
 - `get_public_trip_share(text)`: accepts only a 64-character lowercase hex token, hashes it before lookup, requires a non-revoked unexpired share and an active trip, and returns only trip route/status plus a recent location (120-second freshness window). It does not return passenger or driver identity/contact fields. Its anonymous EXECUTE grant is necessary for the public share link and should remain only while the token and response safeguards are preserved.
 
 No obvious authorization bypass was identified in these reviewed function bodies. This is a focused source review, not adversarial testing or a complete review of all 50 advisor findings. No live RPC, grants, data or Auth settings were changed.
+
+## Additional trip privacy and cancellation RPC review (18 December 2026)
+
+Read-only review of eight live functions:
+
+- `create_my_trip_share` only creates a link for the authenticated passenger who owns an assigned active trip, accepts a 15–120 minute lifetime, revokes the prior active link for that booking, generates 32 random bytes, stores only the SHA-256 token hash, and caps creation at 20 links per passenger per 24 hours.
+- `get_my_trip_share_status` checks booking ownership and returns only whether a non-revoked, unexpired share remains active and its expiry.
+- `customer_get_pickup_code` checks the authenticated passenger owns the booking, that the stored passenger/driver IDs match the booking, and that the trip remains in accepted/arrived state before returning the code.
+- `customer_get_assigned_driver_details` checks passenger ownership and active assigned-trip status. New trips resolve the exact vehicle bound to the booking and require approved driver and vehicle records. Legacy bookings without a bound vehicle are explicitly marked unverified and are limited to an approved driver's historical vehicle display; retain this compatibility only until legacy trips age out.
+- `get_trip_counterpart_profile` and `get_trip_counterpart_reputation` require an authenticated trip participant and an assigned/completed trip; admin accounts are excluded. The profile response is limited to name, avatar, role, driver verification indicator and ratings; it does not return phone or address.
+- `customer_cancel_assigned_booking` verifies passenger profile role, excludes admins and driver accounts, locks the owned booking, accepts only pre-start assigned trips, validates reason length and records the cancellation.
+- `driver_cancel_assigned_booking` excludes admin accounts, requires the caller to be the assigned driver, locks the booking and allows cancellation only before trip start.
+
+No obvious cross-account disclosure or authorization bypass was identified in these eight function bodies. Review limitation: this is static inspection of current production definitions, not concurrency/fuzz testing. No production changes were made.
