@@ -50,3 +50,71 @@ Before proposing unique migration versions or replay order:
 - Review the generated migration mapping and SQL diff before any production approval.
 
 The targeted replay workflow is not a full replay of all 120 branch migrations and must not be described as one. No production database, migration ledger, Auth setting, payment configuration, or deployment is changed by this review.
+
+
+## Read-only Production reconciliation (18 December 2026)
+
+The live Supabase migration registry was queried again. It contains **169 applied versions**; the latest is `20261216044008_lock_accepted_booking_driver_vehicle_and_fare`.
+
+### Exact migration-name matches
+
+Fourteen of the 17 duplicate-group migration names already exist in the Production ledger under unique versions:
+
+| Migration name | Applied Production version |
+|---|---:|
+| `harden_intercity_booking_routes` | `20261214103119` |
+| `move_vehicle_storage_upload_guard_into_private_schema` | `20261214050349` |
+| `prevent_duplicate_open_paystack_attempts` | `20261214073542` |
+| `enforce_scheduled_dispatch_window_during_negotiation` | `20261214114430` |
+| `fix_refund_selection_after_failed_retry` | `20261214073713` |
+| `optimize_verified_driver_discovery_indexes` | `20261214060141` |
+| `index_support_and_refund_foreign_keys` | `20261214123511` |
+| `require_fresh_driver_presence_for_dispatch` | `20261214114607` |
+| `remove_duplicate_driver_offer_notifications` | `20261214123622` |
+| `prevent_approval_of_superseded_driver_documents` | `20261214125852` |
+| `throttle_driver_trip_location_writes` | `20261214060515` |
+| `harden_admin_safety_report_review_concurrency` | `20261214060632` |
+| `queue_refund_for_payment_after_cancellation` | `20261214194327` |
+| `revalidate_driver_eligibility_when_countering_fares` | `20261214133419` |
+
+### Three files without an exact ledger-name match
+
+The following three names do not appear in the applied migration registry under those exact names. A read-only Production catalog query confirms that their intended database effects are already present:
+
+- `enforce_one_active_trip_per_driver`: `public.bookings_one_active_trip_per_driver_idx` exists as a unique partial index for accepted, arrived, and in-progress trips.
+- `restrict_internal_verification_helpers`: both `public.driver_has_current_license(uuid)` and `public.vehicle_has_current_documents(uuid)` currently deny EXECUTE to `anon` and `authenticated`; both are owned by `postgres`.
+- `exclude_busy_drivers_from_nearby_matching`: the live `public.customer_find_nearby_drivers(...)` definition excludes drivers with accepted, arrived, or in-progress bookings.
+
+This verifies current state, not the historical provenance of those three effects. Do not create or replay these three migrations merely to make their names appear in the ledger.
+
+### Branch migrations not yet recorded in Production
+
+The branch contains **19 later migrations** with versions beginning `20261217` or `20261218`. None is present in the 169-entry Production registry, whose latest version is `20261216044008`. They are therefore unapplied according to the current ledger:
+
+| Version | Migration |
+|---|---|
+| `20261217010000` | `revoke_legacy_counteroffer_rpc_grants` |
+| `20261217020000` | `reapply_strict_driver_set_fares_after_workspace_migration` |
+| `20261217030000` | `normalize_vehicle_categories_for_driver_notifications` |
+| `20261217040000` | `correct_cancellation_notification_attribution` |
+| `20261218010000` | `add_express_logistics_delivery_tracking` |
+| `20261218020000` | `add_admin_growth_contact_pipeline` |
+| `20261218030000` | `add_partnership_support_category` |
+| `20261218040000` | `add_admin_growth_analytics` |
+| `20261218050000` | `add_approved_passenger_workspace_access` |
+| `20261218060000` | `restrict_profile_system_field_updates` |
+| `20261218070000` | `add_admin_auth_security_event_feed` |
+| `20261218080000` | `add_application_security_event_monitoring` |
+| `20261218090000` | `add_driver_document_review_audit` |
+| `20261218090100` | `enforce_private_document_object_integrity` |
+| `20261218100000` | `fix_dispatch_vehicle_category_notifications` |
+| `20261218110000` | `fix_scheduled_dispatch_vehicle_category_notifications` |
+| `20261218120000` | `enforce_booking_expiry_in_dispatch_rpcs` |
+| `20261218130000` | `fix_partnership_support_case_rpc` |
+| `20261218150000` | `reject_null_driver_vehicle_arrangement` |
+
+### Reconciliation decision
+
+- **Do not apply or rename any of the 17 duplicate-timestamp files.** Their intended effects are already represented in Production; 14 have exact name matches and three are confirmed by live catalog state.
+- The 19 later branch migrations are the actual unapplied migration set by registry comparison. This does not mean they are approved to deploy. They still require dependency review, isolated replay, and staging validation.
+- The comparison is read-only. No Production schema, data, migration history, Auth setting, payment configuration, or deployment was changed.
