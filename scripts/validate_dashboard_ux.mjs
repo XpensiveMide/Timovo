@@ -761,7 +761,7 @@ const documentObjectIntegrityMigration=fs.readFileSync("supabase/migrations/2026
 for(const token of ["public.admin_review_driver_document","public.admin_review_vehicle_document","public.vehicle_has_current_documents","storage.objects","driver-documents","vehicle-documents","archived_at is null","is_delete_marker","v_document.driver_id::text || '/%'","v_document.driver_id::text || '/' || v_document.vehicle_id::text || '/%'","public.assert_admin_mfa()"]) {
  if(!documentObjectIntegrityMigration.includes(token))throw new Error("Private document object integrity migration is missing a required storage, ownership or MFA guard: "+token);
 }
-if((documentObjectIntegrityMigration.match(/create or replace function/g)||[]).length!==6)throw new Error("Document integrity migration must replace both review RPCs, both driver/vehicle readiness checkers, and both driver-eligibility safety triggers.");
+if((documentObjectIntegrityMigration.match(/create or replace function/g)||[]).length!==7)throw new Error("Document integrity migration must define the storage-object helper, both review RPCs, both driver/vehicle readiness checkers, and both driver-eligibility safety triggers.");
 const driverReadinessStart=documentObjectIntegrityMigration.indexOf("public.driver_has_current_driver_documents");
 const driverReadiness=documentObjectIntegrityMigration.slice(driverReadinessStart);
 for(const token of ["driver-documents","storage.objects","archived_at is null","is_delete_marker","l.object_path like l.driver_id::text || '/%'","l.document_type = 'identity'","l.document_type = 'drivers_license'","l.valid_until >"]) {
