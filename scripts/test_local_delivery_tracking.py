@@ -118,6 +118,9 @@ def main():
         # courier bookings to awaiting_pickup, regardless of client-supplied status.
         forged_booking_id = str(uuid.uuid4())
         forged_insert_sql = f"""
+        BEGIN;
+        SET LOCAL ROLE authenticated;
+        SELECT set_config('request.jwt.claim.sub','{passenger_id}',true);
         DO $test$
         DECLARE v_status text;
         BEGIN
@@ -135,9 +138,9 @@ def main():
           IF v_status <> 'awaiting_pickup' THEN
             RAISE EXCEPTION 'Client forged initial delivery status: %', v_status;
           END IF;
-          DELETE FROM public.bookings WHERE id='{forged_booking_id}';
         END
         $test$;
+        ROLLBACK;
         """
         subprocess.run(["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", forged_insert_sql],
                        check=True, capture_output=True, text=True, timeout=30)
