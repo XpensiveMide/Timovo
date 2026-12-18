@@ -289,3 +289,51 @@ as $function$
       where d.vehicle_id = p_vehicle_id and d.document_type = 'roadworthiness'
     ));
 $function$;
+
+-- Driver online eligibility must also fail closed if an approved identity/licence
+-- object is later deleted, archived, or moved outside that driver's private folder.
+create or replace function public.driver_has_current_driver_documents(p_driver_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'pg_catalog'
+as $function$
+  with latest as (
+    select distinct on (d.document_type)
+      d.document_type, d.review_status, d.valid_until, d.object_path, d.driver_id
+    from public.driver_verification_documents d
+    where d.driver_id = p_driver_id
+      and d.document_type in ('identity','drivers_license')
+    order by d.document_type, d.submitted_at desc, d.id desc
+  )
+  select
+    coalesce((
+      select l.review_status = 'approved'
+        and (l.valid_until is null or l.valid_until >= ((now() at time zone 'Africa/Lagos')::date))
+        and l.object_path like l.driver_id::text || '/%'
+        and exists (
+          select 1 from storage.objects o
+          where o.bucket_id = 'driver-documents'
+            and o.name = l.object_path
+            and o.archived_at is null
+            and coalesce(o.is_delete_marker,false) = false
+        )
+      from latest l where l.document_type = 'identity'
+    ), false)
+    and coalesce((
+      select l.review_status = 'approved'
+        and l.valid_until is not null
+        and l.valid_until > ((now() at time zone 'Africa/Lagos')::date)
+        and l.object_path like l.driver_id::text || '/%'
+        and exists (
+          select 1 from storage.objects o
+          where o.bucket_id = 'driver-documents'
+            and o.name = l.object_path
+            and o.archived_at is null
+            and coalesce(o.is_delete_marker,false) = false
+        )
+      from latest l where l.document_type = 'drivers_license'
+    ), false);
+$function$;
+
