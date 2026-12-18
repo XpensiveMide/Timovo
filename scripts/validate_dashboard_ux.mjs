@@ -1066,4 +1066,9 @@ if(!paymentCheckout.includes("Retry only the database save, against the same att
 if(!paymentCheckout.includes("const retrySave = await admin.from(\"trip_payment_attempts\")")) throw new Error("Checkout URL persistence must have a bounded database-only retry.");
 if(!paymentCheckout.includes("checkout_url_persisted: checkoutUrlPersisted")) throw new Error("Checkout response must report the final persistence result after retry.");
 if(!paymentCheckout.includes("A network exception does not prove Paystack failed to initialize the reference.")) throw new Error("Initialization network failures must not be treated as definite payment failures.");
+const pendingRecoveryStart=paymentCheckout.indexOf("if (existingPending) {");
+const providerVerification=paymentCheckout.indexOf("transaction/verify/");
+const newPaymentInsert=paymentCheckout.indexOf('admin.from("trip_payment_attempts").insert({');
+if(pendingRecoveryStart<0||providerVerification<=pendingRecoveryStart||newPaymentInsert<=providerVerification) throw new Error("An unresolved pending attempt must be verified before a new payment attempt can be inserted.");
+if((paymentCheckout.match(/transaction\\/initialize/g)||[]).length!==1) throw new Error("Payment recovery must not add another Paystack initialization path.");
 
