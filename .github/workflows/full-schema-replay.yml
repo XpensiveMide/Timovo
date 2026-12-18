@@ -141,7 +141,13 @@ jobs:
             20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
             20261217040000_correct_cancellation_notification_attribution.sql \
             20261218010000_add_express_logistics_delivery_tracking.sql \
+            20261218020000_add_admin_growth_contact_pipeline.sql \
             20261218030000_add_partnership_support_category.sql \
+            20261218040000_add_admin_growth_analytics.sql \
+            20261218050000_add_approved_passenger_workspace_access.sql \
+            20261218060000_restrict_profile_system_field_updates.sql \
+            20261218070000_add_admin_auth_security_event_feed.sql \
+            20261218080000_add_application_security_event_monitoring.sql \
             20261218090000_add_driver_document_review_audit.sql \
             20261218090100_enforce_private_document_object_integrity.sql \
             20261218100000_fix_dispatch_vehicle_category_notifications.sql \
@@ -769,6 +775,101 @@ jobs:
               OR position('new.passenger_counter_fare := null' in lower(enforce_def)) = 0
               OR position('new.driver_counter_fare := null' in lower(enforce_def)) = 0 THEN
               RAISE EXCEPTION 'Legacy counteroffer fields must be forced inert on every offer write';
+            END IF;
+          END
+          $check$;
+          SQL
+
+      - name: Verify growth pipeline, admin security feeds and profile field ACLs
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            auth_feed text;
+            app_feed text;
+            trigger_count integer;
+          BEGIN
+            IF to_regclass('public.growth_contacts') IS NULL
+              OR to_regclass('public.growth_contact_audit') IS NULL THEN
+              RAISE EXCEPTION 'Growth pipeline tables are missing';
+            END IF;
+            IF NOT has_function_privilege('authenticated',
+              'public.admin_list_growth_contacts(text,text,integer)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.admin_list_growth_contacts(text,text,integer)', 'EXECUTE')
+              OR NOT has_function_privilege('authenticated',
+              'public.admin_get_growth_analytics()', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.admin_get_growth_analytics()', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Growth pipeline/analytics RPC grants are incorrect';
+            END IF;
+            SELECT pg_get_functiondef(
+              'public.admin_get_growth_analytics()'::regprocedure
+            ) INTO app_feed;
+            IF position('assert_admin_mfa' in lower(app_feed)) = 0
+              OR position('admin_users' in lower(app_feed)) = 0
+              OR position('growth_contacts' in lower(app_feed)) = 0 THEN
+              RAISE EXCEPTION 'Growth analytics is missing MFA, admin allow-list or pipeline dependency';
+            END IF;
+
+            IF has_table_privilege('authenticated','public.profiles','UPDATE')
+              OR has_table_privilege('anon','public.profiles','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','role','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','id','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','created_at','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','updated_at','UPDATE')
+              OR NOT has_column_privilege('authenticated','public.profiles','full_name','UPDATE')
+              OR NOT has_column_privilege('authenticated','public.profiles','phone','UPDATE')
+              OR NOT has_column_privilege('authenticated','public.profiles','avatar_url','UPDATE') THEN
+              RAISE EXCEPTION 'Profile ACL must allow only full_name, phone and avatar_url updates';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.admin_list_auth_security_events(integer)'::regprocedure
+            ) INTO auth_feed;
+            IF position('assert_admin_mfa' in lower(auth_feed)) = 0
+              OR position('admin_users' in lower(auth_feed)) = 0
+              OR position('ip_address' in lower(auth_feed)) > 0
+              OR position('email' in lower(auth_feed)) > 0
+              OR position('user_id' in lower(auth_feed)) > 0 THEN
+              RAISE EXCEPTION 'Authentication security feed is missing MFA/admin gate or includes a prohibited output field';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.admin_list_application_security_events(integer)'::regprocedure
+            ) INTO app_feed;
+            IF position('assert_admin_mfa' in lower(app_feed)) = 0
+              OR position('admin_users' in lower(app_feed)) = 0
+              OR position('actor_id' in lower(app_feed)) > 0
+              OR position('target_id' in lower(app_feed)) > 0 THEN
+              RAISE EXCEPTION 'Application security feed is missing MFA/admin gate or exposes event identifiers';
+            END IF;
+            IF to_regclass('private.timovo_security_events') IS NULL THEN
+              RAISE EXCEPTION 'Private application security event table is missing';
+            END IF;
+            SELECT count(*) INTO trigger_count
+            FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public'
+              AND t.tgname IN (
+                'timovo_security_booking_cancelled',
+                'timovo_security_driver_offer_created',
+                'timovo_security_refund_requested',
+                'timovo_security_vehicle_review_decided'
+              )
+              AND NOT t.tgisinternal;
+            IF trigger_count <> 4 THEN
+              RAISE EXCEPTION 'Expected four application security event triggers; found %',trigger_count;
+            END IF;
+            IF has_function_privilege('anon',
+              'private.capture_timovo_security_event()', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'private.capture_timovo_security_event()', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Private security event trigger function must not be app-callable';
             END IF;
           END
           $check$;
