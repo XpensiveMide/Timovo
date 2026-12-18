@@ -117,6 +117,22 @@ def main():
         passenger_headers = {"apikey": anon, "Authorization": f"Bearer {users['passenger']['token']}"}
         outsider_headers = {"apikey": anon, "Authorization": f"Bearer {users['outsider']['token']}"}
 
+        def assert_event_write_denied(headers, actor_id, label):
+            # Only the assigned driver may create events, and actor_id must match
+            # the authenticated user. RLS must reject both role misuse and spoofing.
+            request(
+                "POST", f"{api}/rest/v1/delivery_tracking_events",
+                {**headers, "Prefer": "return=representation"},
+                {"booking_id": booking_id, "actor_id": actor_id,
+                 "event_type": "picked_up", "note": ""},
+                expected={401, 403}
+            )
+            print(f"PASS: {label} cannot write delivery tracking events")
+
+        assert_event_write_denied(passenger_headers, passenger_id, "Passenger")
+        assert_event_write_denied(outsider_headers, users["outsider"]["id"], "Unrelated user")
+        assert_event_write_denied(outsider_headers, driver_id, "Unrelated user spoofing the assigned driver")
+
         # Assigned driver uploads proof privately before completion; passengers cannot sign it yet.
         request("POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
                 {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
