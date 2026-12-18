@@ -10,6 +10,8 @@ on:
       - "scripts/verify_supabase_cli_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "scripts/test_backup_helpers.py"
+      - "scripts/prepare_auth_trigger_baseline.py"
+      - "scripts/prepare_storage_schema_baseline.py"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
@@ -38,7 +40,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup helpers
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py scripts/test_backup_helpers.py
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py scripts/test_backup_helpers.py scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py
       - name: Run offline backup integrity tests
         run: python scripts/test_backup_helpers.py
       - name: Validate workflow YAML syntax
