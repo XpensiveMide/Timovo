@@ -118,14 +118,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # The read-only production migration history already contains the
+          # earlier driver-fare and offer migrations (some were originally
+          # recorded under older timestamps). Replay only genuinely unapplied
+          # release migrations after the captured production schema baseline.
           for migration in \
-            20261216000100_distinguish_verified_drivers_from_dispatch_ready_offers.sql \
-            20261216042651_enforce_driver_set_fares_only.sql \
-            20261216043026_strict_driver_quote_acceptance_and_notifications.sql \
-            20261216043206_driver_quotes_are_single_final_fares.sql \
-            20261216043506_customer_decline_driver_offer.sql \
-            20261216054500_avoid_duplicate_driver_decline_notifications_on_cancel.sql \
-            20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql \
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
             20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
