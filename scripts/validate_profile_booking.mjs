@@ -959,4 +959,31 @@ for(const value of [
   'font-size:14px!important'
 ]) requireText(deliveryMobileStyle,value,"delivery mobile UX invariant: "+value);
 
-console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking, Express/Logistics tracking, private proof access, and delivery database security checks.");
+// A deploy preview uses the live Supabase project, so every interactive
+// account/booking entry point must be visibly disabled before the UI is used.
+// Keep this guard limited to non-production preview hostnames.
+const previewGuard=section(
+  "const PREVIEW_HOST = window.location.hostname;",
+  "let currentUser = null;",
+  "development preview safety guard"
+);
+for(const value of [
+  'PREVIEW_HOST.startsWith("deploy-preview-")',
+  'PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev"',
+  'if(IS_DEPLOY_PREVIEW){',
+  'Development preview only',
+  'This preview currently points to the live TIMOVO database.',
+  'Do not enter account details.',
+  '.timovo-public-actions button, .timovo-partner-link button, #publicSignIn, #account input, #account button, #account select, #account textarea',
+  'control.disabled=true;',
+  'control.setAttribute("aria-disabled","true");'
+]) requireText(previewGuard,value,"live-database preview safety invariant: "+value);
+if(!previewGuard.includes('if(IS_DEPLOY_PREVIEW){')) {
+  throw new Error("Preview read-only controls must only be disabled inside the non-production preview guard.");
+}
+if(!html.includes('if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here.");return;}')||
+   !html.includes('if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}')) {
+  throw new Error("Sign-in and registration handlers must independently fail closed on previews.");
+}
+
+console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and preview read-only safety, booking, Express/Logistics tracking, private proof access, and delivery database security checks.");
