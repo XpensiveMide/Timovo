@@ -738,7 +738,8 @@ requireText(html, 'if(delivery.delivery_status==="awaiting_pickup")action("picke
 requireText(html, 'action("delivered","Complete delivery · upload proof",true)', "delivery completion requires proof upload");
 requireText(html, 'deliveryRequestById=new Map()', "driver package summary lookup before fare quote");
 requireText(html, 'parcelRequest.package_description', "driver sees package summary before quoting");
-requireText(html, 'deliveryHistoryError=eventResults.some(result=>!!result.error)', "per-delivery history read failure handling");
+requireText(html, 'deliveryEventErrorsByBooking.has(trip.id)', "driver timeline errors isolated to the affected delivery");
+requireText(html, 'deliveryEventErrorsByBooking.add(deliveryIds[index])', "driver records failed timeline reads per booking");
 requireText(html, '.eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(30)', "driver timeline has an independent bounded query per delivery");
 requireText(html, '.eq("booking_id",bookingId)\n      .order("created_at",{ascending:false}).limit(30)', "passenger timeline has an independent bounded query per delivery");
 requireText(html, 'confirmedEvent=existingEvent', "proof-backed delivery writes reconcile an uncertain insert response");
@@ -856,7 +857,7 @@ for(const value of [
   'select("id,recipient_name,recipient_phone,package_description,package_category,package_weight_kg,delivery_instructions,delivery_status")',
   'select("booking_id,event_type,note,created_at,proof_object_path")',
   "deliveryTrackingAvailable=true;",
-  "deliveryEventsAvailable=deliveryEventResults.every(result=>!result.error);",
+  "deliveryEventErrorsByBooking.add(courierBookingIds[index])",
   'deliveryStatus.setAttribute("role","status");',
   'deliveryStatus.setAttribute("aria-live","polite");',
   'deliveryEventsByBooking.get(event.booking_id).push(event);',
@@ -865,7 +866,7 @@ for(const value of [
   'if(!isCurrentPassengerLoad()||!proof.isConnected)return;',
   'image.referrerPolicy="no-referrer";',
   'image.alt="Private proof-of-delivery image";',
-  'deliveryEventsAvailable?"No parcel handover updates have been recorded yet.":"Delivery activity could not be loaded right now. Refresh to try again."'
+  'deliveryEventErrorsByBooking.has(item.id)?"Delivery activity could not be loaded right now.":"No parcel handover updates have been recorded yet."'
 ]) requireText(passengerDeliverySection,value,"passenger delivery tracking invariant: "+value);
 if(passengerDeliverySection.includes("getPublicUrl(")||passengerDeliverySection.includes("createPublicUrl(")){
   throw new Error("Passenger proof-of-delivery display must never create a public storage URL.");
