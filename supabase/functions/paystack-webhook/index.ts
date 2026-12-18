@@ -1,3 +1,4 @@
+import { fetchPaystackTransactionVerification } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -199,14 +200,8 @@ Deno.serve(async (req) => {
 
   // A temporary Paystack/network failure must be retryable. Do not mark the
   // attempt paid or failed when authoritative verification is unavailable.
-  let verifyResponse: Response;
-  try {
-    verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-      headers: { Authorization: `Bearer ${secretKey}` },
-    });
-  } catch {
-    return new Response("Paystack verification temporarily unavailable; retry webhook", { status: 503 });
-  }
+  const verifyResponse = await fetchPaystackTransactionVerification(fetch, secretKey, reference);
+  if (!verifyResponse) return new Response("Paystack verification temporarily unavailable; retry webhook", { status: 503 });
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
