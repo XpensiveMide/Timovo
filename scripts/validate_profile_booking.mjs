@@ -434,6 +434,20 @@ for (const value of [
 for (const id of ["profileFullName","profilePhone","profileLoginEmail","dashboardProfileEmail","profileAvatarPreview","dashboardProfileAvatar"]) {
   if (!workspaceCleanup.includes('"'+id+'"')) throw new Error("Account transitions must clear prior profile identity display: "+id);
 }
+// Verify the cleanup actually removes stale values and image URLs, rather than
+// merely mentioning the element IDs in an unrelated selector.
+for (const value of [
+  'if(field){if("value" in field)field.value="";else field.textContent="";}',
+  'if(image)image.removeAttribute("src");',
+  'if(profileName)profileName.textContent="";',
+  'if(profilePhone)profilePhone.textContent="";',
+  'currentProfileAvatarUrl = "";',
+  'latestProfileLoad++;',
+  'latestProfilePhotoUpload++;'
+]) requireText(workspaceCleanup,value,"account identity teardown behavior: "+value);
+if (workspaceCleanup.indexOf('latestProfileLoad++;') > workspaceCleanup.indexOf('currentProfileAvatarUrl = "";')) {
+  throw new Error("Profile loads must be invalidated before account avatar state is cleared.");
+}
 
 // Support queue reads and both customer/admin reply actions must stay tied
 // to the same authenticated workspace; admin replies require current MFA access.
