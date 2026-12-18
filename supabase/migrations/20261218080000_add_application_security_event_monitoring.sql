@@ -81,7 +81,7 @@ begin
     v_target := new.id;
     v_role := case when v_actor is null then 'system' else 'admin' end;
   else
-    return coalesce(new,old);
+    return new;
   end if;
 
   insert into private.timovo_security_events(event_type,actor_id,actor_role,target_id,severity)
