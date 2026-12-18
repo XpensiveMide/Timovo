@@ -160,7 +160,8 @@ jobs:
               AND c.relname='driver_verification_documents'
               AND t.tgname='disable_driver_after_core_document_upload'
               AND NOT t.tgisinternal
-              AND (t.tgtype & 4) = 4;
+              AND (t.tgtype & 4) = 4
+              AND (t.tgtype & 2) = 0;
 
             IF v_trigger_count <> 1 THEN
               RAISE EXCEPTION 'Expected exactly one AFTER INSERT driver document eligibility trigger; found %',v_trigger_count;
