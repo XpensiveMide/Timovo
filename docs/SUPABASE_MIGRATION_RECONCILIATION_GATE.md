@@ -9,15 +9,17 @@ Production Supabase project: `xgtqeoeuxlvqwyqyolki`
 
 ## Read-only findings
 
-The live `supabase_migrations.schema_migrations` ledger reports 169 applied migrations, with latest version `20261216044008`.
+The live `supabase_migrations.schema_migrations` ledger was re-read on 18 December 2026 and reports 169 applied migrations, with latest version `20261216044008`.
 
-The reviewed branch contains 118 SQL migration files. Only 7 filenames have an exact version prefix matching an applied production ledger version. Consequently:
+The current `feature/role-private-ai` branch contains 120 SQL migration files. Only 7 filenames have an exact version prefix matching an applied production ledger version. A name-only comparison finds 89 branch migration names present in the production ledger and 31 branch migration names absent from it. Consequently:
 
-- 111 branch migration files do not have an exact version match in the production ledger.
+- 113 branch migration files do not have an exact version match in the production ledger (120 files minus 7 exact version matches).
 - 162 production ledger versions have no exact-version file in the reviewed branch.
 - 80 applied migration names are not present as exact filenames in the branch.
-- 29 branch migration names are not present in the production ledger by name.
+- 31 branch migration names are not present in the production ledger by name.
 - 8 version prefixes are duplicated across branch files. A Supabase migration directory must not contain multiple files with the same version.
+
+These are filename/version-ledger comparisons, not proof that 162 production schema changes are missing or that all 31 unmatched branch migrations are safe to apply. Several production migration names do exist in the branch under different version prefixes. SQL content and actual schema/function state must be reconciled before any replay or deployment.
 
 Duplicated branch versions observed:
 
