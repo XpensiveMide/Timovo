@@ -774,7 +774,7 @@ for(const token of ["storage.objects","archived_at","is_delete_marker","pg_catal
 const vehicleReadinessStart=documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents");
 const vehicleReadinessEnd=documentObjectIntegrityMigration.indexOf("public.driver_has_current_driver_documents",vehicleReadinessStart);
 const vehicleReadiness=documentObjectIntegrityMigration.slice(vehicleReadinessStart,vehicleReadinessEnd);
-for(const token of ["vehicle_registration","insurance","roadworthiness","vehicle-documents","storage.objects","archived_at is null","is_delete_marker","l.driver_id::text || '/' || l.vehicle_id::text || '/%'","l.valid_until >"]) {
+for(const token of ["vehicle_registration","insurance","roadworthiness","vehicle-documents","private.storage_object_is_current","l.driver_id::text || '/' || l.vehicle_id::text || '/%'","l.valid_until >"]) {
  if(!vehicleReadiness.includes(token))throw new Error("Vehicle online eligibility must require current approved private registration, insurance and roadworthiness files: "+token);
 }
 if(!vehicleReadiness.includes("not exists (") || !vehicleReadiness.includes("d.document_type = 'roadworthiness'")) {
