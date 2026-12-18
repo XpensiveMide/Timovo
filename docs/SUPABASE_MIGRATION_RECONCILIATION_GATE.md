@@ -95,3 +95,22 @@ Read-only review of eight live functions:
 - `driver_cancel_assigned_booking` excludes admin accounts, requires the caller to be the assigned driver, locks the booking and allows cancellation only before trip start.
 
 No obvious cross-account disclosure or authorization bypass was identified in these eight function bodies. Review limitation: this is static inspection of current production definitions, not concurrency/fuzz testing. No production changes were made.
+
+## Admin verification and refund RPC review (18 December 2026)
+
+Read-only inspection covered nine live functions: admin refund queue/decision/submission, passenger refund request, driver-document review, vehicle-document review, vehicle review, driver verification and restricted driver recruitment contact retrieval.
+
+Confirmed safeguards:
+
+- Admin refund queue, decision and submission require an authenticated admin allow-list entry and JWT AAL2. Decisions lock the request and only decide requests still in `requested` state. Notes are length-validated. Submission locks both request and payment, permits only approved/processing requests and successful/partially-refunded Paystack payments, checks the remaining refundable balance, and returns a stable request-derived provider reference.
+- Passenger refund requests require a customer profile, exclude driver/admin accounts, lock the passenger-owned cancelled booking, select a successful Paystack payment with a remaining balance, and rely on uniqueness protection to prevent duplicate open requests.
+- Driver/vehicle document reviews require MFA and admin allow-list membership, lock the relevant document and owner records, reject superseded submissions, enforce validity dates, and avoid interrupting active trips. Rejected safety-critical vehicle documents make the vehicle pending and driver unavailable. Private storage object integrity is separately enforced by the staged migration and still requires isolated migration testing.
+- Driver approval requires the latest identity document and a current approved licence. Verification changes are blocked during active trips and always leave the driver unavailable.
+- Vehicle approval requires complete vehicle identifiers and current approved documents; vehicle rejection is blocked while the vehicle is assigned to an active trip.
+- Driver recruitment contact retrieval requires the admin MFA assertion and admin allow-list, and returns only name and phone.
+
+Hardening note: `admin_review_vehicle` and `admin_set_driver_verification` do not explicitly reject NULL status arguments before their `NOT IN` checks. Current target columns are NOT NULL, so an attempted NULL update fails at the database constraint and rolls back; this is not an observed bypass. Add explicit NULL guards in a future migration for consistent validation and clearer errors. Document review functions already do this correctly.
+
+Refund release gate: the RPC review confirms the database-side approval and stable reference, but does not prove Paystack submission/webhook idempotency or reconciliation end-to-end. Before any live refunds, inspect the Edge Function and webhook path for provider idempotency, signature verification, amount/currency/reference matching, duplicate delivery handling, and terminal-state transitions. Do not trigger a real refund as a test.
+
+No live rows, RPC definitions, grants, verification decisions, refund requests, or payments were changed. This is static review only.
