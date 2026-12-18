@@ -866,7 +866,7 @@ for(const value of [
   'if(!isCurrentPassengerLoad()||!proof.isConnected)return;',
   'image.referrerPolicy="no-referrer";',
   'image.alt="Private proof-of-delivery image";',
-  'deliveryEventErrorsByBooking.has(item.id)?"Delivery activity could not be loaded right now.":"No parcel handover updates have been recorded yet."'
+  'deliveryEventErrorsByBooking.has(item.id)?"Delivery activity could not be loaded right now. Refresh to try again.":"No parcel handover updates have been recorded yet."'
 ]) requireText(passengerDeliverySection,value,"passenger delivery tracking invariant: "+value);
 if(passengerDeliverySection.includes("getPublicUrl(")||passengerDeliverySection.includes("createPublicUrl(")){
   throw new Error("Passenger proof-of-delivery display must never create a public storage URL.");
