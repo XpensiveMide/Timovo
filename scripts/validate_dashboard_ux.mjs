@@ -1010,7 +1010,7 @@ for(const token of [
 const supportMigration=fs.readFileSync("supabase/migrations/20261215190000_create_secure_support_case_center.sql","utf8").toLowerCase();
 const supportCategoryMigration=fs.readFileSync("supabase/migrations/20261218030000_add_partnership_support_category.sql","utf8").toLowerCase();
 const supportRpcMigration=fs.readFileSync("supabase/migrations/20261218130000_fix_partnership_support_case_rpc.sql","utf8").toLowerCase();
-if(!supportRpcMigration.includes("p_category not in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Support case RPC must accept the partnership category offered by the UI.");
+if(!supportRpcMigration.includes("p_category is null or p_category not in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Support case RPC must reject missing categories and accept the partnership category offered by the UI.");
 if(!supportRpcMigration.includes("v_booking.customer_id is distinct from v_user and v_booking.driver_id is distinct from v_user"))throw new Error("Support booking attachment must reject bookings not owned by the signed-in customer or driver, including NULL ownership fields.");
 
 if(!supportCategoryMigration.includes("category in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Business and fleet partnership support category must remain enabled.");
