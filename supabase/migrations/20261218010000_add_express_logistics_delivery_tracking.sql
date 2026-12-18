@@ -74,6 +74,7 @@ BEGIN
     IF nullif(pg_catalog.btrim(NEW.recipient_name), '') IS NULL
        OR nullif(pg_catalog.btrim(NEW.recipient_phone), '') IS NULL
        OR NEW.recipient_phone !~ '^(\+?234|0)[789][0-9]{9}$'
+       OR NEW.package_category IS NULL
        OR NEW.package_category NOT IN ('document','parcel','food','fragile','commercial_goods','other')
        OR nullif(pg_catalog.btrim(NEW.package_description), '') IS NULL THEN
       RAISE EXCEPTION 'Express and Logistics bookings require valid recipient and package details';
