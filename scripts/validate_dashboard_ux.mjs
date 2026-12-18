@@ -760,7 +760,7 @@ for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCu
 const documentReviewFlagStart=html.indexOf("function adminDocumentReviewFlags(");
 const documentReviewFlagEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",documentReviewFlagStart);
 const documentReviewFlagHelper=documentReviewFlagStart>=0&&documentReviewFlagEnd>documentReviewFlagStart?html.slice(documentReviewFlagStart,documentReviewFlagEnd):"";
-for(const token of ["drivers_license","insurance","roadworthiness","valid_until","object_path","vehicle.driver_id","Multiple pending versions","blocking:true"]) {
+for(const token of ["drivers_license","insurance","roadworthiness","valid_until","object_path","expectedDriverId","Multiple pending versions","blocking:true"]) {
  if(!documentReviewFlagHelper.includes(token))throw new Error("Driver/vehicle document review flags are missing a required metadata consistency check: "+token);
 }
 for(const token of ['"Resolve the blocking metadata flags before approval."','adminDocumentReviewFlags(doc,docs,"driver_id",false)','adminDocumentReviewFlags(doc,docs,"vehicle_id",true,vehicle.driver_id)']) {
