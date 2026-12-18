@@ -132,6 +132,7 @@ jobs:
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
             20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
+            20261218050000_add_approved_passenger_workspace_access.sql \
             20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql \
             20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
             20261217040000_correct_cancellation_notification_attribution.sql \
