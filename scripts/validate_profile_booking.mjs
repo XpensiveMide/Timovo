@@ -882,7 +882,7 @@ for(const value of [
   'db.storage.from("delivery-proof").upload(proofPath,file',
   'db.from("delivery_tracking_events").insert({',
   'if(!isCurrent())return;',
-  'if(!savedEvent?.id)'
+  'if(error||!savedEvent?.id)'
 ]) requireText(driverDeliverySection,value,"driver delivery milestone invariant: "+value);
 
 // Database-side controls are the authority: an assigned driver must be active,
