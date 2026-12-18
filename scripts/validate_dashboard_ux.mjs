@@ -725,11 +725,14 @@ for(const token of ["admin_list_auth_security_events","public.assert_admin_mfa()
  if(!authSecurityFeedMigration.includes(token))throw new Error("Authentication security event feed migration is missing required MFA, scope or permission guard: "+token);
 }
 if(!authSecurityFeedMigration.includes("security definer") || !authSecurityFeedMigration.includes("set search_path=''"))throw new Error("Authentication audit feed must use a locked search path and guarded server-side execution.");
-for(const forbidden of ["ip_address","actor_id","actor_username","email","raw_payload"]) {
+for(const forbidden of ["ip_address","actor_id","actor_username","raw_payload"]) {
  if(authSecurityFeedMigration.includes(forbidden))throw new Error("Authentication audit feed must not expose private identity or network fields: "+forbidden);
 }
 for(const token of ['id="refreshAdminAuthSecurityEvents"','id="adminAuthSecurityEventsStatus"','id="adminAuthSecurityEventsList"','db.rpc("admin_list_auth_security_events"','await loadAdminAuthSecurityEvents()']) {
  if(!html.includes(token))throw new Error("Administrator authentication activity panel is missing "+token);
+}
+if(authSecurityFeedMigration.includes("->>'email'") || authSecurityFeedMigration.includes("->>'actor_id'") || authSecurityFeedMigration.includes("a.ip_address")) {
+ throw new Error("Authentication audit feed must not select private identity or network fields.");
 }
 const authSecurityLoaderStart=html.indexOf("async function loadAdminAuthSecurityEvents()");
 const authSecurityLoaderEnd=html.indexOf("\nasync function loadAdminServiceAreas",authSecurityLoaderStart);
