@@ -11255,6 +11255,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    card.append(name,meta);list.appendChild(card);
   });
  }
+ const validLiveDriverPoint=(latitude,longitude)=>latitude!==null&&latitude!==undefined&&String(latitude).trim()!==""&&longitude!==null&&longitude!==undefined&&String(longitude).trim()!==""&&Number.isFinite(Number(latitude))&&Number.isFinite(Number(longitude))&&Number(latitude)>=-90&&Number(latitude)<=90&&Number(longitude)>=-180&&Number(longitude)<=180;
  async function refresh(){
   if(!active||requestBusy||!currentUser||window.timovoAccountRole!=="passenger")return;
   requestBusy=true;
@@ -11274,7 +11275,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    const result=await db.rpc("customer_find_nearby_drivers",{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category});
    if(!isCurrent())return;
    if(result.error)throw result.error;
-   const drivers=(result.data||[]).filter(d=>Number.isFinite(Number(d.approximate_latitude))&&Number.isFinite(Number(d.approximate_longitude)));
+   const drivers=(result.data||[]).filter(d=>validLiveDriverPoint(d.approximate_latitude,d.approximate_longitude));
    const activeIds=new Set();
    drivers.forEach((driver,index)=>{
     if(!L)return;
