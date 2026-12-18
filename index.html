@@ -10348,7 +10348,7 @@ function clearAdminPrivatePanels() {
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
-   "adminServiceAreas","adminAiThread","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
+   "adminServiceAreas","adminAiThread","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.replaceChildren();
   });
@@ -10358,6 +10358,8 @@ function clearAdminPrivatePanels() {
   });
   const bookingFilter = document.getElementById("adminBookingStatusFilter");
   if (bookingFilter) bookingFilter.value = "all";
+  const workspaceRoleAdminStatus=document.getElementById("workspaceRoleAdminStatus");
+  if(workspaceRoleAdminStatus)workspaceRoleAdminStatus.textContent="Locked until administrator MFA is verified.";
   const overviewStatus = document.getElementById("adminOverviewStatus");
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
@@ -10747,7 +10749,8 @@ async function loadAdminDashboard() {
   messageBox.textContent = "Administrator access confirmed · MFA verified.";
   await loadAdminWorkspaceRoleRequests();
   if (!isCurrentAdminLoad()) return;
-  document.getElementById("refreshWorkspaceRoleRequests")?.addEventListener("click",()=>void loadAdminWorkspaceRoleRequests());
+  const refreshRoleRequests=document.getElementById("refreshWorkspaceRoleRequests");
+  if(refreshRoleRequests)refreshRoleRequests.onclick=()=>void loadAdminWorkspaceRoleRequests();
   document.getElementById("adminAiPanel").style.display = "block";
   document.getElementById("adminAiStatus").textContent = "Administrator access verified · MFA active.";
 
