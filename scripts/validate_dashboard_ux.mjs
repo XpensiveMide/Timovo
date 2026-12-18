@@ -757,6 +757,23 @@ const applicationSecurityLoader=applicationSecurityLoaderStart>=0&&applicationSe
 for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
  if(!applicationSecurityLoader.includes(token))throw new Error("Application activity loader must remain admin/MFA scoped and clear stale data: "+token);
 }
+const documentAuditMigration=fs.readFileSync("supabase/migrations/20261218090000_add_driver_document_review_audit.sql","utf8").toLowerCase();
+for(const token of ["private.driver_document_review_audit","private.capture_driver_document_review_audit()","public.admin_list_driver_document_review_audit","public.assert_admin_mfa()","enable row level security","revoke all on table private.driver_document_review_audit","revoke all on function private.capture_driver_document_review_audit()","revoke all on function public.admin_list_driver_document_review_audit","from public,anon,authenticated","to authenticated","new.review_status","new.reviewed_by","old.review_status","new.document_type","new.driver_id","new.vehicle_id"]) {
+ if(!documentAuditMigration.includes(token))throw new Error("Driver document review audit migration is missing a required audit, MFA or permission safeguard: "+token);
+}
+for(const forbidden of ["object_path","file_url","document_image","ip_address","email"]) {
+ if(documentAuditMigration.includes(forbidden))throw new Error("Document audit must not copy private file paths, document content or contact/network fields: "+forbidden);
+}
+for(const token of ['id="refreshDriverDocumentAudit"','id="driverDocumentAuditStatus"','id="driverDocumentAuditList"','db.rpc("admin_list_driver_document_review_audit"','await loadAdminDriverDocumentAudit()']) {
+ if(!html.includes(token))throw new Error("Administrator document decision history is missing "+token);
+}
+const documentAuditLoaderStart=html.indexOf("async function loadAdminDriverDocumentAudit()");
+const documentAuditLoaderEnd=html.indexOf("\nasync function loadAdminVehicleReviews",documentAuditLoaderStart);
+const documentAuditLoader=documentAuditLoaderStart>=0&&documentAuditLoaderEnd>documentAuditLoaderStart?html.slice(documentAuditLoaderStart,documentAuditLoaderEnd):"";
+for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation(","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
+ if(!documentAuditLoader.includes(token))throw new Error("Document decision history must remain admin/MFA scoped and clear stale data: "+token);
+}
+if(!html.includes('"driverDocumentAuditList"')||!html.includes('document.getElementById("driverDocumentAuditStatus")'))throw new Error("Document audit history must be cleared when administrator access is locked.");
 const adminMfaChallengeStart=html.indexOf('document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click"');
 const adminMfaChallengeEnd=html.indexOf("\n\nasync function loadAdminOperationsOverview()",adminMfaChallengeStart);
 const adminMfaChallenge=adminMfaChallengeStart>=0&&adminMfaChallengeEnd>adminMfaChallengeStart?html.slice(adminMfaChallengeStart,adminMfaChallengeEnd):"";
