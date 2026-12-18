@@ -812,12 +812,11 @@ for(const token of ["insurance","vehicle_registration","roadworthiness","vehicle
 
 const driverObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_driver_document"),documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"));
 const vehicleObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"),documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents"));
-for(const [scope,guard] of [["driver",driverObjectGuard],["vehicle",vehicleObjectGuard]]) {
+for(const [scope,guard,bucket] of [["driver",driverObjectGuard,"driver-documents"],["vehicle",vehicleObjectGuard,"vehicle-documents"]]) {
  if(!guard.includes("if p_status = 'approved' and (") ||
-    !guard.includes("storage.objects") ||
-    !guard.includes("archived_at is null") ||
-    !guard.includes("is_delete_marker")) {
-  throw new Error(scope+" document approval must require a live object in its private bucket.");
+    !guard.includes("private.storage_object_is_current('"+bucket+"'") ||
+    !guard.includes("v_document.object_path is null")) {
+  throw new Error(scope+" document approval must require a live object in its private bucket through the shared Storage helper.");
  }
  if(!guard.includes("p_status = 'rejected'")) {
   // Rejection must remain possible when an uploaded file is missing or malformed.
