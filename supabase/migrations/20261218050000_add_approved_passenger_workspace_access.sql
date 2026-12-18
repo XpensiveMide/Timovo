@@ -304,7 +304,9 @@ begin
   if v_updated=v_definition then
    v_updated:=regexp_replace(v_definition,
     '(\mBEGIN\M)',
-    E'\1\n  if not public.timovo_has_passenger_workspace() then\n   raise exception ''An approved passenger workspace is required.'' using errcode=''42501'';\n  end if;',
+    '\1' || chr(10) || '  if not public.timovo_has_passenger_workspace() then
+   raise exception ''An approved passenger workspace is required.'' using errcode=''42501'';
+  end if;',
     'i');
   end if;
 
