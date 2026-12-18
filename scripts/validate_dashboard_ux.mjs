@@ -546,6 +546,15 @@ console.log("TIMOVO dashboard cleanup and status accessibility checks passed; co
 
 
 {
+
+if (html.includes('id="publicOpenTimovoAi"') || html.includes('id="publicSmartBookingPanel"')) {
+  throw new Error("No AI assistant may appear on the public TIMOVO website.");
+}
+if (!html.includes('id="publicBookRide"') || !html.includes('id="publicApplyDriver"') || !html.includes('id="publicSignIn"')) {
+  throw new Error("The public homepage must expose Book a ride, Apply to become a driver, and a discreet Sign in link.");
+}
+if (!html.includes('function openPublicAccount(intent="login")')) throw new Error("Public calls to action must open the correct sign-in or driver application flow.");
+
 // TIMOVO AI must be private to its matching dashboard; the public website has no AI widget.
 if (html.includes('id="driverPublicAiSend"') || html.includes('id="driverPublicAiThread"') || html.includes('data-driver-question')) {
   throw new Error("The public website must not expose a Driver AI assistant.");
