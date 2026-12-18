@@ -8032,7 +8032,19 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
      status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;
     }
     const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
-    const token=window.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+    let token=window.crypto?.randomUUID?.()||"";
+    if(!token&&window.crypto?.getRandomValues){
+     const bytes=new Uint8Array(16);
+     window.crypto.getRandomValues(bytes);
+     bytes[6]=(bytes[6]&15)|64;
+     bytes[8]=(bytes[8]&63)|128;
+     const hex=[...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
+     token=hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+    }
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)){
+     status.textContent="Secure proof upload is not supported by this browser. Update Safari and try again.";
+     return;
+    }
     proofPath=trip.id+"/"+token+"."+ext;
     status.textContent="Uploading private proof image…";
     const {error:uploadError}=await db.storage.from("delivery-proof").upload(proofPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
