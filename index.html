@@ -8317,16 +8317,51 @@ async function loadDriverVerificationDocuments(){
  area.appendChild(summary);
  const renewalNotice=document.createElement("p");renewalNotice.className="bookingitem";renewalNotice.textContent="Driver identity and licence documents: "+documentRenewalGuidance(data,null);
  area.appendChild(renewalNotice);
+ const today=nigeriaDateString();
  data.forEach(doc=>{
   if(!isCurrent())return;
   const row=document.createElement("div");row.className="bookingitem";
   const name=document.createElement("strong");name.textContent=(doc.document_type||"Verification document").replaceAll("_"," ").toUpperCase();
+  const rawStatus=(doc.review_status||"unknown").toLowerCase();
+  const expiryRequired=doc.document_type==="drivers_license";
+  const expired=!!doc.valid_until&&(expiryRequired?doc.valid_until<=today:doc.valid_until<today);
+  const effectiveStatus=rawStatus==="approved"&&expired?"expired":rawStatus;
   const status=document.createElement("p");status.className="muted";
-  const reviewStatus=(doc.review_status||"status unavailable").replaceAll("_"," ").toUpperCase();
   const submitted=doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"}):"date unavailable";
-  status.textContent="Review status: "+reviewStatus+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,false)+documentReplacementLabel(doc,data);
-  row.append(name,status);
-  if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent=(doc.review_status==="rejected"?"What needs correcting: ":"Administrator note: ")+doc.review_note;row.appendChild(note);}
+  status.textContent="Status: "+effectiveStatus.replaceAll("_"," ").toUpperCase()+" · Submitted "+submitted+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,false)+documentReplacementLabel(doc,data);
+  const guidance=document.createElement("p");guidance.className="muted";
+  if(rawStatus==="pending"){
+    guidance.textContent="Your document is safely submitted and waiting for an administrator's review. You do not need to upload it again while this review is pending.";
+  }else if(rawStatus==="rejected"){
+    guidance.textContent="This document was not approved. Read the administrator's correction note below, then upload a clear corrected replacement.";
+  }else if(effectiveStatus==="expired"){
+    guidance.textContent="This approved document has expired. Upload a current replacement; it must be reviewed before it can be used for trips.";
+  }else if(rawStatus==="approved"){
+    guidance.textContent="Approved. Keep the original document current and readable. If it expires, submit a replacement before accepting trips.";
+  }else{
+    guidance.textContent="The review status is not recognised. Contact TIMOVO support before submitting another copy.";
+  }
+  row.append(name,status,guidance);
+  if(doc.review_note){
+    const note=document.createElement("p");note.className="muted";
+    note.textContent=(rawStatus==="rejected"?"Administrator's correction note: ":"Administrator's note: ")+doc.review_note;
+    row.appendChild(note);
+  }
+  if(rawStatus==="rejected"||effectiveStatus==="expired"){
+    const replace=document.createElement("button");replace.type="button";replace.className="secondary";
+    replace.textContent="Prepare corrected replacement";
+    replace.addEventListener("click",()=>{
+      if(!isCurrent())return;
+      const form=document.getElementById("driverDocumentForm");
+      const typeSelect=document.getElementById("driverDocumentType");
+      const fileInput=document.getElementById("driverDocumentFile");
+      if(typeSelect)typeSelect.value=doc.document_type;
+      if(fileInput)fileInput.value="";
+      form?.scrollIntoView({behavior:"smooth",block:"center"});
+      fileInput?.focus({preventScroll:true});
+    });
+    row.appendChild(replace);
+  }
   area.appendChild(row);
  });
  return isCurrent()?data:null;
