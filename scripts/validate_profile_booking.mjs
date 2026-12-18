@@ -876,7 +876,7 @@ const driverDeliverySection=section(
 );
 for(const value of [
   'if(delivery.delivery_status==="awaiting_pickup")action("picked_up","Confirm parcel picked up");',
-  'if(delivery.delivery_status==="picked_up")action("in_transit","Mark parcel in transit");',
+  'if(["picked_up","delivery_attempted"].includes(delivery.delivery_status))action("in_transit","Resume parcel in transit");',
   'if(["picked_up","in_transit"].includes(delivery.delivery_status))action("delivery_attempted","Record delivery attempt");',
   'action("delivered","Complete delivery · upload proof",true)',
   'action("failed_delivery","Mark delivery unsuccessful")',
