@@ -7,6 +7,7 @@ const handlers={};
 const shown=[];
 const opened=[];
 const focused=[];
+const fetched=[];
 let matchedWindows=[];
 
 const self={
@@ -20,7 +21,7 @@ const self={
   },
   addEventListener:(name,handler)=>{handlers[name]=handler;}
 };
-vm.runInNewContext(source,{self,URL,Response,fetch:async()=>new Response("ok") ,caches:{open:async()=>({addAll:async()=>{},put:async()=>{}}),keys:async()=>[],delete:async()=>true,match:async()=>null}});
+vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);return new Response("ok");},caches:{open:async()=>({addAll:async()=>{},put:async()=>{}}),keys:async()=>[],delete:async()=>true,match:async()=>null}});
 
 async function runPush(payload){
   let promise;
@@ -31,6 +32,12 @@ async function runClick(){
   let promise;
   handlers.notificationclick({notification:{close(){}},waitUntil:value=>{promise=value;}});
   await promise;
+}
+async function runFetch(request){
+  let responsePromise;
+  let intercepted=false;
+  handlers.fetch({request,respondWith:value=>{intercepted=true;responsePromise=value;}});
+  return {intercepted,response:responsePromise?await responsePromise:null};
 }
 
 (async()=>{
@@ -64,6 +71,19 @@ async function runClick(){
   assert.equal(shown[4].title,"TIMOVO update");
   assert.equal(shown[4].options.body,"You have a new update. Open TIMOVO to review it.");
 
+  const postApi=await runFetch({method:"POST",url:"https://timovo.example/rest/v1/bookings",mode:"cors"});
+  assert.equal(postApi.intercepted,false,"POST requests must remain untouched by the service worker");
+
+  const externalApi=await runFetch({method:"GET",url:"https://api.example.test/data",mode:"cors"});
+  assert.equal(externalApi.intercepted,false,"cross-origin requests must remain untouched by the service worker");
+
+  const authenticatedApiRequest={method:"GET",url:"https://timovo.example/rest/v1/bookings",mode:"cors"};
+  const authenticatedApi=await runFetch(authenticatedApiRequest);
+  assert.equal(authenticatedApi.intercepted,true,"same-origin GET API requests should remain network-only");
+  assert.equal(authenticatedApi.response.status,200);
+  assert.equal(fetched.length,1);
+  assert.equal(fetched[0],authenticatedApiRequest);
+
   matchedWindows=[{url:"https://evil.example",focus:async()=>focused.push("evil")}];
   await runClick();
   assert.deepEqual(opened,["./"]);
@@ -78,4 +98,5 @@ async function runClick(){
   console.log("PASS: push payload cannot inject lock-screen text or external URLs");
   console.log("PASS: unknown and malformed payloads fall back to generic notification copy");
   console.log("PASS: notification clicks only focus TIMOVO or open its app root");
+  console.log("PASS: POST and cross-origin requests are not intercepted; same-origin API GET stays network-only");
 })().catch(error=>{console.error(error);process.exitCode=1;});
