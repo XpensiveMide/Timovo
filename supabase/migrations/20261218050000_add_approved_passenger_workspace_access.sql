@@ -256,7 +256,7 @@ begin
   ) q
  ),'[]'::jsonb);
 end;
-$;
+$$;
 revoke all on function public.admin_list_workspace_role_audit(integer) from public,anon;
 grant execute on function public.admin_list_workspace_role_audit(integer) to authenticated;
 
