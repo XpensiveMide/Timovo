@@ -696,7 +696,7 @@ for (const id of ["recipientName","recipientPhone","packageCategory","packageDes
 }
 requireText(html, 'const needsDelivery=selectedService==="express"||selectedService==="logistics";', "delivery fields shown only for courier services");
 requireText(html, 'field.required=needsDelivery;', "required parcel details for Express and Logistics");
-requireText(html, "const deliveryFields=selectedService==="express"||selectedService==="logistics";", "delivery booking input validation");
+requireText(html, 'const deliveryFields=selectedService==="express"||selectedService==="logistics";', "delivery booking input validation");
 requireText(html, "recipient_name:deliveryFields?recipientName:null", "recipient details persisted to booking");
 requireText(html, "package_description:deliveryFields?packageDescription:null", "package description persisted to booking");
 requireText(html, "delivery_status = v_next_status", "tracking event atomically updates delivery status");
