@@ -819,10 +819,11 @@ const officialSupportEmail = "timovo.official@gmail.com";
 for (const [label, snippet] of [
   ["public footer", '<footer>© 2026 TIMOVO · Every Move, Elevated. · Nationwide location directory; service activates area by area<br><span style="display:inline-block;margin-top:7px">Official support: <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request"'],
   ["account safety support", '<a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request" style="font-weight:800;color:#52752f">timovo.official@gmail.com</a>'],
-  ["support centre", 'Prefer email? <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request"']
+  ["support centre", 'Prefer email? <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request"'],
+  ["driver recruitment", '<h2 id="driverApplicationEntryTitle">Apply to drive with TIMOVO</h2>\\n  <p class="muted">Driver recruitment questions? Email <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Driver%20Enquiry"']
 ]) {
   if (!html.includes(snippet)) throw new Error("Official support email missing from " + label);
 }
-if ((html.match(/mailto:timovo\.official@gmail\.com/g) || []).length < 3) throw new Error("Official support email must be linked from public and account support surfaces.");
+if ((html.match(/mailto:timovo\.official@gmail\.com/g) || []).length < 4) throw new Error("Official support email must be linked from public and account support surfaces.");
 
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
