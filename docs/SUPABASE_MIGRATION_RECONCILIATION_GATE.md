@@ -226,3 +226,20 @@ Three names have no exact-name production ledger entry:
 The SQL bodies touch distinct concerns, but that alone does not establish safe migration ordering. In particular, the nearby-driver replacement calls eligibility helpers and depends on the current driver/vehicle schema; the helper-revocation migration changes execute privileges; and the active-trip index may fail if duplicate active-trip data already exists. No timestamps were reassigned. The next safe step is a read-only comparison of these definitions, grants, indexes, and existing data against production, followed by isolated replay with representative fixtures.
 
 The 8 name matches above are not proof of body equivalence. Existing production versions remain authoritative until their SQL and resulting database objects are compared. No live database changes were made.
+
+
+## Production object verification for the three unmatched migration names (18 December 2026)
+
+A read-only query against the production catalog verified that all three effects described above are already represented in production:
+
+1. `bookings_one_active_trip_per_driver_idx` exists as a UNIQUE partial index on `bookings(driver_id)` for `accepted`, `arrived`, and `in_progress` trips. A read-only data check found zero duplicate active-driver groups and zero active-trip rows at the time of inspection. The zero-row observation is only a point-in-time check; the unique index itself is the persistent guard.
+2. The production ACL for `driver_has_current_license(uuid)` and `vehicle_has_current_documents(uuid)` grants execute to the database owner and service role, but not `PUBLIC`, `anon`, or `authenticated`, matching the branch revocation migration's intended restriction.
+3. Production's `customer_find_nearby_drivers(double precision,double precision,integer,text,text,text)` definition includes the `NOT EXISTS` filter excluding drivers with bookings in `accepted`, `arrived`, or `in_progress` states. Its definition also retains customer-role validation, approved/current driver and vehicle checks, active service-area matching, coordinate/radius/category bounds, and a 30-result limit.
+
+This is direct evidence that these three unmatched migration names do not represent missing production effects. Do not replay these SQL files against production simply because their filenames are unmatched. The remaining task is to map the actual production object definitions to their original applied migration sources and complete isolated replay of the whole branch history. The check does not certify every other unmatched migration or every SQL body.
+
+### CI after the latest reconciliation update
+
+At branch commit `64584dfcdb55213d359da2367499e72042f48aab`, all four workflows completed successfully: dashboard UX validation, profile/passenger booking regression, inline JavaScript syntax, and Paystack refund reconciliation SQL tests. This is automated CI evidence only; isolated migration replay and full integration testing remain outstanding.
+
+No production data, schema, grants, secrets, payment settings, or deployments were changed during these checks.
