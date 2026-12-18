@@ -12,6 +12,7 @@ on:
       - 'scripts/dump_public_schema.py'
       - 'scripts/prepare_storage_schema_baseline.py'
       - 'scripts/audit_migration_versions.py'
+      - 'scripts/test_local_supabase_auth_storage.py'
 
 permissions:
   contents: read
