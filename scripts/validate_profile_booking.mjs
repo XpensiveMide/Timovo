@@ -839,8 +839,9 @@ function makeProfileRuntime(profileResult,user,role="passenger"){
     currentUser:user,
     latestProfileLoad:0,
     currentProfileAvatarUrl:"",
+    __profileElements:elements,
     window:{timovoAccountRole:role},
-    document:{getElementById:id=>elements[id]||null},
+    document:{getElementById(id){return globalThis.__profileElements?.[id]||null;}},
     db:{from(table){
       if(table!=="profiles")throw new Error("Unexpected table read: "+table);
       return {select(){return this;},eq(column,value){if(column!=="id"||value!==user.id)throw new Error("Profile query must remain scoped to the signed-in user.");return this;},maybeSingle:async()=>profileResult};
