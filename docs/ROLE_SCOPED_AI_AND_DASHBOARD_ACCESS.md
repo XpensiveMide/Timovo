@@ -23,7 +23,7 @@ There is no AI chat, AI entry point, AI prompt or AI-guidance widget on the publ
 ## Applying for another role
 
 - A passenger can apply to become a driver from the public Apply to become a driver action. The user keeps passenger-only access while the application is pending. Once the application is reviewed and the driver record is approved, the account becomes driver-only.
-- A driver who wants passenger access must submit a separate role-change request. TIMOVO must approve it before passenger workspace access is enabled. A driver must not gain passenger access merely because a browser preference or local-storage value says passenger.
+- A driver who wants passenger access must submit a separate role-change request. TIMOVO must approve it before passenger workspace access is enabled. A driver must not gain passenger access merely because a browser preference or local-storage value says passenger. The driver-to-passenger request and admin approval interface is a follow-up feature; do not present it as available until it is implemented and tested.
 - If simultaneous approved roles are introduced later, a small Switch Workspace control should appear only after the additional role is explicitly approved. At any moment only the selected role's dashboard, records and AI assistant may be rendered.
 
 ## Public website
