@@ -307,3 +307,33 @@ Supabase reports leaked-password protection disabled. Supabase documentation say
 Official guidance reviewed: [Supabase SECURITY DEFINER advisor 0028](https://supabase.com/docs/guides/observability/advisors?queryGroups=lint&lint=0028_anon_security_definer_function_executable), [advisor 0029](https://supabase.com/docs/guides/observability/advisors?queryGroups=lint&lint=0029_authenticated_security_definer_function_executable), and [Auth password security](https://supabase.com/docs/guides/auth/password-security).
 
 All queries in this section were read-only. No production schema, grants, data, migration ledger, Auth configuration, payment configuration, or deployments were changed. The warning review is an additional release-review item, not evidence that the targeted replay failed.
+
+
+## Duplicate migration timestamp dependency inventory — 18 December 2026
+
+A fresh recursive Git-tree scan of commit `81a8110331d2a24762837540a2e52d2598f62263` counted **120 SQL migration files** and **six duplicate timestamp groups containing 17 files**. This corrects the earlier informal count of 18 files in the accompanying progress summary.
+
+| Timestamp | Files sharing the timestamp | Initial dependency / review note |
+|---|---|---|
+| `20261214120000` | `harden_intercity_booking_routes`; `move_vehicle_storage_upload_guard_into_private_schema`; `prevent_duplicate_open_paystack_attempts` | Distinct areas (booking constraints, Storage policy/function relocation, payment-attempt index). Check referenced private schema and Storage policy prerequisites before choosing deterministic order. |
+| `20261214130000` | `enforce_scheduled_dispatch_window_during_negotiation`; `fix_refund_selection_after_failed_retry`; `optimize_verified_driver_discovery_indexes` | Replaces negotiation RPCs, replaces refund RPC, and adds indexes. Later strict-fare migrations supersede the negotiation path; preserve chronological dependency semantics, not filename sort alone. |
+| `20261214133000` | `index_support_and_refund_foreign_keys`; `require_fresh_driver_presence_for_dispatch` | Index-only changes versus dispatch RPC replacement. Verify all referenced tables/index columns exist in the replay baseline. |
+| `20261214140000` | `enforce_one_active_trip_per_driver`; `remove_duplicate_driver_offer_notifications`; `restrict_internal_verification_helpers` | Unique active-trip index, trigger removal, and function grants. Confirm index preconditions and that notification replacement triggers already exist before applying trigger removal. |
+| `20261214150000` | `exclude_busy_drivers_from_nearby_matching`; `prevent_approval_of_superseded_driver_documents`; `throttle_driver_trip_location_writes` | Replaces discovery/review functions and creates a private write-guard table/function. Verify private schema, grants, and trigger dependencies. |
+| `20261214160000` | `harden_admin_safety_report_review_concurrency`; `queue_refund_for_payment_after_cancellation`; `revalidate_driver_eligibility_when_countering_fares` | Replaces admin review, Paystack success reconciliation, and legacy negotiation RPCs. Payment function lock ordering and service-role-only grant must be preserved; legacy negotiation replacement is later superseded/disabled by strict driver-set-fare policy. |
+
+### Ordering and policy findings
+
+- The duplicate groups are not safely resolved by simply adding one second to filenames or sorting alphabetically. Several files replace existing RPC definitions or alter grants/triggers; their order can change runtime security and behavior.
+- The legacy negotiation migrations from 14 December must be interpreted with later policy migrations. The branch contains `20261216042651_enforce_driver_set_fares_only.sql`, `20261216043206_driver_quotes_are_single_final_fares.sql`, `20261217010000_revoke_legacy_counteroffer_rpc_grants.sql`, and `20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql`. These later changes establish the intended final policy: one final driver-set fare, passenger accept/decline only. Do not restore counteroffers while resolving timestamps.
+- The two files at `20261214133000` are functionally distinct, but the dispatch RPC replacement must be checked against the final driver-set fare implementation and acceptance RPC, not tested in isolation.
+- The three `20261214160000` files include payment reconciliation and refund logic. Do not combine or reorder their function bodies without preserving booking/payment lock order, service-role-only execution for verified Paystack callbacks, and admin MFA requirements for review.
+- The inventory is a source review, not a migration repair. No SQL filename, migration body, production ledger, or database object was changed by this documentation update.
+
+### Required resolution procedure
+
+1. Build an explicit dependency graph for each duplicate group using object creation/replacement, grants, triggers, indexes, and referenced schemas/tables.
+2. Select unique version identifiers that sort after all prerequisites and preserve the intended final definitions; document the exact mapping from old filename to new version.
+3. Check the live migration registry before proposing any version renumbering. Never rewrite already-applied production migration history or reuse an applied version.
+4. Re-run the schema baseline plus the exact unapplied migration sequence on an isolated Supabase stack, then run policy/RPC/trigger tests against the final composed definitions.
+5. Review the resulting SQL diff and migration ledger mapping before any production approval. Production remains out of scope for this branch validation.
