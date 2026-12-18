@@ -260,7 +260,7 @@ $$;
 
 
 -- Passenger-owned booking and offer rows remain hidden from driver-only workspace sessions.
-do $
+do $$
 declare v record; v_definition text; v_updated text; v_count integer:=0;
 begin
  for v in
@@ -279,10 +279,10 @@ begin
  end loop;
  if v_count<>2 then raise exception 'Expected to update 2 private booking/offer visibility helpers; updated %.',v_count; end if;
 end;
-$;
+$$;
 
 -- Close the remaining passenger action paths that rely on ownership alone.
-do $
+do $$
 declare v record; v_definition text; v_updated text; v_count integer:=0;
 begin
  for v in
@@ -302,6 +302,6 @@ begin
  end loop;
  if v_count<>3 then raise exception 'Expected to update 3 additional passenger RPCs; updated %.',v_count; end if;
 end;
-$;
+$$;
 
 commit;
