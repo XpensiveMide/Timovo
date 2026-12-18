@@ -191,6 +191,8 @@ jobs:
             actual text[];
             expected text[] := ARRAY['motorcycle','car','car','car','van','truck'];
             trigger_definition text;
+            scheduled_definition text;
+            arrangement_definition text;
           BEGIN
             SELECT array_agg(
               CASE pg_catalog.lower(pg_catalog.btrim(label))
@@ -217,6 +219,25 @@ jobs:
               OR trigger_definition NOT ILIKE '%v_vehicle_category%'
               OR trigger_definition NOT ILIKE '%new.scheduled_at%' THEN
               RAISE EXCEPTION 'Driver notification trigger is missing normalized vehicle matching or dispatch timing safeguards';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'private.notify_drivers_of_scheduled_bookings_entering_dispatch_window()'::regprocedure
+            ) INTO scheduled_definition;
+            IF scheduled_definition NOT ILIKE '%economy car%'
+              OR scheduled_definition NOT ILIKE '%comfort car%'
+              OR scheduled_definition NOT ILIKE '%executive car%'
+              OR scheduled_definition NOT ILIKE '%v.vehicle_type = case%'
+              OR scheduled_definition NOT ILIKE '%driver_scheduled_booking_request%' THEN
+              RAISE EXCEPTION 'Scheduled dispatch notification is missing normalized vehicle matching';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.driver_save_vehicle_access_details(text,text,text,boolean,text,text)'::regprocedure
+            ) INTO arrangement_definition;
+            IF arrangement_definition NOT ILIKE '%v_arrangement is null%'
+              OR arrangement_definition NOT ILIKE '%v_arrangement not in%' THEN
+              RAISE EXCEPTION 'Driver vehicle arrangement RPC is missing explicit NULL-safe allow-list validation';
             END IF;
           END
           $check$;
