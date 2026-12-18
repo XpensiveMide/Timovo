@@ -502,13 +502,16 @@ jobs:
             SELECT with_check INTO booking_insert_check
             FROM pg_policies
             WHERE schemaname='public' AND tablename='bookings'
-              AND policyname='Passenger accounts create their own pending bookings'
+              AND policyname='Passenger workspaces create their own pending bookings'
               AND cmd='INSERT';
             IF booking_insert_check IS NULL
               OR booking_insert_check NOT ILIKE '%customer_id%'
+              OR booking_insert_check NOT ILIKE '%status%'
+              OR booking_insert_check NOT ILIKE '%driver_id%'
               OR booking_insert_check NOT ILIKE '%admin_users%'
-              OR booking_insert_check ILIKE '%drivers%' THEN
-              RAISE EXCEPTION 'Passenger booking INSERT policy must preserve owner/pending/admin checks without excluding driver-record holders';
+              OR booking_insert_check NOT ILIKE '%timovo_has_passenger_workspace%'
+              OR booking_insert_check ILIKE '%public.drivers%' THEN
+              RAISE EXCEPTION 'Passenger booking INSERT policy must enforce owner, pending status, unassigned booking, approved passenger workspace and administrator exclusion without excluding approved dual-workspace drivers';
             END IF;
 
             FOREACH rpc IN ARRAY passenger_rpcs LOOP
