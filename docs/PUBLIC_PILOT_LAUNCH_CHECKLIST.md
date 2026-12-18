@@ -30,7 +30,7 @@ TIMOVO should become publicly visible before a driver network exists. The founde
 
 | Gate | Status | Evidence required |
 |---|---|---|
-| Current-main integration | Integrated on current-main snapshot; seven application checks passed on candidate `b89e4591e0b7d227058c3225f65a0fbc4d2256f6` | This candidate is based directly on current main; keep PR checks green. The isolated schema replay passed on the immediately preceding code commit `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`; the current branch head is documentation-only. |
+| Candidate integration | Eight GitHub Actions checks passed on candidate `7502e793051184e03418f9133ea6f3f5a0b2aca8` | Includes driver onboarding, dashboard UX, backup helpers, inline JS, passenger/profile regression, push subscription, Paystack refund SQL and isolated schema replay. |
 | Passenger/driver dual-workspace | Passed in isolated schema replay on code commit `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`; live end-to-end flow pending | Run isolated end-to-end sign-up and workspace switching with separate test accounts. |
 | Driver registration and document submission | Existing schema verified; end-to-end test pending | Test identity, licence, vehicle, private uploads and admin decisions. |
 | Admin verification and dispatch eligibility | Existing policies and RPCs; end-to-end test pending | Prove pending/rejected/expired drivers cannot go online or receive/accept trips. |
@@ -46,14 +46,19 @@ TIMOVO should become publicly visible before a driver network exists. The founde
 ## Latest candidate evidence (2026-12-18)
 
 - Candidate head: `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`.
-- Seven application checks on that exact commit passed: dashboard UX, driver onboarding, passenger/profile regression, inline JavaScript syntax, push-subscription function validation, and backup-helper validation.
-- The profile regression includes photo upload, persisted URL, fresh profile read, and cross-user private-folder rejection.
-- The full isolated schema replay completed successfully on code commit `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`: schema-only baseline restore, six pending feature migrations, Express/Logistics security and lifecycle, dual-workspace boundaries, driver-location privacy, strict driver-set fare RPC permissions/state invariants, and local Auth/TOTP/private Storage checks all passed. The current branch head `d4a1512eea264eaf83b4ca61b474d4dfdf057119` changes only this checklist documentation; no application code or migrations changed after the successful replay.
-- No production migration, production deployment, live backup export, or live payment enablement has been performed.
+- Se## Latest candidate evidence (2026-12-18)
 
-## Production safety
+- Candidate branch: `release/launch-candidate`; current head: `7502e793051184e03418f9133ea6f3f5a0b2aca8`.
+- Eight GitHub Actions checks passed on this exact candidate commit: driver onboarding, dashboard UX, backup helper compilation/offline integrity tests, inline JavaScript syntax, passenger/profile regression, push-subscription function validation, Paystack refund reconciliation SQL tests, and isolated Supabase schema replay.
+- The isolated replay completed all 25 workflow steps, including schema-only baseline restore, reconciled migration replay, booking/dispatch protections, driver document boundaries, delivery security, dual-workspace permissions, location privacy, strict driver-set fare permissions, and local Auth/TOTP MFA/private Storage integration.
+- The local integration run used synthetic users in a disposable local Supabase stack. It verified password sign-in, TOTP MFA to AAL2, MFA-protected admin authorization, private Storage owner/admin access, and a two-session passenger acceptance race. This is not evidence of hosted-project backup restoration.
+- The profile regression checks synthetic profile-photo upload, URL persistence and fresh profile read (refresh equivalent), plus rejection of another user's upload. A real iPhone user-device sign-off remains outstanding.
+- Backup tests verify filtered SQL export acceptance/rejection and Storage archive byte/hash integrity. They do not back up or restore Auth users, identities, password hashes, MFA factors or sessions; full isolated project recovery remains blocked.
+- Cloudflare Pages preview for this candidate: `https://release-launch-candidate.timovo.pages.dev`. It may share production Supabase; do not test real accounts or private uploads there.
+- Production remains on `main` commit `ce371df2055fbbcda4c03e0a89188e33d5fe97d2`. No production migration, deployment, live backup export or payment enablement has been performed.
+- PR #32 remains a draft targeting `main`; do not merge or deploy without explicit owner approval.
 
-- Do not apply candidate migrations to production until the same migrations pass against an isolated Supabase database and are reviewed.
+t an isolated Supabase database and are reviewed.
 - Do not enable live payment collection before full payment and refund verification.
 - Do not enable driver availability or dispatch for an unverified driver.
 - Do not use the Cloudflare preview to test accounts while it shares the production Supabase project.
