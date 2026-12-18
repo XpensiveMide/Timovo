@@ -773,11 +773,13 @@ def main():
             upload_race_document(bucket, object_path_value)
         race_doc_rows.extend([
             f"""SELECT set_config('request.jwt.claim.sub','{race_driver_id}',true);
+                SELECT set_config('request.jwt.claims','{{"sub":"{race_driver_id}","role":"authenticated","aal":"aal1"}}',true);
                 INSERT INTO public.driver_verification_documents
                 (driver_id,document_type,object_path,review_status,valid_until)
                 VALUES ('{race_driver_id}','identity','{identity_path}','approved',NULL),
                        ('{race_driver_id}','drivers_license','{licence_path}','approved',CURRENT_DATE+365);""",
             f"""SELECT set_config('request.jwt.claim.sub','{race_driver_id}',true);
+                SELECT set_config('request.jwt.claims','{{"sub":"{race_driver_id}","role":"authenticated","aal":"aal1"}}',true);
                 INSERT INTO public.vehicle_verification_documents
                 (vehicle_id,driver_id,document_type,object_path,review_status,valid_until)
                 VALUES ('{race_vehicle_id}','{race_driver_id}','vehicle_registration','{registration_path}','approved',CURRENT_DATE+365),
