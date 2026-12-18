@@ -150,6 +150,7 @@ jobs:
             20261218080000_add_application_security_event_monitoring.sql \
             20261218090000_add_driver_document_review_audit.sql \
             20261218090100_enforce_private_document_object_integrity.sql \
+            20261218160000_bind_driver_eligibility_to_private_document_objects.sql \
             20261218100000_fix_dispatch_vehicle_category_notifications.sql \
             20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql \
             20261218130000_fix_partnership_support_case_rpc.sql \
@@ -225,6 +226,39 @@ jobs:
               OR has_function_privilege('authenticated',v_function_oid,'EXECUTE')
               THEN
               RAISE EXCEPTION 'Trigger-only driver document helper is executable by an application role';
+            END IF;
+
+            IF has_function_privilege('anon',
+              'public.driver_has_current_driver_documents(uuid)', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'public.driver_has_current_driver_documents(uuid)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'private.storage_object_is_current(text,text)', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'private.storage_object_is_current(text,text)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Internal live-document predicates must not be directly executable by application roles';
+            END IF;
+
+            IF NOT has_function_privilege('authenticated',
+              'public.driver_has_current_license(uuid)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.driver_has_current_license(uuid)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Driver eligibility helper grants are incorrect';
+            END IF;
+
+            IF pg_get_functiondef(
+              'public.driver_has_current_license(uuid)'::regprocedure
+            ) NOT ILIKE '%driver_has_current_driver_documents%' THEN
+              RAISE EXCEPTION 'Driver licence eligibility is not wired to live private identity/licence object checks';
+            END IF;
+
+            IF pg_get_functiondef(
+              'public.driver_has_current_driver_documents(uuid)'::regprocedure
+            ) NOT ILIKE '%storage_object_is_current%'
+              OR pg_get_functiondef(
+                'public.driver_has_current_driver_documents(uuid)'::regprocedure
+              ) NOT ILIKE '%driver-documents%' THEN
+              RAISE EXCEPTION 'Driver document eligibility does not verify current private Storage objects';
             END IF;
           END
           $check$;
