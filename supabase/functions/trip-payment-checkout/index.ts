@@ -102,9 +102,14 @@ Deno.serve(async (req) => {
     // Never expire a pending payment locally based only on age. Verify it with
     // Paystack first, otherwise a delayed customer could be offered a second
     // checkout while the first transaction is still payable.
-    const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`, {
-      headers: { Authorization: `Bearer ${paystackSecret}` },
-    });
+    let verifyResponse: Response;
+    try {
+      verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`, {
+        headers: { Authorization: `Bearer ${paystackSecret}` },
+      });
+    } catch {
+      return reply({ error: "We could not reach Paystack to verify the previous payment. No second checkout was started. Please try checking again shortly." }, 503, origin);
+    }
     const verification = await verifyResponse.json().catch(() => ({}));
     const tx = verification?.data;
     const expectedKobo = Math.round(Number(booking.agreed_fare) * 100);
@@ -169,11 +174,18 @@ Deno.serve(async (req) => {
   }
   const allowedOrigin = origin === "https://timovo.pages.dev" || /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
   const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
-  const response = await fetch("https://api.paystack.co/transaction/initialize", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify({ email: userData.user.email, amount: amountKobo, currency: "NGN", reference, callback_url: callbackUrl, metadata: { booking_id: booking.id, timovo_payment_reference: reference } }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({ email: userData.user.email, amount: amountKobo, currency: "NGN", reference, callback_url: callbackUrl, metadata: { booking_id: booking.id, timovo_payment_reference: reference } }),
+    });
+  } catch {
+    // A network exception does not prove Paystack failed to initialize the reference.
+    // Keep the attempt pending so recovery cannot create a second payable checkout.
+    return reply({ error: "We could not confirm whether Paystack started this checkout. Do not try to pay again yet; refresh your bookings shortly or contact TIMOVO support." }, 503, origin);
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.status || !result.data?.authorization_url) {
     // Only close an attempt when Paystack returned a definite client-side
