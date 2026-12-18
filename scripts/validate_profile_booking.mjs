@@ -936,4 +936,19 @@ for(const value of [
 if(compactRoleWorkspaceStyle.includes('button{min-height:')||compactRoleWorkspaceStyle.includes('input{height:')){
   throw new Error("Compact workspace styles must not globally shrink mobile tap targets.");
 }
+// Delivery tracking must remain readable and tappable on narrow phone screens.
+const deliveryMobileStyle=section(
+  '<style id="timovo-delivery-mobile-ux">',
+  '</style>',
+  'delivery mobile UX styles'
+);
+for(const value of [
+  '.timovo-passenger-delivery-progress,.timovo-driver-delivery-panel',
+  'overflow-wrap:anywhere',
+  '.timovo-passenger-delivery-progress img{max-width:100%;height:auto}',
+  '.timovo-driver-delivery-panel button{min-height:44px',
+  '@media(max-width:560px)',
+  'font-size:14px!important'
+]) requireText(deliveryMobileStyle,value,"delivery mobile UX invariant: "+value);
+
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking, Express/Logistics tracking, private proof access, and delivery database security checks.");
