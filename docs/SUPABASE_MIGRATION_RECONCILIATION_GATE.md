@@ -114,3 +114,14 @@ Hardening note: `admin_review_vehicle` and `admin_set_driver_verification` do no
 Refund release gate: the RPC review confirms the database-side approval and stable reference, but does not prove Paystack submission/webhook idempotency or reconciliation end-to-end. Before any live refunds, inspect the Edge Function and webhook path for provider idempotency, signature verification, amount/currency/reference matching, duplicate delivery handling, and terminal-state transitions. Do not trigger a real refund as a test.
 
 No live rows, RPC definitions, grants, verification decisions, refund requests, or payments were changed. This is static review only.
+
+## Paystack refund Edge Function and webhook static review (18 December 2026)
+
+Compared the draft branch implementations of `admin-submit-trip-refund` and `paystack-webhook`:
+
+- Refund submission verifies the caller's Supabase session, delegates admin allow-list + AAL2 authorization to the claim RPC, requires configured Paystack/Supabase secrets, and blocks live keys unless `PAYSTACK_ALLOW_LIVE_PAYMENTS=true`. Provider submission uses a stable request-derived refund reference. Uncertain network outcomes are moved to `needs_attention` rather than blindly retried. A failed/ambiguous provider response triggers a reference lookup and transaction/amount/currency match before continuing.
+- The webhook validates signed raw request bytes. The timestamped signature path enforces a five-minute clock window; legacy signature support uses the Paystack secret key. Payment-success events are independently verified against reference, status, amount, currency and booking metadata before recording success. Refund events are matched to a payment attempt and request, reject ambiguous matches, enforce monotonic status transitions, and reconcile totals against Paystack's refund history.
+- The refund submission path reconciles processed totals from the provider's refund history and checks transaction reference, currency, amount and transaction ID. Unlike the webhook helper, however, its transaction verification helper does not explicitly require transaction status `success` or `reversed`. This is a defense-in-depth consistency gap: add an explicit allowed-status check before trusting refund-history totals, then add a test for a non-success transaction response. Do not test by issuing a real refund.
+- The timestamped webhook signature path has replay-window protection, while legacy signatures do not carry an event timestamp. Keep legacy compatibility only if required by the configured Paystack webhook format; otherwise retire it after verifying the active provider format. Ensure duplicate deliveries remain idempotent in test-mode integration tests.
+
+Static review only. No Edge Function was deployed, no secret was read or changed, and no Paystack request was sent. Live refunds remain blocked pending a complete test-mode lifecycle and explicit launch approval.
