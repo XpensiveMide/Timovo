@@ -32,6 +32,17 @@ if(passengerBookingRenderer.includes("pickupMap=document.createElement")||passen
   throw new Error("Duplicate pickup and destination map buttons remain on passenger booking cards.");
 }
 
+// Route previews must encode user-entered addresses, use validated coordinates
+// only, and open an external map without granting it access to the app window.
+for (const value of [
+  'Number(latitude)>=-90&&Number(latitude)<=90',
+  'Number(longitude)>=-180&&Number(longitude)<=180',
+  '[item.pickup,item.city,item.state,"Nigeria"].filter(Boolean).join(", ")',
+  '[item.destination,item.journey_type==="intercity"?item.destination_city:item.city,item.journey_type==="intercity"?item.destination_state:item.state,"Nigeria"].filter(Boolean).join(", ")',
+  '"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pickupMapAddress)+"&destination="+encodeURIComponent(destinationMapAddress)+"&travelmode=driving"',
+  'routeMap.target="_blank";routeMap.rel="noopener noreferrer";'
+]) requireText(passengerBookingRenderer,value,"safe full-route map preview invariant: "+value);
+
 // Passenger offer eligibility must be reconciled periodically even while
 // Realtime is connected, because driver availability/location can change
 // without mutating the driver's existing offer row.
