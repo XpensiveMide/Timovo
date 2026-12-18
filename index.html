@@ -8921,7 +8921,81 @@ function enhanceTimovoControlTower(){
   growthStatus.textContent="Preparing a draft. No campaign will be published or sent.";
   void sendTimovoAssistantMessage("admin","growthAiPrompt","growthAiThread","growthAiStatus","growthAiGenerate");
  });
+
+ const pipeline=document.createElement("section");pipeline.id="growthAiPipeline";pipeline.className="bookingitem";pipeline.style.marginTop="18px";
+ pipeline.innerHTML='<div class="ct-module-heading"><div><h3>Partner &amp; audience pipeline</h3><p class="muted">A private admin register for people and organisations that have expressed interest, or relevant businesses reached through their published enquiry channels.</p></div><span class="ct-status-pill">PRIVATE · MFA</span></div>'+
+ '<div class="ct-module-note"><b>Permission comes first</b>Only record an individual after explicit opt-in. For relevant organisations, record the published business enquiry channel and its source. This register does not send messages, import contact lists or run campaigns.</div>';
+ const pipelineForm=document.createElement("form");pipelineForm.id="growthContactForm";pipelineForm.style.display="grid";pipelineForm.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%,210px),1fr))";pipelineForm.style.gap="10px";pipelineForm.style.marginTop="14px";
+ function pipelineInput(label,type,placeholder,required){const wrap=document.createElement("label");wrap.style.display="grid";wrap.style.gap="5px";wrap.style.fontSize="12px";wrap.style.fontWeight="700";wrap.textContent=label;const el=document.createElement("input");el.type=type;el.placeholder=placeholder||"";el.required=!!required;el.maxLength=type==="email"?254:160;el.style.width="100%";el.style.minHeight="42px";el.style.padding="9px";el.style.borderRadius="9px";wrap.appendChild(el);pipelineForm.appendChild(wrap);return el;}
+ function pipelineSelect(label,options){const wrap=document.createElement("label");wrap.style.display="grid";wrap.style.gap="5px";wrap.style.fontSize="12px";wrap.style.fontWeight="700";wrap.textContent=label;const el=document.createElement("select");el.style.width="100%";el.style.minHeight="42px";el.style.padding="9px";el.style.borderRadius="9px";options.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;el.appendChild(o);});wrap.appendChild(el);pipelineForm.appendChild(wrap);return el;}
+ const pipelineAudience=pipelineSelect("AUDIENCE",[
+ ["prospective_driver","Prospective driver"],["vehicle_owner","Vehicle owner"],["fleet_owner","Fleet owner"],["logistics_business","Logistics / delivery business"],["automotive_business","Automotive business"],["corporate","Corporate organisation"],["community_media","Community / media"],["passenger_interest","Passenger interest"],["strategic_partner","Strategic partner"]]);
+ const pipelineOrganisation=pipelineInput("ORGANISATION / CONTACT LABEL","text","Company, fleet or contact label",true);
+ const pipelineContact=pipelineInput("CONTACT PERSON (OPTIONAL)","text","Contact person's name",false);
+ const pipelineEmail=pipelineInput("EMAIL (OPTIONAL)","email","name@company.com",false);
+ const pipelinePhone=pipelineInput("PHONE (OPTIONAL)","tel","+234…",false);
+ const pipelineChannel=pipelineSelect("PREFERRED CHANNEL",[["business_enquiry","Business enquiry channel"],["email","Email"],["phone","Phone call"],["whatsapp","WhatsApp"]]);
+ const pipelinePermission=pipelineSelect("PERMISSION BASIS",[["explicit_opt_in","Person explicitly opted in"],["published_business_enquiry","Published business enquiry channel"]]);
+ const pipelineEvidence=pipelineInput("PERMISSION EVIDENCE","text","e.g. Opt-in form, date, or official contact page",true);pipelineEvidence.maxLength=500;
+ const pipelineSource=pipelineInput("LEAD SOURCE","text","e.g. TIMOVO website, referral, official directory",true);pipelineSource.maxLength=300;
+ const pipelineFollowup=pipelineInput("FOLLOW-UP DATE (OPTIONAL)","date","",false);
+ const pipelineNotesWrap=document.createElement("label");pipelineNotesWrap.style.display="grid";pipelineNotesWrap.style.gap="5px";pipelineNotesWrap.style.gridColumn="1 / -1";pipelineNotesWrap.style.fontSize="12px";pipelineNotesWrap.style.fontWeight="700";pipelineNotesWrap.textContent="INTERNAL NOTES (NO SENSITIVE DETAILS)";const pipelineNotes=document.createElement("textarea");pipelineNotes.rows=2;pipelineNotes.maxLength=2000;pipelineNotes.placeholder="Relevant business context or next step…";pipelineNotes.style.padding="10px";pipelineNotes.style.borderRadius="9px";pipelineNotesWrap.appendChild(pipelineNotes);pipelineForm.appendChild(pipelineNotesWrap);
+ const pipelineSave=document.createElement("button");pipelineSave.type="submit";pipelineSave.className="primary";pipelineSave.textContent="Add permitted contact";pipelineSave.style.minHeight="44px";
+ const pipelineFormStatus=document.createElement("p");pipelineFormStatus.className="muted";pipelineFormStatus.style.gridColumn="1 / -1";pipelineFormStatus.setAttribute("aria-live","polite");pipelineFormStatus.textContent="Contact details are stored only after the permission/source evidence is recorded.";
+ pipelineForm.append(pipelineSave,pipelineFormStatus);
+ const pipelineToolbar=document.createElement("div");pipelineToolbar.className="inlineactions";pipelineToolbar.style.marginTop="18px";
+ const pipelineStatusFilter=document.createElement("select");pipelineStatusFilter.setAttribute("aria-label","Filter contacts by pipeline status");[["all","All statuses"],["new","New"],["qualified","Qualified"],["contacted","Contacted"],["meeting_pending","Meeting pending"],["partner_discussion","Partner discussion"],["converted","Converted"],["not_interested","Not interested"],["suppressed","Suppressed"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;pipelineStatusFilter.appendChild(o);});
+ const pipelineAudienceFilter=document.createElement("select");pipelineAudienceFilter.setAttribute("aria-label","Filter contacts by audience");[["all","All audiences"],["prospective_driver","Prospective drivers"],["vehicle_owner","Vehicle owners"],["fleet_owner","Fleet owners"],["logistics_business","Logistics businesses"],["automotive_business","Automotive businesses"],["corporate","Corporate"],["community_media","Community / media"],["passenger_interest","Passenger interest"],["strategic_partner","Strategic partners"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;pipelineAudienceFilter.appendChild(o);});
+ const pipelineRefresh=document.createElement("button");pipelineRefresh.type="button";pipelineRefresh.className="secondary";pipelineRefresh.textContent="Refresh pipeline";
+ const pipelineList=document.createElement("div");pipelineList.id="growthContactList";pipelineList.style.marginTop="12px";pipelineList.setAttribute("aria-live","polite");
+ const pipelineCounts=document.createElement("p");pipelineCounts.className="muted";pipelineCounts.textContent="Pipeline records are visible only after administrator verification.";
+ pipelineToolbar.append(pipelineStatusFilter,pipelineAudienceFilter,pipelineRefresh);
+ function pipelineNode(tag,value,cls){const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value);if(cls)el.className=cls;return el;}
+ async function loadGrowthContacts(){
+  if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized")){pipelineList.replaceChildren(pipelineNode("p","Administrator two-step verification is required.","muted"));return;}
+  pipelineList.replaceChildren(pipelineNode("p","Loading private partner records…","muted"));
+  let result;try{result=await db.rpc("admin_list_growth_contacts",{p_status:pipelineStatusFilter.value,p_audience:pipelineAudienceFilter.value,p_limit:100});}catch(_){pipelineList.replaceChildren(pipelineNode("p","Could not load the pipeline. Check your connection.","muted"));return;}
+  if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized"))return;
+  if(result.error){pipelineList.replaceChildren(pipelineNode("p",result.error.message||"Could not load pipeline.","muted"));return;}
+  const records=Array.isArray(result.data)?result.data:[];
+  pipelineCounts.textContent=records.length+" matching records · maximum 100 shown. Suppressed records remain excluded from any outreach workflow.";
+  pipelineList.replaceChildren();
+  if(!records.length){pipelineList.append(pipelineNode("p","No matching partner or audience records yet.","muted"));return;}
+  records.forEach(record=>{
+   const card=pipelineNode("article",undefined,"bookingitem");card.style.marginBottom="10px";
+   const head=pipelineNode("div",undefined,"inlineactions");head.append(pipelineNode("strong",record.organisation_name),pipelineNode("span",String(record.status).replaceAll("_"," "),"pill"));card.append(head);
+   card.append(pipelineNode("p",String(record.audience).replaceAll("_"," ")+" · "+record.contact_channel+" · "+record.permission_basis.replaceAll("_"," "),"muted"));
+   const details=[record.contact_name,record.email,record.phone].filter(Boolean).join(" · ");if(details)card.append(pipelineNode("p",details));
+   card.append(pipelineNode("p","Source: "+record.source+" · Evidence: "+record.permission_evidence,"muted"));
+   if(record.follow_up_on)card.append(pipelineNode("p","Follow up: "+record.follow_up_on,"muted"));
+   if(record.notes)card.append(pipelineNode("p","Notes: "+record.notes));
+   const actions=pipelineNode("div",undefined,"inlineactions");
+   const statusEdit=document.createElement("select");statusEdit.setAttribute("aria-label","Update status for "+record.organisation_name);
+   [["new","New"],["qualified","Qualified"],["contacted","Contacted"],["meeting_pending","Meeting pending"],["partner_discussion","Partner discussion"],["converted","Converted"],["not_interested","Not interested"],["suppressed","Suppressed"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;if(v===record.status)o.selected=true;statusEdit.appendChild(o);});
+   const followEdit=document.createElement("input");followEdit.type="date";followEdit.setAttribute("aria-label","Next follow-up date");followEdit.value=record.follow_up_on||"";
+   const noteEdit=document.createElement("input");noteEdit.type="text";noteEdit.maxLength=2000;noteEdit.placeholder="Update internal note";noteEdit.setAttribute("aria-label","Update internal note");
+   const saveEdit=document.createElement("button");saveEdit.type="button";saveEdit.className="secondary";saveEdit.textContent="Save update";
+   saveEdit.addEventListener("click",async()=>{if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized"))return;saveEdit.disabled=true;let updated;try{updated=await db.rpc("admin_update_growth_contact",{p_contact_id:record.id,p_status:statusEdit.value,p_notes:noteEdit.value||null,p_follow_up_on:followEdit.value||null,p_update_follow_up:true});}catch(_){updated={error:{message:"Update failed. Try again."}};}saveEdit.disabled=false;if(updated.error){pipelineCounts.textContent=updated.error.message||"Update failed.";return;}await loadGrowthContacts();});
+   actions.append(statusEdit,followEdit,noteEdit,saveEdit);card.append(actions);pipelineList.append(card);
+  });
+ }
+ pipelineForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized")){pipelineFormStatus.textContent="Administrator two-step verification is required.";return;}
+  if(!pipelineEmail.value.trim()&&!pipelinePhone.value.trim()){pipelineFormStatus.textContent="Add an email address or phone number.";return;}
+  if(pipelinePermission.value==="published_business_enquiry"&&!["vehicle_owner","fleet_owner","logistics_business","automotive_business","corporate","community_media","strategic_partner"].includes(pipelineAudience.value)){pipelineFormStatus.textContent="Published business enquiry channels cannot be used to add an individual passenger or driver. Record explicit opt-in instead.";return;}
+  pipelineSave.disabled=true;pipelineFormStatus.textContent="Saving permission evidence and contact…";
+  let result;try{result=await db.rpc("admin_create_growth_contact",{p_audience:pipelineAudience.value,p_organisation_name:pipelineOrganisation.value.trim(),p_contact_name:pipelineContact.value.trim()||null,p_email:pipelineEmail.value.trim()||null,p_phone:pipelinePhone.value.trim()||null,p_contact_channel:pipelineChannel.value,p_permission_basis:pipelinePermission.value,p_permission_evidence:pipelineEvidence.value.trim(),p_source:pipelineSource.value.trim(),p_notes:pipelineNotes.value.trim()||null,p_follow_up_on:pipelineFollowup.value||null});}catch(_){result={error:{message:"Could not save the contact. Try again."}};}
+  pipelineSave.disabled=false;
+  if(result.error){pipelineFormStatus.textContent=result.error.message||"Contact could not be saved.";return;}
+  pipelineForm.reset();pipelineFormStatus.textContent="Contact added to the private pipeline. No message was sent.";
+  await loadGrowthContacts();
+ });
+ pipelineRefresh.addEventListener("click",loadGrowthContacts);pipelineStatusFilter.addEventListener("change",loadGrowthContacts);pipelineAudienceFilter.addEventListener("change",loadGrowthContacts);
+ pipeline.append(pipelineForm,pipelineCounts,pipelineToolbar,pipelineList);
  growth.append(growthGrid,growthPromptLabel,growthGenerate,growthStatus,growthThread,growthPrompt);
+ growth.append(pipeline);
+
  original.forEach(node=>main.appendChild(node));
  const overview=document.getElementById("adminOperationsOverview");
  if(overview){overview.classList.add("ct-section");overview.id="adminOperationsOverview";}
@@ -9971,7 +10045,7 @@ function clearAdminPrivatePanels() {
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
-   "adminServiceAreas","adminAiThread","growthAiThread"].forEach(id => {
+   "adminServiceAreas","adminAiThread","growthAiThread","growthContactList"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.replaceChildren();
   });
