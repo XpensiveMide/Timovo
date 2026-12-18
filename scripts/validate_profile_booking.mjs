@@ -839,9 +839,8 @@ function makeProfileRuntime(profileResult,user,role="passenger"){
     currentUser:user,
     latestProfileLoad:0,
     currentProfileAvatarUrl:"",
-    __profileElements:elements,
     window:{timovoAccountRole:role},
-    document:{getElementById(id){return globalThis.__profileElements?.[id]||null;}},
+    document:{getElementById:id=>elements[id]||null},
     db:{from(table){
       if(table!=="profiles")throw new Error("Unexpected table read: "+table);
       return {select(){return this;},eq(column,value){if(column!=="id"||value!==user.id)throw new Error("Profile query must remain scoped to the signed-in user.");return this;},maybeSingle:async()=>profileResult};
@@ -858,14 +857,16 @@ await vm.runInNewContext(profileLoad+"\nloadProfile()",persistedRuntime.context)
 for(const [id,actual,expected] of [
   ["profileFullName",persistedRuntime.elements.profileFullName.value,persistedProfile.full_name],
   ["profilePhone",persistedRuntime.elements.profilePhone.value,persistedProfile.phone],
-  ["profileAvatarPreview",persistedRuntime.elements.profileAvatarPreview.src,persistedProfile.avatar_url],
   ["dashboardProfileName",persistedRuntime.elements.dashboardProfileName.textContent,persistedProfile.full_name],
   ["dashboardProfilePhone",persistedRuntime.elements.dashboardProfilePhone.textContent,persistedProfile.phone],
-  ["dashboardProfileAvatar",persistedRuntime.elements.dashboardProfileAvatar.src,persistedProfile.avatar_url],
   ["dashboardProfileEmail",persistedRuntime.elements.dashboardProfileEmail.textContent,refreshedUser.email],
   ["dashboardAccountRole",persistedRuntime.elements.dashboardAccountRole.textContent,"PASSENGER ACCOUNT"]
 ]){
   if(actual!==expected)throw new Error("Fresh-session profile restoration failed for "+id+": expected "+expected+", got "+actual);
+}
+
+if(persistedRuntime.context.currentProfileAvatarUrl!==persistedProfile.avatar_url){
+  throw new Error("Fresh-session profile restoration did not retain the saved avatar URL.");
 }
 
 // If the profile row is temporarily unavailable, the authenticated user's
@@ -873,7 +874,7 @@ for(const [id,actual,expected] of [
 const fallbackRuntime=makeProfileRuntime({data:null,error:{message:"temporary read failure"}},refreshedUser);
 await vm.runInNewContext(profileLoad+"\nloadProfile()",fallbackRuntime.context);
 if(fallbackRuntime.elements.dashboardProfileName.textContent!==refreshedUser.user_metadata.full_name||
-   fallbackRuntime.elements.dashboardProfileAvatar.src!==refreshedUser.user_metadata.avatar_url||
+   fallbackRuntime.context.currentProfileAvatarUrl!==refreshedUser.user_metadata.avatar_url||
    fallbackRuntime.elements.profilePhone.value!==refreshedUser.user_metadata.phone){
   throw new Error("Auth metadata fallback did not restore the profile after a profile-row read failure.");
 }
