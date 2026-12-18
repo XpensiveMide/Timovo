@@ -200,3 +200,29 @@ Fourteen migrations within the remaining duplicate-version groups have names alr
 A name match is evidence of a recorded migration entry, not proof that the SQL bodies are identical or that the current production schema contains the intended definitions. These version mappings must be reconciled against live schema/function definitions before any filename is changed or migration is replayed. The remaining duplicate-group files without a production name match, and all 31 unmatched branch migration names, still require individual classification.
 
 No production DDL, migration replay, payment operation, or deployment was performed during this audit.
+
+
+## Remaining duplicate groups: second dependency pass (18 December 2026)
+
+The four remaining groups at prefixes `20261214133000`, `20261214140000`, `20261214150000`, and `20261214160000` contain 11 files. A fresh production-ledger name comparison found eight names already recorded under other versions:
+
+| Branch migration name | Production ledger version |
+| --- | --- |
+| `index_support_and_refund_foreign_keys` | `20261214123511` |
+| `require_fresh_driver_presence_for_dispatch` | `20261214114607` |
+| `remove_duplicate_driver_offer_notifications` | `20261214123622` |
+| `prevent_approval_of_superseded_driver_documents` | `20261214125852` |
+| `throttle_driver_trip_location_writes` | `20261214060515` |
+| `harden_admin_safety_report_review_concurrency` | `20261214060632` |
+| `queue_refund_for_payment_after_cancellation` | `20261214194327` |
+| `revalidate_driver_eligibility_when_countering_fares` | `20261214133419` |
+
+Three names have no exact-name production ledger entry:
+
+- `enforce_one_active_trip_per_driver` — adds a partial unique index preventing a driver from holding multiple active trips.
+- `restrict_internal_verification_helpers` — revokes direct client execution of internal driver-license and vehicle-document helper functions.
+- `exclude_busy_drivers_from_nearby_matching` — replaces nearby-driver discovery to omit drivers already assigned to an active trip.
+
+The SQL bodies touch distinct concerns, but that alone does not establish safe migration ordering. In particular, the nearby-driver replacement calls eligibility helpers and depends on the current driver/vehicle schema; the helper-revocation migration changes execute privileges; and the active-trip index may fail if duplicate active-trip data already exists. No timestamps were reassigned. The next safe step is a read-only comparison of these definitions, grants, indexes, and existing data against production, followed by isolated replay with representative fixtures.
+
+The 8 name matches above are not proof of body equivalence. Existing production versions remain authoritative until their SQL and resulting database objects are compared. No live database changes were made.
