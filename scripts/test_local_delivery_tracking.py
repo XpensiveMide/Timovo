@@ -275,7 +275,7 @@ def main():
             "GET", f"{api}/rest/v1/delivery_tracking_events?booking_id=eq.{booking_id}&select=event_type,proof_object_path&order=created_at.asc",
             passenger_headers, expected={200}
         )
-        if [e.get("event_type") for e in events] != ["picked_up", "in_transit", "delivered"]:
+        if [e.get("event_type") for e in events] != ["picked_up", "in_transit", "delivery_attempted", "in_transit", "delivered"]:
             fail("Passenger did not receive the complete ordered delivery timeline")
         if events[-1].get("proof_object_path") != proof_path:
             fail("Delivered event does not reference the uploaded private proof object")
