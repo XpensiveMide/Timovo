@@ -61,7 +61,8 @@ begin
     return new;
   end if;
 
-  if v_admin is null then
+  perform public.assert_admin_mfa();
+  if v_admin is null or not exists(select 1 from public.admin_users a where a.user_id=v_admin) then
     raise exception 'A reviewed document must have an authenticated administrator recorded';
   end if;
 
