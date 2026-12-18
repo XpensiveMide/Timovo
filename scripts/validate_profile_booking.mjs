@@ -229,7 +229,7 @@ for (const value of [
   "Choose a JPG, PNG, WEBP or iPhone HEIC photo under 15MB.",
   "TIMOVO will compress it to fit the 5MB upload limit."
 ]) requireText(photoUpload, value, "photo upload invariant: " + value);
-const photoPreparation = section(
+const photoCompressionPreparation = section(
   "async function timovoPrepareProfilePhoto(file){",
   'document.getElementById("profilePhoto").addEventListener("change",async event=>',
   "profile photo preparation"
@@ -240,7 +240,7 @@ for (const value of [
   "if(!isHeic&&file.size<=maxUploadBytes)return file",
   "if(jpeg.size<=maxUploadBytes)",
   "new File([jpeg],\"timovo-profile-photo.jpg\",{type:\"image/jpeg\""
-]) requireText(photoPreparation, value, "photo preparation invariant: " + value);
+]) requireText(photoCompressionPreparation, value, "photo compression invariant: " + value);
 if (photoUpload.includes("updated_at")) throw new Error("Profile photo upload must not submit the database-managed timestamp.");
 
 const photoUploadOrder = [
