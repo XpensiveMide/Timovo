@@ -1,37 +1,67 @@
-# TIMOVO dashboard and AI access contract
+# TIMOVO shared AI vision, role-scoped assistants and governance
 
-## One AI system, three private assistants
+## One TIMOVO intelligence, three full workspace assistants
 
-TIMOVO uses one shared AI service/model with role-specific instructions and three separate dashboard experiences:
-- Passenger AI exists only inside the signed-in passenger dashboard and gives passenger booking, service, trip-preparation and safety guidance.
-- Driver AI exists only inside the signed-in driver dashboard and gives driver onboarding, trip-preparation, safe-driving, professional-conduct and app guidance.
-- Admin AI exists only inside the verified administrator dashboard and gives operational planning and platform-management guidance. Administrator AI requires the existing administrator allow-list and AAL2/MFA check.
+TIMOVO should use one shared AI foundation with a common, maintained knowledge base containing the complete TIMOVO vision, product roadmap, services, operating rules, safety policies, service-city coverage, support guidance and feature documentation. All three assistants must understand the whole platform; they must not be reduced to three unrelated or artificially narrow chatbots.
 
-There is no AI chat, AI entry point, AI prompt or AI-guidance widget on the public website. The public homepage has two primary actions only: **Book a ride** and **Apply to become a driver**. A small Sign in link remains available for returning users.
+Each workspace gets its own assistant experience and its own permission boundary:
 
-## Strict account separation
+### Passenger AI
+- Help the passenger with everything legitimately available in the passenger journey: understand services, choose ride or delivery options, plan a journey, create and edit booking details, explain fare/driver offers, understand trip status, use pickup PINs, share a trip, contact support, report an issue, understand receipts/refunds and manage passenger profile/settings.
+- Where connected, it may read or change only that passenger's own records and perform passenger-authorised actions.
+- Explain driver-facing and admin-facing TIMOVO features at a general level, but never reveal another person's private records, driver documents, admin tools, internal risk signals or Control Tower data.
 
-- A normal passenger account has passenger access only.
-- An approved driver account has driver access only.
-- An administrator is a separate role and can access only the administrator Control Tower after the existing MFA/AAL2 gate.
-- Passenger accounts cannot open driver or administrator workspaces or call their AI modes.
-- Driver accounts cannot open passenger or administrator workspaces or call their AI modes.
-- The UI hides other workspaces, but the server independently verifies the user's bearer session and role on every AI request.
-- Passenger and booking AI reject driver and administrator identities. Driver AI requires the caller's own driver record and rejects administrator identities. Admin AI requires admin membership and AAL2.
-- Unknown AI modes and unauthenticated AI requests are rejected.
+### Driver AI
+- Help the driver with everything legitimately available in the driver journey: application and verification steps, profile and vehicle details, documents, availability, service areas, driver-set route fares, trip acceptance and fulfilment, navigation and pickup guidance, trip status, earnings and payout information when integrated, cancellations, safety, support, reports and account settings.
+- Where connected, it may read or change only that driver's own records and perform driver-authorised actions.
+- Explain passenger-facing and admin-facing TIMOVO features at a general level, but never reveal passenger private records, other drivers' private records, confidential verification material or admin controls.
 
-## Applying for another role
+### Admin AI / Control Tower intelligence
+- Help authorised administrators operate TIMOVO across the platform: review accounts, driver applications, vehicle and identity documents, service areas, trips, complaints, reports, safety incidents, platform settings, fraud alerts, support queues and operational performance.
+- When authorised tools are implemented, retrieve the relevant record, compare submitted details against the account/application and available trusted verification sources, inspect document quality and consistency, identify suspicious alterations or mismatches, explain the evidence, assign a risk/confidence level and recommend the next review step.
+- Assist with document review, but do not claim that an AI visual inspection proves a document is genuine. Use trusted issuer/verification integrations where available. Treat OCR, image manipulation indicators, metadata and cross-record mismatches as signals, not conclusive proof. Low-confidence or high-impact cases go to a human reviewer.
+- Admin AI may perform permitted operational actions through narrowly scoped, server-authorised and audited tools. It must not gain unrestricted database or secret access merely because it is an AI assistant.
+- Require explicit administrator confirmation for high-impact or irreversible actions such as account suspension/ban, driver approval or rejection, refunds, payout changes, deletion, role changes, or material policy changes. Routine low-risk read-only checks and summaries may be automated under the administrator's configured policy.
+- Every action must record the authenticated admin, requested action, target, reason, timestamp, tool result and before/after state where applicable. Never expose service-role keys, payment secrets, credentials or private documents to the model unnecessarily.
 
-- A passenger can apply to become a driver from the public Apply to become a driver action. The user keeps passenger-only access while the application is pending. Once the application is reviewed and the driver record is approved, the account becomes driver-only.
-- A driver who wants passenger access must submit a separate role-change request. TIMOVO must approve it before passenger workspace access is enabled. A driver must not gain passenger access merely because a browser preference or local-storage value says passenger. The driver-to-passenger request and admin approval interface is a follow-up feature; do not present it as available until it is implemented and tested.
-- If simultaneous approved roles are introduced later, a small Switch Workspace control should appear only after the additional role is explicitly approved. At any moment only the selected role's dashboard, records and AI assistant may be rendered.
+## Continuous 24/7 safety and fraud monitoring
+
+The goal is continuous platform monitoring, not a chat window that must be left open. Implement this as a separate background monitoring service that processes relevant events and scheduled checks around the clock:
+- New driver applications and document submissions.
+- Account/profile/vehicle changes and unusual verification patterns.
+- Booking, trip, cancellation, pickup and delivery anomalies.
+- Reports, complaints, suspicious repeated activity and payment/webhook exceptions.
+- Operational health, service availability and unusual access patterns.
+
+The monitoring service should create prioritised alerts and evidence summaries for the Admin Control Tower, retain an auditable trail, deduplicate repeated alerts, apply rate limits and escalation policies, and notify the authorised on-call administrator for urgent cases. It must not autonomously punish, permanently ban, reject identity documents or move money solely on an AI suspicion. Human review and explicit approval remain required for consequential decisions.
+
+The monitoring process needs reliable scheduled/event triggers, retries, dead-letter handling, health checks, alert delivery and cost controls. It must continue independently of whether an administrator has the dashboard open. Do not describe this 24/7 capability as live until the background infrastructure, alerting, audit trail and failure recovery have been deployed and tested.
+
+## Strict role and data boundaries
+
+- Passenger accounts have passenger access only.
+- Approved driver accounts have driver access only.
+- Administrator accounts are separate and require the existing administrator allow-list and AAL2/MFA gate.
+- Passenger AI cannot access driver or admin private data or tools.
+- Driver AI cannot access passenger or admin private data or tools.
+- Admin AI can access platform records only through explicitly authorised admin tools and audited scopes.
+- The UI separation is not the security boundary. The server must independently verify the signed-in user's role and permissions on every request and every tool action.
+- Shared platform knowledge is not shared private data. Redact or omit private information that the current workspace is not authorised to see.
+
+## One AI model/service, distinct assistant contexts
+
+The three assistants can share the same underlying model, platform knowledge and safe common capabilities. Each request must carry a server-validated role, a role-specific system policy, and only the minimum data required for that task. The model must never choose its own permissions based on user prompts. Tool permissions are enforced by server-side authorization, not by instructions in the prompt.
 
 ## Public website
 
-- The public site contains a concise brand introduction, Book a ride and Apply to become a driver.
-- Sign in is a small secondary link for existing users, not a large public section.
-- No public AI assistant, AI chat, AI prompt or AI widget appears anywhere on the public website.
+The public site contains a concise brand introduction and two primary actions: **Book a ride** and **Apply to become a driver**. A discreet Sign in link remains for returning users. There is no public AI assistant, AI chat, AI prompt or AI widget.
+
+## Additional-role requests
+
+- A passenger can apply to become a driver. Pending applications do not grant driver workspace access; after admin approval, the account becomes driver-only.
+- A driver who wants passenger access must submit a separate role-change request. TIMOVO must approve it before passenger workspace access is enabled. This request/approval interface is a follow-up feature and must not be presented as available until implemented and tested.
+- If simultaneous approved capabilities are introduced later, a small Switch Workspace control appears only after the additional role is explicitly approved. At any moment only the selected workspace and its assistant are rendered.
 
 ## Release and data safety
 
-Do not deploy this draft or apply database migrations to production until automated checks pass and the additional-role approval workflow is designed and tested. Preserve existing accounts, driver applications, bookings, documents, profile data and admin access.
+This document describes the target product capability, not a claim that all integrations are already live. Implement in stages, preserve existing accounts and records, test against isolated data first, and do not enable autonomous high-impact decisions. No production migration, deployment or account-role change is authorised by this specification alone.
