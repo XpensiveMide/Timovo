@@ -87,12 +87,18 @@ The following three names do not appear in the applied migration registry under 
 
 This verifies current state, not the historical provenance of those three effects. Do not create or replay these three migrations merely to make their names appear in the ledger.
 
-### Branch migrations not yet recorded in Production
+### Later branch migrations compared with Production
 
-The branch contains **19 later migrations** with versions beginning `20261217` or `20261218`. None is present in the 169-entry Production registry, whose latest version is `20261216044008`. They are therefore unapplied according to the current ledger:
+The branch has **22 migration files** with versions later than the Production ledger's latest version `20261216044008`. Two of these already exist in Production under the same migration names but earlier unique versions, so they are not new changes to apply:
+
+- Branch `20261216054500_avoid_duplicate_driver_decline_notifications_on_cancel.sql` is represented by Production version `20261216043908`.
+- Branch `20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql` is represented by Production version `20261216044008`.
+
+The remaining **20 branch migration names are absent from the Production registry** and are the unapplied candidates by ledger comparison:
 
 | Version | Migration |
 |---|---|
+| `20261216190000` | `dual_workspace_passenger_capabilities` |
 | `20261217010000` | `revoke_legacy_counteroffer_rpc_grants` |
 | `20261217020000` | `reapply_strict_driver_set_fares_after_workspace_migration` |
 | `20261217030000` | `normalize_vehicle_categories_for_driver_notifications` |
@@ -113,8 +119,20 @@ The branch contains **19 later migrations** with versions beginning `20261217` o
 | `20261218130000` | `fix_partnership_support_case_rpc` |
 | `20261218150000` | `reject_null_driver_vehicle_arrangement` |
 
+### Dependency observations from source review
+
+- `20261217020000` explicitly repairs strict driver-set fares after `20261216190000_dual_workspace_passenger_capabilities` redefines legacy fare RPCs. The dual-workspace migration is therefore a prerequisite for that repair in a clean ordered replay; the grant-revocation migration `20261217010000` belongs immediately after the final fare RPC/grant definitions.
+- `20261218040000_add_admin_growth_analytics` reads `public.growth_contacts`; it must follow `20261218020000_add_admin_growth_contact_pipeline`.
+- `20261218030000_add_partnership_support_category` changes the support category constraint, and `20261218130000_fix_partnership_support_case_rpc` updates the RPC allow-list to match it. Apply the constraint change before the RPC replacement.
+- `20261218080000_add_application_security_event_monitoring` installs triggers on bookings, driver offers, refunds and vehicles; those source tables and their expected columns must exist before replay.
+- `20261218090000_add_driver_document_review_audit` depends on both driver and vehicle document tables, their review columns, and the admin MFA helper. Its trigger behavior requires tests using an MFA-verified admin context.
+- `20261218090100_enforce_private_document_object_integrity` replaces document-review logic and depends on Storage metadata schema. Its dynamic check is intended to tolerate optional Storage version columns, but both schema variants require isolated tests.
+- `20261218120000_enforce_booking_expiry_in_dispatch_rpcs` replaces the final fare submission and acceptance RPCs. It must be ordered after the strict-fare reapplication and validated against current cancellation/expiry triggers.
+- `20261218050000_add_approved_passenger_workspace_access` is a separate workspace request/grant layer and must be checked against the role semantics introduced by `20261216190000`; do not assume either migration can be skipped.
+- `20261218100000` and `20261218110000` both adjust notification category normalization; inspect their trigger/function targets together so the last definition preserves immediate and scheduled dispatch behavior.
+
 ### Reconciliation decision
 
 - **Do not apply or rename any of the 17 duplicate-timestamp files.** Their intended effects are already represented in Production; 14 have exact name matches and three are confirmed by live catalog state.
-- The 19 later branch migrations are the actual unapplied migration set by registry comparison. This does not mean they are approved to deploy. They still require dependency review, isolated replay, and staging validation.
+- The current ledger comparison identifies 20 unapplied migration names, not an approved deployment list. They still require dependency review, isolated replay, and staging validation. The two later-numbered branch files whose names are already in the ledger must not be replayed just because their branch version is higher.
 - The comparison is read-only. No Production schema, data, migration history, Auth setting, payment configuration, or deployment was changed.
