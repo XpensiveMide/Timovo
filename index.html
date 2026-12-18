@@ -9971,11 +9971,11 @@ function clearAdminPrivatePanels() {
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
-   "adminServiceAreas","adminAiThread"].forEach(id => {
+   "adminServiceAreas","adminAiThread","growthAiThread"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.replaceChildren();
   });
-  ["adminBookingSearch","adminAiPrompt"].forEach(id => {
+  ["adminBookingSearch","adminAiPrompt","growthAiPrompt","growthAiBrief"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.value = "";
   });
@@ -9989,6 +9989,8 @@ function clearAdminPrivatePanels() {
   if (refundStatus) refundStatus.textContent = "Administrator verification required.";
   const aiStatus = document.getElementById("adminAiStatus");
   if (aiStatus) aiStatus.textContent = "Locked until administrator MFA is verified.";
+  const growthStatus=document.getElementById("growthAiStatus");
+  if(growthStatus)growthStatus.textContent="Locked until administrator MFA is verified.";
   // Remove the previous account's MFA seed from the rendered page on every
   // identity change. The per-user short-lived browser copy remains available
   // for that same account to restore after it is re-authorised.
