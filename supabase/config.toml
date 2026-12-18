@@ -11,3 +11,7 @@ verify_jwt = false
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+# Use a non-default local database port in GitHub Actions to avoid runner collisions.
+[db]
+port = 54323
