@@ -717,6 +717,11 @@ if (!aiEndpoint.includes('timovo_get_my_workspace_access') || !aiEndpoint.includ
 
 }
 
+const profileSecurityMigration=fs.readFileSync("supabase/migrations/20261218060000_restrict_profile_system_field_updates.sql","utf8");
+for(const token of ["revoke update (id, role, created_at, updated_at)","on table public.profiles","from authenticated, anon","comment on column public.profiles.role"]) {
+ if(!profileSecurityMigration.toLowerCase().includes(token))throw new Error("Profile system-field migration is missing "+token);
+}
+if(/update\(\{[^}]*updated_at/.test(html))throw new Error("Profile editor must not write system-managed updated_at.");
 const workspaceMigration=fs.readFileSync("supabase/migrations/20261218050000_add_approved_passenger_workspace_access.sql","utf8");
 for(const token of ["workspace_role_requests","workspace_role_grants","workspace_role_request_audit","timovo_request_passenger_workspace","timovo_get_my_workspace_access","admin_list_workspace_role_requests","admin_decide_workspace_role_request","admin_list_workspace_role_audit","workspace_role_request_audit_created_idx","revoke update (id,role,created_at,updated_at) on public.profiles from authenticated","assert_admin_mfa","timovo_has_passenger_workspace","revoke all on public.workspace_role_requests from anon,authenticated","Passenger workspaces create their own pending bookings"]) {
  if(!workspaceMigration.includes(token))throw new Error("Additional workspace migration is missing "+token);
