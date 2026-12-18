@@ -674,6 +674,10 @@ requireText(cancellationNotificationMigration, "SET search_path TO ''", "notific
 requireText(cancellationNotificationMigration, "EXCEPTION WHEN OTHERS", "dispatch cancellation notification failure must not roll back a valid cancellation");
 requireText(cancellationNotificationMigration, "RAISE WARNING", "non-blocking notification failures must remain visible to database operators");
 requireText(cancellationNotificationMigration, "c.relname = 'bookings'", "trigger wiring guards must target the bookings table");
+requireText(cancellationNotificationMigration, "JOIN pg_catalog.pg_namespace pn ON pn.oid = p.pronamespace", "trigger guard must verify the notification function schema");
+requireText(cancellationNotificationMigration, "pn.nspname = 'public'", "trigger guard must reject same-named functions outside the public schema");
+requireText(cancellationNotificationMigration, "t.tgenabled <> 'D'", "trigger guard must reject disabled notification triggers");
+
 requireText(cancellationNotificationMigration, "t.tgname = 'trg_notify_booking_status_change'", "migration must validate the exact passenger/assigned-driver trigger name");
 requireText(cancellationNotificationMigration, "t.tgname = 'trg_notify_drivers_when_booking_becomes_unavailable'", "migration must validate the exact dispatch trigger name");
 
