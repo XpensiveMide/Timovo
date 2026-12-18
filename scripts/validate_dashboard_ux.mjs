@@ -562,3 +562,21 @@ const adminAiStart = html.indexOf('id="adminAiPanel"');
 const adminDashboardStart = html.indexOf('id="adminDashboard"');
 const adminDashboardEnd = html.indexOf('async function loadAdminDashboard', adminDashboardStart);
 if (adminAiStart < adminDashboardStart || adminAiStart > adminDashboardEnd) throw new Error("Admin AI must live inside the administrator dashboard.");
+
+
+// The shared AI endpoint must enforce dashboard membership server-side on every request.
+const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
+if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
+  throw new Error("Every TIMOVO AI mode must require an authenticated session.");
+}
+if (aiEndpoint.includes("driver_public") || aiEndpoint.includes("CF-Connecting-IP") || aiEndpoint.includes('rateKey = "public-')) {
+  throw new Error("Unauthenticated public AI access must be removed.");
+}
+if (!aiEndpoint.includes('if (mode === "passenger" || mode === "booking")') ||
+    !aiEndpoint.includes('if (mode === "driver")') ||
+    !aiEndpoint.includes('if (mode === "admin")') ||
+    !aiEndpoint.includes('claims.aal !== "aal2"') ||
+    !aiEndpoint.includes('/rest/v1/admin_users') ||
+    !aiEndpoint.includes('/rest/v1/drivers')) {
+  throw new Error("Passenger, driver and administrator AI modes must retain independent server-side role checks.");
+}
