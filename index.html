@@ -8477,6 +8477,24 @@ function adminDocumentExpiryPriority(doc,allDocs,ownerField){
  const days=Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(nigeriaDateString()+"T00:00:00"))/86400000);
  return days<0?1:days<=30?2:3;
 }
+function adminDocumentReviewFlags(doc,allDocs,ownerField,vehicleDocument=false,expectedDriverId=null){
+ const flags=[];
+ const today=nigeriaDateString();
+ const requiresExpiry=doc.document_type==="drivers_license"||(vehicleDocument&&["insurance","roadworthiness"].includes(doc.document_type));
+ if(!doc.object_path)flags.push({label:"Private file path missing — request a fresh upload",blocking:true});
+ if(requiresExpiry&&!doc.valid_until)flags.push({label:"Required expiry date is missing — approval blocked",blocking:true});
+ if(doc.valid_until){
+  const expiry=String(doc.valid_until).slice(0,10);
+  const expired=vehicleDocument?["insurance","roadworthiness"].includes(doc.document_type)?expiry<=today:expiry<today:doc.document_type==="drivers_license"?expiry<=today:expiry<today;
+  if(expired)flags.push({label:"Expired or expires today — replacement required",blocking:true});
+ }
+ if(expectedDriverId&&doc.driver_id&&doc.driver_id!==expectedDriverId)flags.push({label:"Document owner does not match vehicle owner — investigate",blocking:true});
+ const pendingSameType=(allDocs||[]).filter(other=>other.document_type===doc.document_type
+  &&(!ownerField||other[ownerField]===doc[ownerField])&&other.review_status==="pending");
+ if(pendingSameType.length>1)flags.push({label:"Multiple pending versions — compare submissions before deciding",blocking:false});
+ return flags;
+}
+
 function adminDocumentExpiryAttention(doc,allDocs,ownerField){
  const priority=adminDocumentExpiryPriority(doc,allDocs,ownerField);
  if(priority===1)return " · ADMIN ALERT: EXPIRED — replacement required";
@@ -9751,10 +9769,12 @@ async function loadAdminDriverDocuments(messageBox){
    }
   };
   card.append(title,driver,view);
+  const reviewFlags=adminDocumentReviewFlags(doc,docs,"driver_id",false);
+  reviewFlags.forEach(flag=>{const warning=document.createElement("p");warning.className="muted";warning.textContent="REVIEW FLAG: "+flag.label;card.appendChild(warning);});
   if(doc.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Previous review note: "+doc.review_note;card.appendChild(note);}
   if(doc.review_status==="pending"&&adminDocumentExpiryPriority(doc,docs,"driver_id")===0){
    ["approved","rejected"].forEach(decision=>{
-    const button=document.createElement("button");button.className=decision==="approved"?"primary":"secondary";button.type="button";button.style.margin="6px";button.textContent=decision==="approved"?"Approve document":"Reject document";
+    const button=document.createElement("button");button.className=decision==="approved"?"primary":"secondary";button.type="button";button.style.margin="6px";button.textContent=decision==="approved"?"Approve document":"Reject document";if(decision==="approved"&&reviewFlags.some(flag=>flag.blocking)){button.disabled=true;button.title="Resolve the blocking metadata flags before approval.";}
     button.onclick=async()=>{
      if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
      if(decision==="rejected"){
@@ -9843,7 +9863,7 @@ async function loadAdminVehicleReviews(messageBox){
  let vehicles,error;
  try{
   const result=await db.from("vehicles")
-   .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
+   .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
    .order("created_at",{ascending:false}).limit(100);
   vehicles=result.data;error=result.error;
  }catch(_){
@@ -9866,12 +9886,14 @@ async function loadAdminVehicleReviews(messageBox){
   if(!docs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No vehicle documents submitted.";card.appendChild(empty);}
   for(const doc of docs){
    const line=document.createElement("p");line.className="muted";line.textContent=doc.document_type.replaceAll("_"," ").toUpperCase()+" · "+doc.review_status.toUpperCase()+documentReplacementLabel(doc,docs,"vehicle_id")+adminDocumentExpiryAttention(doc,docs,"vehicle_id")+" · "+documentExpiryLabel(doc.valid_until,doc.document_type,!!doc.vehicle_id);card.appendChild(line);
+   const vehicleReviewFlags=adminDocumentReviewFlags(doc,docs,"vehicle_id",true,vehicle.driver_id);
+   vehicleReviewFlags.forEach(flag=>{const warning=document.createElement("p");warning.className="muted";warning.textContent="REVIEW FLAG: "+flag.label;card.appendChild(warning);});
    const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View "+doc.document_type.replaceAll("_"," ")+" document";
    view.onclick=async()=>{if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;view.disabled=true;try{const {data,error}=await db.storage.from("vehicle-documents").createSignedUrl(doc.object_path,300);if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;if(error||!data?.signedUrl){messageBox.textContent="The private document link could not be created. Check administrator access and try again.";return;}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open private document (5-minute link)";card.appendChild(a);}catch(_){if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;messageBox.textContent="The private document link request was interrupted. Refresh the vehicle queue and try again.";}finally{if(isCurrentAdminMfaOperation(operation)&&isCurrentAdminWorkspace())view.disabled=false;}};
    card.appendChild(view);
    if(doc.review_status==="pending"&&adminDocumentExpiryPriority(doc,docs,"vehicle_id")===0){
     for(const decision of ["approved","rejected"]){
-     const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";
+     const button=document.createElement("button");button.type="button";button.className=decision==="approved"?"primary":"secondary";button.textContent=decision==="approved"?"Approve document":"Reject document";if(decision==="approved"&&vehicleReviewFlags.some(flag=>flag.blocking)){button.disabled=true;button.title="Resolve the blocking metadata flags before approval.";}
      button.onclick=async()=>{
       if(!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace())return;
       if(decision==="rejected"){
