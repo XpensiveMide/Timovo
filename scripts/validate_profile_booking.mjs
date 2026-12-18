@@ -900,6 +900,7 @@ for(const value of [
   'actor_id = (SELECT auth.uid())',
   'b.driver_id = (SELECT auth.uid())',
   "b.status IN ('accepted','arrived','in_progress')",
+  "OR NEW.package_category IS NULL",
   "IF NEW.event_type = 'delivered' AND NEW.proof_object_path IS NULL THEN",
   "The proof-of-delivery file could not be verified",
   'CREATE POLICY "Delivery participants read proof files"',
