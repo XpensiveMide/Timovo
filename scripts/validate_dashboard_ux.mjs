@@ -989,3 +989,35 @@ for(const [label,notice] of [["Terms of Service",termsNotice],["Privacy Notice",
 if(!termsNotice.includes("does not by itself identify the legal operating entity")) throw new Error("Terms must not imply the support email identifies TIMOVO's legal operator.");
 if(!privacyNotice.includes("does not by itself identify the legal data controller")) throw new Error("Privacy Notice must not imply the support email identifies the legal data controller.");
 
+// Official support contact and secure in-app case workflow regression guards.
+const supportEmail="timovo.official@gmail.com";
+const supportContactCount=(html.match(/mailto:timovo\.official@gmail\.com/g)||[]).length;
+if(supportContactCount<4)throw new Error("Official support email must remain available in the footer, safety panel, Support Centre and driver recruitment area.");
+if(!html.includes('mailto:'+supportEmail+'?subject=TIMOVO%20Support%20Request'))throw new Error("Customer-facing support links must open a correctly addressed support email.");
+if(!html.includes('mailto:'+supportEmail+'?subject=TIMOVO%20Driver%20Enquiry'))throw new Error("Driver recruitment contact must use the official TIMOVO support email.");
+for(const token of [
+ 'id="supportCasesPanel"',
+ 'id="supportCaseCreate"',
+ 'onclick="submitSupportCase()"',
+ 'db.rpc("customer_open_support_case"',
+ 'db.rpc("customer_send_support_message"',
+ 'db.rpc(admin?"admin_list_support_cases"',
+ 'db.rpc("admin_reply_support_case"',
+ 'perform public.assert_admin_mfa()'
+]) {
+ if(!html.includes(token))throw new Error("Existing secure in-app support workflow must be preserved: "+token);
+}
+const supportMigration=fs.readFileSync("supabase/migrations/20261215190000_create_secure_support_case_center.sql","utf8").toLowerCase();
+for(const token of [
+ "alter table public.support_cases enable row level security",
+ "alter table public.support_case_messages enable row level security",
+ "using(user_id=(select auth.uid()))",
+ "public.assert_admin_mfa()",
+ "exists(select 1 from public.admin_users a where a.user_id=v_user)",
+ "grant execute on function public.customer_open_support_case",
+ "grant execute on function public.customer_send_support_message",
+ "grant execute on function public.admin_list_support_cases",
+ "grant execute on function public.admin_reply_support_case"
+]) {
+ if(!supportMigration.includes(token))throw new Error("Support case ownership or administrator authorization guard is missing: "+token);
+}
