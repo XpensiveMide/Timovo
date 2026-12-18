@@ -28,6 +28,16 @@ begin
     raise exception 'Could not locate driver offer expiry guard insertion point';
   end if;
   v_def := pg_catalog.replace(v_def,v_old,v_new);
+  v_old := $scheduled$if v_booking.scheduled_at is not null
+     and (v_booking.scheduled_at < pg_catalog.now()
+       or v_booking.scheduled_at > pg_catalog.now() + interval '30 minutes') then$scheduled$;
+  v_new := $scheduled$if v_booking.scheduled_at is not null
+     and (v_booking.scheduled_at <= pg_catalog.now()
+       or v_booking.scheduled_at > pg_catalog.now() + interval '30 minutes') then$scheduled$;
+  if pg_catalog.strpos(v_def,v_old)=0 then
+    raise exception 'Could not align scheduled offer submission with the pickup-time expiry boundary';
+  end if;
+  v_def := pg_catalog.replace(v_def,v_old,v_new);
   execute v_def;
 
   v_def := pg_catalog.pg_get_functiondef('public.customer_accept_driver_offer(uuid)'::regprocedure);
