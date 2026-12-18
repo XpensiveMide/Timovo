@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: timovo-schema-replay-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true # A newer PR revision supersedes the previous replay; only the PR event triggers this workflow.
+  cancel-in-progress: false # Let an active 45-minute isolated replay finish; newer PR revisions queue instead of cancelling Docker startup.
 
 jobs:
   replay:
