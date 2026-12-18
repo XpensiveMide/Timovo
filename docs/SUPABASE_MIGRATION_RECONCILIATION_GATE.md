@@ -57,3 +57,14 @@ A second read-only inspection compared the live definitions of two RPCs directly
 The pull request currently contains 14 migration files, all versioned after the live ledger's latest version `20261216044008`. Their presence in the pull request does not mean they are applied. The two confirmed differences above are evidence that at least these targeted fixes remain unapplied in production; they do not establish the state of every other draft migration.
 
 The live function ACL inspection also confirmed the affected support and vehicle-arrangement RPCs are SECURITY DEFINER functions executable by authenticated users, so their internal authorization checks must be retained exactly when these functions are replaced. No live function, constraint, or migration ledger entry was changed during this inspection.
+
+## Production security-advisor snapshot (18 December 2026)
+
+A read-only Supabase security-advisor run returned:
+
+- Five `rls_enabled_no_policy` INFO findings, all on tables in the non-exposed `private` schema: booking pickup codes, driver location write guard, driver weekly goals, trip-share tokens and trusted contacts. These are currently deny-by-default tables; do not add broad policies merely to silence the advisor. Review each table's intended service-role/owner RPC access separately.
+- One anonymous-executable SECURITY DEFINER warning: `public.get_public_trip_share(text)`. This is the intentional token-gated public trip-share lookup. Its security depends on the high-entropy token, expiry/revocation and minimal response contract documented in the existing security review. Preserve that deliberate capability; do not revoke it without replacing the public share flow.
+- Fifty authenticated-executable SECURITY DEFINER warnings, including admin RPCs and user-scoped passenger/driver RPCs. These are not automatically vulnerabilities: each endpoint must retain its in-function identity, ownership, admin allow-list and MFA checks as applicable. Do not broadly revoke authenticated EXECUTE or change all functions to SECURITY INVOKER as a blanket cleanup.
+- One actionable Auth configuration warning: leaked-password protection is disabled. This is a dashboard-level Auth setting and was not changed. The project owner should enable it after checking sign-in/recovery behavior in a safe test context.
+
+This advisor snapshot is a triage record, not a certification. No policies, function grants, Auth settings or production data were changed as part of the review.
