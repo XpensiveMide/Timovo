@@ -132,6 +132,7 @@ jobs:
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
             20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
+            20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql \
             20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
             20261217040000_correct_cancellation_notification_attribution.sql \
             20261218010000_add_express_logistics_delivery_tracking.sql \
@@ -147,6 +148,40 @@ jobs:
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
               -f "supabase/migrations/$migration"
           done
+
+      - name: Verify immediate and scheduled booking expiry guards
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            submit_def text;
+            accept_def text;
+          BEGIN
+            SELECT pg_get_functiondef(
+              'public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)'::regprocedure
+            ) INTO submit_def;
+            SELECT pg_get_functiondef(
+              'public.customer_accept_driver_offer(uuid)'::regprocedure
+            ) INTO accept_def;
+
+            IF submit_def NOT ILIKE '%v_booking.created_at <= pg_catalog.now() - interval ''30 minutes''%'
+              OR submit_def NOT ILIKE '%This immediate booking has expired%'
+              OR submit_def NOT ILIKE '%v_booking.scheduled_at <= pg_catalog.now()%'
+              OR submit_def NOT ILIKE '%v_booking.scheduled_at > pg_catalog.now() + interval ''30 minutes''%' THEN
+              RAISE EXCEPTION 'Driver offer submission is missing immediate or scheduled booking expiry enforcement';
+            END IF;
+
+            IF accept_def NOT ILIKE '%v_booking.created_at <= pg_catalog.now() - interval ''30 minutes''%'
+              OR accept_def NOT ILIKE '%This immediate booking has expired%'
+              OR accept_def NOT ILIKE '%v_booking.scheduled_at <= pg_catalog.now()%' THEN
+              RAISE EXCEPTION 'Passenger offer acceptance is missing immediate or scheduled booking expiry enforcement';
+            END IF;
+          END
+          $check$;
+          SQL
 
       - name: Verify private driver document integrity trigger and execution boundary
         if: steps.source.outputs.available == 'true'
