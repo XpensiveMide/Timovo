@@ -243,3 +243,38 @@ The workflow exported a schema-only baseline from the live project using its rea
 The separate dashboard UX, profile/passenger booking regression, inline JavaScript syntax, and Paystack refund reconciliation checks also completed successfully on the same head. All five required checks are green.
 
 **Scope limitation remains:** this is a successful targeted replay of the explicitly reconciled subset against a schema-only production snapshot, not a clean replay of every migration file in the branch and not proof that the entire 120-file historical migration directory is chronologically reproducible. The six duplicate timestamp groups and production-ledger/name reconciliation described above remain release blockers for a full-chain migration claim. Backup/restore evidence, a complete migration mapping and a separately reviewed production migration plan are still required. No production migration, data write, deployment or merge was performed.
+
+
+## Updated isolated replay evidence — 18 December 2026 (commit ea690c5)
+
+The latest PR revision `ea690c5274d3397e95e7ab2d0280be58ce16f954` completed all five required CI workflows successfully:
+
+- Targeted isolated Supabase schema replay — run [50253463487](https://github.com/XpensiveMide/Timovo/actions/runs/50253463487).
+- Dashboard UX validation — run [50253463413](https://github.com/XpensiveMide/Timovo/actions/runs/50253463413).
+- Inline JavaScript syntax — run [50253463419](https://github.com/XpensiveMide/Timovo/actions/runs/50253463419).
+- Profile and passenger booking regression — run [50253463479](https://github.com/XpensiveMide/Timovo/actions/runs/50253463479).
+- Paystack refund reconciliation SQL tests — run [50253463464](https://github.com/XpensiveMide/Timovo/actions/runs/50253463464).
+
+The targeted replay completed every workflow step, including read-only schema export, Storage metadata capture, disposable local Supabase startup, schema-only baseline restore, ordered application of the 15 explicitly reconciled migration files, integrated security checks, local Auth/TOTP MFA/private Storage tests, and shutdown of the disposable stack.
+
+The exact migration subset applied by this run was:
+
+- `20261216190000_dual_workspace_passenger_capabilities.sql`
+- `20261217010000_revoke_legacy_counteroffer_rpc_grants.sql`
+- `20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql`
+- `20261218050000_add_approved_passenger_workspace_access.sql`
+- `20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql`
+- `20261217030000_normalize_vehicle_categories_for_driver_notifications.sql`
+- `20261217040000_correct_cancellation_notification_attribution.sql`
+- `20261218010000_add_express_logistics_delivery_tracking.sql`
+- `20261218030000_add_partnership_support_category.sql`
+- `20261218090000_add_driver_document_review_audit.sql`
+- `20261218090100_enforce_private_document_object_integrity.sql`
+- `20261218100000_fix_dispatch_vehicle_category_notifications.sql`
+- `20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql`
+- `20261218130000_fix_partnership_support_case_rpc.sql`
+- `20261218150000_reject_null_driver_vehicle_arrangement.sql`
+
+**Scope remains limited:** this successful baseline restore and targeted replay is not a clean replay of all 120 migration files in the branch, nor does it resolve the six duplicate timestamp groups or complete the historical production-ledger mapping. It is not a verified encrypted backup archive restore or a full backup disaster-recovery exercise. Complete migration-chain reconciliation, backup archive/restore validation, integrated two-session concurrency tests, hosted isolated staging journeys, staging Edge Functions, Paystack test-mode checkout/webhooks, device/browser validation, security review, and operational readiness remain release gates.
+
+No production schema, rows, migration ledger, credentials, payment settings, deployment, or live account was changed. PR #33 remains draft and unmerged.
