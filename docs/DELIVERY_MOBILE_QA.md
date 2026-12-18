@@ -25,6 +25,19 @@ Test Safari on an iPhone in portrait orientation, then repeat in landscape if pr
 - [ ] Proof image fits the screen and does not expose a public storage URL.
 - [ ] Driver milestone controls remain visible and distinguishable on a small screen.
 
+## Account profile persistence regression
+
+This is a required check because a profile photo or name can appear saved locally but disappear after a refresh.
+
+Use an existing synthetic test account in isolated staging; do not create or edit a real customer account.
+
+- [ ] Change the profile display name and save; sign out and back in, then confirm the saved name remains.
+- [ ] Upload a profile photo; wait for the save confirmation, refresh Safari, and confirm the same photo remains.
+- [ ] Open Account Settings again and confirm the saved name, phone number, and avatar match the persisted profile record.
+- [ ] Repeat after closing and reopening the Safari tab.
+- [ ] If upload succeeds but profile persistence fails, show an explicit failure and do not claim the profile photo is saved.
+- [ ] Confirm one account cannot change or read another account's profile or avatar.
+
 ## Passenger booking checks
 
 Use a synthetic passenger and synthetic booking in isolated staging.
