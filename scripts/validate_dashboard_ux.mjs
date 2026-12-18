@@ -1007,6 +1007,9 @@ for(const token of [
 }
 const supportMigration=fs.readFileSync("supabase/migrations/20261215190000_create_secure_support_case_center.sql","utf8").toLowerCase();
 const supportCategoryMigration=fs.readFileSync("supabase/migrations/20261218030000_add_partnership_support_category.sql","utf8").toLowerCase();
+const supportRpcMigration=fs.readFileSync("supabase/migrations/20261218130000_fix_partnership_support_case_rpc.sql","utf8").toLowerCase();
+if(!supportRpcMigration.includes("p_category not in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Support case RPC must accept the partnership category offered by the UI.");
+
 if(!supportCategoryMigration.includes("category in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Business and fleet partnership support category must remain enabled.");
 
 for(const token of [
