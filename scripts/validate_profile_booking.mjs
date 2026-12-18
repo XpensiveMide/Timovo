@@ -82,6 +82,15 @@ for(const [latitude,longitude] of [[null,1],[1,null],["",1],[1,"   "],["NaN",1],
 }
 requireText(html,'filter(d=>validLiveDriverPoint(d.approximate_latitude,d.approximate_longitude))',"live driver list rejects invalid GPS coordinates");
 
+// Live driver distance labels must never show NaN or a fabricated zero distance.
+const liveDistanceFormatterMatch=html.match(/const liveDriverDistanceLabel=distance=>[^;]+;/);
+if(!liveDistanceFormatterMatch) throw new Error("Live driver distance formatter could not be extracted.");
+const liveDriverDistanceLabel=vm.runInNewContext(liveDistanceFormatterMatch[0]+";liveDriverDistanceLabel");
+for(const [input,expected] of [[0,"0 m"],[950,"950 m"],[1250,"1.3 km"],[null,"Distance unavailable"],[undefined,"Distance unavailable"],["","Distance unavailable"],["NaN","Distance unavailable"],[-1,"Distance unavailable"]]){
+  if(!liveDriverDistanceLabel(input).startsWith(expected)) throw new Error("Unexpected live driver distance label for "+String(input));
+}
+requireText(html,"const distanceLabel=liveDriverDistanceLabel(driver.distance_m);","live driver cards validate distance before display");
+
 // Passenger offer eligibility must be reconciled periodically even while
 // Realtime is connected, because driver availability/location can change
 // without mutating the driver's existing offer row.
