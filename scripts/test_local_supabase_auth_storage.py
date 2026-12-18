@@ -888,7 +888,7 @@ def main():
        status,scheduled_at,journey_type)
     VALUES ('{race_booking_id}','{passenger_id}','ride','CI race pickup',
       'CI race destination','Igbara-Odo','Ekiti','car','pending',
-      now()+interval '5 minutes','local');
+      now()+interval '2 hours','local');
     INSERT INTO public.driver_offers
       (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
     VALUES ('{race_offer_a}','{race_booking_id}','{driver_id}',1800,
