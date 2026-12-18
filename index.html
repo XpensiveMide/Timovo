@@ -2227,7 +2227,15 @@ async function updatePassword(){
   document.getElementById("confirmNewPassword").value="";
   document.getElementById("passwordResetPanel").classList.add("hidden");
   timovoPasswordRecoveryActive=false;
-  message("authMessage","Your password has been changed successfully.");
+  // Revoke every existing session after a recovery password change. A reset
+  // should not leave a previously stolen or shared device authenticated.
+  const {error:sessionRevokeError}=await db.auth.signOut({scope:"global"});
+  if(sessionRevokeError){
+   status.textContent="Your password was changed, but TIMOVO could not confirm that other sessions were revoked. Sign out other devices from Account Settings after signing in again.";
+   message("authMessage","Your password has been changed. Please sign in again.");
+   return;
+  }
+  message("authMessage","Your password has been changed and all TIMOVO sessions have been signed out. Sign in again with your new password.");
  }catch(error){status.textContent="The password update could not be confirmed. Check your connection and sign in again before retrying.";}
  finally{button.disabled=false;}
 }
