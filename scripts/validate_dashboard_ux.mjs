@@ -1028,3 +1028,15 @@ for(const token of [
 ]) {
  if(!supportMigration.includes(token))throw new Error("Support case ownership or administrator authorization guard is missing: "+token);
 }
+
+const driverArrangementMigration=fs.readFileSync("supabase/migrations/20261218150000_reject_null_driver_vehicle_arrangement.sql","utf8").toLowerCase();
+if(!driverArrangementMigration.includes("v_arrangement is null or v_arrangement not in ('own_vehicle','partner_vehicle','rented_leased','no_vehicle')"))throw new Error("Driver vehicle arrangement RPC must reject missing or unsupported arrangement values.");
+for(const token of [
+ "if v_user_id is null",
+ "exists (select 1 from public.admin_users a where a.user_id = v_user_id)",
+ "p_partner_vehicle_permission is distinct from true",
+ "set is_available = false",
+ "revoke all on function public.driver_save_vehicle_access_details"
+]) {
+ if(!driverArrangementMigration.includes(token))throw new Error("Driver vehicle arrangement security safeguard is missing: "+token);
+}
