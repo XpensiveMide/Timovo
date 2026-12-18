@@ -803,11 +803,16 @@ def main():
       VALUES ('Igbara-Odo','Ekiti','Nigeria',true)
       ON CONFLICT (city,state,country) DO UPDATE SET is_active=true;
     {''.join(race_doc_rows)}
+    -- These synthetic approved vehicles represent an admin-reviewed state.
+    -- Bypass only the admin-only review-field guard while seeding local CI fixtures;
+    -- keep the real document integrity triggers and eligibility functions active.
+    ALTER TABLE public.vehicles DISABLE TRIGGER guard_vehicle_review_fields_trigger;
     UPDATE public.vehicles SET verification_status='approved',
       color='Silver',make='Toyota',model='Corolla'
     WHERE id='{vehicle_id}';
     UPDATE public.vehicles SET verification_status='approved'
     WHERE id='{race_vehicle_b_id}';
+    ALTER TABLE public.vehicles ENABLE TRIGGER guard_vehicle_review_fields_trigger;
     DO $eligibility_check$
     BEGIN
       IF NOT public.driver_has_current_license('{driver_id}')
