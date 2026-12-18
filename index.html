@@ -1117,12 +1117,14 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
 <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
-<details class="panel drive-opportunities-wrap" id="driveSection">
+<details class="panel drive-opportunities-wrap" id="driveSection" open>
  <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
  <section id="driverRecruitment">
  <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
  <h2>Earn with TIMOVO in your town</h2>
  <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
+ <p class="muted">You do not need to wait for rides to be active in your town to express interest. Create one TIMOVO account, open your Driver workspace and submit your application. Our team will review your details before any driving work is activated.</p>
+ <button class="primary" type="button" onclick="setAuthMode('signup');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'center'})">Create an account to apply as a driver</button>
  <section class="driver-public-ai" aria-labelledby="driverPublicAiTitle">
   <div class="driver-public-ai-top"><span class="driver-public-ai-orb" aria-hidden="true">✦</span><div><small>YOUR DRIVER JOURNEY, GUIDED</small><h3 id="driverPublicAiTitle">Meet TIMOVO Driver AI</h3><p>Get clear answers about joining, vehicle arrangements, documents, operating towns and getting ready to drive.</p></div></div>
   <div class="driver-public-ai-prompts" aria-label="Popular driver questions">
