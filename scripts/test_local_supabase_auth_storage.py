@@ -813,41 +813,7 @@ def main():
     UPDATE public.vehicles SET verification_status='approved'
     WHERE id='{race_vehicle_b_id}';
     ALTER TABLE public.vehicles ENABLE TRIGGER guard_vehicle_review_fields_trigger;
-    DO $eligibility_check$
-    BEGIN
-      IF NOT public.driver_has_current_license('{driver_id}')
-         OR NOT public.driver_has_current_license('{observer_id}') THEN
-        RAISE EXCEPTION 'Integrated race driver eligibility diagnostics: %',
-          (SELECT jsonb_agg(jsonb_build_object(
-            'driver_id', target.driver_id,
-            'eligible', public.driver_has_current_license(target.driver_id),
-            'documents', coalesce((
-              SELECT jsonb_agg(jsonb_build_object(
-                'type', d.document_type,
-                'status', d.review_status,
-                'valid_until', d.valid_until,
-                'path', d.object_path,
-                'file_exists', private.storage_object_is_current('driver-documents', d.object_path),
-                'latest', d.id = (
-                  SELECT newest.id FROM public.driver_verification_documents newest
-                  WHERE newest.driver_id = d.driver_id
-                    AND newest.document_type = d.document_type
-                  ORDER BY newest.submitted_at DESC, newest.id DESC LIMIT 1
-                )
-              ))
-              FROM public.driver_verification_documents d
-              WHERE d.driver_id = target.driver_id
-                AND d.document_type IN ('identity','drivers_license')
-            ), '[]'::jsonb)
-          ))
-          FROM (VALUES ('{driver_id}'::uuid), ('{observer_id}'::uuid)) target(driver_id));
-      END IF;
-      IF NOT public.vehicle_has_current_documents('{vehicle_id}')
-         OR NOT public.vehicle_has_current_documents('{race_vehicle_b_id}') THEN
-        RAISE EXCEPTION 'Integrated race fixtures must pass the real vehicle-document and private Storage eligibility checks';
-      END IF;
-    END;
-    $eligibility_check$;
+
     INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
       VALUES ('{driver_id}',7.5,5.0,now()),('{observer_id}',7.5,5.0,now())
       ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
@@ -925,6 +891,25 @@ def main():
             "vehicle_verification_documents", "admin_review_vehicle_document",
             f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-insurance-{index}.pdf"
         )
+    eligibility_sql = f"""
+    DO $eligibility_check$
+    BEGIN
+      IF NOT public.driver_has_current_license('{driver_id}')
+         OR NOT public.driver_has_current_license('{observer_id}') THEN
+        RAISE EXCEPTION 'Integrated race drivers must pass approved identity/licence and private Storage eligibility checks';
+      END IF;
+      IF NOT public.vehicle_has_current_documents('{vehicle_id}')
+         OR NOT public.vehicle_has_current_documents('{race_vehicle_b_id}') THEN
+        RAISE EXCEPTION 'Integrated race vehicles must pass approved document and private Storage eligibility checks';
+      END IF;
+    END;
+    $eligibility_check$;
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", eligibility_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PASS: real driver and vehicle eligibility checks passed after MFA-protected document approval")
     print("PASS: synthetic race documents were approved through the real AAL2 administrator review RPCs")
 
     race_sql_a = (
