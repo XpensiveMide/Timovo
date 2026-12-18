@@ -78,11 +78,14 @@ def main():
             user_id = (created.get("user") or created).get("id")
             if not user_id:
                 fail(f"Auth did not create the synthetic {role}")
+            # Register the user for cleanup immediately after creation. Token
+            # acquisition can fail independently, but must not orphan test users.
+            users[role] = {"id": user_id, "token": None}
             _, session, _ = request(
                 "POST", f"{api}/auth/v1/token?grant_type=password", anon_headers,
                 {"email": email, "password": password}, expected={200}
             )
-            users[role] = {"id": user_id, "token": session["access_token"]}
+            users[role]["token"] = session["access_token"]
 
         passenger_id, driver_id = users["passenger"]["id"], users["driver"]["id"]
         fixture_sql = f"""
