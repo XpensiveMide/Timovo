@@ -1,0 +1,71 @@
+# TIMOVO Express & Logistics — Mobile QA Plan
+
+**Status:** Pre-release checklist for PR #34. This document does not certify that the feature is deployed or manually tested.
+
+## Safety boundary
+
+- Run functional tests only against an isolated staging Supabase project or the disposable local Supabase stack.
+- Never enter production customer credentials, upload real identity documents, or create test deliveries against the live TIMOVO database.
+- Do not use the Cloudflare preview for authenticated testing while it points to the live Supabase project.
+- Use synthetic names, phone numbers, addresses, parcels, and images.
+- Keep PR #34 unmerged until the owner reviews the results and explicitly approves release.
+
+## iPhone layout checks
+
+Test Safari on an iPhone in portrait orientation, then repeat in landscape if practical.
+
+- [ ] Booking form fits the screen without horizontal scrolling.
+- [ ] Express and Logistics service selection reveals the recipient and parcel fields.
+- [ ] Labels, validation messages, and required-field indicators remain readable.
+- [ ] On-screen keyboard does not hide the active field or the submit/continue action.
+- [ ] Buttons and upload controls are easy to tap and do not overlap.
+- [ ] Booking confirmation shows the parcel summary and masks the recipient phone number.
+- [ ] Passenger delivery timeline is readable at narrow screen widths.
+- [ ] Long package descriptions and delivery notes wrap without breaking the layout.
+- [ ] Proof image fits the screen and does not expose a public storage URL.
+- [ ] Driver milestone controls remain visible and distinguishable on a small screen.
+
+## Passenger booking checks
+
+Use a synthetic passenger and synthetic booking in isolated staging.
+
+- [ ] A normal ride booking still works without delivery-only fields.
+- [ ] Express booking rejects missing recipient name, invalid Nigerian phone, missing category, and missing description.
+- [ ] Logistics booking applies the same required-field validation.
+- [ ] Valid recipient and parcel details are saved and appear after a fresh page load.
+- [ ] Confirmation masks the recipient phone number.
+- [ ] Passenger sees only bookings belonging to that passenger.
+- [ ] Passenger sees the ordered handover timeline for their own delivery.
+- [ ] Passenger cannot access proof before a delivered event exists.
+- [ ] Passenger can access the temporary proof link after a valid delivered event.
+
+## Driver handover checks
+
+Use a synthetic driver assigned to the synthetic delivery.
+
+- [ ] Driver sees recipient and parcel details for the assigned delivery.
+- [ ] Driver can confirm pickup.
+- [ ] Driver can mark the parcel in transit after pickup.
+- [ ] Driver can record an attempted or unsuccessful delivery with the required note.
+- [ ] Driver must confirm handover before marking delivered.
+- [ ] Driver must provide an allowed image file as proof before marking delivered.
+- [ ] Driver cannot skip or replay invalid status transitions.
+- [ ] Driver cannot update a delivery assigned to another driver.
+- [ ] Driver cannot upload proof for a booking that is not active/assigned.
+
+## Privacy and failure checks
+
+- [ ] An unrelated signed-in test account cannot read the delivery timeline.
+- [ ] An unrelated account cannot obtain a signed proof URL.
+- [ ] Proof remains inaccessible to the passenger until delivery is completed.
+- [ ] Public bucket access is disabled.
+- [ ] Invalid MIME types and files over the configured size limit are rejected.
+- [ ] Refreshing either workspace does not lose persisted booking details or tracking events.
+- [ ] A network failure displays a recoverable message and does not falsely show a successful status update.
+- [ ] A failed event write does not display the milestone as completed.
+
+## Release evidence to record
+
+For each test, record: device/browser, test environment, scenario, pass/fail, and a short note. Do not include real customer personal data or authentication secrets.
+
+Release remains blocked until isolated staging or device testing is complete and reviewed.
