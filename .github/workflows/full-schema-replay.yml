@@ -5,16 +5,13 @@ on:
     branches:
       - release/launch-candidate
       - main
-  push:
-    branches:
-      - feature/role-private-ai
 
 permissions:
   contents: read
 
 concurrency:
   group: timovo-schema-replay-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: true # A newer PR revision supersedes the previous replay; only the PR event triggers this workflow.
 
 jobs:
   replay:
