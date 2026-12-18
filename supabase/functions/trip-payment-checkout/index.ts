@@ -191,6 +191,17 @@ Deno.serve(async (req) => {
       error: "We could not confirm whether Paystack started this checkout. Do not try to pay again yet; refresh your bookings shortly or contact TIMOVO support."
     }, 503, origin);
   }
-  await admin.from("trip_payment_attempts").update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id);
-  return reply({ authorization_url: result.data.authorization_url, reference, amount: amountNaira, currency: "NGN", message: "Continue to Paystack to complete payment." }, 200, origin);
+  const { data: savedCheckout, error: checkoutUrlSaveError } = await admin.from("trip_payment_attempts")
+    .update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id).eq("status", "pending")
+    .select("id").maybeSingle();
+  if (checkoutUrlSaveError || !savedCheckout) {
+    // Paystack has already initialized this reference. Preserve the usable URL,
+    // but record the persistence failure for safe recovery and operations review.
+    console.error("Paystack checkout URL could not be persisted", {
+      attemptId: attempt.id, error: checkoutUrlSaveError?.message ?? "No pending attempt row was updated"
+    });
+  }
+  return reply({ authorization_url: result.data.authorization_url, reference, amount: amountNaira, currency: "NGN",
+    checkout_url_persisted: Boolean(savedCheckout) && !checkoutUrlSaveError,
+    message: "Continue to Paystack to complete payment." }, 200, origin);
 });
