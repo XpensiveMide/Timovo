@@ -150,3 +150,12 @@ The driver-to-passenger additional-workspace request, MFA-protected admin review
 - This prevents approval/readiness based only on a database row or an unrelated file path. It does not authenticate the document issuer, prove the document is genuine, or perform OCR/facial/plate matching. Human review remains mandatory.
 - The app's existing upload paths were checked: driver documents use `auth-user-id/random-uuid.ext`; vehicle documents use `auth-user-id/vehicle-id/random-uuid.ext`. The private buckets are configured with a 10 MB limit and accepted PDF/JPEG/PNG/HEIC/HEIF MIME types.
 - Migration is staged only and has not been applied to production or replayed in an isolated database. Validate storage metadata behaviour, function privileges, backups and rollback before release.
+
+### Preview-only AI environment gate
+- The AI endpoint accepts the production hostname `timovo.pages.dev` as before.
+- Non-production preview hostnames ending in `.timovo.pages.dev` are accepted only when the preview environment has `TIMOVO_AI_PREVIEW_ENABLED=true`.
+- The production hostname does not depend on this preview flag. Do not add the flag to the Production environment; configure it only for a dedicated Preview environment when an authorised preview test is planned.
+- Other hostnames remain blocked, and the request Origin must still match the request URL origin. Existing Supabase session validation, passenger/driver workspace checks, admin allow-list and admin AAL2 checks remain mandatory.
+- This is a host-level preview gate, not a substitute for role authorization or rate limiting. The current in-memory request limiter is best-effort per worker isolate and is not a global abuse-control system.
+- The flag has not been enabled in Cloudflare and no preview deployment has been made. Test only after confirming the Preview/Production variable scopes in Cloudflare; never change Production as part of preview testing.
+
