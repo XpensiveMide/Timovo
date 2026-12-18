@@ -215,7 +215,7 @@ for (const value of [
   'db.storage.from("profile-photos").upload(path,uploadFile',
   "uploadedFile?.path!==path",
   "TIMOVO could not confirm the uploaded photo.",
-  '.update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})',
+  '.update({avatar_url:data.publicUrl})',
   '.eq("id",uploadUserId).select("id,avatar_url").maybeSingle()',
   '.select("id,avatar_url").eq("id",uploadUserId).maybeSingle()',
   "verifiedAvatar.id!==uploadUserId",
@@ -226,10 +226,11 @@ for (const value of [
   'db.auth.updateUser({data:{avatar_url:currentProfileAvatarUrl}})',
   "profilePhotoUploadInProgress=true"
 ]) requireText(photoUpload, value, "photo upload invariant: " + value);
+if (photoUpload.includes("updated_at")) throw new Error("Profile photo upload must not submit the database-managed timestamp.");
 
 const photoUploadOrder = [
   '.upload(path,uploadFile',
-  '.update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()})',
+  '.update({avatar_url:data.publicUrl})',
   'if(avatarSaveError||!savedAvatar||savedAvatar.id!==uploadUserId||savedAvatar.avatar_url!==data.publicUrl)',
   '.select("id,avatar_url").eq("id",uploadUserId).maybeSingle()',
   'if(avatarReadError||!verifiedAvatar||verifiedAvatar.id!==uploadUserId||verifiedAvatar.avatar_url!==data.publicUrl)',
@@ -258,12 +259,15 @@ for (const value of [
   "expectedProfileRole=window.timovoAccountRole||null",
   "window.timovoAccountRole===expectedProfileRole",
   "authResult.data?.user?.id!==profileUserId",
-  '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()})',
+  '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl})',
   '.eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle()',
   "savedProfile.id!==profileUserId",
   '(savedProfile.avatar_url||"")!==avatarUrl',
   'db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})'
 ]) requireText(profileSave, value, "profile save invariant: " + value);
+if (profileSave.includes("updated_at") || profileSave.includes("role:")) {
+  throw new Error("Profile editor must not submit system-managed timestamp or role fields.");
+}
 
 // Passenger booking must guard duplicate submissions, validate the route and
 // phone number, enforce schedule bounds, and let the database own final rules.
@@ -809,5 +813,17 @@ requireText(driverFareOfferActions, '"Your quoted fare: ₦"+amount.toLocaleStri
 requireText(driverFareOfferActions, "The passenger will see your selected vehicle and quoted fare.", "fare review must tell drivers what the passenger will see");
 requireText(driverFareOfferActions, "Assignment happens only after passenger acceptance.", "sending a quote must not assign a trip before passenger acceptance");
 
+
+// The official support inbox must be reachable from public and signed-in support surfaces.
+const officialSupportEmail = "timovo.official@gmail.com";
+for (const [label, snippet] of [
+  ["public footer", '<footer>© 2026 TIMOVO · Every Move, Elevated. · Nationwide location directory; service activates area by area<br><span style="display:inline-block;margin-top:7px">Official support: <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request"'],
+  ["account safety support", '<a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request" style="font-weight:800;color:#52752f">timovo.official@gmail.com</a>'],
+  ["support centre", 'Prefer email? <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Support%20Request"'],
+  ["driver recruitment", '<p class="muted">Driver recruitment questions? Email <a href="mailto:timovo.official@gmail.com?subject=TIMOVO%20Driver%20Enquiry"']
+]) {
+  if (!html.includes(snippet)) throw new Error("Official support email missing from " + label);
+}
+if ((html.match(/mailto:timovo\.official@gmail\.com/g) || []).length < 4) throw new Error("Official support email must be linked from public and account support surfaces.");
 
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");

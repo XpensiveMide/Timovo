@@ -5,17 +5,23 @@ on:
     branches:
       - feature/simple-role-dashboards
       - release/launch-candidate
+      - feature/role-private-ai
     paths:
       - "index.html"
       - "scripts/validate_dashboard_ux.mjs"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/migrations/**"
       - ".github/workflows/dashboard-ux-validation.yml"
   pull_request:
     branches:
       - feature/dual-workspace-account-foundation
       - main
+      - release/launch-candidate
     paths:
       - "index.html"
       - "scripts/validate_dashboard_ux.mjs"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/migrations/**"
       - ".github/workflows/dashboard-ux-validation.yml"
 
 permissions:

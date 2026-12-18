@@ -2,7 +2,7 @@
 
 ## Critical restore-compatibility blocker — do not run
 
-The current workflow still uses raw `pg_dump` custom format. Supabase explicitly warns that raw `pg_dump` includes Supabase-managed internals and can cause permission errors during restore. This implementation is therefore **not approved for production export**.
+The current workflow uses the Supabase CLI `supabase db dump` for filtered application role/schema/data exports; it does not invoke raw `pg_dump` custom format directly. The CLI export still excludes Supabase-managed Auth and Storage data, so the workflow remains **not approved for production export** until a supported Auth recovery path and complete isolated restore are proven.
 
 The official Supabase CLI `supabase db dump` command runs `pg_dump` with additional flags that exclude Supabase-managed schemas, explicitly including `auth` and `storage`. Its `--data-only` and `--role-only` modes do not override that managed-schema exclusion. Therefore this CLI logical dump must **not** be treated as proof that `auth.users`, password hashes, MFA factors, refresh tokens, or Storage metadata are backed up. Supabase's separate platform “Restore to a new project” feature may preserve Auth records under its eligibility conditions, but it is not the same as the CLI dump and is not currently an approved TIMOVO recovery path.
 
@@ -18,11 +18,11 @@ For custom objects inside managed schemas, current Supabase CLI documentation sa
 
 Supabase documents a separate schema-diff/export procedure for custom policies and triggers on managed `auth`/`storage` tables. TIMOVO must capture only its own custom objects—not copy Supabase's internal managed triggers/functions wholesale. The database data export should include Auth records and Storage metadata; the object bytes and bucket configuration still need separate verification/recovery. Raw `pg_dump` must not be substituted for the CLI-filtered commands.
 
-The separate “Restore to a new project” beta is another database cloning option, but it is not required merely to preserve Auth records if the CLI logical export is correctly configured. Regardless of method, Auth provider settings/API keys, Storage object bytes/settings, Edge Functions, Realtime settings, and other project configuration require separate recovery steps.
+The separate Supabase “Restore to a new project” capability may be an alternative recovery route only if the project is eligible and the exact restoration behavior is verified. Do not assume it is included in the CLI logical export or that it preserves every Auth/session detail. Regardless of method, Auth provider settings/API keys, Storage object bytes/settings, Edge Functions, Realtime settings, and other project configuration require separate recovery steps.
 
 **Correct conclusion:** the standard Supabase CLI application dump excludes managed Auth and Storage schema definitions. Supabase's Auth migration guidance separately confirms that Auth users and password hashes can be migrated using a full dashboard backup or SQL export/import through the CLI. The current repository workflow does **not** add a dedicated data-only dump of the `auth` schema and does not verify `auth.users` or `auth.identities`. A future implementation may evaluate a supported Auth export, but no Auth data export or restore is currently proven for TIMOVO. It must be validated in a disposable Supabase project with a compatible Auth schema version before any production export is approved. Existing sessions are preserved only if signing-key requirements are met; otherwise users must sign in again. The application database, custom managed-schema objects, Storage metadata, and Storage bytes each need separately validated restore steps.
 
-**Fail-closed control:** the GitHub Actions job requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. Before changing the workflow from raw `pg_dump` to the documented CLI flow or approving a live export, validate all of the following on a disposable target:
+**Fail-closed control:** the GitHub Actions job requires the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true` in addition to the manual confirmation checkbox. Leave this variable unset. The workflow already uses filtered Supabase CLI exports for application roles/schema/data. Before approving a live export, validate all of the following on a disposable target:
 
 1. Replace raw `pg_dump` with the documented Supabase CLI role/schema/data export for application database objects; verify the exact output against TIMOVO's schema and migrations.
 2. Validate the dedicated data-only `auth` schema dump against an isolated project with a compatible Auth schema version. Confirm users, identities, password sign-in, MFA factors, and sessions; verify signing-key/session behavior. Never print sensitive row contents or query password hashes ad hoc.
@@ -32,7 +32,7 @@ The separate “Restore to a new project” beta is another database cloning opt
 6. Recreate and verify project settings, Auth providers, secrets, Edge Functions, Realtime publications, and other configuration not included in the logical dump.
 7. Run end-to-end passenger/driver sign-in, profile access, booking history, and file-access checks.
 
-No production export or restore is approved by this runbook. Keep the workflow fail-closed until raw `pg_dump` is replaced by a validated export design, a supported Auth recovery path is proven, custom managed-schema objects are captured, and the complete isolated restore passes.
+No production export or restore is approved by this runbook. Keep the workflow fail-closed until the existing CLI application export is validated end-to-end, a supported Auth recovery path is proven, custom managed-schema objects are captured and restored, and the complete isolated restore passes.
 
 ## Safety model
 
@@ -40,7 +40,7 @@ No production export or restore is approved by this runbook. Keep the workflow f
 - Starting a run requires an explicit confirmation checkbox for exporting live production records and files.
 - PostgreSQL and all Supabase Storage object bytes are encrypted with GnuPG AES-256 before leaving the ephemeral GitHub runner.
 - The TIMOVO repository is public. Never commit production exports, decrypted archives, passphrases, service-role keys, or Dropbox tokens. This workflow does not create GitHub artifacts; it sends only encrypted archives directly to the existing Dropbox backup folders.
-- The workflow reads production data and writes three encrypted archives to Dropbox. It does not modify Supabase.
+- The workflow reads production data and writes six encrypted archives to Dropbox: role, schema, application data, Storage object bytes, Storage policy baseline, and Auth trigger baseline. It does not modify Supabase.
 - Uploads larger than 140 MiB fail safely rather than using an unverified chunked-upload flow.
 
 ## Required GitHub Actions secrets
@@ -63,12 +63,12 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 2. This workflow is not available for manual dispatch until its workflow file is present on the repository default branch. Keep this PR draft and unmerged until code review and an isolated restore plan are approved.
 3. After the PR is reviewed and merged to the default branch, open GitHub Actions and select “TIMOVO encrypted production backup (manual only)”.
 4. Select “Run workflow” and tick confirm_live_backup only when ready to export live production data.
-5. A future approved run may create encrypted archives in the documented folders. The Storage export, archive verifier, CLI-export structural verifier, and Dropbox upload helpers are now present and pass offline integrity tests. The workflow still does not create the Auth account-data archive described elsewhere in this runbook, and no complete Auth/Storage restore has been proven; therefore the workflow must not be approved or run against production.
+5. A future approved run may create encrypted archives in the documented folders. The Storage exporter, Storage archive verifier, CLI-export structural verifier, and Dropbox uploader are present. Offline tests exercise valid/tampered Storage archives and filtered SQL export acceptance/rejection; the Dropbox uploader is syntax-compiled but has not been tested against a live Dropbox upload. The workflow still does not create an Auth account-data archive, and no complete Auth/Storage restore has been proven; therefore it must not be approved or run against production.
 6. Check the workflow result and Dropbox file metadata. A green run confirms encrypted files were uploaded and byte sizes matched. It does not prove a complete project restore.
 
 ## Archive contents
 
-- The workflow source currently requests Supabase CLI filtered SQL dumps, but its backup helpers are missing and its complete restore path is unverified; this remains a production blocker. A separate data-only `auth` schema archive is created without Auth schema DDL; its restore has not yet been validated.
+- The workflow requests Supabase CLI filtered SQL dumps and includes Storage export/verification and Dropbox transfer helpers, but its complete restore path is unverified. A separate Auth account-data archive is not created; the Auth trigger baseline is not an Auth users/identities/password/MFA/session backup. This remains a production blocker.
 - There is currently no Auth account-data archive produced by this workflow. Do not assume that user identities, password sign-in continuity, MFA or sessions are backed up.
 - The Storage archive includes all bucket object bytes and a manifest with bucket IDs, object paths, byte sizes, and SHA-256 hashes.
 - The manifest and all user data are inside the encrypted archive.
@@ -79,9 +79,9 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 
 Before encryption, the workflow now runs three local checks on the runner:
 
-- `scripts/verify_database_backup.py` currently checks the PostgreSQL custom-format header and asks `pg_restore --list` to parse the archive. This validator must be redesigned for the eventual export format; passing an archive check alone does not prove Auth recovery.
-- `scripts/verify_auth_backup.py` confirms the Auth data archive contains `auth.users` and `auth.identities` table data entries. It does not prove a successful Auth restore or password sign-in.
+- `scripts/verify_supabase_cli_backup.py` checks that the filtered role, schema, and application data exports are present and rejects unexpected `auth.users` or `storage.objects` rows. It does not verify Auth recovery.
 - `scripts/verify_storage_backup.py` compares every archived Storage object against its manifest path, byte count, and SHA-256 digest.
+- The workflow decrypts each encrypted SQL archive and compares it byte-for-byte with its plaintext source before deleting the plaintext. It decrypts the Storage archive and verifies the tar manifest can be read. These checks prove encryption round-trip and archive integrity, not a successful project restore.
 
 These checks detect damaged or incomplete archive files before upload. They do not prove that PostgreSQL extensions, roles, Auth configuration, secrets, edge functions, or application behavior can be reconstructed. A clean isolated restore remains mandatory before declaring disaster recovery complete.
 
@@ -96,7 +96,7 @@ The backup requirement remains incomplete until the isolated database restore su
 
 ## Backup implementation status — 18 December 2026
 
-The encrypted-backup workflow is deliberately **not approved to run**. A source audit found that it calls helper scripts not present in this candidate branch (including the Supabase CLI dump verifier, Storage exporter/verifier, and Dropbox uploader). The runbook also describes an Auth data archive that the current workflow does not actually produce. This documentation mismatch is corrected here as a release blocker, not papered over.
+The encrypted-backup workflow is deliberately **not approved to run**. The current candidate branch contains the Supabase CLI dump verifier, Storage exporter/verifier, and Dropbox uploader helpers, but they do not provide a supported Auth account-data archive or a complete restore procedure. The remaining blocker is recovery completeness and restore evidence, not missing helper files.
 
 - Keep repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED` unset.
 - Do not run the workflow against production.

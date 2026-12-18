@@ -7,6 +7,7 @@ on:
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
   push:
     branches:
       - "feat/vehicle-verification-foundation"
@@ -15,6 +16,7 @@ on:
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
 
 permissions:
   contents: read

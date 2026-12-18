@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isRefundReconciliationTransactionStatus } from "../paystack-webhook/helpers.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://timovo.pages.dev",
@@ -12,7 +13,7 @@ async function getAuthoritativeProcessedRefundTotal(secret: string, paymentRefer
   const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(paymentReference)}`, { headers: { Authorization: `Bearer ${secret}` } });
   const txResult = await txResponse.json().catch(() => ({}));
   const tx = txResult?.data;
-  if (!txResponse.ok || !txResult?.status || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
+  if (!txResponse.ok || !txResult?.status || !isRefundReconciliationTransactionStatus(tx?.status) || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
       Number(tx?.amount) !== expectedAmountKobo || !Number.isSafeInteger(Number(tx?.id))) throw new Error("Paystack transaction verification failed");
   let totalKobo = 0, latestUpdatedAt = "", page = 1, pageCount = 1;
   do {
@@ -110,6 +111,42 @@ Deno.serve(async (req) => {
       await admin.from("trip_refund_requests").update({ status: "needs_attention", provider_status: "submission_outcome_unconfirmed", updated_at: new Date().toISOString() }).eq("id", claim.request_id).eq("status", "processing");
       return new Response(JSON.stringify({ status: "needs_attention", message: "Paystack's response could not confirm whether the refund was accepted. TIMOVO has paused retries to prevent a duplicate refund." }), { status: 202, headers });
     }
+  }
+
+  // Bind every Paystack response (including the normal success response) to
+  // the exact payment, amount, currency and stable refund reference we submitted.
+  const verifiedTransactionResponse = await fetch(
+    `https://api.paystack.co/transaction/verify/${encodeURIComponent(claim.payment_reference)}`,
+    { headers: { Authorization: `Bearer ${secret}` } },
+  ).catch(() => null);
+  const verifiedTransactionResult = verifiedTransactionResponse
+    ? await verifiedTransactionResponse.json().catch(() => ({}))
+    : {};
+  const verifiedTransaction = verifiedTransactionResult?.data;
+  const refundTransactionId = typeof refundData?.transaction === "object"
+    ? refundData.transaction?.id
+    : refundData?.transaction;
+  const refundMatchesSubmission = Boolean(
+    verifiedTransactionResponse?.ok && verifiedTransactionResult?.status &&
+    verifiedTransaction?.reference === claim.payment_reference &&
+    verifiedTransaction?.currency === "NGN" &&
+    Number.isSafeInteger(Number(verifiedTransaction?.id)) &&
+    refundTransactionId != null &&
+    String(refundTransactionId) === String(verifiedTransaction.id) &&
+    String(refundData?.reference ?? "") === claim.refund_reference &&
+    refundData?.currency === "NGN" &&
+    Number(refundData?.amount) === Number(claim.amount_kobo)
+  );
+  if (!refundMatchesSubmission) {
+    await admin.from("trip_refund_requests").update({
+      status: "needs_attention",
+      provider_status: "submission_response_unverified",
+      updated_at: new Date().toISOString(),
+    }).eq("id", claim.request_id).eq("status", "processing");
+    return new Response(JSON.stringify({
+      status: "needs_attention",
+      message: "Paystack's refund response could not be matched to this exact payment and refund request. TIMOVO has paused further action for manual reconciliation.",
+    }), { status: 202, headers });
   }
 
   const providerStatus = String(refundData.status ?? "pending").toLowerCase();

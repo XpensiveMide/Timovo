@@ -1,27 +1,38 @@
-name: TIMOVO custom schema replay (launch candidate and feature branches)
+name: TIMOVO targeted schema replay (isolated, read-only source)
 
 on:
   pull_request:
     branches:
+      - release/launch-candidate
       - main
-  workflow_dispatch:
+    paths:
+      - '.github/workflows/full-schema-replay.yml'
+      - 'supabase/migrations/**'
+      - 'supabase/config.toml'
+      - 'scripts/dump_public_schema.py'
+      - 'scripts/prepare_storage_schema_baseline.py'
+      - 'scripts/audit_migration_versions.py'
+      - 'scripts/test_local_supabase_auth_storage.py'
 
 permissions:
   contents: read
 
 concurrency:
   group: timovo-schema-replay-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # Let an active 45-minute isolated replay finish; newer PR revisions queue instead of cancelling Docker startup.
 
 jobs:
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54323/postgres
     steps:
       - name: Check out feature branch
         uses: actions/checkout@v4
+
+      - name: Audit migration version collisions
+        run: python3 scripts/audit_migration_versions.py
 
       - name: Install PostgreSQL client
         run: |
@@ -113,7 +124,7 @@ jobs:
           GRANT ALL ON TABLE public.driver_presence TO service_role;
           SQL
 
-      - name: Replay only feature migrations not present in live schema
+      - name: Replay the explicitly reconciled migration subset only
         if: steps.source.outputs.available == 'true'
         shell: bash
         run: |
@@ -126,14 +137,132 @@ jobs:
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
             20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
+            20261218050000_add_approved_passenger_workspace_access.sql \
+            20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql \
             20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
             20261217040000_correct_cancellation_notification_attribution.sql \
-            20261218010000_add_express_logistics_delivery_tracking.sql
+            20261218010000_add_express_logistics_delivery_tracking.sql \
+            20261218020000_add_admin_growth_contact_pipeline.sql \
+            20261218030000_add_partnership_support_category.sql \
+            20261218040000_add_admin_growth_analytics.sql \
+            20261218060000_restrict_profile_system_field_updates.sql \
+            20261218070000_add_admin_auth_security_event_feed.sql \
+            20261218080000_add_application_security_event_monitoring.sql \
+            20261218090000_add_driver_document_review_audit.sql \
+            20261218090100_enforce_private_document_object_integrity.sql \
+            20261218100000_fix_dispatch_vehicle_category_notifications.sql \
+            20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql \
+            20261218130000_fix_partnership_support_case_rpc.sql \
+            20261218150000_reject_null_driver_vehicle_arrangement.sql \
+            20261218160000_bind_driver_eligibility_to_private_document_objects.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
               -f "supabase/migrations/$migration"
           done
+
+      - name: Verify immediate and scheduled booking expiry guards
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            submit_def text;
+            accept_def text;
+          BEGIN
+            SELECT pg_get_functiondef(
+              'public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)'::regprocedure
+            ) INTO submit_def;
+            SELECT pg_get_functiondef(
+              'public.customer_accept_driver_offer(uuid)'::regprocedure
+            ) INTO accept_def;
+
+            IF submit_def NOT ILIKE '%v_booking.created_at <= pg_catalog.now() - interval ''30 minutes''%'
+              OR submit_def NOT ILIKE '%This immediate booking has expired%'
+              OR submit_def NOT ILIKE '%v_booking.scheduled_at <= pg_catalog.now()%'
+              OR submit_def NOT ILIKE '%v_booking.scheduled_at > pg_catalog.now() + interval ''30 minutes''%' THEN
+              RAISE EXCEPTION 'Driver offer submission is missing immediate or scheduled booking expiry enforcement';
+            END IF;
+
+            IF accept_def NOT ILIKE '%v_booking.created_at <= pg_catalog.now() - interval ''30 minutes''%'
+              OR accept_def NOT ILIKE '%This immediate booking has expired%'
+              OR accept_def NOT ILIKE '%v_booking.scheduled_at <= pg_catalog.now()%' THEN
+              RAISE EXCEPTION 'Passenger offer acceptance is missing immediate or scheduled booking expiry enforcement';
+            END IF;
+          END
+          $check$;
+          SQL
+
+      - name: Verify private driver document integrity trigger and execution boundary
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            v_trigger_count integer;
+            v_function_oid oid;
+          BEGIN
+            SELECT count(*) INTO v_trigger_count
+            FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public'
+              AND c.relname='driver_verification_documents'
+              AND t.tgname='disable_driver_after_core_document_upload'
+              AND NOT t.tgisinternal
+              AND (t.tgtype & 4) = 4
+              AND (t.tgtype & 2) = 0;
+
+            IF v_trigger_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one AFTER INSERT driver document eligibility trigger; found %',v_trigger_count;
+            END IF;
+
+            v_function_oid := 'private.disable_driver_after_core_document_upload()'::regprocedure;
+            IF has_function_privilege('anon',v_function_oid,'EXECUTE')
+              OR has_function_privilege('authenticated',v_function_oid,'EXECUTE')
+              THEN
+              RAISE EXCEPTION 'Trigger-only driver document helper is executable by an application role';
+            END IF;
+
+            IF has_function_privilege('anon',
+              'public.driver_has_current_driver_documents(uuid)', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'public.driver_has_current_driver_documents(uuid)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'private.storage_object_is_current(text,text)', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'private.storage_object_is_current(text,text)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Internal live-document predicates must not be directly executable by application roles';
+            END IF;
+
+            IF NOT has_function_privilege('authenticated',
+              'public.driver_has_current_license(uuid)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.driver_has_current_license(uuid)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Driver eligibility helper grants are incorrect';
+            END IF;
+
+            IF pg_get_functiondef(
+              'public.driver_has_current_license(uuid)'::regprocedure
+            ) NOT ILIKE '%driver_has_current_driver_documents%' THEN
+              RAISE EXCEPTION 'Driver licence eligibility is not wired to live private identity/licence object checks';
+            END IF;
+
+            IF pg_get_functiondef(
+              'public.driver_has_current_driver_documents(uuid)'::regprocedure
+            ) NOT ILIKE '%storage_object_is_current%'
+              OR pg_get_functiondef(
+                'public.driver_has_current_driver_documents(uuid)'::regprocedure
+              ) NOT ILIKE '%driver-documents%' THEN
+              RAISE EXCEPTION 'Driver document eligibility does not verify current private Storage objects';
+            END IF;
+          END
+          $check$;
+          SQL
 
       - name: Verify passenger vehicle labels map to driver dispatch categories
         if: steps.source.outputs.available == 'true'
@@ -147,6 +276,10 @@ jobs:
             actual text[];
             expected text[] := ARRAY['motorcycle','car','car','car','van','truck'];
             trigger_definition text;
+            scheduled_definition text;
+            arrangement_definition text;
+            support_definition text;
+            support_constraint text;
           BEGIN
             SELECT array_agg(
               CASE pg_catalog.lower(pg_catalog.btrim(label))
@@ -173,6 +306,41 @@ jobs:
               OR trigger_definition NOT ILIKE '%v_vehicle_category%'
               OR trigger_definition NOT ILIKE '%new.scheduled_at%' THEN
               RAISE EXCEPTION 'Driver notification trigger is missing normalized vehicle matching or dispatch timing safeguards';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'private.notify_drivers_of_scheduled_bookings_entering_dispatch_window()'::regprocedure
+            ) INTO scheduled_definition;
+            IF scheduled_definition NOT ILIKE '%economy car%'
+              OR scheduled_definition NOT ILIKE '%comfort car%'
+              OR scheduled_definition NOT ILIKE '%executive car%'
+              OR scheduled_definition NOT ILIKE '%v.vehicle_type = case%'
+              OR scheduled_definition NOT ILIKE '%driver_scheduled_booking_request%' THEN
+              RAISE EXCEPTION 'Scheduled dispatch notification is missing normalized vehicle matching';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.driver_save_vehicle_access_details(text,text,text,boolean,text,text)'::regprocedure
+            ) INTO arrangement_definition;
+            IF arrangement_definition NOT ILIKE '%v_arrangement is null%'
+              OR arrangement_definition NOT ILIKE '%v_arrangement not in%' THEN
+              RAISE EXCEPTION 'Driver vehicle arrangement RPC is missing explicit NULL-safe allow-list validation';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.customer_open_support_case(uuid,text,text,text)'::regprocedure
+            ) INTO support_definition;
+            IF support_definition NOT ILIKE '%partnership%'
+              OR support_definition NOT ILIKE '%p_category is null%' THEN
+              RAISE EXCEPTION 'Partnership support RPC is missing the category allow-list and NULL guard';
+            END IF;
+
+            SELECT pg_get_constraintdef(oid) INTO support_constraint
+            FROM pg_constraint
+            WHERE conrelid='public.support_cases'::regclass
+              AND conname='support_cases_category_check';
+            IF support_constraint IS NULL OR support_constraint NOT ILIKE '%partnership%' THEN
+              RAISE EXCEPTION 'Support case category constraint does not allow partnership enquiries';
             END IF;
           END
           $check$;
@@ -242,7 +410,7 @@ jobs:
           "
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
-          echo "Baseline restore and the dual-workspace migration replay succeeded."
+          echo "Schema baseline restore and targeted migration subset replay succeeded. This is not full branch-chain validation."
 
       - name: Verify Express and Logistics delivery security and transitions
         if: steps.source.outputs.available == 'true'
@@ -378,13 +546,16 @@ jobs:
             SELECT with_check INTO booking_insert_check
             FROM pg_policies
             WHERE schemaname='public' AND tablename='bookings'
-              AND policyname='Passenger accounts create their own pending bookings'
+              AND policyname='Passenger workspaces create their own pending bookings'
               AND cmd='INSERT';
             IF booking_insert_check IS NULL
               OR booking_insert_check NOT ILIKE '%customer_id%'
+              OR booking_insert_check NOT ILIKE '%status%'
+              OR booking_insert_check NOT ILIKE '%driver_id%'
               OR booking_insert_check NOT ILIKE '%admin_users%'
-              OR booking_insert_check ILIKE '%drivers%' THEN
-              RAISE EXCEPTION 'Passenger booking INSERT policy must preserve owner/pending/admin checks without excluding driver-record holders';
+              OR booking_insert_check NOT ILIKE '%timovo_has_passenger_workspace%'
+              OR booking_insert_check ILIKE '%public.drivers%' THEN
+              RAISE EXCEPTION 'Passenger booking INSERT policy must enforce owner, pending status, unassigned booking, approved passenger workspace and administrator exclusion without excluding approved dual-workspace drivers';
             END IF;
 
             FOREACH rpc IN ARRAY passenger_rpcs LOOP
@@ -418,6 +589,10 @@ jobs:
               OR rpc_definition NOT ILIKE '%is_available%'
               OR rpc_definition NOT ILIKE '%service_cities%' THEN
               RAISE EXCEPTION 'Passenger offer acceptance must retain driver, vehicle, licence, location and service-area readiness checks';
+            END IF;
+            IF rpc_definition NOT ILIKE '%timovo_has_passenger_workspace%'
+              OR rpc_definition NOT ILIKE '%An approved passenger workspace is required.%' THEN
+              RAISE EXCEPTION 'SECURITY DEFINER passenger offer acceptance must enforce the approved passenger-workspace grant';
             END IF;
 
             SELECT pg_get_functiondef(
@@ -634,6 +809,101 @@ jobs:
               OR position('new.passenger_counter_fare := null' in lower(enforce_def)) = 0
               OR position('new.driver_counter_fare := null' in lower(enforce_def)) = 0 THEN
               RAISE EXCEPTION 'Legacy counteroffer fields must be forced inert on every offer write';
+            END IF;
+          END
+          $check$;
+          SQL
+
+      - name: Verify growth pipeline, admin security feeds and profile field ACLs
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            auth_feed text;
+            app_feed text;
+            trigger_count integer;
+          BEGIN
+            IF to_regclass('public.growth_contacts') IS NULL
+              OR to_regclass('public.growth_contact_audit') IS NULL THEN
+              RAISE EXCEPTION 'Growth pipeline tables are missing';
+            END IF;
+            IF NOT has_function_privilege('authenticated',
+              'public.admin_list_growth_contacts(text,text,integer)', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.admin_list_growth_contacts(text,text,integer)', 'EXECUTE')
+              OR NOT has_function_privilege('authenticated',
+              'public.admin_get_growth_analytics()', 'EXECUTE')
+              OR has_function_privilege('anon',
+              'public.admin_get_growth_analytics()', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Growth pipeline/analytics RPC grants are incorrect';
+            END IF;
+            SELECT pg_get_functiondef(
+              'public.admin_get_growth_analytics()'::regprocedure
+            ) INTO app_feed;
+            IF position('assert_admin_mfa' in lower(app_feed)) = 0
+              OR position('admin_users' in lower(app_feed)) = 0
+              OR position('growth_contacts' in lower(app_feed)) = 0 THEN
+              RAISE EXCEPTION 'Growth analytics is missing MFA, admin allow-list or pipeline dependency';
+            END IF;
+
+            IF has_table_privilege('authenticated','public.profiles','UPDATE')
+              OR has_table_privilege('anon','public.profiles','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','role','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','id','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','created_at','UPDATE')
+              OR has_column_privilege('authenticated','public.profiles','updated_at','UPDATE')
+              OR NOT has_column_privilege('authenticated','public.profiles','full_name','UPDATE')
+              OR NOT has_column_privilege('authenticated','public.profiles','phone','UPDATE')
+              OR NOT has_column_privilege('authenticated','public.profiles','avatar_url','UPDATE') THEN
+              RAISE EXCEPTION 'Profile ACL must allow only full_name, phone and avatar_url updates';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.admin_list_auth_security_events(integer)'::regprocedure
+            ) INTO auth_feed;
+            IF position('assert_admin_mfa' in lower(auth_feed)) = 0
+              OR position('admin_users' in lower(auth_feed)) = 0
+              OR position('ip_address' in lower(auth_feed)) > 0
+              OR position('email' in lower(auth_feed)) > 0
+              THEN
+              RAISE EXCEPTION 'Authentication security feed is missing MFA/admin gate or includes a prohibited output field';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.admin_list_application_security_events(integer)'::regprocedure
+            ) INTO app_feed;
+            IF position('assert_admin_mfa' in lower(app_feed)) = 0
+              OR position('admin_users' in lower(app_feed)) = 0
+              OR position('actor_id' in lower(app_feed)) > 0
+              OR position('target_id' in lower(app_feed)) > 0 THEN
+              RAISE EXCEPTION 'Application security feed is missing MFA/admin gate or exposes event identifiers';
+            END IF;
+            IF to_regclass('private.timovo_security_events') IS NULL THEN
+              RAISE EXCEPTION 'Private application security event table is missing';
+            END IF;
+            SELECT count(*) INTO trigger_count
+            FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public'
+              AND t.tgname IN (
+                'timovo_security_booking_cancelled',
+                'timovo_security_driver_offer_created',
+                'timovo_security_refund_requested',
+                'timovo_security_vehicle_review_decided'
+              )
+              AND NOT t.tgisinternal;
+            IF trigger_count <> 4 THEN
+              RAISE EXCEPTION 'Expected four application security event triggers; found %',trigger_count;
+            END IF;
+            IF has_function_privilege('anon',
+              'private.capture_timovo_security_event()', 'EXECUTE')
+              OR has_function_privilege('authenticated',
+              'private.capture_timovo_security_event()', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Private security event trigger function must not be app-callable';
             END IF;
           END
           $check$;

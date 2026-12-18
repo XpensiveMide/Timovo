@@ -105,6 +105,21 @@ def main():
         )
         if not session.get("access_token"):
             fail(f"Password sign-in did not return a token for {role}")
+        # Confirm the access token resolves to the exact Auth user returned by
+        # the admin-create endpoint before using it in RLS/trigger integration
+        # tests. This catches fixture/session mix-ups before they look like
+        # production ownership-policy failures.
+        _, authenticated_user, _ = request(
+            "GET", f"{api}/auth/v1/user",
+            {"apikey": anon, "Authorization": f"Bearer {session['access_token']}"},
+            expected={200}
+        )
+        token_user_id = authenticated_user.get("id")
+        if token_user_id != user_id:
+            fail(
+                f"Auth fixture identity mismatch for {role}: "
+                f"created_user_id={user_id}, token_user_id={token_user_id}"
+            )
         users[role] = {"id": user_id, "token": session["access_token"]}
     print("PASS: local GoTrue created four synthetic users, matching profiles, and password sign-in succeeded")
 
@@ -460,6 +475,50 @@ def main():
           json.dumps({"returncode": booking_policy_probe.returncode,
                       "stdout": booking_policy_probe.stdout.strip(),
                       "stderr": booking_policy_probe.stderr.strip()}))
+    # Check the exact JWT context PostgREST supplies to SQL triggers. The
+    # direct psql probe above sets claims manually, so it cannot by itself prove
+    # the HTTP session reaches auth.uid() with the expected passenger identity.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "CREATE OR REPLACE FUNCTION public.ci_auth_context_probe() "
+         "RETURNS jsonb LANGUAGE sql STABLE AS $$ "
+         "SELECT jsonb_build_object('uid', auth.uid(), 'role', auth.role(), "
+         "'claims', current_setting('request.jwt.claims', true)) $$; "
+         "NOTIFY pgrst, 'reload schema'"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    # PostgREST reloads its schema cache asynchronously after NOTIFY. Poll
+    # briefly for the new test-only RPC instead of treating the normal cache
+    # propagation window as an integration failure.
+    auth_probe_headers = {
+        "apikey": anon,
+        "Authorization": f"Bearer {users['other']['token']}",
+    }
+    auth_probe_url = f"{api}/rest/v1/rpc/ci_auth_context_probe"
+    auth_probe_deadline = time.monotonic() + 15
+    while True:
+        auth_probe_status, http_auth_context, auth_probe_payload = request(
+            "POST", auth_probe_url, auth_probe_headers, {}, expected=None
+        )
+        if auth_probe_status == 200:
+            break
+        if auth_probe_status != 404 or time.monotonic() >= auth_probe_deadline:
+            fail(
+                "PostgREST auth-context probe did not become available after "
+                f"schema reload: HTTP {auth_probe_status}; "
+                f"body={auth_probe_payload[:400]!r}"
+            )
+        time.sleep(0.5)
+    http_auth_uid = (http_auth_context or {}).get("uid")
+    http_auth_role = (http_auth_context or {}).get("role")
+    if http_auth_uid != passenger_id or http_auth_role != "authenticated":
+        fail(
+            "PostgREST booking session has an unexpected SQL JWT identity: "
+            f"uid={http_auth_uid!r}, role={http_auth_role!r}, "
+            f"expected_uid={passenger_id!r}, expected_role='authenticated'"
+        )
+    print("PASS: PostgREST supplies the passenger's expected auth.uid() and authenticated role")
+
     booking_id = str(uuid.uuid4())
     booking_payload["id"] = booking_id
     rest(
@@ -738,10 +797,332 @@ def main():
     storage_read(None, False, "Anonymous user")
     print("PASS: private Storage object is readable by its owner and AAL2 admin only")
 
+    # Run a real two-session race against the restored integrated Supabase schema.
+    # Both synthetic drivers receive current document metadata and matching private
+    # Storage objects; the production eligibility helpers are not stubbed or replaced.
+    observer_id = str(uuid.UUID(users["observer"]["id"]))
+    race_vehicle_b_id = str(uuid.uuid4())
+    race_booking_id = str(uuid.uuid4())
+    race_offer_a = str(uuid.uuid4())
+    race_offer_b = str(uuid.uuid4())
+    race_driver_ids = [driver_id, observer_id]
+    race_vehicle_ids = [vehicle_id, race_vehicle_b_id]
+    race_object_paths = {"driver-documents": [], "vehicle-documents": []}
+
+    def upload_race_document(bucket, path):
+        request(
+            "POST", f"{api}/storage/v1/object/{bucket}/{path}",
+            {**service_headers, "Content-Type": "application/pdf", "x-upsert": "false"},
+            fake_pdf, expected={200}
+        )
+        race_object_paths[bucket].append(path)
+
+    race_doc_rows = []
+    for index, (race_driver_id, race_vehicle_id) in enumerate(zip(race_driver_ids, race_vehicle_ids)):
+        identity_path = f"{race_driver_id}/{run_tag}-race-identity-{index}.pdf"
+        licence_path = f"{race_driver_id}/{run_tag}-race-licence-{index}.pdf"
+        registration_path = f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-registration-{index}.pdf"
+        insurance_path = f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-insurance-{index}.pdf"
+        for bucket, object_path_value in (
+            ("driver-documents", identity_path),
+            ("driver-documents", licence_path),
+            ("vehicle-documents", registration_path),
+            ("vehicle-documents", insurance_path),
+        ):
+            upload_race_document(bucket, object_path_value)
+        race_doc_rows.extend([
+            f"""SELECT set_config('request.jwt.claim.sub','{race_driver_id}',true);
+                SELECT set_config('request.jwt.claims','{{"sub":"{race_driver_id}","role":"authenticated","aal":"aal1"}}',true);
+                INSERT INTO public.driver_verification_documents
+                (driver_id,document_type,object_path,review_status,valid_until)
+                VALUES ('{race_driver_id}','identity','{identity_path}','approved',NULL),
+                       ('{race_driver_id}','drivers_license','{licence_path}','approved',CURRENT_DATE+365);""",
+            f"""SELECT set_config('request.jwt.claim.sub','{race_driver_id}',true);
+                SELECT set_config('request.jwt.claims','{{"sub":"{race_driver_id}","role":"authenticated","aal":"aal1"}}',true);
+                INSERT INTO public.vehicle_verification_documents
+                (vehicle_id,driver_id,document_type,object_path,review_status,valid_until)
+                VALUES ('{race_vehicle_id}','{race_driver_id}','vehicle_registration','{registration_path}','approved',CURRENT_DATE+365),
+                       ('{race_vehicle_id}','{race_driver_id}','insurance','{insurance_path}','approved',CURRENT_DATE+365);""",
+        ])
+
+    race_seed_sql = f"""
+    INSERT INTO public.drivers
+      (id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city)
+    VALUES ('{observer_id}','approved',false,'own_vehicle','Ekiti','Igbara-Odo')
+    ON CONFLICT (id) DO UPDATE SET verification_status='approved',is_available=false,
+      operating_state='Ekiti',operating_city='Igbara-Odo';
+    UPDATE public.drivers SET verification_status='approved',is_available=false,
+      vehicle_arrangement='own_vehicle',
+      operating_state='Ekiti',operating_city='Igbara-Odo'
+    WHERE id='{driver_id}';
+    INSERT INTO public.vehicles
+      (id,driver_id,vehicle_type,make,model,color,plate_number,verification_status)
+    VALUES ('{race_vehicle_b_id}','{observer_id}','car','Honda','Accord','Black',
+      'CI-{run_tag[:8].upper()}B','pending');
+    INSERT INTO public.service_cities(city,state,country,is_active)
+      VALUES ('Igbara-Odo','Ekiti','Nigeria',true)
+      ON CONFLICT (city,state,country) DO UPDATE SET is_active=true;
+    {''.join(race_doc_rows)}
+    -- These synthetic approved vehicles represent an admin-reviewed state.
+    -- Bypass only the admin-only review-field guard while seeding local CI fixtures;
+    -- keep the real document integrity triggers and eligibility functions active.
+    ALTER TABLE public.vehicles DISABLE TRIGGER guard_vehicle_review_fields_trigger;
+    UPDATE public.vehicles SET verification_status='approved',
+      color='Silver',make='Toyota',model='Corolla'
+    WHERE id='{vehicle_id}';
+    UPDATE public.vehicles SET verification_status='approved'
+    WHERE id='{race_vehicle_b_id}';
+    ALTER TABLE public.vehicles ENABLE TRIGGER guard_vehicle_review_fields_trigger;
+
+    INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
+      VALUES ('{driver_id}',7.5,5.0,now()),('{observer_id}',7.5,5.0,now())
+      ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
+        longitude=excluded.longitude,updated_at=excluded.updated_at;
+    UPDATE public.drivers SET is_available=true
+    WHERE id IN ('{driver_id}','{observer_id}');
+    -- The SQL fixture runs as the database owner, so set the passenger JWT
+    -- context explicitly before exercising the real booking INSERT trigger.
+    SELECT set_config('request.jwt.claim.sub','{passenger_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{passenger_id}","role":"authenticated","aal":"aal1"}}',true);
+    INSERT INTO public.bookings
+      (id,customer_id,service_type,pickup,destination,city,state,vehicle_type,
+       status,scheduled_at,journey_type)
+    VALUES ('{race_booking_id}','{passenger_id}','ride','CI race pickup',
+      'CI race destination','Igbara-Odo','Ekiti','car','pending',
+      NULL,'local');
+    -- Offers are seeded after the real document-review RPCs approve both drivers.
+    CREATE OR REPLACE FUNCTION public.fixture_delay_integrated_acceptance()
+    RETURNS trigger LANGUAGE plpgsql AS $function$
+    BEGIN
+      IF NEW.id='{race_booking_id}' AND NEW.status='accepted' AND OLD.status='pending' THEN
+        PERFORM pg_sleep(1.5);
+      END IF;
+      RETURN NEW;
+    END;
+    $function$;
+    DROP TRIGGER IF EXISTS fixture_delay_integrated_acceptance ON public.bookings;
+    CREATE TRIGGER fixture_delay_integrated_acceptance
+      BEFORE UPDATE ON public.bookings
+      FOR EACH ROW EXECUTE FUNCTION public.fixture_delay_integrated_acceptance();
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_seed_sql],
+        check=True, capture_output=True, text=True, timeout=30
+    )
+
+    # The real INSERT guard intentionally forces every driver upload to pending.
+    # Approve these disposable fixtures through the same MFA-protected RPCs used
+    # by administrators; do not disable document review or integrity triggers.
+    admin_review_headers = {
+        **anon_headers,
+        "Authorization": f"Bearer {aal2_token}",
+    }
+
+    def approve_fixture_document(table, rpc, object_path_value):
+        lookup = subprocess.run(
+            ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+             f"SELECT id FROM public.{table} WHERE object_path='{object_path_value}'"],
+            check=True, capture_output=True, text=True, timeout=20
+        ).stdout.strip()
+        if not lookup:
+            fail(f"Could not find seeded {table} fixture for {object_path_value}")
+        review_status, review_result, review_body = request(
+            "POST", f"{api}/rest/v1/rpc/{rpc}", admin_review_headers,
+            {"p_document_id": lookup, "p_status": "approved",
+             "p_admin_note": "Disposable local CI fixture"},
+            expected={200}
+        )
+        if not isinstance(review_result, dict) or review_result.get("review_status") != "approved":
+            fail(
+                f"{rpc} did not confirm approval for {table} fixture {lookup}; "
+                f"HTTP {review_status}, response={review_body[:500]!r}"
+            )
+        persisted = subprocess.run(
+            ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+             f"SELECT review_status FROM public.{table} WHERE id='{lookup}'"],
+            check=True, capture_output=True, text=True, timeout=20
+        ).stdout.strip()
+        if persisted != "approved":
+            fail(
+                f"{rpc} returned approval but {table} fixture {lookup} persisted as "
+                f"{persisted!r}; response={review_body[:500]!r}"
+            )
+
+    for index, (race_driver_id, race_vehicle_id) in enumerate(zip(race_driver_ids, race_vehicle_ids)):
+        approve_fixture_document(
+            "driver_verification_documents", "admin_review_driver_document",
+            f"{race_driver_id}/{run_tag}-race-identity-{index}.pdf"
+        )
+        approve_fixture_document(
+            "driver_verification_documents", "admin_review_driver_document",
+            f"{race_driver_id}/{run_tag}-race-licence-{index}.pdf"
+        )
+        approve_fixture_document(
+            "vehicle_verification_documents", "admin_review_vehicle_document",
+            f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-registration-{index}.pdf"
+        )
+        approve_fixture_document(
+            "vehicle_verification_documents", "admin_review_vehicle_document",
+            f"{race_driver_id}/{race_vehicle_id}/{run_tag}-race-insurance-{index}.pdf"
+        )
+    eligibility_sql = f"""
+    DO $eligibility_check$
+    BEGIN
+      IF NOT public.driver_has_current_license('{driver_id}')
+         OR NOT public.driver_has_current_license('{observer_id}') THEN
+        RAISE EXCEPTION 'Integrated race drivers must pass approved identity/licence and private Storage eligibility checks';
+      END IF;
+      IF NOT public.vehicle_has_current_documents('{vehicle_id}')
+         OR NOT public.vehicle_has_current_documents('{race_vehicle_b_id}') THEN
+        RAISE EXCEPTION 'Integrated race vehicles must pass approved document and private Storage eligibility checks';
+      END IF;
+    END;
+    $eligibility_check$;
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", eligibility_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PASS: real driver and vehicle eligibility checks passed after MFA-protected document approval")
+    print("PASS: synthetic race documents were approved through the real AAL2 administrator review RPCs")
+
+    # The primary driver application starts with no_vehicle. The synthetic
+    # race vehicle represents a reviewed own-vehicle setup, so align that
+    # fixture state and go online only after the real document approvals.
+    race_online_sql = f"""
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',false);
+    SELECT public.driver_set_availability(true);
+    SELECT set_config('request.jwt.claim.sub','{observer_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{observer_id}","role":"authenticated","aal":"aal1"}}',false);
+    SELECT public.driver_set_availability(true);
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_online_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    # Refresh the disposable fixtures' presence timestamp after document review.
+    # The review workflow can take long enough for the original seeded location
+    # to exceed the real 90-second freshness window. Keep the live offer guard
+    # intact and provide a fresh location as an online driver would.
+    race_presence_refresh_sql = f"""
+    UPDATE public.driver_presence
+    SET latitude=7.5, longitude=5.0, updated_at=now()
+    WHERE driver_id IN ('{driver_id}','{observer_id}');
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_presence_refresh_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    # Offer creation is driver-owned and eligibility-gated. Insert only after
+    # MFA-protected review has approved each driver's identity, licence,
+    # registration and insurance documents.
+    race_offer_seed_sql = f"""
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',false);
+    -- Refresh immediately before each real offer trigger checks the 90-second
+    -- location window. Use clock_timestamp() so the value is current even
+    -- when this SQL batch has spent time in earlier statements.
+    INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
+    VALUES ('{driver_id}',7.5,5.0,clock_timestamp())
+    ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
+      longitude=excluded.longitude,updated_at=excluded.updated_at;
+    INSERT INTO public.driver_offers
+      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
+    VALUES ('{race_offer_a}','{race_booking_id}','{driver_id}',1800,
+      '{vehicle_id}',false,'none');
+    SELECT set_config('request.jwt.claim.sub','{observer_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{observer_id}","role":"authenticated","aal":"aal1"}}',false);
+    INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at)
+    VALUES ('{observer_id}',7.5,5.0,clock_timestamp())
+    ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,
+      longitude=excluded.longitude,updated_at=excluded.updated_at;
+    INSERT INTO public.driver_offers
+      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
+    VALUES ('{race_offer_b}','{race_booking_id}','{observer_id}',1900,
+      '{race_vehicle_b_id}',false,'none');
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_offer_seed_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    race_sql_a = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        f"SELECT set_config('request.jwt.claim.sub','{passenger_id}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{passenger_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
+        f"SELECT public.customer_accept_driver_offer('{race_offer_a}'); COMMIT;"
+    )
+    race_sql_b = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        f"SELECT set_config('request.jwt.claim.sub','{passenger_id}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{passenger_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
+        f"SELECT public.customer_accept_driver_offer('{race_offer_b}'); COMMIT;"
+    )
+    race_processes = [
+        subprocess.Popen(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", sql],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        for sql in (race_sql_a, race_sql_b)
+    ]
+    race_results = [proc.communicate(timeout=25) + (proc.returncode,) for proc in race_processes]
+    race_statuses = [result[2] for result in race_results]
+    if sorted(race_statuses) != [0, 1]:
+        fail("Integrated competing acceptance race expected exactly one winner; "
+             + json.dumps([{"stdout": x[0][-500:], "stderr": x[1][-800:], "status": x[2]} for x in race_results]))
+    race_assert_sql = f"""
+    DO $race_check$
+    DECLARE
+      v_booking public.bookings%rowtype;
+      v_accepted integer;
+      v_rejected integer;
+      v_expected_fare numeric;
+    BEGIN
+      SELECT * INTO v_booking FROM public.bookings WHERE id='{race_booking_id}';
+      IF v_booking.status <> 'accepted' OR v_booking.driver_id NOT IN ('{driver_id}','{observer_id}') THEN
+        RAISE EXCEPTION 'Integrated acceptance race left an invalid booking: %',v_booking;
+      END IF;
+      SELECT count(*) INTO v_accepted FROM public.driver_offers
+        WHERE booking_id='{race_booking_id}' AND status='accepted';
+      SELECT count(*) INTO v_rejected FROM public.driver_offers
+        WHERE booking_id='{race_booking_id}' AND status='rejected';
+      SELECT offered_fare INTO v_expected_fare FROM public.driver_offers
+        WHERE booking_id='{race_booking_id}' AND driver_id=v_booking.driver_id;
+      IF v_accepted<>1 OR v_rejected<>1 OR v_booking.agreed_fare IS DISTINCT FROM v_expected_fare THEN
+        RAISE EXCEPTION 'Integrated race did not preserve one final driver-set fare: accepted %, rejected %, fare %, expected %',
+          v_accepted,v_rejected,v_booking.agreed_fare,v_expected_fare;
+      END IF;
+      IF (SELECT is_available FROM public.drivers WHERE id=v_booking.driver_id) IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'Winning driver was not taken offline after acceptance';
+      END IF;
+    END
+    $race_check$;
+    SELECT 'integrated Supabase two-session passenger acceptance race passed' AS result;
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", race_assert_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "DROP TRIGGER IF EXISTS fixture_delay_integrated_acceptance ON public.bookings; "
+         "DROP FUNCTION IF EXISTS public.fixture_delay_integrated_acceptance();"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PASS: real integrated-schema passenger acceptance race serialized two independent authenticated sessions; one final driver-set fare won")
+
+
     # Remove the synthetic object and users from the local disposable stack.
     request(
         "DELETE", f"{api}/storage/v1/object/driver-documents",
-        {**service_headers}, {"prefixes": [object_path]}, expected={200}
+        {**service_headers}, {"prefixes": [object_path, *race_object_paths["driver-documents"]]}, expected={200}
+    )
+    request(
+        "DELETE", f"{api}/storage/v1/object/vehicle-documents",
+        {**service_headers}, {"prefixes": race_object_paths["vehicle-documents"]}, expected={200}
     )
     # Remove synthetic booking dependants before deleting Auth users.
     # The profiles.customer_id foreign key intentionally protects booking history.
@@ -757,6 +1138,29 @@ def main():
          f"OR driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
+    # Remove synthetic reviewed documents while the synthetic administrator
+    # still has an allow-listed AAL2 context. Auth-user deletion otherwise
+    # cascades reviewed_by references and correctly trips the document-review
+    # guard. This cleanup runs only in the disposable local database.
+    cleanup_documents_sql = f"""
+    SELECT set_config('request.jwt.claim.sub','{admin_id}',false);
+    SELECT set_config('request.jwt.claims','{{"sub":"{admin_id}","role":"authenticated","aal":"aal2"}}',false);
+    DELETE FROM public.driver_verification_documents
+      WHERE driver_id IN ('{driver_id}','{observer_id}');
+    DELETE FROM public.vehicle_verification_documents
+      WHERE driver_id IN ('{driver_id}','{observer_id}');
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", cleanup_documents_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    # With all reviewed synthetic documents removed through the authorised
+    # admin context, the allow-list row can now be removed before Auth deletion.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     for role in ("admin", "driver", "other", "observer"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
@@ -764,7 +1168,7 @@ def main():
         )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
+         "DROP FUNCTION IF EXISTS public.ci_auth_context_probe()"],
         check=True, capture_output=True, text=True, timeout=20
     )
     print("PASS: synthetic users and private test object cleaned up")

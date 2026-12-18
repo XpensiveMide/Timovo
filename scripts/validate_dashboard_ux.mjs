@@ -85,6 +85,23 @@ if(adminDocumentPriorityStart<0||adminDocumentPriorityEnd<0||
   throw new Error("Admin document queue must use the same deterministic submitted-at plus document-ID ordering as driver and database readiness checks.");
 }
 
+// Driver document feedback must clearly distinguish review states and offer a deliberate replacement path.
+const driverDocumentRendererStart=html.indexOf("async function loadDriverVerificationDocuments(){");
+const driverDocumentRendererEnd=html.indexOf("\nlet latestDriverVehicleListRequest",driverDocumentRendererStart);
+const driverDocumentRenderer=html.slice(driverDocumentRendererStart,driverDocumentRendererEnd);
+for(const token of ["Status: ","waiting for an administrator's review","Administrator's correction note: ","This approved document has expired","Prepare corrected replacement","typeSelect.value=doc.document_type"]) {
+ if(!driverDocumentRenderer.includes(token))throw new Error("Driver document status guidance is missing "+token);
+}
+if(driverDocumentRenderer.includes('db.storage.from("driver-documents").upload'))throw new Error("Viewing a rejected document must never trigger an automatic replacement upload.");
+
+const vehicleDocumentRendererStart=html.indexOf("async function loadDriverVehicleDocuments(){");
+const vehicleDocumentRendererEnd=html.indexOf("\\n\\n// Refresh driver information whenever the account refreshes.",vehicleDocumentRendererStart);
+const vehicleDocumentRenderer=html.slice(vehicleDocumentRendererStart,vehicleDocumentRendererEnd);
+for(const token of ["Status: ","waiting for an administrator's review","Administrator's correction note: ","This approved vehicle document has expired","Prepare corrected replacement","vehicleSelect.value=doc.vehicle_id","typeSelect.value=doc.document_type","order(\"id\",{ascending:false})"]) {
+ if(!vehicleDocumentRenderer.includes(token))throw new Error("Driver vehicle document guidance is missing "+token);
+}
+if(vehicleDocumentRenderer.includes('db.storage.from("vehicle-documents").upload'))throw new Error("Viewing an expired or rejected vehicle document must never trigger an automatic replacement upload.");
+
 const driverFormStart=html.indexOf('document.getElementById("vehicleForm").onsubmit');
 const driverFormEnd=html.indexOf("\n  const driverDocuments=await loadDriverVerificationDocuments();",driverFormStart);
 const driverForms=html.slice(driverFormStart,driverFormEnd);
@@ -115,6 +132,14 @@ for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & su
 }
 for (const label of ["Availability", "Trip requests", "Active trips", "Completed trips"]) {
   if (!html.includes('["' + label + '"')) throw new Error("Missing driver primary action: " + label);
+}
+// Driver onboarding must distinguish a saved vehicle arrangement from a complete online-ready arrangement.
+if(!html.includes("hasRecordedVehicleArrangementDetails") ||
+   !html.includes("driver.partner_vehicle_permission === true") ||
+   !html.includes("driver.rental_provider || \"\"") ||
+   !html.includes("ready: hasRecordedVehicleArrangementDetails") ||
+   !html.includes('expiryRequired?doc.valid_until<=localDateString():doc.valid_until<localDateString()')) {
+  throw new Error("Driver onboarding checklist must require partner/rental details and report licence expiry consistently with online eligibility.");
 }
 if(!html.includes("const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;") ||
    !html.includes("      }finally{\n        if(isApplicantContextCurrent())button.disabled=false;\n      }")){
@@ -174,7 +199,7 @@ if (!driverDashboardSource.includes("const clearDriverOperationalPanels=()=>{") 
 
 if (!html.includes("async function loadDriverDashboard()")) throw new Error("Driver dashboard loader is missing.");
 if (!html.includes("function openPublicBooking()")) throw new Error("Public booking entry point is missing.");
-for (const id of ["publicBookRide", "publicSmartBookingPanel", "driveSection"]) {
+for (const id of ["publicBookRide", "publicApplyDriver", "publicSignIn"]) {
   if (!html.includes('id="' + id + '"')) throw new Error("Missing public landing action: " + id);
 }
 if (html.includes('["Earn with TIMOVO"') || html.includes('["Communication settings"') || html.includes('["Privacy & account controls"')) {
@@ -188,7 +213,7 @@ const roleActionTargets = [
   "driverAvailability","driverOpenBookings","driverActiveTrips","driverCompletedTrips",
   "driverApplication","driverVehicles","driverWeeklyGoals","driverAiPanel","profilePanel",
   "adminOperationsOverview","adminBookingMonitor","adminApplications","ctPassengers",
-  "adminSafetyReports","adminDriverDocuments","ctTracking","ctRecords","ctVendors",
+  "adminSafetyReports","adminDriverDocuments","ctTracking","ctRecords","ctVendors","ctGrowthAi",
   "adminOverviewCards","timovoSecurityCentre","adminAiPanel"
 ];
 for (const target of roleActionTargets) {
@@ -487,7 +512,7 @@ const roleShortcutTargets = [
   "driverWeeklyGoals", "driverAiPanel", "adminOperationsOverview",
   "adminBookingMonitor", "adminApplications", "ctPassengers",
   "adminSafetyReports", "adminDriverDocuments", "ctTracking", "ctRecords",
-  "ctVendors", "adminOverviewCards", "timovoSecurityCentre", "adminAiPanel",
+  "ctVendors", "ctGrowthAi", "adminOverviewCards", "timovoSecurityCentre", "adminAiPanel",
   "supportCasesPanel", "profilePanel"
 ];
 for (const target of roleShortcutTargets) {
@@ -543,3 +568,564 @@ if(!profilePhotoInput.includes('type="file"')) throw new Error("Profile photo se
 
 
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
+
+
+{
+
+if (html.includes('id="publicOpenTimovoAi"') || html.includes('id="publicSmartBookingPanel"')) {
+  throw new Error("No AI assistant may appear on the public TIMOVO website.");
+}
+if (!html.includes('id="publicBookRide"') || !html.includes('id="publicApplyDriver"') || !html.includes('id="publicSignIn"')) {
+  throw new Error("The public homepage must expose Book a ride, Apply to become a driver, and a discreet Sign in link.");
+}
+if (!html.includes('function openPublicAccount(intent="login")')) throw new Error("Public calls to action must open the correct sign-in or driver application flow.");
+
+// TIMOVO AI must be private to its matching dashboard; the public website has no AI widget.
+if (html.includes('id="driverPublicAiSend"') || html.includes('id="driverPublicAiThread"') || html.includes('data-driver-question')) {
+  throw new Error("The public website must not expose a Driver AI assistant.");
+}
+const passengerAiStart = html.indexOf('id="passengerAiPanel"');
+const passengerDashboardStart = html.indexOf('id="passengerBookingsPanel"');
+const passengerDashboardEnd = html.indexOf('id="supportCasesPanel"', passengerDashboardStart);
+if (passengerAiStart < passengerDashboardStart || passengerAiStart > passengerDashboardEnd || !html.includes('["passengerBookingsPanel","passengerAiPanel","driverApplicationEntry","driverDashboard","adminDashboard"]')) throw new Error("Passenger AI must be moved into the passenger dashboard workspace.");
+if (!html.includes('["Passenger AI","Private help with bookings, journeys and safety","passengerAiPanel"]') || !html.includes('["Driver AI","Private guidance for safe and professional service","driverAiPanel"]') || !html.includes('["Admin AI","Private operational planning and platform guidance","adminAiPanel"]')) throw new Error("Each dashboard must provide a primary AI entry point.");
+const driverAiStart = html.indexOf('id="driverAiPanel"');
+const aiDriverDashboardStart = html.indexOf('id="driverDashboard"');
+const driverDashboardEnd = html.indexOf('moveTimovoRolePanelsIntoAccount()', aiDriverDashboardStart);
+if (driverAiStart < aiDriverDashboardStart || driverAiStart > driverDashboardEnd) throw new Error("Driver AI must live inside the driver dashboard.");
+const adminAiStart = html.indexOf('id="adminAiPanel"');
+const aiAdminDashboardStart = html.indexOf('id="adminDashboard"');
+const adminDashboardEnd = html.indexOf('async function loadAdminDashboard', aiAdminDashboardStart);
+if (adminAiStart < aiAdminDashboardStart || adminAiStart > adminDashboardEnd) throw new Error("Admin AI must live inside the administrator dashboard.");
+
+
+// Growth AI is an administrator-only campaign drafting workspace. It must not
+// publish, message contacts, or spend advertising money from the draft composer.
+for (const id of ["ctGrowthAi","growthAiAudience","growthAiChannel","growthAiLocation","growthAiGoal","growthAiBrief","growthAiGenerate","growthAiThread","growthAiStatus","growthAiPipeline","growthContactForm","growthContactList"]) {
+  if (!html.includes('id="' + id + '"') && !html.includes('.id="' + id + '"')) {
+    throw new Error("TIMOVO Growth AI is missing its campaign control: " + id);
+  }
+}
+if (!html.includes('["Growth AI","Prepare campaigns and partner outreach drafts","ctGrowthAi"]') ||
+    !html.includes('void sendTimovoAssistantMessage("admin","growthAiPrompt","growthAiThread","growthAiStatus","growthAiGenerate")') ||
+    !html.includes("if(!isCurrentAdminWorkspace()||!root.classList.contains(\"admin-authorized\"))")) {
+  throw new Error("Growth AI must use the MFA-protected Admin AI endpoint and remain inside the authorised Control Tower.");
+}
+if (!html.includes("Nothing is published, sent to contacts or paid for from this workspace.") ||
+    !html.includes("messages must only go to people who opted in") ||
+    !html.includes("do not claim live rides")) {
+  throw new Error("Growth AI must clearly enforce draft-only, consent-based outreach and honest service-availability claims.");
+}
+const adminCleanupStart=html.indexOf("function clearAdminPrivatePanels()");
+const adminCleanupEnd=html.indexOf("function clearAccountScopedWorkspace",adminCleanupStart);
+const adminCleanup=html.slice(adminCleanupStart,adminCleanupEnd);
+if(!adminCleanup.includes('"growthAiThread"')||!adminCleanup.includes('"growthAiPrompt"')||!adminCleanup.includes('"growthAiBrief"')||!adminCleanup.includes('getElementById("growthAiStatus")')) {
+  throw new Error("Growth AI drafts and campaign inputs must be cleared when administrator access is revoked.");
+}
+
+// The partner pipeline must be MFA-protected, record permission evidence, and never send outreach.
+for (const required of [
+ 'db.rpc("admin_list_growth_contacts"',
+ 'db.rpc("admin_create_growth_contact"',
+ 'db.rpc("admin_update_growth_contact"',
+ 'explicit_opt_in',
+ 'published_business_enquiry',
+ 'No message was sent.',
+ 'if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized"))'
+]) {
+ if(!html.includes(required))throw new Error("Growth contact pipeline is missing a security or workflow requirement: "+required);
+}
+if(!html.includes('growthForm.querySelectorAll("input,select,textarea")')||
+   !adminCleanup.includes('"growthContactList"')||
+   !adminCleanup.includes('getElementById("growthAiStatus")')) {
+ throw new Error("Growth pipeline private data and form values must be cleared when admin access is revoked.");
+}
+const migration=fs.readFileSync("supabase/migrations/20261218020000_add_admin_growth_contact_pipeline.sql","utf8");
+for(const required of [
+ 'alter table public.growth_contacts enable row level security',
+ 'alter table public.growth_contact_audit enable row level security',
+ 'perform public.assert_admin_mfa()',
+ 'public.admin_users',
+ 'explicit_opt_in',
+ 'published_business_enquiry',
+ 'suppressed',
+ 'create table if not exists public.growth_contact_audit',
+ 'revoke all on function public.admin_create_growth_contact',
+ 'grant execute on function public.admin_create_growth_contact'
+]) if(!migration.includes(required))throw new Error("Growth pipeline migration is missing a required security or consent control: "+required);
+if(/grant\s+(select|insert|update|delete|all)\s+on\s+public\.growth_contacts\s+to\s+(anon|authenticated)/i.test(migration))throw new Error("Growth contacts must not have direct table grants.");
+if(!migration.includes("limit greatest(1,least(coalesce(p_limit,100),200))"))throw new Error("Growth pipeline reads must enforce a bounded result limit.");
+if(!migration.includes("from (\n  select * from public.growth_contacts"))throw new Error("Growth pipeline result limit must be applied before JSON aggregation.");
+if(/sendGrowthCampaign|publishGrowthCampaign|bulkMessageGrowthContacts/.test(html))throw new Error("The draft-only partner pipeline must not expose a campaign publishing or bulk messaging action.");
+// Public recruitment and partnership interest must use existing authenticated workflows.
+if(!html.includes('id="publicApplyDriver"')||!html.includes('openPublicAccount("driver")')&&!html.includes("openPublicAccount('driver')")) throw new Error("Public driver application entry point is missing.");
+if(!html.includes('id="publicPartnerEnquiry"')||!html.includes("openPublicAccount('partnership')")||!html.includes('timovo_partnership_enquiry_intent')||!html.includes('value="partnership"')||!html.includes('customer_open_support_case')) throw new Error("Public partnership enquiry must route through authenticated support.");
+if(!html.includes("resumePartnershipEnquiry")||!html.includes("await openSupportCases()")) throw new Error("Partnership intent must resume after signup.");
+const partnershipMigration=fs.readFileSync("supabase/migrations/20261218030000_add_partnership_support_category.sql","utf8");
+if(!partnershipMigration.includes("alter table public.support_cases add constraint support_cases_category_check")||
+   !partnershipMigration.includes("'partnership'")||
+   partnershipMigration.includes("to anon")) {
+ throw new Error("Business partnership enquiries must extend the authenticated support workflow without opening anonymous contact access.");
+}
+const growthAnalyticsMigration=fs.readFileSync("supabase/migrations/20261218040000_add_admin_growth_analytics.sql","utf8");
+if(!growthAnalyticsMigration.includes("public.admin_get_growth_analytics")||
+   !growthAnalyticsMigration.includes("perform public.assert_admin_mfa()")||
+   !growthAnalyticsMigration.includes("public.admin_users")||
+   !growthAnalyticsMigration.includes("revoke all on function public.admin_get_growth_analytics() from public, anon")||
+   !growthAnalyticsMigration.includes("grant execute on function public.admin_get_growth_analytics() to authenticated")||
+   growthAnalyticsMigration.includes("email")||growthAnalyticsMigration.includes("phone")) {
+ throw new Error("Growth analytics must be an MFA-checked aggregate RPC without exposing contact details.");
+}
+for(const id of ["growthAiAnalytics","growthAnalyticsStatus","growthAnalyticsCards","growthAnalyticsBreakdowns"]) {
+ if(!html.includes('id="'+id+'"')&&!html.includes('.id="'+id+'"')) throw new Error("Growth analytics UI is missing "+id);
+}
+if(!html.includes('db.rpc("admin_get_growth_analytics")')||
+   !html.includes('window.timovoLoadGrowthAnalytics')||
+   !html.includes('await window.timovoLoadGrowthAnalytics()')||
+   !html.includes('"growthAnalyticsCards","growthAnalyticsBreakdowns"')) {
+ throw new Error("Growth analytics must load only in the protected admin workspace and clear on lockout.");
+}
+// Driver recruitment workspace includes aggregated state triage without exposing applicant contact details.
+for(const token of ["Recruitment progress by state","renderStateRecruitmentProgress","Pending over 7 days","adminDriverStateFilter","adminDriverSearch","Open secure contact & follow-up","Contact history"]) {
+ if(!html.includes(token))throw new Error("Driver recruitment workspace is missing "+token);
+}
+if(!html.includes('button.disabled=true;')||!html.includes('aria-label","Filter driver applications for "+state')) {
+ throw new Error("Applicants without a recorded state must not create a misleading state filter.");
+}
+if(!html.includes('admin_get_driver_recruitment_contact')||!html.includes('driver_recruitment_followups')) {
+ throw new Error("Recruitment contact and follow-up history must remain on the existing secure admin workflow.");
+}
+// The shared AI endpoint must enforce dashboard membership server-side on every request.
+const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
+if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
+  throw new Error("Every TIMOVO AI mode must require an authenticated session.");
+}
+if (aiEndpoint.includes("driver_public") || aiEndpoint.includes("CF-Connecting-IP") || aiEndpoint.includes('rateKey = "public-')) {
+  throw new Error("Unauthenticated public AI access must be removed.");
+}
+if (!aiEndpoint.includes('if (mode === "passenger" || mode === "booking")') ||
+    !aiEndpoint.includes('if (mode === "driver")') ||
+    !aiEndpoint.includes('if (mode === "admin")') ||
+    !aiEndpoint.includes('claims.aal !== "aal2"') ||
+    !aiEndpoint.includes('/rest/v1/admin_users') ||
+    !aiEndpoint.includes('/rest/v1/drivers')) {
+  throw new Error("Passenger, driver and administrator AI modes must retain independent server-side role checks.");
+}
+
+if (!aiEndpoint.includes('if (!mode) return json({ error: "Choose an authorised TIMOVO dashboard assistant." }, 400, url.origin);')) throw new Error("Unknown AI modes must be rejected rather than falling back to another role.");
+if (!aiEndpoint.includes('timovo_get_my_workspace_access') || !aiEndpoint.includes('workspaceAccess.passenger_allowed !== true') || !aiEndpoint.includes('claims.aal !== "aal2"')) throw new Error("Passenger AI must require a server-confirmed approved passenger workspace; admin AI must retain MFA.");
+
+}
+
+for(const token of ['id="accountSessionSecurity"','id="signOutAllSessionsButton"','signOutAllSessions()','db.auth.signOut({scope:"global"})','window.confirm("Sign out of TIMOVO on every device']) {
+ if(!html.includes(token))throw new Error("Account-wide session security control is missing "+token);
+}
+const authSecurityFeedMigration=fs.readFileSync("supabase/migrations/20261218070000_add_admin_auth_security_event_feed.sql","utf8").toLowerCase();
+for(const token of ["admin_list_auth_security_events","public.assert_admin_mfa()","auth.audit_log_entries","interval '30 days'","revoke all on function","from public, anon","to authenticated"]) {
+ if(!authSecurityFeedMigration.includes(token))throw new Error("Authentication security event feed migration is missing required MFA, scope or permission guard: "+token);
+}
+if(!authSecurityFeedMigration.includes("security definer") || !authSecurityFeedMigration.includes("set search_path=''"))throw new Error("Authentication audit feed must use a locked search path and guarded server-side execution.");
+for(const forbidden of ["ip_address","actor_id","actor_username","raw_payload"]) {
+ if(authSecurityFeedMigration.includes(forbidden))throw new Error("Authentication audit feed must not expose private identity or network fields: "+forbidden);
+}
+for(const token of ['id="refreshAdminAuthSecurityEvents"','id="adminAuthSecurityEventsStatus"','id="adminAuthSecurityEventsList"','db.rpc("admin_list_auth_security_events"','await loadAdminAuthSecurityEvents()']) {
+ if(!html.includes(token))throw new Error("Administrator authentication activity panel is missing "+token);
+}
+if(authSecurityFeedMigration.includes("->>'email'") || authSecurityFeedMigration.includes("->>'actor_id'") || authSecurityFeedMigration.includes("a.ip_address")) {
+ throw new Error("Authentication audit feed must not select private identity or network fields.");
+}
+const authSecurityLoaderStart=html.indexOf("async function loadAdminAuthSecurityEvents()");
+const authSecurityLoaderEnd=html.indexOf("\nasync function loadAdminServiceAreas",authSecurityLoaderStart);
+const authSecurityLoader=authSecurityLoaderStart>=0&&authSecurityLoaderEnd>authSecurityLoaderStart?html.slice(authSecurityLoaderStart,authSecurityLoaderEnd):"";
+for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
+ if(!authSecurityLoader.includes(token))throw new Error("Authentication activity loader must remain admin/MFA scoped and clear stale data: "+token);
+}
+if(!authSecurityLoader.includes('timeZone:"Africa/Lagos"'))throw new Error("Authentication activity timestamps must display in Nigeria local time.");
+const applicationSecurityMigration=fs.readFileSync("supabase/migrations/20261218080000_add_application_security_event_monitoring.sql","utf8").toLowerCase();
+for(const token of ["private.timovo_security_events","private.capture_timovo_security_event()","public.admin_list_application_security_events","public.assert_admin_mfa()","enable row level security","revoke all on table private.timovo_security_events","revoke all on function private.capture_timovo_security_event()","revoke all on function public.admin_list_application_security_events","from public,anon,authenticated","to authenticated","interval '15 minutes'","interval '5 minutes'","interval '24 hours'","booking_cancelled","driver_offer_created","refund_requested","vehicle_review_decided"]) {
+ if(!applicationSecurityMigration.includes(token))throw new Error("Application security monitoring migration is missing a required event, privacy or permission guard: "+token);
+}
+for(const forbidden of ["pickup","destination","plate_number","passenger_reason","admin_note","ip_address","email"]) {
+ if(applicationSecurityMigration.includes(forbidden))throw new Error("Application security event storage must not copy sensitive trip, document or contact details: "+forbidden);
+}
+for(const token of ['id="refreshAdminApplicationSecurityEvents"','id="adminApplicationSecurityEventsStatus"','id="adminApplicationSecurityEventsList"','db.rpc("admin_list_application_security_events"','await loadAdminApplicationSecurityEvents()']) {
+ if(!html.includes(token))throw new Error("Administrator application activity panel is missing "+token);
+}
+const applicationSecurityLoaderStart=html.indexOf("async function loadAdminApplicationSecurityEvents()");
+const applicationSecurityLoaderEnd=html.indexOf("\nasync function loadAdminServiceAreas",applicationSecurityLoaderStart);
+const applicationSecurityLoader=applicationSecurityLoaderStart>=0&&applicationSecurityLoaderEnd>applicationSecurityLoaderStart?html.slice(applicationSecurityLoaderStart,applicationSecurityLoaderEnd):"";
+for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
+ if(!applicationSecurityLoader.includes(token))throw new Error("Application activity loader must remain admin/MFA scoped and clear stale data: "+token);
+}
+const documentObjectIntegrityMigration=fs.readFileSync("supabase/migrations/20261218090100_enforce_private_document_object_integrity.sql","utf8").toLowerCase();
+for(const token of ["public.admin_review_driver_document","public.admin_review_vehicle_document","public.vehicle_has_current_documents","storage.objects","driver-documents","vehicle-documents","archived_at is null","is_delete_marker","v_document.driver_id::text || '/%'","v_document.driver_id::text || '/' || v_document.vehicle_id::text || '/%'","public.assert_admin_mfa()"]) {
+ if(!documentObjectIntegrityMigration.includes(token))throw new Error("Private document object integrity migration is missing a required storage, ownership or MFA guard: "+token);
+}
+if((documentObjectIntegrityMigration.match(/create or replace function/g)||[]).length!==7)throw new Error("Document integrity migration must define the storage-object helper, both review RPCs, both driver/vehicle readiness checkers, and both driver-eligibility safety triggers.");
+const driverReadinessStart=documentObjectIntegrityMigration.indexOf("public.driver_has_current_driver_documents");
+const driverReadiness=documentObjectIntegrityMigration.slice(driverReadinessStart);
+for(const token of ["driver-documents","private.storage_object_is_current","l.object_path like l.driver_id::text || '/%'","l.document_type = 'identity'","l.document_type = 'drivers_license'","l.valid_until >"]) {
+ if(!driverReadiness.includes(token))throw new Error("Driver online eligibility must require current, live private identity and licence objects: "+token);
+}
+const storageObjectHelper=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("create or replace function private.storage_object_is_current"),documentObjectIntegrityMigration.indexOf("revoke all on function private.storage_object_is_current"));
+for(const token of ["storage.objects","archived_at","is_delete_marker","pg_catalog.pg_attribute","execute v_sql into v_exists using p_bucket_id, p_object_path"]) {
+ if(!storageObjectHelper.includes(token))throw new Error("Storage object integrity helper must safely support available Storage schema versions: "+token);
+}
+const vehicleReadinessStart=documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents");
+const vehicleReadinessEnd=documentObjectIntegrityMigration.indexOf("public.driver_has_current_driver_documents",vehicleReadinessStart);
+const vehicleReadiness=documentObjectIntegrityMigration.slice(vehicleReadinessStart,vehicleReadinessEnd);
+for(const token of ["vehicle_registration","insurance","roadworthiness","vehicle-documents","private.storage_object_is_current","l.driver_id::text || '/' || l.vehicle_id::text || '/%'","l.valid_until >"]) {
+ if(!vehicleReadiness.includes(token))throw new Error("Vehicle online eligibility must require current approved private registration, insurance and roadworthiness files: "+token);
+}
+if(!vehicleReadiness.includes("not exists (") || !vehicleReadiness.includes("d.document_type = 'roadworthiness'")) {
+ throw new Error("Roadworthiness may only be optional when no roadworthiness record exists; an uploaded pending/rejected record must not be bypassed.");
+}
+const driverUploadGuardStart=documentObjectIntegrityMigration.indexOf("private.disable_driver_after_core_document_upload()");
+const driverUploadGuard=documentObjectIntegrityMigration.slice(driverUploadGuardStart);
+for(const token of ["new.document_type not in ('identity','drivers_license')","v_has_active_trip","public.bookings","accepted","arrived","in_progress","public.driver_offers","o.status = 'pending'","b.status = 'pending'","b.driver_id is null","public.notifications","driver_document_offer_withdrawn","is_available = false","return new"]) {
+ if(!driverUploadGuard.includes(token))throw new Error("Core driver document replacement must withdraw stale unassigned offers while preserving active trips: "+token);
+}
+if(!driverUploadGuard.includes("if not v_has_active_trip then") ||
+   driverUploadGuard.indexOf("update public.driver_offers")<driverUploadGuard.indexOf("if not v_has_active_trip then")) {
+ throw new Error("Pending offers must be withdrawn even during an active trip, without changing that trip or its live presence.");
+}
+const expiryMonitorStart=documentObjectIntegrityMigration.indexOf("private.disable_ineligible_online_drivers()");
+const expiryMonitor=documentObjectIntegrityMigration.slice(expiryMonitorStart);
+for(const token of ["returns integer","security definer","set search_path to 'pg_catalog', 'public', 'private'","public.driver_has_current_license(d.id)","public.driver_offers","o.status = 'pending'","b.status = 'pending'","b.driver_id is null","driver_document_offer_withdrawn","public.driver_presence","accepted","arrived","in_progress","return v_disabled"]) {
+ if(!expiryMonitor.includes(token))throw new Error("Scheduled core-document expiry/missing-file handling must disable eligible drivers, withdraw unassigned offers, and preserve active trips: "+token);
+}
+if(!expiryMonitor.includes("and not exists (") || !expiryMonitor.includes("where b.driver_id = d.id")) {
+ throw new Error("Scheduled driver offline action must exclude drivers with active trips.");
+}
+for(const token of ["public.vehicle_has_current_documents(v.id)","public.service_cities","sc.is_active = true","v.verification_status = 'approved'","public.driver_offers","b.status = 'pending'","b.driver_id is null"]) {
+ if(!expiryMonitor.includes(token))throw new Error("Driver expiry monitor must retain approved-vehicle and active-Nigeria-service-city rules and withdraw only unassigned offers: "+token);
+}
+const vehicleExpiryCheckerStart=documentObjectIntegrityMigration.indexOf("create or replace function public.vehicle_has_current_documents");
+const vehicleExpiryCheckerEnd=documentObjectIntegrityMigration.indexOf("create or replace function public.driver_has_current_driver_documents",vehicleExpiryCheckerStart);
+const vehicleExpiryChecker=documentObjectIntegrityMigration.slice(vehicleExpiryCheckerStart,vehicleExpiryCheckerEnd);
+for(const token of ["insurance","vehicle_registration","roadworthiness","vehicle-documents","private.storage_object_is_current","l.valid_until >","not exists ("]) {
+ if(!vehicleExpiryChecker.includes(token))throw new Error("Scheduled vehicle expiry/missing-file eligibility must fail closed for current private documents: "+token);
+}
+
+
+
+
+const driverObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_driver_document"),documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"));
+const vehicleObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"),documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents"));
+for(const [scope,guard,bucket] of [["driver",driverObjectGuard,"driver-documents"],["vehicle",vehicleObjectGuard,"vehicle-documents"]]) {
+ if(!guard.includes("if p_status = 'approved' and (") ||
+    !guard.includes("private.storage_object_is_current('"+bucket+"'") ||
+    !guard.includes("v_document.object_path is null")) {
+  throw new Error(scope+" document approval must require a live object in its private bucket through the shared Storage helper.");
+ }
+ if(!guard.includes("p_status = 'rejected'")) {
+  // Rejection must remain possible when an uploaded file is missing or malformed.
+  if(guard.indexOf("if p_status = 'approved' and (")<0) throw new Error(scope+" document rejection must not depend on file existence.");
+ }
+}
+const documentReviewFlagStart=html.indexOf("function adminDocumentReviewFlags(");
+const documentReviewFlagEnd=html.indexOf("\nfunction adminDocumentExpiryAttention",documentReviewFlagStart);
+const documentReviewFlagHelper=documentReviewFlagStart>=0&&documentReviewFlagEnd>documentReviewFlagStart?html.slice(documentReviewFlagStart,documentReviewFlagEnd):"";
+for(const token of ["drivers_license","insurance","roadworthiness","valid_until","object_path","expectedDriverId","Multiple pending versions","blocking:true"]) {
+ if(!documentReviewFlagHelper.includes(token))throw new Error("Driver/vehicle document review flags are missing a required metadata consistency check: "+token);
+}
+for(const token of ['"Resolve the blocking metadata flags before approval."','adminDocumentReviewFlags(doc,docs,"driver_id",false)','adminDocumentReviewFlags(doc,docs,"vehicle_id",true,vehicle.driver_id)']) {
+ if(!html.includes(token))throw new Error("Document approval controls are not enforcing visible metadata review flags: "+token);
+}
+const documentAuditMigration=fs.readFileSync("supabase/migrations/20261218090000_add_driver_document_review_audit.sql","utf8").toLowerCase();
+for(const token of ["private.driver_document_review_audit","private.capture_driver_document_review_audit()","public.admin_list_driver_document_review_audit","public.assert_admin_mfa()","enable row level security","revoke all on table private.driver_document_review_audit","revoke all on function private.capture_driver_document_review_audit()","revoke all on function public.admin_list_driver_document_review_audit","from public,anon,authenticated","to authenticated","new.review_status","new.reviewed_by","old.review_status","new.document_type","new.driver_id","new.vehicle_id"]) {
+ if(!documentAuditMigration.includes(token))throw new Error("Driver document review audit migration is missing a required audit, MFA or permission safeguard: "+token);
+}
+for(const forbidden of ["object_path","file_url","document_image","ip_address","email"]) {
+ if(documentAuditMigration.includes(forbidden))throw new Error("Document audit must not copy private file paths, document content or contact/network fields: "+forbidden);
+}
+for(const token of ['id="refreshDriverDocumentAudit"','id="driverDocumentAuditStatus"','id="driverDocumentAuditList"','db.rpc("admin_list_driver_document_review_audit"','await loadAdminDriverDocumentAudit()']) {
+ if(!html.includes(token))throw new Error("Administrator document decision history is missing "+token);
+}
+const documentAuditLoaderStart=html.indexOf("async function loadAdminDriverDocumentAudit()");
+const documentAuditLoaderEnd=html.indexOf("\nasync function loadAdminVehicleReviews",documentAuditLoaderStart);
+const documentAuditLoader=documentAuditLoaderStart>=0&&documentAuditLoaderEnd>documentAuditLoaderStart?html.slice(documentAuditLoaderStart,documentAuditLoaderEnd):"";
+for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation(","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
+ if(!documentAuditLoader.includes(token))throw new Error("Document decision history must remain admin/MFA scoped and clear stale data: "+token);
+}
+if(!html.includes('"driverDocumentAuditList"')||!html.includes('document.getElementById("driverDocumentAuditStatus")'))throw new Error("Document audit history must be cleared when administrator access is locked.");
+const adminMfaChallengeStart=html.indexOf('document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click"');
+const adminMfaChallengeEnd=html.indexOf("\n\nasync function loadAdminOperationsOverview()",adminMfaChallengeStart);
+const adminMfaChallenge=adminMfaChallengeStart>=0&&adminMfaChallengeEnd>adminMfaChallengeStart?html.slice(adminMfaChallengeStart,adminMfaChallengeEnd):"";
+for(const token of ["button.disabled = true","try {","db.auth.mfa.listFactors()","db.auth.mfa.challenge({ factorId: factor.id })","db.auth.mfa.verify({","finally {","isCurrentAdminMfaOperation(operation)"]) {
+ if(!adminMfaChallenge.includes(token))throw new Error("Administrator MFA challenge must safely handle asynchronous failures and stale operations: "+token);
+}
+if(adminMfaChallenge.indexOf("button.disabled = true")>adminMfaChallenge.indexOf("db.auth.mfa.listFactors()") ||
+   !adminMfaChallenge.includes('status.textContent = "Administrator tools remain locked."')) {
+ throw new Error("Administrator MFA challenge must prevent duplicate submissions and keep tools locked until verification.");
+}
+const passwordRecoveryStart=html.indexOf("async function updatePassword()");
+const passwordRecoveryEnd=html.indexOf("\nfunction timovoPasswordIssue",passwordRecoveryStart);
+const passwordRecovery=passwordRecoveryStart>=0&&passwordRecoveryEnd>passwordRecoveryStart?html.slice(passwordRecoveryStart,passwordRecoveryEnd):"";
+if(!passwordRecovery.includes('db.auth.updateUser({password})') ||
+   !passwordRecovery.includes('db.auth.signOut({scope:"global"})') ||
+   passwordRecovery.indexOf('db.auth.signOut({scope:"global"})')<passwordRecovery.indexOf('db.auth.updateUser({password})') ||
+   !passwordRecovery.includes("sessionRevokeError")) {
+ throw new Error("Password recovery must revoke all sessions after a successful password change and report revocation failures accurately.");
+}
+if(!html.includes('db.auth.resetPasswordForEmail(email,{redirectTo:"https://timovo.pages.dev"})')) {
+ throw new Error("Password recovery must return users to the production TIMOVO site.");
+}
+const profileSecurityMigration=fs.readFileSync("supabase/migrations/20261218060000_restrict_profile_system_field_updates.sql","utf8");
+for(const token of ["revoke update (id, role, created_at, updated_at)","on table public.profiles","from authenticated, anon","comment on column public.profiles.role"]) {
+ if(!profileSecurityMigration.toLowerCase().includes(token))throw new Error("Profile system-field migration is missing "+token);
+}
+const profileUpdateStart=html.indexOf('db.from("profiles").update(');
+const profileUpdate=profileUpdateStart<0?"":html.slice(profileUpdateStart,html.indexOf(").eq(",profileUpdateStart));
+if(profileUpdateStart<0 || /updated_at|\brole\s*:|\bid\s*:/.test(profileUpdate))throw new Error("Profile editor must not write system-managed profile fields.");
+const workspaceMigration=fs.readFileSync("supabase/migrations/20261218050000_add_approved_passenger_workspace_access.sql","utf8");
+const dispatchCategoryMigration=fs.readFileSync("supabase/migrations/20261218100000_fix_dispatch_vehicle_category_notifications.sql","utf8").toLowerCase();
+for(const token of ["notify_dispatch_ready_drivers_of_new_booking","lower(pg_catalog.btrim(coalesce(new.vehicle_type,'')))","when 'motorcycle' then 'motorcycle'","when 'economy car' then 'car'","when 'comfort car' then 'car'","when 'executive car' then 'car'","when 'van' then 'van'","when 'truck' then 'truck'","v.vehicle_type = v_vehicle_category","driver_presence","interval '90 seconds'","public.driver_has_current_license","public.vehicle_has_current_documents","sc.is_active = true","active_trip.status in ('accepted','arrived','in_progress')"]) {
+ if(!dispatchCategoryMigration.includes(token))throw new Error("New-booking dispatch notifications must normalize passenger vehicle labels and retain driver eligibility: "+token);
+}
+
+for(const token of ["workspace_role_requests","workspace_role_grants","workspace_role_request_audit","timovo_request_passenger_workspace","timovo_get_my_workspace_access","admin_list_workspace_role_requests","admin_decide_workspace_role_request","admin_list_workspace_role_audit","workspace_role_request_audit_created_idx","revoke update (id,role,created_at,updated_at) on public.profiles from authenticated","assert_admin_mfa","timovo_has_passenger_workspace","revoke all on public.workspace_role_requests from anon,authenticated","Passenger workspaces create their own pending bookings"]) {
+ if(!workspaceMigration.includes(token))throw new Error("Additional workspace migration is missing "+token);
+}
+if(!workspaceMigration.includes("revoke update (id,role,created_at,updated_at) on public.profiles from authenticated") ||
+   html.includes("updated_at:new Date().toISOString()") && html.includes('db.from("profiles").update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()})')) {
+ throw new Error("Profile system-managed fields must not be writable by the client; timestamps are database-managed.");
+}
+if(!html.includes('id="adminWorkspaceRoleAudit"') || !html.includes('id="workspaceRoleAuditList"') ||
+   !html.includes('admin_list_workspace_role_audit') || !html.includes('Locked until administrator MFA is verified.') ||
+   !html.includes('latestAdminWorkspaceAuditLoad')) {
+ throw new Error("Workspace permission audit must be MFA-protected, read-only and cleared on admin lockout.");
+}
+if(!html.includes('id="workspaceRoleRequestPanel"') || !html.includes('id="adminWorkspaceRoleRequests"') ||
+   !html.includes('timovo_request_passenger_workspace') || !html.includes('admin_decide_workspace_role_request') ||
+   !html.includes('admin_list_workspace_role_requests') || !html.includes('renderTimovoWorkspaceSwitcher(role,window.timovoAccountCapabilities)')) {
+ throw new Error("Driver workspace request, MFA-protected admin review, and approved workspace switcher must be present.");
+}
+if(!html.includes('workspaceAccess.passenger_allowed===true') || !html.includes('preferredWorkspace==="passenger"&&capabilities.passengerAllowed')) {
+ throw new Error("Workspace switching must use server-granted access, never a browser-selected role alone.");
+}
+for(const token of ["trip_payment_attempts","trip_refund_requests_select_own_or_admin","timovo_can_view_booking","timovo_can_view_driver_offer","customer_counter_driver_offer","customer_decline_driver_counteroffer","customer_get_pickup_code","v_count<>2","v_count<>3"]) {
+ if(!workspaceMigration.includes(token))throw new Error("Passenger workspace access migration is missing the guard for "+token);
+}
+if(!workspaceMigration.includes("v_count<>7") || !workspaceMigration.includes("public.timovo_has_passenger_workspace()")) {
+ throw new Error("Passenger RPCs and booking insertion must enforce the approved additional role.");
+}
+for(const token of ["customer_accept_driver_offer","customer_cancel_assigned_booking","customer_cancel_pending_booking","customer_decline_driver_offer","customer_get_assigned_driver_details","customer_get_driver_offer_summary","customer_request_trip_refund","regexp_replace(v_definition","(\\mBEGIN\\M)","chr(10)","Could not add an approved passenger-workspace guard"]) {
+ if(!workspaceMigration.includes(token))throw new Error("Passenger RPC migration must handle both legacy and strict-fare function definitions: "+token);
+}
+const strictFareMigration=fs.readFileSync("supabase/migrations/20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql","utf8").toLowerCase();
+for(const token of ["p_minimum_fare <> p_offered_fare","v_fare := v_offer.offered_fare","negotiation_status is distinct from 'none'","negotiation_enabled is distinct from false","revoke all on function public.customer_counter_driver_offer","no private terms are written"]) {
+ if(!strictFareMigration.toLowerCase().includes(token))throw new Error("Driver-set fare-only dispatch policy is incomplete: "+token);
+}
+
+const acceptanceStart=strictFareMigration.indexOf("create or replace function public.customer_accept_driver_offer");
+const acceptanceEnd=strictFareMigration.indexOf("$function$;",acceptanceStart);
+const acceptanceBody=acceptanceStart>=0&&acceptanceEnd>acceptanceStart?strictFareMigration.slice(acceptanceStart,acceptanceEnd):"";
+for(const token of [
+ "where id = v_booking_id for update",
+ "where id = v_driver_id for update",
+ "where id = p_offer_id and booking_id = v_booking_id and driver_id = v_driver_id",
+ "for update",
+ "negotiation_status is distinct from 'none'",
+ "negotiation_enabled is distinct from false",
+ "update public.driver_offers",
+ "where booking_id = v_booking_id and status = 'pending'",
+ "where driver_id = v_driver_id and id <> p_offer_id and status = 'pending'",
+ "update public.drivers set is_available = false"
+]) {
+ if(!acceptanceBody.includes(token))throw new Error("Offer acceptance must serialize booking/driver assignment and close competing offers: "+token);
+}
+if(acceptanceBody.indexOf("where id = v_driver_id for update")>acceptanceBody.indexOf("select 1 from public.bookings active_trip")) {
+ throw new Error("Driver lock must be acquired before checking active trips during offer acceptance.");
+}
+
+
+
+
+const scheduledDispatchMigration=fs.readFileSync("supabase/migrations/20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql","utf8").toLowerCase();
+for(const token of [
+ "private.notify_drivers_of_scheduled_bookings_entering_dispatch_window",
+ "when 'motorcycle' then 'motorcycle'",
+ "when 'economy car' then 'car'",
+ "when 'comfort car' then 'car'",
+ "when 'executive car' then 'car'",
+ "when 'van' then 'van'",
+ "when 'truck' then 'truck'",
+ "b.scheduled_at > pg_catalog.now()",
+ "b.scheduled_at <= pg_catalog.now() + interval '30 minutes'",
+ "dp.updated_at >= pg_catalog.now() - interval '90 seconds'",
+ "public.driver_has_current_license(d.id)",
+ "public.vehicle_has_current_documents(v.id)",
+ "active_trip.status in ('accepted','arrived','in_progress')",
+ "on conflict do nothing"
+]) {
+ if(!scheduledDispatchMigration.includes(token))throw new Error("Scheduled dispatch notification normalization or eligibility guard is missing: "+token);
+}
+if(!scheduledDispatchMigration.includes("v.vehicle_type = case")) {
+ throw new Error("Scheduled dispatch must match normalized booking categories to canonical vehicle categories.");
+}
+
+
+const bookingExpiryMigration=fs.readFileSync("supabase/migrations/20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql","utf8").toLowerCase();
+for(const token of [
+ "driver_submit_fare_offer(uuid,numeric,numeric,uuid)",
+ "customer_accept_driver_offer(uuid)",
+ "v_booking.created_at <= pg_catalog.now() - interval '30 minutes'",
+ "this immediate booking has expired",
+ "v_booking.scheduled_at <= pg_catalog.now()",
+ "this booking is outside its active dispatch window",
+ "the scheduled pickup time has passed",
+ "this scheduled booking is not yet in its driver dispatch window"
+]) {
+ if(!bookingExpiryMigration.toLowerCase().includes(token))throw new Error("Server-side immediate/scheduled booking expiry guard is missing: "+token);
+}
+const expiryAcceptanceStart=bookingExpiryMigration.indexOf("create or replace function public.customer_accept_driver_offer");
+const expiryAcceptanceEnd=bookingExpiryMigration.indexOf("$function$;",expiryAcceptanceStart);
+const expiryAcceptanceBody=expiryAcceptanceStart>=0&&expiryAcceptanceEnd>expiryAcceptanceStart?bookingExpiryMigration.slice(expiryAcceptanceStart,expiryAcceptanceEnd):"";
+if(!expiryAcceptanceBody.includes("public.admin_users") || expiryAcceptanceBody.includes("public.drivers d where d.id = (select auth.uid())")) {
+ throw new Error("Passenger offer acceptance must allow driver accounts with passenger-workspace access while excluding administrators.");
+}
+if(!expiryAcceptanceBody.includes("public.timovo_has_passenger_workspace()") || !expiryAcceptanceBody.includes("an approved passenger workspace is required.")) {
+ throw new Error("SECURITY DEFINER passenger offer acceptance must enforce the approved passenger-workspace grant.");
+}
+if(!html.includes('and(scheduled_at.is.null,created_at.gte.') || !html.includes('and(scheduled_at.gt.')) {
+ throw new Error("Driver dispatch list must hide immediate requests older than 30 minutes.");
+}
+// Official support contact must be consistent across both legal notices.
+// Keep the operating entity/data-controller identity explicitly unresolved until supplied.
+const termsNotice=fs.readFileSync("terms.html","utf8");
+const privacyNotice=fs.readFileSync("privacy.html","utf8");
+for(const [label,notice] of [["Terms of Service",termsNotice],["Privacy Notice",privacyNotice]]) {
+ if(!notice.includes('href="mailto:timovo.official@gmail.com"')) throw new Error(label+" must publish the official TIMOVO support email.");
+}
+if(!termsNotice.includes("does not by itself identify the legal operating entity")) throw new Error("Terms must not imply the support email identifies TIMOVO's legal operator.");
+if(!privacyNotice.includes("does not by itself identify the legal data controller")) throw new Error("Privacy Notice must not imply the support email identifies the legal data controller.");
+
+// Official support contact and secure in-app case workflow regression guards.
+const supportEmail="timovo.official@gmail.com";
+const supportContactCount=(html.match(/mailto:timovo\.official@gmail\.com/g)||[]).length;
+if(supportContactCount<4)throw new Error("Official support email must remain available in the footer, safety panel, Support Centre and driver recruitment area.");
+if(!html.includes('mailto:'+supportEmail+'?subject=TIMOVO%20Support%20Request'))throw new Error("Customer-facing support links must open a correctly addressed support email.");
+if(!html.includes('mailto:'+supportEmail+'?subject=TIMOVO%20Driver%20Enquiry'))throw new Error("Driver recruitment contact must use the official TIMOVO support email.");
+for(const token of [
+ '["Support cases","Contact TIMOVO and track replies","supportCasesPanel"]',
+ '["Support inbox","Respond to passenger and driver cases","supportCasesPanel"]',
+ 'id="supportCasesPanel"',
+ 'id="supportCaseCreate"',
+ 'onclick="submitSupportCase()"',
+ 'db.rpc("customer_open_support_case"',
+ 'db.rpc("customer_send_support_message"',
+ 'db.rpc(admin?"admin_list_support_cases"',
+ 'db.rpc("admin_reply_support_case"']) {
+ if(!html.includes(token))throw new Error("Existing secure in-app support workflow must be preserved: "+token);
+}
+const supportMigration=fs.readFileSync("supabase/migrations/20261215190000_create_secure_support_case_center.sql","utf8").toLowerCase();
+const supportCategoryMigration=fs.readFileSync("supabase/migrations/20261218030000_add_partnership_support_category.sql","utf8").toLowerCase();
+const supportRpcMigration=fs.readFileSync("supabase/migrations/20261218130000_fix_partnership_support_case_rpc.sql","utf8").toLowerCase();
+if(!supportRpcMigration.includes("p_category is null or p_category not in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Support case RPC must reject missing categories and accept the partnership category offered by the UI.");
+if(!supportRpcMigration.includes("v_booking.customer_id is distinct from v_user and v_booking.driver_id is distinct from v_user"))throw new Error("Support booking attachment must reject bookings not owned by the signed-in customer or driver, including NULL ownership fields.");
+
+if(!supportCategoryMigration.includes("category in ('trip','payment','account','driver','partnership','safety','other')"))throw new Error("Business and fleet partnership support category must remain enabled.");
+
+for(const token of [
+ "alter table public.support_cases enable row level security",
+ "alter table public.support_case_messages enable row level security",
+ "using(user_id=(select auth.uid()))",
+ "public.assert_admin_mfa()",
+ "exists(select 1 from public.admin_users a where a.user_id=v_user)",
+ "grant execute on function public.customer_open_support_case",
+ "grant execute on function public.customer_send_support_message",
+ "grant execute on function public.admin_list_support_cases",
+ "grant execute on function public.admin_reply_support_case"
+]) {
+ if(!supportMigration.includes(token))throw new Error("Support case ownership or administrator authorization guard is missing: "+token);
+}
+
+const driverArrangementMigration=fs.readFileSync("supabase/migrations/20261218150000_reject_null_driver_vehicle_arrangement.sql","utf8").toLowerCase();
+if(!driverArrangementMigration.includes("v_arrangement is null or v_arrangement not in ('own_vehicle','partner_vehicle','rented_leased','no_vehicle')"))throw new Error("Driver vehicle arrangement RPC must reject missing or unsupported arrangement values.");
+for(const token of [
+ "if v_user_id is null",
+ "exists (select 1 from public.admin_users a where a.user_id = v_user_id)",
+ "p_partner_vehicle_permission is distinct from true",
+ "is_available = false",
+ "revoke all on function public.driver_save_vehicle_access_details"
+]) {
+ if(!driverArrangementMigration.includes(token))throw new Error("Driver vehicle arrangement security safeguard is missing: "+token);
+}
+
+// Payment checkout must fail closed when the pending-attempt lookup fails.
+// The database partial unique index is the final concurrency guard; this
+// static regression check prevents accidental removal of either safeguard.
+const paymentCheckout=fs.readFileSync("supabase/functions/trip-payment-checkout/index.ts","utf8");
+const openPaymentIndex=fs.readFileSync("supabase/migrations/202612100002_prevent_duplicate_open_payments.sql","utf8").toLowerCase();
+if(!paymentCheckout.includes("error: pendingLookupError")) throw new Error("Payment checkout must capture pending-attempt lookup errors.");
+if(!paymentCheckout.includes("if (pendingLookupError) return reply(")) throw new Error("Payment checkout must stop safely when the pending-attempt lookup fails.");
+if(!paymentCheckout.includes("No new checkout was started.")) throw new Error("Pending payment lookup failure must tell the passenger no new checkout was started.");
+if(!openPaymentIndex.includes("create unique index if not exists trip_payment_attempts_one_open_paystack_per_booking")) throw new Error("Database must prevent concurrent open Paystack attempts for the same booking.");
+if(!openPaymentIndex.includes("status in ('created', 'pending')")) throw new Error("Open-payment uniqueness must cover both created and pending attempts.");
+
+if(!paymentCheckout.includes("const parsed: unknown = await req.json()")) throw new Error("Payment checkout must parse untrusted JSON as unknown.");
+if(!paymentCheckout.includes("typeof body.booking_id === \"string\"")) throw new Error("Payment checkout must reject non-string booking IDs.");
+if(!paymentCheckout.includes("typeof body.idempotency_key === \"string\"")) throw new Error("Payment checkout must reject non-string idempotency keys.");
+if(!paymentCheckout.includes("const idempotencyKey =")) throw new Error("Payment checkout must use a validated idempotency key.");
+if(!paymentCheckout.includes('"Idempotency-Key": idempotencyKey')) throw new Error("Paystack must receive only the validated idempotency key.");
+if(!paymentCheckout.includes("error: checkoutUrlSaveError")) throw new Error("Checkout URL persistence errors must be captured.");
+if(!paymentCheckout.includes("let checkoutUrlPersisted = Boolean(savedCheckout) && !checkoutUrlSaveError;") || !paymentCheckout.includes("if (!checkoutUrlPersisted)")) throw new Error("Checkout URL persistence must be checked without discarding the initialized Paystack URL.");
+if(!paymentCheckout.includes("checkout_url_persisted: checkoutUrlPersisted")) throw new Error("Checkout response must expose the final checkout URL persistence result.");
+if(!paymentCheckout.includes("We could not reach Paystack to verify the previous payment. No second checkout was started.")) throw new Error("Verification network failures must preserve the existing pending attempt.");
+if(paymentCheckout.includes("age < 30 * 60 * 1000")) throw new Error("Missing-checkout recovery must verify the existing Paystack reference immediately, not wait on an arbitrary age gate.");
+if(!paymentCheckout.includes("Retry only the database save, against the same attempt and same URL.")) throw new Error("Checkout URL recovery must retry persistence without reinitializing Paystack.");
+if(!paymentCheckout.includes("const retrySave = await admin.from(\"trip_payment_attempts\")")) throw new Error("Checkout URL persistence must have a bounded database-only retry.");
+if(!paymentCheckout.includes("checkout_url_persisted: checkoutUrlPersisted")) throw new Error("Checkout response must report the final persistence result after retry.");
+if(!paymentCheckout.includes("A network exception does not prove Paystack failed to initialize the reference.")) throw new Error("Initialization network failures must not be treated as definite payment failures.");
+const pendingRecoveryStart=paymentCheckout.indexOf("if (existingPending) {");
+const providerVerification=paymentCheckout.indexOf("transaction/verify/");
+const newPaymentInsert=paymentCheckout.indexOf('admin.from("trip_payment_attempts").insert({');
+if(pendingRecoveryStart<0||providerVerification<=pendingRecoveryStart||newPaymentInsert<=providerVerification) throw new Error("An unresolved pending attempt must be verified before a new payment attempt can be inserted.");
+if(paymentCheckout.split("transaction/initialize").length-1!==1) throw new Error("Payment recovery must not add another Paystack initialization path.");
+const paymentStatus=fs.readFileSync("supabase/functions/trip-payment-status/index.ts","utf8");
+if(!paymentStatus.includes("We could not reach Paystack to verify this payment. Its status has not been changed. Do not pay again; refresh and check again shortly.")) throw new Error("Payment return verification must give a safe retry response when Paystack is unreachable.");
+if(!paymentStatus.includes("catch {") || !paymentStatus.includes("let verifyResponse: Response;")) throw new Error("Payment return verification must catch provider network failures rather than leave an unhandled exception.");
+
+if (!paymentStatus.includes('.eq("payer_id", userData.user.id)')) throw new Error("Payment return lookup must be restricted to the authenticated payer.");
+for (const token of ["tx?.reference !== reference", "tx?.currency !== attempt.currency", "Number(tx?.amount) !== expectedKobo", 'String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)', 'attempt.status !== "pending"', "return reply({ status: \"pending\", reference"]) {
+ if (!paymentStatus.includes(token)) throw new Error("Payment return must validate Paystack reference, currency, exact amount, booking metadata and pending state: "+token);
+}
+if (!paymentStatus.includes("}, 503, origin);") || !paymentStatus.includes("attempt.status !== \"pending\"")) throw new Error("Unreachable Paystack must return a retryable 503 without changing a non-pending attempt.");
+
+
+const adminRefundSubmission=fs.readFileSync("supabase/functions/admin-submit-trip-refund/index.ts","utf8");
+for (const token of [
+  'verifiedTransaction?.reference === claim.payment_reference',
+  'verifiedTransaction?.currency === "NGN"',
+  'String(refundTransactionId) === String(verifiedTransaction.id)',
+  'String(refundData?.reference ?? "") === claim.refund_reference',
+  'Number(refundData?.amount) === Number(claim.amount_kobo)',
+  'status: "needs_attention"',
+  'provider_status: "submission_response_unverified"',
+]) {
+ if (!adminRefundSubmission.includes(token)) throw new Error("Admin refund submission must verify every provider response against the exact payment and request: "+token);
+}
+const paystackWebhook=fs.readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
+if (!paystackWebhook.includes("const expectedRequestAmountKobo = Math.round(Number(request.amount) * 100);") ||
+    !paystackWebhook.includes("eventAmountKobo !== expectedRequestAmountKobo") ||
+    !paystackWebhook.includes("Refund amount does not match the selected refund request")) {
+ throw new Error("Paystack refund webhooks must match the selected request's exact amount before changing refund status.");
+}
+
+
+
+
+// Driver-offer notifications must use one trigger path. Both same-version
+// migrations create triggers on the same events; the later ordered migration
+// removes the legacy path after extending the authoritative handler.
+const offerNotificationMigration=fs.readFileSync("supabase/migrations/20261215171000_notify_driver_when_passenger_declines_revised_fare.sql","utf8").toLowerCase();
+for(const token of [
+ "drop trigger if exists trg_notify_driver_offer_changes on public.driver_offers",
+ "drop trigger if exists trg_notify_new_driver_offer on public.driver_offers",
+ "tgname = 'trg_notify_dispatch_offer_events'",
+ "expected exactly one authoritative driver-offer notification trigger",
+ "new.negotiation_status = 'driver_counter_declined' and old.negotiation_status = 'driver_countered'"
+]) {
+ if(!offerNotificationMigration.includes(token)) throw new Error("Driver-offer notification migration must retain one authoritative trigger and notify the driver when a passenger declines a revised fare: "+token);
+}
