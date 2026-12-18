@@ -17,13 +17,13 @@ This checklist defines the release gates for the public TIMOVO website and first
 
 | Gate | Status | Evidence required |
 |---|---|---|
-| Current-main integration | Integrated on current-main snapshot; seven application checks passed on candidate `b89e4591e0b7d227058c3225f65a0fbc4d2256f6` | This candidate is based directly on current main; keep PR checks green. The latest isolated schema replay is still pending. |
-| Passenger/driver dual-workspace | Passed in an earlier isolated schema replay; latest candidate replay has not reached assertions; live end-to-end flow pending | Re-run isolated end-to-end sign-up and workspace switching against the latest candidate. |
+| Current-main integration | Integrated on current-main snapshot; seven application checks passed on candidate `b89e4591e0b7d227058c3225f65a0fbc4d2256f6` | This candidate is based directly on current main; keep PR checks green. The isolated schema replay passed on the immediately preceding code commit `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`; the current branch head is documentation-only. |
+| Passenger/driver dual-workspace | Passed in isolated schema replay on code commit `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`; live end-to-end flow pending | Run isolated end-to-end sign-up and workspace switching with separate test accounts. |
 | Driver registration and document submission | Existing schema verified; end-to-end test pending | Test identity, licence, vehicle, private uploads and admin decisions. |
 | Admin verification and dispatch eligibility | Existing policies and RPCs; end-to-end test pending | Prove pending/rejected/expired drivers cannot go online or receive/accept trips. |
 | Profile and iPhone uploads | Automated checks present; device test pending | Save profile photo and driver documents, reload, confirm persistence. |
 | Booking, offers and trip lifecycle | Automated regression coverage present; live workflow test pending | Passenger booking, driver quote, passenger accept/decline, pickup PIN, completion, cancellation. |
-| Express/Logistics delivery | Passed in an earlier isolated schema replay; latest candidate replay has not reached delivery assertions | Re-run delivery security/lifecycle assertions on the latest candidate, then complete authenticated proof upload/readback on a device and verify participant-only retrieval. |
+| Express/Logistics delivery | Passed in isolated schema replay on code commit `b89e4591e0b7d227058c3225f65a0fbc4d2256f6` | Complete authenticated proof upload/readback on a device and verify participant-only retrieval. |
 | Push notifications | Subscription backend and policy tests present; delivery sender not verified | Real device subscription and event delivery test. |
 | Payments/refunds | Live payments remain locked | Test-mode payment, webhook signature/idempotency, reconciliation and refund round-trip. |
 | Backup and recovery | Blocked / not approved | Backup helper scripts compile and offline integrity tests pass, but complete database + Auth + Storage restore and account/session continuity have not been proven. Do not set TIMOVO_BACKUP_PIPELINE_APPROVED or run a production export. |
@@ -35,7 +35,7 @@ This checklist defines the release gates for the public TIMOVO website and first
 - Candidate head: `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`.
 - Seven application checks on that exact commit passed: dashboard UX, driver onboarding, passenger/profile regression, inline JavaScript syntax, push-subscription function validation, and backup-helper validation.
 - The profile regression includes photo upload, persisted URL, fresh profile read, and cross-user private-folder rejection.
-- The newest full schema replay captured the schema-only application baseline and Storage bucket/policy baseline, but the disposable local Supabase stack startup is still in progress. Later migration/security/Auth/Storage assertions have not run on this candidate head. Earlier successful replay evidence must not be presented as proof for this latest commit.
+- The full isolated schema replay completed successfully on code commit `b89e4591e0b7d227058c3225f65a0fbc4d2256f6`: schema-only baseline restore, six pending feature migrations, Express/Logistics security and lifecycle, dual-workspace boundaries, driver-location privacy, strict driver-set fare RPC permissions/state invariants, and local Auth/TOTP/private Storage checks all passed. The current branch head `d4a1512eea264eaf83b4ca61b474d4dfdf057119` changes only this checklist documentation; no application code or migrations changed after the successful replay.
 - No production migration, production deployment, live backup export, or live payment enablement has been performed.
 
 ## Production safety
