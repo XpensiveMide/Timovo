@@ -886,7 +886,11 @@ for(const value of [
   "let deliveryUpdateInProgress=false;",
   "if(!isCurrent()||deliveryUpdateInProgress)return;",
   "controls.forEach(control=>control.disabled=true);",
-  "controls.forEach(control=>{if(control.isConnected)control.disabled=false;});"
+  "controls.forEach(control=>{if(control.isConnected)control.disabled=false;});",
+  "if(!token&&window.crypto?.getRandomValues){",
+  "window.crypto.getRandomValues(bytes);",
+  'proofPath=trip.id+"/"+token+"."+ext;',
+  'if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)){'
 ]) requireText(driverDeliverySection,value,"driver delivery milestone invariant: "+value);
 
 // Database-side controls are the authority: an assigned driver must be active,
