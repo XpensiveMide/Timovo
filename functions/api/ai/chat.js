@@ -131,19 +131,13 @@ export async function onRequest({ request, env }) {
 
 
   if (mode === "passenger" || mode === "booking") {
-    const [adminCheck, driverCheck] = await Promise.all([
-      fetch(SUPABASE_URL + "/rest/v1/admin_users?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
-        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
-      }),
-      fetch(SUPABASE_URL + "/rest/v1/drivers?select=id&id=eq." + encodeURIComponent(user.id) + "&limit=1", {
-        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
-      })
-    ]);
-    if (!adminCheck.ok || !driverCheck.ok) return json({ error: "Passenger dashboard access could not be verified." }, 403, url.origin);
-    const [admins, drivers] = await Promise.all([adminCheck.json(), driverCheck.json()]);
-    if ((Array.isArray(admins) && admins.some(row => row.user_id === user.id)) ||
-        (Array.isArray(drivers) && drivers.some(row => row.id === user.id))) {
-      return json({ error: "Passenger AI is available only inside an authorised passenger dashboard." }, 403, url.origin);
+    const adminCheck = await fetch(SUPABASE_URL + "/rest/v1/admin_users?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+    });
+    if (!adminCheck.ok) return json({ error: "Passenger dashboard access could not be verified." }, 403, url.origin);
+    const admins = await adminCheck.json();
+    if (Array.isArray(admins) && admins.some(row => row.user_id === user.id)) {
+      return json({ error: "Passenger AI is not available to administrator accounts." }, 403, url.origin);
     }
   }
 
