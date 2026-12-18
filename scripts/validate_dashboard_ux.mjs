@@ -937,3 +937,27 @@ if(acceptanceBody.indexOf("where id = v_driver_id for update")>acceptanceBody.in
 }
 
 
+
+
+const scheduledDispatchMigration=fs.readFileSync("supabase/migrations/20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql","utf8").toLowerCase();
+for(const token of [
+ "private.notify_drivers_of_scheduled_bookings_entering_dispatch_window",
+ "when 'motorcycle' then 'motorcycle'",
+ "when 'economy car' then 'car'",
+ "when 'comfort car' then 'car'",
+ "when 'executive car' then 'car'",
+ "when 'van' then 'van'",
+ "when 'truck' then 'truck'",
+ "b.scheduled_at > pg_catalog.now()",
+ "b.scheduled_at <= pg_catalog.now() + interval '30 minutes'",
+ "dp.updated_at >= pg_catalog.now() - interval '90 seconds'",
+ "public.driver_has_current_license(d.id)",
+ "public.vehicle_has_current_documents(v.id)",
+ "active_trip.status in ('accepted','arrived','in_progress')",
+ "on conflict do nothing"
+]) {
+ if(!scheduledDispatchMigration.includes(token))throw new Error("Scheduled dispatch notification normalization or eligibility guard is missing: "+token);
+}
+if(!scheduledDispatchMigration.includes("v.vehicle_type = case")) {
+ throw new Error("Scheduled dispatch must match normalized booking categories to canonical vehicle categories.");
+}
