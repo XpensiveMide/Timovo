@@ -13,6 +13,7 @@ let cacheNames=["timovo-prototype-v7","timovo-prototype-v8","unrelated-app-cache
 let claimCount=0;
 let skipWaitingCount=0;
 let precachedFiles=[];
+let cacheAddFailure=false;
 let cachePutCount=0;
 let cacheMatchCount=0;
 let networkFailure=false;
@@ -34,7 +35,7 @@ const self={
   skipWaiting:async()=>{skipWaitingCount++;},
   addEventListener:(name,handler)=>{handlers[name]=handler;}
 };
-vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async files=>{precachedFiles=files;},put:async()=>{if(cachePutFailure)throw new Error("quota exceeded");cachePutCount++;}}),keys:async()=>cacheNames,delete:async key=>{deletedCaches.push(key);return true;},match:async()=>{cacheMatchCount++;if(cacheMatchFailure)throw new Error("cache unavailable");return new Response("cached offline page");}}});
+vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async files=>{if(cacheAddFailure)throw new Error("precache failed");precachedFiles=files;},put:async()=>{if(cachePutFailure)throw new Error("quota exceeded");cachePutCount++;}}),keys:async()=>cacheNames,delete:async key=>{deletedCaches.push(key);return true;},match:async()=>{cacheMatchCount++;if(cacheMatchFailure)throw new Error("cache unavailable");return new Response("cached offline page");}}});
 
 async function runLifecycle(name){
   let promise;
@@ -63,6 +64,10 @@ async function runFetch(request){
   await runLifecycle("install");
   assert.deepEqual(Array.from(precachedFiles),["./","./index.html","./manifests.webmanifest"],"installation should precache only the app shell");
   assert.equal(skipWaitingCount,1,"successful installation should activate the updated service worker promptly");
+  cacheAddFailure=true;
+  await assert.rejects(runLifecycle("install"),/precache failed/,"failed precaching must fail installation");
+  assert.equal(skipWaitingCount,1,"a failed install must not skip waiting and replace the working worker");
+  cacheAddFailure=false;
 
   await runLifecycle("activate");
   assert.deepEqual(deletedCaches,["timovo-prototype-v7"],"activation must remove only obsolete TIMOVO caches");
@@ -153,7 +158,7 @@ async function runFetch(request){
   assert.deepEqual(opened,[]);
   assert.deepEqual(focused,["timovo"]);
 
-  console.log("PASS: install precaches the app shell and activates the updated worker");
+  console.log("PASS: install precaches the app shell and activates only after successful precaching");
   console.log("PASS: activation removes only obsolete TIMOVO caches and claims app clients");
   console.log("PASS: push payload cannot inject lock-screen text or external URLs");
   console.log("PASS: unknown and malformed payloads fall back to generic notification copy");
