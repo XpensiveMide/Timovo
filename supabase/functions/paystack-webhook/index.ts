@@ -197,7 +197,16 @@ Deno.serve(async (req) => {
   // not the local timeout label, is authoritative for whether money was captured.
   if (!["pending", "failed"].includes(attempt.status)) return new Response("Payment is not eligible for recovery", { status: 409 });
 
-  const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secretKey}` } });
+  // A temporary Paystack/network failure must be retryable. Do not mark the
+  // attempt paid or failed when authoritative verification is unavailable.
+  let verifyResponse: Response;
+  try {
+    verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { Authorization: `Bearer ${secretKey}` },
+    });
+  } catch {
+    return new Response("Paystack verification temporarily unavailable; retry webhook", { status: 503 });
+  }
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
