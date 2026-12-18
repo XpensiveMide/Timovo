@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-BASE = os.environ.get("SUPABASE_URL", "").rstrip("/")
+BASE = (os.environ.get("SUPABASE_URL") or os.environ.get("TIMOVO_SUPABASE_URL") or "").rstrip("/")
 KEY = os.environ.get("TIMOVO_SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
 if len(sys.argv) != 2:
     raise SystemExit("Usage: backup_supabase_storage.py output.tar.gz")
