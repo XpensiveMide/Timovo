@@ -247,6 +247,113 @@ jobs:
           test "$storage_formats_ok" = "t"
           echo "Baseline restore and the dual-workspace migration replay succeeded."
 
+      - name: Verify Express and Logistics delivery security and transitions
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            initial_fn text;
+            tracking_fn text;
+            bucket_is_private boolean;
+            bucket_limit bigint;
+          BEGIN
+            IF to_regclass('public.delivery_tracking_events') IS NULL THEN
+              RAISE EXCEPTION 'Missing delivery tracking event table';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_class
+              WHERE oid='public.delivery_tracking_events'::regclass
+                AND relrowsecurity
+            ) THEN
+              RAISE EXCEPTION 'Delivery tracking events must have RLS enabled';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname='public' AND tablename='delivery_tracking_events'
+                AND policyname='Delivery participants read tracking events'
+                AND cmd='SELECT'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname='public' AND tablename='delivery_tracking_events'
+                AND policyname='Assigned delivery drivers record tracking events'
+                AND cmd='INSERT'
+            ) THEN
+              RAISE EXCEPTION 'Delivery event participant-read or assigned-driver insert policy is missing';
+            END IF;
+            IF EXISTS (
+              SELECT 1
+              FROM pg_class c
+              CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+              WHERE c.oid='public.delivery_tracking_events'::regclass
+                AND acl.grantee=(SELECT oid FROM pg_roles WHERE rolname='authenticated')
+                AND acl.privilege_type IN ('UPDATE','DELETE')
+            ) THEN
+              RAISE EXCEPTION 'Delivery tracking history must not allow direct update or delete';
+            END IF;
+
+            SELECT public INTO bucket_is_private
+            FROM storage.buckets WHERE id='delivery-proof';
+            SELECT file_size_limit INTO bucket_limit
+            FROM storage.buckets WHERE id='delivery-proof';
+            IF bucket_is_private IS DISTINCT FROM false OR bucket_limit IS DISTINCT FROM 5242880 THEN
+              RAISE EXCEPTION 'Proof bucket must be private and limited to 5 MiB';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname='storage' AND tablename='objects'
+                AND policyname='Delivery participants read proof files'
+                AND cmd='SELECT'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname='storage' AND tablename='objects'
+                AND policyname='Assigned delivery drivers upload proof files'
+                AND cmd='INSERT'
+            ) THEN
+              RAISE EXCEPTION 'Private delivery proof storage policies are missing';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.timovo_set_initial_delivery_status()'::regprocedure
+            ) INTO initial_fn;
+            IF position('awaiting_pickup' in lower(initial_fn))=0
+              OR position('recipient_phone' in lower(initial_fn))=0
+              OR position('package_category' in lower(initial_fn))=0 THEN
+              RAISE EXCEPTION 'Delivery booking validation or initial status trigger is incomplete';
+            END IF;
+
+            SELECT pg_get_functiondef(
+              'public.timovo_apply_delivery_tracking_event()'::regprocedure
+            ) INTO tracking_fn;
+            IF position('auth.uid' in lower(tracking_fn))=0
+              OR position('proof_object_path' in lower(tracking_fn))=0
+              OR position('storage.objects' in lower(tracking_fn))=0
+              OR position('invalid delivery tracking transition' in lower(tracking_fn))=0
+              OR position('delivery_attempted' in lower(tracking_fn))=0
+              OR position('failed_delivery' in lower(tracking_fn))=0
+              OR position('set delivery_status = v_next_status' in lower(tracking_fn))=0 THEN
+              RAISE EXCEPTION 'Delivery actor, proof, transition or status-update enforcement is incomplete';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_trigger
+              WHERE tgrelid='public.bookings'::regclass
+                AND tgname='trg_timovo_set_initial_delivery_status'
+                AND NOT tgisinternal
+            ) OR NOT EXISTS (
+              SELECT 1 FROM pg_trigger
+              WHERE tgrelid='public.delivery_tracking_events'::regclass
+                AND tgname='trg_timovo_apply_delivery_tracking_event'
+                AND NOT tgisinternal
+            ) THEN
+              RAISE EXCEPTION 'Delivery lifecycle triggers are not attached';
+            END IF;
+          END
+          $check$;
+          SQL
+
       - name: Verify dual-workspace passenger and driver boundaries
         if: steps.source.outputs.available == 'true'
         shell: bash
