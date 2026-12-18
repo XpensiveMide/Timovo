@@ -664,6 +664,12 @@ requireText(cancellationNotificationMigration, "'This trip was cancelled by ' ||
 requireText(cancellationNotificationMigration, "'Your booking was cancelled by ' || v_customer_actor", "passenger must receive actor-specific cancellation copy");
 requireText(cancellationNotificationMigration, "recipients.user_id IS DISTINCT FROM new.driver_id", "assigned driver must not receive a duplicate open-request cancellation notice");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "both notification functions must use the database-recorded cancellation actor");
+requireText(cancellationNotificationMigration, "trg_notify_booking_status_change", "cancellation migration must fail closed if the passenger/assigned-driver status trigger is missing");
+requireText(cancellationNotificationMigration, "trg_notify_drivers_when_booking_becomes_unavailable", "cancellation migration must fail closed if the dispatch cancellation trigger is missing");
+requireText(cancellationNotificationMigration, "RAISE EXCEPTION", "cancellation migration must stop rather than silently replacing unused functions");
+requireText(cancellationNotificationMigration, "p.proname = 'notify_booking_status_change'", "status trigger must be wired to the expected notification function");
+requireText(cancellationNotificationMigration, "p.proname = 'notify_drivers_when_booking_becomes_unavailable'", "dispatch trigger must be wired to the expected notification function");
+
 
 
 // Cancellation notification text must not falsely attribute a dispatch cancellation to the passenger.
