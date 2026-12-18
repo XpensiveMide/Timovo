@@ -70,7 +70,7 @@ def main():
              "FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();"],
             check=True, capture_output=True, text=True, timeout=20
         )
-        for role in ("passenger", "driver", "outsider"):
+        for role in ("passenger", "driver", "logistics_driver", "outsider"):
             email = f"delivery-{role}-{tag}@timovo.invalid"
             _, created, _ = request(
                 "POST", f"{api}/auth/v1/admin/users", service_headers,
@@ -90,12 +90,17 @@ def main():
             users[role]["token"] = session["access_token"]
 
         passenger_id, driver_id = users["passenger"]["id"], users["driver"]["id"]
+        logistics_driver_id = users["logistics_driver"]["id"]
         fixture_sql = f"""
         BEGIN;
         ALTER TABLE public.drivers DISABLE TRIGGER USER;
         INSERT INTO public.drivers
           (id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city)
         VALUES ('{driver_id}','pending',false,'no_vehicle','Ekiti','Igbara-Odo')
+        ON CONFLICT (id) DO NOTHING;
+        INSERT INTO public.drivers
+          (id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city)
+        VALUES ('{logistics_driver_id}','pending',false,'no_vehicle','Ekiti','Igbara-Odo')
         ON CONFLICT (id) DO NOTHING;
         ALTER TABLE public.drivers ENABLE TRIGGER USER;
         ALTER TABLE public.bookings DISABLE TRIGGER USER;
@@ -115,7 +120,7 @@ def main():
            recipient_name,recipient_phone,package_description,package_category,
            delivery_status)
         VALUES
-          ('{logistics_lifecycle_booking_id}','{passenger_id}','{driver_id}','logistics',
+          ('{logistics_lifecycle_booking_id}','{passenger_id}','{logistics_driver_id}','logistics',
            'CI logistics pickup','CI logistics destination','Igbara-Odo','Ekiti','van',
            2500,'accepted',NULL,'local','TIMOVO Logistics Recipient','08012345678',
            'Synthetic logistics consignment for isolated delivery test','commercial_goods','awaiting_pickup');
@@ -323,7 +328,7 @@ def main():
 
         # Assigned driver uploads proof privately before completion; passengers cannot sign it yet.
         request("POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
-                {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
+                {**logistics_driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
                 image_bytes, expected={200})
         _, premature_sign, _ = request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
@@ -385,7 +390,8 @@ def main():
               "private proof upload, pre-delivery denial, passenger timeline and post-delivery "
               "temporary proof access; unrelated user denied")
 
-        # Exercise a complete Logistics handover independently of the Express path.
+        # Exercise Logistics with its own assigned driver; one active trip per driver.
+        logistics_driver_headers = {"apikey": anon, "Authorization": "Bearer " + users["logistics_driver"]["token"]}
         request("POST", f"{api}/storage/v1/object/delivery-proof/{logistics_proof_path}",
                 {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
                 image_bytes, expected={200})
@@ -400,7 +406,7 @@ def main():
         ):
             logistics_event = {
                 "booking_id": logistics_lifecycle_booking_id,
-                "actor_id": driver_id,
+                "actor_id": logistics_driver_id,
                 "event_type": event_type,
                 "note": note,
             }
@@ -408,7 +414,7 @@ def main():
                 logistics_event["proof_object_path"] = proof
             request(
                 "POST", f"{api}/rest/v1/delivery_tracking_events",
-                {**driver_headers, "Prefer": "return=representation"},
+                {**logistics_driver_headers, "Prefer": "return=representation"},
                 logistics_event, expected={201}
             )
         _, logistics_booking, _ = request(
@@ -457,7 +463,7 @@ def main():
                 subprocess.run(
                     ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
                      f"DELETE FROM public.bookings WHERE id IN ('{booking_id}','{logistics_lifecycle_booking_id}'); "
-                     f"DELETE FROM public.drivers WHERE id IN ({','.join(repr(u['id']) for role,u in users.items() if role == 'driver')});"],
+                     f"DELETE FROM public.drivers WHERE id IN ({','.join(repr(u['id']) for role,u in users.items() if role in ('driver','logistics_driver'))});"],
                     check=False, capture_output=True, text=True, timeout=20
                 )
             for user in users.values():
