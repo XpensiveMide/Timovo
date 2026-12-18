@@ -63,7 +63,7 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 2. This workflow is not available for manual dispatch until its workflow file is present on the repository default branch. Keep this PR draft and unmerged until code review and an isolated restore plan are approved.
 3. After the PR is reviewed and merged to the default branch, open GitHub Actions and select “TIMOVO encrypted production backup (manual only)”.
 4. Select “Run workflow” and tick confirm_live_backup only when ready to export live production data.
-5. A future approved run may create encrypted archives in the documented folders. The current workflow is incomplete and must not be run; it references missing helper scripts and does not create the Auth account-data archive described elsewhere in this runbook.
+5. A future approved run may create encrypted archives in the documented folders. The Storage export, archive verifier, CLI-export structural verifier, and Dropbox upload helpers are now present and pass offline integrity tests. The workflow still does not create the Auth account-data archive described elsewhere in this runbook, and no complete Auth/Storage restore has been proven; therefore the workflow must not be approved or run against production.
 6. Check the workflow result and Dropbox file metadata. A green run confirms encrypted files were uploaded and byte sizes matched. It does not prove a complete project restore.
 
 ## Archive contents
@@ -101,4 +101,5 @@ The encrypted-backup workflow is deliberately **not approved to run**. A source 
 - Keep repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED` unset.
 - Do not run the workflow against production.
 - Do not describe backups as complete or restorable.
-- Implement and test the missing exporters/verifiers, supported Auth recovery, custom Storage policies/bucket settings and object bytes on an isolated target before approving any live export.
+- Implement and test a supported Auth recovery path, restore custom Storage policies/bucket settings and object bytes on an isolated target, and prove the complete recovery before approving any live export.
+- Storage export and verification helpers now have offline tests for valid archives, tampered object bytes, filtered SQL exports, and rejection of unexpected Auth rows. These tests do not constitute a live backup or restore.
