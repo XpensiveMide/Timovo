@@ -7331,17 +7331,33 @@ async function loadDriverDashboard() {
       if(doc.review_status==="pending")return "Submitted · awaiting administrator review.";
       if(doc.review_status==="rejected")return "Rejected · upload a corrected replacement."+(String(doc.review_note||"").trim()?" Review feedback: "+String(doc.review_note).trim():"");
       if(doc.review_status==="approved"){
-        if(doc.valid_until&&doc.valid_until<localDateString())return "Expired · upload a current replacement and wait for approval.";
+        if(doc.valid_until&&(expiryRequired?doc.valid_until<=localDateString():doc.valid_until<localDateString()))return "Expired · upload a current replacement and wait for approval.";
         if(expiryRequired&&!doc.valid_until)return "Expiry date missing · submit a current document showing its expiry date.";
         return "Approved and current.";
       }
       return "Status unavailable · refresh your document list or contact support.";
     };
+    const hasRecordedVehicleArrangementDetails = driver.vehicle_arrangement === "own_vehicle" ||
+      (driver.vehicle_arrangement === "partner_vehicle" &&
+        !!String(driver.partner_vehicle_owner_name || "").trim() &&
+        !!String(driver.partner_vehicle_owner_phone || "").trim() &&
+        driver.partner_vehicle_permission === true) ||
+      (driver.vehicle_arrangement === "rented_leased" &&
+        !!String(driver.rental_provider || "").trim());
+    const pendingArrangementDetail = driver.vehicle_arrangement === "no_vehicle"
+      ? "No vehicle yet · you can complete your application, but you must arrange and verify a vehicle before going online."
+      : driver.vehicle_arrangement === "own_vehicle"
+        ? "Own vehicle selected · register the actual vehicle and submit its documents."
+        : driver.vehicle_arrangement === "partner_vehicle"
+          ? hasRecordedVehicleArrangementDetails ? "Partner details and permission recorded." : "Add the owner's name and phone number, then confirm their permission."
+          : driver.vehicle_arrangement === "rented_leased"
+            ? hasRecordedVehicleArrangementDetails ? "Rental or leasing provider recorded." : "Enter the rental or leasing provider."
+            : "Choose own, partner, rented or leased vehicle, or tell us you do not have one yet.";
     const pendingItems = [
       { label: "Driver profile review", ready: driverReviewStatus === "approved", detail: driverReviewDetail },
       { label: "Identity document", ready: hasApprovedIdentity, detail: pendingDocumentDetail(latestIdentityDocument,"identity document",false) },
       { label: "Current driver's licence", ready: hasCurrentLicense, detail: pendingDocumentDetail(latestLicenseDocument,"driver's licence",true) },
-      { label: "Vehicle access arrangement", ready: ["own_vehicle","partner_vehicle","rented_leased","no_vehicle"].includes(driver.vehicle_arrangement), detail: driver.vehicle_arrangement === "no_vehicle" ? "No vehicle yet · you can complete your application, but an eligible vehicle and its approved documents are required before going online." : ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement) ? "Arrangement recorded" : "Choose own, partner, rented, or leased vehicle, or tell us you do not have one yet." },
+      { label: "Vehicle access arrangement", ready: hasRecordedVehicleArrangementDetails, detail: pendingArrangementDetail },
       { label: "Approved vehicle and documents", ready: approvedVehicleCount > 0, detail: approvedVehicleCount > 0 ? approvedVehicleCount + " approved vehicle(s) available" : "Register a vehicle and submit its required documents for approval" },
       { label: "Operating location", ready: hasActiveOperatingLocation, detail: !driver.operating_state || !driver.operating_city ? "Save your actual operating state and town" : hasActiveOperatingLocation ? driver.operating_city + ", " + driver.operating_state + " · rides enabled" : driver.operating_city + ", " + driver.operating_state + " · recruitment only; this area is not open for trips yet" }
     ];
