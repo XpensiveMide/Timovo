@@ -803,7 +803,7 @@ for(const token of ["public.vehicle_has_current_documents(v.id)","public.service
 const vehicleExpiryCheckerStart=documentObjectIntegrityMigration.indexOf("create or replace function public.vehicle_has_current_documents");
 const vehicleExpiryCheckerEnd=documentObjectIntegrityMigration.indexOf("create or replace function public.driver_has_current_driver_documents",vehicleExpiryCheckerStart);
 const vehicleExpiryChecker=documentObjectIntegrityMigration.slice(vehicleExpiryCheckerStart,vehicleExpiryCheckerEnd);
-for(const token of ["insurance","vehicle_registration","roadworthiness","vehicle-documents","storage.objects","archived_at is null","is_delete_marker","l.valid_until >","not exists ("]) {
+for(const token of ["insurance","vehicle_registration","roadworthiness","vehicle-documents","private.storage_object_is_current","l.valid_until >","not exists ("]) {
  if(!vehicleExpiryChecker.includes(token))throw new Error("Scheduled vehicle expiry/missing-file eligibility must fail closed for current private documents: "+token);
 }
 
