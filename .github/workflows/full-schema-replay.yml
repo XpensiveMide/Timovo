@@ -968,6 +968,16 @@ jobs:
             IF proof_policy_count <> 2 THEN
               RAISE EXCEPTION 'Expected private proof read and assigned-driver upload policies';
             END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname='storage' AND tablename='objects'
+                AND policyname='Delivery participants read proof files'
+                AND lower(qual) LIKE '%delivery_status%delivered%'
+                AND lower(qual) LIKE '%delivery_tracking_events%'
+                AND lower(qual) LIKE '%proof_object_path%'
+            ) THEN
+              RAISE EXCEPTION 'Proof images must be readable only after a delivered event references the exact object';
+            END IF;
             SELECT pg_get_functiondef(
               'public.timovo_apply_delivery_tracking_event()'::regprocedure
             ) INTO apply_def;
