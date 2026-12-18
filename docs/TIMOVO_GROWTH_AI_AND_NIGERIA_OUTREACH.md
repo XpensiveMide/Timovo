@@ -101,6 +101,14 @@ The Admin Control Tower now includes a private partner/audience register:
 - The migration is a draft in the feature branch only. It has NOT been applied to the production Supabase project. Database replay, migration review and backup/restore validation remain release gates.
 - The pipeline does not send email, SMS, WhatsApp, calls or bulk outreach. A status such as "contacted" is an admin-maintained record, not proof that TIMOVO sent a message.
 
+## Recruitment and growth analytics
+
+- The protected Control Tower now includes aggregated analytics for driver records by verification status, driver operating-state distribution, recruitment-only towns by state, partner pipeline by status and audience, and due/overdue follow-ups.
+- The panel displays counts and coarse state-level groupings only; it does not return business contact names, phone numbers, email addresses or other private lead details.
+- The analytics RPC calls the administrator MFA assertion and checks the administrator allow-list on every request. Execution is granted only to authenticated users; public and anonymous execution is revoked.
+- Driver verification status is a record status, not a guarantee that the driver is dispatch-ready. Recruitment-only towns are not live ride areas.
+- Migration `20261218040000_add_admin_growth_analytics.sql` depends on the Growth contact pipeline migration and is staged in the feature branch only. It has NOT been applied to production.
+
 ## Current status
 
 This is the approved product direction and implementation specification. It does not mean social accounts are connected, campaigns are running, messages have been sent, advertising has been purchased or Growth AI is live. Start with a no-cost organic and partner-outreach foundation; do not alter production data or spend money without explicit authorisation.
