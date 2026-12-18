@@ -12,7 +12,7 @@ begin
  if p_message is null or char_length(btrim(p_message)) not between 10 and 3000 then raise exception 'Message must be 10–3,000 characters.'; end if;
  if p_booking_id is not null then
   select * into v_booking from public.bookings where id=p_booking_id;
-  if not found or (v_booking.customer_id<>v_user and v_booking.driver_id<>v_user) then raise exception 'You can only attach a booking that belongs to your account.' using errcode='42501'; end if;
+  if not found or (v_booking.customer_id is distinct from v_user and v_booking.driver_id is distinct from v_user) then raise exception 'You can only attach a booking that belongs to your account.' using errcode='42501'; end if;
  end if;
  insert into public.support_cases(user_id,booking_id,category,subject,priority) values(v_user,p_booking_id,p_category,btrim(p_subject),case when p_category='safety' then 'urgent' else 'normal' end) returning id,case_number into v_case,v_number;
  insert into public.support_case_messages(case_id,sender_id,body) values(v_case,v_user,btrim(p_message));
