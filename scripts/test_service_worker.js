@@ -8,6 +8,10 @@ const shown=[];
 const opened=[];
 const focused=[];
 const fetched=[];
+let cachePutCount=0;
+let cacheMatchCount=0;
+let networkFailure=false;
+let networkStatus=200;
 let matchedWindows=[];
 
 const self={
@@ -21,7 +25,7 @@ const self={
   },
   addEventListener:(name,handler)=>{handlers[name]=handler;}
 };
-vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);return new Response("ok");},caches:{open:async()=>({addAll:async()=>{},put:async()=>{}}),keys:async()=>[],delete:async()=>true,match:async()=>null}});
+vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async()=>{},put:async()=>{cachePutCount++;}}),keys:async()=>[],delete:async()=>true,match:async()=>{cacheMatchCount++;return new Response("cached offline page");}}});
 
 async function runPush(payload){
   let promise;
@@ -84,6 +88,24 @@ async function runFetch(request){
   assert.equal(fetched.length,1);
   assert.equal(fetched[0],authenticatedApiRequest);
 
+  const navigationRequest={method:"GET",url:"https://timovo.example/",mode:"navigate"};
+  const onlineNavigation=await runFetch(navigationRequest);
+  assert.equal(onlineNavigation.intercepted,true);
+  assert.equal(await onlineNavigation.response.text(),"network");
+  assert.equal(cachePutCount,1,"successful online navigation should refresh the app shell cache");
+
+  networkFailure=true;
+  const offlineNavigation=await runFetch(navigationRequest);
+  assert.equal(await offlineNavigation.response.text(),"cached offline page");
+  assert.equal(cacheMatchCount,1,"offline navigation should fall back to the cached app shell");
+  networkFailure=false;
+
+  networkStatus=503;
+  const unavailableNavigation=await runFetch(navigationRequest);
+  assert.equal(unavailableNavigation.response.status,503);
+  assert.equal(cachePutCount,1,"unsuccessful HTTP responses must not replace the cached app shell");
+  networkStatus=200;
+
   matchedWindows=[{url:"https://evil.example",focus:async()=>focused.push("evil")}];
   await runClick();
   assert.deepEqual(opened,["./"]);
@@ -99,4 +121,5 @@ async function runFetch(request){
   console.log("PASS: unknown and malformed payloads fall back to generic notification copy");
   console.log("PASS: notification clicks only focus TIMOVO or open its app root");
   console.log("PASS: POST and cross-origin requests are not intercepted; same-origin API GET stays network-only");
+  console.log("PASS: app navigation is network-first, caches successful responses, and falls back offline");
 })().catch(error=>{console.error(error);process.exitCode=1;});
