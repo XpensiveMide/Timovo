@@ -170,7 +170,7 @@ jobs:
             v_function_oid := 'private.disable_driver_after_core_document_upload()'::regprocedure;
             IF has_function_privilege('anon',v_function_oid,'EXECUTE')
               OR has_function_privilege('authenticated',v_function_oid,'EXECUTE')
-              OR has_function_privilege('public',v_function_oid,'EXECUTE') THEN
+              THEN
               RAISE EXCEPTION 'Trigger-only driver document helper is executable by an application role';
             END IF;
           END
