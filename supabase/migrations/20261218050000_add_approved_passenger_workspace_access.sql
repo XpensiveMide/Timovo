@@ -258,4 +258,50 @@ begin
 end;
 $$;
 
+
+-- Passenger-owned booking and offer rows remain hidden from driver-only workspace sessions.
+do $
+declare v record; v_definition text; v_updated text; v_count integer:=0;
+begin
+ for v in
+  select p.oid,p.proname from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='private' and p.prokind='f'
+   and p.proname in ('timovo_can_view_booking','timovo_can_view_driver_offer')
+ loop
+  v_definition:=pg_get_functiondef(v.oid);
+  v_updated:=replace(v_definition,'b.customer_id = auth.uid()','(b.customer_id = auth.uid() and public.timovo_has_passenger_workspace())');
+  if v_updated=v_definition then
+   raise exception 'Expected passenger-owned row guard not found in private.%',v.proname;
+  end if;
+  execute v_updated;
+  v_count:=v_count+1;
+ end loop;
+ if v_count<>2 then raise exception 'Expected to update 2 private booking/offer visibility helpers; updated %.',v_count; end if;
+end;
+$;
+
+-- Close the remaining passenger action paths that rely on ownership alone.
+do $
+declare v record; v_definition text; v_updated text; v_count integer:=0;
+begin
+ for v in
+  select p.oid,p.proname from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.prokind='f'
+   and p.proname in ('customer_counter_driver_offer','customer_decline_driver_counteroffer','customer_get_pickup_code')
+ loop
+  v_definition:=pg_get_functiondef(v.oid);
+  v_updated:=regexp_replace(v_definition,'begin','begin
+  if not public.timovo_has_passenger_workspace() then
+   raise exception ''An approved passenger workspace is required.'' using errcode=''42501'';
+  end if;','i');
+  if v_updated=v_definition then raise exception 'Could not add passenger workspace guard to %.',v.proname; end if;
+  execute v_updated;
+  v_count:=v_count+1;
+ end loop;
+ if v_count<>3 then raise exception 'Expected to update 3 additional passenger RPCs; updated %.',v_count; end if;
+end;
+$;
+
 commit;
