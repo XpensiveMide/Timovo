@@ -707,7 +707,7 @@ requireText(html, 'field.required=needsDelivery;', "required parcel details for 
 requireText(html, 'const deliveryFields=selectedService==="express"||selectedService==="logistics";', "delivery booking input validation");
 requireText(html, "recipient_name:deliveryFields?recipientName:null", "recipient details persisted to booking");
 requireText(html, "package_description:deliveryFields?packageDescription:null", "package description persisted to booking");
-requireText(html, "delivery_status = v_next_status", "tracking event atomically updates delivery status");
+requireText(html, "SET delivery_status = v_next_status", "tracking event atomically updates delivery status");
 
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "cancellation notification migration must identify passenger cancellations from the recorded actor");
