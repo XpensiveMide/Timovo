@@ -45,6 +45,10 @@ create table if not exists public.workspace_role_request_audit (
  created_at timestamptz not null default now()
 );
 
+-- Defense in depth: profile role, identity and timestamps are system-managed.
+-- The existing triggers/RLS remain in place; clients may update only editable profile fields.
+revoke update (id,role,created_at,updated_at) on public.profiles from authenticated;
+
 alter table public.workspace_role_requests enable row level security;
 alter table public.workspace_role_grants enable row level security;
 alter table public.workspace_role_request_audit enable row level security;
