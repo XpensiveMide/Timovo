@@ -1103,11 +1103,33 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 #accountSettingsHub .timovo-role-more-grid .timovo-account-tile small{display:block}
 @media(max-width:380px){#accountSettingsHub .timovo-role-more-grid{grid-template-columns:1fr}}
 </style>
+<style id="timovo-minimal-public-home">
+.timovo-landing-grid{grid-template-columns:minmax(0,1fr)!important;max-width:1120px;margin:0 auto;min-height:0}
+.timovo-landing-showcase{gap:0}
+.timovo-landing-showcase .hero{min-height:clamp(360px,62vh,620px);padding:clamp(28px,6vw,72px);border-radius:24px}
+.timovo-landing-showcase .hero h1{font-size:clamp(38px,7vw,76px);max-width:720px}
+.timovo-landing-showcase .hero p{font-size:14px;max-width:540px}
+.timovo-public-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;position:relative;z-index:2}
+.timovo-public-actions button{min-height:48px;min-width:180px;padding:12px 20px}
+#publicApplyDriver{border:1px solid rgba(198,243,106,.45);background:rgba(9,28,35,.9);color:#f4e9c9}
+#publicApplyDriver:hover{background:#183b3e}
+.timovo-landing-account{display:none!important}
+.timovo-landing-account.is-open{display:block!important;max-width:640px;margin:22px auto 0}
+.timovo-landing-account>#account{height:auto;min-height:0}
+#account .timovo-auth-shell{max-width:480px}
+@media(max-width:600px){
+ .timovo-landing-showcase .hero{min-height:420px;padding:28px 20px}
+ .timovo-public-actions{display:grid;grid-template-columns:1fr}
+ .timovo-public-actions button{width:100%}
+ header.top{gap:8px}
+ header.top>div:last-child{gap:8px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
 <div class="brand">TIMOVO<small>MOBILITY & LOGISTICS</small></div>
-<div style="font-size:11px;color:#d9b76b">EVERY MOVE, ELEVATED.</div>
+<div style="display:flex;align-items:center;gap:14px"><div style="font-size:11px;color:#d9b76b">EVERY MOVE, ELEVATED.</div><button type="button" class="secondary" id="publicSignIn" onclick="openPublicAccount('login')" style="padding:8px 13px;font-size:11px">Sign in</button></div>
 </header>
 
 <main class="wrap">
@@ -1115,28 +1137,13 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <section class="hero">
 <small>THE NEXT MOVEMENT STARTS HERE</small>
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
-<p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
-<button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
-<details class="panel drive-opportunities-wrap" id="driveSection" open>
- <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
- <section id="driverRecruitment">
- <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
- <h2>Earn with TIMOVO in your town</h2>
- <p class="muted">TIMOVO is opening driver recruitment across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose the town where you actually operate. New locations are added as recruitment areas first; rides remain unavailable until TIMOVO activates local operations.</p>
- <p class="muted">You do not need to wait for rides to be active in your town to express interest. Create one TIMOVO account, open your Driver workspace and submit your application. Our team will review your details before any driving work is activated.</p>
- <button class="primary" type="button" onclick="setAuthMode('signup');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'center'})">Create an account to apply as a driver</button>
- <div class="offeritem" style="margin:14px 0">
-  <strong>UNIVERSITY-TOWN RECRUITMENT — NATIONWIDE</strong>
-  <p class="muted">The directory includes university locations published by the National Universities Commission, alongside TIMOVO's existing towns. Browse the state-by-state list below.</p>
-  <details>
-   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Browse towns and cities by state</summary>
-   <div id="universityTownDirectory" class="muted" style="max-height:420px;overflow:auto;margin-top:10px"></div>
-  </details>
-</section>
-</details>
+<p>Rides and deliveries across Nigeria. Simple to book. Better to move.</p>
+<div class="timovo-public-actions">
+ <button class="primary" type="button" id="publicBookRide" onclick="openPublicAccount('booking')">Book a ride</button>
+ <button class="secondary" type="button" id="publicApplyDriver" onclick="openPublicAccount('driver')">Apply to become a driver</button>
+</div>
 <div class="hero-scene" aria-hidden="true"><div class="hero-glow"></div><div class="hero-road"></div><div class="hero-car c1"></div><div class="hero-car c2"></div><div class="hero-car c3"></div><div class="hero-car c4"></div></div>
 </section>
-<section class="timovo-ai-launch" id="publicSmartBookingPanel" aria-label="Public TIMOVO AI booking assistant"><div class="timovo-ai-launch-copy"><span class="ai-eyebrow">PUBLIC JOURNEY ASSISTANT</span><h3>Plan your journey with TIMOVO AI</h3><p>Tell us where you want to go. Our assistant can prepare your journey before you create an account. An account is required before a ride request can be submitted.</p></div><button class="timovo-ai-launch-btn" id="publicOpenTimovoAi" type="button"><span class="ai-launch-orb" aria-hidden="true">✦</span><span><b>Talk to TIMOVO AI</b><small>Ask by voice or chat · No account needed to plan</small></span><span class="ai-launch-arrow">↗</span></button></section>
 </div><div class="timovo-landing-account">
 <section class="panel" id="account">
 <div id="authForm" class="timovo-auth-shell">
@@ -2665,6 +2672,42 @@ function openAccountSection(id){
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
 
+function openPublicAccount(intent="login"){
+ const panel=document.querySelector(".timovo-landing-account");
+ panel?.classList.add("is-open");
+ const account=document.getElementById("account");
+ const role=window.timovoAccountRole;
+ if(intent==="driver"&&currentUser&&role==="passenger"){
+  try{sessionStorage.setItem("timovo_driver_application_intent","1");}catch(_){}
+  const entry=document.getElementById("driverApplicationEntry");
+  entry?.classList.remove("hidden");
+  void loadDriverDashboard();
+  entry?.scrollIntoView({behavior:"smooth",block:"start"});
+  message("authMessage","Continue your separate driver application. Your passenger workspace remains private until driver approval.");
+  return;
+ }
+ if(intent==="passenger"&&currentUser&&role==="driver"){
+  message("authMessage","Request passenger access from your account settings. Your driver workspace remains active until approval.");
+  account?.scrollIntoView({behavior:"smooth",block:"start"});
+  return;
+ }
+ if(!currentUser){
+  if(intent==="driver"){try{sessionStorage.setItem("timovo_driver_application_intent","1");}catch(_){}}
+  else if(intent==="booking"){try{sessionStorage.removeItem("timovo_driver_application_intent");}catch(_){}}
+  setAuthMode(intent==="login"?"login":"signup");
+  account?.scrollIntoView({behavior:"smooth",block:"start"});
+  document.getElementById("email")?.focus({preventScroll:true});
+  return;
+ }
+ if(intent==="booking"){
+  if(role==="passenger"){openPassengerBooking();return;}
+  message("authMessage","Ride booking is available in a passenger workspace. Request passenger access to add it to your account.");
+  account?.scrollIntoView({behavior:"smooth",block:"start"});
+  return;
+ }
+ if(intent==="login")account?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
 function openPublicBooking(){
  if(currentUser&&window.timovoAccountRole==="passenger"){openPassengerBooking();return;}
  const account=document.getElementById("account");
@@ -2788,6 +2831,7 @@ async function refreshAccount(knownUser=null){
  if(refreshId!==latestAccountRefresh)return;
  currentUser=data.user;
  const refreshUserId=currentUser?.id||null;
+ if(currentUser)document.querySelector(".timovo-landing-account")?.classList.add("is-open");
  const isCurrentAccount=()=>refreshId===latestAccountRefresh&&(currentUser?.id||null)===refreshUserId;
  const bookingSection=document.getElementById("bookingForm")?.parentElement;
  const serviceSection=document.getElementById("services")?.parentElement;
@@ -3240,7 +3284,6 @@ async function interpretSmartBooking(overridePrompt){
  finally{button.disabled=false;}
 }
 document.getElementById("openTimovoAi").addEventListener("click",openTimovoAi);
-document.getElementById("publicOpenTimovoAi").addEventListener("click",openTimovoAi);
 document.getElementById("closeTimovoAi").addEventListener("click",closeTimovoAi);
 document.getElementById("timovoAiVoice").addEventListener("click",()=>{
  timovoAiVoiceEnabled=!timovoAiVoiceEnabled;
