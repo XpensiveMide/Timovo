@@ -135,6 +135,8 @@ jobs:
             20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
             20261217040000_correct_cancellation_notification_attribution.sql \
             20261218010000_add_express_logistics_delivery_tracking.sql
+            20261218090000_add_driver_document_review_audit.sql \\
+            20261218090100_enforce_private_document_object_integrity.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
