@@ -11071,6 +11071,54 @@ async function loadAdminDashboard() {
     });
   }
 
+  // State-based recruitment triage: aggregate counts only; selecting a state applies the existing filter.
+  const stateRecruitmentPanel=document.createElement("section");
+  stateRecruitmentPanel.className="panel";
+  stateRecruitmentPanel.style.margin="12px 0";
+  stateRecruitmentPanel.setAttribute("aria-label","Driver recruitment by Nigerian state");
+  const stateRecruitmentTitle=document.createElement("h3");
+  stateRecruitmentTitle.textContent="Recruitment progress by state";
+  const stateRecruitmentNote=document.createElement("p");
+  stateRecruitmentNote.className="muted";
+  stateRecruitmentNote.textContent="Select a state to filter its applicants. These are recruitment records, not proof of live ride coverage.";
+  const stateRecruitmentCards=document.createElement("div");
+  stateRecruitmentCards.style.display="grid";
+  stateRecruitmentCards.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%,190px),1fr))";
+  stateRecruitmentCards.style.gap="8px";
+  stateRecruitmentPanel.append(stateRecruitmentTitle,stateRecruitmentNote,stateRecruitmentCards);
+  filters.parentNode.insertBefore(stateRecruitmentPanel,filters);
+  function renderStateRecruitmentProgress(){
+    stateRecruitmentCards.replaceChildren();
+    const byState=new Map();
+    drivers.forEach(driver=>{
+      const label=String(driver.operating_state||"Location not provided");
+      if(!byState.has(label))byState.set(label,[]);
+      byState.get(label).push(driver);
+    });
+    const ordered=[...byState.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+    if(!ordered.length){stateRecruitmentCards.textContent="No driver applications have been recorded yet.";return;}
+    ordered.forEach(([state,items])=>{
+      const pending=items.filter(item=>item.verification_status==="pending").length;
+      const approved=items.filter(item=>item.verification_status==="approved").length;
+      const rejected=items.filter(item=>item.verification_status==="rejected").length;
+      const noVehicle=items.filter(item=>item.vehicle_arrangement==="no_vehicle").length;
+      const pendingOld=items.filter(item=>item.verification_status==="pending"&&item.created_at&&Date.now()-new Date(item.created_at).getTime()>7*24*60*60*1000).length;
+      const card=document.createElement("article");card.className="bookingitem";card.style.margin="0";
+      const button=document.createElement("button");button.type="button";button.className="secondary";button.style.width="100%";button.style.textAlign="left";
+      button.textContent=state+" · "+items.length+" applicant(s)";
+      button.setAttribute("aria-label","Filter driver applications for "+state);
+      button.addEventListener("click",()=>{
+        stateSelect.value=state==="Location not provided"?"":state;
+        refreshTownOptions();townSelect.value="";renderDriverApplications();
+        filters.scrollIntoView({behavior:"smooth",block:"center"});
+      });
+      const metrics=document.createElement("p");metrics.className="muted";
+      metrics.textContent="Pending "+pending+" · Approved "+approved+" · Rejected "+rejected+" · No vehicle "+noVehicle+" · Pending over 7 days "+pendingOld;
+      card.append(button,metrics);stateRecruitmentCards.append(card);
+    });
+  }
+  renderStateRecruitmentProgress();
+
   exportButton.addEventListener("click", () => {
     const search = searchInput.value.trim().toLowerCase();
     const selected = drivers.filter(driver =>
