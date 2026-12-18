@@ -17,16 +17,16 @@ This checklist defines the release gates for the public TIMOVO website and first
 
 | Gate | Status | Evidence required |
 |---|---|---|
-| Current-main integration | In progress | This candidate is based directly on current main; PR checks must pass. |
-| Passenger/driver dual-workspace | In progress | Isolated end-to-end sign-up and workspace switching. |
+| Current-main integration | Integrated on current-main snapshot; all candidate CI checks passed | This candidate is based directly on current main; PR checks must pass. |
+| Passenger/driver dual-workspace | Isolated schema and permission checks passed; live end-to-end flow pending | Isolated end-to-end sign-up and workspace switching. |
 | Driver registration and document submission | Existing schema verified; end-to-end test pending | Test identity, licence, vehicle, private uploads and admin decisions. |
 | Admin verification and dispatch eligibility | Existing policies and RPCs; end-to-end test pending | Prove pending/rejected/expired drivers cannot go online or receive/accept trips. |
 | Profile and iPhone uploads | Automated checks present; device test pending | Save profile photo and driver documents, reload, confirm persistence. |
 | Booking, offers and trip lifecycle | Automated regression coverage present; live workflow test pending | Passenger booking, driver quote, passenger accept/decline, pickup PIN, completion, cancellation. |
-| Express/Logistics delivery | Migration repaired after disposable replay exposed malformed SQL; latest replay is queued | Apply/replay all delivery DDL, verify private proof policies, lifecycle triggers and proof upload/readback in the disposable environment. |
+| Express/Logistics delivery | Isolated schema replay passed, including delivery security and lifecycle assertions | Complete a real authenticated proof upload/readback on a device and verify participant-only retrieval. |
 | Push notifications | Subscription backend and policy tests present; delivery sender not verified | Real device subscription and event delivery test. |
 | Payments/refunds | Live payments remain locked | Test-mode payment, webhook signature/idempotency, reconciliation and refund round-trip. |
-| Backup and recovery | Not approved | Complete encrypted backup and isolated restore including Auth, Storage metadata and object bytes. |
+| Backup and recovery | Blocked / not approved | Backup workflow references helper scripts that are absent from this candidate, and the Auth/Storage recovery path has not passed an isolated restore. Do not set TIMOVO_BACKUP_PIPELINE_APPROVED or run a production export. |
 | Security review | Read-only review documented; leaked-password protection still disabled | Enable leaked-password protection in Supabase Auth settings; re-run advisor; preserve tests for AAL2/admin RPCs and the intentional public trip-share token endpoint. |
 | Production release | Not approved yet | All blocking gates pass, rollback plan checked, then explicit production release. |
 
