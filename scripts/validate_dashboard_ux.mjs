@@ -116,6 +116,14 @@ for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & su
 for (const label of ["Availability", "Trip requests", "Active trips", "Completed trips"]) {
   if (!html.includes('["' + label + '"')) throw new Error("Missing driver primary action: " + label);
 }
+// Driver onboarding must distinguish a saved vehicle arrangement from a complete online-ready arrangement.
+if(!html.includes("hasRecordedVehicleArrangementDetails") ||
+   !html.includes("driver.partner_vehicle_permission === true") ||
+   !html.includes("driver.rental_provider || \"\"") ||
+   !html.includes("ready: hasRecordedVehicleArrangementDetails") ||
+   !html.includes('expiryRequired?doc.valid_until<=localDateString():doc.valid_until<localDateString()')) {
+  throw new Error("Driver onboarding checklist must require partner/rental details and report licence expiry consistently with online eligibility.");
+}
 if(!html.includes("const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;") ||
    !html.includes("      }finally{\n        if(isApplicantContextCurrent())button.disabled=false;\n      }")){
   throw new Error("Driver application cleanup must not re-enable controls after an account or workspace switch.");
