@@ -8,6 +8,10 @@ const shown=[];
 const opened=[];
 const focused=[];
 const fetched=[];
+const deletedCaches=[];
+let cacheNames=["timovo-prototype-v7","timovo-prototype-v8","unrelated-app-cache"];
+let claimCount=0;
+let skipWaitingCount=0;
 let cachePutCount=0;
 let cacheMatchCount=0;
 let networkFailure=false;
@@ -23,11 +27,19 @@ const self={
   },
   clients:{
     matchAll:async()=>matchedWindows,
-    openWindow:async(url)=>{opened.push(url);return {}; }
+    openWindow:async(url)=>{opened.push(url);return {}; },
+    claim:async()=>{claimCount++;}
   },
+  skipWaiting:async()=>{skipWaitingCount++;},
   addEventListener:(name,handler)=>{handlers[name]=handler;}
 };
-vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async()=>{},put:async()=>{if(cachePutFailure)throw new Error("quota exceeded");cachePutCount++;}}),keys:async()=>[],delete:async()=>true,match:async()=>{cacheMatchCount++;if(cacheMatchFailure)throw new Error("cache unavailable");return new Response("cached offline page");}}});
+vm.runInNewContext(source,{self,URL,Response,fetch:async request=>{fetched.push(request);if(networkFailure)throw new Error("offline");return new Response("network",{status:networkStatus});},caches:{open:async()=>({addAll:async()=>{},put:async()=>{if(cachePutFailure)throw new Error("quota exceeded");cachePutCount++;}}),keys:async()=>cacheNames,delete:async key=>{deletedCaches.push(key);return true;},match:async()=>{cacheMatchCount++;if(cacheMatchFailure)throw new Error("cache unavailable");return new Response("cached offline page");}}});
+
+async function runLifecycle(name){
+  let promise;
+  handlers[name]({waitUntil:value=>{promise=value;}});
+  await promise;
+}
 
 async function runPush(payload){
   let promise;
@@ -47,6 +59,11 @@ async function runFetch(request){
 }
 
 (async()=>{
+  await runLifecycle("activate");
+  assert.deepEqual(deletedCaches,["timovo-prototype-v7"],"activation must remove only obsolete TIMOVO caches");
+  assert.equal(claimCount,1,"activation should claim eligible app clients");
+  assert.ok(cacheNames.includes("unrelated-app-cache"),"unrelated app caches must be preserved");
+
   await runPush({
     type:"trip_update",
     title:"LEAKED CUSTOMER NAME",
@@ -131,6 +148,7 @@ async function runFetch(request){
   assert.deepEqual(opened,[]);
   assert.deepEqual(focused,["timovo"]);
 
+  console.log("PASS: activation removes only obsolete TIMOVO caches and claims app clients");
   console.log("PASS: push payload cannot inject lock-screen text or external URLs");
   console.log("PASS: unknown and malformed payloads fall back to generic notification copy");
   console.log("PASS: notification clicks only focus TIMOVO or open its app root");
