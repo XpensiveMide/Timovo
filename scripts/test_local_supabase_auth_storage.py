@@ -889,7 +889,7 @@ def main():
        status,scheduled_at,journey_type)
     VALUES ('{race_booking_id}','{passenger_id}','ride','CI race pickup',
       'CI race destination','Igbara-Odo','Ekiti','car','pending',
-      now()+interval '2 hours','local');
+      NULL,'local');
     -- Offers are seeded after the real document-review RPCs approve both drivers.
     CREATE OR REPLACE FUNCTION public.fixture_delay_integrated_acceptance()
     RETURNS trigger LANGUAGE plpgsql AS $function$
