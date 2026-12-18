@@ -823,6 +823,6 @@ for (const [label, snippet] of [
 ]) {
   if (!html.includes(snippet)) throw new Error("Official support email missing from " + label);
 }
-if ((html.match(/mailto:timovo\\.official@gmail\\.com/g) || []).length < 3) throw new Error("Official support email must be linked from public and account support surfaces.");
+if ((html.match(/mailto:timovo\.official@gmail\.com/g) || []).length < 3) throw new Error("Official support email must be linked from public and account support surfaces.");
 
 console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
