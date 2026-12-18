@@ -666,6 +666,41 @@ requireText(notificationRealtime, "await loadNotificationsInternal();", "notific
 requireText(html, "notificationsFallbackUserId=null;", "notification fallback ownership must be cleared on account change and sign-out");
 requireText(html, "if(notificationsFallbackTimer){clearInterval(notificationsFallbackTimer);notificationsFallbackTimer=null;}", "notification fallback timer must be cleared on account change and sign-out");
 
+// Express and Logistics bookings must collect recipient/package details and
+// keep an append-only, participant-readable delivery tracking history.
+const deliveryMigration = fs.readFileSync("supabase/migrations/20261218010000_add_express_logistics_delivery_tracking.sql", "utf8");
+for (const value of [
+  "ADD COLUMN IF NOT EXISTS recipient_name text",
+  "ADD COLUMN IF NOT EXISTS recipient_phone text",
+  "ADD COLUMN IF NOT EXISTS package_description text",
+  "ADD COLUMN IF NOT EXISTS package_category text",
+  "ADD COLUMN IF NOT EXISTS package_weight_kg numeric(8,2)",
+  "ADD COLUMN IF NOT EXISTS delivery_instructions text",
+  "CREATE TABLE IF NOT EXISTS public.delivery_tracking_events",
+  "ALTER TABLE public.delivery_tracking_events ENABLE ROW LEVEL SECURITY",
+  '"Delivery participants read tracking events"',
+  '"Assigned delivery drivers record tracking events"',
+  "actor_id = (SELECT auth.uid())",
+  "b.driver_id = (SELECT auth.uid())",
+  "b.service_type IN ('express','logistics')",
+  "FOR UPDATE",
+  "Invalid delivery tracking transition",
+  "GRANT SELECT, INSERT ON public.delivery_tracking_events TO authenticated"
+]) requireText(deliveryMigration, value, "secure Express/Logistics delivery schema invariant: " + value);
+for (const eventType of ["picked_up","in_transit","delivery_attempted","delivered","failed_delivery"]) {
+  requireText(deliveryMigration, "'" + eventType + "'", "delivery tracking event type: " + eventType);
+}
+requireText(html, 'id="deliveryDetails"', "passenger delivery details form");
+for (const id of ["recipientName","recipientPhone","packageCategory","packageDescription","packageWeight","deliveryInstructions"]) {
+  requireText(html, 'id="' + id + '"', "delivery form field: " + id);
+}
+requireText(html, 'const needsDelivery=selectedService==="express"||selectedService==="logistics";', "delivery fields shown only for courier services");
+requireText(html, 'field.required=needsDelivery;', "required parcel details for Express and Logistics");
+requireText(html, "const deliveryFields=selectedService==="express"||selectedService==="logistics";", "delivery booking input validation");
+requireText(html, "recipient_name:deliveryFields?recipientName:null", "recipient details persisted to booking");
+requireText(html, "package_description:deliveryFields?packageDescription:null", "package description persisted to booking");
+requireText(html, "delivery_status = v_next_status", "tracking event atomically updates delivery status");
+
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.customer_id", "cancellation notification migration must identify passenger cancellations from the recorded actor");
 requireText(cancellationNotificationMigration, "new.cancelled_by = new.driver_id", "cancellation notification migration must identify assigned-driver cancellations from the recorded actor");
