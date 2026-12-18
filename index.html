@@ -5490,6 +5490,31 @@ async function loadBookingsInternal(loadId){
   .in("booking_id",ids).order("created_at",{ascending:false});
  if(!isCurrentPassengerLoad())return;
  if(refundError){history.textContent="Your bookings loaded, but refund status could not be checked. Refresh to try again.";return;}
+ // Courier tracking is optional until its additive migration is installed. Keep
+ // the established ride booking history working if the delivery schema is absent.
+ const courierBookingIds=data.filter(item=>["express","logistics"].includes(item.service_type)).map(item=>item.id);
+ const deliveryByBooking=new Map();
+ const deliveryEventsByBooking=new Map();
+ let deliveryTrackingAvailable=false;
+ if(courierBookingIds.length){
+  const {data:deliveryRows,error:deliveryRowsError}=await db.from("bookings")
+   .select("id,recipient_name,recipient_phone,package_description,package_category,package_weight_kg,delivery_instructions,delivery_status")
+   .in("id",courierBookingIds);
+  if(!isCurrentPassengerLoad())return;
+  if(!deliveryRowsError){
+   deliveryTrackingAvailable=true;
+   (deliveryRows||[]).forEach(row=>deliveryByBooking.set(row.id,row));
+   const {data:deliveryEvents,error:deliveryEventsError}=await db.from("delivery_tracking_events")
+    .select("booking_id,event_type,note,created_at,proof_object_path")
+    .in("booking_id",courierBookingIds)
+    .order("created_at",{ascending:false}).limit(200);
+   if(!isCurrentPassengerLoad())return;
+   if(!deliveryEventsError)(deliveryEvents||[]).forEach(event=>{
+    if(!deliveryEventsByBooking.has(event.booking_id))deliveryEventsByBooking.set(event.booking_id,[]);
+    deliveryEventsByBooking.get(event.booking_id).push(event);
+   });
+  }
+ }
  const refundByBooking=new Map();
  (refundRequests||[]).forEach(request=>{if(!refundByBooking.has(request.booking_id))refundByBooking.set(request.booking_id,request);});
 
@@ -5731,6 +5756,66 @@ async function loadBookingsInternal(loadId){
    progress.appendChild(stepList);
   }
   div.appendChild(progress);
+  if(["express","logistics"].includes(item.service_type)){
+   const deliveryPanel=document.createElement("section");
+   deliveryPanel.className="timovo-passenger-delivery-progress";
+   deliveryPanel.style.cssText="margin:12px 0;padding:13px;border:1px solid #d9e5d7;border-radius:13px;background:#f7faf5";
+   deliveryPanel.setAttribute("aria-label","Parcel delivery tracking");
+   const deliveryHeading=document.createElement("strong");
+   deliveryHeading.textContent="TIMOVO "+(item.service_type==="express"?"EXPRESS":"LOGISTICS")+" · DELIVERY TRACKING";
+   deliveryPanel.appendChild(deliveryHeading);
+   const delivery=deliveryByBooking.get(item.id);
+   if(!deliveryTrackingAvailable||!delivery){
+    const unavailable=document.createElement("p");unavailable.className="muted";
+    unavailable.textContent="Detailed parcel tracking is not available yet for this booking. Your booking record remains saved; refresh later for updates.";
+    deliveryPanel.appendChild(unavailable);
+   }else{
+    const deliveryLabels={awaiting_pickup:"Awaiting pickup",picked_up:"Parcel picked up",in_transit:"In transit",delivery_attempted:"Delivery attempted",delivered:"Delivered",failed_delivery:"Delivery unsuccessful",not_applicable:"Not a courier delivery"};
+    const deliveryStatus=document.createElement("p");deliveryStatus.className="muted";
+    deliveryStatus.style.cssText="margin:8px 0;font-weight:800";
+    deliveryStatus.textContent="Current status: "+(deliveryLabels[delivery.delivery_status]||"Status pending");
+    deliveryPanel.appendChild(deliveryStatus);
+    const parcelDetails=[
+     delivery.package_category?("Package type: "+delivery.package_category.replaceAll("_"," ")):null,
+     delivery.package_description?("Package: "+delivery.package_description):null,
+     delivery.package_weight_kg!==null&&delivery.package_weight_kg!==undefined?("Approx. weight: "+delivery.package_weight_kg+" kg"):null,
+     delivery.recipient_name?("Recipient: "+delivery.recipient_name):null,
+     delivery.delivery_instructions?("Delivery instructions: "+delivery.delivery_instructions):null
+    ].filter(Boolean);
+    if(parcelDetails.length){
+     const parcel=document.createElement("p");parcel.className="muted";
+     parcel.style.cssText="white-space:pre-line;margin:6px 0";
+     parcel.textContent=parcelDetails.join("\n");
+     deliveryPanel.appendChild(parcel);
+    }
+    const events=deliveryEventsByBooking.get(item.id)||[];
+    if(events.length){
+     const timelineTitle=document.createElement("strong");timelineTitle.textContent="Delivery activity";
+     timelineTitle.style.cssText="display:block;margin-top:10px";
+     const timeline=document.createElement("ol");
+     timeline.style.cssText="margin:7px 0 0;padding-left:19px;display:grid;gap:7px";
+     events.slice(0,12).reverse().forEach(event=>{
+      const entry=document.createElement("li");entry.className="muted";
+      const label=deliveryLabels[event.event_type]||String(event.event_type||"Update").replaceAll("_"," ");
+      const when=new Date(event.created_at);
+      const timestamp=Number.isNaN(when.getTime())?"":when.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+      entry.textContent=label+(timestamp?" · "+timestamp:"")+(event.proof_object_path?" · Proof of delivery recorded":"")+(event.note?" · "+String(event.note).slice(0,180):"");
+      timeline.appendChild(entry);
+     });
+     deliveryPanel.append(timelineTitle,timeline);
+    }else{
+     const waiting=document.createElement("p");waiting.className="muted";
+     waiting.textContent="No parcel handover updates have been recorded yet.";
+     deliveryPanel.appendChild(waiting);
+    }
+    if(delivery.delivery_status==="delivered"){
+     const complete=document.createElement("p");complete.className="muted";
+     complete.textContent="The driver has recorded delivery and submitted proof. Contact TIMOVO support if anything is incorrect.";
+     deliveryPanel.appendChild(complete);
+    }
+   }
+   div.appendChild(deliveryPanel);
+  }
   if(item.status==="pending"&&!item.driver_id){
    const refreshBooking=document.createElement("button");
    refreshBooking.className="secondary";refreshBooking.type="button";
