@@ -93,6 +93,15 @@ for(const token of ["Status: ","waiting for an administrator's review","Administ
  if(!driverDocumentRenderer.includes(token))throw new Error("Driver document status guidance is missing "+token);
 }
 if(driverDocumentRenderer.includes('db.storage.from("driver-documents").upload'))throw new Error("Viewing a rejected document must never trigger an automatic replacement upload.");
+
+const vehicleDocumentRendererStart=html.indexOf("async function loadDriverVehicleDocuments(){");
+const vehicleDocumentRendererEnd=html.indexOf("\\n\\n// Refresh driver information whenever the account refreshes.",vehicleDocumentRendererStart);
+const vehicleDocumentRenderer=html.slice(vehicleDocumentRendererStart,vehicleDocumentRendererEnd);
+for(const token of ["Status: ","waiting for an administrator's review","Administrator's correction note: ","This approved vehicle document has expired","Prepare corrected replacement","vehicleSelect.value=doc.vehicle_id","typeSelect.value=doc.document_type","order(\"id\",{ascending:false})"]) {
+ if(!vehicleDocumentRenderer.includes(token))throw new Error("Driver vehicle document guidance is missing "+token);
+}
+if(vehicleDocumentRenderer.includes('db.storage.from("vehicle-documents").upload'))throw new Error("Viewing an expired or rejected vehicle document must never trigger an automatic replacement upload.");
+
 const driverFormStart=html.indexOf('document.getElementById("vehicleForm").onsubmit');
 const driverFormEnd=html.indexOf("\n  const driverDocuments=await loadDriverVerificationDocuments();",driverFormStart);
 const driverForms=html.slice(driverFormStart,driverFormEnd);
