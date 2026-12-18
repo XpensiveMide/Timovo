@@ -119,14 +119,21 @@ def main():
 
         def assert_event_write_denied(headers, actor_id, label):
             # Only the assigned driver may create events, and actor_id must match
-            # the authenticated user. RLS must reject both role misuse and spoofing.
-            request(
+            # the authenticated user. Postgres RAISE EXCEPTION is surfaced by
+            # PostgREST as HTTP 400 (P0001), while RLS may return 401/403.
+            status, payload, _ = request(
                 "POST", f"{api}/rest/v1/delivery_tracking_events",
                 {**headers, "Prefer": "return=representation"},
                 {"booking_id": booking_id, "actor_id": actor_id,
                  "event_type": "picked_up", "note": ""},
-                expected={401, 403}
+                expected={400, 401, 403}
             )
+            if status == 400 and (
+                not isinstance(payload, dict)
+                or payload.get("code") != "P0001"
+                or payload.get("message") != "Only the assigned driver can update an active delivery"
+            ):
+                fail(f"{label} was rejected for an unexpected reason: {payload!r}")
             print(f"PASS: {label} cannot write delivery tracking events")
 
         assert_event_write_denied(passenger_headers, passenger_id, "Passenger")
