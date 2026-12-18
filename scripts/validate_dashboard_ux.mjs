@@ -767,6 +767,16 @@ const driverReadiness=documentObjectIntegrityMigration.slice(driverReadinessStar
 for(const token of ["driver-documents","storage.objects","archived_at is null","is_delete_marker","l.object_path like l.driver_id::text || '/%'","l.document_type = 'identity'","l.document_type = 'drivers_license'","l.valid_until >"]) {
  if(!driverReadiness.includes(token))throw new Error("Driver online eligibility must require current, live private identity and licence objects: "+token);
 }
+const vehicleReadinessStart=documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents");
+const vehicleReadinessEnd=documentObjectIntegrityMigration.indexOf("public.driver_has_current_driver_documents",vehicleReadinessStart);
+const vehicleReadiness=documentObjectIntegrityMigration.slice(vehicleReadinessStart,vehicleReadinessEnd);
+for(const token of ["vehicle_registration","insurance","roadworthiness","vehicle-documents","storage.objects","archived_at is null","is_delete_marker","l.driver_id::text || '/' || l.vehicle_id::text || '/%'","l.valid_until >"]) {
+ if(!vehicleReadiness.includes(token))throw new Error("Vehicle online eligibility must require current approved private registration, insurance and roadworthiness files: "+token);
+}
+if(!vehicleReadiness.includes("not exists (") || !vehicleReadiness.includes("d.document_type = 'roadworthiness'")) {
+ throw new Error("Roadworthiness may only be optional when no roadworthiness record exists; an uploaded pending/rejected record must not be bypassed.");
+}
+
 const driverObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_driver_document"),documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"));
 const vehicleObjectGuard=documentObjectIntegrityMigration.slice(documentObjectIntegrityMigration.indexOf("public.admin_review_vehicle_document"),documentObjectIntegrityMigration.indexOf("public.vehicle_has_current_documents"));
 for(const [scope,guard] of [["driver",driverObjectGuard],["vehicle",vehicleObjectGuard]]) {
