@@ -23,11 +23,11 @@ This checklist defines the release gates for the public TIMOVO website and first
 | Admin verification and dispatch eligibility | Existing policies and RPCs; end-to-end test pending | Prove pending/rejected/expired drivers cannot go online or receive/accept trips. |
 | Profile and iPhone uploads | Automated checks present; device test pending | Save profile photo and driver documents, reload, confirm persistence. |
 | Booking, offers and trip lifecycle | Automated regression coverage present; live workflow test pending | Passenger booking, driver quote, passenger accept/decline, pickup PIN, completion, cancellation. |
-| Express/Logistics delivery | Candidate migration and UI present; migration not applied | Isolated migration replay and proof upload/readback test. |
+| Express/Logistics delivery | Migration repaired after disposable replay exposed malformed SQL; latest replay is queued | Apply/replay all delivery DDL, verify private proof policies, lifecycle triggers and proof upload/readback in the disposable environment. |
 | Push notifications | Subscription backend and policy tests present; delivery sender not verified | Real device subscription and event delivery test. |
 | Payments/refunds | Live payments remain locked | Test-mode payment, webhook signature/idempotency, reconciliation and refund round-trip. |
 | Backup and recovery | Not approved | Complete encrypted backup and isolated restore including Auth, Storage metadata and object bytes. |
-| Security review | Findings require triage | Review SECURITY DEFINER grants, public trip-share token endpoint and Auth leaked-password protection setting. |
+| Security review | Read-only review documented; leaked-password protection still disabled | Enable leaked-password protection in Supabase Auth settings; re-run advisor; preserve tests for AAL2/admin RPCs and the intentional public trip-share token endpoint. |
 | Production release | Not approved yet | All blocking gates pass, rollback plan checked, then explicit production release. |
 
 ## Production safety
