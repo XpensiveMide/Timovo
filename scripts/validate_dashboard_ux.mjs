@@ -741,6 +741,22 @@ for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCu
  if(!authSecurityLoader.includes(token))throw new Error("Authentication activity loader must remain admin/MFA scoped and clear stale data: "+token);
 }
 if(!authSecurityLoader.includes('timeZone:"Africa/Lagos"'))throw new Error("Authentication activity timestamps must display in Nigeria local time.");
+const applicationSecurityMigration=fs.readFileSync("supabase/migrations/20261218080000_add_application_security_event_monitoring.sql","utf8").toLowerCase();
+for(const token of ["private.timovo_security_events","private.capture_timovo_security_event()","public.admin_list_application_security_events","public.assert_admin_mfa()","enable row level security","revoke all on table private.timovo_security_events","revoke all on function private.capture_timovo_security_event()","revoke all on function public.admin_list_application_security_events","from public,anon,authenticated","to authenticated","interval '15 minutes'","interval '5 minutes'","interval '24 hours'","booking_cancelled","driver_offer_created","refund_requested","vehicle_review_decided"]) {
+ if(!applicationSecurityMigration.includes(token))throw new Error("Application security monitoring migration is missing a required event, privacy or permission guard: "+token);
+}
+for(const forbidden of ["pickup","destination","plate_number","passenger_reason","admin_note","ip_address","email"]) {
+ if(applicationSecurityMigration.includes(forbidden))throw new Error("Application security event storage must not copy sensitive trip, document or contact details: "+forbidden);
+}
+for(const token of ['id="refreshAdminApplicationSecurityEvents"','id="adminApplicationSecurityEventsStatus"','id="adminApplicationSecurityEventsList"','db.rpc("admin_list_application_security_events"','await loadAdminApplicationSecurityEvents()']) {
+ if(!html.includes(token))throw new Error("Administrator application activity panel is missing "+token);
+}
+const applicationSecurityLoaderStart=html.indexOf("async function loadAdminApplicationSecurityEvents()");
+const applicationSecurityLoaderEnd=html.indexOf("\nasync function loadAdminServiceAreas",applicationSecurityLoaderStart);
+const applicationSecurityLoader=applicationSecurityLoaderStart>=0&&applicationSecurityLoaderEnd>applicationSecurityLoaderStart?html.slice(applicationSecurityLoaderStart,applicationSecurityLoaderEnd):"";
+for(const token of ["isCurrentAdminWorkspace()","beginAdminMfaOperation()","isCurrentAdminMfaOperation(operation)","list.replaceChildren()","finally{"]) {
+ if(!applicationSecurityLoader.includes(token))throw new Error("Application activity loader must remain admin/MFA scoped and clear stale data: "+token);
+}
 const adminMfaChallengeStart=html.indexOf('document.getElementById("adminMfaVerifyChallenge")?.addEventListener("click"');
 const adminMfaChallengeEnd=html.indexOf("\n\nasync function loadAdminOperationsOverview()",adminMfaChallengeStart);
 const adminMfaChallenge=adminMfaChallengeStart>=0&&adminMfaChallengeEnd>adminMfaChallengeStart?html.slice(adminMfaChallengeStart,adminMfaChallengeEnd):"";
