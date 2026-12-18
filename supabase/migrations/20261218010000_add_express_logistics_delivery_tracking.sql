@@ -270,7 +270,8 @@ BEGIN
 
   IF NEW.event_type = 'picked_up' AND v_current_status = 'awaiting_pickup' THEN
     v_next_status := 'picked_up';
-  ELSIF NEW.event_type = 'in_transit' AND v_current_status = 'picked_up' THEN
+  ELSIF NEW.event_type = 'in_transit' AND v_current_status IN ('picked_up','delivery_attempted') THEN
+    -- A driver may resume the route after recording an unsuccessful delivery attempt.
     v_next_status := 'in_transit';
   ELSIF NEW.event_type = 'delivery_attempted' AND v_current_status IN ('picked_up','in_transit') THEN
     v_next_status := 'delivery_attempted';
