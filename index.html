@@ -11292,7 +11292,11 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    if(error?.code===1)status.textContent="Location access is needed to show nearby drivers. Allow location for TIMOVO in your browser settings.";
    else if(error?.code===2||error?.code===3)status.textContent="Your current location could not be read. Check device location services and refresh.";
    else status.textContent="Live driver availability could not be refreshed. Retrying automatically.";
-   if(!lastPosition)renderDrivers([]);
+   // A failed refresh must never leave old driver positions looking live.
+   for(const marker of driverMarkers.values()){if(map)map.removeLayer(marker);}
+   driverMarkers.clear();
+   renderDrivers([]);
+   if(updated)updated.textContent="Availability not verified";
   }finally{
    requestBusy=false;
    if(active&&session!==liveSession&&currentUser&&window.timovoAccountRole==="passenger")refresh();
