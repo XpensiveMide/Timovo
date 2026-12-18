@@ -594,3 +594,7 @@ if (!aiEndpoint.includes('if (mode === "passenger" || mode === "booking")') ||
 if (!aiEndpoint.includes('if (!mode) return json({ error: "Choose an authorised TIMOVO dashboard assistant." }, 400, url.origin);')) throw new Error("Unknown AI modes must be rejected rather than falling back to another role.");
 
 }
+
+if (!html.includes("passengerAllowed:!isAdmin&&!hasDriverRecord,driverAllowed:!isAdmin&&hasDriverRecord") || !html.includes('const role=isAdmin?"admin":hasDriverRecord?"driver":"passenger";')) throw new Error("Passenger and driver accounts must remain separate until an additional role is explicitly approved.");
+
+if (!aiEndpoint.includes('Passenger AI is available only to passenger-only accounts.') || !aiEndpoint.includes('/rest/v1/drivers?select=id&id=eq.')) throw new Error("The passenger AI endpoint must reject driver-only accounts.");
