@@ -113,6 +113,36 @@ def main():
         subprocess.run(["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", fixture_sql],
                        check=True, capture_output=True, text=True, timeout=30)
 
+        # A hostile passenger must not be able to forge a completed delivery
+        # in the initial INSERT payload. The BEFORE INSERT trigger always resets
+        # courier bookings to awaiting_pickup, regardless of client-supplied status.
+        forged_booking_id = str(uuid.uuid4())
+        forged_insert_sql = f"""
+        DO $test$
+        DECLARE v_status text;
+        BEGIN
+          INSERT INTO public.bookings
+            (id,customer_id,service_type,pickup,destination,city,state,
+             vehicle_type,customer_offer,status,scheduled_at,journey_type,
+             recipient_name,recipient_phone,package_description,package_category,
+             delivery_status)
+          VALUES
+            ('{forged_booking_id}','{passenger_id}','express',
+             'CI forged pickup','CI forged destination','Igbara-Odo','Ekiti',
+             'motorcycle',1500,'pending',NULL,'local','TIMOVO Test Recipient',
+             '08012345678','Synthetic forged-status test parcel','parcel','delivered')
+          RETURNING delivery_status INTO v_status;
+          IF v_status <> 'awaiting_pickup' THEN
+            RAISE EXCEPTION 'Client forged initial delivery status: %', v_status;
+          END IF;
+          DELETE FROM public.bookings WHERE id='{forged_booking_id}';
+        END
+        $test$;
+        """
+        subprocess.run(["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", forged_insert_sql],
+                       check=True, capture_output=True, text=True, timeout=30)
+        print("PASS: new courier bookings cannot forge an initial delivery status")
+
         driver_headers = {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"}
         passenger_headers = {"apikey": anon, "Authorization": f"Bearer {users['passenger']['token']}"}
         outsider_headers = {"apikey": anon, "Authorization": f"Bearer {users['outsider']['token']}"}
