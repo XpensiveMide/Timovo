@@ -837,6 +837,8 @@ function makeProfileRuntime(profileResult,user,role="passenger"){
   const elements=Object.fromEntries(ids.map(id=>[id,{id,value:"",textContent:"",src:"",onerror:null,classList:{add(){},remove(){},toggle(){}}}]));
   const context={
     currentUser:user,
+    latestProfileLoad:0,
+    currentProfileAvatarUrl:"",
     window:{timovoAccountRole:role},
     document:{getElementById:id=>elements[id]||null},
     db:{from(table){
