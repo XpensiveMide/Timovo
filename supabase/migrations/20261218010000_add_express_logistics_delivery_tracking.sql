@@ -80,9 +80,9 @@ BEGIN
       RAISE EXCEPTION 'Express and Logistics bookings require valid recipient and package details';
     END IF;
 
-    IF NEW.delivery_status IS NULL OR NEW.delivery_status = 'not_applicable' THEN
-      NEW.delivery_status := 'awaiting_pickup';
-    END IF;
+    -- Never trust a client-supplied initial milestone. Every new courier
+    -- booking must start at awaiting_pickup; only the event trigger may advance it.
+    NEW.delivery_status := 'awaiting_pickup';
   ELSE
     NEW.delivery_status := 'not_applicable';
     NEW.recipient_name := NULL;
