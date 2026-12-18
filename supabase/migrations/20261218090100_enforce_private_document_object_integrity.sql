@@ -1,0 +1,287 @@
+-- Approval RPCs must verify that the private file exists at the correct account/vehicle path.
+-- No document bytes or OCR claims are introduced by this migration.
+
+create or replace function public.admin_review_driver_document(p_document_id uuid, p_status text, p_admin_note text DEFAULT NULL::text)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'pg_catalog'
+as $function$
+declare
+  v_admin uuid := auth.uid();
+  v_document public.driver_verification_documents%rowtype;
+begin
+  perform public.assert_admin_mfa();
+
+  if v_admin is null or not exists (
+    select 1 from public.admin_users a where a.user_id = v_admin
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+
+  if p_status is null or p_status not in ('approved','rejected') then
+    raise exception 'Review status must be approved or rejected';
+  end if;
+
+  select * into v_document
+  from public.driver_verification_documents
+  where id = p_document_id
+  for update;
+
+  if not found then
+    raise exception 'Driver document not found';
+  end if;
+
+  if v_document.review_status <> 'pending' then
+    raise exception 'This document has already been reviewed. Refresh the queue.';
+  end if;
+
+  perform 1 from public.drivers
+  where id = v_document.driver_id
+  for update;
+
+  if not found then
+    raise exception 'The document owner is no longer a registered driver';
+  end if;
+
+  if v_document.object_path is null
+    or v_document.object_path not like v_document.driver_id::text || '/%'
+    or not exists (
+      select 1 from storage.objects o
+      where o.bucket_id = 'driver-documents'
+        and o.name = v_document.object_path
+        and o.archived_at is null
+        and coalesce(o.is_delete_marker,false) = false
+    ) then
+    raise exception 'The private driver document file is missing or does not belong to this driver. Request a fresh upload.';
+  end if;
+
+  if p_status = 'approved' and exists (
+    select 1
+    from public.driver_verification_documents newer
+    where newer.driver_id = v_document.driver_id
+      and newer.document_type = v_document.document_type
+      and (newer.submitted_at, newer.id) > (v_document.submitted_at, v_document.id)
+  ) then
+    raise exception 'A newer replacement has been submitted. Only the latest document can be approved.';
+  end if;
+
+  if p_status = 'approved'
+    and v_document.valid_until is not null
+    and v_document.valid_until < ((now() at time zone 'Africa/Lagos')::date) then
+    raise exception 'An expired document cannot be approved';
+  end if;
+
+  if p_status = 'approved'
+    and v_document.document_type = 'drivers_license'
+    and (v_document.valid_until is null
+      or v_document.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
+    raise exception 'A current driver licence with a future expiry date is required';
+  end if;
+
+  if v_document.document_type in ('identity','drivers_license')
+    and exists (
+      select 1 from public.bookings b
+      where b.driver_id = v_document.driver_id
+        and b.status in ('accepted','arrived','in_progress')
+    ) then
+    raise exception 'Finish the active trip before reviewing replacement identity or licence documents. The trip and live tracking must remain uninterrupted.';
+  end if;
+
+  update public.driver_verification_documents
+  set review_status = p_status,
+      review_note = nullif(btrim(p_admin_note), ''),
+      reviewed_at = now(),
+      reviewed_by = v_admin
+  where id = p_document_id
+  returning * into v_document;
+
+  if v_document.document_type in ('identity','drivers_license') then
+    update public.drivers
+    set is_available = false,
+        verification_status = case
+          when p_status = 'rejected' then 'pending'
+          else verification_status
+        end
+    where id = v_document.driver_id;
+  end if;
+
+  return jsonb_build_object(
+    'document_id', v_document.id,
+    'driver_id', v_document.driver_id,
+    'review_status', v_document.review_status
+  );
+end;
+$function$;
+
+create or replace function public.admin_review_vehicle_document(p_document_id uuid, p_status text, p_admin_note text DEFAULT NULL::text)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'pg_catalog'
+as $function$
+declare
+  v_admin uuid := auth.uid();
+  v_document public.vehicle_verification_documents%rowtype;
+begin
+  perform public.assert_admin_mfa();
+  if v_admin is null or not exists (
+    select 1 from public.admin_users a where a.user_id = v_admin
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+  if p_status is null or p_status not in ('approved','rejected') then
+    raise exception 'Review status must be approved or rejected';
+  end if;
+
+  select * into v_document
+  from public.vehicle_verification_documents
+  where id = p_document_id
+  for update;
+  if not found then raise exception 'Vehicle document not found'; end if;
+  if v_document.review_status is distinct from 'pending' then
+    raise exception 'This vehicle document has already been reviewed. Refresh the queue and request a replacement if needed.';
+  end if;
+
+  perform 1 from public.drivers where id = v_document.driver_id for update;
+  if not found then raise exception 'The document owner is no longer a registered driver'; end if;
+  perform 1 from public.vehicles
+  where id = v_document.vehicle_id and driver_id = v_document.driver_id
+  for update;
+  if not found then raise exception 'The document is not attached to a vehicle owned by this driver'; end if;
+
+  if v_document.object_path is null
+    or v_document.object_path not like v_document.driver_id::text || '/' || v_document.vehicle_id::text || '/%'
+    or not exists (
+      select 1 from storage.objects o
+      where o.bucket_id = 'vehicle-documents'
+        and o.name = v_document.object_path
+        and o.archived_at is null
+        and coalesce(o.is_delete_marker,false) = false
+    ) then
+    raise exception 'The private vehicle document file is missing or does not match this driver and vehicle. Request a fresh upload.';
+  end if;
+
+  if exists (
+    select 1 from public.vehicle_verification_documents newer
+    where newer.vehicle_id = v_document.vehicle_id
+      and newer.document_type = v_document.document_type
+      and (newer.submitted_at, newer.id) > (v_document.submitted_at, v_document.id)
+  ) then
+    raise exception 'A newer replacement has been submitted. Only the latest document can be reviewed.';
+  end if;
+
+  if p_status = 'approved'
+    and v_document.document_type in ('insurance','roadworthiness')
+    and (v_document.valid_until is null or v_document.valid_until <= ((now() at time zone 'Africa/Lagos')::date)) then
+    raise exception 'This document expires today or is expired, or has no expiry date. Ask the driver to upload a replacement valid beyond today.';
+  end if;
+  if p_status = 'approved'
+    and v_document.valid_until is not null
+    and v_document.valid_until <= ((now() at time zone 'Africa/Lagos')::date) then
+    raise exception 'A document expiring today or earlier cannot be approved';
+  end if;
+
+  if p_status = 'rejected'
+    and v_document.document_type in ('vehicle_registration','insurance','roadworthiness')
+    and exists (
+      select 1 from public.bookings b
+      where b.vehicle_id = v_document.vehicle_id
+        and b.status in ('accepted','arrived','in_progress')
+    ) then
+    raise exception 'This vehicle is assigned to an active trip. Finish the trip before rejecting its safety documents.';
+  end if;
+
+  update public.vehicle_verification_documents
+  set review_status = p_status,
+      review_note = nullif(btrim(p_admin_note),''),
+      reviewed_at = now(),
+      reviewed_by = v_admin
+  where id = p_document_id
+  returning * into v_document;
+
+  if p_status = 'rejected'
+    and v_document.document_type in ('vehicle_registration','insurance','roadworthiness') then
+    update public.vehicles
+    set verification_status = 'pending',
+        review_note = 'A required vehicle document was rejected. Upload a valid replacement for review.',
+        reviewed_at = now(),
+        reviewed_by = v_admin,
+        verified_at = null
+    where id = v_document.vehicle_id
+      and verification_status = 'approved';
+    update public.drivers
+    set is_available = false
+    where id = v_document.driver_id
+      and verification_status = 'approved';
+  end if;
+
+  return jsonb_build_object(
+    'document_id',v_document.id,
+    'vehicle_id',v_document.vehicle_id,
+    'review_status',v_document.review_status
+  );
+end;
+$function$;
+
+create or replace function public.vehicle_has_current_documents(p_vehicle_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'pg_catalog'
+as $function$
+  with latest as (
+    select distinct on (d.document_type)
+      d.document_type, d.review_status, d.valid_until, d.object_path, d.driver_id, d.vehicle_id
+    from public.vehicle_verification_documents d
+    where d.vehicle_id = p_vehicle_id
+      and d.document_type in ('vehicle_registration','insurance','roadworthiness')
+    order by d.document_type, d.submitted_at desc, d.id desc
+  )
+  select
+    coalesce((
+      select l.review_status = 'approved'
+        and (l.valid_until is null or l.valid_until > ((now() at time zone 'Africa/Lagos')::date))
+        and l.object_path like l.driver_id::text || '/' || l.vehicle_id::text || '/%'
+        and exists (
+          select 1 from storage.objects o
+          where o.bucket_id='vehicle-documents'
+            and o.name=l.object_path
+            and o.archived_at is null
+            and coalesce(o.is_delete_marker,false)=false
+        )
+      from latest l where l.document_type = 'vehicle_registration'
+    ), false)
+    and coalesce((
+      select l.review_status = 'approved'
+        and l.valid_until is not null
+        and l.valid_until > ((now() at time zone 'Africa/Lagos')::date)
+        and l.object_path like l.driver_id::text || '/' || l.vehicle_id::text || '/%'
+        and exists (
+          select 1 from storage.objects o
+          where o.bucket_id='vehicle-documents'
+            and o.name=l.object_path
+            and o.archived_at is null
+            and coalesce(o.is_delete_marker,false)=false
+        )
+      from latest l where l.document_type = 'insurance'
+    ), false)
+    and coalesce((
+      select l.review_status = 'approved'
+        and l.valid_until is not null
+        and l.valid_until > ((now() at time zone 'Africa/Lagos')::date)
+        and l.object_path like l.driver_id::text || '/' || l.vehicle_id::text || '/%'
+        and exists (
+          select 1 from storage.objects o
+          where o.bucket_id='vehicle-documents'
+            and o.name=l.object_path
+            and o.archived_at is null
+            and coalesce(o.is_delete_marker,false)=false
+        )
+      from latest l where l.document_type = 'roadworthiness'
+    ), not exists (
+      select 1 from public.vehicle_verification_documents d
+      where d.vehicle_id = p_vehicle_id and d.document_type = 'roadworthiness'
+    ));
+$function$;
