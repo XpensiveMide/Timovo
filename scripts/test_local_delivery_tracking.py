@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""End-to-end Express delivery tracking test against disposable local Supabase only."""
+import base64
+import json
+import os
+import re
+import subprocess
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+
+
+def fail(message):
+    raise SystemExit("FAIL: " + message)
+
+
+def request(method, url, headers=None, body=None, expected=None):
+    data = body
+    headers = dict(headers or {})
+    if isinstance(body, (dict, list)):
+        data = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            status, payload = response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        status, payload = exc.code, exc.read()
+    if expected is not None and status not in expected:
+        fail(f"{method} {urllib.parse.urlparse(url).path} returned HTTP {status}; expected {sorted(expected)}; body={payload[:500]!r}")
+    try:
+        parsed = json.loads(payload) if payload else {}
+    except Exception:
+        parsed = payload
+    return status, parsed, payload
+
+
+def main():
+    status = subprocess.run(["supabase", "status", "-o", "env"], check=True,
+                            capture_output=True, text=True, timeout=30).stdout
+    values = {}
+    for line in status.splitlines():
+        match = re.match(r'^\s*(API_URL|ANON_KEY|SERVICE_ROLE_KEY)\s*=\s*["\']?(.*?)["\']?\s*$', line)
+        if match:
+            values[match.group(1)] = match.group(2)
+    api, anon, service = (values.get(k) for k in ("API_URL", "ANON_KEY", "SERVICE_ROLE_KEY"))
+    db_url = os.environ.get("LOCAL_DB_URL")
+    if not all((api, anon, service, db_url)):
+        fail("Local Supabase API keys or LOCAL_DB_URL are unavailable")
+    api = api.rstrip("/")
+    anon_headers = {"apikey": anon}
+    service_headers = {"apikey": service, "Authorization": f"Bearer {service}"}
+    tag = uuid.uuid4().hex[:10]
+    password = "T!movo-Delivery-" + uuid.uuid4().hex + "aA9"
+    users = {}
+    booking_id = str(uuid.uuid4())
+    proof_path = f"{booking_id}/{tag}-proof.png"
+    image_bytes = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWQAAAABJRU5ErkJggg=="
+    )
+    try:
+        # Recreate the same Auth -> profile hook used by TIMOVO in this disposable stack.
+        subprocess.run(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+             "DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users; "
+             "CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users "
+             "FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();"],
+            check=True, capture_output=True, text=True, timeout=20
+        )
+        for role in ("passenger", "driver", "outsider"):
+            email = f"delivery-{role}-{tag}@timovo.invalid"
+            _, created, _ = request(
+                "POST", f"{api}/auth/v1/admin/users", service_headers,
+                {"email": email, "password": password, "email_confirm": True},
+                expected={200, 201}
+            )
+            user_id = (created.get("user") or created).get("id")
+            if not user_id:
+                fail(f"Auth did not create the synthetic {role}")
+            _, session, _ = request(
+                "POST", f"{api}/auth/v1/token?grant_type=password", anon_headers,
+                {"email": email, "password": password}, expected={200}
+            )
+            users[role] = {"id": user_id, "token": session["access_token"]}
+
+        passenger_id, driver_id = users["passenger"]["id"], users["driver"]["id"]
+        fixture_sql = f"""
+        BEGIN;
+        ALTER TABLE public.drivers DISABLE TRIGGER USER;
+        INSERT INTO public.drivers
+          (id,verification_status,is_available,vehicle_arrangement,operating_state,operating_city)
+        VALUES ('{driver_id}','pending',false,'no_vehicle','Ekiti','Igbara-Odo')
+        ON CONFLICT (id) DO NOTHING;
+        ALTER TABLE public.drivers ENABLE TRIGGER USER;
+        ALTER TABLE public.bookings DISABLE TRIGGER USER;
+        INSERT INTO public.bookings
+          (id,customer_id,driver_id,service_type,pickup,destination,city,state,
+           vehicle_type,customer_offer,status,scheduled_at,journey_type,
+           recipient_name,recipient_phone,package_description,package_category,
+           delivery_status)
+        VALUES
+          ('{booking_id}','{passenger_id}','{driver_id}','express',
+           'CI pickup','CI destination','Igbara-Odo','Ekiti','motorcycle',
+           1500,'accepted',NULL,'local','TIMOVO Test Recipient','08012345678',
+           'Synthetic parcel for isolated delivery test','parcel','awaiting_pickup');
+        ALTER TABLE public.bookings ENABLE TRIGGER USER;
+        COMMIT;
+        """
+        subprocess.run(["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", fixture_sql],
+                       check=True, capture_output=True, text=True, timeout=30)
+
+        driver_headers = {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"}
+        passenger_headers = {"apikey": anon, "Authorization": f"Bearer {users['passenger']['token']}"}
+        outsider_headers = {"apikey": anon, "Authorization": f"Bearer {users['outsider']['token']}"}
+
+        # Assigned driver uploads proof privately before completion; passengers cannot sign it yet.
+        request("POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
+                {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
+                image_bytes, expected={200})
+        _, premature_sign, _ = request(
+            "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
+            passenger_headers, {"expiresIn": 300}, expected={400, 403}
+        )
+
+        def add_event(event_type, proof=None):
+            payload = {"booking_id": booking_id, "actor_id": driver_id,
+                       "event_type": event_type, "note": ""}
+            if proof:
+                payload["proof_object_path"] = proof
+            request("POST", f"{api}/rest/v1/delivery_tracking_events",
+                    {**driver_headers, "Prefer": "return=representation"},
+                    payload, expected={201})
+
+        add_event("picked_up")
+        add_event("in_transit")
+        add_event("delivered", proof_path)
+
+        _, booking, _ = request(
+            "GET", f"{api}/rest/v1/bookings?id=eq.{booking_id}&select=id,delivery_status",
+            passenger_headers, expected={200}
+        )
+        if not isinstance(booking, list) or len(booking) != 1 or booking[0].get("delivery_status") != "delivered":
+            fail("Passenger did not observe the final delivered booking status")
+
+        _, events, _ = request(
+            "GET", f"{api}/rest/v1/delivery_tracking_events?booking_id=eq.{booking_id}&select=event_type,proof_object_path&order=created_at.asc",
+            passenger_headers, expected={200}
+        )
+        if [e.get("event_type") for e in events] != ["picked_up", "in_transit", "delivered"]:
+            fail("Passenger did not receive the complete ordered delivery timeline")
+        if events[-1].get("proof_object_path") != proof_path:
+            fail("Delivered event does not reference the uploaded private proof object")
+
+        _, signed, _ = request(
+            "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
+            passenger_headers, {"expiresIn": 300}, expected={200}
+        )
+        signed_url = signed.get("signedURL") or signed.get("signedUrl")
+        if not signed_url:
+            fail("Passenger could not obtain a temporary signed URL after delivery")
+        _, outsider_events, _ = request(
+            "GET", f"{api}/rest/v1/delivery_tracking_events?booking_id=eq.{booking_id}&select=id",
+            outsider_headers, expected={200}
+        )
+        if outsider_events != []:
+            fail("Unrelated user could read the delivery timeline")
+        request("POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
+                outsider_headers, {"expiresIn": 300}, expected={400, 403})
+        print("PASS: isolated Express delivery lifecycle (pickup -> transit -> delivered), "
+              "private proof upload, pre-delivery denial, passenger timeline and post-delivery "
+              "temporary proof access; unrelated user denied")
+    finally:
+        # Cleanup is limited to this disposable local Supabase stack.
+        if users:
+            try:
+                request("DELETE", f"{api}/storage/v1/object/delivery-proof",
+                        service_headers, {"prefixes": [proof_path]}, expected={200})
+            except Exception:
+                pass
+            if booking_id:
+                subprocess.run(
+                    ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+                     f"DELETE FROM public.bookings WHERE id='{booking_id}'; "
+                     f"DELETE FROM public.drivers WHERE id IN ({','.join(repr(u['id']) for role,u in users.items() if role == 'driver')});"],
+                    check=False, capture_output=True, text=True, timeout=20
+                )
+            for user in users.values():
+                request("DELETE", f"{api}/auth/v1/admin/users/{user['id']}",
+                        service_headers, expected={200, 204})
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or "").strip()
+        fail(f"local delivery integration command failed ({exc.returncode}): {detail[-1200:]}")
