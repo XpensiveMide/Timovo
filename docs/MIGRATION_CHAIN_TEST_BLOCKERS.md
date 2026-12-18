@@ -337,3 +337,18 @@ A fresh recursive Git-tree scan of commit `81a8110331d2a24762837540a2e52d2598f62
 3. Check the live migration registry before proposing any version renumbering. Never rewrite already-applied production migration history or reuse an applied version.
 4. Re-run the schema baseline plus the exact unapplied migration sequence on an isolated Supabase stack, then run policy/RPC/trigger tests against the final composed definitions.
 5. Review the resulting SQL diff and migration ledger mapping before any production approval. Production remains out of scope for this branch validation.
+
+
+## Latest isolated replay result — 18 December 2026
+
+Commit `a90e8bb981eff5216a72e70a96ff4709e1978fb5` corrected the migration filename audit to accept both legacy 12-digit and current 14-digit version prefixes. The latest GitHub Actions run `50257558578` completed successfully:
+
+- The audit scanned all 120 SQL migration files: 16 legacy 12-digit names and 104 current 14-digit names. It retained the six known duplicate timestamp groups (17 files) as explicit warnings; no files were renamed.
+- The workflow captured a read-only application-schema and Storage baseline from the configured source, restored it into a disposable local Supabase stack, and replayed the explicitly reconciled subset listed in `.github/workflows/full-schema-replay.yml`.
+- All workflow verification steps passed, including immediate/scheduled booking expiry, private driver-document object integrity, dispatch vehicle-category mapping, Express/Logistics transitions and access boundaries, dual-workspace passenger/driver authorization, driver-location privacy, strict driver-set fare permissions/state invariants, local Auth sign-in, profile RLS and photo persistence after a fresh read, TOTP MFA/AAL2 enforcement, and private Storage owner/admin access.
+- Synthetic test users and the private test object were cleaned up; the disposable local Supabase stack was stopped.
+- Paystack refund reconciliation SQL tests also passed on this commit. Dashboard UX, inline JavaScript syntax, profile/passenger regression and backup-code validation workflows passed.
+
+**Scope limitation:** this is a successful schema-baseline plus explicitly selected migration-subset replay, not a clean replay of all 120 migration files or all 20 migration versions absent from the production registry. The six duplicate timestamp groups remain unresolved. The backup workflow has not demonstrated a complete project restore, and hosted end-to-end journeys, live Paystack test webhooks, and device/browser testing remain release gates. Do not treat this run as production migration approval.
+
+No production schema, migration ledger, Auth configuration, payments, user records or deployment was changed by this validation.
