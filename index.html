@@ -9025,6 +9025,11 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
       <div class="bookingitem"><strong>Database protection</strong><p class="muted">Last live audit: RLS enabled on all 16 public tables checked. 18 SECURITY DEFINER RPCs were flagged for individual permission review; a warning is not proof of an exploit.</p></div><div class="bookingitem"><strong>Password and admin MFA</strong><p class="muted">Live audit: organization is on Free; leaked-password protection requires Pro or above. TIMOVO administrator TOTP enrolment and challenge are available in production. The separate database aal2 enforcement migration remains intentionally unapplied until the administrator completes enrolment and the flow is verified, to avoid locking the account out.</p></div>
       <div class="bookingitem"><strong>Private document uploads</strong><p class="muted">Driver documents are private and owner/admin scoped. A branch migration prepares 10 MiB PDF/JPEG/PNG server-side limits for both private document buckets; it is not active in production.</p></div>
     </div>
+    <h4>Authentication activity · last 30 days</h4>
+    <p class="muted">Read-only Supabase authentication audit events. Only event type, time and review level are shown; IP addresses, account identifiers and raw payloads are never displayed.</p>
+    <button type="button" class="secondary" id="refreshAdminAuthSecurityEvents">Refresh authentication activity</button>
+    <p class="muted" id="adminAuthSecurityEventsStatus" aria-live="polite">Locked until administrator MFA is verified.</p>
+    <div id="adminAuthSecurityEventsList" aria-live="polite"></div>
     <h4>Security priorities</h4>
     <ol>
       <li>Complete administrator TOTP enrolment and verify the six-digit challenge before relying on privileged Control Tower tools. Leaked-password protection requires a Supabase plan that supports it.</li>
@@ -9406,6 +9411,49 @@ document.getElementById("securityChecklistButton")?.addEventListener("click", ()
   document.getElementById("securityChecklistButton").textContent =
     details.hidden ? "Show security review checklist" : "Hide security review checklist";
 });
+
+async function loadAdminAuthSecurityEvents(){
+ const list=document.getElementById("adminAuthSecurityEventsList");
+ const status=document.getElementById("adminAuthSecurityEventsStatus");
+ const button=document.getElementById("refreshAdminAuthSecurityEvents");
+ if(!list||!status||!isCurrentAdminWorkspace())return;
+ const operation=beginAdminMfaOperation();
+ if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+ if(button)button.disabled=true;
+ status.textContent="Loading authentication activity…";
+ try{
+  const {data,error}=await db.rpc("admin_list_auth_security_events",{p_limit:50});
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+  if(error)throw error;
+  const events=Array.isArray(data)?data:[];
+  list.replaceChildren();
+  if(!events.length){
+   status.textContent="No matching authentication events were recorded in the last 30 days.";
+   return;
+  }
+  for(const event of events){
+   const item=document.createElement("div");
+   item.className="bookingitem";
+   item.style.margin="8px 0";
+   const title=document.createElement("strong");
+   title.textContent=String(event.event_type||"Authentication event");
+   const detail=document.createElement("p");
+   detail.className="muted";
+   const date=new Date(event.event_time);
+   detail.textContent=(Number.isNaN(date.getTime())?"Time unavailable":date.toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+" · "+(event.severity==="review"?"Review recommended":"Informational");
+   item.append(title,detail);
+   list.appendChild(item);
+  }
+  status.textContent="Showing "+events.length+" recent authentication events · read-only · no account identifiers or IP addresses displayed.";
+ }catch(_){
+  if(!isCurrentAdminWorkspace()||!isCurrentAdminMfaOperation(operation))return;
+  list.replaceChildren();
+  status.textContent="Authentication activity could not be loaded. Confirm the security feed migration is installed and administrator MFA is active.";
+ }finally{
+  if(button&&isCurrentAdminWorkspace()&&isCurrentAdminMfaOperation(operation))button.disabled=false;
+ }
+}
+document.getElementById("refreshAdminAuthSecurityEvents")?.addEventListener("click",()=>void loadAdminAuthSecurityEvents());
 
 async function loadAdminServiceAreas(messageBox) {
   const area = document.getElementById("adminServiceAreas");
@@ -10438,7 +10486,7 @@ function clearAdminPrivatePanels() {
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
   ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
-   "adminServiceAreas","adminAiThread","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
+   "adminServiceAreas","adminAiThread","adminAuthSecurityEventsList","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.replaceChildren();
   });
@@ -10448,6 +10496,10 @@ function clearAdminPrivatePanels() {
   });
   const bookingFilter = document.getElementById("adminBookingStatusFilter");
   if (bookingFilter) bookingFilter.value = "all";
+  const authSecurityStatus=document.getElementById("adminAuthSecurityEventsStatus");
+  if(authSecurityStatus)authSecurityStatus.textContent="Locked until administrator MFA is verified.";
+  const authSecurityButton=document.getElementById("refreshAdminAuthSecurityEvents");
+  if(authSecurityButton)authSecurityButton.disabled=true;
   const workspaceRoleAuditList=document.getElementById("workspaceRoleAuditList");
   if(workspaceRoleAuditList)workspaceRoleAuditList.replaceChildren();
   const workspaceRoleAuditStatus=document.getElementById("workspaceRoleAuditStatus");
@@ -10841,6 +10893,8 @@ async function loadAdminDashboard() {
     identityBox.hidden = false;
   }
   messageBox.textContent = "Administrator access confirmed · MFA verified.";
+  await loadAdminAuthSecurityEvents();
+  if (!isCurrentAdminLoad()) return;
   await loadAdminWorkspaceRoleRequests();
   if (!isCurrentAdminLoad()) return;
   const refreshRoleRequests=document.getElementById("refreshWorkspaceRoleRequests");
