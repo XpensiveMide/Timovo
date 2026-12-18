@@ -82,6 +82,17 @@ The first draft-only campaign composer is implemented in the protected Admin Con
 - Generated copy appears in the Admin-only workspace. Inputs and generated conversation are cleared when administrator access is revoked.
 - The composer is draft-only. It has no publish/send integration, no CRM contact database, no bulk messaging and no advertising-spend capability. It does not send or store outreach to any external audience.
 
+## Partner and audience pipeline — initial implementation
+
+The Admin Control Tower now includes a private partner/audience register:
+- Segments include prospective drivers, vehicle/fleet owners, logistics and automotive businesses, corporate organisations, community/media, passenger interest and strategic partners.
+- Each record captures the organisation/contact label, optional contact person and contact channel, source, permission basis and evidence, status, internal notes and optional follow-up date.
+- Individuals require explicit opt-in evidence. Relevant business organisations may be recorded when the published business enquiry channel and source are documented. A published business contact is not treated as permission for bulk marketing.
+- Admin can filter by audience and pipeline stage, update qualification/contact/meeting/partner/converted/not-interested/suppressed status, and set a follow-up date.
+- The proposed database migration creates private tables with RLS enabled, no direct anon/authenticated table grants, MFA-checked admin RPCs, bounded list results and a status audit log.
+- The migration is a draft in the feature branch only. It has NOT been applied to the production Supabase project. Database replay, migration review and backup/restore validation remain release gates.
+- The pipeline does not send email, SMS, WhatsApp, calls or bulk outreach. A status such as "contacted" is an admin-maintained record, not proof that TIMOVO sent a message.
+
 ## Current status
 
 This is the approved product direction and implementation specification. It does not mean social accounts are connected, campaigns are running, messages have been sent, advertising has been purchased or Growth AI is live. Start with a no-cost organic and partner-outreach foundation; do not alter production data or spend money without explicit authorisation.
