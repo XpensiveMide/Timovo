@@ -2,6 +2,7 @@ import {
   aggregateProcessedRefunds,
   fetchAllPaystackRefunds,
   hmacSha512,
+  isRefundReconciliationTransactionStatus,
   refundHistoryContainsEvent,
   verifyPaystackSignature,
   verifyPaystackTransaction,
@@ -145,4 +146,14 @@ Deno.test("fails closed when a refund page errors or page cap is reached", async
   });
   const capped = await fetchAllPaystackRefunds(fullPageFetch, "test-secret", 77, 2);
   if (failed !== null || capped !== null) throw new Error("Incomplete refund history must not be accepted");
+});
+
+
+Deno.test("refund reconciliation accepts only successful or reversed source transactions", () => {
+  for (const status of ["success", "reversed", "SUCCESS", "REVERSED"]) {
+    if (!isRefundReconciliationTransactionStatus(status)) throw new Error(`Expected ${status} to be accepted`);
+  }
+  for (const status of ["pending", "failed", "abandoned", "processing", "", null, undefined]) {
+    if (isRefundReconciliationTransactionStatus(status)) throw new Error(`Expected ${status} to be rejected`);
+  }
 });
