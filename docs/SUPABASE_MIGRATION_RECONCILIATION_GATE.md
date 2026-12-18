@@ -172,3 +172,31 @@ The notification migration collision was resolved in the development branch afte
 ## Independent fare/payment migration ordering (18 December 2026)
 
 The two former `20261214170000` migrations affect independent objects: one adds upper-bound constraints to fare columns, while the other replaces the driver's completed-trip payment-status RPC and its grants. Source inspection found no dependency between those changes. The payment-status migration has therefore been assigned the unique version `20261214171000`, after the fare-bound migration. This removes one more filename collision without changing either SQL body. Six duplicate-version groups (17 files) remain. This is branch-only; no production migration was applied.
+
+
+## Production-ledger name mapping audit (18 December 2026)
+
+A fresh read-only production ledger query returned 169 applied migrations, with latest version `20261216044008`. Comparing the 120 branch migration filenames by migration name (not version prefix) found 89 names present in the production ledger and 31 names absent by name. This confirms that the duplicate branch prefixes cannot be repaired safely by assigning arbitrary adjacent timestamps.
+
+Fourteen migrations within the remaining duplicate-version groups have names already present in the production ledger under different version numbers:
+
+| Branch migration name | Production ledger version |
+| --- | --- |
+| `move_vehicle_storage_upload_guard_into_private_schema` | `20261214050349` |
+| `optimize_verified_driver_discovery_indexes` | `20261214060141` |
+| `throttle_driver_trip_location_writes` | `20261214060515` |
+| `harden_admin_safety_report_review_concurrency` | `20261214060632` |
+| `prevent_duplicate_open_paystack_attempts` | `20261214073542` |
+| `fix_refund_selection_after_failed_retry` | `20261214073713` |
+| `harden_intercity_booking_routes` | `20261214103119` |
+| `enforce_scheduled_dispatch_window_during_negotiation` | `20261214114430` |
+| `require_fresh_driver_presence_for_dispatch` | `20261214114607` |
+| `index_support_and_refund_foreign_keys` | `20261214123511` |
+| `remove_duplicate_driver_offer_notifications` | `20261214123622` |
+| `prevent_approval_of_superseded_driver_documents` | `20261214125852` |
+| `revalidate_driver_eligibility_when_countering_fares` | `20261214133419` |
+| `queue_refund_for_payment_after_cancellation` | `20261214194327` |
+
+A name match is evidence of a recorded migration entry, not proof that the SQL bodies are identical or that the current production schema contains the intended definitions. These version mappings must be reconciled against live schema/function definitions before any filename is changed or migration is replayed. The remaining duplicate-group files without a production name match, and all 31 unmatched branch migration names, still require individual classification.
+
+No production DDL, migration replay, payment operation, or deployment was performed during this audit.
