@@ -979,6 +979,12 @@ for(const token of [
 ]) {
  if(!bookingExpiryMigration.toLowerCase().includes(token))throw new Error("Server-side immediate/scheduled booking expiry guard is missing: "+token);
 }
+const expiryAcceptanceStart=bookingExpiryMigration.indexOf("create or replace function public.customer_accept_driver_offer");
+const expiryAcceptanceEnd=bookingExpiryMigration.indexOf("$function$;",expiryAcceptanceStart);
+const expiryAcceptanceBody=expiryAcceptanceStart>=0&&expiryAcceptanceEnd>expiryAcceptanceStart?bookingExpiryMigration.slice(expiryAcceptanceStart,expiryAcceptanceEnd):"";
+if(!expiryAcceptanceBody.includes("public.admin_users") || expiryAcceptanceBody.includes("public.drivers d where d.id = (select auth.uid())")) {
+ throw new Error("Passenger offer acceptance must allow driver accounts with passenger-workspace access while excluding administrators.");
+}
 if(!html.includes('and(scheduled_at.is.null,created_at.gte.') || !html.includes('and(scheduled_at.gt.')) {
  throw new Error("Driver dispatch list must hide immediate requests older than 30 minutes.");
 }
