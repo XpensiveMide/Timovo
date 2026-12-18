@@ -56,6 +56,8 @@ def main():
     users = {}
     booking_id = str(uuid.uuid4())
     proof_path = f"{booking_id}/{tag}-proof.png"
+    logistics_lifecycle_booking_id = str(uuid.uuid4())
+    logistics_proof_path = f"{logistics_lifecycle_booking_id}/{tag}-logistics-proof.png"
     image_bytes = base64.b64decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWQAAAABJRU5ErkJggg=="
     )
@@ -107,6 +109,16 @@ def main():
            'CI pickup','CI destination','Igbara-Odo','Ekiti','motorcycle',
            1500,'accepted',NULL,'local','TIMOVO Test Recipient','08012345678',
            'Synthetic parcel for isolated delivery test','parcel','awaiting_pickup');
+        INSERT INTO public.bookings
+          (id,customer_id,driver_id,service_type,pickup,destination,city,state,
+           vehicle_type,customer_offer,status,scheduled_at,journey_type,
+           recipient_name,recipient_phone,package_description,package_category,
+           delivery_status)
+        VALUES
+          ('{logistics_lifecycle_booking_id}','{passenger_id}','{driver_id}','logistics',
+           'CI logistics pickup','CI logistics destination','Igbara-Odo','Ekiti','van',
+           2500,'accepted',NULL,'local','TIMOVO Logistics Recipient','08012345678',
+           'Synthetic logistics consignment for isolated delivery test','commercial_goods','awaiting_pickup');
         ALTER TABLE public.bookings ENABLE TRIGGER USER;
         COMMIT;
         """
@@ -372,18 +384,79 @@ def main():
         print("PASS: isolated Express delivery lifecycle (pickup -> transit -> delivered), "
               "private proof upload, pre-delivery denial, passenger timeline and post-delivery "
               "temporary proof access; unrelated user denied")
+
+        # Exercise a complete Logistics handover independently of the Express path.
+        request("POST", f"{api}/storage/v1/object/delivery-proof/{logistics_proof_path}",
+                {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
+                image_bytes, expected={200})
+        request(
+            "POST", f"{api}/storage/v1/object/sign/delivery-proof/{logistics_proof_path}",
+            passenger_headers, {"expiresIn": 300}, expected={400, 403}
+        )
+        for event_type, note, proof in (
+            ("picked_up", "", None),
+            ("in_transit", "", None),
+            ("delivered", "", logistics_proof_path),
+        ):
+            logistics_event = {
+                "booking_id": logistics_lifecycle_booking_id,
+                "actor_id": driver_id,
+                "event_type": event_type,
+                "note": note,
+            }
+            if proof:
+                logistics_event["proof_object_path"] = proof
+            request(
+                "POST", f"{api}/rest/v1/delivery_tracking_events",
+                {**driver_headers, "Prefer": "return=representation"},
+                logistics_event, expected={201}
+            )
+        _, logistics_booking, _ = request(
+            "GET", f"{api}/rest/v1/bookings?id=eq.{logistics_lifecycle_booking_id}&select=id,delivery_status",
+            passenger_headers, expected={200}
+        )
+        if (not isinstance(logistics_booking, list) or len(logistics_booking) != 1
+                or logistics_booking[0].get("delivery_status") != "delivered"):
+            fail("Passenger did not observe the final delivered Logistics booking status")
+        _, logistics_events, _ = request(
+            "GET", f"{api}/rest/v1/delivery_tracking_events?booking_id=eq.{logistics_lifecycle_booking_id}&select=event_type,proof_object_path&order=created_at.asc",
+            passenger_headers, expected={200}
+        )
+        if [e.get("event_type") for e in logistics_events] != ["picked_up", "in_transit", "delivered"]:
+            fail("Passenger did not receive the complete ordered Logistics timeline")
+        if logistics_events[-1].get("proof_object_path") != logistics_proof_path:
+            fail("Delivered Logistics event does not reference the uploaded private proof object")
+        _, logistics_signed, _ = request(
+            "POST", f"{api}/storage/v1/object/sign/delivery-proof/{logistics_proof_path}",
+            passenger_headers, {"expiresIn": 300}, expected={200}
+        )
+        if not (logistics_signed.get("signedURL") or logistics_signed.get("signedUrl")):
+            fail("Passenger could not obtain a temporary Logistics proof URL after delivery")
+        _, outsider_logistics_events, _ = request(
+            "GET", f"{api}/rest/v1/delivery_tracking_events?booking_id=eq.{logistics_lifecycle_booking_id}&select=id",
+            outsider_headers, expected={200}
+        )
+        if outsider_logistics_events != []:
+            fail("Unrelated user could read the Logistics delivery timeline")
+        request(
+            "POST", f"{api}/storage/v1/object/sign/delivery-proof/{logistics_proof_path}",
+            outsider_headers, {"expiresIn": 300}, expected={400, 403}
+        )
+        print("PASS: isolated Logistics delivery lifecycle (pickup -> transit -> delivered), "
+              "private proof upload, pre-delivery denial, passenger timeline and post-delivery "
+              "temporary proof access; unrelated user denied")
     finally:
         # Cleanup is limited to this disposable local Supabase stack.
         if users:
             try:
                 request("DELETE", f"{api}/storage/v1/object/delivery-proof",
-                        service_headers, {"prefixes": [proof_path]}, expected={200})
+                        service_headers, {"prefixes": [proof_path, logistics_proof_path]}, expected={200})
             except Exception:
                 pass
             if booking_id:
                 subprocess.run(
                     ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-                     f"DELETE FROM public.bookings WHERE id='{booking_id}'; "
+                     f"DELETE FROM public.bookings WHERE id IN ('{booking_id}','{logistics_lifecycle_booking_id}'); "
                      f"DELETE FROM public.drivers WHERE id IN ({','.join(repr(u['id']) for role,u in users.items() if role == 'driver')});"],
                     check=False, capture_output=True, text=True, timeout=20
                 )
