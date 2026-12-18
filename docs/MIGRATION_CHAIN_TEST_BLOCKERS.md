@@ -170,3 +170,23 @@ The previously missing disposable integration check has now passed on feature-br
 - Private Storage access passed for the owner and AAL2 admin; unrelated access was denied. Synthetic users and the fake object were cleaned up, and the local stack shut down.
 
 **Updated blocker status:** The clean schema replay plus local Auth/TOTP/Storage integration gap is closed for this tested commit. The overall release blocker remains open: focused concurrency suites have passed separately, but they have not yet been run as two-session races against this integrated replay schema; a hosted isolated staging project, authenticated end-to-end passenger/driver journeys, deployed staging Edge Functions, Paystack test-mode webhook/checkout, device/browser validation, security-advisor review and operational readiness are still outstanding. No production migration, merge, Edge Function deployment or website deployment is implied by this CI success.
+
+
+## Current replay workflow scope correction — 18 December 2026
+
+The replay workflow trigger has been corrected on `feature/role-private-ai`: pull requests targeting `release/launch-candidate` now match the workflow, and pushes to this feature branch can also trigger it. This corrects the earlier mismatch where the PR targeted `release/launch-candidate` but the workflow listened only for pull requests targeting `main`.
+
+**Important scope clarification:** despite its historical filename `.github/workflows/full-schema-replay.yml`, the current workflow is a **targeted schema replay**, not a complete replay of every SQL file on the feature branch. It restores a schema-only snapshot of the current live custom schema and applies only this explicitly reconciled subset:
+
+- `20261216190000_dual_workspace_passenger_capabilities.sql`
+- `20261217010000_revoke_legacy_counteroffer_rpc_grants.sql`
+- `20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql`
+- `20261217030000_normalize_vehicle_categories_for_driver_notifications.sql`
+- `20261217040000_correct_cancellation_notification_attribution.sql`
+- `20261218010000_add_express_logistics_delivery_tracking.sql`
+
+It does **not** currently replay the later branch migrations, including the growth/contact pipeline, partnership support, admin analytics, approved passenger workspace, profile system-field restrictions, security-event feeds, document audit/integrity, vehicle notification fixes, booking-expiry enforcement, partnership RPC correction, or NULL vehicle-arrangement guard. Those require individual ledger and live-object reconciliation before they can be added to the replay list.
+
+The workflow still requires the GitHub Actions secret `TIMOVO_SCHEMA_SOURCE_DB_URL`. If it is absent, source export and replay steps are skipped safely. No secret was created, requested from the live database, or added during this update. Therefore a passing workflow that skips those steps is not evidence of a successful schema replay.
+
+The workflow now labels its success output as a targeted subset replay and explicitly warns maintainers not to add unreconciled migrations. Full branch-chain replay remains blocked until every migration is reconciled and an isolated integrated test environment covers the complete intended sequence.
