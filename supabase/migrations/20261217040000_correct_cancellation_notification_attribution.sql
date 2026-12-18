@@ -1,4 +1,41 @@
 -- Correct cancellation attribution in passenger, assigned-driver and dispatch notifications.
+
+-- Fail closed if the existing booking triggers are missing or wired to the wrong functions.
+-- Replacing trigger functions alone would otherwise appear successful while sending no notices.
+DO $migration$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_trigger t
+    JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
+    WHERE NOT t.tgisinternal
+      AND n.nspname = 'public'
+      AND c.relname = 'bookings'
+      AND t.tgname = 'trg_notify_booking_status_change'
+      AND p.proname = 'notify_booking_status_change'
+  ) THEN
+    RAISE EXCEPTION 'TIMOVO cancellation migration requires trg_notify_booking_status_change on public.bookings';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_trigger t
+    JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
+    WHERE NOT t.tgisinternal
+      AND n.nspname = 'public'
+      AND c.relname = 'bookings'
+      AND t.tgname = 'trg_notify_drivers_when_booking_becomes_unavailable'
+      AND p.proname = 'notify_drivers_when_booking_becomes_unavailable'
+  ) THEN
+    RAISE EXCEPTION 'TIMOVO cancellation migration requires trg_notify_drivers_when_booking_becomes_unavailable on public.bookings';
+  END IF;
+END;
+$migration$;
+
 -- The booking cancellation RPCs record cancelled_by; use that server-owned actor
 -- instead of assuming every cancelled request was cancelled by its passenger.
 
