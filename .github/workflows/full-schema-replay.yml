@@ -11,6 +11,7 @@ on:
       - 'supabase/config.toml'
       - 'scripts/dump_public_schema.py'
       - 'scripts/prepare_storage_schema_baseline.py'
+      - 'scripts/audit_migration_versions.py'
 
 permissions:
   contents: read
@@ -28,6 +29,9 @@ jobs:
     steps:
       - name: Check out feature branch
         uses: actions/checkout@v4
+
+      - name: Audit migration version collisions
+        run: python3 scripts/audit_migration_versions.py
 
       - name: Install PostgreSQL client
         run: |
