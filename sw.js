@@ -66,12 +66,20 @@ self.addEventListener('fetch',event=>{
       try{
         const fresh=await fetch(request,{cache:'no-store'});
         if(fresh.ok){
-          const cache=await caches.open(CACHE);
-          await cache.put(request,fresh.clone());
+          // Cache storage is an enhancement, never a reason to discard a
+          // fresh network response (for example when iPhone storage is full).
+          try{
+            const cache=await caches.open(CACHE);
+            await cache.put(request,fresh.clone());
+          }catch(_){}
         }
         return fresh;
       }catch(_){
-        return (await caches.match(request))||(await caches.match('./index.html'))||Response.error();
+        try{
+          return (await caches.match(request))||(await caches.match('./index.html'))||Response.error();
+        }catch(__){
+          return Response.error();
+        }
       }
     })());
     return;
