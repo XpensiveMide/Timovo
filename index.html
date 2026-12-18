@@ -11107,6 +11107,7 @@ async function loadAdminDashboard() {
       const button=document.createElement("button");button.type="button";button.className="secondary";button.style.width="100%";button.style.textAlign="left";
       button.textContent=state+" · "+items.length+" applicant(s)";
       button.setAttribute("aria-label","Filter driver applications for "+state);
+      if(state==="Location not provided")button.disabled=true;
       button.addEventListener("click",()=>{
         stateSelect.value=state==="Location not provided"?"":state;
         refreshTownOptions();townSelect.value="";renderDriverApplications();
