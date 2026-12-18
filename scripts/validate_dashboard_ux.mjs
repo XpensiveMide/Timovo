@@ -470,6 +470,13 @@ if(!liveAvailability.includes("for(const marker of driverMarkers.values())map.re
    !liveAvailability.includes("driverMarkers.clear();")) {
   throw new Error("Passenger live-driver map markers must be cleared when live availability is stopped.");
 }
+const liveFailureHandler=liveAvailability.slice(liveAvailability.indexOf("}catch(error){"),liveAvailability.indexOf("}finally{"));
+if(!liveFailureHandler.includes("for(const marker of driverMarkers.values()){if(map)map.removeLayer(marker);}")||
+   !liveFailureHandler.includes("driverMarkers.clear();")||
+   !liveFailureHandler.includes("renderDrivers([]);")||
+   !liveFailureHandler.includes('updated.textContent="Availability not verified"')) {
+  throw new Error("A failed passenger live-availability refresh must remove stale driver markers and cards instead of presenting old locations as live.");
+}
 // Every role shortcut must resolve to a real destination. These controls are
 // generated dynamically, so a missing target would otherwise fail silently
 // only after a signed-in user taps it on a phone.
