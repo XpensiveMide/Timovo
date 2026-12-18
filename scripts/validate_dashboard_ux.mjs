@@ -576,7 +576,7 @@ if (adminAiStart < aiAdminDashboardStart || adminAiStart > adminDashboardEnd) th
 
 // Growth AI is an administrator-only campaign drafting workspace. It must not
 // publish, message contacts, or spend advertising money from the draft composer.
-for (const id of ["ctGrowthAi","growthAiAudience","growthAiChannel","growthAiLocation","growthAiGoal","growthAiBrief","growthAiGenerate","growthAiThread","growthAiStatus"]) {
+for (const id of ["ctGrowthAi","growthAiAudience","growthAiChannel","growthAiLocation","growthAiGoal","growthAiBrief","growthAiGenerate","growthAiThread","growthAiStatus","growthAiPipeline","growthContactForm","growthContactList"]) {
   if (!html.includes('id="' + id + '"') && !html.includes('.id="' + id + '"')) {
     throw new Error("TIMOVO Growth AI is missing its campaign control: " + id);
   }
@@ -598,6 +598,38 @@ if(!adminCleanup.includes('"growthAiThread"')||!adminCleanup.includes('"growthAi
   throw new Error("Growth AI drafts and campaign inputs must be cleared when administrator access is revoked.");
 }
 
+// The partner pipeline must be MFA-protected, record permission evidence, and never send outreach.
+for (const required of [
+ 'db.rpc("admin_list_growth_contacts"',
+ 'db.rpc("admin_create_growth_contact"',
+ 'db.rpc("admin_update_growth_contact"',
+ 'explicit_opt_in',
+ 'published_business_enquiry',
+ 'No message was sent.',
+ 'if(!isCurrentAdminWorkspace()||!root.classList.contains("admin-authorized"))'
+]) {
+ if(!html.includes(required))throw new Error("Growth contact pipeline is missing a security or workflow requirement: "+required);
+}
+if(!html.includes('growthForm.querySelectorAll("input,select,textarea")')||
+   !adminCleanup.includes('"growthContactList"')||
+   !adminCleanup.includes('getElementById("growthAiStatus")')) {
+ throw new Error("Growth pipeline private data and form values must be cleared when admin access is revoked.");
+}
+const migration=fs.readFileSync("supabase/migrations/20261218020000_add_admin_growth_contact_pipeline.sql","utf8");
+for(const required of [
+ 'alter table public.growth_contacts enable row level security',
+ 'alter table public.growth_contact_audit enable row level security',
+ 'perform public.assert_admin_mfa()',
+ 'public.admin_users',
+ 'explicit_opt_in',
+ 'published_business_enquiry',
+ 'suppressed',
+ 'create table if not exists public.growth_contact_audit',
+ 'revoke all on function public.admin_create_growth_contact',
+ 'grant execute on function public.admin_create_growth_contact'
+]) if(!migration.includes(required))throw new Error("Growth pipeline migration is missing a required security or consent control: "+required);
+if(/grant\s+(select|insert|update|delete|all)\s+on\s+public\.growth_contacts\s+to\s+(anon|authenticated)/i.test(migration))throw new Error("Growth contacts must not have direct table grants.");
+if(/sendgrid|twilio|whatsapp.*send|messages\.create|fetch\(.*graph\.facebook/i.test(html))throw new Error("The draft-only partner pipeline must not introduce an outreach sender.");
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
 if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
