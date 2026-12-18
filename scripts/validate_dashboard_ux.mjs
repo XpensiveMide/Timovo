@@ -188,7 +188,7 @@ const roleActionTargets = [
   "driverAvailability","driverOpenBookings","driverActiveTrips","driverCompletedTrips",
   "driverApplication","driverVehicles","driverWeeklyGoals","driverAiPanel","profilePanel",
   "adminOperationsOverview","adminBookingMonitor","adminApplications","ctPassengers",
-  "adminSafetyReports","adminDriverDocuments","ctTracking","ctRecords","ctVendors",
+  "adminSafetyReports","adminDriverDocuments","ctTracking","ctRecords","ctVendors","ctGrowthAi",
   "adminOverviewCards","timovoSecurityCentre","adminAiPanel"
 ];
 for (const target of roleActionTargets) {
@@ -487,7 +487,7 @@ const roleShortcutTargets = [
   "driverWeeklyGoals", "driverAiPanel", "adminOperationsOverview",
   "adminBookingMonitor", "adminApplications", "ctPassengers",
   "adminSafetyReports", "adminDriverDocuments", "ctTracking", "ctRecords",
-  "ctVendors", "adminOverviewCards", "timovoSecurityCentre", "adminAiPanel",
+  "ctVendors", "ctGrowthAi", "adminOverviewCards", "timovoSecurityCentre", "adminAiPanel",
   "supportCasesPanel", "profilePanel"
 ];
 for (const target of roleShortcutTargets) {
@@ -573,6 +573,30 @@ const aiAdminDashboardStart = html.indexOf('id="adminDashboard"');
 const adminDashboardEnd = html.indexOf('async function loadAdminDashboard', aiAdminDashboardStart);
 if (adminAiStart < aiAdminDashboardStart || adminAiStart > adminDashboardEnd) throw new Error("Admin AI must live inside the administrator dashboard.");
 
+
+// Growth AI is an administrator-only campaign drafting workspace. It must not
+// publish, message contacts, or spend advertising money from the draft composer.
+for (const id of ["ctGrowthAi","growthAiAudience","growthAiChannel","growthAiLocation","growthAiGoal","growthAiBrief","growthAiGenerate","growthAiThread","growthAiStatus"]) {
+  if (!html.includes('id="' + id + '"') && !html.includes('.id="' + id + '"')) {
+    throw new Error("TIMOVO Growth AI is missing its campaign control: " + id);
+  }
+}
+if (!html.includes('["Growth AI","Prepare campaigns and partner outreach drafts","ctGrowthAi"]') ||
+    !html.includes('void sendTimovoAssistantMessage("admin","growthAiPrompt","growthAiThread","growthAiStatus","growthAiGenerate")') ||
+    !html.includes("if(!isCurrentAdminWorkspace()||!root.classList.contains(\"admin-authorized\"))")) {
+  throw new Error("Growth AI must use the MFA-protected Admin AI endpoint and remain inside the authorised Control Tower.");
+}
+if (!html.includes("Nothing is published, sent to contacts or paid for from this workspace.") ||
+    !html.includes("messages must only go to people who opted in") ||
+    !html.includes("do not claim live rides")) {
+  throw new Error("Growth AI must clearly enforce draft-only, consent-based outreach and honest service-availability claims.");
+}
+const adminCleanupStart=html.indexOf("function clearAdminPrivatePanels()");
+const adminCleanupEnd=html.indexOf("function clearAccountScopedWorkspace",adminCleanupStart);
+const adminCleanup=html.slice(adminCleanupStart,adminCleanupEnd);
+if(!adminCleanup.includes('"growthAiThread"')||!adminCleanup.includes('"growthAiPrompt"')||!adminCleanup.includes('"growthAiBrief"')||!adminCleanup.includes('getElementById("growthAiStatus")')) {
+  throw new Error("Growth AI drafts and campaign inputs must be cleared when administrator access is revoked.");
+}
 
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
