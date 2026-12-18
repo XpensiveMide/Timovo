@@ -439,8 +439,8 @@ for (const id of ["profileFullName","profilePhone","profileLoginEmail","dashboar
 for (const value of [
   'if(field){if("value" in field)field.value="";else field.textContent="";}',
   'if(image)image.removeAttribute("src");',
-  'if(profileName)profileName.textContent="";',
-  'if(profilePhone)profilePhone.textContent="";',
+  'if (profileName) profileName.textContent = "";',
+  'if (profilePhone) profilePhone.textContent = "";',
   'currentProfileAvatarUrl = "";',
   'latestProfileLoad++;',
   'latestProfilePhotoUpload++;'
