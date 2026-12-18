@@ -5908,6 +5908,8 @@ async function loadBookingsInternal(loadId){
    }else{
     const deliveryLabels={awaiting_pickup:"Awaiting pickup",picked_up:"Parcel picked up",in_transit:"In transit",delivery_attempted:"Delivery attempted",delivered:"Delivered",failed_delivery:"Delivery unsuccessful",not_applicable:"Not a courier delivery"};
     const deliveryStatus=document.createElement("p");deliveryStatus.className="muted";
+    deliveryStatus.setAttribute("role","status");
+    deliveryStatus.setAttribute("aria-live","polite");
     deliveryStatus.style.cssText="margin:8px 0;font-weight:800";
     deliveryStatus.textContent="Current status: "+(deliveryLabels[delivery.delivery_status]||"Status pending");
     deliveryPanel.appendChild(deliveryStatus);
@@ -7994,6 +7996,8 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
  panel.style.cssText="margin:12px 0;padding:13px;border:1px solid #d7e4d5;border-radius:13px;background:#f7faf5";
  const title=document.createElement("strong");title.textContent="TIMOVO DELIVERY · "+String(trip.service_type).toUpperCase();
  const status=document.createElement("p");status.className="muted";
+ status.setAttribute("role","status");
+ status.setAttribute("aria-live","polite");
  const labels={awaiting_pickup:"Awaiting parcel pickup",picked_up:"Parcel picked up",in_transit:"In transit",delivery_attempted:"Delivery attempted",delivered:"Delivered",failed_delivery:"Delivery unsuccessful"};
  status.textContent="Delivery status: "+(labels[delivery.delivery_status]||"Status unavailable");
  const details=document.createElement("p");details.className="muted";
