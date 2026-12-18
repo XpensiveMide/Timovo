@@ -1,4 +1,4 @@
-const CACHE='timovo-prototype-v8';
+const CACHE='timovo-prototype-v9';
 const FILES=['./','./index.html','./manifests.webmanifest'];
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{
