@@ -545,6 +545,7 @@ if(!profilePhotoInput.includes('type="file"')) throw new Error("Profile photo se
 console.log("TIMOVO dashboard cleanup and status accessibility checks passed; core actions remain available and secondary tools are collapsed.");
 
 
+{
 // TIMOVO AI must be private to its matching dashboard; the public website has no AI widget.
 if (html.includes('id="driverPublicAiSend"') || html.includes('id="driverPublicAiThread"') || html.includes('data-driver-question')) {
   throw new Error("The public website must not expose a Driver AI assistant.");
@@ -582,3 +583,5 @@ if (!aiEndpoint.includes('if (mode === "passenger" || mode === "booking")') ||
 }
 
 if (!aiEndpoint.includes('if (!mode) return json({ error: "Choose an authorised TIMOVO dashboard assistant." }, 400, url.origin);')) throw new Error("Unknown AI modes must be rejected rather than falling back to another role.");
+
+}
