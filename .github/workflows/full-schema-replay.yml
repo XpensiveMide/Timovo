@@ -1,14 +1,6 @@
 name: TIMOVO custom schema replay (launch candidate and feature branches)
 
 on:
-  push:
-    branches:
-      - feat/vehicle-verification-foundation
-      - release/safe-driver-discovery
-      - feature/fair-fare-negotiation-mainline
-      - feature/fair-fare-negotiation
-      - feature/dual-workspace-account-foundation
-      - release/launch-candidate
   pull_request:
     branches:
       - main
@@ -18,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: timovo-schema-replay-${{ github.run_id }}
-  cancel-in-progress: false
+  group: timovo-schema-replay-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   replay:
