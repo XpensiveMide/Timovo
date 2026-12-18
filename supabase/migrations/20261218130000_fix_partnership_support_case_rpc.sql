@@ -7,7 +7,7 @@ declare v_user uuid:=auth.uid(); v_case uuid; v_number bigint; v_booking public.
 begin
  if v_user is null then raise exception 'Sign in to contact TIMOVO support.'; end if;
  if exists(select 1 from public.admin_users a where a.user_id=v_user) then raise exception 'Administrator accounts cannot open customer support cases.' using errcode='42501'; end if;
- if p_category not in ('trip','payment','account','driver','partnership','safety','other') then raise exception 'Choose a valid support category.'; end if;
+ if p_category is null or p_category not in ('trip','payment','account','driver','partnership','safety','other') then raise exception 'Choose a valid support category.'; end if;
  if p_subject is null or char_length(btrim(p_subject)) not between 5 and 120 then raise exception 'Subject must be 5–120 characters.'; end if;
  if p_message is null or char_length(btrim(p_message)) not between 10 and 3000 then raise exception 'Message must be 10–3,000 characters.'; end if;
  if p_booking_id is not null then
