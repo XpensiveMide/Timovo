@@ -73,6 +73,15 @@ Growth AI should be an admin-only capability inside the protected Control Tower.
 
 Measure qualified leads, consent rate, opt-out/complaint rate, cost per qualified lead, driver application completion, driver approval, active drivers by city, passenger registration, first completed booking, repeat usage, partner conversion and campaign-attributed growth. Report actual denominators and date ranges; distinguish awareness from operational availability.
 
+## Initial Admin Control Tower interface
+
+The first draft-only campaign composer is implemented in the protected Admin Control Tower:
+- Audience segments include all Nigerians, passengers, professional/prospective drivers, private/fleet vehicle owners, logistics/delivery businesses, corporate/institutional customers, automotive businesses, and community/creator/media groups.
+- Channel/format choices include multi-platform packs, Instagram/Facebook, TikTok, YouTube, WhatsApp Business, email, SMS, business partnership letters and Google Search campaign drafts.
+- Admin can specify campaign geography and objective, add a brief, and ask the authenticated Admin AI to generate a campaign pack.
+- Generated copy appears in the Admin-only workspace. Inputs and generated conversation are cleared when administrator access is revoked.
+- The composer is draft-only. It has no publish/send integration, no CRM contact database, no bulk messaging and no advertising-spend capability. It does not send or store outreach to any external audience.
+
 ## Current status
 
 This is the approved product direction and implementation specification. It does not mean social accounts are connected, campaigns are running, messages have been sent, advertising has been purchased or Growth AI is live. Start with a no-cost organic and partner-outreach foundation; do not alter production data or spend money without explicit authorisation.
