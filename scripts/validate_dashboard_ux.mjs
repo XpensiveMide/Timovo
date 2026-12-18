@@ -1081,6 +1081,19 @@ for (const token of ["tx?.reference !== reference", "tx?.currency !== attempt.cu
 }
 if (!paymentStatus.includes("}, 503, origin);") || !paymentStatus.includes("attempt.status !== \"pending\"")) throw new Error("Unreachable Paystack must return a retryable 503 without changing a non-pending attempt.");
 
+
+const adminRefundSubmission=fs.readFileSync("supabase/functions/admin-submit-trip-refund/index.ts","utf8");
+for (const token of [
+  'verifiedTransaction?.reference === claim.payment_reference',
+  'verifiedTransaction?.currency === "NGN"',
+  'String(refundTransactionId) === String(verifiedTransaction.id)',
+  'String(refundData?.reference ?? "") === claim.refund_reference',
+  'Number(refundData?.amount) === Number(claim.amount_kobo)',
+  'status: "needs_attention"',
+  'provider_status: "submission_response_unverified"',
+]) {
+ if (!adminRefundSubmission.includes(token)) throw new Error("Admin refund submission must verify every provider response against the exact payment and request: "+token);
+}
 const paystackWebhook=fs.readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
 if (!paystackWebhook.includes("const expectedRequestAmountKobo = Math.round(Number(request.amount) * 100);") ||
     !paystackWebhook.includes("eventAmountKobo !== expectedRequestAmountKobo") ||
