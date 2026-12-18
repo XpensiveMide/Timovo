@@ -889,11 +889,19 @@ def main():
     VALUES ('{race_booking_id}','{passenger_id}','ride','CI race pickup',
       'CI race destination','Igbara-Odo','Ekiti','car','pending',
       now()+interval '2 hours','local');
+    -- Offer creation is driver-owned: set each synthetic driver's own JWT
+    -- context before inserting that driver's offer, just as the real API does.
+    SELECT set_config('request.jwt.claim.sub','{driver_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}',true);
     INSERT INTO public.driver_offers
       (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
     VALUES ('{race_offer_a}','{race_booking_id}','{driver_id}',1800,
-      '{vehicle_id}',false,'none'),
-      ('{race_offer_b}','{race_booking_id}','{observer_id}',1900,
+      '{vehicle_id}',false,'none');
+    SELECT set_config('request.jwt.claim.sub','{observer_id}',true);
+    SELECT set_config('request.jwt.claims','{{"sub":"{observer_id}","role":"authenticated","aal":"aal1"}}',true);
+    INSERT INTO public.driver_offers
+      (id,booking_id,driver_id,offered_fare,vehicle_id,negotiation_enabled,negotiation_status)
+    VALUES ('{race_offer_b}','{race_booking_id}','{observer_id}',1900,
       '{race_vehicle_b_id}',false,'none');
     CREATE OR REPLACE FUNCTION public.fixture_delay_integrated_acceptance()
     RETURNS trigger LANGUAGE plpgsql AS $function$
