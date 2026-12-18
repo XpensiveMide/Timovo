@@ -642,6 +642,24 @@ if(!partnershipMigration.includes("alter table public.support_cases add constrai
    partnershipMigration.includes("to anon")) {
  throw new Error("Business partnership enquiries must extend the authenticated support workflow without opening anonymous contact access.");
 }
+const growthAnalyticsMigration=fs.readFileSync("supabase/migrations/20261218040000_add_admin_growth_analytics.sql","utf8");
+if(!growthAnalyticsMigration.includes("public.admin_get_growth_analytics")||
+   !growthAnalyticsMigration.includes("perform public.assert_admin_mfa()")||
+   !growthAnalyticsMigration.includes("public.admin_users")||
+   !growthAnalyticsMigration.includes("revoke all on function public.admin_get_growth_analytics() from public, anon")||
+   !growthAnalyticsMigration.includes("grant execute on function public.admin_get_growth_analytics() to authenticated")||
+   growthAnalyticsMigration.includes("email")||growthAnalyticsMigration.includes("phone")) {
+ throw new Error("Growth analytics must be an MFA-checked aggregate RPC without exposing contact details.");
+}
+for(const id of ["growthAiAnalytics","growthAnalyticsStatus","growthAnalyticsCards","growthAnalyticsBreakdowns"]) {
+ if(!html.includes('id="'+id+'"')&&!html.includes('.id="'+id+'"')) throw new Error("Growth analytics UI is missing "+id);
+}
+if(!html.includes('db.rpc("admin_get_growth_analytics")')||
+   !html.includes('window.timovoLoadGrowthAnalytics')||
+   !html.includes('await window.timovoLoadGrowthAnalytics()')||
+   !html.includes('"growthAnalyticsCards","growthAnalyticsBreakdowns"')) {
+ throw new Error("Growth analytics must load only in the protected admin workspace and clear on lockout.");
+}
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
 if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
