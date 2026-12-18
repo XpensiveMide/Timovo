@@ -555,13 +555,13 @@ const passengerDashboardEnd = html.indexOf('id="supportCasesPanel"', passengerDa
 if (passengerAiStart < passengerDashboardStart || passengerAiStart > passengerDashboardEnd || !html.includes('["passengerBookingsPanel","passengerAiPanel","driverApplicationEntry","driverDashboard","adminDashboard"]')) throw new Error("Passenger AI must be moved into the passenger dashboard workspace.");
 if (!html.includes('["Passenger AI","Private help with bookings, journeys and safety","passengerAiPanel"]') || !html.includes('["Driver AI","Private guidance for safe and professional service","driverAiPanel"]') || !html.includes('["Admin AI","Private operational planning and platform guidance","adminAiPanel"]')) throw new Error("Each dashboard must provide a primary AI entry point.");
 const driverAiStart = html.indexOf('id="driverAiPanel"');
-const driverDashboardStart = html.indexOf('id="driverDashboard"');
-const driverDashboardEnd = html.indexOf('moveTimovoRolePanelsIntoAccount()', driverDashboardStart);
-if (driverAiStart < driverDashboardStart || driverAiStart > driverDashboardEnd) throw new Error("Driver AI must live inside the driver dashboard.");
+const aiDriverDashboardStart = html.indexOf('id="driverDashboard"');
+const driverDashboardEnd = html.indexOf('moveTimovoRolePanelsIntoAccount()', aiDriverDashboardStart);
+if (driverAiStart < aiDriverDashboardStart || driverAiStart > driverDashboardEnd) throw new Error("Driver AI must live inside the driver dashboard.");
 const adminAiStart = html.indexOf('id="adminAiPanel"');
-const adminDashboardStart = html.indexOf('id="adminDashboard"');
-const adminDashboardEnd = html.indexOf('async function loadAdminDashboard', adminDashboardStart);
-if (adminAiStart < adminDashboardStart || adminAiStart > adminDashboardEnd) throw new Error("Admin AI must live inside the administrator dashboard.");
+const aiAdminDashboardStart = html.indexOf('id="adminDashboard"');
+const adminDashboardEnd = html.indexOf('async function loadAdminDashboard', aiAdminDashboardStart);
+if (adminAiStart < aiAdminDashboardStart || adminAiStart > adminDashboardEnd) throw new Error("Admin AI must live inside the administrator dashboard.");
 
 
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
