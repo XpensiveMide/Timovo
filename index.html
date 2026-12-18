@@ -8084,10 +8084,24 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
    }).select("id").single();
    if(!isCurrent())return;
    if(error||!savedEvent?.id){
-    status.textContent=proofPath?"The proof image uploaded, but the delivery update could not be confirmed. Refresh before retrying.":"The delivery update could not be confirmed. Refresh before retrying.";
-    return;
+    // A lost response can make a committed insert look like a failure. Re-read
+    // the exact event before asking the driver to retry a proof-backed delivery.
+    let confirmedEvent=null;
+    if(proofPath){
+     try{
+      const {data:existingEvent}=await db.from("delivery_tracking_events")
+       .select("id").eq("booking_id",trip.id).eq("actor_id",currentUser.id)
+       .eq("event_type",eventType).eq("proof_object_path",proofPath).maybeSingle();
+      if(!isCurrent())return;
+      confirmedEvent=existingEvent;
+     }catch(_){}
+    }
+    if(!confirmedEvent?.id){
+     status.textContent=proofPath?"The proof image uploaded, but its delivery update is not confirmed. Do not upload it again yet; refresh the trip and check its status first.":"The delivery update could not be confirmed. Refresh before retrying.";
+     return;
+    }
    }
-   status.textContent="Delivery update saved.";
+   status.textContent="Delivery update saved and confirmed.";
    await refresh();
   }catch(_){
    if(isCurrent())status.textContent="The delivery update could not be confirmed. Refresh the trip before trying again.";
