@@ -117,6 +117,27 @@ def main():
         passenger_headers = {"apikey": anon, "Authorization": f"Bearer {users['passenger']['token']}"}
         outsider_headers = {"apikey": anon, "Authorization": f"Bearer {users['outsider']['token']}"}
 
+        # Clients must not bypass the event ledger by PATCHing the booking row.
+        # Only the SECURITY DEFINER event trigger may advance delivery_status.
+        for headers, label in (
+            (driver_headers, "Assigned driver"),
+            (passenger_headers, "Passenger"),
+        ):
+            status, payload, _ = request(
+                "PATCH", f"{api}/rest/v1/bookings?id=eq.{booking_id}",
+                {**headers, "Prefer": "return=representation"},
+                {"delivery_status": "delivered"},
+                expected={401, 403}
+            )
+            print(f"PASS: {label} cannot directly change delivery_status (HTTP {status})")
+
+        _, initial_booking, _ = request(
+            "GET", f"{api}/rest/v1/bookings?id=eq.{booking_id}&select=delivery_status",
+            passenger_headers, expected={200}
+        )
+        if not isinstance(initial_booking, list) or initial_booking[0].get("delivery_status") != "awaiting_pickup":
+            fail("A direct client update bypassed the delivery event workflow")
+
         def assert_event_write_denied(headers, actor_id, label):
             # Only the assigned driver may create events, and actor_id must match
             # the authenticated user. Postgres RAISE EXCEPTION is surfaced by
