@@ -146,3 +146,9 @@ The documentation update at branch commit `02ad9fea9d192a3599782811d7d09256c12df
 - Paystack refund reconciliation SQL tests — passed.
 
 The completed runs covered dashboard UX validation, profile and passenger booking regression checks, inline JavaScript syntax, and Paystack refund reconciliation SQL tests. These results validate the checks that ran; they do not replace isolated-database migration replay, full integration testing, or production release approval. The migration reconciliation gate above remains blocked. PR #33 remains open and draft, and no production deployment or migration was performed.
+
+### Latest payment webhook retry coverage
+
+At branch commit `5c7da234bd37a8b91a648cfeb96970c4bfa97ac8`, all four branch CI workflows completed successfully, including the Paystack refund reconciliation SQL workflow. The webhook's charge-verification network call is isolated in a helper that returns a retryable failure when the provider request throws; the handler responds with HTTP 503 and does not record payment success in that case. Added helper tests cover simulated network failure, authorization header construction, and URL-encoded transaction references. This is automated helper coverage, not a live Paystack sandbox transaction or end-to-end webhook delivery test.
+
+A read-only check of the production migration ledger on 18 December 2026 still showed the latest applied version as `20261216044008`. The migration reconciliation gate remains blocked until production history is mapped to repository SQL and replayed safely in an isolated database.
