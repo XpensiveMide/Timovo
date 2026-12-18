@@ -70,13 +70,13 @@ self.addEventListener('fetch',event=>{
           // fresh network response (for example when iPhone storage is full).
           try{
             const cache=await caches.open(CACHE);
-            await cache.put(request,fresh.clone());
+            await cache.put("./index.html",fresh.clone());
           }catch(_){}
         }
         return fresh;
       }catch(_){
         try{
-          return (await caches.match(request))||(await caches.match('./index.html'))||Response.error();
+          return (await caches.match("./index.html"))||Response.error();
         }catch(__){
           return Response.error();
         }
