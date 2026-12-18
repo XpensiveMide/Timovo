@@ -78,7 +78,13 @@ function systemPrompt(mode) {
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
-  if (url.hostname !== "timovo.pages.dev") return json({ error: "This AI service is available only on TIMOVO production." }, 403);
+  const isProductionHost = url.hostname === "timovo.pages.dev";
+  const isApprovedPreviewHost = env.TIMOVO_AI_PREVIEW_ENABLED === "true"
+    && url.hostname.endsWith(".timovo.pages.dev")
+    && url.hostname !== "timovo.pages.dev";
+  if (!isProductionHost && !isApprovedPreviewHost) {
+    return json({ error: "This AI service is not enabled for this TIMOVO environment." }, 403);
+  }
   if (origin && origin !== url.origin) return json({ error: "Origin not allowed." }, 403);
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: {
