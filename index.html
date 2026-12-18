@@ -1180,6 +1180,35 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  header.top>.brand{font-size:18px!important}
 }
 </style>
+
+<style id="timovo-mobile-promise-spacing">
+/* Keep the account note and promise strip visually connected on phones. */
+@media (max-width: 820px) {
+  .timovo-landing-grid,
+  .timovo-landing-account {
+    min-height: 0 !important;
+    height: auto !important;
+    align-self: flex-start !important;
+  }
+  .timovo-landing-account {
+    gap: 5px !important;
+  }
+  .timovo-landing-account > #account {
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  .timovo-auth-trust {
+    margin-bottom: 0 !important;
+  }
+  .timovo-promise-strip {
+    margin-top: 7px !important;
+    padding: 9px 11px !important;
+    gap: 6px 10px !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top">
