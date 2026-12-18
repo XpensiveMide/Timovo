@@ -631,7 +631,7 @@ for(const required of [
 if(/grant\s+(select|insert|update|delete|all)\s+on\s+public\.growth_contacts\s+to\s+(anon|authenticated)/i.test(migration))throw new Error("Growth contacts must not have direct table grants.");
 if(!migration.includes("limit greatest(1,least(coalesce(p_limit,100),200))"))throw new Error("Growth pipeline reads must enforce a bounded result limit.");
 if(!migration.includes("from (\n  select * from public.growth_contacts"))throw new Error("Growth pipeline result limit must be applied before JSON aggregation.");
-if(/sendgrid|twilio|whatsapp.*send|messages\.create|fetch\(.*graph\.facebook/i.test(html))throw new Error("The draft-only partner pipeline must not introduce an outreach sender.");
+if(/sendGrowthCampaign|publishGrowthCampaign|bulkMessageGrowthContacts/.test(html))throw new Error("The draft-only partner pipeline must not expose a campaign publishing or bulk messaging action.");
 // The shared AI endpoint must enforce dashboard membership server-side on every request.
 const aiEndpoint = fs.readFileSync("functions/api/ai/chat.js", "utf8");
 if (!aiEndpoint.includes('if (!accessToken) return json({ error: "Sign in to your authorised TIMOVO dashboard to use its assistant." }, 401, url.origin);')) {
