@@ -979,3 +979,13 @@ for(const token of [
 if(!html.includes('and(scheduled_at.is.null,created_at.gte.') || !html.includes('and(scheduled_at.gt.')) {
  throw new Error("Driver dispatch list must hide immediate requests older than 30 minutes.");
 }
+// Official support contact must be consistent across both legal notices.
+// Keep the operating entity/data-controller identity explicitly unresolved until supplied.
+const termsNotice=fs.readFileSync("terms.html","utf8");
+const privacyNotice=fs.readFileSync("privacy.html","utf8");
+for(const [label,notice] of [["Terms of Service",termsNotice],["Privacy Notice",privacyNotice]]) {
+ if(!notice.includes('href="mailto:timovo.official@gmail.com"')) throw new Error(label+" must publish the official TIMOVO support email.");
+}
+if(!termsNotice.includes("does not by itself identify the legal operating entity")) throw new Error("Terms must not imply the support email identifies TIMOVO's legal operator.");
+if(!privacyNotice.includes("does not by itself identify the legal data controller")) throw new Error("Privacy Notice must not imply the support email identifies the legal data controller.");
+
