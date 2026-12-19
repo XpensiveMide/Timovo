@@ -1293,9 +1293,14 @@ for(const token of [
   'id="adminFailedDeliveryStatus"',
   'id="adminFailedDeliveryList"',
   'Express &amp; Logistics · unsuccessful deliveries',
-  'No retry, reassignment or booking changes are available here.'
+  'No retry, reassignment or booking changes are available here.',
+  '<section id="adminFailedDeliveryQueue"',
 ]) {
   if(!failedQueueMarkup.includes(token))throw new Error("Read-only failed-delivery queue markup is missing: "+token);
+}
+const failedQueueInteractiveMarkup=failedQueueMarkup.replace(/<!--[\\s\\S]*?-->/g," ");
+if (/<(?:button|input|select|textarea|form|a)\\b/i.test(failedQueueInteractiveMarkup)) {
+  throw new Error("Failed-delivery support queue must not expose interactive or navigation controls.");
 }
 const failedQueueLoadStart=html.indexOf("async function loadAdminBookingMonitor()");
 const failedQueueLoadEnd=html.indexOf('document.getElementById("refreshAdminBookings")',failedQueueLoadStart);
