@@ -130,14 +130,35 @@ def main():
     )
     if other_profile != []:
         fail("Unrelated user could read another user's profile")
+    synthetic_avatar_url = f"https://profile-photo.invalid/{run_tag}/avatar.webp"
     _, updated_profile, _ = rest(
         "PATCH", "profiles", users["driver"]["token"],
-        {"full_name": "TIMOVO Synthetic Driver"},
-        query=f"id=eq.{driver_id}&select=id,full_name",
+        {"full_name": "TIMOVO Synthetic Driver", "phone": "+2348000000000",
+         "avatar_url": synthetic_avatar_url},
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url",
         expected={200}, prefer="return=representation"
     )
     if not isinstance(updated_profile, list) or len(updated_profile) != 1:
         fail("Driver could not update its own profile")
+    saved = updated_profile[0]
+    if (saved.get("full_name") != "TIMOVO Synthetic Driver"
+        or saved.get("phone") != "+2348000000000"
+        or saved.get("avatar_url") != synthetic_avatar_url):
+        fail("Profile update response did not contain the saved name, phone and avatar URL")
+    # A separate authenticated GET models the database read performed after a
+    # page refresh; it must return the exact values saved by the previous request.
+    _, reloaded_profile, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url", expected={200}
+    )
+    if not isinstance(reloaded_profile, list) or len(reloaded_profile) != 1:
+        fail("Driver could not reload its own saved profile")
+    reloaded = reloaded_profile[0]
+    if (reloaded.get("full_name") != "TIMOVO Synthetic Driver"
+        or reloaded.get("phone") != "+2348000000000"
+        or reloaded.get("avatar_url") != synthetic_avatar_url):
+        fail("Profile name, phone or avatar URL did not persist across a fresh authenticated read")
+    print("PASS: profile name, phone and avatar URL persist across a fresh authenticated read")
     _, cross_profile_update, _ = rest(
         "PATCH", "profiles", users["other"]["token"],
         {"full_name": "Unauthorized Change"},
