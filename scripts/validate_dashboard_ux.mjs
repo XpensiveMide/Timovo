@@ -66,6 +66,7 @@ if(proofViewerStart<0||proofRequest<0||
    !proofViewer.includes('image.remove()')||
    !proofViewer.includes('let proofBusy=false,proofImage=null;')||
    !proofViewer.includes('if(proofImage?.isConnected)proofImage.remove();')||
+   !proofViewer.includes('if(!isCurrentPassengerLoad()||!proof.isConnected||!image.isConnected)return;')||
    !proofViewer.includes('proofImage=image;')){
  throw new Error("Passenger proof viewer must request temporary private URLs on demand, prevent duplicate requests, and allow retry after image failure.");
 }
