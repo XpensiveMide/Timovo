@@ -8019,18 +8019,16 @@ async function loadDriverActiveTrips() {
   }
 }
 
-function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurrent,refresh){
+function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
  const panel=document.createElement("section");
  panel.className="timovo-driver-delivery-panel";
  panel.style.cssText="margin:12px 0;padding:13px;border:1px solid #d7e4d5;border-radius:13px;background:#f7faf5";
  const title=document.createElement("strong");title.textContent="TIMOVO DELIVERY · "+String(trip.service_type).toUpperCase();
  const status=document.createElement("p");status.className="muted";
- status.setAttribute("role","status");
- status.setAttribute("aria-live","polite");
+ status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const labels={awaiting_pickup:"Awaiting parcel pickup",picked_up:"Parcel picked up",in_transit:"In transit",delivery_attempted:"Delivery attempted",delivered:"Delivered",failed_delivery:"Delivery unsuccessful"};
  status.textContent="Delivery status: "+(labels[delivery.delivery_status]||"Status unavailable");
- const details=document.createElement("p");details.className="muted";
- details.style.whiteSpace="pre-line";
+ const details=document.createElement("p");details.className="muted";details.style.whiteSpace="pre-line";
  details.textContent=[
   "Recipient: "+(delivery.recipient_name||"Not recorded"),
   "Recipient phone: "+(delivery.recipient_phone||"Not recorded"),
@@ -8039,19 +8037,46 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
   delivery.delivery_instructions?"Instructions: "+delivery.delivery_instructions:null
  ].filter(Boolean).join("\n");
  panel.append(title,status,details);
- if(eventsError){
-  const warning=document.createElement("p");warning.className="muted";
-  warning.textContent="Delivery history is temporarily unavailable. Refresh before recording another handover.";
-  panel.appendChild(warning);card.appendChild(panel);return;
- }
- const history=document.createElement("div");
- history.style.cssText="display:grid;gap:6px;margin:8px 0";
- (events||[]).slice(0,8).forEach(item=>{
-  const line=document.createElement("small");line.className="muted";
-  line.textContent=(labels[item.event_type]||item.event_type.replaceAll("_"," "))+" · "+new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+(item.proof_object_path?" · Proof image saved":"")+(item.note?" · "+String(item.note).slice(0,180):"");
-  history.appendChild(line);
- });
- if(history.childElementCount){const historyTitle=document.createElement("strong");historyTitle.textContent="Delivery activity";historyTitle.style.display="block";panel.append(historyTitle,history);}
+ const historyTitle=document.createElement("strong");historyTitle.textContent="Delivery activity";historyTitle.style.display="block";
+ const historyStatus=document.createElement("p");historyStatus.className="muted";
+ historyStatus.textContent="Open delivery activity to view parcel handover updates.";
+ const historyButton=document.createElement("button");historyButton.type="button";historyButton.className="secondary";
+ historyButton.textContent="View delivery activity";
+ let historyRequestInProgress=false,historyLoaded=false;
+ const loadDeliveryHistory=async()=>{
+  if(historyRequestInProgress||historyLoaded||!isCurrent()||!panel.isConnected)return;
+  historyRequestInProgress=true;historyButton.disabled=true;historyButton.textContent="Loading activity…";
+  historyStatus.textContent="Loading delivery activity…";
+  try{
+   const {data:events,error}=await db.from("delivery_tracking_events")
+    .select("booking_id,event_type,note,proof_object_path,created_at")
+    .eq("booking_id",trip.id).order("created_at",{ascending:false}).limit(30);
+   if(!isCurrent()||!panel.isConnected)return;
+   if(error)throw error;
+   historyLoaded=true;
+   const history=document.createElement("div");history.style.cssText="display:grid;gap:6px;margin:8px 0";
+   (events||[]).slice(0,8).forEach(item=>{
+    const line=document.createElement("small");line.className="muted";
+    const label=labels[item.event_type]||String(item.event_type||"Update").replaceAll("_"," ");
+    const when=new Date(item.created_at);
+    const timestamp=Number.isNaN(when.getTime())?"":when.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+    line.textContent=label+(timestamp?" · "+timestamp:"")+(item.proof_object_path?" · Proof image saved":"")+(item.note?" · "+String(item.note).slice(0,180):"");
+    history.appendChild(line);
+   });
+   if(history.childElementCount){historyStatus.textContent="Latest delivery updates";panel.insertBefore(history,historyActions);}
+   else historyStatus.textContent="No parcel handover updates have been recorded yet.";
+   historyButton.textContent="Refresh delivery activity";
+  }catch(_){
+   if(isCurrent()&&panel.isConnected){historyStatus.textContent="Delivery activity could not be loaded. Try again.";historyButton.textContent="Try again";}
+  }finally{
+   historyRequestInProgress=false;
+   if(historyButton.isConnected)historyButton.disabled=false;
+  }
+ };
+ historyButton.addEventListener("click",loadDeliveryHistory);
+ const historyActions=document.createElement("div");
+ historyActions.append(historyStatus,historyButton);
+ panel.append(historyTitle,historyActions);
  let deliveryUpdateInProgress=false;
  const addEvent=async(eventType,file=null,note="")=>{
   if(!isCurrent()||deliveryUpdateInProgress)return;
@@ -8061,131 +8086,70 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
   try{
    let proofPath=null;
    if(file){
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){
-     status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;
-    }
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;}
     const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
     let token=window.crypto?.randomUUID?.()||"";
     if(!token&&window.crypto?.getRandomValues){
-     const bytes=new Uint8Array(16);
-     window.crypto.getRandomValues(bytes);
-     bytes[6]=(bytes[6]&15)|64;
-     bytes[8]=(bytes[8]&63)|128;
+     const bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
      const hex=[...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
      token=hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
     }
-    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)){
-     status.textContent="Secure proof upload is not supported by this browser. Update Safari and try again.";
-     return;
-    }
-    proofPath=trip.id+"/"+token+"."+ext;
-    status.textContent="Uploading private proof image…";
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)){status.textContent="Secure proof upload is not supported by this browser. Update Safari and try again.";return;}
+    proofPath=trip.id+"/"+token+"."+ext;status.textContent="Uploading private proof image…";
     const {error:uploadError}=await db.storage.from("delivery-proof").upload(proofPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
     if(!isCurrent())return;
     if(uploadError){status.textContent="Proof image upload failed. Check your connection and try again.";return;}
    }
    status.textContent="Saving delivery update…";
-   const {data:savedEvent,error}=await db.from("delivery_tracking_events").insert({
-    booking_id:trip.id,actor_id:currentUser.id,event_type:eventType,note:note.slice(0,500),proof_object_path:proofPath
-   }).select("id").single();
+   const {data:savedEvent,error}=await db.from("delivery_tracking_events").insert({booking_id:trip.id,actor_id:currentUser.id,event_type:eventType,note:note.slice(0,500),proof_object_path:proofPath}).select("id").single();
    if(!isCurrent())return;
    if(error||!savedEvent?.id){
-    // A lost response can make a committed insert look like a failure. Re-read
-    // the exact event before asking the driver to retry a proof-backed delivery.
     let confirmedEvent=null;
     if(proofPath){
      try{
-      const {data:existingEvent}=await db.from("delivery_tracking_events")
-       .select("id").eq("booking_id",trip.id).eq("actor_id",currentUser.id)
-       .eq("event_type",eventType).eq("proof_object_path",proofPath).maybeSingle();
-      if(!isCurrent())return;
-      confirmedEvent=existingEvent;
+      const {data:existingEvent}=await db.from("delivery_tracking_events").select("id").eq("booking_id",trip.id).eq("actor_id",currentUser.id).eq("event_type",eventType).eq("proof_object_path",proofPath).maybeSingle();
+      if(!isCurrent())return;confirmedEvent=existingEvent;
      }catch(_){}
     }
-    if(!confirmedEvent?.id){
-     status.textContent=proofPath?"The proof image uploaded, but its delivery update is not confirmed. Do not upload it again yet; refresh the trip and check its status first.":"The delivery update could not be confirmed. Refresh before retrying.";
-     return;
-    }
+    if(!confirmedEvent?.id){status.textContent=proofPath?"The proof image uploaded, but its delivery update is not confirmed. Do not upload it again yet; refresh the trip and check its status first.":"The delivery update could not be confirmed. Refresh before retrying.";return;}
    }
    status.textContent="Delivery update saved and confirmed.";
    await refresh();
-  }catch(_){
-   if(isCurrent())status.textContent="The delivery update could not be confirmed. Refresh the trip before trying again.";
-  }finally{
-   deliveryUpdateInProgress=false;
-   controls.forEach(control=>{if(control.isConnected)control.disabled=false;});
-  }
+  }catch(_){if(isCurrent())status.textContent="The delivery update could not be confirmed. Refresh the trip before trying again.";}
+  finally{deliveryUpdateInProgress=false;controls.forEach(control=>{if(control.isConnected)control.disabled=false;});}
  };
- const confirmationPanel=document.createElement("section");
- confirmationPanel.hidden=true;
+ const confirmationPanel=document.createElement("section");confirmationPanel.hidden=true;
  confirmationPanel.style.cssText="margin-top:10px;padding:12px;border:1px solid #d6dfd2;border-radius:10px;background:#fff";
  confirmationPanel.setAttribute("aria-live","polite");
  const showConfirmation=(eventType,label,file=null,requiresNote=false)=>{
   if(!isCurrent()||deliveryUpdateInProgress)return;
-  confirmationPanel.replaceChildren();
-  confirmationPanel.hidden=false;
+  confirmationPanel.replaceChildren();confirmationPanel.hidden=false;
   const heading=document.createElement("strong");heading.textContent=label;
   const explanation=document.createElement("p");explanation.className="muted";
-  explanation.textContent=file
-   ?"Confirm the parcel has been handed to the named recipient at the correct destination. The private proof image will be uploaded and the delivery marked completed."
-   :requiresNote
-    ?"Briefly explain what happened. Enter between 5 and 500 characters."
-    :"Confirm this delivery milestone is accurate before saving it.";
+  explanation.textContent=file?"Confirm the parcel has been handed to the named recipient at the correct destination. The private proof image will be uploaded and the delivery marked completed.":requiresNote?"Briefly explain what happened. Enter between 5 and 500 characters.":"Confirm this delivery milestone is accurate before saving it.";
   confirmationPanel.append(heading,explanation);
   let noteInput=null;
-  if(requiresNote){
-   noteInput=document.createElement("textarea");noteInput.rows=3;noteInput.maxLength=500;
-   noteInput.placeholder="Describe the delivery attempt or reason for unsuccessful delivery";
-   noteInput.setAttribute("aria-label","Delivery update explanation");
-   noteInput.style.cssText="width:100%;box-sizing:border-box;margin:6px 0";
-   confirmationPanel.appendChild(noteInput);
-  }
+  if(requiresNote){noteInput=document.createElement("textarea");noteInput.rows=3;noteInput.maxLength=500;noteInput.placeholder="Describe the delivery attempt or reason for unsuccessful delivery";noteInput.setAttribute("aria-label","Delivery update explanation");noteInput.style.cssText="width:100%;box-sizing:border-box;margin:6px 0";confirmationPanel.appendChild(noteInput);}
   const confirm=document.createElement("button");confirm.type="button";confirm.textContent=file?"Confirm delivery and upload proof":"Confirm update";
-  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel";
-  cancel.style.marginLeft="8px";
-  cancel.addEventListener("click",()=>{
-   if(!isCurrent())return;
-   confirmationPanel.hidden=true;confirmationPanel.replaceChildren();
-  });
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel";cancel.style.marginLeft="8px";
+  cancel.addEventListener("click",()=>{if(!isCurrent())return;confirmationPanel.hidden=true;confirmationPanel.replaceChildren();});
   confirm.addEventListener("click",async()=>{
    if(!isCurrent()||confirm.disabled||deliveryUpdateInProgress)return;
    const note=noteInput?(noteInput.value||"").trim():(file?"Delivery completed; proof image recorded.":"");
-   if(requiresNote&&(note.length<5||note.length>500)){
-    explanation.textContent="Please enter an explanation between 5 and 500 characters.";
-    noteInput.focus();return;
-   }
-   confirm.disabled=true;cancel.disabled=true;
-   confirm.textContent="Saving update…";
+   if(requiresNote&&(note.length<5||note.length>500)){explanation.textContent="Please enter an explanation between 5 and 500 characters.";noteInput.focus();return;}
+   confirm.disabled=true;cancel.disabled=true;confirm.textContent="Saving update…";
    await addEvent(eventType,file,note);
-   if(isCurrent()&&confirmationPanel.isConnected){
-    confirmationPanel.hidden=true;confirmationPanel.replaceChildren();
-   }
+   if(isCurrent()&&confirmationPanel.isConnected){confirmationPanel.hidden=true;confirmationPanel.replaceChildren();}
   });
-  confirmationPanel.append(confirm,cancel);
-  (noteInput||confirm).focus();
+  confirmationPanel.append(confirm,cancel);(noteInput||confirm).focus();
  };
  const action=(eventType,label,needsProof=false)=>{
-  const button=document.createElement("button");button.type="button";button.className="secondary";
-  button.style.cssText="width:100%;margin-top:7px";
-  button.textContent=label;
+  const button=document.createElement("button");button.type="button";button.className="secondary";button.style.cssText="width:100%;margin-top:7px";button.textContent=label;
   if(needsProof){
    const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";picker.capture="environment";picker.hidden=true;
-   picker.addEventListener("change",()=>{
-    const file=picker.files?.[0];picker.value="";
-    if(!file||!isCurrent())return;
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){
-     status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;
-    }
-    showConfirmation(eventType,label,file,false);
-   });
-   panel.appendChild(picker);
-   button.addEventListener("click",()=>{if(isCurrent()&&!button.disabled&&!deliveryUpdateInProgress)picker.click();});
-  }else{
-   button.addEventListener("click",()=>{
-    if(!isCurrent()||button.disabled||deliveryUpdateInProgress)return;
-    showConfirmation(eventType,label,null,eventType==="delivery_attempted"||eventType==="failed_delivery");
-   });
-  }
+   picker.addEventListener("change",()=>{const file=picker.files?.[0];picker.value="";if(!file||!isCurrent())return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;}showConfirmation(eventType,label,file,false);});
+   panel.appendChild(picker);button.addEventListener("click",()=>{if(isCurrent()&&!button.disabled&&!deliveryUpdateInProgress)picker.click();});
+  }else button.addEventListener("click",()=>{if(!isCurrent()||button.disabled||deliveryUpdateInProgress)return;showConfirmation(eventType,label,null,eventType==="delivery_attempted"||eventType==="failed_delivery");});
   panel.appendChild(button);
  };
  panel.appendChild(confirmationPanel);
@@ -8194,12 +8158,9 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
  if(["picked_up","in_transit"].includes(delivery.delivery_status))action("delivery_attempted","Record delivery attempt");
  if(["picked_up","in_transit","delivery_attempted"].includes(delivery.delivery_status))action("delivered","Complete delivery · upload proof",true);
  if(["picked_up","in_transit","delivery_attempted"].includes(delivery.delivery_status))action("failed_delivery","Mark delivery unsuccessful");
- if(!["awaiting_pickup","picked_up","in_transit","delivery_attempted"].includes(delivery.delivery_status)){
-  const finalNote=document.createElement("p");finalNote.className="muted";finalNote.textContent="This delivery is in a final state. Contact TIMOVO support if it needs review.";panel.appendChild(finalNote);
- }
+ if(!["awaiting_pickup","picked_up","in_transit","delivery_attempted"].includes(delivery.delivery_status)){const finalNote=document.createElement("p");finalNote.className="muted";finalNote.textContent="This delivery is in a final state. Contact TIMOVO support if it needs review.";panel.appendChild(finalNote);}
  card.appendChild(panel);
 }
-
 async function loadDriverActiveTripsInternal(loadId,driverId) {
   const area = document.getElementById("driverActiveTrips");
   if (!area) return;
@@ -8257,7 +8218,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   if(!isCurrent())return;
   if(activeLocationError){area.textContent="Your active trips loaded, but location-sharing status could not be checked. Refresh before changing sharing settings.";return;}
   const locationByTrip=new Map((locationRows||[]).map(row=>[row.booking_id,row]));
-  let deliveryById=new Map(),deliveryEventsByBooking=new Map(),deliveryEventErrorsByBooking=new Set(),deliverySchemaReady=false;
+  let deliveryById=new Map(),deliverySchemaReady=false;
   const deliveryIds=(data||[]).filter(trip=>["express","logistics"].includes(trip.service_type)).map(trip=>trip.id);
   if(deliveryIds.length){
     const {data:deliveryRows,error:deliverySchemaError}=await db.from("bookings")
@@ -8267,23 +8228,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     if(!deliverySchemaError&&deliveryRows?.length){
       deliverySchemaReady=true;
       deliveryById=new Map(deliveryRows.map(row=>[row.id,row]));
-      // Give every assigned delivery its own bounded history so a busy route
-      // cannot consume a shared limit and hide events from another parcel.
-      const eventResults=await Promise.all(deliveryIds.map(async bookingId=>{
-        try{
-          return await db.from("delivery_tracking_events")
-            .select("booking_id,event_type,note,proof_object_path,created_at")
-            .eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(30);
-        }catch(error){return {data:null,error};}
-      }));
-      if(!isCurrent())return;
-      eventResults.forEach((result,index)=>{
-        if(result.error){deliveryEventErrorsByBooking.add(deliveryIds[index]);return;}
-        (result.data||[]).forEach(item=>{
-          if(!deliveryEventsByBooking.has(item.booking_id))deliveryEventsByBooking.set(item.booking_id,[]);
-          deliveryEventsByBooking.get(item.booking_id).push(item);
-        });
-      });
+
     }
   }
   data.forEach(trip => {
@@ -8299,7 +8244,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     if(["express","logistics"].includes(trip.service_type)){
       const delivery=deliveryById.get(trip.id);
       if(deliverySchemaReady&&delivery){
-        renderDriverDeliveryPanel(card,trip,delivery,deliveryEventsByBooking.get(trip.id)||[],deliveryEventErrorsByBooking.has(trip.id),isCurrent,loadDriverActiveTrips);
+        renderDriverDeliveryPanel(card,trip,delivery,isCurrent,loadDriverActiveTrips);
       }else{
         const pending=document.createElement("p");pending.className="muted";
         pending.textContent="Delivery tracking setup is not available yet. The ride/trip controls remain separate; do not mark this parcel delivered outside TIMOVO.";
