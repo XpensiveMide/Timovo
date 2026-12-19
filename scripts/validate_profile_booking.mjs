@@ -296,7 +296,7 @@ if (profileSave.includes("updated_at") || profileSave.includes("role:")) {
   'normalizedPhone="+234"+compactPhone.slice(1)',
   '/^\\+?[1-9]\\d{7,14}$/.test(compactPhone)',
   'status.textContent="Your sign-in could not be confirmed. Sign in again before updating your profile."',
-  'status.textContent="Your profile could not be saved. Check your connection and try again."',
+  'Your profile could not be saved. Check your connection and try again.',
   'status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again."',
   'status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again."',
   'status.textContent="The save response could not be confirmed. Refresh your profile to verify the saved details before retrying."',
