@@ -289,13 +289,30 @@ def main():
             "delivered", "", "A proof-of-delivery image is required before marking a parcel delivered"
         )
 
-        # Assigned driver uploads proof privately before completion; passengers cannot sign it yet.
+        # Only the driver assigned to this exact booking may upload its proof.
+        for headers, label in (
+            (outsider_headers, "Unrelated user"),
+            ({"apikey": anon, "Authorization": "Bearer " + users["logistics_driver"]["token"]},
+             "Driver assigned to a different Logistics booking"),
+        ):
+            request(
+                "POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
+                {**headers, "Content-Type": "image/png", "x-upsert": "false"},
+                image_bytes, expected={400, 403}
+            )
+            print(f"PASS: {label} cannot upload proof for this Express booking")
+
+        # Assigned driver uploads proof privately before completion; neither passenger nor driver may read it yet.
         request("POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
                 {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
                 image_bytes, expected={200})
         _, premature_sign, _ = request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
             passenger_headers, {"expiresIn": 300}, expected={400, 403}
+        )
+        request(
+            "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
+            driver_headers, {"expiresIn": 300}, expected={400, 403}
         )
 
         def add_event(event_type, proof=None):
