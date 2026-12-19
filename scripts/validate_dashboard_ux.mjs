@@ -1311,6 +1311,8 @@ for(const token of [
   'item.delivery_status === "failed_delivery"',
   'String(item.id).slice(0,8)',
   '"Booking created "',
+  '.limit(100);',
+  '"No unsuccessful Express or Logistics deliveries appear in the latest 100 bookings."',
   "Original failed-delivery record preserved",
   "Failed-delivery cases could not be refreshed."
 ]) {
