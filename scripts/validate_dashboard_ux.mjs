@@ -112,7 +112,10 @@ if(!driverDelivery.includes('historyButton.textContent="View delivery activity"'
    !driverDelivery.includes('historyButton.addEventListener("click",loadDeliveryHistory)')||
    !driverDelivery.includes('.eq("booking_id",trip.id).order("created_at",{ascending:false}).limit(30)')||
    !driverDelivery.includes("historyRequestInProgress")||
-   !driverDelivery.includes("isCurrent()"))throw new Error("Driver delivery activity must load on demand with a per-trip 30-event limit, duplicate-request protection and stale-account guards.");
+   !driverDelivery.includes("isCurrent()")||
+   !driverDelivery.includes("if(historyElement)historyElement.remove();")||
+   !driverDelivery.includes("historyElement=history;")||
+   !driverDelivery.includes('historyButton.textContent="Refresh delivery activity";'))throw new Error("Driver delivery activity must load on demand, replace stale timelines on refresh, and retain per-trip limits, duplicate-request protection and stale-account guards.");
 
 // Delivery confirmation must remain available after a failed or uncertain save.
 const deliveryAddEventStart=html.indexOf('const addEvent=async(eventType,file=null,note="")=>{');
