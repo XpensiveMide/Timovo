@@ -1767,7 +1767,7 @@ if(IS_DEPLOY_PREVIEW){
   document.querySelector("main.wrap")?.insertAdjacentHTML("afterbegin",
     '<section class="panel" role="status" style="border:2px solid #d9b76b"><strong>Development preview only</strong><p class="muted">This preview currently points to the live TIMOVO database. Sign-in, registration and document submission are disabled here. Do not enter account details. This page is for visual review only.</p></section>');
   // Make the preview read-only at the interface as well as in the action handlers.
-  document.querySelectorAll(".timovo-public-actions button, .timovo-partner-link button, #publicSignIn, #account input, #account button, #account select, #account textarea").forEach(control=>{
+  document.querySelectorAll("button, input, select, textarea").forEach(control=>{
     control.disabled=true;
     control.setAttribute("aria-disabled","true");
     control.title="Unavailable in development preview";
