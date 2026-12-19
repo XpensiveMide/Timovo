@@ -200,6 +200,292 @@ USING (
   )
 );
 
+-- Permit the assigned driver to inspect and remove only their own unreferenced
+-- proof uploads while the booking is active. Referenced proof is immutable to
+-- clients; the delivered-proof read policy above remains the only participant
+-- access path for completed deliveries.
+DROP POLICY IF EXISTS "Assigned drivers inspect unreferenced proof uploads" ON storage.objects;
+CREATE POLICY "Assigned drivers inspect unreferenced proof uploads"
+ON storage.objects
+FOR SELECT
+TO authenticated
+USING (
+  bucket_id = 'delivery-proof'
+  AND storage.objects.name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]+
+CREATE POLICY "Assigned delivery drivers upload proof files"
+ON storage.objects
+FOR INSERT
+TO authenticated
+WITH CHECK (
+  bucket_id = 'delivery-proof'
+  AND storage.objects.name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]+$'
+  AND EXISTS (
+    SELECT 1
+    FROM public.bookings b
+    WHERE b.id::text = split_part(storage.objects.name, '/', 1)
+      AND b.driver_id = (SELECT auth.uid())
+      AND b.service_type IN ('express','logistics')
+      AND b.status IN ('accepted','arrived','in_progress')
+  )
+);
+
+-- The trigger validates each transition, the authenticated actor and the
+-- uploaded proof object before updating the booking's delivery status.
+CREATE OR REPLACE FUNCTION public.timovo_apply_delivery_tracking_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_current_status text;
+  v_booking_service text;
+  v_booking_driver uuid;
+  v_booking_status text;
+  v_next_status text;
+  v_previous_accept_guard text;
+BEGIN
+  SELECT b.delivery_status, b.service_type, b.driver_id, b.status
+    INTO v_current_status, v_booking_service, v_booking_driver, v_booking_status
+  FROM public.bookings b
+  WHERE b.id = NEW.booking_id
+  FOR UPDATE;
+
+  IF NOT FOUND
+     OR pg_catalog.lower(pg_catalog.btrim(coalesce(v_booking_service, ''))) NOT IN ('express','logistics')
+     OR v_booking_status NOT IN ('accepted','arrived','in_progress') THEN
+    RAISE EXCEPTION 'Tracking events are only available for active delivery bookings';
+  END IF;
+
+  IF NEW.actor_id IS DISTINCT FROM v_booking_driver
+     OR NEW.actor_id IS DISTINCT FROM (SELECT auth.uid()) THEN
+    RAISE EXCEPTION 'Only the assigned driver can update an active delivery';
+  END IF;
+
+  IF NEW.event_type IN ('delivery_attempted','failed_delivery')
+     AND nullif(pg_catalog.btrim(NEW.note), '') IS NULL THEN
+    RAISE EXCEPTION 'A note is required for an attempted or unsuccessful delivery';
+  END IF;
+
+  IF NEW.event_type = 'delivered' AND NEW.proof_object_path IS NULL THEN
+    RAISE EXCEPTION 'A proof-of-delivery image is required before marking a parcel delivered';
+  END IF;
+
+  IF NEW.proof_object_path IS NOT NULL AND (
+    -- A driver must not attach another booking's otherwise-valid private image
+    -- to this delivery's event. Keep the object inside this booking's UUID folder.
+    pg_catalog.split_part(NEW.proof_object_path, '/', 1) <> NEW.booking_id::text
+    OR NOT EXISTS (
+      SELECT 1
+      FROM storage.objects o
+      WHERE o.bucket_id = 'delivery-proof'
+        AND o.name = NEW.proof_object_path
+    )
+  ) THEN
+    RAISE EXCEPTION 'The proof-of-delivery file could not be verified for this booking';
+  END IF;
+
+  IF NEW.event_type = 'picked_up' AND v_current_status = 'awaiting_pickup' THEN
+    v_next_status := 'picked_up';
+  ELSIF NEW.event_type = 'in_transit' AND v_current_status IN ('picked_up','delivery_attempted') THEN
+    -- A driver may resume the route after recording an unsuccessful delivery attempt.
+    v_next_status := 'in_transit';
+  ELSIF NEW.event_type = 'delivery_attempted' AND v_current_status IN ('picked_up','in_transit') THEN
+    v_next_status := 'delivery_attempted';
+  ELSIF NEW.event_type = 'delivered' AND v_current_status IN ('picked_up','in_transit','delivery_attempted') THEN
+    v_next_status := 'delivered';
+  ELSIF NEW.event_type = 'failed_delivery' AND v_current_status IN ('picked_up','in_transit','delivery_attempted') THEN
+    v_next_status := 'failed_delivery';
+  ELSE
+    RAISE EXCEPTION 'Invalid delivery tracking transition from % using %', v_current_status, NEW.event_type;
+  END IF;
+
+  -- The existing booking-wide protection trigger requires this transaction-local
+  -- authorization flag for every booking UPDATE, including delivery_status.
+  -- Scope it to this single update and restore the prior value immediately.
+  -- The driver, vehicle and accepted fare are not modified.
+  v_previous_accept_guard := current_setting('timovo.accept_offer', true);
+  PERFORM pg_catalog.set_config('timovo.accept_offer', 'on', true);
+
+  UPDATE public.bookings
+  SET delivery_status = v_next_status
+  WHERE id = NEW.booking_id;
+
+  PERFORM pg_catalog.set_config(
+    'timovo.accept_offer',
+    coalesce(v_previous_accept_guard, ''),
+    true
+  );
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_timovo_apply_delivery_tracking_event ON public.delivery_tracking_events;
+CREATE TRIGGER trg_timovo_apply_delivery_tracking_event
+BEFORE INSERT ON public.delivery_tracking_events
+FOR EACH ROW
+EXECUTE FUNCTION public.timovo_apply_delivery_tracking_event();
+
+REVOKE ALL ON FUNCTION public.timovo_set_initial_delivery_status() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.timovo_apply_delivery_tracking_event() FROM PUBLIC, anon, authenticated;
+
+  AND EXISTS (
+    SELECT 1
+    FROM public.bookings b
+    WHERE b.id::text = split_part(storage.objects.name, '/', 1)
+      AND b.driver_id = (SELECT auth.uid())
+      AND b.service_type IN ('express','logistics')
+      AND b.status IN ('accepted','arrived','in_progress')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.delivery_tracking_events e
+        WHERE e.proof_object_path = storage.objects.name
+      )
+  )
+);
+
+DROP POLICY IF EXISTS "Assigned drivers delete unreferenced proof uploads" ON storage.objects;
+CREATE POLICY "Assigned drivers delete unreferenced proof uploads"
+ON storage.objects
+FOR DELETE
+TO authenticated
+USING (
+  bucket_id = 'delivery-proof'
+  AND storage.objects.name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]+
+CREATE POLICY "Assigned delivery drivers upload proof files"
+ON storage.objects
+FOR INSERT
+TO authenticated
+WITH CHECK (
+  bucket_id = 'delivery-proof'
+  AND storage.objects.name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]+$'
+  AND EXISTS (
+    SELECT 1
+    FROM public.bookings b
+    WHERE b.id::text = split_part(storage.objects.name, '/', 1)
+      AND b.driver_id = (SELECT auth.uid())
+      AND b.service_type IN ('express','logistics')
+      AND b.status IN ('accepted','arrived','in_progress')
+  )
+);
+
+-- The trigger validates each transition, the authenticated actor and the
+-- uploaded proof object before updating the booking's delivery status.
+CREATE OR REPLACE FUNCTION public.timovo_apply_delivery_tracking_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_current_status text;
+  v_booking_service text;
+  v_booking_driver uuid;
+  v_booking_status text;
+  v_next_status text;
+  v_previous_accept_guard text;
+BEGIN
+  SELECT b.delivery_status, b.service_type, b.driver_id, b.status
+    INTO v_current_status, v_booking_service, v_booking_driver, v_booking_status
+  FROM public.bookings b
+  WHERE b.id = NEW.booking_id
+  FOR UPDATE;
+
+  IF NOT FOUND
+     OR pg_catalog.lower(pg_catalog.btrim(coalesce(v_booking_service, ''))) NOT IN ('express','logistics')
+     OR v_booking_status NOT IN ('accepted','arrived','in_progress') THEN
+    RAISE EXCEPTION 'Tracking events are only available for active delivery bookings';
+  END IF;
+
+  IF NEW.actor_id IS DISTINCT FROM v_booking_driver
+     OR NEW.actor_id IS DISTINCT FROM (SELECT auth.uid()) THEN
+    RAISE EXCEPTION 'Only the assigned driver can update an active delivery';
+  END IF;
+
+  IF NEW.event_type IN ('delivery_attempted','failed_delivery')
+     AND nullif(pg_catalog.btrim(NEW.note), '') IS NULL THEN
+    RAISE EXCEPTION 'A note is required for an attempted or unsuccessful delivery';
+  END IF;
+
+  IF NEW.event_type = 'delivered' AND NEW.proof_object_path IS NULL THEN
+    RAISE EXCEPTION 'A proof-of-delivery image is required before marking a parcel delivered';
+  END IF;
+
+  IF NEW.proof_object_path IS NOT NULL AND (
+    -- A driver must not attach another booking's otherwise-valid private image
+    -- to this delivery's event. Keep the object inside this booking's UUID folder.
+    pg_catalog.split_part(NEW.proof_object_path, '/', 1) <> NEW.booking_id::text
+    OR NOT EXISTS (
+      SELECT 1
+      FROM storage.objects o
+      WHERE o.bucket_id = 'delivery-proof'
+        AND o.name = NEW.proof_object_path
+    )
+  ) THEN
+    RAISE EXCEPTION 'The proof-of-delivery file could not be verified for this booking';
+  END IF;
+
+  IF NEW.event_type = 'picked_up' AND v_current_status = 'awaiting_pickup' THEN
+    v_next_status := 'picked_up';
+  ELSIF NEW.event_type = 'in_transit' AND v_current_status IN ('picked_up','delivery_attempted') THEN
+    -- A driver may resume the route after recording an unsuccessful delivery attempt.
+    v_next_status := 'in_transit';
+  ELSIF NEW.event_type = 'delivery_attempted' AND v_current_status IN ('picked_up','in_transit') THEN
+    v_next_status := 'delivery_attempted';
+  ELSIF NEW.event_type = 'delivered' AND v_current_status IN ('picked_up','in_transit','delivery_attempted') THEN
+    v_next_status := 'delivered';
+  ELSIF NEW.event_type = 'failed_delivery' AND v_current_status IN ('picked_up','in_transit','delivery_attempted') THEN
+    v_next_status := 'failed_delivery';
+  ELSE
+    RAISE EXCEPTION 'Invalid delivery tracking transition from % using %', v_current_status, NEW.event_type;
+  END IF;
+
+  -- The existing booking-wide protection trigger requires this transaction-local
+  -- authorization flag for every booking UPDATE, including delivery_status.
+  -- Scope it to this single update and restore the prior value immediately.
+  -- The driver, vehicle and accepted fare are not modified.
+  v_previous_accept_guard := current_setting('timovo.accept_offer', true);
+  PERFORM pg_catalog.set_config('timovo.accept_offer', 'on', true);
+
+  UPDATE public.bookings
+  SET delivery_status = v_next_status
+  WHERE id = NEW.booking_id;
+
+  PERFORM pg_catalog.set_config(
+    'timovo.accept_offer',
+    coalesce(v_previous_accept_guard, ''),
+    true
+  );
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_timovo_apply_delivery_tracking_event ON public.delivery_tracking_events;
+CREATE TRIGGER trg_timovo_apply_delivery_tracking_event
+BEFORE INSERT ON public.delivery_tracking_events
+FOR EACH ROW
+EXECUTE FUNCTION public.timovo_apply_delivery_tracking_event();
+
+REVOKE ALL ON FUNCTION public.timovo_set_initial_delivery_status() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.timovo_apply_delivery_tracking_event() FROM PUBLIC, anon, authenticated;
+
+  AND EXISTS (
+    SELECT 1
+    FROM public.bookings b
+    WHERE b.id::text = split_part(storage.objects.name, '/', 1)
+      AND b.driver_id = (SELECT auth.uid())
+      AND b.service_type IN ('express','logistics')
+      AND b.status IN ('accepted','arrived','in_progress')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.delivery_tracking_events e
+        WHERE e.proof_object_path = storage.objects.name
+      )
+  )
+);
+
 DROP POLICY IF EXISTS "Assigned delivery drivers upload proof files" ON storage.objects;
 CREATE POLICY "Assigned delivery drivers upload proof files"
 ON storage.objects
