@@ -9403,6 +9403,13 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     </div>
     <p class="muted" id="adminBookingMonitorStatus" aria-live="polite" style="margin:10px 0">Waiting for administrator verification...</p>
     <div id="adminBookingMonitorList"></div>
+    <section id="adminFailedDeliveryQueue" style="margin-top:16px;padding:13px;border:1px solid rgba(255,190,100,.35);border-radius:13px;background:rgba(255,190,100,.045)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div><h3 style="margin:0">Express &amp; Logistics · unsuccessful deliveries</h3><p class="muted" style="margin:5px 0">Read-only support visibility for failed deliveries in the latest 100 bookings. No retry, reassignment or booking changes are available here.</p></div>
+      </div>
+      <p class="muted" id="adminFailedDeliveryStatus" aria-live="polite">Waiting for administrator verification…</p>
+      <div id="adminFailedDeliveryList"></div>
+    </section>
   </section>
   <section class="bookingitem" id="adminRefundQueue" style="margin:14px 0">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
@@ -10927,7 +10934,7 @@ async function loadAdminBookingMonitor() {
   status.textContent = "Loading recent passenger bookings...";
   list.innerHTML = "";
   const { data: bookings, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")
+    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,delivery_status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;
@@ -10937,6 +10944,42 @@ async function loadAdminBookingMonitor() {
     return;
   }
   const rows = bookings || [];
+  const failedStatus = document.getElementById("adminFailedDeliveryStatus");
+  const failedList = document.getElementById("adminFailedDeliveryList");
+  if (failedStatus && failedList) {
+    const failedDeliveries = rows.filter(item =>
+      ["express","logistics"].includes(String(item.service_type || "").toLowerCase()) &&
+      item.delivery_status === "failed_delivery"
+    );
+    failedList.innerHTML = "";
+    if (!failedDeliveries.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No unsuccessful Express or Logistics deliveries appear in the latest 100 bookings.";
+      failedList.appendChild(empty);
+    } else {
+      failedDeliveries.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "bookingitem";
+        card.style.cssText = "margin:9px 0;padding:11px;border:1px solid rgba(255,190,100,.2)";
+        const heading = document.createElement("strong");
+        heading.textContent = (String(item.service_type).toUpperCase()) + " · DELIVERY UNSUCCESSFUL";
+        const route = document.createElement("p");
+        route.textContent = (item.pickup || "Pickup not supplied") + " → " + (item.destination || "Destination not supplied");
+        const meta = document.createElement("p");
+        meta.className = "muted";
+        meta.textContent = [item.city,item.state,item.driver_id ? "Driver assigned" : "No driver assigned",item.created_at ? new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}) : null].filter(Boolean).join(" · ");
+        const ref = document.createElement("small");
+        ref.className = "muted";
+        ref.textContent = "Booking " + String(item.id).slice(0,8) + " · Original failed-delivery record preserved";
+        card.append(heading,route,meta,ref);
+        failedList.appendChild(card);
+      });
+    }
+    failedStatus.textContent = failedDeliveries.length
+      ? failedDeliveries.length + " unsuccessful delivery case(s) in the latest 100 bookings · read-only · " + new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"})
+      : "No failed deliveries found in the latest 100 bookings · read-only · " + new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+  }
   const statuses = ["pending","accepted","arrived","in_progress","completed","cancelled"];
   totals.innerHTML = "";
   [...statuses, "overdue_scheduled"].forEach(key => {
@@ -11024,7 +11067,7 @@ document.getElementById("refreshAdminBookings")?.addEventListener("click", () =>
 function clearAdminPrivatePanels() {
   // Remove all administrator-specific rendered records and conversations before
   // another identity can be loaded. Hiding the dashboard alone is not sufficient.
-  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList",
+  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminFailedDeliveryStatus","adminFailedDeliveryList",
    "adminRefundList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports",
    "adminServiceAreas","adminAiThread","adminAuthSecurityEventsList","adminApplicationSecurityEventsList","driverDocumentAuditList","workspaceRoleAdminList","growthAiThread","growthContactList","growthAnalyticsCards","growthAnalyticsBreakdowns"].forEach(id => {
     const element = document.getElementById(id);
