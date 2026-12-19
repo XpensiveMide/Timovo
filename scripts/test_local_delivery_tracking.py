@@ -45,6 +45,13 @@ def validate_proof_path_binding():
     required = "pg_catalog.split_part(NEW.proof_object_path, '/', 1) <> NEW.booking_id::text"
     if required not in migration:
         fail("Delivery proof event must bind the private object to the same booking UUID folder")
+    for policy in (
+        'CREATE POLICY "Assigned drivers inspect unreferenced proof uploads"',
+        'CREATE POLICY "Assigned drivers delete unreferenced proof uploads"',
+        'AND NOT EXISTS (',
+    ):
+        if policy not in migration:
+            fail(f"Missing narrow orphan-proof cleanup policy guard: {policy}")
 
 
 def main():
@@ -327,6 +334,29 @@ def main():
             driver_headers, {"expiresIn": 300}, expected={400, 403}
         )
 
+        # A driver may remove only an unreferenced proof upload for their own
+        # active booking. Passengers and unrelated users cannot remove it.
+        orphan_proof_path = f"{booking_id}/{tag}-orphan.png"
+        request(
+            "POST", f"{api}/storage/v1/object/delivery-proof/{orphan_proof_path}",
+            {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
+            image_bytes, expected={200}
+        )
+        for headers, label in (
+            (passenger_headers, "Passenger"),
+            (outsider_headers, "Unrelated user"),
+        ):
+            request(
+                "DELETE", f"{api}/storage/v1/object/delivery-proof",
+                headers, {"prefixes": [orphan_proof_path]}, expected={400, 403}
+            )
+            print(f"PASS: {label} cannot delete an unreferenced delivery proof")
+        request(
+            "DELETE", f"{api}/storage/v1/object/delivery-proof",
+            driver_headers, {"prefixes": [orphan_proof_path]}, expected={200}
+        )
+        print("PASS: assigned driver can clean up an unreferenced proof for their active booking")
+
         # Prepare a second, genuinely existing proof object under its own booking
         # before testing the Express event trigger. The Logistics driver's JWT
         # and matching booking folder satisfy Storage RLS; only cross-booking
@@ -402,6 +432,11 @@ def main():
             fail("Passenger did not receive the complete ordered delivery timeline")
         if events[-1].get("proof_object_path") != proof_path:
             fail("Delivered event does not reference the uploaded private proof object")
+        request(
+            "DELETE", f"{api}/storage/v1/object/delivery-proof",
+            driver_headers, {"prefixes": [proof_path]}, expected={400, 403}
+        )
+        print("PASS: assigned driver cannot delete proof already referenced by a delivery event")
 
         _, signed, _ = request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
