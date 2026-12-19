@@ -12701,6 +12701,8 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    status.textContent=drivers.length?drivers.length+" verified driver"+(drivers.length===1?"":"s")+" available within 5 km.":"No verified drivers currently available within 5 km.";
    updated.textContent="Updated "+new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
   }catch(error){
+   // A delayed failure from an old session must not overwrite the current passenger UI.
+   if(!isCurrent())return;
    if(error?.code===1)status.textContent="Location access is needed to show nearby drivers. Allow location for TIMOVO in your browser settings.";
    else if(error?.code===2||error?.code===3)status.textContent="Your current location could not be read. Check device location services and refresh.";
    else status.textContent="Live driver availability could not be refreshed. Retrying automatically.";
