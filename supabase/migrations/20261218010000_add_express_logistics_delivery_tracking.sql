@@ -74,14 +74,15 @@ BEGIN
     IF nullif(pg_catalog.btrim(NEW.recipient_name), '') IS NULL
        OR nullif(pg_catalog.btrim(NEW.recipient_phone), '') IS NULL
        OR NEW.recipient_phone !~ '^(\+?234|0)[789][0-9]{9}$'
+       OR NEW.package_category IS NULL
        OR NEW.package_category NOT IN ('document','parcel','food','fragile','commercial_goods','other')
        OR nullif(pg_catalog.btrim(NEW.package_description), '') IS NULL THEN
       RAISE EXCEPTION 'Express and Logistics bookings require valid recipient and package details';
     END IF;
 
-    IF NEW.delivery_status IS NULL OR NEW.delivery_status = 'not_applicable' THEN
-      NEW.delivery_status := 'awaiting_pickup';
-    END IF;
+    -- Never trust a client-supplied initial milestone. Every new courier
+    -- booking must start at awaiting_pickup; only the event trigger may advance it.
+    NEW.delivery_status := 'awaiting_pickup';
   ELSE
     NEW.delivery_status := 'not_applicable';
     NEW.recipient_name := NULL;
@@ -188,6 +189,14 @@ USING (
     WHERE b.id::text = split_part(storage.objects.name, '/', 1)
       AND (b.customer_id = (SELECT auth.uid()) OR b.driver_id = (SELECT auth.uid()))
       AND b.service_type IN ('express','logistics')
+      AND b.delivery_status = 'delivered'
+      AND EXISTS (
+        SELECT 1
+        FROM public.delivery_tracking_events e
+        WHERE e.booking_id = b.id
+          AND e.event_type = 'delivered'
+          AND e.proof_object_path = storage.objects.name
+      )
   )
 );
 
@@ -223,6 +232,7 @@ DECLARE
   v_booking_driver uuid;
   v_booking_status text;
   v_next_status text;
+  v_previous_accept_guard text;
 BEGIN
   SELECT b.delivery_status, b.service_type, b.driver_id, b.status
     INTO v_current_status, v_booking_service, v_booking_driver, v_booking_status
@@ -261,7 +271,8 @@ BEGIN
 
   IF NEW.event_type = 'picked_up' AND v_current_status = 'awaiting_pickup' THEN
     v_next_status := 'picked_up';
-  ELSIF NEW.event_type = 'in_transit' AND v_current_status = 'picked_up' THEN
+  ELSIF NEW.event_type = 'in_transit' AND v_current_status IN ('picked_up','delivery_attempted') THEN
+    -- A driver may resume the route after recording an unsuccessful delivery attempt.
     v_next_status := 'in_transit';
   ELSIF NEW.event_type = 'delivery_attempted' AND v_current_status IN ('picked_up','in_transit') THEN
     v_next_status := 'delivery_attempted';
@@ -273,9 +284,22 @@ BEGIN
     RAISE EXCEPTION 'Invalid delivery tracking transition from % using %', v_current_status, NEW.event_type;
   END IF;
 
+  -- The existing booking-wide protection trigger requires this transaction-local
+  -- authorization flag for every booking UPDATE, including delivery_status.
+  -- Scope it to this single update and restore the prior value immediately.
+  -- The driver, vehicle and accepted fare are not modified.
+  v_previous_accept_guard := current_setting('timovo.accept_offer', true);
+  PERFORM pg_catalog.set_config('timovo.accept_offer', 'on', true);
+
   UPDATE public.bookings
   SET delivery_status = v_next_status
   WHERE id = NEW.booking_id;
+
+  PERFORM pg_catalog.set_config(
+    'timovo.accept_offer',
+    coalesce(v_previous_accept_guard, ''),
+    true
+  );
 
   RETURN NEW;
 END;

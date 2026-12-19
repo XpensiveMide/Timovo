@@ -3,6 +3,124 @@ import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
 
+
+// Booking refreshes must be latest-request-wins. Older network responses may
+// never overwrite the current passenger or driver workspace after a refresh
+// or account/role switch.
+const passengerRefreshStart=html.indexOf("async function loadBookings(){");
+const passengerRefreshEnd=html.indexOf("\nasync function verifyReturnedPayment()",passengerRefreshStart);
+const passengerRefresh=passengerRefreshStart>=0&&passengerRefreshEnd>passengerRefreshStart
+  ?html.slice(passengerRefreshStart,passengerRefreshEnd):"";
+for(const token of [
+  "const loadId=++latestPassengerBookingsLoad;",
+  "const userId=currentUser?.id||null;",
+  "loadId===latestPassengerBookingsLoad",
+  "currentUser?.id===userId",
+  'window.timovoAccountRole==="passenger"',
+  "await syncDispatchRealtime();",
+  "if(!isCurrentPassengerLoad())return;",
+  "await loadBookingsInternal(loadId);"
+]){
+  if(!passengerRefresh.includes(token))throw new Error("Passenger booking refresh must invalidate older requests and verify account identity after each asynchronous boundary: "+token);
+}
+const passengerInternalStart=html.indexOf("async function loadBookingsInternal(loadId){");
+const passengerInternalEnd=html.indexOf("\nasync function ",passengerInternalStart+10);
+const passengerInternal=passengerInternalStart>=0&&passengerInternalEnd>passengerInternalStart
+  ?html.slice(passengerInternalStart,passengerInternalEnd):"";
+if(!passengerInternal.includes("const isCurrentPassengerLoad=()=>loadId===latestPassengerBookingsLoad")||
+   (passengerInternal.match(/if\(!isCurrentPassengerLoad\(\)\)return;/g)||[]).length<5){
+  throw new Error("Passenger booking data must be discarded when a newer refresh or account switch makes the request stale.");
+}
+const driverRefreshStart=html.indexOf("async function loadDriverActiveTrips() {");
+const driverRefreshEnd=html.indexOf("\nfunction renderDriverDeliveryPanel(",driverRefreshStart);
+const driverRefresh=driverRefreshStart>=0&&driverRefreshEnd>driverRefreshStart
+  ?html.slice(driverRefreshStart,driverRefreshEnd):"";
+for(const token of [
+  "const loadId=++latestDriverActiveTripsLoad;",
+  "const driverId=currentUser?.id||null;",
+  "loadId===latestDriverActiveTripsLoad",
+  "currentUser?.id===driverId",
+  'window.timovoAccountRole==="driver"',
+  "await loadDriverActiveTripsInternal(loadId,driverId);"
+]){
+  if(!driverRefresh.includes(token))throw new Error("Driver trip refresh must invalidate older requests and verify the active driver identity: "+token);
+}
+const driverInternalStart=html.indexOf("async function loadDriverActiveTripsInternal(loadId,driverId)");
+const driverInternal=driverInternalStart>=0?html.slice(driverInternalStart,driverInternalStart+20000):"";
+if(!driverInternal.includes("const isCurrent=()=>loadId===latestDriverActiveTripsLoad")||
+   (driverInternal.match(/!isCurrent\(\)/g)||[]).length<10){
+  throw new Error("Driver trip data and cleanup must stop when a newer refresh or account switch makes the request stale.");
+}
+
+// Passenger delivery proof must be fetched only after an explicit user action.
+// Keep private storage and retry affordances; do not pre-sign links while rendering history.
+const proofViewerStart=html.indexOf('proofButton.textContent="View proof image"');
+const proofViewerEnd=html.indexOf('timeline.appendChild(proof);',proofViewerStart);
+const proofViewer=proofViewerStart>=0&&proofViewerEnd>proofViewerStart?html.slice(proofViewerStart,proofViewerEnd):"";
+const proofRequest=proofViewer.indexOf('createSignedUrl(event.proof_object_path,300)');
+if(proofViewerStart<0||proofRequest<0||
+   proofViewer.indexOf('const loadPrivateProof=async()=>')<0||
+   proofViewer.indexOf('proofButton.addEventListener("click",loadPrivateProof)')<proofRequest||
+   !proofViewer.includes('proofBusy')||
+   !proofViewer.includes('proofButton.textContent="Reload proof image"')||
+   !proofViewer.includes('image.remove()')){
+ throw new Error("Passenger proof viewer must request temporary private URLs on demand, prevent duplicate requests, and allow retry after image failure.");
+}
+
+// Driver delivery milestones must use accessible in-app confirmation, not browser pop-ups.
+const driverDeliveryStart=html.indexOf("function renderDriverDeliveryPanel(");
+const driverDeliveryFunctionEnd=html.indexOf("\nfunction ",driverDeliveryStart+10);
+const driverDeliveryAsyncEnd=html.indexOf("\nasync function ",driverDeliveryStart+10);
+const driverDeliveryEnd=[driverDeliveryFunctionEnd,driverDeliveryAsyncEnd].filter(index=>index>driverDeliveryStart).sort((a,b)=>a-b)[0]??-1;
+const driverDelivery=driverDeliveryStart>=0&&driverDeliveryEnd>driverDeliveryStart?html.slice(driverDeliveryStart,driverDeliveryEnd):"";
+for(const token of [
+ 'const confirmationPanel=document.createElement("section")',
+ "const showConfirmation=(eventType,label,file=null,requiresNote=false)=>",
+ "Confirm delivery and upload proof",
+ "aria-live",
+ "noteInput.maxLength=500",
+ "deliveryUpdateInProgress",
+ "Choose a JPEG, PNG or WebP proof image up to 5 MB."
+]) {
+ if(!driverDelivery.includes(token))throw new Error("Driver delivery confirmation must retain accessible in-app confirmation, bounded notes and upload protections: "+token);
+}
+if(driverDelivery.includes("window.confirm(")||driverDelivery.includes("window.prompt("))throw new Error("Driver delivery actions must not use browser confirmation or prompt pop-ups.");
+
+// Passenger courier timelines must be fetched only when an individual history is opened.
+const passengerHistoryStart=html.indexOf("const courierBookingIds=data.filter");
+const passengerHistoryEnd=html.indexOf("const refundByBooking",passengerHistoryStart);
+const passengerHistory=passengerHistoryStart>=0&&passengerHistoryEnd>passengerHistoryStart?html.slice(passengerHistoryStart,passengerHistoryEnd):"";
+if(passengerHistory.includes("Promise.all(courierBookingIds.map")||passengerHistory.includes("from(\"delivery_tracking_events\")"))throw new Error("Passenger booking refresh must not fetch every courier timeline eagerly.");
+if(!html.includes('timelineButton.textContent="View delivery activity"')||
+   !html.includes('.eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30)')||
+   !html.includes("timelineRequestInProgress")||
+   !html.includes("timelineLoaded"))throw new Error("Passenger delivery activity must load on demand, prevent duplicate requests, and retain a per-booking 30-event limit.");
+if(!html.includes('proofButton.textContent="Reload proof image"')||!html.includes('createSignedUrl(event.proof_object_path,300)'))throw new Error("Passenger proof images must retain private, on-demand signed-link retry behaviour.");
+
+// Driver courier timelines must be loaded per trip only when the driver opens them.
+const driverHistoryStart=html.indexOf("const deliveryIds=");
+const driverHistoryEnd=html.indexOf("data.forEach(trip =>",driverHistoryStart);
+const driverHistory=driverHistoryStart>=0&&driverHistoryEnd>driverHistoryStart?html.slice(driverHistoryStart,driverHistoryEnd):"";
+if(driverHistory.includes("Promise.all(deliveryIds.map")||driverHistory.includes('from("delivery_tracking_events")'))throw new Error("Driver active-trip refresh must not fetch every delivery timeline eagerly.");
+if(!driverDelivery.includes('historyButton.textContent="View delivery activity"')||
+   !driverDelivery.includes('historyButton.addEventListener("click",loadDeliveryHistory)')||
+   !driverDelivery.includes('.eq("booking_id",trip.id).order("created_at",{ascending:false}).limit(30)')||
+   !driverDelivery.includes("historyRequestInProgress")||
+   !driverDelivery.includes("isCurrent()"))throw new Error("Driver delivery activity must load on demand with a per-trip 30-event limit, duplicate-request protection and stale-account guards.");
+
+// Delivery confirmation must remain available after a failed or uncertain save.
+const deliveryAddEventStart=html.indexOf('const addEvent=async(eventType,file=null,note="")=>{');
+const deliveryConfirmationStart=html.indexOf('const showConfirmation=(eventType,label,file=null,requiresNote=false)=>{',deliveryAddEventStart);
+const deliveryConfirmationEnd=html.indexOf('const action=(eventType,label,needsProof=false)=>{',deliveryConfirmationStart);
+const deliveryAddEvent=deliveryAddEventStart>=0&&deliveryConfirmationStart>deliveryAddEventStart?html.slice(deliveryAddEventStart,deliveryConfirmationStart):"";
+const deliveryConfirmation=deliveryConfirmationStart>=0&&deliveryConfirmationEnd>deliveryConfirmationStart?html.slice(deliveryConfirmationStart,deliveryConfirmationEnd):"";
+if(!deliveryAddEvent.includes("return true;")||!deliveryAddEvent.includes("return false;")||
+   !deliveryConfirmation.includes("const saved=await addEvent(eventType,file,note);")||
+   !deliveryConfirmation.includes("if(saved){confirmationPanel.hidden=true;")||
+   !deliveryConfirmation.includes("else{confirm.disabled=false;cancel.disabled=false;")){
+ throw new Error("Delivery confirmation must close only after a confirmed save and remain retryable after failure.");
+}
+
 // Mobile layout guardrails: retain the device viewport, stack the public landing
 // columns at phone widths, and keep keyboard focus visibly distinguishable.
 if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {

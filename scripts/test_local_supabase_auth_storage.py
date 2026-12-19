@@ -72,9 +72,25 @@ def main():
     anon_headers = {"apikey": anon}
     service_headers = {"apikey": service, "Authorization": f"Bearer {service}"}
 
-    # The hosted TIMOVO auth.users trigger is outside the public-schema dump.
-    # Recreate that exact integration hook in this disposable local stack so
-    # Auth-created synthetic users receive the same customer profile as live.
+    # The hosted auth.users trigger itself is outside the public-schema dump,
+    # but its handler is part of the captured application schema. Verify the
+    # actual handler before installing the equivalent trigger in this disposable DB.
+    db_url = os.environ.get("LOCAL_DB_URL")
+    if not db_url:
+        fail("LOCAL_DB_URL is missing")
+    handler = subprocess.run(
+        ["psql", db_url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT pg_get_functiondef('public.handle_new_user()'::regprocedure)"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.lower()
+    normalized_handler = re.sub(r"\s+", " ", handler)
+    if "insert into public.profiles" not in normalized_handler or "new.id" not in normalized_handler:
+        fail("Auth signup handler does not create a profile for the newly registered Auth user")
+    if "raw_user_meta_data" not in normalized_handler or "full_name" not in normalized_handler:
+        fail("Auth signup handler does not map the signup full_name metadata into the profile")
+
+    # Recreate the hosted trigger binding in the disposable local stack so
+    # Auth-created synthetic users exercise the verified handler end-to-end.
     db_url = os.environ.get("LOCAL_DB_URL")
     if not db_url:
         fail("LOCAL_DB_URL is missing")
@@ -93,12 +109,22 @@ def main():
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
-            {**service_headers}, {"email": email, "password": password, "email_confirm": True},
+            {**service_headers}, {"email": email, "password": password, "email_confirm": True,
+             "user_metadata": {"full_name": f"TIMOVO Test {role} {run_tag}"}},
             expected={200, 201}
         )
         user_id = (created.get("user") or created).get("id")
         if not user_id:
             fail(f"Auth did not return the synthetic {role} user ID")
+        _, signup_profile, _ = request(
+            "GET", f"{api}/rest/v1/profiles?id=eq.{user_id}&select=id,full_name",
+            service_headers, expected={200}
+        )
+        expected_name = f"TIMOVO Test {role} {run_tag}"
+        if (not isinstance(signup_profile, list) or len(signup_profile) != 1
+                or signup_profile[0].get("id") != user_id
+                or signup_profile[0].get("full_name") != expected_name):
+            fail(f"Auth signup did not create the expected profile/name for {role}")
         _, session, _ = request(
             "POST", f"{api}/auth/v1/token?grant_type=password",
             anon_headers, {"email": email, "password": password}, expected={200}
@@ -153,6 +179,13 @@ def main():
     )
     if not isinstance(updated_profile, list) or len(updated_profile) != 1:
         fail("Driver could not update its own profile")
+    _, profile_after_refresh, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,full_name", expected={200}
+    )
+    if (not isinstance(profile_after_refresh, list) or len(profile_after_refresh) != 1
+            or profile_after_refresh[0].get("full_name") != "TIMOVO Synthetic Driver"):
+        fail("Profile name did not survive a fresh profile read")
     _, cross_profile_update, _ = rest(
         "PATCH", "profiles", users["other"]["token"],
         {"full_name": "Unauthorized Change"},
@@ -203,17 +236,35 @@ def main():
     )
     if not isinstance(avatar_saved, list) or len(avatar_saved) != 1 or avatar_saved[0].get("avatar_url") != avatar_public_url:
         fail("Profile photo URL was not persisted to profiles.avatar_url")
+    # Match the actual profile editor's combined save payload: name, phone,
+    # and avatar must survive together, not merely in separate isolated updates.
+    profile_phone = f"080{uuid.uuid4().int % 100000000:08d}"
+    _, combined_profile_save, _ = rest(
+        "PATCH", "profiles", users["driver"]["token"],
+        {"full_name": "TIMOVO Profile Persistence Check",
+         "phone": profile_phone, "avatar_url": avatar_public_url},
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url",
+        expected={200}, prefer="return=representation"
+    )
+    if (not isinstance(combined_profile_save, list) or len(combined_profile_save) != 1
+            or combined_profile_save[0].get("full_name") != "TIMOVO Profile Persistence Check"
+            or combined_profile_save[0].get("phone") != profile_phone
+            or combined_profile_save[0].get("avatar_url") != avatar_public_url):
+        fail("Combined profile save did not confirm name, phone, and avatar together")
     _, avatar_after_refresh, _ = rest(
         "GET", "profiles", users["driver"]["token"],
-        query=f"id=eq.{driver_id}&select=id,avatar_url", expected={200}
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url", expected={200}
     )
-    if not isinstance(avatar_after_refresh, list) or len(avatar_after_refresh) != 1 or avatar_after_refresh[0].get("avatar_url") != avatar_public_url:
-        fail("Profile photo URL did not survive a fresh profile read")
+    if (not isinstance(avatar_after_refresh, list) or len(avatar_after_refresh) != 1
+            or avatar_after_refresh[0].get("full_name") != "TIMOVO Profile Persistence Check"
+            or avatar_after_refresh[0].get("phone") != profile_phone
+            or avatar_after_refresh[0].get("avatar_url") != avatar_public_url):
+        fail("Combined profile name, phone, and photo did not survive a fresh profile read")
     request(
         "DELETE", f"{api}/storage/v1/object/profile-photos",
         service_headers, {"prefixes": [avatar_path]}, expected={200}
     )
-    print("PASS: profile photo upload is owner-folder restricted, publicly readable, and its URL persists after a fresh profile read")
+    print("PASS: profile photo upload is owner-folder restricted; combined name, phone, and avatar save survives a fresh profile read")
 
     _, driver_insert, _ = rest(
         "POST", "drivers", users["driver"]["token"],
