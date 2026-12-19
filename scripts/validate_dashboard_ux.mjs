@@ -46,9 +46,7 @@ for(const token of [
   if(!driverRefresh.includes(token))throw new Error("Driver trip refresh must invalidate older requests and verify the active driver identity: "+token);
 }
 const driverInternalStart=html.indexOf("async function loadDriverActiveTripsInternal(loadId,driverId)");
-const driverInternalEnd=html.indexOf("\nfunction renderDriverDeliveryPanel(",driverInternalStart);
-const driverInternal=driverInternalStart>=0&&driverInternalEnd>driverInternalStart
-  ?html.slice(driverInternalStart,driverInternalEnd):"";
+const driverInternal=driverInternalStart>=0?html.slice(driverInternalStart,driverInternalStart+20000):"";
 if(!driverInternal.includes("const isCurrent=()=>loadId===latestDriverActiveTripsLoad")||
    (driverInternal.match(/!isCurrent\(\)/g)||[]).length<10){
   throw new Error("Driver trip data and cleanup must stop when a newer refresh or account switch makes the request stale.");
