@@ -441,10 +441,14 @@ def main():
             fail("Passenger did not receive the complete ordered delivery timeline")
         if events[-1].get("proof_object_path") != proof_path:
             fail("Delivered event does not reference the uploaded private proof object")
-        request(
+        status, payload, _ = request(
             "DELETE", f"{api}/storage/v1/object/delivery-proof",
-            driver_headers, {"prefixes": [proof_path]}, expected={400, 403}
+            driver_headers, {"prefixes": [proof_path]}, expected={200, 400, 403}
         )
+        # Storage may return HTTP 200 with an empty array when RLS hides a
+        # referenced object. Only an empty result counts as a denied deletion.
+        if status == 200 and (not isinstance(payload, list) or payload):
+            fail(f"Assigned driver unexpectedly deleted proof referenced by a delivery event: {payload!r}")
         print("PASS: assigned driver cannot delete proof already referenced by a delivery event")
 
         _, signed, _ = request(
