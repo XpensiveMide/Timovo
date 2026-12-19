@@ -44,6 +44,7 @@ Do not copy recipient phone numbers, addresses, or proof images into the support
 
 - Enable RLS; deny direct client INSERT/UPDATE/DELETE on the support table.
 - Expose reads only to administrators who pass the existing MFA gate.
+- Follow the hardened administrator RPC pattern already used in `20261214160000_harden_admin_safety_report_review_concurrency.sql` and `20261218070000_add_admin_auth_security_event_feed.sql`: call `public.assert_admin_mfa()`, then explicitly verify `auth.uid()` is non-null and exists in `public.admin_users`. Do not rely on the older `is_admin_aal2()` helper alone.
 - Use narrowly scoped SECURITY DEFINER RPCs with an empty `search_path`, explicit role checks, and fixed table references.
 - Validate that the referenced booking is Express/Logistics and currently `failed_delivery`.
 - Use row locks and a version check to prevent two administrators resolving the same case concurrently.
