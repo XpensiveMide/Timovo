@@ -5645,24 +5645,9 @@ async function loadBookingsInternal(loadId){
   if(!deliveryRowsError){
    deliveryTrackingAvailable=true;
    (deliveryRows||[]).forEach(row=>deliveryByBooking.set(row.id,row));
-   // Bound each trip's timeline independently. A single global limit could let
-   // a busy account's newest trips hide every event from older deliveries.
-   const deliveryEventResults=await Promise.all(courierBookingIds.map(async bookingId=>{
-    try{
-     return await db.from("delivery_tracking_events")
-      .select("booking_id,event_type,note,created_at,proof_object_path")
-      .eq("booking_id",bookingId)
-      .order("created_at",{ascending:false}).limit(30);
-    }catch(error){return {data:null,error};}
-   }));
-   if(!isCurrentPassengerLoad())return;
-   deliveryEventResults.forEach((result,index)=>{
-    if(result.error){deliveryEventErrorsByBooking.add(courierBookingIds[index]);return;}
-    (result.data||[]).forEach(event=>{
-     if(!deliveryEventsByBooking.has(event.booking_id))deliveryEventsByBooking.set(event.booking_id,[]);
-     deliveryEventsByBooking.get(event.booking_id).push(event);
-    });
-   });
+   // Fetch each delivery timeline only when the passenger opens it.
+   // Every booking retains its own independent 30-event limit.
+
   }
  }
  const refundByBooking=new Map();
@@ -5940,69 +5925,77 @@ async function loadBookingsInternal(loadId){
      parcel.textContent=parcelDetails.join("\n");
      deliveryPanel.appendChild(parcel);
     }
-    const events=deliveryEventsByBooking.get(item.id)||[];
-    if(events.length){
-     const timelineTitle=document.createElement("strong");timelineTitle.textContent="Delivery activity";
-     timelineTitle.style.cssText="display:block;margin-top:10px";
-     const timeline=document.createElement("ol");
-     timeline.style.cssText="margin:7px 0 0;padding-left:19px;display:grid;gap:7px";
-     events.slice(0,12).reverse().forEach(event=>{
-      const entry=document.createElement("li");entry.className="muted";
-      const label=deliveryLabels[event.event_type]||String(event.event_type||"Update").replaceAll("_"," ");
-      const when=new Date(event.created_at);
-      const timestamp=Number.isNaN(when.getTime())?"":when.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
-      entry.textContent=label+(timestamp?" · "+timestamp:"")+(event.proof_object_path?" · Private proof recorded":"")+(event.note?" · "+String(event.note).slice(0,180):"");
-      timeline.appendChild(entry);
-      if(event.proof_object_path&&event.event_type==="delivered"){
-       const proof=document.createElement("div");
-       proof.style.cssText="margin:7px 0 10px;padding:9px;border:1px solid #dce5dc;border-radius:10px;background:#fff";
-       const proofStatus=document.createElement("small");proofStatus.className="muted";
-       proofStatus.textContent="Proof of delivery is available privately.";
-       const proofButton=document.createElement("button");proofButton.type="button";proofButton.className="secondary";
-       proofButton.textContent="View proof image";proofButton.style.cssText="display:block;margin-top:7px";
-       let proofRequestInProgress=false;
-       let proofImage=null;
-       const loadPrivateProof=async()=>{
-        if(proofRequestInProgress||!isCurrentPassengerLoad()||!proof.isConnected)return;
-        proofRequestInProgress=true;proofButton.disabled=true;proofButton.textContent="Loading proof…";
-        proofStatus.textContent="Requesting temporary private access…";
-        try{
-         const {data:signed,error:signedError}=await db.storage.from("delivery-proof").createSignedUrl(event.proof_object_path,300);
-         if(!isCurrentPassengerLoad()||!proof.isConnected)return;
-         if(signedError||!signed?.signedUrl)throw signedError||new Error("Signed proof URL unavailable");
-         const image=document.createElement("img");
-         image.src=signed.signedUrl;image.alt="Private proof-of-delivery image";
-         image.loading="lazy";image.referrerPolicy="no-referrer";
-         image.style.cssText="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;border-radius:8px;margin-top:6px";
-         image.addEventListener("error",()=>{
+    const timelineTitle=document.createElement("strong");timelineTitle.textContent="Delivery activity";
+    timelineTitle.style.cssText="display:block;margin-top:10px";
+    const timelineStatus=document.createElement("p");timelineStatus.className="muted";
+    timelineStatus.textContent="Open delivery activity to view parcel handover updates.";
+    const timelineButton=document.createElement("button");timelineButton.type="button";timelineButton.className="secondary";
+    timelineButton.textContent="View delivery activity";
+    let timelineRequestInProgress=false;
+    let timelineLoaded=false;
+    const loadDeliveryActivity=async()=>{
+     if(timelineRequestInProgress||timelineLoaded||!isCurrentPassengerLoad()||!deliveryPanel.isConnected)return;
+     timelineRequestInProgress=true;timelineButton.disabled=true;timelineButton.textContent="Loading activity…";
+     timelineStatus.textContent="Loading private delivery activity…";
+     try{
+      const {data:events,error:eventsError}=await db.from("delivery_tracking_events")
+       .select("booking_id,event_type,note,created_at,proof_object_path")
+       .eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30);
+      if(!isCurrentPassengerLoad()||!deliveryPanel.isConnected)return;
+      if(eventsError)throw eventsError;
+      timelineLoaded=true;
+      const timeline=document.createElement("ol");
+      timeline.style.cssText="margin:7px 0 0;padding-left:19px;display:grid;gap:7px";
+      (events||[]).slice(0,12).reverse().forEach(event=>{
+       const entry=document.createElement("li");entry.className="muted";
+       const label=deliveryLabels[event.event_type]||String(event.event_type||"Update").replaceAll("_"," ");
+       const when=new Date(event.created_at);
+       const timestamp=Number.isNaN(when.getTime())?"":when.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+       entry.textContent=label+(timestamp?" · "+timestamp:"")+(event.proof_object_path?" · Private proof recorded":"")+(event.note?" · "+String(event.note).slice(0,180):"");
+       timeline.appendChild(entry);
+       if(event.proof_object_path&&event.event_type==="delivered"){
+        const proof=document.createElement("div");proof.style.cssText="margin:7px 0 10px;padding:9px;border:1px solid #dce5dc;border-radius:10px;background:#fff";
+        const proofStatus=document.createElement("small");proofStatus.className="muted";proofStatus.textContent="Proof of delivery is available privately.";
+        const proofButton=document.createElement("button");proofButton.type="button";proofButton.className="secondary";
+        proofButton.textContent="View proof image";proofButton.style.cssText="display:block;margin-top:7px";
+        let proofBusy=false;
+        const loadPrivateProof=async()=>{
+         if(proofBusy||!isCurrentPassengerLoad()||!proof.isConnected)return;
+         proofBusy=true;proofButton.disabled=true;proofButton.textContent="Loading proof…";
+         proofStatus.textContent="Requesting temporary private access…";
+         try{
+          const {data:signed,error:signedError}=await db.storage.from("delivery-proof").createSignedUrl(event.proof_object_path,300);
           if(!isCurrentPassengerLoad()||!proof.isConnected)return;
-          image.remove();proofImage=null;proofStatus.textContent="The temporary link expired or the image could not load. Try again.";
-          proofButton.disabled=false;proofButton.textContent="Reload proof image";
-         });
-         proofImage=image;proof.appendChild(image);
-         proofStatus.textContent="Private proof image · temporary access";
-         proofButton.textContent="Reload proof image";
-        }catch(_){
-         if(isCurrentPassengerLoad()&&proof.isConnected){
-          proofStatus.textContent="Proof image could not be opened. Check your connection and try again.";
-          proofButton.textContent="Try again";
-         }
-        }finally{
-         proofRequestInProgress=false;
-         if(proof.isConnected)proofButton.disabled=false;
-        }
-       };
-       proofButton.addEventListener("click",loadPrivateProof);
-       proof.append(proofStatus,proofButton);
-       timeline.appendChild(proof);
-      }
-     });
-     deliveryPanel.append(timelineTitle,timeline);
-    }else{
-     const waiting=document.createElement("p");waiting.className="muted";
-     waiting.textContent=deliveryEventErrorsByBooking.has(item.id)?"Delivery activity could not be loaded right now. Refresh to try again.":"No parcel handover updates have been recorded yet.";
-     deliveryPanel.appendChild(waiting);
-    }
+          if(signedError||!signed?.signedUrl)throw signedError||new Error("Signed proof URL unavailable");
+          const image=document.createElement("img");image.src=signed.signedUrl;image.alt="Private proof-of-delivery image";
+          image.loading="lazy";image.referrerPolicy="no-referrer";
+          image.style.cssText="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;border-radius:8px;margin-top:6px";
+          image.addEventListener("error",()=>{
+           if(!isCurrentPassengerLoad()||!proof.isConnected)return;
+           image.remove();proofStatus.textContent="The temporary link expired or the image could not load. Try again.";
+           proofButton.disabled=false;proofButton.textContent="Reload proof image";
+          });
+          proof.appendChild(image);proofStatus.textContent="Private proof image · temporary access";
+          proofButton.textContent="Reload proof image";
+         }catch(_){
+          if(isCurrentPassengerLoad()&&proof.isConnected){proofStatus.textContent="Proof image could not be opened. Check your connection and try again.";proofButton.textContent="Try again";}
+         }finally{proofBusy=false;if(proof.isConnected)proofButton.disabled=false;}
+        };
+        proofButton.addEventListener("click",loadPrivateProof);proof.append(proofStatus,proofButton);timeline.appendChild(proof);
+       }
+      });
+      if(timeline.childElementCount){timelineStatus.textContent="Delivery activity";deliveryPanel.appendChild(timeline);}
+      else timelineStatus.textContent="No parcel handover updates have been recorded yet.";
+      timelineButton.textContent="Refresh delivery activity";
+     }catch(_){
+      if(isCurrentPassengerLoad()&&deliveryPanel.isConnected){timelineStatus.textContent="Delivery activity could not be loaded. Try again.";timelineButton.textContent="Try again";timelineLoaded=false;}
+     }finally{
+      timelineRequestInProgress=false;
+      if(timelineButton.isConnected)timelineButton.disabled=false;
+     }
+    };
+    timelineButton.addEventListener("click",loadDeliveryActivity);
+    deliveryPanel.append(timelineTitle,timelineStatus,timelineButton);
     if(delivery.delivery_status==="delivered"){
      const complete=document.createElement("p");complete.className="muted";
      complete.textContent="The driver has recorded delivery and submitted proof. Contact TIMOVO support if anything is incorrect.";
