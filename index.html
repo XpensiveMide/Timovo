@@ -5931,10 +5931,9 @@ async function loadBookingsInternal(loadId){
     timelineStatus.textContent="Open delivery activity to view parcel handover updates.";
     const timelineButton=document.createElement("button");timelineButton.type="button";timelineButton.className="secondary";
     timelineButton.textContent="View delivery activity";
-    let timelineRequestInProgress=false;
-    let timelineLoaded=false;
+    let timelineRequestInProgress=false,timelineElement=null;
     const loadDeliveryActivity=async()=>{
-     if(timelineRequestInProgress||timelineLoaded||!isCurrentPassengerLoad()||!deliveryPanel.isConnected)return;
+     if(timelineRequestInProgress||!isCurrentPassengerLoad()||!deliveryPanel.isConnected)return;
      timelineRequestInProgress=true;timelineButton.disabled=true;timelineButton.textContent="Loading activity…";
      timelineStatus.textContent="Loading private delivery activity…";
      try{
@@ -5943,7 +5942,6 @@ async function loadBookingsInternal(loadId){
        .eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30);
       if(!isCurrentPassengerLoad()||!deliveryPanel.isConnected)return;
       if(eventsError)throw eventsError;
-      timelineLoaded=true;
       const timeline=document.createElement("ol");
       timeline.style.cssText="margin:7px 0 0;padding-left:19px;display:grid;gap:7px";
       (events||[]).slice(0,12).reverse().forEach(event=>{
@@ -5987,11 +5985,13 @@ async function loadBookingsInternal(loadId){
         proofButton.addEventListener("click",loadPrivateProof);proof.append(proofStatus,proofButton);timeline.appendChild(proof);
        }
       });
-      if(timeline.childElementCount){timelineStatus.textContent="Delivery activity";deliveryPanel.appendChild(timeline);}
+      if(timelineElement?.isConnected)timelineElement.remove();
+      timelineElement=null;
+      if(timeline.childElementCount){timelineStatus.textContent="Delivery activity";deliveryPanel.appendChild(timeline);timelineElement=timeline;}
       else timelineStatus.textContent="No parcel handover updates have been recorded yet.";
       timelineButton.textContent="Refresh delivery activity";
      }catch(_){
-      if(isCurrentPassengerLoad()&&deliveryPanel.isConnected){timelineStatus.textContent="Delivery activity could not be loaded. Try again.";timelineButton.textContent="Try again";timelineLoaded=false;}
+      if(isCurrentPassengerLoad()&&deliveryPanel.isConnected){timelineStatus.textContent="Delivery activity could not be loaded. Try again.";timelineButton.textContent="Try again";}
      }finally{
       timelineRequestInProgress=false;
       if(timelineButton.isConnected)timelineButton.disabled=false;
