@@ -1282,6 +1282,57 @@ for(const token of [
 }
 
 
+// Failed-delivery support queue: keep the panel inside the MFA-protected
+// booking monitor, show only operationally necessary fields, and remain read-only.
+const failedQueueMarkupStart=html.indexOf('id="adminFailedDeliveryQueue"');
+const failedQueueMarkupEnd=html.indexOf('</section>',failedQueueMarkupStart);
+const failedQueueMarkup=failedQueueMarkupStart>=0&&failedQueueMarkupEnd>failedQueueMarkupStart
+  ?html.slice(failedQueueMarkupStart,failedQueueMarkupEnd):"";
+for(const token of [
+  'id="adminFailedDeliveryQueue"',
+  'id="adminFailedDeliveryStatus"',
+  'id="adminFailedDeliveryList"',
+  'Express &amp; Logistics · unsuccessful deliveries',
+  'No retry, reassignment or booking changes are available here.'
+]) {
+  if(!failedQueueMarkup.includes(token))throw new Error("Read-only failed-delivery queue markup is missing: "+token);
+}
+const failedQueueLoadStart=html.indexOf("async function loadAdminBookingMonitor()");
+const failedQueueLoadEnd=html.indexOf('document.getElementById("refreshAdminBookings")',failedQueueLoadStart);
+const failedQueueLoad=failedQueueLoadStart>=0&&failedQueueLoadEnd>failedQueueLoadStart
+  ?html.slice(failedQueueLoadStart,failedQueueLoadEnd):"";
+for(const token of [
+  "const operation=beginAdminMfaOperation();",
+  "if (failedStatus) failedStatus.textContent = \"Checking recent Express and Logistics deliveries…\";",
+  "if (failedList) failedList.replaceChildren();",
+  '.select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,delivery_status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")',
+  "if (!isCurrentAdminMfaOperation(operation)||!isCurrentAdminWorkspace()) return;",
+  '["express","logistics"].includes(String(item.service_type || "").toLowerCase())',
+  'item.delivery_status === "failed_delivery"',
+  'String(item.id).slice(0,8)',
+  "Original failed-delivery record preserved",
+  "Failed-delivery cases could not be refreshed."
+]) {
+  if(!failedQueueLoad.includes(token))throw new Error("Failed-delivery queue refresh/security invariant is missing: "+token);
+}
+for(const sensitiveField of ["recipient_name","recipient_phone","delivery_instructions","proof_object_path","proof_url","customer_email"]) {
+  if(failedQueueLoad.includes(sensitiveField))throw new Error("Read-only failed-delivery queue must not fetch or display sensitive parcel/customer field: "+sensitiveField);
+}
+if(/\.rpc\s*\(|\.insert\s*\(|\.update\s*\(|\.delete\s*\(|createSignedUrl|storage\.from/.test(failedQueueLoad)) {
+  throw new Error("Failed-delivery queue must remain read-only and must not invoke mutations or private proof access.");
+}
+const failedQueueClearStart=html.indexOf("function clearAdminPrivatePanels()");
+const failedQueueClearEnd=html.indexOf("function clearAccountScopedWorkspace",failedQueueClearStart);
+const failedQueueClear=failedQueueClearStart>=0&&failedQueueClearEnd>failedQueueClearStart
+  ?html.slice(failedQueueClearStart,failedQueueClearEnd):"";
+for(const id of ["adminFailedDeliveryStatus","adminFailedDeliveryList"]) {
+  if(!failedQueueClear.includes('"'+id+'"'))throw new Error("Failed-delivery queue content must be cleared when administrator access is locked: "+id);
+}
+if(!failedQueueLoad.includes("if (failedList) failedList.replaceChildren();")||
+   !failedQueueLoad.includes("if (failedList) failedList.replaceChildren();\n    return;")) {
+  throw new Error("Failed-delivery queue must clear stale results before refresh and after a failed booking query.");
+}
+
 // The dashboard showroom is a public, fictional-data design demo. Keep it
 // disconnected from live accounts, bookings, payments, location and storage.
 const showroom=fs.readFileSync("dashboard-showroom.html","utf8");
