@@ -110,6 +110,19 @@ if(!driverDelivery.includes('historyButton.textContent="View delivery activity"'
    !driverDelivery.includes("historyRequestInProgress")||
    !driverDelivery.includes("isCurrent()"))throw new Error("Driver delivery activity must load on demand with a per-trip 30-event limit, duplicate-request protection and stale-account guards.");
 
+// Delivery confirmation must remain available after a failed or uncertain save.
+const deliveryAddEventStart=html.indexOf('const addEvent=async(eventType,file=null,note="")=>{');
+const deliveryConfirmationStart=html.indexOf('const showConfirmation=(eventType,label,file=null,requiresNote=false)=>{',deliveryAddEventStart);
+const deliveryConfirmationEnd=html.indexOf('const action=(eventType,label,needsProof=false)=>{',deliveryConfirmationStart);
+const deliveryAddEvent=deliveryAddEventStart>=0&&deliveryConfirmationStart>deliveryAddEventStart?html.slice(deliveryAddEventStart,deliveryConfirmationStart):"";
+const deliveryConfirmation=deliveryConfirmationStart>=0&&deliveryConfirmationEnd>deliveryConfirmationStart?html.slice(deliveryConfirmationStart,deliveryConfirmationEnd):"";
+if(!deliveryAddEvent.includes("return true;")||!deliveryAddEvent.includes("return false;")||
+   !deliveryConfirmation.includes("const saved=await addEvent(eventType,file,note);")||
+   !deliveryConfirmation.includes("if(saved){confirmationPanel.hidden=true;")||
+   !deliveryConfirmation.includes("else{confirm.disabled=false;cancel.disabled=false;")){
+ throw new Error("Delivery confirmation must close only after a confirmed save and remain retryable after failure.");
+}
+
 // Mobile layout guardrails: retain the device viewport, stack the public landing
 // columns at phone widths, and keep keyboard focus visibly distinguishable.
 if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
