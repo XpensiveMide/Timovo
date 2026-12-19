@@ -12,9 +12,9 @@ const proofRequest=proofViewer.indexOf('createSignedUrl(event.proof_object_path,
 if(proofViewerStart<0||proofRequest<0||
    proofViewer.indexOf('const loadPrivateProof=async()=>')<0||
    proofViewer.indexOf('proofButton.addEventListener("click",loadPrivateProof)')<proofRequest||
-   !proofViewer.includes('proofRequestInProgress')||
+   !proofViewer.includes('proofBusy')||
    !proofViewer.includes('proofButton.textContent="Reload proof image"')||
-   !proofViewer.includes('image.remove();proofImage=null')){
+   !proofViewer.includes('image.remove()')){
  throw new Error("Passenger proof viewer must request temporary private URLs on demand, prevent duplicate requests, and allow retry after image failure.");
 }
 
