@@ -321,18 +321,22 @@ def main():
             )
             print(f"PASS: {label} cannot upload proof for this Express booking")
 
-        # Assigned driver uploads proof privately before completion; neither passenger nor driver may read it yet.
+        # The assigned driver may inspect their own unreferenced upload for cleanup;
+        # passengers must not receive a signed proof URL until a delivered event references it.
         request("POST", f"{api}/storage/v1/object/delivery-proof/{proof_path}",
                 {**driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
                 image_bytes, expected={200})
-        _, premature_sign, _ = request(
+        request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
             passenger_headers, {"expiresIn": 300}, expected={400, 403}
         )
-        request(
+        _, driver_premature_sign, _ = request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{proof_path}",
-            driver_headers, {"expiresIn": 300}, expected={400, 403}
+            driver_headers, {"expiresIn": 300}, expected={200}
         )
+        if not (driver_premature_sign.get("signedURL") or driver_premature_sign.get("signedUrl")):
+            fail("Assigned driver could not inspect their own unreferenced proof upload")
+        print("PASS: passenger proof access is denied before delivery; assigned driver can inspect own upload")
 
         # A driver may remove only an unreferenced proof upload for their own
         # active booking. Passengers and unrelated users cannot remove it.
