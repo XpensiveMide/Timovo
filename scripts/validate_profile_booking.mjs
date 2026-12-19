@@ -1051,7 +1051,7 @@ for(const value of [
   'Development preview only',
   'This preview currently points to the live TIMOVO database.',
   'Do not enter account details.',
-  '.timovo-public-actions button, .timovo-partner-link button, #publicSignIn, #account input, #account button, #account select, #account textarea',
+  'button, input, select, textarea',
   'control.disabled=true;',
   'control.setAttribute("aria-disabled","true");'
 ]) requireText(previewGuard,value,"live-database preview safety invariant: "+value);
