@@ -1284,7 +1284,7 @@ for(const token of [
 
 // Failed-delivery support queue: keep the panel inside the MFA-protected
 // booking monitor, show only operationally necessary fields, and remain read-only.
-const failedQueueMarkupStart=html.indexOf('id="adminFailedDeliveryQueue"');
+const failedQueueMarkupStart=html.indexOf('<section id="adminFailedDeliveryQueue"');
 const failedQueueMarkupEnd=html.indexOf('</section>',failedQueueMarkupStart);
 const failedQueueMarkup=failedQueueMarkupStart>=0&&failedQueueMarkupEnd>failedQueueMarkupStart
   ?html.slice(failedQueueMarkupStart,failedQueueMarkupEnd):"";
