@@ -3,6 +3,21 @@ import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
 
+// Passenger delivery proof must be fetched only after an explicit user action.
+// Keep private storage and retry affordances; do not pre-sign links while rendering history.
+const proofViewerStart=html.indexOf('proofButton.textContent="View proof image"');
+const proofViewerEnd=html.indexOf('timeline.appendChild(proof);',proofViewerStart);
+const proofViewer=proofViewerStart>=0&&proofViewerEnd>proofViewerStart?html.slice(proofViewerStart,proofViewerEnd):"";
+const proofRequest=proofViewer.indexOf('createSignedUrl(event.proof_object_path,300)');
+if(proofViewerStart<0||proofRequest<0||
+   proofViewer.indexOf('const loadPrivateProof=async()=>')<0||
+   proofViewer.indexOf('proofButton.addEventListener("click",loadPrivateProof)')<proofRequest||
+   !proofViewer.includes('proofRequestInProgress')||
+   !proofViewer.includes('proofButton.textContent="Reload proof image"')||
+   !proofViewer.includes('image.remove();proofImage=null')){
+ throw new Error("Passenger proof viewer must request temporary private URLs on demand, prevent duplicate requests, and allow retry after image failure.");
+}
+
 // Mobile layout guardrails: retain the device viewport, stack the public landing
 // columns at phone widths, and keep keyboard focus visibly distinguishable.
 if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
