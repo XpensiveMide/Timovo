@@ -1280,3 +1280,34 @@ for(const token of [
 ]) {
  if(!offerNotificationMigration.includes(token)) throw new Error("Driver-offer notification migration must retain one authoritative trigger and notify the driver when a passenger declines a revised fare: "+token);
 }
+
+
+// The dashboard showroom is a public, fictional-data design demo. Keep it
+// disconnected from live accounts, bookings, payments, location and storage.
+const showroom=fs.readFileSync("dashboard-showroom.html","utf8");
+for(const token of [
+  '<title>TIMOVO | Dashboard Showroom</title>',
+  'INTERACTIVE DESIGN PREVIEW',
+  'This showroom uses fictional sample information only.',
+  'data-role="admin"',
+  'data-role="driver"',
+  'data-role="passenger"',
+  'id="screen" aria-live="polite"',
+  'function render(role)',
+  'render("admin")'
+]) {
+  if(!showroom.includes(token)) throw new Error("The standalone dashboard showroom is missing a required safe-demo element: "+token);
+}
+for(const pattern of [
+  /createClient\s*\(/i,
+  /supabase/i,
+  /fetch\s*\(/i,
+  /XMLHttpRequest/i,
+  /localStorage|sessionStorage/i,
+  /WebSocket/i,
+  /navigator\.geolocation/i,
+  /signIn|signUp|createSignedUrl/i,
+  /Paystack/i
+]) {
+  if(pattern.test(showroom)) throw new Error("The public dashboard showroom must not connect to live services or use account, payment, storage or location APIs: "+pattern);
+}
