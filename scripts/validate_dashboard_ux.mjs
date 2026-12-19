@@ -50,7 +50,7 @@ const driverInternalEnd=html.indexOf("\nfunction renderDriverDeliveryPanel(",dri
 const driverInternal=driverInternalStart>=0&&driverInternalEnd>driverInternalStart
   ?html.slice(driverInternalStart,driverInternalEnd):"";
 if(!driverInternal.includes("const isCurrent=()=>loadId===latestDriverActiveTripsLoad")||
-   (driverInternal.match(/if\(!isCurrent\(\)\)return;/g)||[]).length<4){
+   (driverInternal.match(/if\s*\(!isCurrent\(\)\)\s*return;/g)||[]).length<4){
   throw new Error("Driver trip data and cleanup must stop when a newer refresh or account switch makes the request stale.");
 }
 
