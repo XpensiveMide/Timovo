@@ -1374,7 +1374,7 @@ for(const pattern of [
 // Authentication handoff must clear account-scoped UI, location watchers and
 // realtime/polling work whenever the authenticated identity changes or signs out.
 const authCallbackStart=html.indexOf("db.auth.onAuthStateChange((event,session)=>");
-const authIdentityCommit=html.indexOf("currentUser=nextUser;",authCallbackStart);
+const authIdentityCommit=html.lastIndexOf("currentUser=nextUser;");
 const authCallback=authCallbackStart>=0&&authIdentityCommit>authCallbackStart
   ?html.slice(authCallbackStart,authIdentityCommit+ "currentUser=nextUser;".length):"";
 for(const token of [
