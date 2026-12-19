@@ -339,6 +339,42 @@ for (const value of [
   "submitButton.disabled=false",
   "submitButton.textContent=originalButtonText"
 ]) requireText(booking, value, "booking invariant: " + value);
+
+// Express and Logistics must collect and validate recipient/parcel details in
+// the passenger form before submitting the booking; ordinary rides must not
+// inherit courier-only data.
+const courierBookingTokens = [
+  'const deliveryFields=selectedService==="express"||selectedService==="logistics";',
+  'const recipientName=(document.getElementById("recipientName")?.value||"").trim().replace(/\\s+/g," ");',
+  'const recipientPhoneRaw=(document.getElementById("recipientPhone")?.value||"").trim();',
+  'const normalizedRecipientPhone=recipientPhoneRaw.replace(/[\\s().-]/g,"");',
+  'const packageDescription=(document.getElementById("packageDescription")?.value||"").trim();',
+  'const packageCategory=document.getElementById("packageCategory")?.value||null;',
+  'const packageWeight=packageWeightRaw===""?null:Number(packageWeightRaw);',
+  'recipientName.length<2||recipientName.length>120',
+  '!/^(?:\\+?234|0)[789]\\d{9}$/.test(normalizedRecipientPhone)',
+  '!["document","parcel","food","fragile","commercial_goods","other"].includes(packageCategory)',
+  'packageDescription.length<3||packageDescription.length>500',
+  '!Number.isFinite(packageWeight)||packageWeight<0.1||packageWeight>1000',
+  'deliveryInstructions.length>1000',
+  'recipient_name:deliveryFields?recipientName:null',
+  'recipient_phone:deliveryFields?normalizedRecipientPhone:null',
+  'package_description:deliveryFields?packageDescription:null',
+  'package_category:deliveryFields?packageCategory:null',
+  'package_weight_kg:deliveryFields?packageWeight:null',
+  'delivery_instructions:deliveryFields?(deliveryInstructions||null):null'
+];
+for (const value of courierBookingTokens) {
+  requireText(booking, value, "Express/Logistics booking invariant: " + value);
+}
+const courierValidationStart = booking.indexOf('if(deliveryFields){');
+const courierValidationEnd = booking.indexOf('const journeyType=', courierValidationStart);
+const courierInsertIndex = booking.indexOf('db.from("bookings").insert(booking)');
+if (courierValidationStart < 0 || courierValidationEnd < courierValidationStart ||
+    courierInsertIndex < courierValidationEnd) {
+  throw new Error("Express/Logistics recipient and parcel validation must complete before the booking insert.");
+}
+
 const driverOfferHandler = section(
   "async function loadDriverOpenBookingsInternal() {",
   "function statusMessage(text) {",
