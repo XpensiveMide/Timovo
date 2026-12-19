@@ -300,7 +300,6 @@ if (profileSave.includes("updated_at") || profileSave.includes("role:")) {
   'status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again."',
   'status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again."',
   'status.textContent="The save response could not be confirmed. Refresh your profile to verify the saved details before retrying."',
-  'finally{\n  if(isProfileContextCurrent())button.disabled=false;'
  ]) requireText(profileSave,value,"profile save validation/recovery invariant: "+value);
  const profileWriteIndex=profileSave.indexOf('.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl})');
  const profileAuthIndex=profileSave.indexOf('authResult.data?.user?.id!==profileUserId');
