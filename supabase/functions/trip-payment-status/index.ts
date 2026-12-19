@@ -76,9 +76,18 @@ Deno.serve(async (req) => {
   }
   if (attempt.status !== "pending") return reply({ status: attempt.status, reference }, 409, origin);
 
-  const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${paystackSecret}` },
-  });
+  let verifyResponse: Response;
+  try {
+    verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { Authorization: `Bearer ${paystackSecret}` },
+    });
+  } catch {
+    // A network failure is not a failed payment. Keep the attempt pending so
+    // the passenger can safely retry verification without creating a charge.
+    return reply({
+      error: "We could not reach Paystack to verify this payment. Its status has not been changed. Do not pay again; refresh and check again shortly."
+    }, 503, origin);
+  }
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
   const expectedKobo = Math.round(Number(attempt.amount) * 100);

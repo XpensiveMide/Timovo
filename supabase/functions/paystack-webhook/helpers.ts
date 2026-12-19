@@ -172,3 +172,22 @@ export async function fetchAllPaystackRefunds(
   }
   return null;
 }
+
+export function isRefundReconciliationTransactionStatus(status: unknown): boolean {
+  return ["success", "reversed"].includes(String(status ?? "").toLowerCase());
+}
+
+export async function fetchPaystackTransactionVerification(
+  fetcher: typeof fetch,
+  secretKey: string,
+  reference: string,
+): Promise<Response | null> {
+  try {
+    return await fetcher(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      { headers: { Authorization: `Bearer ${secretKey}` } },
+    );
+  } catch {
+    return null;
+  }
+}

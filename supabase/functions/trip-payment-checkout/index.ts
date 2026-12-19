@@ -39,13 +39,26 @@ Deno.serve(async (req) => {
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: userData, error: userError } = await userClient.auth.getUser(token);
   if (userError || !userData.user?.id || !userData.user.email) return reply({ error: "Your session could not be verified." }, 401, origin);
-  let body: { booking_id?: string; idempotency_key?: string };
-  try { body = await req.json(); } catch { return reply({ error: "Invalid request." }, 400, origin); }
-  if (!body.booking_id || !body.idempotency_key || body.idempotency_key.length > 120) return reply({ error: "Booking and idempotency key are required." }, 400, origin);
+  let body: { booking_id?: unknown; idempotency_key?: unknown };
+  try {
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return reply({ error: "Invalid request." }, 400, origin);
+    }
+    body = parsed as { booking_id?: unknown; idempotency_key?: unknown };
+  } catch {
+    return reply({ error: "Invalid request." }, 400, origin);
+  }
+  const bookingId = typeof body.booking_id === "string" ? body.booking_id.trim() : "";
+  const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key.trim() : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId) ||
+      !/^[A-Za-z0-9._:-]{16,120}$/.test(idempotencyKey)) {
+    return reply({ error: "A valid booking ID and idempotency key are required." }, 400, origin);
+  }
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: booking, error: bookingError } = await admin.from("bookings")
     .select("id,customer_id,status,agreed_fare,currency,driver_id,vehicle_id")
-    .eq("id", body.booking_id).maybeSingle();
+    .eq("id", bookingId).maybeSingle();
   if (bookingError || !booking || booking.customer_id !== userData.user.id) return reply({ error: "Booking not found." }, 404, origin);
   if (booking.status !== "accepted" || !booking.driver_id || !booking.agreed_fare || booking.currency !== "NGN") return reply({ error: "This trip is not ready for payment. Payment is available after a driver accepts the fare and before pickup." }, 409, origin);
   if (!booking.vehicle_id) return reply({ error: "The assigned vehicle could not be confirmed. No payment was started." }, 409, origin);
@@ -74,21 +87,27 @@ Deno.serve(async (req) => {
     amount: Number(existingPaid.amount), currency: "NGN",
     message: "This booking already has a successful online payment. No second charge was started."
   }, 200, origin);
-  const { data: existingPending } = await admin.from("trip_payment_attempts")
+  const { data: existingPending, error: pendingLookupError } = await admin.from("trip_payment_attempts")
     .select("id,status,provider_reference,checkout_url,created_at")
     .eq("booking_id", booking.id).eq("payer_id", userData.user.id).eq("provider", "paystack")
     .eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (pendingLookupError) return reply({
+    error: "Could not verify whether a previous payment is still open. No new checkout was started. Please refresh or contact TIMOVO support."
+  }, 503, origin);
   if (existingPending?.checkout_url) return reply({ authorization_url: existingPending.checkout_url, reference: existingPending.provider_reference, amount: Number(booking.agreed_fare), currency: "NGN", resumed: true }, 200, origin);
   if (existingPending) {
-    const age = Date.now() - new Date(existingPending.created_at).getTime();
-    if (age < 30 * 60 * 1000) return reply({ error: "A payment attempt is already being prepared. Please refresh your bookings shortly." }, 409, origin);
-
-    // Never expire a pending payment locally based only on age. Verify it with
-    // Paystack first, otherwise a delayed customer could be offered a second
-    // checkout while the first transaction is still payable.
-    const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`, {
-      headers: { Authorization: `Bearer ${paystackSecret}` },
-    });
+    // A pending attempt without a saved checkout URL is a recovery case,
+    // regardless of age. Verify the same provider reference before deciding
+    // whether it is paid, still processing, or definitively failed. Never
+    // create a second checkout based only on elapsed time.
+    let verifyResponse: Response;
+    try {
+      verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`, {
+        headers: { Authorization: `Bearer ${paystackSecret}` },
+      });
+    } catch {
+      return reply({ error: "We could not reach Paystack to verify the previous payment. No second checkout was started. Please try checking again shortly." }, 503, origin);
+    }
     const verification = await verifyResponse.json().catch(() => ({}));
     const tx = verification?.data;
     const expectedKobo = Math.round(Number(booking.agreed_fare) * 100);
@@ -128,7 +147,7 @@ Deno.serve(async (req) => {
   const reference = `TIMOVO_${crypto.randomUUID().replaceAll("-", "")}`;
   const { data: attempt, error: insertError } = await admin.from("trip_payment_attempts").insert({
     booking_id: booking.id, payer_id: userData.user.id, provider: "paystack", provider_reference: reference,
-    idempotency_key: body.idempotency_key, amount: amountNaira, currency: "NGN", status: "pending",
+    idempotency_key: idempotencyKey, amount: amountNaira, currency: "NGN", status: "pending",
   }).select("id").single();
   if (insertError || !attempt) {
     // A parallel request may have reserved this booking or reused the same idempotency key.
@@ -153,11 +172,18 @@ Deno.serve(async (req) => {
   }
   const allowedOrigin = origin === "https://timovo.pages.dev" || /^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
   const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
-  const response = await fetch("https://api.paystack.co/transaction/initialize", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": body.idempotency_key },
-    body: JSON.stringify({ email: userData.user.email, amount: amountKobo, currency: "NGN", reference, callback_url: callbackUrl, metadata: { booking_id: booking.id, timovo_payment_reference: reference } }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({ email: userData.user.email, amount: amountKobo, currency: "NGN", reference, callback_url: callbackUrl, metadata: { booking_id: booking.id, timovo_payment_reference: reference } }),
+    });
+  } catch {
+    // A network exception does not prove Paystack failed to initialize the reference.
+    // Keep the attempt pending so recovery cannot create a second payable checkout.
+    return reply({ error: "We could not confirm whether Paystack started this checkout. Do not try to pay again yet; refresh your bookings shortly or contact TIMOVO support." }, 503, origin);
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.status || !result.data?.authorization_url) {
     // Only close an attempt when Paystack returned a definite client-side
@@ -175,6 +201,33 @@ Deno.serve(async (req) => {
       error: "We could not confirm whether Paystack started this checkout. Do not try to pay again yet; refresh your bookings shortly or contact TIMOVO support."
     }, 503, origin);
   }
-  await admin.from("trip_payment_attempts").update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id);
-  return reply({ authorization_url: result.data.authorization_url, reference, amount: amountNaira, currency: "NGN", message: "Continue to Paystack to complete payment." }, 200, origin);
+  let { data: savedCheckout, error: checkoutUrlSaveError } = await admin.from("trip_payment_attempts")
+    .update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id).eq("status", "pending")
+    .select("id").maybeSingle();
+  let checkoutUrlPersisted = Boolean(savedCheckout) && !checkoutUrlSaveError;
+  if (!checkoutUrlPersisted && checkoutUrlSaveError) {
+    // Retry only the database save, against the same attempt and same URL.
+    // Never call Paystack initialize again to recover a persistence failure.
+    const retrySave = await admin.from("trip_payment_attempts")
+      .update({ checkout_url: result.data.authorization_url }).eq("id", attempt.id).eq("status", "pending")
+      .select("id").maybeSingle();
+    savedCheckout = retrySave.data;
+    checkoutUrlSaveError = retrySave.error;
+    checkoutUrlPersisted = Boolean(savedCheckout) && !checkoutUrlSaveError;
+  }
+  if (!checkoutUrlPersisted) {
+    // Keep the already-created URL usable for this passenger. A later request
+    // verifies this same provider reference before any new attempt is allowed.
+    const { data: currentAttempt, error: currentAttemptError } = await admin.from("trip_payment_attempts")
+      .select("status,checkout_url").eq("id", attempt.id).maybeSingle();
+    console.error("Paystack checkout URL could not be persisted after retry", {
+      attemptId: attempt.id,
+      error: checkoutUrlSaveError?.message ?? "No pending attempt row was updated",
+      currentStatus: currentAttemptError ? "unavailable" : currentAttempt?.status ?? "missing",
+      urlPresent: Boolean(currentAttempt?.checkout_url),
+    });
+  }
+  return reply({ authorization_url: result.data.authorization_url, reference, amount: amountNaira, currency: "NGN",
+    checkout_url_persisted: checkoutUrlPersisted,
+    message: "Continue to Paystack to complete payment." }, 200, origin);
 });

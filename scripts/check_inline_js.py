@@ -45,6 +45,18 @@ def check_file(html_path):
                 raise SystemExit("FAIL: missing mobile document-upload support: " + required)
         print("PASS: driver and vehicle document inputs support iPhone HEIC/HEIF")
 
+        pwa_checks = {
+            "service worker registers on secure origins": 'navigator.serviceWorker.register("./sw.js",{scope:"./"})',
+            "service worker registration waits for page load": 'window.addEventListener("load",()=>',
+        }
+        for label, marker in pwa_checks.items():
+            if marker not in html_source:
+                raise SystemExit(f"FAIL: missing {label}")
+            print(f"PASS: {label}")
+        if "Notification.requestPermission" in html_source:
+            raise SystemExit("FAIL: service worker registration must not prompt for notification permission")
+        print("PASS: service worker registration does not prompt for notification permission")
+
         onboarding_safety_checks = {
             "new driver applications start pending": 'verification_status: "pending"',
             "new driver applications start offline": "is_available: false",
@@ -102,7 +114,31 @@ def check_file(html_path):
     return 0
 
 
+def check_service_worker():
+    worker_path = Path("sw.js")
+    if not worker_path.exists():
+        raise SystemExit("FAIL: sw.js is missing")
+    source = worker_path.read_text(encoding="utf-8")
+    required = {
+        "versioned cache was advanced": "timovo-prototype-v9",
+        "push event receiver exists": "self.addEventListener('push'",
+        "notification display uses the service worker registration": "self.registration.showNotification(message.title,options)",
+        "notification click handler exists": "self.addEventListener('notificationclick'",
+        "notification click only focuses same-origin app windows": 'new URL(client.url).origin===self.location.origin',
+        "notification click opens only the app root": 'self.clients.openWindow("./")',
+        "lock-screen text comes from fixed local templates": "const messages={",
+        "push event types are allow-listed": "Object.prototype.hasOwnProperty.call(messages,payload.type)",
+        "server-supplied free text is not rendered": "body:message.body",
+        "notification tags use the safe event category": 'tag:"timovo-"+type',
+    }
+    for label, marker in required.items():
+        if marker not in source:
+            raise SystemExit("FAIL: service worker " + label)
+        print("PASS: service worker " + label)
+
+
 def main():
+    check_service_worker()
     html_paths = [Path(value) for value in sys.argv[1:]] or [Path("index.html")]
     for html_path in html_paths:
         result = check_file(html_path)
