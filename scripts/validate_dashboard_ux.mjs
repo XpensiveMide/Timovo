@@ -37,6 +37,17 @@ for(const token of [
 }
 if(driverDelivery.includes("window.confirm(")||driverDelivery.includes("window.prompt("))throw new Error("Driver delivery actions must not use browser confirmation or prompt pop-ups.");
 
+// Passenger courier timelines must be fetched only when an individual history is opened.
+const passengerHistoryStart=html.indexOf("const courierBookingIds=data.filter");
+const passengerHistoryEnd=html.indexOf("const refundByBooking",passengerHistoryStart);
+const passengerHistory=passengerHistoryStart>=0&&passengerHistoryEnd>passengerHistoryStart?html.slice(passengerHistoryStart,passengerHistoryEnd):"";
+if(passengerHistory.includes("Promise.all(courierBookingIds.map")||passengerHistory.includes("from(\"delivery_tracking_events\")"))throw new Error("Passenger booking refresh must not fetch every courier timeline eagerly.");
+if(!html.includes('timelineButton.textContent="View delivery activity"')||
+   !html.includes('.eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30)')||
+   !html.includes("timelineRequestInProgress")||
+   !html.includes("timelineLoaded"))throw new Error("Passenger delivery activity must load on demand, prevent duplicate requests, and retain a per-booking 30-event limit.");
+if(!html.includes('proofButton.textContent="Reload proof image"')||!html.includes('createSignedUrl(event.proof_object_path,300)'))throw new Error("Passenger proof images must retain private, on-demand signed-link retry behaviour.");
+
 // Mobile layout guardrails: retain the device viewport, stack the public landing
 // columns at phone widths, and keep keyboard focus visibly distinguishable.
 if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
