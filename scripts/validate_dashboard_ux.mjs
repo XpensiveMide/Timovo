@@ -153,6 +153,30 @@ if (!/:focus-visible\s*\{[^}]*outline:\s*3px/i.test(html)) {
   throw new Error("Keyboard users must receive a visible focus indicator.");
 }
 
+// Express and Logistics tracking must remain comfortable and usable on narrow phones.
+const deliveryMobileStyleStart=html.indexOf('<style id="timovo-delivery-mobile-ux">');
+const deliveryMobileStyleEnd=html.indexOf("</style>",deliveryMobileStyleStart);
+const deliveryMobileStyle=deliveryMobileStyleStart>=0&&deliveryMobileStyleEnd>deliveryMobileStyleStart
+  ?html.slice(deliveryMobileStyleStart,deliveryMobileStyleEnd):"";
+for(const rule of [
+  ".timovo-passenger-delivery-progress,.timovo-driver-delivery-panel{min-width:0;max-width:100%;overflow-wrap:anywhere}",
+  ".timovo-passenger-delivery-progress ol,.timovo-driver-delivery-panel div{min-width:0;max-width:100%}",
+  ".timovo-passenger-delivery-progress img{max-width:100%;height:auto}",
+  ".timovo-driver-delivery-panel button{min-height:44px;white-space:normal;line-height:1.35}",
+  ".timovo-driver-delivery-panel input[type=file]{max-width:100%}",
+  ".timovo-passenger-delivery-progress li,.timovo-driver-delivery-panel small{overflow-wrap:anywhere}"
+]) {
+  if(!deliveryMobileStyle.includes(rule)) {
+    throw new Error("Express and Logistics tracking must retain phone-safe wrapping, image sizing, 44px action targets and bounded file inputs: "+rule);
+  }
+}
+if(!deliveryMobileStyle.includes("@media(max-width:560px)")) {
+  throw new Error("Express and Logistics tracking must retain compact phone spacing at narrow viewport widths.");
+}
+if(!html.includes('image.style.cssText="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;')) {
+  throw new Error("Passenger proof images must remain constrained to a phone-safe responsive size.");
+}
+
 const styleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((match) => match[1]);
 if (styleBlocks.length === 0) throw new Error("No stylesheet blocks found.");
 for (const [index, css] of styleBlocks.entries()) {
