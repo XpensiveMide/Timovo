@@ -1306,7 +1306,7 @@ for(const pattern of [
   /localStorage|sessionStorage/i,
   /WebSocket/i,
   /navigator\.geolocation/i,
-  /\\b(?:signIn|signUp|createSignedUrl)\\s*\\(/i,
+  /\b(?:signIn|signUp|createSignedUrl)\s*\(/i,
   /Paystack/i
 ]) {
   if(pattern.test(showroom)) throw new Error("The public dashboard showroom must not connect to live services or use account, payment, storage or location APIs: "+pattern);
