@@ -232,6 +232,7 @@ DECLARE
   v_booking_driver uuid;
   v_booking_status text;
   v_next_status text;
+  v_previous_accept_guard text;
 BEGIN
   SELECT b.delivery_status, b.service_type, b.driver_id, b.status
     INTO v_current_status, v_booking_service, v_booking_driver, v_booking_status
@@ -283,12 +284,22 @@ BEGIN
     RAISE EXCEPTION 'Invalid delivery tracking transition from % using %', v_current_status, NEW.event_type;
   END IF;
 
-  -- Only delivery_status changes below. The accepted driver, vehicle and fare
-  -- remain untouched, so the separate assignment-lock trigger needs no bypass.
+  -- The existing booking-wide protection trigger requires this transaction-local
+  -- authorization flag for every booking UPDATE, including delivery_status.
+  -- Scope it to this single update and restore the prior value immediately.
+  -- The driver, vehicle and accepted fare are not modified.
+  v_previous_accept_guard := current_setting('timovo.accept_offer', true);
+  PERFORM pg_catalog.set_config('timovo.accept_offer', 'on', true);
 
   UPDATE public.bookings
   SET delivery_status = v_next_status
   WHERE id = NEW.booking_id;
+
+  PERFORM pg_catalog.set_config(
+    'timovo.accept_offer',
+    coalesce(v_previous_accept_guard, ''),
+    true
+  );
 
   RETURN NEW;
 END;
