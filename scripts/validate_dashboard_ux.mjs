@@ -8,7 +8,7 @@ const html = fs.readFileSync("index.html", "utf8");
 // never overwrite the current passenger or driver workspace after a refresh
 // or account/role switch.
 const passengerRefreshStart=html.indexOf("async function loadBookings(){");
-const passengerRefreshEnd=html.indexOf("\\nasync function verifyReturnedPayment()",passengerRefreshStart);
+const passengerRefreshEnd=html.indexOf("\nasync function verifyReturnedPayment()",passengerRefreshStart);
 const passengerRefresh=passengerRefreshStart>=0&&passengerRefreshEnd>passengerRefreshStart
   ?html.slice(passengerRefreshStart,passengerRefreshEnd):"";
 for(const token of [
@@ -24,15 +24,15 @@ for(const token of [
   if(!passengerRefresh.includes(token))throw new Error("Passenger booking refresh must invalidate older requests and verify account identity after each asynchronous boundary: "+token);
 }
 const passengerInternalStart=html.indexOf("async function loadBookingsInternal(loadId){");
-const passengerInternalEnd=html.indexOf("\\nasync function ",passengerInternalStart+10);
+const passengerInternalEnd=html.indexOf("\nasync function ",passengerInternalStart+10);
 const passengerInternal=passengerInternalStart>=0&&passengerInternalEnd>passengerInternalStart
   ?html.slice(passengerInternalStart,passengerInternalEnd):"";
 if(!passengerInternal.includes("const isCurrentPassengerLoad=()=>loadId===latestPassengerBookingsLoad")||
-   (passengerInternal.match(/if\\(!isCurrentPassengerLoad\\(\\)\\)return;/g)||[]).length<5){
+   (passengerInternal.match(/if\(!isCurrentPassengerLoad\(\)\)return;/g)||[]).length<5){
   throw new Error("Passenger booking data must be discarded when a newer refresh or account switch makes the request stale.");
 }
 const driverRefreshStart=html.indexOf("async function loadDriverActiveTrips() {");
-const driverRefreshEnd=html.indexOf("\\nfunction renderDriverDeliveryPanel(",driverRefreshStart);
+const driverRefreshEnd=html.indexOf("\nfunction renderDriverDeliveryPanel(",driverRefreshStart);
 const driverRefresh=driverRefreshStart>=0&&driverRefreshEnd>driverRefreshStart
   ?html.slice(driverRefreshStart,driverRefreshEnd):"";
 for(const token of [
@@ -46,11 +46,11 @@ for(const token of [
   if(!driverRefresh.includes(token))throw new Error("Driver trip refresh must invalidate older requests and verify the active driver identity: "+token);
 }
 const driverInternalStart=html.indexOf("async function loadDriverActiveTripsInternal(loadId,driverId)");
-const driverInternalEnd=html.indexOf("\\nfunction renderDriverDeliveryPanel(",driverInternalStart);
+const driverInternalEnd=html.indexOf("\nfunction renderDriverDeliveryPanel(",driverInternalStart);
 const driverInternal=driverInternalStart>=0&&driverInternalEnd>driverInternalStart
   ?html.slice(driverInternalStart,driverInternalEnd):"";
 if(!driverInternal.includes("const isCurrent=()=>loadId===latestDriverActiveTripsLoad")||
-   (driverInternal.match(/if\\(!isCurrent\\(\\)\\)return;/g)||[]).length<4){
+   (driverInternal.match(/if\(!isCurrent\(\)\)return;/g)||[]).length<4){
   throw new Error("Driver trip data and cleanup must stop when a newer refresh or account switch makes the request stale.");
 }
 
