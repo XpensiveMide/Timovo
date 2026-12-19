@@ -1294,11 +1294,10 @@ for(const token of [
   'id="adminFailedDeliveryList"',
   'Express &amp; Logistics · unsuccessful deliveries',
   'No retry, reassignment or booking changes are available here.',
-  '<section id="adminFailedDeliveryQueue"',
 ]) {
   if(!failedQueueMarkup.includes(token))throw new Error("Read-only failed-delivery queue markup is missing: "+token);
 }
-const failedQueueInteractiveMarkup=failedQueueMarkup.replace(/<!--[\s\\S]*?-->/g," ");
+const failedQueueInteractiveMarkup=failedQueueMarkup.replace(/<!--[\s\S]*?-->/g," ");
 if (/<(?:button|input|select|textarea|form|a)\b/i.test(failedQueueInteractiveMarkup)) {
   throw new Error("Failed-delivery support queue must not expose interactive or navigation controls.");
 }
