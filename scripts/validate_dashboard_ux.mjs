@@ -1298,8 +1298,8 @@ for(const token of [
 ]) {
   if(!failedQueueMarkup.includes(token))throw new Error("Read-only failed-delivery queue markup is missing: "+token);
 }
-const failedQueueInteractiveMarkup=failedQueueMarkup.replace(/<!--[\\s\\S]*?-->/g," ");
-if (/<(?:button|input|select|textarea|form|a)\\b/i.test(failedQueueInteractiveMarkup)) {
+const failedQueueInteractiveMarkup=failedQueueMarkup.replace(/<!--[\s\\S]*?-->/g," ");
+if (/<(?:button|input|select|textarea|form|a)\b/i.test(failedQueueInteractiveMarkup)) {
   throw new Error("Failed-delivery support queue must not expose interactive or navigation controls.");
 }
 const failedQueueLoadStart=html.indexOf("async function loadAdminBookingMonitor()");
