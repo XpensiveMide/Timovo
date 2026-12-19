@@ -1287,14 +1287,15 @@ for(const token of [
 const showroom=fs.readFileSync("dashboard-showroom.html","utf8");
 for(const token of [
   '<title>TIMOVO | Dashboard Showroom</title>',
-  'INTERACTIVE DESIGN PREVIEW',
+  'ROLE-SWITCHING DESIGN PREVIEW',
   'This showroom uses fictional sample information only.',
   'data-role="admin"',
   'data-role="driver"',
   'data-role="passenger"',
   'id="screen" aria-live="polite"',
   'function render(role)',
-  'render("admin")'
+  'render("admin")',
+  'Planned shortcuts · Demo only'
 ]) {
   if(!showroom.includes(token)) throw new Error("The standalone dashboard showroom is missing a required safe-demo element: "+token);
 }
