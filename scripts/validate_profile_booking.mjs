@@ -730,7 +730,7 @@ requireText(html, 'field.required=needsDelivery;', "required parcel details for 
 requireText(html, 'const deliveryFields=selectedService==="express"||selectedService==="logistics";', "delivery booking input validation");
 requireText(html, "recipient_name:deliveryFields?recipientName:null", "recipient details persisted to booking");
 requireText(html, "package_description:deliveryFields?packageDescription:null", "package description persisted to booking");
-requireText(html, "function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurrent,refresh){", "driver delivery milestone controls");
+requireText(html, "function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){", "driver delivery milestone controls");
 requireText(html, 'db.storage.from("delivery-proof").upload(proofPath,file', "private proof-of-delivery upload");
 requireText(html, 'db.from("delivery_tracking_events").insert({', "driver delivery event persistence");
 requireText(html, 'actor_id:currentUser.id,event_type:eventType', "driver identity attribution for delivery events");
@@ -738,10 +738,10 @@ requireText(html, 'if(delivery.delivery_status==="awaiting_pickup")action("picke
 requireText(html, 'action("delivered","Complete delivery · upload proof",true)', "delivery completion requires proof upload");
 requireText(html, 'deliveryRequestById=new Map()', "driver package summary lookup before fare quote");
 requireText(html, 'parcelRequest.package_description', "driver sees package summary before quoting");
-requireText(html, 'deliveryEventErrorsByBooking.has(trip.id)', "driver timeline errors isolated to the affected delivery");
-requireText(html, 'deliveryEventErrorsByBooking.add(deliveryIds[index])', "driver records failed timeline reads per booking");
-requireText(html, '.eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(30)', "driver timeline has an independent bounded query per delivery");
-requireText(html, '.eq("booking_id",bookingId)\n      .order("created_at",{ascending:false}).limit(30)', "passenger timeline has an independent bounded query per delivery");
+requireText(html, 'historyButton.addEventListener("click",loadDeliveryHistory)', "driver timeline loads only after an explicit action");
+requireText(html, '.eq("booking_id",trip.id).order("created_at",{ascending:false}).limit(30)', "driver timeline has an independent bounded query per delivery");
+requireText(html, '.eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30)', "passenger timeline has an independent bounded query per delivery");
+requireText(html, "historyRequestInProgress", "driver timeline prevents duplicate requests");
 requireText(html, 'confirmedEvent=existingEvent', "proof-backed delivery writes reconcile an uncertain insert response");
 requireText(html, 'The proof image uploaded, but its delivery update is not confirmed.', "proof upload failure recovery tells drivers to check before retrying");
 requireText(deliveryMigration, "SET delivery_status = v_next_status", "tracking event atomically updates delivery status");
