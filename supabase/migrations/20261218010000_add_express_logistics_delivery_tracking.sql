@@ -260,13 +260,18 @@ BEGIN
     RAISE EXCEPTION 'A proof-of-delivery image is required before marking a parcel delivered';
   END IF;
 
-  IF NEW.proof_object_path IS NOT NULL AND NOT EXISTS (
-    SELECT 1
-    FROM storage.objects o
-    WHERE o.bucket_id = 'delivery-proof'
-      AND o.name = NEW.proof_object_path
+  IF NEW.proof_object_path IS NOT NULL AND (
+    -- A driver must not attach another booking's otherwise-valid private image
+    -- to this delivery's event. Keep the object inside this booking's UUID folder.
+    pg_catalog.split_part(NEW.proof_object_path, '/', 1) <> NEW.booking_id::text
+    OR NOT EXISTS (
+      SELECT 1
+      FROM storage.objects o
+      WHERE o.bucket_id = 'delivery-proof'
+        AND o.name = NEW.proof_object_path
+    )
   ) THEN
-    RAISE EXCEPTION 'The proof-of-delivery file could not be verified';
+    RAISE EXCEPTION 'The proof-of-delivery file could not be verified for this booking';
   END IF;
 
   IF NEW.event_type = 'picked_up' AND v_current_status = 'awaiting_pickup' THEN
