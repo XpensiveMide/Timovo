@@ -5957,30 +5957,44 @@ async function loadBookingsInternal(loadId){
        const proof=document.createElement("div");
        proof.style.cssText="margin:7px 0 10px;padding:9px;border:1px solid #dce5dc;border-radius:10px;background:#fff";
        const proofStatus=document.createElement("small");proofStatus.className="muted";
-       proofStatus.textContent="Loading private proof image…";
-       proof.appendChild(proofStatus);
-       timeline.appendChild(proof);
-       void (async()=>{
+       proofStatus.textContent="Proof of delivery is available privately.";
+       const proofButton=document.createElement("button");proofButton.type="button";proofButton.className="secondary";
+       proofButton.textContent="View proof image";proofButton.style.cssText="display:block;margin-top:7px";
+       let proofRequestInProgress=false;
+       let proofImage=null;
+       const loadPrivateProof=async()=>{
+        if(proofRequestInProgress||!isCurrentPassengerLoad()||!proof.isConnected)return;
+        proofRequestInProgress=true;proofButton.disabled=true;proofButton.textContent="Loading proof…";
+        proofStatus.textContent="Requesting temporary private access…";
         try{
          const {data:signed,error:signedError}=await db.storage.from("delivery-proof").createSignedUrl(event.proof_object_path,300);
          if(!isCurrentPassengerLoad()||!proof.isConnected)return;
-         if(signedError||!signed?.signedUrl){
-          proofStatus.textContent="Proof image is securely stored but cannot be displayed right now.";
-          return;
-         }
+         if(signedError||!signed?.signedUrl)throw signedError||new Error("Signed proof URL unavailable");
          const image=document.createElement("img");
-         image.src=signed.signedUrl;
-         image.alt="Private proof-of-delivery image";
-         image.loading="lazy";
-         image.referrerPolicy="no-referrer";
+         image.src=signed.signedUrl;image.alt="Private proof-of-delivery image";
+         image.loading="lazy";image.referrerPolicy="no-referrer";
          image.style.cssText="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;border-radius:8px;margin-top:6px";
-         image.addEventListener("error",()=>{if(proof.isConnected)proofStatus.textContent="Proof image could not be displayed. Refresh to try again.";});
-         proofStatus.textContent="Proof of delivery · private image (temporary access)";
-         proof.appendChild(image);
+         image.addEventListener("error",()=>{
+          if(!isCurrentPassengerLoad()||!proof.isConnected)return;
+          image.remove();proofImage=null;proofStatus.textContent="The temporary link expired or the image could not load. Try again.";
+          proofButton.disabled=false;proofButton.textContent="Reload proof image";
+         });
+         proofImage=image;proof.appendChild(image);
+         proofStatus.textContent="Private proof image · temporary access";
+         proofButton.textContent="Reload proof image";
         }catch(_){
-         if(isCurrentPassengerLoad()&&proof.isConnected)proofStatus.textContent="Proof image could not be displayed right now.";
+         if(isCurrentPassengerLoad()&&proof.isConnected){
+          proofStatus.textContent="Proof image could not be opened. Check your connection and try again.";
+          proofButton.textContent="Try again";
+         }
+        }finally{
+         proofRequestInProgress=false;
+         if(proof.isConnected)proofButton.disabled=false;
         }
-       })();
+       };
+       proofButton.addEventListener("click",loadPrivateProof);
+       proof.append(proofStatus,proofButton);
+       timeline.appendChild(proof);
       }
      });
      deliveryPanel.append(timelineTitle,timeline);
