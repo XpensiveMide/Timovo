@@ -10972,7 +10972,7 @@ async function loadAdminBookingMonitor() {
         route.textContent = (item.pickup || "Pickup not supplied") + " → " + (item.destination || "Destination not supplied");
         const meta = document.createElement("p");
         meta.className = "muted";
-        meta.textContent = [item.city,item.state,item.driver_id ? "Driver assigned" : "No driver assigned",item.created_at ? new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}) : null].filter(Boolean).join(" · ");
+        meta.textContent = [item.city,item.state,item.driver_id ? "Driver assigned" : "No driver assigned",item.created_at ? "Booking created " + new Date(item.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}) : null].filter(Boolean).join(" · ");
         const ref = document.createElement("small");
         ref.className = "muted";
         ref.textContent = "Booking " + String(item.id).slice(0,8) + " · Original failed-delivery record preserved";
