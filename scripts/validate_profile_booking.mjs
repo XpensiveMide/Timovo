@@ -284,6 +284,38 @@ if (profileSave.includes("updated_at") || profileSave.includes("role:")) {
   throw new Error("Profile editor must not submit system-managed timestamp or role fields.");
 }
 
+ // Profile saves must validate and normalize user input before any write,
+ // confirm the signed-in identity before the database update, and never show
+ // success when the database response is missing, mismatched or unsuccessful.
+ for (const value of [
+  "const full_name=nameField.value.trim();",
+  "const phone=phoneField.value.trim();",
+  "full_name.length<2||full_name.length>100",
+  'const compactPhone=phone.replace(/[\\s().-]/g,"");',
+  "/^0[789]\\d{9}$/.test(compactPhone)",
+  'normalizedPhone="+234"+compactPhone.slice(1)',
+  '/^\\+?[1-9]\\d{7,14}$/.test(compactPhone)',
+  'status.textContent="Your sign-in could not be confirmed. Sign in again before updating your profile."',
+  'Your profile could not be saved. Check your connection and try again.',
+  'status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again."',
+  'status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again."',
+  'status.textContent="The save response could not be confirmed. Refresh your profile to verify the saved details before retrying."',
+ ]) requireText(profileSave,value,"profile save validation/recovery invariant: "+value);
+ const profileWriteIndex=profileSave.indexOf('.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl})');
+ const profileAuthIndex=profileSave.indexOf('authResult.data?.user?.id!==profileUserId');
+ const profileSuccessIndex=profileSave.indexOf('message("authMessage","Your profile picture and details have been updated.")');
+ const profileErrorIndex=profileSave.indexOf('if(error){status.textContent=');
+ if(profileAuthIndex<0||profileWriteIndex<0||profileAuthIndex>profileWriteIndex)
+  throw new Error("Profile update must verify the authenticated user before writing the profile row.");
+ if(profileErrorIndex<0||profileSuccessIndex<0||profileErrorIndex>profileSuccessIndex)
+  throw new Error("Profile success must only be reachable after database error and returned-row checks.");
+ if(profileSave.indexOf("button.disabled=true")>profileAuthIndex)
+  throw new Error("Profile save must lock the submit button before asynchronous account verification.");
+ if(profileSave.indexOf("finally{")<profileWriteIndex||profileSave.indexOf("if(isProfileContextCurrent())button.disabled=false;")<0)
+  throw new Error("Profile save must restore the button for the same active account after completion.");
+ if(profileSave.includes("localStorage.setItem")||profileSave.includes("sessionStorage.setItem"))
+  throw new Error("Profile persistence must use the authenticated database record, not browser-only storage.");
+
 // Passenger booking must guard duplicate submissions, validate the route and
 // phone number, enforce schedule bounds, and let the database own final rules.
 const bookingStart = html.indexOf('document.getElementById("bookingForm").addEventListener("submit",async event=>');
@@ -307,6 +339,42 @@ for (const value of [
   "submitButton.disabled=false",
   "submitButton.textContent=originalButtonText"
 ]) requireText(booking, value, "booking invariant: " + value);
+
+// Express and Logistics must collect and validate recipient/parcel details in
+// the passenger form before submitting the booking; ordinary rides must not
+// inherit courier-only data.
+const courierBookingTokens = [
+  'const deliveryFields=selectedService==="express"||selectedService==="logistics";',
+  'const recipientName=(document.getElementById("recipientName")?.value||"").trim().replace(/\\s+/g," ");',
+  'const recipientPhoneRaw=(document.getElementById("recipientPhone")?.value||"").trim();',
+  'const normalizedRecipientPhone=recipientPhoneRaw.replace(/[\\s().-]/g,"");',
+  'const packageDescription=(document.getElementById("packageDescription")?.value||"").trim();',
+  'const packageCategory=document.getElementById("packageCategory")?.value||null;',
+  'const packageWeight=packageWeightRaw===""?null:Number(packageWeightRaw);',
+  'recipientName.length<2||recipientName.length>120',
+  '!/^(?:\\+?234|0)[789]\\d{9}$/.test(normalizedRecipientPhone)',
+  '!["document","parcel","food","fragile","commercial_goods","other"].includes(packageCategory)',
+  'packageDescription.length<3||packageDescription.length>500',
+  '!Number.isFinite(packageWeight)||packageWeight<0.1||packageWeight>1000',
+  'deliveryInstructions.length>1000',
+  'recipient_name:deliveryFields?recipientName:null',
+  'recipient_phone:deliveryFields?normalizedRecipientPhone:null',
+  'package_description:deliveryFields?packageDescription:null',
+  'package_category:deliveryFields?packageCategory:null',
+  'package_weight_kg:deliveryFields?packageWeight:null',
+  'delivery_instructions:deliveryFields?(deliveryInstructions||null):null'
+];
+for (const value of courierBookingTokens) {
+  requireText(booking, value, "Express/Logistics booking invariant: " + value);
+}
+const courierValidationStart = booking.indexOf('if(deliveryFields){');
+const courierValidationEnd = booking.indexOf('const journeyType=', courierValidationStart);
+const courierInsertIndex = booking.indexOf('db.from("bookings").insert(booking)');
+if (courierValidationStart < 0 || courierValidationEnd < courierValidationStart ||
+    courierInsertIndex < courierValidationEnd) {
+  throw new Error("Express/Logistics recipient and parcel validation must complete before the booking insert.");
+}
+
 const driverOfferHandler = section(
   "async function loadDriverOpenBookingsInternal() {",
   "function statusMessage(text) {",
@@ -730,7 +798,7 @@ requireText(html, 'field.required=needsDelivery;', "required parcel details for 
 requireText(html, 'const deliveryFields=selectedService==="express"||selectedService==="logistics";', "delivery booking input validation");
 requireText(html, "recipient_name:deliveryFields?recipientName:null", "recipient details persisted to booking");
 requireText(html, "package_description:deliveryFields?packageDescription:null", "package description persisted to booking");
-requireText(html, "function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurrent,refresh){", "driver delivery milestone controls");
+requireText(html, "function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){", "driver delivery milestone controls");
 requireText(html, 'db.storage.from("delivery-proof").upload(proofPath,file', "private proof-of-delivery upload");
 requireText(html, 'db.from("delivery_tracking_events").insert({', "driver delivery event persistence");
 requireText(html, 'actor_id:currentUser.id,event_type:eventType', "driver identity attribution for delivery events");
@@ -738,7 +806,12 @@ requireText(html, 'if(delivery.delivery_status==="awaiting_pickup")action("picke
 requireText(html, 'action("delivered","Complete delivery · upload proof",true)', "delivery completion requires proof upload");
 requireText(html, 'deliveryRequestById=new Map()', "driver package summary lookup before fare quote");
 requireText(html, 'parcelRequest.package_description', "driver sees package summary before quoting");
-requireText(html, 'deliveryHistoryError=!!eventError', "delivery history read failure handling");
+requireText(html, 'historyButton.addEventListener("click",loadDeliveryHistory)', "driver timeline loads only after an explicit action");
+requireText(html, '.eq("booking_id",trip.id).order("created_at",{ascending:false}).limit(30)', "driver timeline has an independent bounded query per delivery");
+requireText(html, '.eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30)', "passenger timeline has an independent bounded query per delivery");
+requireText(html, "historyRequestInProgress", "driver timeline prevents duplicate requests");
+requireText(html, 'confirmedEvent=existingEvent', "proof-backed delivery writes reconcile an uncertain insert response");
+requireText(html, 'The proof image uploaded, but its delivery update is not confirmed.', "proof upload failure recovery tells drivers to check before retrying");
 requireText(deliveryMigration, "SET delivery_status = v_next_status", "tracking event atomically updates delivery status");
 
 const cancellationNotificationMigration = fs.readFileSync("supabase/migrations/20261217040000_correct_cancellation_notification_attribution.sql", "utf8");
@@ -841,4 +914,153 @@ for (const [label, snippet] of [
 }
 if ((html.match(/mailto:timovo\.official@gmail\.com/g) || []).length < 4) throw new Error("Official support email must be linked from public and account support surfaces.");
 
-console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and booking regression checks.");
+// Express/Logistics passenger tracking must remain optional until its additive migration is present.
+const passengerDeliverySection=section(
+  "async function loadBookingsInternal(loadId){",
+  "function statusMessage(",
+  "passenger Express/Logistics delivery history"
+);
+for(const value of [
+  'const courierBookingIds=data.filter(item=>["express","logistics"].includes(item.service_type)).map(item=>item.id);',
+  'select("id,recipient_name,recipient_phone,package_description,package_category,package_weight_kg,delivery_instructions,delivery_status")',
+  "deliveryTrackingAvailable=true;",
+  'timelineButton.addEventListener("click",loadDeliveryActivity)',
+  '.eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30)',
+  "timelineRequestInProgress",
+  "let timelineRequestInProgress=false,timelineElement=null;",
+  "if(timelineElement?.isConnected)timelineElement.remove();",
+  "timelineElement=timeline;",
+  'timelineButton.textContent="Refresh delivery activity";',
+  'if(event.proof_object_path&&event.event_type==="delivered"){',
+  'createSignedUrl(event.proof_object_path,300)',
+  'if(!isCurrentPassengerLoad()||!proof.isConnected)return;',
+  'image.referrerPolicy="no-referrer";',
+  'image.alt="Private proof-of-delivery image";',
+  "proofBusy"
+]) requireText(passengerDeliverySection,value,"passenger delivery tracking invariant: "+value);
+if(passengerDeliverySection.includes("getPublicUrl(")||passengerDeliverySection.includes("createPublicUrl(")){
+  throw new Error("Passenger proof-of-delivery display must never create a public storage URL.");
+}
+
+// Driver delivery controls must only advance supported milestones, require a
+// confirmation for handovers, and require a proof image for delivery completion.
+const driverDeliverySection=section(
+  "function renderDriverDeliveryPanel(",
+  "async function loadDriverActiveTripsInternal(",
+  "driver Express/Logistics delivery controls"
+);
+for(const value of [
+  'if(delivery.delivery_status==="awaiting_pickup")action("picked_up","Confirm parcel picked up");',
+  'if(["picked_up","delivery_attempted"].includes(delivery.delivery_status))action("in_transit","Resume parcel in transit");',
+  'if(["picked_up","in_transit"].includes(delivery.delivery_status))action("delivery_attempted","Record delivery attempt");',
+  'action("delivered","Complete delivery · upload proof",true)',
+  'action("failed_delivery","Mark delivery unsuccessful")',
+  'const confirmationPanel=document.createElement("section")',
+  "const showConfirmation=(eventType,label,file=null,requiresNote=false)=>",
+  "Confirm delivery and upload proof",
+  'db.storage.from("delivery-proof").upload(proofPath,file',
+  'db.from("delivery_tracking_events").insert({',
+  'if(!isCurrent())return;',
+  'if(error||!savedEvent?.id)',
+  'status.setAttribute("role","status");',
+  'status.setAttribute("aria-live","polite");',
+  "let deliveryUpdateInProgress=false;",
+  "if(!isCurrent()||deliveryUpdateInProgress)return;",
+  "controls.forEach(control=>control.disabled=true);",
+  "controls.forEach(control=>{if(control.isConnected)control.disabled=false;});",
+  "if(!token&&window.crypto?.getRandomValues){",
+  "window.crypto.getRandomValues(bytes);",
+  'proofPath=trip.id+"/"+token+"."+ext;',
+  'if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)){'
+]) requireText(driverDeliverySection,value,"driver delivery milestone invariant: "+value);
+
+// Database-side controls are the authority: an assigned driver must be active,
+// delivered events require a real private proof object, and proof access is
+// restricted to booking participants.
+const deliverySecurityMigration=fs.readFileSync(
+  "supabase/migrations/20261218010000_add_express_logistics_delivery_tracking.sql",
+  "utf8"
+);
+for(const value of [
+  "VALUES ('delivery-proof', 'delivery-proof', false, 5242880",
+  'CREATE POLICY "Delivery participants read tracking events"',
+  'b.customer_id = (SELECT auth.uid()) OR b.driver_id = (SELECT auth.uid())',
+  'CREATE POLICY "Assigned delivery drivers record tracking events"',
+  'actor_id = (SELECT auth.uid())',
+  'b.driver_id = (SELECT auth.uid())',
+  "b.status IN ('accepted','arrived','in_progress')",
+  "OR NEW.package_category IS NULL",
+  "IF NEW.event_type = 'delivered' AND NEW.proof_object_path IS NULL THEN",
+  "The proof-of-delivery file could not be verified",
+  'CREATE POLICY "Delivery participants read proof files"',
+  "AND b.delivery_status = 'delivered'",
+  "e.event_type = 'delivered'",
+  "e.proof_object_path = storage.objects.name",
+  'CREATE POLICY "Assigned delivery drivers upload proof files"',
+  "REVOKE ALL ON FUNCTION public.timovo_apply_delivery_tracking_event() FROM PUBLIC, anon, authenticated;"
+]) requireText(deliverySecurityMigration,value,"delivery database security invariant: "+value);
+
+
+// Admin, Driver and Passenger workspaces must keep compact spacing on phones
+// without shrinking tap targets or removing desktop layout rules.
+const compactRoleWorkspaceStyle=section(
+  '<style id="timovo-role-workspace-compact">',
+  '</style>',
+  'compact role workspace styles'
+);
+for(const value of [
+  '#adminDashboard,#driverDashboard,#passengerBookingsPanel',
+  '#adminDashboard .ct-main{padding:12px!important}',
+  '#driverDashboard #driverApplication form',
+  '#passengerBookingsPanel #passengerAiPanel',
+  '#passengerLiveAvailability',
+  '@media(max-width:760px)',
+  '@media(max-width:390px)',
+  'min-height:132px!important'
+]) requireText(compactRoleWorkspaceStyle,value,"compact role workspace spacing invariant: "+value);
+if(compactRoleWorkspaceStyle.includes('button{min-height:')||compactRoleWorkspaceStyle.includes('input{height:')){
+  throw new Error("Compact workspace styles must not globally shrink mobile tap targets.");
+}
+// Delivery tracking must remain readable and tappable on narrow phone screens.
+const deliveryMobileStyle=section(
+  '<style id="timovo-delivery-mobile-ux">',
+  '</style>',
+  'delivery mobile UX styles'
+);
+for(const value of [
+  '.timovo-passenger-delivery-progress,.timovo-driver-delivery-panel',
+  'overflow-wrap:anywhere',
+  '.timovo-passenger-delivery-progress img{max-width:100%;height:auto}',
+  '.timovo-driver-delivery-panel button{min-height:44px',
+  '@media(max-width:560px)',
+  'font-size:14px!important'
+]) requireText(deliveryMobileStyle,value,"delivery mobile UX invariant: "+value);
+
+// A deploy preview uses the live Supabase project, so every interactive
+// account/booking entry point must be visibly disabled before the UI is used.
+// Keep this guard limited to non-production preview hostnames.
+const previewGuard=section(
+  "const PREVIEW_HOST = window.location.hostname;",
+  "let currentUser = null;",
+  "development preview safety guard"
+);
+for(const value of [
+  'PREVIEW_HOST.startsWith("deploy-preview-")',
+  'PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev"',
+  'if(IS_DEPLOY_PREVIEW){',
+  'Development preview only',
+  'This preview currently points to the live TIMOVO database.',
+  'Do not enter account details.',
+  'button, input, select, textarea',
+  'control.disabled=true;',
+  'control.setAttribute("aria-disabled","true");'
+]) requireText(previewGuard,value,"live-database preview safety invariant: "+value);
+if(!previewGuard.includes('if(IS_DEPLOY_PREVIEW){')) {
+  throw new Error("Preview read-only controls must only be disabled inside the non-production preview guard.");
+}
+if(!html.includes('if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Sign-in is disabled here.");return;}')||
+   !html.includes('if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}')) {
+  throw new Error("Sign-in and registration handlers must independently fail closed on previews.");
+}
+
+console.log("PASS: profile restore, photo upload persistence, profile save, passenger booking, driver trip, notification, weekly-goal and support workspace isolation, and preview read-only safety, booking, Express/Logistics tracking, private proof access, and delivery database security checks.");
