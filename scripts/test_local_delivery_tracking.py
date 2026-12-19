@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import urllib.error
@@ -36,7 +37,18 @@ def request(method, url, headers=None, body=None, expected=None):
     return status, parsed, payload
 
 
+def validate_proof_path_binding():
+    migration = (
+        Path(__file__).resolve().parents[1]
+        / "supabase/migrations/20261218010000_add_express_logistics_delivery_tracking.sql"
+    ).read_text(encoding="utf-8")
+    required = "pg_catalog.split_part(NEW.proof_object_path, '/', 1) <> NEW.booking_id::text"
+    if required not in migration:
+        fail("Delivery proof event must bind the private object to the same booking UUID folder")
+
+
 def main():
+    validate_proof_path_binding()
     status = subprocess.run(["supabase", "status", "-o", "env"], check=True,
                             capture_output=True, text=True, timeout=30).stdout
     values = {}
