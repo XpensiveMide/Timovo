@@ -8107,11 +8107,20 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
      try{await db.storage.from("delivery-proof").remove([proofPath]);}catch(_){}
      return false;
     }
-    if(uploadError){status.textContent="Proof image upload failed. Check your connection and try again.";return false;}
+    if(uploadError){
+     // Network failures can occur after Storage has accepted the object. A
+     // best-effort remove is safe: Storage RLS rejects removal if an event
+     // already references the object or this session is no longer authorized.
+     try{await db.storage.from("delivery-proof").remove([proofPath]);}catch(_){}
+     status.textContent="Proof image upload failed. Check your connection and try again.";return false;
+    }
    }
    status.textContent="Saving delivery update…";
    const {data:savedEvent,error}=await db.from("delivery_tracking_events").insert({booking_id:trip.id,actor_id:currentUser.id,event_type:eventType,note:note.slice(0,500),proof_object_path:proofPath}).select("id").single();
-   if(!isCurrent())return;
+   if(!isCurrent()){
+    if(proofPath){try{await db.storage.from("delivery-proof").remove([proofPath]);}catch(_){}}
+    return false;
+   }
    if(error||!savedEvent?.id){
     let confirmedEvent=null;
     let eventLookupConfirmed=false;
