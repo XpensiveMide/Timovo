@@ -387,6 +387,23 @@ def main():
         request("POST", f"{api}/storage/v1/object/delivery-proof/{logistics_proof_path}",
                 {**logistics_driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
                 image_bytes, expected={200})
+
+        # A valid proof image from another booking must not be attached to this
+        # Express booking, even when the submitting actor is its assigned driver.
+        _, cross_booking_error, _ = request(
+            "POST", f"{api}/rest/v1/delivery_tracking_events",
+            {**driver_headers, "Prefer": "return=representation"},
+            {"booking_id": booking_id, "actor_id": driver_id,
+             "event_type": "delivered", "note": "",
+             "proof_object_path": logistics_proof_path},
+            expected={400}
+        )
+        if (not isinstance(cross_booking_error, dict)
+                or cross_booking_error.get("code") != "P0001"
+                or cross_booking_error.get("message")
+                != "The proof-of-delivery file could not be verified for this booking"):
+            fail(f"Cross-booking delivery proof was rejected for an unexpected reason: {cross_booking_error!r}")
+        print("PASS: assigned driver cannot attach another booking's valid proof image")
         request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{logistics_proof_path}",
             passenger_headers, {"expiresIn": 300}, expected={400, 403}
