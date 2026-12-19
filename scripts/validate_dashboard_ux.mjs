@@ -97,8 +97,10 @@ const passengerHistory=passengerHistoryStart>=0&&passengerHistoryEnd>passengerHi
 if(passengerHistory.includes("Promise.all(courierBookingIds.map")||passengerHistory.includes("from(\"delivery_tracking_events\")"))throw new Error("Passenger booking refresh must not fetch every courier timeline eagerly.");
 if(!html.includes('timelineButton.textContent="View delivery activity"')||
    !html.includes('.eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30)')||
-   !html.includes("timelineRequestInProgress")||
-   !html.includes("timelineLoaded"))throw new Error("Passenger delivery activity must load on demand, prevent duplicate requests, and retain a per-booking 30-event limit.");
+   !html.includes("let timelineRequestInProgress=false,timelineElement=null;")||
+   !html.includes("if(timelineElement?.isConnected)timelineElement.remove();")||
+   !html.includes("timelineElement=timeline;")||
+   !html.includes('timelineButton.textContent="Refresh delivery activity"'))throw new Error("Passenger delivery activity must load on demand, prevent duplicate requests, replace stale timelines on refresh, and retain a per-booking 30-event limit.");
 if(!html.includes('proofButton.textContent="Reload proof image"')||!html.includes('createSignedUrl(event.proof_object_path,300)'))throw new Error("Passenger proof images must retain private, on-demand signed-link retry behaviour.");
 
 // Driver courier timelines must be loaded per trip only when the driver opens them.
