@@ -1310,6 +1310,7 @@ for(const token of [
   '["express","logistics"].includes(String(item.service_type || "").toLowerCase())',
   'item.delivery_status === "failed_delivery"',
   'String(item.id).slice(0,8)',
+  '"Booking created "',
   "Original failed-delivery record preserved",
   "Failed-delivery cases could not be refreshed."
 ]) {
