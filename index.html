@@ -2080,13 +2080,9 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   if((savedProfile.avatar_url||"")!==avatarUrl){status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again.";return;}
 
   currentProfileAvatarUrl=savedProfile.avatar_url||"";
-  // Keep a secondary copy in Auth user metadata so the account can still
-  // restore its name, phone and avatar if the profile row is temporarily unavailable.
-  try{
-   const {error:metadataError}=await db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}});
-   if(!isProfileContextCurrent())return;
-   if(metadataError)console.warn("TIMOVO profile metadata backup was not updated.");
-  }catch(_){}
+  // The profiles row is TIMOVO’s canonical source for editable profile details.
+  // Avoid a second Auth metadata write here: it emits USER_UPDATED and starts a
+  // full account refresh while this save handler is still updating the dashboard.
   const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
   const savedAvatar=currentProfileAvatarUrl||fallbackAvatar;
   const displayName=savedProfile.full_name||full_name;
