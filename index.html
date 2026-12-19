@@ -10930,9 +10930,13 @@ async function loadAdminBookingMonitor() {
   const status = document.getElementById("adminBookingMonitorStatus");
   const list = document.getElementById("adminBookingMonitorList");
   const totals = document.getElementById("adminBookingStatusTotals");
+  const failedStatus = document.getElementById("adminFailedDeliveryStatus");
+  const failedList = document.getElementById("adminFailedDeliveryList");
   if (!status || !list || !totals) return;
   status.textContent = "Loading recent passenger bookings...";
   list.innerHTML = "";
+  if (failedStatus) failedStatus.textContent = "Checking recent Express and Logistics deliveries…";
+  if (failedList) failedList.replaceChildren();
   const { data: bookings, error } = await db.from("bookings")
     .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,delivery_status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")
     .order("created_at", { ascending: false })
@@ -10941,11 +10945,11 @@ async function loadAdminBookingMonitor() {
   if (error) {
     status.textContent = "The booking monitor is temporarily unavailable. Refresh the Control Tower and try again.";
     totals.innerHTML = "";
+    if (failedStatus) failedStatus.textContent = "Failed-delivery cases could not be refreshed.";
+    if (failedList) failedList.replaceChildren();
     return;
   }
   const rows = bookings || [];
-  const failedStatus = document.getElementById("adminFailedDeliveryStatus");
-  const failedList = document.getElementById("adminFailedDeliveryList");
   if (failedStatus && failedList) {
     const failedDeliveries = rows.filter(item =>
       ["express","logistics"].includes(String(item.service_type || "").toLowerCase()) &&
