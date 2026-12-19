@@ -211,7 +211,47 @@ FOR SELECT
 TO authenticated
 USING (
   bucket_id = 'delivery-proof'
-  AND storage.objects.name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]+
+  AND storage.objects.name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]+'
+  AND cardinality(string_to_array(storage.objects.name, '/')) = 2
+  AND EXISTS (
+    SELECT 1
+    FROM public.bookings b
+    WHERE b.id::text = split_part(storage.objects.name, '/', 1)
+      AND b.driver_id = (SELECT auth.uid())
+      AND b.service_type IN ('express','logistics')
+      AND b.status IN ('accepted','arrived','in_progress')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.delivery_tracking_events e
+        WHERE e.proof_object_path = storage.objects.name
+      )
+  )
+);
+
+DROP POLICY IF EXISTS "Assigned drivers delete unreferenced proof uploads" ON storage.objects;
+CREATE POLICY "Assigned drivers delete unreferenced proof uploads"
+ON storage.objects
+FOR DELETE
+TO authenticated
+USING (
+  bucket_id = 'delivery-proof'
+  AND storage.objects.name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9._-]+'
+  AND cardinality(string_to_array(storage.objects.name, '/')) = 2
+  AND EXISTS (
+    SELECT 1
+    FROM public.bookings b
+    WHERE b.id::text = split_part(storage.objects.name, '/', 1)
+      AND b.driver_id = (SELECT auth.uid())
+      AND b.service_type IN ('express','logistics')
+      AND b.status IN ('accepted','arrived','in_progress')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.delivery_tracking_events e
+        WHERE e.proof_object_path = storage.objects.name
+      )
+  )
+);
+
 CREATE POLICY "Assigned delivery drivers upload proof files"
 ON storage.objects
 FOR INSERT
