@@ -1370,3 +1370,27 @@ for(const pattern of [
 ]) {
   if(pattern.test(showroom)) throw new Error("The public dashboard showroom must not connect to live services or use account, payment, storage or location APIs: "+pattern);
 }
+
+// Authentication handoff must clear account-scoped UI, location watchers and
+// realtime/polling work whenever the authenticated identity changes or signs out.
+const authCallbackStart=html.indexOf("db.auth.onAuthStateChange((event,session)=>");
+const authIdentityCommit=html.indexOf("currentUser=nextUser;",authCallbackStart);
+const authCallback=authCallbackStart>=0&&authIdentityCommit>authCallbackStart
+  ?html.slice(authCallbackStart,authIdentityCommit+ "currentUser=nextUser;".length):"";
+for(const token of [
+  '"SIGNED_OUT"',
+  'if(currentUser?.id!==nextUser?.id)',
+  'clearAccountScopedWorkspace();',
+  'timovoStopDriverPresenceWatch();',
+  'stopDriverTripLocationWatch();',
+  'tripChatChannels.clear();',
+  'notificationsRealtimeChannel=null',
+  'clearInterval(notificationsFallbackTimer)',
+  'tripChatPollers.clear();',
+  'currentUser=nextUser;'
+]) {
+  if(!authCallback.includes(token))throw new Error("Auth identity changes and sign-out must clear prior account state and background work: "+token);
+}
+if(authCallback.indexOf("clearAccountScopedWorkspace();")>authCallback.indexOf("currentUser=nextUser;")) {
+  throw new Error("Prior account data must be cleared before the next authenticated identity is committed.");
+}
