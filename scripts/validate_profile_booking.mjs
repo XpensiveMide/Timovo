@@ -855,18 +855,16 @@ const passengerDeliverySection=section(
 for(const value of [
   'const courierBookingIds=data.filter(item=>["express","logistics"].includes(item.service_type)).map(item=>item.id);',
   'select("id,recipient_name,recipient_phone,package_description,package_category,package_weight_kg,delivery_instructions,delivery_status")',
-  'select("booking_id,event_type,note,created_at,proof_object_path")',
   "deliveryTrackingAvailable=true;",
-  "deliveryEventErrorsByBooking.add(courierBookingIds[index])",
-  'deliveryStatus.setAttribute("role","status");',
-  'deliveryStatus.setAttribute("aria-live","polite");',
-  'deliveryEventsByBooking.get(event.booking_id).push(event);',
+  'timelineButton.addEventListener("click",loadDeliveryActivity)',
+  '.eq("booking_id",item.id).order("created_at",{ascending:false}).limit(30)',
+  "timelineRequestInProgress",
   'if(event.proof_object_path&&event.event_type==="delivered"){',
   'createSignedUrl(event.proof_object_path,300)',
   'if(!isCurrentPassengerLoad()||!proof.isConnected)return;',
   'image.referrerPolicy="no-referrer";',
   'image.alt="Private proof-of-delivery image";',
-  'deliveryEventErrorsByBooking.has(item.id)?"Delivery activity could not be loaded right now. Refresh to try again.":"No parcel handover updates have been recorded yet."'
+  "proofBusy"
 ]) requireText(passengerDeliverySection,value,"passenger delivery tracking invariant: "+value);
 if(passengerDeliverySection.includes("getPublicUrl(")||passengerDeliverySection.includes("createPublicUrl(")){
   throw new Error("Passenger proof-of-delivery display must never create a public storage URL.");
@@ -885,7 +883,9 @@ for(const value of [
   'if(["picked_up","in_transit"].includes(delivery.delivery_status))action("delivery_attempted","Record delivery attempt");',
   'action("delivered","Complete delivery · upload proof",true)',
   'action("failed_delivery","Mark delivery unsuccessful")',
-  'window.confirm("Confirm that the parcel has been handed to the named recipient at the correct destination.',
+  'const confirmationPanel=document.createElement("section")',
+  "const showConfirmation=(eventType,label,file=null,requiresNote=false)=>",
+  "Confirm delivery and upload proof",
   'db.storage.from("delivery-proof").upload(proofPath,file',
   'db.from("delivery_tracking_events").insert({',
   'if(!isCurrent())return;',
