@@ -6003,6 +6003,11 @@ async function loadBookingsInternal(loadId){
      const complete=document.createElement("p");complete.className="muted";
      complete.textContent="The driver has recorded delivery and submitted proof. Contact TIMOVO support if anything is incorrect.";
      deliveryPanel.appendChild(complete);
+    }else if(delivery.delivery_status==="failed_delivery"){
+     const failed=document.createElement("p");failed.className="muted";
+     failed.setAttribute("role","alert");
+     failed.textContent="Delivery was marked unsuccessful. Your parcel is not marked as delivered. Contact TIMOVO support to review the issue and arrange the next step.";
+     deliveryPanel.appendChild(failed);
     }
    }
    div.appendChild(deliveryPanel);
