@@ -17,8 +17,12 @@ BEGIN
   RAISE EXCEPTION 'Immediate dispatch did not notify canonical motorcycle driver for Motorcycle label';
  END IF;
 END $$;
+-- Exercise the scheduled-dispatch worker independently. The immediate-booking
+-- trigger intentionally also notifies bookings inside its 30-minute window.
+ALTER TABLE public.bookings DISABLE TRIGGER trg_notify_dispatch_ready_drivers_of_new_booking;
 INSERT INTO public.bookings(customer_id,state,city,vehicle_type,status,scheduled_at)
 VALUES ('33333333-3333-4333-8333-333333333333','Ekiti','Ado-Ekiti','Economy car','pending',now()+interval '10 minutes');
+ALTER TABLE public.bookings ENABLE TRIGGER trg_notify_dispatch_ready_drivers_of_new_booking;
 DO $$
 DECLARE n integer;
 BEGIN
