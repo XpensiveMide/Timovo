@@ -8086,7 +8086,7 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
   try{
    let proofPath=null;
    if(file){
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;}
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return false;}
     const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
     let token=window.crypto?.randomUUID?.()||"";
     if(!token&&window.crypto?.getRandomValues){
@@ -8094,11 +8094,11 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
      const hex=[...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
      token=hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
     }
-    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)){status.textContent="Secure proof upload is not supported by this browser. Update Safari and try again.";return;}
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)){status.textContent="Secure proof upload is not supported by this browser. Update Safari and try again.";return false;}
     proofPath=trip.id+"/"+token+"."+ext;status.textContent="Uploading private proof image…";
     const {error:uploadError}=await db.storage.from("delivery-proof").upload(proofPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
-    if(!isCurrent())return;
-    if(uploadError){status.textContent="Proof image upload failed. Check your connection and try again.";return;}
+    if(!isCurrent())return false;
+    if(uploadError){status.textContent="Proof image upload failed. Check your connection and try again.";return false;}
    }
    status.textContent="Saving delivery update…";
    const {data:savedEvent,error}=await db.from("delivery_tracking_events").insert({booking_id:trip.id,actor_id:currentUser.id,event_type:eventType,note:note.slice(0,500),proof_object_path:proofPath}).select("id").single();
@@ -8111,11 +8111,12 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
       if(!isCurrent())return;confirmedEvent=existingEvent;
      }catch(_){}
     }
-    if(!confirmedEvent?.id){status.textContent=proofPath?"The proof image uploaded, but its delivery update is not confirmed. Do not upload it again yet; refresh the trip and check its status first.":"The delivery update could not be confirmed. Refresh before retrying.";return;}
+    if(!confirmedEvent?.id){status.textContent=proofPath?"The proof image uploaded, but its delivery update is not confirmed. Do not upload it again yet; refresh the trip and check its status first.":"The delivery update could not be confirmed. Refresh before retrying.";return false;}
    }
    status.textContent="Delivery update saved and confirmed.";
    await refresh();
-  }catch(_){if(isCurrent())status.textContent="The delivery update could not be confirmed. Refresh the trip before trying again.";}
+   return true;
+  }catch(_){if(isCurrent())status.textContent="The delivery update could not be confirmed. Refresh the trip before trying again.";return false;}
   finally{deliveryUpdateInProgress=false;controls.forEach(control=>{if(control.isConnected)control.disabled=false;});}
  };
  const confirmationPanel=document.createElement("section");confirmationPanel.hidden=true;
@@ -8138,8 +8139,10 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
    const note=noteInput?(noteInput.value||"").trim():(file?"Delivery completed; proof image recorded.":"");
    if(requiresNote&&(note.length<5||note.length>500)){explanation.textContent="Please enter an explanation between 5 and 500 characters.";noteInput.focus();return;}
    confirm.disabled=true;cancel.disabled=true;confirm.textContent="Saving update…";
-   await addEvent(eventType,file,note);
-   if(isCurrent()&&confirmationPanel.isConnected){confirmationPanel.hidden=true;confirmationPanel.replaceChildren();}
+   const saved=await addEvent(eventType,file,note);
+   if(!isCurrent()||!confirmationPanel.isConnected)return;
+   if(saved){confirmationPanel.hidden=true;confirmationPanel.replaceChildren();}
+   else{confirm.disabled=false;cancel.disabled=false;confirm.textContent=file?"Confirm delivery and upload proof":"Confirm update";}
   });
   confirmationPanel.append(confirm,cancel);(noteInput||confirm).focus();
  };
