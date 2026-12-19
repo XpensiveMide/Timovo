@@ -327,6 +327,20 @@ def main():
             driver_headers, {"expiresIn": 300}, expected={400, 403}
         )
 
+        # Prepare a second, genuinely existing proof object under its own booking
+        # before testing the Express event trigger. The Logistics driver's JWT
+        # and matching booking folder satisfy Storage RLS; only cross-booking
+        # attachment should fail.
+        logistics_driver_headers = {
+            "apikey": anon,
+            "Authorization": "Bearer " + users["logistics_driver"]["token"],
+        }
+        request(
+            "POST", f"{api}/storage/v1/object/delivery-proof/{logistics_proof_path}",
+            {**logistics_driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
+            image_bytes, expected={200}
+        )
+
         def add_event(event_type, proof=None):
             payload = {"booking_id": booking_id, "actor_id": driver_id,
                        "event_type": event_type, "note": ""}
@@ -338,6 +352,32 @@ def main():
 
         add_event("picked_up")
         add_event("in_transit")
+
+        # The foreign proof object exists and is valid, but belongs to the
+        # Logistics booking. Attempt the forbidden attachment while the Express
+        # booking is in a valid pre-delivery state, so the failure proves the
+        # booking-folder binding rather than an unrelated transition rule.
+        _, cross_booking_error, _ = request(
+            "POST", f"{api}/rest/v1/delivery_tracking_events",
+            {**driver_headers, "Prefer": "return=representation"},
+            {"booking_id": booking_id, "actor_id": driver_id,
+             "event_type": "delivered", "note": "",
+             "proof_object_path": logistics_proof_path},
+            expected={400}
+        )
+        if (not isinstance(cross_booking_error, dict)
+                or cross_booking_error.get("code") != "P0001"
+                or cross_booking_error.get("message")
+                != "The proof-of-delivery file could not be verified for this booking"):
+            fail(f"Cross-booking delivery proof was rejected for an unexpected reason: {cross_booking_error!r}")
+        _, unchanged, _ = request(
+            "GET", f"{api}/rest/v1/bookings?id=eq.{booking_id}&select=delivery_status",
+            passenger_headers, expected={200}
+        )
+        if not isinstance(unchanged, list) or len(unchanged) != 1 or unchanged[0].get("delivery_status") != "in_transit":
+            fail(f"Rejected cross-booking proof changed the Express booking state: {unchanged!r}")
+        print("PASS: assigned driver cannot attach another booking's existing proof; rejected event leaves state unchanged")
+
         # A failed first attempt can be followed by a resumed route and a later handover.
         request("POST", f"{api}/rest/v1/delivery_tracking_events",
                 {**driver_headers, "Prefer": "return=representation"},
@@ -383,27 +423,6 @@ def main():
               "temporary proof access; unrelated user denied")
 
         # Exercise Logistics with its own assigned driver; one active trip per driver.
-        logistics_driver_headers = {"apikey": anon, "Authorization": "Bearer " + users["logistics_driver"]["token"]}
-        request("POST", f"{api}/storage/v1/object/delivery-proof/{logistics_proof_path}",
-                {**logistics_driver_headers, "Content-Type": "image/png", "x-upsert": "false"},
-                image_bytes, expected={200})
-
-        # A valid proof image from another booking must not be attached to this
-        # Express booking, even when the submitting actor is its assigned driver.
-        _, cross_booking_error, _ = request(
-            "POST", f"{api}/rest/v1/delivery_tracking_events",
-            {**driver_headers, "Prefer": "return=representation"},
-            {"booking_id": booking_id, "actor_id": driver_id,
-             "event_type": "delivered", "note": "",
-             "proof_object_path": logistics_proof_path},
-            expected={400}
-        )
-        if (not isinstance(cross_booking_error, dict)
-                or cross_booking_error.get("code") != "P0001"
-                or cross_booking_error.get("message")
-                != "The proof-of-delivery file could not be verified for this booking"):
-            fail(f"Cross-booking delivery proof was rejected for an unexpected reason: {cross_booking_error!r}")
-        print("PASS: assigned driver cannot attach another booking's valid proof image")
         request(
             "POST", f"{api}/storage/v1/object/sign/delivery-proof/{logistics_proof_path}",
             passenger_headers, {"expiresIn": 300}, expected={400, 403}
