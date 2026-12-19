@@ -8108,13 +8108,29 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
    if(!isCurrent())return;
    if(error||!savedEvent?.id){
     let confirmedEvent=null;
+    let eventLookupConfirmed=false;
     if(proofPath){
      try{
-      const {data:existingEvent}=await db.from("delivery_tracking_events").select("id").eq("booking_id",trip.id).eq("actor_id",currentUser.id).eq("event_type",eventType).eq("proof_object_path",proofPath).maybeSingle();
-      if(!isCurrent())return;confirmedEvent=existingEvent;
+      const {data:existingEvent,error:lookupError}=await db.from("delivery_tracking_events").select("id").eq("booking_id",trip.id).eq("actor_id",currentUser.id).eq("event_type",eventType).eq("proof_object_path",proofPath).maybeSingle();
+      if(!isCurrent())return;
+      if(!lookupError){confirmedEvent=existingEvent;eventLookupConfirmed=true;}
      }catch(_){}
     }
-    if(!confirmedEvent?.id){status.textContent=proofPath?"The proof image uploaded, but its delivery update is not confirmed. Do not upload it again yet; refresh the trip and check its status first.":"The delivery update could not be confirmed. Refresh before retrying.";return false;}
+    if(!confirmedEvent?.id){
+     if(proofPath&&eventLookupConfirmed&&isCurrent()){
+      // The database confirmed that no event references this upload. Storage RLS
+      // permits deletion only by this booking's assigned driver while the object
+      // remains unreferenced and the booking is active.
+      const {error:cleanupError}=await db.storage.from("delivery-proof").remove([proofPath]);
+      if(!isCurrent())return;
+      status.textContent=cleanupError
+       ?"The delivery update failed. Its unused proof image could not be removed automatically; contact TIMOVO support before retrying."
+       :"The delivery update failed and its unused proof image was safely removed. Refresh the trip before retrying.";
+     }else{
+      status.textContent=proofPath?"The proof image uploaded, but its delivery update is not confirmed. Do not upload it again yet; refresh the trip and check its status first.":"The delivery update could not be confirmed. Refresh before retrying.";
+     }
+     return false;
+    }
    }
    status.textContent="Delivery update saved and confirmed.";
    await refresh();
