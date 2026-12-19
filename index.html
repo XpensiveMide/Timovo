@@ -8123,37 +8123,79 @@ function renderDriverDeliveryPanel(card,trip,delivery,events,eventsError,isCurre
    controls.forEach(control=>{if(control.isConnected)control.disabled=false;});
   }
  };
+ const confirmationPanel=document.createElement("section");
+ confirmationPanel.hidden=true;
+ confirmationPanel.style.cssText="margin-top:10px;padding:12px;border:1px solid #d6dfd2;border-radius:10px;background:#fff";
+ confirmationPanel.setAttribute("aria-live","polite");
+ const showConfirmation=(eventType,label,file=null,requiresNote=false)=>{
+  if(!isCurrent()||deliveryUpdateInProgress)return;
+  confirmationPanel.replaceChildren();
+  confirmationPanel.hidden=false;
+  const heading=document.createElement("strong");heading.textContent=label;
+  const explanation=document.createElement("p");explanation.className="muted";
+  explanation.textContent=file
+   ?"Confirm the parcel has been handed to the named recipient at the correct destination. The private proof image will be uploaded and the delivery marked completed."
+   :requiresNote
+    ?"Briefly explain what happened. Enter between 5 and 500 characters."
+    :"Confirm this delivery milestone is accurate before saving it.";
+  confirmationPanel.append(heading,explanation);
+  let noteInput=null;
+  if(requiresNote){
+   noteInput=document.createElement("textarea");noteInput.rows=3;noteInput.maxLength=500;
+   noteInput.placeholder="Describe the delivery attempt or reason for unsuccessful delivery";
+   noteInput.setAttribute("aria-label","Delivery update explanation");
+   noteInput.style.cssText="width:100%;box-sizing:border-box;margin:6px 0";
+   confirmationPanel.appendChild(noteInput);
+  }
+  const confirm=document.createElement("button");confirm.type="button";confirm.textContent=file?"Confirm delivery and upload proof":"Confirm update";
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel";
+  cancel.style.marginLeft="8px";
+  cancel.addEventListener("click",()=>{
+   if(!isCurrent())return;
+   confirmationPanel.hidden=true;confirmationPanel.replaceChildren();
+  });
+  confirm.addEventListener("click",async()=>{
+   if(!isCurrent()||confirm.disabled||deliveryUpdateInProgress)return;
+   const note=noteInput?(noteInput.value||"").trim():(file?"Delivery completed; proof image recorded.":"");
+   if(requiresNote&&(note.length<5||note.length>500)){
+    explanation.textContent="Please enter an explanation between 5 and 500 characters.";
+    noteInput.focus();return;
+   }
+   confirm.disabled=true;cancel.disabled=true;
+   confirm.textContent="Saving update…";
+   await addEvent(eventType,file,note);
+   if(isCurrent()&&confirmationPanel.isConnected){
+    confirmationPanel.hidden=true;confirmationPanel.replaceChildren();
+   }
+  });
+  confirmationPanel.append(confirm,cancel);
+  (noteInput||confirm).focus();
+ };
  const action=(eventType,label,needsProof=false)=>{
   const button=document.createElement("button");button.type="button";button.className="secondary";
   button.style.cssText="width:100%;margin-top:7px";
   button.textContent=label;
   if(needsProof){
    const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";picker.capture="environment";picker.hidden=true;
-   picker.addEventListener("change",async()=>{
+   picker.addEventListener("change",()=>{
     const file=picker.files?.[0];picker.value="";
-    if(!file)return;
-    if(!isCurrent())return;
-    const confirmation=window.confirm("Confirm that the parcel has been handed to the named recipient at the correct destination. Upload this proof image and mark the delivery completed?");
-    if(!confirmation)return;
-    await addEvent(eventType,file,"Delivery completed; proof image recorded.");
+    if(!file||!isCurrent())return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>5*1024*1024){
+     status.textContent="Choose a JPEG, PNG or WebP proof image up to 5 MB.";return;
+    }
+    showConfirmation(eventType,label,file,false);
    });
    panel.appendChild(picker);
-   button.addEventListener("click",()=>{if(isCurrent()&&!button.disabled)picker.click();});
+   button.addEventListener("click",()=>{if(isCurrent()&&!button.disabled&&!deliveryUpdateInProgress)picker.click();});
   }else{
-   button.addEventListener("click",async()=>{
-    if(!isCurrent()||button.disabled)return;
-    let note="";
-    if(eventType==="delivery_attempted"||eventType==="failed_delivery"){
-     note=(window.prompt("Briefly record what happened (5–500 characters):")||"").trim();
-     if(note.length<5||note.length>500){status.textContent="Enter a short explanation between 5 and 500 characters.";return;}
-    }else if(!window.confirm("Confirm this delivery milestone is accurate?"))return;
-    button.disabled=true;
-    try{await addEvent(eventType,null,note);}
-    finally{if(isCurrent()&&button.isConnected)button.disabled=false;}
+   button.addEventListener("click",()=>{
+    if(!isCurrent()||button.disabled||deliveryUpdateInProgress)return;
+    showConfirmation(eventType,label,null,eventType==="delivery_attempted"||eventType==="failed_delivery");
    });
   }
   panel.appendChild(button);
  };
+ panel.appendChild(confirmationPanel);
  if(delivery.delivery_status==="awaiting_pickup")action("picked_up","Confirm parcel picked up");
  if(["picked_up","delivery_attempted"].includes(delivery.delivery_status))action("in_transit","Resume parcel in transit");
  if(["picked_up","in_transit"].includes(delivery.delivery_status))action("delivery_attempted","Record delivery attempt");
