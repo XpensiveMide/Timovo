@@ -18,6 +18,15 @@ if(proofViewerStart<0||proofRequest<0||
  throw new Error("Passenger proof viewer must request temporary private URLs on demand, prevent duplicate requests, and allow retry after image failure.");
 }
 
+// Driver delivery milestones must use accessible in-app confirmation, not browser pop-ups.
+const driverDeliveryStart=html.indexOf("function renderDriverDeliveryPanel(");
+const driverDeliveryEnd=html.indexOf("\\nfunction ",driverDeliveryStart+10);
+const driverDelivery=driverDeliveryStart>=0&&driverDeliveryEnd>driverDeliveryStart?html.slice(driverDeliveryStart,driverDeliveryEnd):"";
+for(const token of ["const confirmationPanel=document.createElement(\\"section\\")","const showConfirmation=(eventType,label,file=null,requiresNote=false)=>","Confirm delivery and upload proof","aria-live","noteInput.maxLength=500","deliveryUpdateInProgress","Choose a JPEG, PNG or WebP proof image up to 5 MB."]) {
+ if(!driverDelivery.includes(token))throw new Error("Driver delivery confirmation must retain accessible in-app confirmation, bounded notes and upload protections: "+token);
+}
+if(driverDelivery.includes("window.confirm(")||driverDelivery.includes("window.prompt("))throw new Error("Driver delivery actions must not use browser confirmation or prompt pop-ups.");
+
 // Mobile layout guardrails: retain the device viewport, stack the public landing
 // columns at phone widths, and keep keyboard focus visibly distinguishable.
 if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
