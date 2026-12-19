@@ -284,6 +284,39 @@ if (profileSave.includes("updated_at") || profileSave.includes("role:")) {
   throw new Error("Profile editor must not submit system-managed timestamp or role fields.");
 }
 
+ // Profile saves must validate and normalize user input before any write,
+ // confirm the signed-in identity before the database update, and never show
+ // success when the database response is missing, mismatched or unsuccessful.
+ for (const value of [
+  "const full_name=nameField.value.trim();",
+  "const phone=phoneField.value.trim();",
+  "full_name.length<2||full_name.length>100",
+  'const compactPhone=phone.replace(/[\\s().-]/g,"");',
+  "/^0[789]\\d{9}$/.test(compactPhone)",
+  'normalizedPhone="+234"+compactPhone.slice(1)',
+  '/^\\+?[1-9]\\d{7,14}$/.test(compactPhone)',
+  'status.textContent="Your sign-in could not be confirmed. Sign in again before updating your profile."',
+  'status.textContent="Your profile could not be saved. Check your connection and try again."',
+  'status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again."',
+  'status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again."',
+  'status.textContent="The save response could not be confirmed. Refresh your profile to verify the saved details before retrying."',
+  'finally{\n  if(isProfileContextCurrent())button.disabled=false;'
+ ]) requireText(profileSave,value,"profile save validation/recovery invariant: "+value);
+ const profileWriteIndex=profileSave.indexOf('.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl})');
+ const profileAuthIndex=profileSave.indexOf('authResult.data?.user?.id!==profileUserId');
+ const profileSuccessIndex=profileSave.indexOf('message("authMessage","Your profile picture and details have been updated.")');
+ const profileErrorIndex=profileSave.indexOf('if(error){status.textContent=');
+ if(profileAuthIndex<0||profileWriteIndex<0||profileAuthIndex>profileWriteIndex)
+  throw new Error("Profile update must verify the authenticated user before writing the profile row.");
+ if(profileErrorIndex<0||profileSuccessIndex<0||profileErrorIndex>profileSuccessIndex)
+  throw new Error("Profile success must only be reachable after database error and returned-row checks.");
+ if(profileSave.indexOf("button.disabled=true")>profileAuthIndex)
+  throw new Error("Profile save must lock the submit button before asynchronous account verification.");
+ if(profileSave.indexOf("finally{")<profileWriteIndex||profileSave.indexOf("if(isProfileContextCurrent())button.disabled=false;")<0)
+  throw new Error("Profile save must restore the button for the same active account after completion.");
+ if(profileSave.includes("localStorage.setItem")||profileSave.includes("sessionStorage.setItem"))
+  throw new Error("Profile persistence must use the authenticated database record, not browser-only storage.");
+
 // Passenger booking must guard duplicate submissions, validate the route and
 // phone number, enforce schedule bounds, and let the database own final rules.
 const bookingStart = html.indexOf('document.getElementById("bookingForm").addEventListener("submit",async event=>');
