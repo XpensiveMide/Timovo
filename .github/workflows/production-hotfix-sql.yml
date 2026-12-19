@@ -1,0 +1,53 @@
+name: TIMOVO production hotfix SQL regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/2026122010*.sql'
+      - 'supabase/migrations/20261220101500_allow_partnership_support_category.sql'
+      - 'supabase/tests/production_hotfix_fixture.sql'
+      - 'supabase/tests/production_hotfix_regression.sql'
+      - '.github/workflows/production-hotfix-sql.yml'
+permissions:
+  contents: read
+jobs:
+  postgres-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated schema fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/production_hotfix_fixture.sql
+      - name: Apply five hotfix migrations in order
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for migration in \
+            20261220100000_normalize_immediate_dispatch_vehicle_categories.sql \
+            20261220101000_normalize_scheduled_dispatch_vehicle_categories.sql \
+            20261220101500_allow_partnership_support_category.sql \
+            20261220102000_accept_partnership_support_cases.sql \
+            20261220103000_reject_blank_driver_vehicle_arrangement.sql
+          do
+            psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"
+          done
+      - name: Verify dispatch, support and driver validation regressions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/production_hotfix_regression.sql
