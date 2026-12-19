@@ -48,6 +48,17 @@ if(!html.includes('timelineButton.textContent="View delivery activity"')||
    !html.includes("timelineLoaded"))throw new Error("Passenger delivery activity must load on demand, prevent duplicate requests, and retain a per-booking 30-event limit.");
 if(!html.includes('proofButton.textContent="Reload proof image"')||!html.includes('createSignedUrl(event.proof_object_path,300)'))throw new Error("Passenger proof images must retain private, on-demand signed-link retry behaviour.");
 
+// Driver courier timelines must be loaded per trip only when the driver opens them.
+const driverHistoryStart=html.indexOf("const deliveryIds=");
+const driverHistoryEnd=html.indexOf("data.forEach(trip =>",driverHistoryStart);
+const driverHistory=driverHistoryStart>=0&&driverHistoryEnd>driverHistoryStart?html.slice(driverHistoryStart,driverHistoryEnd):"";
+if(driverHistory.includes("Promise.all(deliveryIds.map")||driverHistory.includes('from("delivery_tracking_events")'))throw new Error("Driver active-trip refresh must not fetch every delivery timeline eagerly.");
+if(!driverDelivery.includes('historyButton.textContent="View delivery activity"')||
+   !driverDelivery.includes('historyButton.addEventListener("click",loadDeliveryHistory)')||
+   !driverDelivery.includes('.eq("booking_id",trip.id).order("created_at",{ascending:false}).limit(30)')||
+   !driverDelivery.includes("historyRequestInProgress")||
+   !driverDelivery.includes("isCurrent()"))throw new Error("Driver delivery activity must load on demand with a per-trip 30-event limit, duplicate-request protection and stale-account guards.");
+
 // Mobile layout guardrails: retain the device viewport, stack the public landing
 // columns at phone widths, and keep keyboard focus visibly distinguishable.
 if (!/<meta\s+name=["']viewport["']\s+content=["']width=device-width,initial-scale=1["']/i.test(html)) {
