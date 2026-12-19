@@ -350,10 +350,15 @@ def main():
             (passenger_headers, "Passenger"),
             (outsider_headers, "Unrelated user"),
         ):
-            request(
+            status, payload, _ = request(
                 "DELETE", f"{api}/storage/v1/object/delivery-proof",
-                headers, {"prefixes": [orphan_proof_path]}, expected={400, 403}
+                headers, {"prefixes": [orphan_proof_path]}, expected={200, 400, 403}
             )
+            # Storage may return HTTP 200 with an empty array when RLS hides
+            # the object from the caller. That is a denial, not a successful
+            # deletion; a non-empty removal result would be a security failure.
+            if status == 200 and (not isinstance(payload, list) or payload):
+                fail(f"{label} unexpectedly deleted an unreferenced delivery proof: {payload!r}")
             print(f"PASS: {label} cannot delete an unreferenced delivery proof")
         request(
             "DELETE", f"{api}/storage/v1/object/delivery-proof",
