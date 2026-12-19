@@ -5958,7 +5958,7 @@ async function loadBookingsInternal(loadId){
         const proofStatus=document.createElement("small");proofStatus.className="muted";proofStatus.textContent="Proof of delivery is available privately.";
         const proofButton=document.createElement("button");proofButton.type="button";proofButton.className="secondary";
         proofButton.textContent="View proof image";proofButton.style.cssText="display:block;margin-top:7px";
-        let proofBusy=false;
+        let proofBusy=false,proofImage=null;
         const loadPrivateProof=async()=>{
          if(proofBusy||!isCurrentPassengerLoad()||!proof.isConnected)return;
          proofBusy=true;proofButton.disabled=true;proofButton.textContent="Loading proof…";
@@ -5972,9 +5972,12 @@ async function loadBookingsInternal(loadId){
           image.style.cssText="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;border-radius:8px;margin-top:6px";
           image.addEventListener("error",()=>{
            if(!isCurrentPassengerLoad()||!proof.isConnected)return;
-           image.remove();proofStatus.textContent="The temporary link expired or the image could not load. Try again.";
+           image.remove();if(proofImage===image)proofImage=null;
+           proofStatus.textContent="The temporary link expired or the image could not load. Try again.";
            proofButton.disabled=false;proofButton.textContent="Reload proof image";
           });
+          if(proofImage?.isConnected)proofImage.remove();
+          proofImage=image;
           proof.appendChild(image);proofStatus.textContent="Private proof image · temporary access";
           proofButton.textContent="Reload proof image";
          }catch(_){
