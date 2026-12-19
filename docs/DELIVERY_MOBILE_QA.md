@@ -78,6 +78,22 @@ Use a synthetic driver assigned to the synthetic delivery.
 - [ ] A network failure displays a recoverable message and does not falsely show a successful status update.
 - [ ] A failed event write does not display the milestone as completed.
 
+## Administrator failed-delivery queue checks
+
+Use only the disposable local Supabase stack or an isolated staging project with synthetic records and an administrator test account.
+
+- [ ] The queue is visible only after the existing administrator MFA verification succeeds.
+- [ ] An expired or locked administrator session clears the queue and does not leave stale delivery data visible.
+- [ ] Refresh and query failures clear prior results and show an explicit refresh failure.
+- [ ] The queue includes only unsuccessful Express and Logistics bookings from the latest 100 bookings.
+- [ ] The displayed date is labelled **Booking created**; do not interpret it as the time the delivery failed.
+- [ ] The queue shows only the booking reference, route, city/state, driver-assignment indicator, and booking creation date.
+- [ ] Recipient contact details, delivery notes, proof URLs, and storage object paths are not displayed.
+- [ ] The queue has no retry, reassignment, close, booking mutation, form, button, or navigation action.
+- [ ] Administrators cannot bypass participant-only delivery-event access by querying event history directly.
+
+The failed-delivery queue is intentionally read-only. Support recovery actions and administrator access to delivery-event history are not implemented by this release.
+
 ## Release evidence to record
 
 For each test, record: device/browser, test environment, scenario, pass/fail, and a short note. Do not include real customer personal data or authentication secrets.
