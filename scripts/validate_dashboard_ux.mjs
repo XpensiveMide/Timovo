@@ -20,9 +20,19 @@ if(proofViewerStart<0||proofRequest<0||
 
 // Driver delivery milestones must use accessible in-app confirmation, not browser pop-ups.
 const driverDeliveryStart=html.indexOf("function renderDriverDeliveryPanel(");
-const driverDeliveryFunctionEnd=html.indexOf("\nfunction ",driverDeliveryStart+10);\nconst driverDeliveryAsyncEnd=html.indexOf("\nasync function ",driverDeliveryStart+10);\nconst driverDeliveryEnd=[driverDeliveryFunctionEnd,driverDeliveryAsyncEnd].filter(index=>index>driverDeliveryStart).sort((a,b)=>a-b)[0]??-1;
+const driverDeliveryFunctionEnd=html.indexOf("\nfunction ",driverDeliveryStart+10);
+const driverDeliveryAsyncEnd=html.indexOf("\nasync function ",driverDeliveryStart+10);
+const driverDeliveryEnd=[driverDeliveryFunctionEnd,driverDeliveryAsyncEnd].filter(index=>index>driverDeliveryStart).sort((a,b)=>a-b)[0]??-1;
 const driverDelivery=driverDeliveryStart>=0&&driverDeliveryEnd>driverDeliveryStart?html.slice(driverDeliveryStart,driverDeliveryEnd):"";
-for(const token of ["const confirmationPanel=document.createElement(\\"section\\")","const showConfirmation=(eventType,label,file=null,requiresNote=false)=>","Confirm delivery and upload proof","aria-live","noteInput.maxLength=500","deliveryUpdateInProgress","Choose a JPEG, PNG or WebP proof image up to 5 MB."]) {
+for(const token of [
+ 'const confirmationPanel=document.createElement("section")',
+ "const showConfirmation=(eventType,label,file=null,requiresNote=false)=>",
+ "Confirm delivery and upload proof",
+ "aria-live",
+ "noteInput.maxLength=500",
+ "deliveryUpdateInProgress",
+ "Choose a JPEG, PNG or WebP proof image up to 5 MB."
+]) {
  if(!driverDelivery.includes(token))throw new Error("Driver delivery confirmation must retain accessible in-app confirmation, bounded notes and upload protections: "+token);
 }
 if(driverDelivery.includes("window.confirm(")||driverDelivery.includes("window.prompt("))throw new Error("Driver delivery actions must not use browser confirmation or prompt pop-ups.");
