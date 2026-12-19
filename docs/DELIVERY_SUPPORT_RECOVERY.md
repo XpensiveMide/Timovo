@@ -14,6 +14,10 @@ Define a safe, auditable support workflow for an Express or Logistics booking wh
 - Never automatically reassign a driver, create a new trip, charge the passenger, or change a fare as a side effect of opening a support case.
 - All recovery operations must be transactional and leave an audit trail.
 
+## Current read-only queue boundary
+
+The first Control Tower queue intentionally reads the booking's `created_at` value and labels it **Booking created**. That timestamp is not the time the driver recorded `failed_delivery`. The current delivery-event SELECT policy grants event history to the booking's passenger and assigned driver, not administrators. Do not broaden that participant policy or query event notes from the browser to obtain a failure timestamp. If support later needs the exact failure time, expose only the minimum event metadata through a narrowly scoped administrator MFA-protected RPC after checking the hardened admin authorization pattern. Keep event notes, coordinates, proof paths, recipient details, and proof URLs out of the initial queue.
+
 ## Proposed support case lifecycle
 
 1. **Needs review** — a case is created or surfaced when a booking enters `failed_delivery`.
