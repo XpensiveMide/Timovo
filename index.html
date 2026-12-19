@@ -5971,7 +5971,7 @@ async function loadBookingsInternal(loadId){
           image.loading="lazy";image.referrerPolicy="no-referrer";
           image.style.cssText="display:block;width:100%;max-width:280px;max-height:220px;object-fit:contain;border-radius:8px;margin-top:6px";
           image.addEventListener("error",()=>{
-           if(!isCurrentPassengerLoad()||!proof.isConnected)return;
+           if(!isCurrentPassengerLoad()||!proof.isConnected||!image.isConnected)return;
            image.remove();if(proofImage===image)proofImage=null;
            proofStatus.textContent="The temporary link expired or the image could not load. Try again.";
            proofButton.disabled=false;proofButton.textContent="Reload proof image";
