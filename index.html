@@ -8042,9 +8042,9 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
  historyStatus.textContent="Open delivery activity to view parcel handover updates.";
  const historyButton=document.createElement("button");historyButton.type="button";historyButton.className="secondary";
  historyButton.textContent="View delivery activity";
- let historyRequestInProgress=false,historyLoaded=false;
+ let historyRequestInProgress=false,historyElement=null;
  const loadDeliveryHistory=async()=>{
-  if(historyRequestInProgress||historyLoaded||!isCurrent()||!panel.isConnected)return;
+  if(historyRequestInProgress||!isCurrent()||!panel.isConnected)return;
   historyRequestInProgress=true;historyButton.disabled=true;historyButton.textContent="Loading activity…";
   historyStatus.textContent="Loading delivery activity…";
   try{
@@ -8053,7 +8053,6 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
     .eq("booking_id",trip.id).order("created_at",{ascending:false}).limit(30);
    if(!isCurrent()||!panel.isConnected)return;
    if(error)throw error;
-   historyLoaded=true;
    const history=document.createElement("div");history.style.cssText="display:grid;gap:6px;margin:8px 0";
    (events||[]).slice(0,8).forEach(item=>{
     const line=document.createElement("small");line.className="muted";
@@ -8063,8 +8062,9 @@ function renderDriverDeliveryPanel(card,trip,delivery,isCurrent,refresh){
     line.textContent=label+(timestamp?" · "+timestamp:"")+(item.proof_object_path?" · Proof image saved":"")+(item.note?" · "+String(item.note).slice(0,180):"");
     history.appendChild(line);
    });
-   if(history.childElementCount){historyStatus.textContent="Latest delivery updates";panel.insertBefore(history,historyActions);}
-   else historyStatus.textContent="No parcel handover updates have been recorded yet.";
+   if(historyElement)historyElement.remove();
+   if(history.childElementCount){historyStatus.textContent="Latest delivery updates";historyElement=history;panel.insertBefore(history,historyActions);}
+   else{historyElement=null;historyStatus.textContent="No parcel handover updates have been recorded yet."; }
    historyButton.textContent="Refresh delivery activity";
   }catch(_){
    if(isCurrent()&&panel.isConnected){historyStatus.textContent="Delivery activity could not be loaded. Try again.";historyButton.textContent="Try again";}
