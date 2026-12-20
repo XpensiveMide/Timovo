@@ -326,7 +326,7 @@ jobs:
           path = pathlib.Path(sys.argv[1])
           text = path.read_text()
           text = text.replace('project_id = "timovo-backup-probe"', 'project_id = "timovo-auth-restore-target"')
-          text = text.replace('port = 54322', 'port = 55322\\nshadow_port = 55320')
+          text = text.replace('port = 54322', 'port = 55322\nshadow_port = 55320')
           text = text.replace('[api]\nenabled = true', '[api]\nenabled = true\nport = 55321')
           path.write_text(text)
           PY
