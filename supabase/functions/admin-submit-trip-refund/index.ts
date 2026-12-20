@@ -143,19 +143,40 @@ Deno.serve(async (req) => {
 
   const providerStatus = String(refundData.status ?? "pending").toLowerCase();
   const allowed = ["pending", "processing", "processed", "failed"];
-  const status = providerStatus === "needs-attention" ? "needs_attention" :
+  let status = providerStatus === "needs-attention" ? "needs_attention" :
     allowed.includes(providerStatus) ? providerStatus : "pending";
-  const { data: saved, error: saveError } = await admin.from("trip_refund_requests").update({
+  let saveQuery = admin.from("trip_refund_requests").update({
     status, provider_status: providerStatus,
     provider_refund_id: refundData.id == null ? null : String(refundData.id),
     provider_refund_reference: String(refundData.reference ?? claim.refund_reference),
     updated_at: new Date().toISOString(),
     processed_at: status === "processed" ? (refundData.refunded_at ?? new Date().toISOString()) : null,
   }).eq("id", claim.request_id)
-    .in("status", ["processing", "needs_attention", "pending", "failed", "processed"])
+    .in("status", ["processing", "needs_attention", "pending", "failed", "processed"]);
+
+  // A stale provider lookup must never move a locally processed refund
+  // backwards. Enforce this in the UPDATE predicate to protect concurrent
+  // webhook/admin requests, then recover the already-processed row if blocked.
+  if (status !== "processed") saveQuery = saveQuery.neq("status", "processed");
+  const { data: savedRow, error: saveError } = await saveQuery
     .select("payment_attempt_id").maybeSingle();
 
   if (saveError) return new Response(JSON.stringify({ error: "Paystack accepted the request but TIMOVO could not save its status. Reconcile using the refund reference.", reference: claim.refund_reference }), { status: 500, headers });
+
+  let saved = savedRow;
+  if (!saved) {
+    const { data: currentRequest, error: currentError } = await admin.from("trip_refund_requests")
+      .select("payment_attempt_id,status").eq("id", claim.request_id).maybeSingle();
+    if (currentError || !currentRequest) {
+      return new Response(JSON.stringify({ error: "Refund status could not be confirmed in TIMOVO. Reconcile using the refund reference.", reference: claim.refund_reference }), { status: 202, headers });
+    }
+    if (currentRequest.status === "processed") {
+      status = "processed";
+      saved = { payment_attempt_id: currentRequest.payment_attempt_id };
+    } else {
+      return new Response(JSON.stringify({ error: "Refund status changed during reconciliation. Retry the lookup; no new refund will be submitted.", reference: claim.refund_reference }), { status: 202, headers });
+    }
+  }
 
   if (status === "processed") {
     let paymentAttemptId = saved?.payment_attempt_id;
