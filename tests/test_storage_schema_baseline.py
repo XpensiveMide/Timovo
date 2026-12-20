@@ -73,7 +73,7 @@ class StorageSchemaBaselineTests(unittest.TestCase):
         self.assertIn("'private-docs'", sql)
         self.assertIn("ARRAY['image/png', 'application/pdf']::text[]", sql)
         self.assertIn('CREATE POLICY "user_uploads"', sql)
-        self.assertIn("WITH CHECK (auth.uid()::text", sql)
+        self.assertIn("WITH CHECK ((auth.uid()::text", sql)
         self.assertNotIn("INSERT INTO storage.objects", sql)
         self.assertNotIn("storage.objects rows", sql)
         self.assertIn("1 buckets and 1 policies", result.stdout)
