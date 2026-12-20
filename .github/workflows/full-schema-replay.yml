@@ -14,8 +14,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: timovo-schema-replay-${{ github.run_id }}
-  cancel-in-progress: false
+  # Keep only the newest replay for this feature branch; every run uses an
+  # isolated disposable database, so superseded runs can be safely cancelled.
+  group: timovo-schema-replay-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   replay:
