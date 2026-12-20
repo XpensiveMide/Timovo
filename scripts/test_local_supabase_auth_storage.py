@@ -287,14 +287,25 @@ def main():
         "vehicle_type": "car", "customer_offer": None,
         "currency": "NGN", "scheduled_at": None
     }
-    _, booking_insert, _ = rest(
+    # Match the production UI exactly: it inserts without requesting a
+    # representation. RETURNING would additionally invoke the SELECT policy,
+    # which is a separate permission check and is not part of the live flow.
+    rest(
         "POST", "bookings", users["other"]["token"], booking_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}
     )
-    if not isinstance(booking_insert, list) or len(booking_insert) != 1:
-        fail("Passenger could not create its own pending booking")
-    booking_id = booking_insert[0].get("id")
-    if not booking_id or booking_insert[0].get("status") != "pending" or booking_insert[0].get("driver_id") is not None:
+    _, passenger_booking, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=("customer_id=eq." + passenger_id +
+               "&city=eq.Igbara-Odo&pickup=eq.TIMOVO%20CI%20pickup"
+               "&select=id,customer_id,status,driver_id&order=created_at.desc&limit=1"),
+        expected={200}
+    )
+    if not isinstance(passenger_booking, list) or len(passenger_booking) != 1:
+        fail("Passenger could not reload its own newly created booking")
+    booking_id = passenger_booking[0].get("id")
+    if (not booking_id or passenger_booking[0].get("status") != "pending"
+        or passenger_booking[0].get("driver_id") is not None):
         fail("New passenger booking did not remain pending and unassigned")
     _, passenger_booking, _ = rest(
         "GET", "bookings", users["other"]["token"],
