@@ -20,10 +20,14 @@ def api(path, method="GET", payload=None):
         raise RuntimeError("Supabase Storage API HTTP " + str(exc.code)) from None
 
 def safe_path(value):
-    p = pathlib.PurePosixPath(value)
-    if p.is_absolute() or not value or any(part in ("", ".", "..") for part in p.parts):
+    if not isinstance(value, str) or not value or "\\" in value or any(ord(ch) < 32 for ch in value):
         raise RuntimeError("Unsafe object path returned by Storage")
-    return p
+    parts = value.split("/")
+    if value.startswith("/") or any(part in ("", ".", "..") for part in parts):
+        raise RuntimeError("Unsafe object path returned by Storage")
+    if parts[0].endswith(":"):
+        raise RuntimeError("Unsafe cross-platform object path returned by Storage")
+    return pathlib.PurePosixPath(value)
 
 def main():
     output = pathlib.Path(sys.argv[1])
@@ -37,10 +41,11 @@ def main():
             bucket_id = bucket.get("id")
             if not isinstance(bucket_id, str) or not bucket_id:
                 raise RuntimeError("Invalid bucket metadata")
-            dest = root / bucket_id
-            dest.mkdir(parents=True, exist_ok=True)
-            if "/" in bucket_id or bucket_id in (".", ".."):
+            bucket_path = safe_path(bucket_id)
+            if len(bucket_path.parts) != 1:
                 raise RuntimeError("Unsafe bucket ID returned by Storage")
+            dest = root / bucket_path
+            dest.mkdir(parents=True, exist_ok=True)
             bucket_record = {
                 "id": bucket_id,
                 "name": bucket.get("name"),
