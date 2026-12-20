@@ -129,7 +129,7 @@ Official guidance: https://supabase.com/kb/troubleshooting/migrating-auth-users-
 
 ## Isolated Auth restore and GoTrue sign-in drill
 
-The local Supabase integration workflow now provisions a second, independently named local Supabase stack on separate loopback ports. It exports only synthetic auth-schema data from the source stack with pg_dump --data-only, leaving the destination's own Auth migration ledger intact. The export is replayed into the fresh destination's already-migrated Auth schema; no production project or credentials are involved.
+The local Supabase integration workflow now provisions a second, independently named local Supabase stack on separate loopback API, database, and shadow-database ports. It exports only synthetic auth-schema data from the source stack with pg_dump --data-only, leaving the destination's own Auth migration ledger intact. The export is replayed into the fresh destination's already-migrated Auth schema; no production project or credentials are involved.
 
 The source fixture creates two synthetic users: one exercises session and TOTP-factor export coverage, and a separate confirmed email/password account is reserved for the restore acceptance check. After replay, the workflow calls the destination GoTrue password-token endpoint and requires a non-empty access token and the expected synthetic email. This is a real Auth-service sign-in check against the restored password hash, not merely a SQL row-count assertion.
 
