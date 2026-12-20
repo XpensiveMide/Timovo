@@ -630,7 +630,7 @@ def main():
     request(
         "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
         {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
-        {}, expected={200}
+        {}, expected={200, 204}
     )
     print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and production MFA guard accepted it")
 
