@@ -38,7 +38,7 @@ The Storage archive contains object bytes and a manifest. The pinned CLI synthet
 
 ## Restore rollback behavior and limits
 
-The loopback-only Storage restore utility tracks buckets created during the current invocation and records each intended object path before sending its upload request. This ordering is deliberate: the server may commit an upload even if the client loses the response. If a later operation fails, it attempts to delete the recorded object paths and then delete only the newly created buckets, in reverse creation order. A DELETE for an object that was never created is harmless. It does not delete pre-existing buckets or objects.
+The loopback-only Storage restore utility records each intended bucket before sending its create request and each intended object path before sending its upload request. This ordering is deliberate: the server may commit either operation even if the client loses the response. If a later operation fails, it attempts to delete the recorded object paths and then delete only the intended new buckets, in reverse creation order. DELETE requests for resources that were never created are harmless. It does not delete pre-existing buckets or objects.
 
 A synthetic regression test now forces a download/verification failure after an object upload and confirms that the utility issues both the object cleanup and bucket deletion requests. This test passed in GitHub Actions run #285. It verifies the rollback request sequence against a mocked Storage API; it does not prove that a live Storage service will always accept the cleanup requests.
 
