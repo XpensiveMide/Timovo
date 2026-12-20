@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isRefundReconciliationTransactionStatus } from "../paystack-webhook/helpers.ts";
+import { submitOrReconcilePaystackRefund } from "./refund_submission.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://timovo.pages.dev",
@@ -69,48 +70,38 @@ Deno.serve(async (req) => {
   if (!body.request_id || !/^[0-9a-f-]{36}$/i.test(body.request_id)) return new Response(JSON.stringify({ error: "A valid refund request is required." }), { status: 400, headers });
 
   const { data: claim, error: claimError } = await userClient.rpc("admin_claim_trip_refund_submission", { p_request_id: body.request_id });
-  if (claimError || !claim?.payment_reference || !claim?.refund_reference || !Number.isSafeInteger(Number(claim.amount_kobo))) {
+  if (claimError || !claim?.payment_reference || !claim?.refund_reference ||
+      !Number.isSafeInteger(Number(claim.amount_kobo)) ||
+      !Number.isSafeInteger(Number(claim.payment_amount_kobo)) ||
+      claim.currency !== "NGN" ||
+      (claim.submission_allowed !== true && claim.reconciliation_only !== true)) {
     return new Response(JSON.stringify({ error: claimError?.message ?? "Refund could not be prepared." }), { status: 409, headers });
   }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const paystackResponse = await fetch("https://api.paystack.co/refund", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      transaction: claim.payment_reference,
-      amount: Number(claim.amount_kobo),
-      currency: "NGN",
-      reference: claim.refund_reference,
-      customer_note: "TIMOVO trip refund",
-      merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
-    }),
-  }).catch(() => null);
+  const refundData = await submitOrReconcilePaystackRefund(fetch, secret, {
+    request_id: claim.request_id,
+    payment_reference: claim.payment_reference,
+    refund_reference: claim.refund_reference,
+    amount_kobo: Number(claim.amount_kobo),
+    payment_amount_kobo: Number(claim.payment_amount_kobo),
+    currency: claim.currency,
+    submission_allowed: claim.submission_allowed === true,
+    reconciliation_only: claim.reconciliation_only === true,
+  });
 
-  if (!paystackResponse) return new Response(JSON.stringify({ status: "processing", message: "Submission outcome is being reconciled. Do not submit another refund." }), { status: 202, headers });
-  const result = await paystackResponse.json().catch(() => ({}));
-  let refundData = result?.data;
-  if (!paystackResponse.ok || !result?.status || !refundData) {
-    const lookupUrl = new URL("https://api.paystack.co/refund");
-    lookupUrl.searchParams.set("reference", claim.refund_reference);
-    const lookupResponse = await fetch(lookupUrl, { headers: { Authorization: `Bearer ${secret}` } }).catch(() => null);
-    const lookup = lookupResponse ? await lookupResponse.json().catch(() => ({})) : {};
-    const existing = Array.isArray(lookup?.data) ? lookup.data.find((item: any) => String(item?.reference ?? "") === claim.refund_reference) : null;
-    if (lookupResponse?.ok && lookup?.status && existing) {
-      const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(claim.payment_reference)}`, { headers: { Authorization: `Bearer ${secret}` } }).catch(() => null);
-      const txResult = txResponse ? await txResponse.json().catch(() => ({})) : {};
-      const txId = txResult?.data?.id;
-      const refundTxId = typeof existing.transaction === "object" ? existing.transaction?.id : existing.transaction;
-      if (!txResponse?.ok || !txResult?.status || txResult?.data?.reference !== claim.payment_reference ||
-          String(refundTxId) !== String(txId) || existing.currency !== "NGN" || Number(existing.amount) !== Number(claim.amount_kobo)) {
-        await admin.from("trip_refund_requests").update({ status: "needs_attention", provider_status: "duplicate_reference_unverified", updated_at: new Date().toISOString() }).eq("id", claim.request_id).eq("status", "processing");
-        return new Response(JSON.stringify({ status: "needs_attention", message: "Paystack may already hold this refund. TIMOVO has paused retries pending verification." }), { status: 202, headers });
-      }
-      refundData = existing;
-    } else {
-      await admin.from("trip_refund_requests").update({ status: "needs_attention", provider_status: "submission_outcome_unconfirmed", updated_at: new Date().toISOString() }).eq("id", claim.request_id).eq("status", "processing");
-      return new Response(JSON.stringify({ status: "needs_attention", message: "Paystack's response could not confirm whether the refund was accepted. TIMOVO has paused retries to prevent a duplicate refund." }), { status: 202, headers });
-    }
+  if (!refundData) {
+    await admin.from("trip_refund_requests").update({
+      status: "needs_attention",
+      provider_status: "submission_outcome_unconfirmed",
+      provider_refund_reference: claim.refund_reference,
+      updated_at: new Date().toISOString(),
+    }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+    return new Response(JSON.stringify({
+      status: "needs_attention",
+      reference: claim.refund_reference,
+      message: "Paystack's refund could not be verified. Automatic resubmission is blocked; another attempt can only look up this reference.",
+    }), { status: 202, headers });
   }
 
   // Bind every Paystack response (including the normal success response) to
@@ -130,6 +121,7 @@ Deno.serve(async (req) => {
     verifiedTransactionResponse?.ok && verifiedTransactionResult?.status &&
     verifiedTransaction?.reference === claim.payment_reference &&
     verifiedTransaction?.currency === "NGN" &&
+    Number(verifiedTransaction?.amount) === Number(claim.payment_amount_kobo) &&
     Number.isSafeInteger(Number(verifiedTransaction?.id)) &&
     refundTransactionId != null &&
     String(refundTransactionId) === String(verifiedTransaction.id) &&
