@@ -578,18 +578,16 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
-    # An allow-listed admin at AAL1 must still fail the actual SECURITY DEFINER check.
-    rpc_headers = {
+    # An allow-listed admin at AAL1 must fail the same MFA guard used by production RPCs.
+    aal1_headers = {
         "apikey": anon,
         "Authorization": f"Bearer {users['admin']['token']}",
     }
-    _, aal1_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
-        rpc_headers, {}, expected={200}
+    request(
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
+        aal1_headers, {}, expected={400, 401, 403}
     )
-    if aal1_result is not False:
-        fail(f"Admin at AAL1 unexpectedly passed is_admin_aal2: {aal1_result!r}")
-    print("PASS: real AAL1 admin session is not treated as MFA-verified")
+    print("PASS: production assert_admin_mfa rejects an allow-listed AAL1 admin")
 
     # Enrol and verify a real local TOTP factor, then inspect the signed JWT assurance claim.
     _, enrolled, _ = request(
