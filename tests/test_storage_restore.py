@@ -124,14 +124,32 @@ class StorageRestoreTests(unittest.TestCase):
                         archive, "http://127.0.0.1:54321", "synthetic-key"
                     )
 
-            self.assertIn(
-                ("object/restored-source-private", "DELETE"),
-                calls
-            )
-            self.assertIn(
-                ("bucket/restored-source-private", "DELETE"),
-                calls
-            )
+            self.assertIn(("object/restored-source-private", "DELETE"), calls)
+            self.assertIn(("bucket/restored-source-private", "DELETE"), calls)
+
+    def test_bucket_creation_response_failure_still_schedules_bucket_cleanup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive, _ = self.make_archive(pathlib.Path(temp))
+            calls = []
+
+            def fake_request(base, key, path, method="GET", payload=None, raw=None,
+                             content_type=None, opener=None):
+                calls.append((path, method))
+                if path == "bucket" and method == "GET":
+                    return b"[]"
+                if path == "bucket" and method == "POST":
+                    # Simulate server-side bucket creation followed by a lost response.
+                    raise RuntimeError("simulated connection loss after bucket commit")
+                return b"{}"
+
+            with patch.object(module, "request", side_effect=fake_request):
+                with self.assertRaisesRegex(RuntimeError, "newly created prefixed buckets were rolled back"):
+                    module.restore_archive(
+                        archive, "http://127.0.0.1:54321", "synthetic-key"
+                    )
+
+            self.assertIn(("bucket/restored-source-private", "DELETE"), calls)
+            self.assertNotIn(("object/restored-source-private", "DELETE"), calls)
 
     def test_reports_incomplete_rollback_without_exposing_cleanup_errors(self):
         with tempfile.TemporaryDirectory() as temp:
