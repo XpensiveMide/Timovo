@@ -527,6 +527,10 @@ def main():
         "POST", "driver_locations", users["observer"]["token"],
         location_payload, expected={400, 401, 403}
     )
+    # The production trigger allows one write per booking/driver every 3 seconds.
+    # Wait beyond that enforced interval so this test exercises the permitted
+    # update path rather than accidentally testing the rate-limit rejection.
+    time.sleep(3.2)
     _, updated_location, _ = rest(
         "PATCH", "driver_locations", users["driver"]["token"],
         {"latitude": 7.51},
