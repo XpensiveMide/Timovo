@@ -107,6 +107,45 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Better language support and voice UX.
 - Shared rate limiting, monitoring and privacy-safe operational metrics.
 
+## Pillar 6 — Passenger Benefits and Loyalty
+
+### Planned — not yet implemented
+- **TIMOVO Passenger Rewards:** earn points only after eligible completed trips; show the points earned, balance, expiry rules and redemption value clearly.
+- **Ride credits:** introductory and campaign credits with explicit eligibility, expiry and maximum-use rules.
+- **Refer and earn:** reward the inviter only after the invited passenger completes the qualifying trip or trips; prevent self-referrals, duplicate accounts and referral farming.
+- **Frequent-traveller benefits:** milestone rewards and carefully budgeted offers for repeat passengers.
+- **Family and group travel:** passenger-controlled trip sharing and family-friendly booking tools, with clear consent and privacy boundaries.
+- **Service recovery:** transparent, human-reviewed credits for qualifying service failures, separate from safety investigations and refunds.
+- **Passenger support priority:** clear routes for lost property, cancellations, fare disputes, payment issues and safety reports.
+
+### Financial and fairness safeguards
+- Keep passenger rewards separate from the driver's agreed fare; never silently deduct rewards from driver earnings.
+- Fund credits from an explicit TIMOVO promotion budget or a disclosed, approved platform-funded offer.
+- Set per-user, per-campaign and total-budget caps before activating any reward.
+- Award referral and loyalty points only after the qualifying trip is completed and payment status is appropriately verified.
+- Publish understandable terms, expiry dates, reversal rules for refunded or fraudulent trips, and a support appeal path.
+- Start with modest, measurable campaigns; do not promise permanent discounts or rewards before unit economics support them.
+- Measure repeat-trip rate, redemption cost, contribution margin, fraud rate and passenger satisfaction before expanding.
+
+## Driver Safety — SafeDrive Mode
+
+### Planned — not yet implemented
+- Do not show actionable booking cards or accept/decline controls while the driver is moving.
+- Queue incoming requests and provide at most one brief notification: “A new request is waiting. Stop safely to review.”
+- Require a reliable parked/safe state before revealing request details and enabling acceptance. A speed reading of zero by itself is not proof that a vehicle is safely parked.
+- Do not allow voice acceptance, typing or reading passenger messages while moving; hands-free voice must not become a way to accept bookings while driving.
+- Suppress new booking offers while the driver has an active trip, except for emergency and operational communications.
+- Keep emergency/SOS access available without requiring the driver to browse or type.
+- If movement status is unavailable, stale or uncertain, fail safely by keeping requests queued.
+- Permit turn-by-turn navigation and concise safety-critical prompts; avoid distracting promotional or repeated alerts.
+- Provide short preset passenger updates only when legally and safely usable; otherwise prompt the driver to respond after stopping.
+
+### Implementation and validation requirements
+- Browser geolocation speed is not sufficiently reliable to be the sole safety gate. Evaluate native iOS motion/activity signals and Android activity recognition when native apps are developed.
+- Validate false-positive and false-negative movement detection, device permission denial, GPS loss, background operation and low battery.
+- Review local road-safety and distracted-driving requirements before enabling voice or vehicle-integrated controls.
+- Do not describe SafeDrive as active until the client and server-side dispatch gates, tests and operational monitoring are shipped.
+
 ## Payments and launch controls
 
 - Paystack integration remains in test mode.
