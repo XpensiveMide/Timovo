@@ -36,6 +36,14 @@ The verifier currently checks all 25 TIMOVO public application tables in both sc
 
 The Storage archive contains object bytes and a manifest; whether the filtered CLI data dump also contains Storage metadata must be verified. The separate bucket/policy capture covers configuration, not all object metadata rows. The new loopback restore utility recreates bucket settings and object bytes/MIME type in a prefixed bucket namespace, then downloads and hash-checks the bytes. These components still require reconciliation before a real project restore.
 
+## Restore rollback behavior and limits
+
+The loopback-only Storage restore utility tracks buckets created during the current invocation and object paths successfully uploaded to those buckets. If a later operation fails, it attempts to delete those uploaded objects and then delete only the newly created buckets, in reverse creation order. It does not delete pre-existing buckets or objects.
+
+A synthetic regression test now forces a download/verification failure after an object upload and confirms that the utility issues both the object cleanup and bucket deletion requests. This test passed in GitHub Actions run #285. It verifies the rollback request sequence against a mocked Storage API; it does not prove that a live Storage service will always accept the cleanup requests.
+
+Rollback is best-effort, not transactional. If object or bucket cleanup itself fails, the utility reports that rollback was incomplete. Stop and inspect the target's newly created `restored-*` buckets before retrying; do not assume the target is clean. Never point this utility at a hosted or production project: it refuses non-loopback URLs.
+
 ## Managed-schema customizations
 
 The previous read-only production catalog inspection found three custom triggers on `auth.users` and fourteen custom policies on `storage.objects`. The candidate captures those definitions separately. It does not copy Supabase's internal managed triggers or functions.
