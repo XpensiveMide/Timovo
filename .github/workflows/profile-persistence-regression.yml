@@ -8,6 +8,13 @@ on:
       - "index.html"
       - "scripts/test_local_supabase_auth_storage.py"
       - ".github/workflows/profile-persistence-regression.yml"
+  push:
+    branches:
+      - fix/profile-save-refresh-race
+    paths:
+      - "index.html"
+      - "scripts/test_local_supabase_auth_storage.py"
+      - ".github/workflows/profile-persistence-regression.yml"
   workflow_dispatch:
 
 permissions:
