@@ -138,6 +138,7 @@ jobs:
             20261216190000_dual_workspace_passenger_capabilities.sql \
             20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
             20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
+            20261219010000_reject_legacy_passenger_counteroffers.sql \
             20261218050000_add_approved_passenger_workspace_access.sql \
             20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql \
             20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
@@ -743,7 +744,12 @@ jobs:
               RAISE EXCEPTION 'Anonymous users must not execute fare actions';
             END IF;
 
-            IF has_function_privilege('authenticated',
+            IF NOT has_function_privilege('authenticated',
+              'public.customer_counter_driver_offer(uuid,numeric)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'Passenger legacy counteroffer RPC must remain callable only to return an explicit unsupported response';
+            END IF;
+
+            IF has_function_privilege('anon',
               'public.customer_counter_driver_offer(uuid,numeric)', 'EXECUTE')
               OR has_function_privilege('authenticated',
               'public.driver_respond_to_counteroffer(uuid,boolean)', 'EXECUTE')
@@ -751,10 +757,35 @@ jobs:
               'public.driver_counter_customer_offer(uuid,numeric)', 'EXECUTE')
               OR has_function_privilege('authenticated',
               'public.customer_decline_driver_counteroffer(uuid)', 'EXECUTE') THEN
-              RAISE EXCEPTION 'Legacy fare-negotiation RPCs must remain disabled';
+              RAISE EXCEPTION 'Obsolete driver-side counteroffer RPCs and anonymous passenger access must remain disabled';
             END IF;
           END
           $check$;
+          SQL
+
+      - name: Verify passenger counteroffer RPC returns an explicit unsupported response
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          SET LOCAL ROLE authenticated;
+          DO $counteroffer_check$
+          DECLARE
+            v_message text;
+          BEGIN
+            BEGIN
+              PERFORM public.customer_counter_driver_offer(NULL::uuid, NULL::numeric);
+              RAISE EXCEPTION 'Legacy passenger counteroffer unexpectedly returned success';
+            EXCEPTION WHEN SQLSTATE '0A000' THEN
+              GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
+              IF v_message <> 'Passenger counteroffers are not supported. Accept or decline the driver''s quoted fare.' THEN
+                RAISE EXCEPTION 'Unexpected legacy counteroffer rejection message: %', v_message;
+              END IF;
+            END;
+          END
+          $counteroffer_check$;
+          RESET ROLE;
           SQL
 
       - name: Verify strict driver-set fare state and privacy invariants
