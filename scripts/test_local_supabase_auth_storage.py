@@ -815,6 +815,118 @@ def main():
         fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
     print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
 
+    # Support Centre regression: synthetic users only; no hosted customer data.
+    def support_rpc(name, token=None, payload=None, expected=None):
+        headers = {"apikey": anon}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        return request("POST", f"{api}/rest/v1/rpc/{name}", headers, payload or {}, expected=expected)
+
+    support_rpc("customer_open_support_case", payload={
+        "p_booking_id": None, "p_category": "other", "p_subject": "Anonymous test",
+        "p_message": "Anonymous message test"
+    }, expected={400, 401, 403})
+    support_rpc("customer_list_support_cases", expected={400, 401, 403})
+    support_rpc("customer_send_support_message", payload={
+        "p_case_id": str(uuid.uuid4()), "p_message": "Anonymous reply"
+    }, expected={400, 401, 403})
+
+    _, support_case, _ = support_rpc("customer_open_support_case", users["other"]["token"], {
+        "p_booking_id": booking_id, "p_category": "partnership",
+        "p_subject": "Partnership enquiry", "p_message": "Please explain partnership options."
+    }, expected={200})
+    case_id = support_case.get("case_id")
+    if not case_id or support_case.get("status") != "open":
+        fail("Passenger could not open an owned-booking support case")
+    _, own_cases, _ = support_rpc("customer_list_support_cases", users["other"]["token"], expected={200})
+    if not isinstance(own_cases, list) or not any(c.get("id") == case_id for c in own_cases):
+        fail("Customer could not list its own support case")
+    _, other_cases, _ = support_rpc("customer_list_support_cases", users["observer"]["token"], expected={200})
+    if any(c.get("id") == case_id for c in other_cases):
+        fail("Customer B could list Customer A's support case")
+    _, direct_case_read, _ = rest("GET", "support_cases", users["observer"]["token"],
+        query=f"id=eq.{case_id}&select=id", expected={200})
+    if direct_case_read != []:
+        fail("RLS exposed another customer's support case")
+    _, direct_message_read, _ = rest("GET", "support_case_messages", users["observer"]["token"],
+        query=f"case_id=eq.{case_id}&select=id", expected={200})
+    if direct_message_read != []:
+        fail("RLS exposed another customer's support messages")
+    support_rpc("customer_send_support_message", users["observer"]["token"], {
+        "p_case_id": case_id, "p_message": "Unauthorized cross-customer reply"
+    }, expected={400, 403})
+    support_rpc("customer_open_support_case", users["observer"]["token"], {
+        "p_booking_id": booking_id, "p_category": "trip",
+        "p_subject": "Wrong booking", "p_message": "This booking belongs to someone else."
+    }, expected={400, 403})
+    for category, subject, message in (
+        ("invalid", "Valid subject", "A sufficiently long message."),
+        ("other", "tiny", "A sufficiently long message."),
+        ("other", "Valid subject", "short"),
+    ):
+        support_rpc("customer_open_support_case", users["other"]["token"], {
+            "p_booking_id": None, "p_category": category, "p_subject": subject,
+            "p_message": message
+        }, expected={400, 403})
+    support_rpc("customer_send_support_message", users["other"]["token"], {
+        "p_case_id": case_id, "p_message": "x" * 3001
+    }, expected={400, 403})
+    _, customer_reply, _ = support_rpc("customer_send_support_message", users["other"]["token"], {
+        "p_case_id": case_id, "p_message": "Additional details for the support team."
+    }, expected={200})
+    if customer_reply.get("status") != "sent":
+        fail("Valid customer support reply was not accepted")
+    _, case_messages, _ = rest("GET", "support_case_messages", users["other"]["token"],
+        query=f"case_id=eq.{case_id}&select=id,sender_id,body", expected={200})
+    if not isinstance(case_messages, list) or len(case_messages) < 2:
+        fail("Customer could not read its own support conversation")
+
+    support_rpc("admin_list_support_cases", users["admin"]["token"], {"p_limit": 50}, expected={400, 401, 403})
+    support_rpc("admin_reply_support_case", users["admin"]["token"], {
+        "p_case_id": case_id, "p_message": "AAL1 must not reply.", "p_status": "in_progress"
+    }, expected={400, 401, 403})
+
+    # MFA does not grant administrator privileges by itself.
+    _, observer_enrolled, _ = request("POST", f"{api}/auth/v1/factors",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {"factor_type": "totp", "friendly_name": "TIMOVO non-admin disposable CI"},
+        expected={200, 201})
+    observer_factor = observer_enrolled.get("id")
+    observer_secret = (observer_enrolled.get("totp") or {}).get("secret")
+    if not observer_factor or not observer_secret:
+        fail("Could not enrol the synthetic non-admin TOTP factor")
+    _, observer_challenge, _ = request("POST", f"{api}/auth/v1/factors/{observer_factor}/challenge",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {}, expected={200, 201})
+    _, observer_verified, _ = request("POST", f"{api}/auth/v1/factors/{observer_factor}/verify",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {"challenge_id": observer_challenge.get("id"), "code": totp(observer_secret)}, expected={200})
+    observer_aal2 = observer_verified.get("access_token")
+    if not observer_aal2:
+        fail("Non-admin TOTP verification did not return an elevated session")
+    support_rpc("admin_list_support_cases", observer_aal2, {"p_limit": 50}, expected={400, 401, 403})
+    support_rpc("admin_reply_support_case", observer_aal2, {
+        "p_case_id": case_id, "p_message": "Non-admin must not reply.", "p_status": "in_progress"
+    }, expected={400, 401, 403})
+
+    _, admin_cases, _ = support_rpc("admin_list_support_cases", aal2_token, {"p_limit": 50}, expected={200})
+    if not isinstance(admin_cases, list) or not any(c.get("id") == case_id for c in admin_cases):
+        fail("AAL2 admin could not list the open synthetic support case")
+    _, admin_reply, _ = support_rpc("admin_reply_support_case", aal2_token, {
+        "p_case_id": case_id, "p_message": "TIMOVO support has reviewed your enquiry.",
+        "p_status": "resolved"
+    }, expected={200})
+    if admin_reply.get("status") != "resolved":
+        fail("AAL2 admin could not resolve the synthetic support case")
+    support_rpc("customer_send_support_message", users["other"]["token"], {
+        "p_case_id": case_id, "p_message": "This reply should be rejected after resolution."
+    }, expected={400, 403})
+    _, support_notice, _ = rest("GET", "notifications", users["other"]["token"],
+        query="notification_type=eq.support_case_update&select=id,title", expected={200})
+    if not isinstance(support_notice, list) or not support_notice:
+        fail("Customer did not receive the support-case update notification")
+    print("PASS: Support Centre auth, ownership, booking attachment, RLS privacy, validation, customer replies, admin MFA, notifications and resolved-case lock")
+
     # Verify private-bucket metadata, then seed one fake object with the local service key.
     bucket_query = subprocess.run(
         ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
