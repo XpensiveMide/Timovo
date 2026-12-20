@@ -101,3 +101,14 @@ Never restore over the live TIMOVO project. No production export or restore is a
 - `02-AUTHENTICATION`: custom Auth trigger attachments. Auth account data appears in local synthetic export coverage, but hosted completeness, identity continuity, and supported restore remain unverified.
 
 A green CI run validates code and synthetic fixtures only. Disaster recovery remains incomplete until a separate hosted restore, including Auth identity continuity, succeeds.
+
+
+## Supabase managed restore option (future, paid-only)
+
+Supabase currently documents a beta **Restore to a new project** feature. It can transfer database schema/data, roles, permissions, Auth user data (including hashed passwords and authentication records), and the encryption root key. It does not transfer Storage object bytes/settings, Edge Functions, Auth settings/API keys, Realtime settings, or integrations; those require manual reconfiguration.
+
+This feature is restricted to paid-plan users with physical backups enabled on the source project. The restored project incurs additional monthly costs based on mirrored resources, and Supabase presents cost estimates before starting. It is therefore **not an available zero-cost recovery path for TIMOVO right now**. Do not start a clone, enable paid backups, upgrade the organization, or create a restored project without a separate explicit budget decision.
+
+Official documentation: https://supabase.com/docs/guides/platform/clone-project
+
+This is a potentially stronger future hosted recovery route than hand-replaying managed Auth tables. It does not replace the free synthetic CI work, and it must not be described as tested for TIMOVO until an isolated restore is actually performed and verified.
