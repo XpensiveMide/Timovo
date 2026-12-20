@@ -342,9 +342,8 @@ jobs:
           test -n "$API_URL"
           test -n "$DB_URL"
           test -n "$ANON_KEY"
-          echo "Exporting only synthetic Auth schema data; migration ledger is retained from the fresh target."
-          pg_dump "$DB_URL" --data-only --schema=auth --exclude-table=auth.schema_migrations --no-owner --no-privileges -f "$AUTH_TARGET_ROOT/auth-data.sql"
-          test -s "$AUTH_TARGET_ROOT/auth-data.sql"
+          echo "Using the source Auth-only data export; target migration ledger remains from the fresh stack."
+          test -s "$PROBE_ROOT/exports/auth-data.sql"
           TARGET_USERS="$(psql "$DB_URL" --no-psqlrc -Atqc "SELECT count(*) FROM auth.users")"
           test "$TARGET_USERS" = "0"
           echo "Replaying synthetic Auth rows into the fresh local Auth schema."
@@ -383,6 +382,11 @@ jobs:
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
         run: |
+          if [ -n "${AUTH_TARGET_ROOT:-}" ] && [ -f "$AUTH_TARGET_ROOT/supabase/config.toml" ]; then
+            cd "$AUTH_TARGET_ROOT"
+            npx --yes supabase@3.6.0 stop --no-backup || true
+            rm -rf "$AUTH_TARGET_ROOT"
+          fi
           if [ -n "${PROBE_ROOT:-}" ] && [ -f "$PROBE_ROOT/supabase/config.toml" ]; then
             cd "$PROBE_ROOT"
             npx --yes supabase@3.6.0 stop --no-backup || true
