@@ -73,6 +73,36 @@ class StorageRestoreTests(unittest.TestCase):
             self.assertIn(("object/restored-source-private/nested/probe.txt",
                            "POST", payload, "text/plain"), calls)
 
+    def test_failed_restore_rolls_back_created_bucket_and_uploaded_objects(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive, payload = self.make_archive(pathlib.Path(temp))
+            calls = []
+
+            def fake_request(base, key, path, method="GET", payload=None, raw=None,
+                             content_type=None, opener=None):
+                calls.append((path, method, payload, raw))
+                if path == "bucket" and method == "GET":
+                    return b"[]"
+                if path.endswith("/nested/probe.txt") and method == "POST":
+                    raise RuntimeError("simulated upload failure")
+                return b"{}"
+
+            with patch.object(module, "request", side_effect=fake_request):
+                with self.assertRaisesRegex(RuntimeError, "newly created prefixed buckets were rolled back"):
+                    module.restore_archive(
+                        archive, "http://127.0.0.1:54321", "synthetic-key"
+                    )
+
+            self.assertIn(
+                ("object/restored-source-private", "DELETE",
+                 {"prefixes": []}, None),
+                calls
+            )
+            self.assertIn(
+                ("bucket/restored-source-private", "DELETE", None, None),
+                calls
+            )
+
     def test_refuses_existing_target_bucket_before_writing(self):
         with tempfile.TemporaryDirectory() as temp:
             archive, _ = self.make_archive(pathlib.Path(temp))
