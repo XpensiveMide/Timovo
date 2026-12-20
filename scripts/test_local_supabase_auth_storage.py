@@ -486,6 +486,12 @@ def main():
     if not isinstance(stale_booking_insert, list) or len(stale_booking_insert) != 1:
         fail("Passenger could not reload the stale-offer test booking")
     stale_booking_id = stale_booking_insert[0].get("id")
+    # Presence must be fresh at the exact point the fare RPC checks it.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}';"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     _, stale_offer_id, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
         {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
@@ -555,6 +561,12 @@ def main():
     if not isinstance(race_booking_insert, list) or len(race_booking_insert) != 1:
         fail("Passenger could not reload the concurrent-acceptance booking")
     race_booking_id = race_booking_insert[0].get("id")
+    # Keep the synthetic driver's presence fresh immediately before fare submission.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}';"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     _, race_offer_id, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
         {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
