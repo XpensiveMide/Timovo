@@ -1,3 +1,4 @@
+# Regression coverage for fail-closed managed-schema backup validation.
 import importlib.util
 import pathlib
 import tempfile
