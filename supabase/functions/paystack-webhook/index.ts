@@ -1,4 +1,4 @@
-import { fetchPaystackTransactionVerification } from "./helpers.ts";
+import { fetchPaystackTransactionVerification, getAllowedRefundSourceStatuses } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -163,8 +163,10 @@ Deno.serve(async (req) => {
     if (data.id != null) update.provider_refund_id = String(data.id);
     if (refundReference) update.provider_refund_reference = refundReference;
     if (refundStatus === "processed") update.processed_at = data.refunded_at ?? new Date().toISOString();
+    // Enforce the transition against the row current at write time; the earlier read can become stale.
+    const allowedCurrentStatuses = getAllowedRefundSourceStatuses(refundStatus, allowedRefundTransitions);
     const { error: updateError } = await admin.from("trip_refund_requests").update(update)
-      .eq("id", request.id).neq("status", "processed");
+      .eq("id", request.id).in("status", allowedCurrentStatuses);
     if (updateError) return new Response("Could not update refund status", { status: 500 });
 
     if (refundStatus === "processed") {

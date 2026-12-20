@@ -4,19 +4,24 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/20261220110000_make_paystack_refund_claim_single_use.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/admin-submit-trip-refund/**"
+      - "scripts/test_concurrent_refund_claim.sh"
   push:
     branches:
-      - "feat/vehicle-verification-foundation"
+      - "release/launch-candidate"
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/20261220110000_make_paystack_refund_claim_single_use.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
+      - "supabase/tests/paystack_refund_reconciliation_setup.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/admin-submit-trip-refund/**"
+      - "scripts/test_concurrent_refund_claim.sh"
 
 permissions:
   contents: read
@@ -50,6 +55,12 @@ jobs:
       - name: Test Paystack webhook signature and refund helpers
         run: deno test supabase/functions/paystack-webhook/helpers_test.ts
 
+      - name: Type-check refund submission Edge Function
+        run: deno check supabase/functions/admin-submit-trip-refund/index.ts
+
+      - name: Test safe refund submission recovery
+        run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_test.ts
+
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -71,6 +82,14 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file supabase/migrations/202612100014_paystack_refund_reconciliation.sql
 
+      - name: Apply single-use administrator refund claim migration to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261220110000_make_paystack_refund_claim_single_use.sql
+
       - name: Test idempotency, ordering, amount bounds and permissions
         env:
           PGPASSWORD: postgres
@@ -78,3 +97,8 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/paystack_refund_reconciliation_test.sql
+
+      - name: Test two-session concurrent refund claim serialization
+        env:
+          LOCAL_DB_URL: postgresql://postgres:postgres@localhost:5432/timovo_test
+        run: bash scripts/test_concurrent_refund_claim.sh

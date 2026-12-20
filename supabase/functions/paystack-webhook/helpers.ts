@@ -191,3 +191,7 @@ export async function fetchPaystackTransactionVerification(
     return null;
   }
 }
+
+export function getAllowedRefundSourceStatuses(targetStatus: string, transitions: Record<string, string[]>): string[] {
+  return Object.entries(transitions).filter(([current, next]) => current === targetStatus || next.includes(targetStatus)).map(([current]) => current);
+}

@@ -1,5 +1,6 @@
 import {
   fetchPaystackTransactionVerification,
+  getAllowedRefundSourceStatuses,
   aggregateProcessedRefunds,
   fetchAllPaystackRefunds,
   hmacSha512,
@@ -176,5 +177,25 @@ Deno.test("sends the expected authorization and encoded reference to Paystack ve
   }, "test-secret", "TIMOVO/REF 1");
   if (!result || requestedUrl !== "https://api.paystack.co/transaction/verify/TIMOVO%2FREF%201" || authorization !== "Bearer test-secret") {
     throw new Error("Paystack verification request was not constructed safely");
+  }
+});
+
+Deno.test("webhook status write guard excludes states that cannot transition to the incoming event", () => {
+  const transitions: Record<string, string[]> = {
+    requested: ["pending", "processing", "needs_attention", "failed", "processed"],
+    approved: ["pending", "processing", "needs_attention", "failed", "processed"],
+    processing: ["needs_attention", "failed", "processed"],
+    pending: ["processing", "needs_attention", "failed", "processed"],
+    needs_attention: ["processing", "failed", "processed"],
+    failed: ["processed"],
+    processed: [],
+  };
+  const pendingSources = getAllowedRefundSourceStatuses("pending", transitions);
+  if (pendingSources.includes("failed") || pendingSources.includes("needs_attention") || pendingSources.includes("processing")) {
+    throw new Error("A stale pending event must not overwrite newer processing/attention/failed state");
+  }
+  const processedSources = getAllowedRefundSourceStatuses("processed", transitions);
+  for (const state of ["processing", "pending", "needs_attention", "failed", "processed"]) {
+    if (!processedSources.includes(state)) throw new Error(`Processed event must be allowed from ${state}`);
   }
 });
