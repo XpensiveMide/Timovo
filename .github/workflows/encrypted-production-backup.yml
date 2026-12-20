@@ -112,6 +112,7 @@ jobs:
           gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --decrypt /tmp/timovo-backup/timovo-storage.tar.gz.gpg | tar -tzf - > /tmp/storage-archive-list.txt
           test -s /tmp/storage-archive-list.txt
+          rm -f /tmp/storage-archive-list.txt
           rm -f /tmp/timovo-backup/passphrase /tmp/timovo-backup/roles.sql /tmp/timovo-backup/schema.sql \
             /tmp/timovo-backup/data.sql /tmp/timovo-backup/timovo-storage.tar.gz \
             /tmp/timovo-backup/timovo-storage-policies.sql /tmp/timovo-backup/timovo-auth-triggers.sql
@@ -136,4 +137,6 @@ jobs:
 
       - name: Remove temporary exports even after failure
         if: always()
-        run: rm -rf /tmp/timovo-backup
+        run: |
+          rm -rf /tmp/timovo-backup
+          rm -f /tmp/storage-archive-list.txt
