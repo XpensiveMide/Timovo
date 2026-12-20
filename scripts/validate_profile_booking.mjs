@@ -277,9 +277,11 @@ for (const value of [
   '.update({full_name,phone:normalizedPhone,avatar_url:avatarUrl})',
   '.eq("id",profileUserId).select("id,full_name,phone,avatar_url").maybeSingle()',
   "savedProfile.id!==profileUserId",
-  '(savedProfile.avatar_url||"")!==avatarUrl',
-  'db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})'
+  '(savedProfile.avatar_url||"")!==avatarUrl'
 ]) requireText(profileSave, value, "profile save invariant: " + value);
+if (profileSave.includes("db.auth.updateUser(")) {
+  throw new Error("Profile save must not perform a second Auth metadata write; public.profiles is canonical.");
+}
 if (profileSave.includes("updated_at") || profileSave.includes("role:")) {
   throw new Error("Profile editor must not submit system-managed timestamp or role fields.");
 }
