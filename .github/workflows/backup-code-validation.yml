@@ -161,6 +161,9 @@ jobs:
           [auth]
           enabled = true
           site_url = "http://127.0.0.1:3000"
+          [auth.mfa.totp]
+          enroll_enabled = true
+          verify_enabled = true
           [storage]
           enabled = true
           TOML
