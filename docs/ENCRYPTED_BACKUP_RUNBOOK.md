@@ -1,44 +1,46 @@
 # TIMOVO encrypted production backups
 
-## Current state: incomplete recovery design; live export remains disabled
+## Current state: candidate pipeline; live export remains disabled
 
-This is a candidate backup pipeline, not a complete disaster-recovery solution. The workflow is manual-only and fail-closed: it requires both a manual confirmation checkbox and the repository variable \`TIMOVO_BACKUP_PIPELINE_APPROVED=true\`. Keep that variable unset.
+This is a candidate backup pipeline, not a complete disaster-recovery solution. The workflow is manual-only and fail-closed: it requires both a manual confirmation checkbox and the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true`. Keep that variable unset.
 
-The workflow pins Supabase CLI **3.6.0** and uses its supported \`supabase db dump\` roles/schema/data export. There is a documentation conflict that this pipeline must not conceal:
+The workflow pins Supabase CLI **3.6.0** and uses the documented three-file platform dump flow: roles, schema, and data. The current Supabase platform-to-self-hosted restore guide explicitly states that the data dump includes Auth and Storage schema data, including `auth.users`, password hashes, MFA factor secrets, active refresh tokens, and Storage metadata. The schema dump excludes the definitions of managed schemas such as `auth` and `storage`; this does **not** mean their table data is excluded. The guide requires Supabase CLI 3.6.0 or later and uses the same `supabase db dump --remote` command pattern as this workflow.
 
-- The current CLI reference says \`db dump\` excludes Supabase-managed schemas, including \`auth\` and \`storage\`.
-- The platform-to-self-hosted restore guide says the database dump includes \`auth.users\` and related account data.
-- The user-management guide separately documents exporting \`auth.users\` and \`auth.identities\` through SQL Editor.
+Sources:
+- https://supabase.com/docs/guides/self-hosting/restore-from-platform
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+- https://supabase.com/docs/reference/cli/supabase-config
 
-These statements do not establish what the exact pinned CLI version exports for this hosted TIMOVO project. The pipeline has not yet inspected a real export artifact, and it must not infer that Auth account records are present or absent. Its verifier deliberately fails closed if Auth/Storage DDL or data sections appear in the CLI artifacts; this is a guardrail, not proof of the actual export contents. A controlled, isolated export test against the pinned CLI version is required before this design can be approved.
+The exact output produced by this repository's pinned CLI command has not yet been inspected in a synthetic local Supabase stack. The current verifier now checks for the expected core Auth and Storage data sections and rejects managed Auth/Storage table DDL in the schema export. This validates expected file structure only; it does not prove the real export contents or restore compatibility.
 
 ## What this candidate captures
 
 - Cluster roles and TIMOVO application schema/data through the pinned Supabase CLI.
+- Auth account data through the CLI data-only dump, including required sections for users, identities, MFA factors, and refresh tokens.
+- Storage bucket/object metadata through the CLI data-only dump.
 - Storage object bytes through the Storage API, with a manifest containing paths, byte sizes, and SHA-256 hashes.
-- Storage bucket settings and custom Storage RLS policies through a data-free catalog capture.
-- Three custom \`auth.users\` trigger attachments, while the trigger functions remain in the application schema export.
+- Storage bucket settings and custom Storage RLS policies through a separate data-free catalog capture.
+- Three custom `auth.users` trigger attachments, while their trigger functions remain in the application schema export.
 - Encrypted SQL and Storage archives using GnuPG AES-256 before Dropbox upload.
 
-The Storage archive contains object bytes, not Storage database metadata. Bucket settings and custom policies are captured separately. The capture script must be checked against the current hosted Storage schema before a restore is attempted.
+The Storage archive contains object bytes; the CLI data dump contains Storage metadata rows. The two are separate and both are required. The capture script and policy/bucket SQL must be checked against the current hosted Storage schema before restore.
 
 ## Managed-schema customizations
 
-The previous read-only production catalog inspection found three custom triggers on \`auth.users\` and fourteen custom policies on \`storage.objects\`. The candidate captures those definitions separately. It does not copy Supabase's internal managed triggers or functions.
+The previous read-only production catalog inspection found three custom triggers on `auth.users` and fourteen custom policies on `storage.objects`. The candidate captures those definitions separately. It does not copy Supabase's internal managed triggers or functions.
 
 Supabase's platform restore documentation says customizations in managed schemas such as Auth triggers and Storage policies need separate handling. The candidate's SQL attachments are not proof that a compatible target project can restore and run them. A clean isolated restore must verify the trigger/function mapping, policy names, grants, bucket settings, and private-object access.
 
-## What is not yet backed up or proven
+## What is not yet proven
 
-- The exact pinned `supabase db dump` artifact has not been inspected to determine whether it contains Auth users, identities, password hashes, MFA factors, refresh-token state, and related Auth tables.
-- The documented full `.backup` / `pg_dump` Auth migration route has not been implemented or tested in this candidate.
-- Whether Auth state can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
+- The exact pinned CLI artifact has not yet been inspected in a synthetic local Supabase environment; the current tests use synthetic SQL fixtures.
+- Whether the captured Auth data can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
 - Auth provider configuration, redirect URLs, signing keys, SMTP settings, and project-level configuration require separate recovery.
 - Edge Functions, secrets, Realtime publications, scheduled jobs, and other project configuration require separate recovery.
-- A full restore of application rows, Auth state, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
+- A full restore of application rows, Auth state, Storage metadata, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
 - A successful encrypted upload would not prove that the project can be restored.
 
-Do not query or print password hashes, MFA secrets, refresh tokens, or other credential material into logs, issues, pull requests, or chat. Do not invent an Auth import procedure. Resolve the documentation conflict using a controlled export test and then test restoration in an isolated target.
+Do not query or print password hashes, MFA secrets, refresh tokens, or other credential material into logs, issues, pull requests, or chat. Do not run a production export to validate the CLI. Resolve remaining uncertainties using synthetic data and then test restoration in an isolated target.
 
 ## Required GitHub Actions secrets
 
@@ -46,33 +48,33 @@ Configure these under repository Settings → Secrets and variables → Actions.
 
 | Secret | Purpose |
 |---|---|
-| \`TIMOVO_BACKUP_DB_URL\` | Direct PostgreSQL connection URI with SSL required |
-| \`TIMOVO_SUPABASE_URL\` | Supabase project URL |
-| \`TIMOVO_SUPABASE_SERVICE_ROLE_KEY\` | Service-role credential for Storage export; treat as root credential |
-| \`TIMOVO_BACKUP_PASSPHRASE\` | Unique random passphrase of at least 32 characters |
-| \`TIMOVO_DROPBOX_ACCESS_TOKEN\` | Dropbox token with minimum required \`files.content.write\` access |
+| `TIMOVO_BACKUP_DB_URL` | Direct PostgreSQL connection URI with SSL required |
+| `TIMOVO_SUPABASE_URL` | Supabase project URL |
+| `TIMOVO_SUPABASE_SERVICE_ROLE_KEY` | Service-role credential for Storage export; treat as root credential |
+| `TIMOVO_BACKUP_PASSPHRASE` | Unique random passphrase of at least 32 characters |
+| `TIMOVO_DROPBOX_ACCESS_TOKEN` | Dropbox token with minimum required `files.content.write` access |
 
 Keep the encryption passphrase separately from Dropbox and GitHub. Losing it makes archives unrecoverable.
 
 ## Required validation before approval
 
 1. Run code/unit tests without production credentials.
-2. Compare the pinned `supabase db dump` output with the documented full `.backup` / `pg_dump` Auth migration route using synthetic data in a controlled, isolated environment. Inspect only table-section names and counts, never credential values.
-3. Choose and implement one documented full-database/Auth migration route; do not splice raw managed-schema exports into the current filtered CLI pipeline without validating compatibility.
-4. Restore roles/schema/application data and Auth state into a genuinely isolated Supabase project using the documented order and privilege controls.
-5. Verify account IDs, password sign-in, identities, MFA enrollment/recovery behavior, and session/signing-key behavior with synthetic accounts.
-6. Restore application schema/functions, then apply the separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
+2. Start a disposable local Supabase stack with synthetic users, identities, MFA factors, refresh-token state, application rows, Storage buckets, Storage object metadata, and synthetic object bytes. Run the exact pinned CLI commands and inspect only table-section names/counts—never credential values.
+3. Confirm the CLI data dump contains all expected Auth/Storage data sections and that schema output contains no managed Auth/Storage table DDL.
+4. Restore roles/schema/data into an isolated target using the documented order and privilege controls. Never restore over production.
+5. Verify synthetic account IDs, password sign-in, identities, MFA enrollment/recovery behavior, and session/signing-key behavior.
+6. Restore application schema/functions, then apply separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
 7. Restore Storage object bytes and compare every object count and SHA-256 hash; verify private files remain private and authorized access works.
 8. Recreate Auth providers, redirect URLs, secrets, Edge Functions, Realtime publications, and other project configuration.
 9. Test passenger/driver sign-in, profile persistence, booking history, driver workflow, and private file access against the isolated restore.
 10. Produce a recovery report documenting gaps, rollback, and pass/fail evidence.
 
-Never restore over the live TIMOVO project. No production export or restore is approved by this runbook. Keep \`TIMOVO_BACKUP_PIPELINE_APPROVED\` unset until every recovery requirement has passed.
+Never restore over the live TIMOVO project. No production export or restore is approved by this runbook. Keep `TIMOVO_BACKUP_PIPELINE_APPROVED` unset until every recovery requirement has passed.
 
 ## Archive layout
 
-- \`01-DATABASE\`: encrypted roles, application schema, and application data SQL files.
-- \`03-STORAGE-FILES\`: encrypted Storage object archive, manifest, bucket settings, and Storage RLS policy SQL.
-- \`02-AUTHENTICATION\`: custom Auth trigger attachments; the presence or absence of Auth account records in the CLI dump remains unverified until artifact inspection.
+- `01-DATABASE`: encrypted roles, application schema, and application/Auth/Storage data SQL files.
+- `03-STORAGE-FILES`: encrypted Storage object archive, manifest, bucket settings, and Storage RLS policy SQL.
+- `02-AUTHENTICATION`: custom Auth trigger attachments; Auth account data is in the encrypted database data dump.
 
 A green CI run validates code and synthetic fixtures only. Disaster recovery remains incomplete until a separate hosted restore, including Auth identity continuity, succeeds.
