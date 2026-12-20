@@ -103,6 +103,36 @@ class StorageRestoreTests(unittest.TestCase):
                 calls
             )
 
+    def test_upload_response_failure_still_schedules_object_cleanup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive, payload = self.make_archive(pathlib.Path(temp))
+            calls = []
+
+            def fake_request(base, key, path, method="GET", payload=None, raw=None,
+                             content_type=None, opener=None):
+                calls.append((path, method))
+                if path == "bucket" and method == "GET":
+                    return b"[]"
+                if path == "object/restored-source-private/nested/probe.txt" and method == "POST":
+                    # Simulate a server-side commit followed by a lost client response.
+                    raise RuntimeError("simulated connection loss after server commit")
+                return b"{}"
+
+            with patch.object(module, "request", side_effect=fake_request):
+                with self.assertRaisesRegex(RuntimeError, "newly created prefixed buckets were rolled back"):
+                    module.restore_archive(
+                        archive, "http://127.0.0.1:54321", "synthetic-key"
+                    )
+
+            self.assertIn(
+                ("object/restored-source-private", "DELETE"),
+                calls
+            )
+            self.assertIn(
+                ("bucket/restored-source-private", "DELETE"),
+                calls
+            )
+
     def test_reports_incomplete_rollback_without_exposing_cleanup_errors(self):
         with tempfile.TemporaryDirectory() as temp:
             archive, _ = self.make_archive(pathlib.Path(temp))
