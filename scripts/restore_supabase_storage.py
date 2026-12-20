@@ -4,11 +4,13 @@ import argparse
 import hashlib
 import json
 import pathlib
+import sys
 import tarfile
 import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from verify_storage_backup import verify_archive
 
 
@@ -79,8 +81,7 @@ def restore_archive(archive_path, base_url, key, bucket_prefix="restored-", open
             for item in bucket["objects"]:
                 member_name = pathlib.PurePosixPath(bucket["id"], item["path"]).as_posix()
                 member = archive.getmember(member_name)
-                stream = archive.extractfile(member)
-                data = stream.read()
+                data = archive.extractfile(member).read()
                 digest = hashlib.sha256(data).hexdigest()
                 if len(data) != item["bytes"] or digest != item["sha256"]:
                     raise RuntimeError("Object changed after archive verification")
@@ -121,6 +122,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        import sys
         print("Storage restore failed: " + type(exc).__name__, file=sys.stderr)
         raise SystemExit(1)
