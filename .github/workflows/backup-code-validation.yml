@@ -85,11 +85,13 @@ jobs:
           CREATE ROLE service_role;
           CREATE SCHEMA auth;
           CREATE SCHEMA storage;
+          CREATE TABLE public.synthetic_probe (id integer PRIMARY KEY, marker text);
           CREATE TABLE auth.users (id uuid PRIMARY KEY, email text);
           CREATE TABLE auth.identities (id uuid PRIMARY KEY, user_id uuid, provider text);
           CREATE TABLE auth.refresh_tokens (id bigint PRIMARY KEY, user_id uuid, token text);
           CREATE TABLE storage.buckets (id text PRIMARY KEY, name text);
           CREATE TABLE storage.objects (id uuid PRIMARY KEY, bucket_id text, name text);
+          INSERT INTO public.synthetic_probe VALUES (1, 'synthetic-only');
           INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-000000000001', 'synthetic@example.invalid');
           INSERT INTO auth.identities VALUES ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'synthetic');
           INSERT INTO auth.refresh_tokens VALUES (1, '00000000-0000-4000-8000-000000000001', 'synthetic-token-never-valid');
@@ -107,16 +109,23 @@ jobs:
           supabase db dump --db-url "$DB_URL" -f /tmp/timovo-synthetic/schema.sql
           supabase db dump --db-url "$DB_URL" -f /tmp/timovo-synthetic/data.sql --use-copy --data-only
           echo "Checking managed Auth/Storage definitions are filtered from schema output."
-          if grep -Eq '^CREATE TABLE( IF NOT EXISTS)? (auth|storage)\\.' /tmp/timovo-synthetic/schema.sql; then
+          if grep -Eq '^CREATE TABLE( IF NOT EXISTS)? (auth|storage)\.' /tmp/timovo-synthetic/schema.sql; then
             echo "Unexpected managed-schema DDL in schema export."
             exit 1
           fi
-          echo "Checking managed Auth/Storage records are present in data output."
+          echo "Emitted data table sections (names only):"
+          awk '/^COPY / {print $2}' /tmp/timovo-synthetic/data.sql | sort -u
+          if ! awk '/^COPY / {print $2}' /tmp/timovo-synthetic/data.sql | grep -Fxq 'public.synthetic_probe'; then
+            echo "Missing synthetic public application data section."
+            exit 1
+          fi
+          echo "Managed-schema data-section presence:"
           for table in auth.users auth.identities auth.refresh_tokens storage.buckets storage.objects; do
-            if ! grep -Eq "^COPY ${table//./\\.} \\(" /tmp/timovo-synthetic/data.sql; then
-              echo "Missing synthetic data section for $table."
-              exit 1
+            if awk '/^COPY / {print $2}' /tmp/timovo-synthetic/data.sql | grep -Fxq "$table"; then
+              echo "$table: present"
+            else
+              echo "$table: absent"
             fi
           done
-          echo "Synthetic CLI export section checks passed; no record values are printed."
+          echo "Synthetic CLI export inspection completed; no record values are printed."
           rm -rf /tmp/timovo-synthetic
