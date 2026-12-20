@@ -263,16 +263,29 @@ def main():
          "'driver_table_select', has_table_privilege(current_user,'public.drivers','SELECT'), "
          "'admin_table_select', has_table_privilege(current_user,'public.admin_users','SELECT'), "
          "'passenger_has_driver', EXISTS (SELECT 1 FROM public.drivers WHERE id=auth.uid()), "
-         "'passenger_is_admin', EXISTS (SELECT 1 FROM public.admin_users WHERE user_id=auth.uid()))::text; "
+         "'passenger_is_admin', EXISTS (SELECT 1 FROM public.admin_users WHERE user_id=auth.uid()), "
+         "'booking_policy_check', ("
+         f"'{passenger_id}'::uuid = auth.uid() "
+         "AND 'pending'::text = 'pending' "
+         "AND NULL::uuid IS NULL "
+         "AND NOT EXISTS (SELECT 1 FROM public.drivers WHERE id=auth.uid()) "
+         "AND NOT EXISTS (SELECT 1 FROM public.admin_users WHERE user_id=auth.uid())"
+         "), "
+         "'jwt_role', current_setting('request.jwt.claim.role', true), "
+         "'db_role', current_user)::text; "
          "ROLLBACK"],
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip()
     print(f"DIAG: authenticated JWT and RLS subqueries {booking_auth_diag}")
+    # Match the live booking form payload: status and driver_id are omitted
+    # so database defaults/triggers establish a pending, unassigned booking.
     booking_payload = {
         "customer_id": passenger_id, "service_type": "ride",
         "pickup": "TIMOVO CI pickup", "destination": "TIMOVO CI destination",
-        "city": "Igbara-Odo", "state": "Ekiti", "vehicle_type": "car",
-        "customer_offer": 1500, "status": "pending"
+        "city": "Igbara-Odo", "state": "Ekiti", "journey_type": "local",
+        "destination_city": None, "destination_state": None,
+        "vehicle_type": "car", "customer_offer": None,
+        "currency": "NGN", "scheduled_at": None
     }
     _, booking_insert, _ = rest(
         "POST", "bookings", users["other"]["token"], booking_payload,
