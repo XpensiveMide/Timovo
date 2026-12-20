@@ -92,10 +92,8 @@ Deno.serve(async (req) => {
       }),
     }).catch(() => null);
 
-    if (paystackResponse?.ok) {
-      const result = await paystackResponse.json().catch(() => ({}));
-      if (result?.status && result?.data) refundData = result.data;
-    }
+    // Always verify the stable reference through Paystack's read API below;
+    // do not treat a success-shaped POST body as proof of the refund record.
   }
 
   // Both an ambiguous first submission and every later retry use GET-only
