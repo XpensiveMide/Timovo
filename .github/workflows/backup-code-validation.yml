@@ -220,6 +220,13 @@ jobs:
             -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!","email_confirm":true}' \
             > "$PROBE_ROOT/user.json"
           USER_ID="$(jq -er '.id' "$PROBE_ROOT/user.json")"
+          echo "Creating a second synthetic account dedicated to post-restore password sign-in."
+          curl --fail --silent --show-error "$API_URL/auth/v1/admin/users" \\
+            -X POST -H "apikey: $SERVICE_ROLE_KEY" \\
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \\
+            -H "Content-Type: application/json" \\
+            -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!","email_confirm":true}' \\
+            > "$PROBE_ROOT/login-user.json"
           echo "Creating synthetic password session and refresh token."
           curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
             -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
@@ -284,6 +291,8 @@ jobs:
           npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/roles.sql" --role-only
           npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/schema.sql"
           npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/data.sql" --use-copy --data-only
+          pg_dump "$DB_URL" --data-only --schema=auth --exclude-table=auth.schema_migrations --no-owner --no-privileges -f "$PROBE_ROOT/exports/auth-data.sql"
+          test -s "$PROBE_ROOT/exports/auth-data.sql"
           if grep -Eq '^CREATE TABLE( IF NOT EXISTS)? "?((auth|storage))"?\.' "$PROBE_ROOT/exports/schema.sql"; then
             echo "Managed Auth/Storage DDL unexpectedly appeared in schema export."
             exit 1
@@ -297,6 +306,62 @@ jobs:
             echo "$table: present"
           done
           echo "Real local Supabase managed-schema data sections verified by name only; no records or credentials printed."
+      - name: Restore synthetic Auth data into a fresh local Supabase stack and verify password sign-in
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          cd "$PROBE_ROOT"
+          set -a
+          source "$PROBE_ROOT/local.env"
+          set +a
+          AUTH_TARGET_ROOT="$(mktemp -d)"
+          echo "AUTH_TARGET_ROOT=$AUTH_TARGET_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$AUTH_TARGET_ROOT/supabase"
+          cp "$PROBE_ROOT/supabase/config.toml" "$AUTH_TARGET_ROOT/supabase/config.toml"
+          python - "$AUTH_TARGET_ROOT/supabase/config.toml" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          text = path.read_text()
+          text = text.replace('project_id = "timovo-backup-probe"', 'project_id = "timovo-auth-restore-target"')
+          text = text.replace('port = 54322', 'port = 55322')
+          text = text.replace('[api]\nenabled = true', '[api]\nenabled = true\nport = 55321')
+          path.write_text(text)
+          PY
+          cd "$AUTH_TARGET_ROOT"
+          if ! npx --yes supabase@3.6.0 start --exclude realtime,studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta > "$AUTH_TARGET_ROOT/start.log" 2>&1; then
+            echo "Fresh disposable Auth target failed to start; raw output is withheld."
+            exit 1
+          fi
+          npx --yes supabase@3.6.0 status -o env > "$AUTH_TARGET_ROOT/local.env"
+          set -a
+          source "$AUTH_TARGET_ROOT/local.env"
+          set +a
+          test -n "$API_URL"
+          test -n "$DB_URL"
+          test -n "$ANON_KEY"
+          echo "Exporting only synthetic Auth schema data; migration ledger is retained from the fresh target."
+          pg_dump "$DB_URL_SOURCE" >/dev/null 2>&1 && { echo "Unexpected source URL variable."; exit 1; } || true
+          pg_dump "$DB_URL" --data-only --schema=auth --exclude-table=auth.schema_migrations --no-owner --no-privileges -f "$AUTH_TARGET_ROOT/auth-data.sql"
+          test -s "$AUTH_TARGET_ROOT/auth-data.sql"
+          TARGET_USERS="$(psql "$DB_URL" --no-psqlrc -Atqc "SELECT count(*) FROM auth.users")"
+          test "$TARGET_USERS" = "0"
+          echo "Replaying synthetic Auth rows into the fresh local Auth schema."
+          if ! psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file "$PROBE_ROOT/exports/auth-data.sql" > "$AUTH_TARGET_ROOT/restore.log" 2>&1; then
+            echo "Auth data replay failed; SQL output is withheld."
+            exit 1
+          fi
+          echo "Checking restored synthetic account through GoTrue password authentication."
+          curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
+            -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+            -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!"}' \
+            > "$AUTH_TARGET_ROOT/signin.json"
+          jq -e '.access_token | type == "string" and length > 0' "$AUTH_TARGET_ROOT/signin.json" >/dev/null
+          jq -e '.user.email == "auth-restore-login@example.invalid"' "$AUTH_TARGET_ROOT/signin.json" >/dev/null
+          echo "PASS: restored synthetic account authenticated through the fresh local GoTrue service."
+          rm -f "$AUTH_TARGET_ROOT/auth-data.sql" "$AUTH_TARGET_ROOT/signin.json" "$AUTH_TARGET_ROOT/restore.log"
       - name: Export and restore synthetic Storage bytes into fresh local buckets
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
