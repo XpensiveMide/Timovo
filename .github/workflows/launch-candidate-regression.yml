@@ -1,7 +1,7 @@
 name: TIMOVO launch-candidate regression hardening
 on:
   pull_request:
-    branches: [test/launch-candidate-regression-hardening]
+    branches: [release/launch-candidate]
     paths:
       - '.github/workflows/launch-candidate-regression.yml'
       - 'supabase/tests/launch_candidate_regression_fixture.sql'
@@ -42,9 +42,9 @@ jobs:
         run: |
           set -euo pipefail
           for migration in \
+            20261218030000_add_partnership_support_category.sql \
             20261218100000_fix_dispatch_vehicle_category_notifications.sql \
             20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql \
-            20261218030000_add_partnership_support_category.sql \
             20261218130000_fix_partnership_support_case_rpc.sql \
             20261218150000_reject_null_driver_vehicle_arrangement.sql
           do
