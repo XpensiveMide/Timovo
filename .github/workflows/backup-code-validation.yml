@@ -120,13 +120,15 @@ jobs:
             echo "Missing synthetic public application data section."
             exit 1
           fi
-          echo "Managed-schema data-section presence:"
+          echo "Checking all expected synthetic Auth/Storage data sections:"
           for table in auth.users auth.identities auth.refresh_tokens storage.buckets storage.objects; do
             if grep -Fxq "$table" /tmp/timovo-synthetic/data-table-names.txt; then
               echo "$table: present"
             else
               echo "$table: absent"
+              echo "Required synthetic managed-schema data section is missing."
+              exit 1
             fi
           done
-          echo "Synthetic CLI export inspection completed; no record values are printed."
+          echo "All expected synthetic sections were emitted; no record values are printed."
           rm -rf /tmp/timovo-synthetic
