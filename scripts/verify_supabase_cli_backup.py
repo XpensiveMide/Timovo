@@ -25,7 +25,7 @@ def verify_cli_backup(roles_path, schema_path, data_path):
     missing_schema = [
         table for table in REQUIRED_SCHEMA_TABLES
         if not re.search(
-            r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\\s+public\\." + re.escape(table) + r"\\b",
+            r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\s+public\." + re.escape(table) + r"\b",
             schema,
         )
     ]
@@ -34,15 +34,15 @@ def verify_cli_backup(roles_path, schema_path, data_path):
 
     missing_data = [
         table for table in REQUIRED_DATA_TABLES
-        if not re.search(r"(?im)^COPY\\s+" + re.escape(table) + r"\\s*\\(", data)
+        if not re.search(r"(?im)^COPY\s+" + re.escape(table) + r"\s*\(", data)
     ]
     if missing_data:
         raise RuntimeError("Data export is missing required TIMOVO application table data")
 
-    if re.search(r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\\s+(?:auth|storage)\\.", schema):
+    if re.search(r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\s+(?:auth|storage)\.", schema):
         raise RuntimeError("Managed Auth/Storage schema DDL must not be copied from the source project")
 
-    if re.search(r"(?im)^COPY\\s+(?:auth|storage)\\.", data):
+    if re.search(r"(?im)^COPY\s+(?:auth|storage)\.", data):
         raise RuntimeError("Managed Auth/Storage data must use a separately validated recovery method")
 
     return tuple(path.stat().st_size for path in paths)
