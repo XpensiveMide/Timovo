@@ -29,6 +29,16 @@ class StorageBackupTests(unittest.TestCase):
             storage_backup.safe_path("../escape")
         with self.assertRaises(RuntimeError):
             storage_backup.safe_path("/absolute")
+        for unsafe in ("folder\\\\..\\\\escape", "C:/outside", "folder//file.jpg", "folder/./file.jpg"):
+            with self.subTest(path=unsafe):
+                with self.assertRaises(RuntimeError):
+                    storage_backup.safe_path(unsafe)
+        for unsafe in ("folder\\\\..\\\\escape", "C:/outside", "folder//file.jpg", "folder/./file.jpg"):
+            with self.subTest(archive_path=unsafe):
+                with self.assertRaises(RuntimeError):
+                    verify_storage_backup.safe_member(unsafe)
+        with self.assertRaises(RuntimeError):
+            verify_storage_backup.safe_bucket_id("folder/bucket")
 
     def test_nested_objects_are_archived_with_hashes_and_bucket_config(self):
         objects = {
