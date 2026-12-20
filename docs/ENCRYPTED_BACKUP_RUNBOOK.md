@@ -1,33 +1,38 @@
 # TIMOVO encrypted production backups
 
-## Current state: fail-closed, not approved for live export
+## Current state: incomplete recovery design; live export remains disabled
 
-The backup pipeline uses Supabase's supported CLI logical-backup procedure instead of raw whole-database `pg_dump`. The supported process creates three separate SQL files: `roles.sql`, `schema.sql`, and `data.sql`. The CLI filters Supabase-managed internals and adds compatibility handling; raw whole-database `pg_dump` must not be used as a substitute. The workflow pins Supabase CLI **3.6.0** and explicitly targets the remote database URL with `--remote`, because CLI v3 defaults database commands to the local stack.
+This is a candidate backup pipeline, not a complete disaster-recovery solution. The workflow is manual-only and fail-closed: it requires both a manual confirmation checkbox and the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true`. Keep that variable unset.
 
-Supabase's current backup/restore guide states that the data-only export contains Auth user password hashes, MFA factor secrets, and active refresh-token records. The separate Auth migration guidance says user IDs and password hashes can be migrated, while session continuity depends on signing-key compatibility. This workflow verifies the exported SQL contains data sections for `auth.users` and `auth.identities` without printing any row contents. That is a structural check only; it is not proof that an isolated restore and password sign-in work.
+The workflow pins Supabase CLI **3.6.0** and uses its supported `supabase db dump` roles/schema/data export. **The Supabase CLI explicitly excludes managed schemas including `auth` and `storage`.** Therefore these three SQL files do not back up Auth accounts, identities, MFA factors, refresh tokens, Storage bucket rows, or Storage object rows. The verifier checks only TIMOVO application tables and explicitly rejects claims that managed Auth/Storage data is present.
 
-The SQL export also contains application data such as TIMOVO profiles and bookings. Storage object bytes are exported separately. Supabase project settings such as Auth provider configuration/API keys, Edge Functions, Realtime settings, signing keys, and other project-level configuration require separate recovery steps.
+This distinction is critical: TIMOVO's current backup candidate does not yet preserve the complete set of existing user accounts and authentication state. Do not approve a live backup or describe this as full recovery until a supported, isolated-tested Auth account recovery path is implemented.
+
+## What this candidate captures
+
+- Cluster roles and application schema/data through the pinned Supabase CLI.
+- Storage object bytes through the Storage API, with a manifest containing paths, byte sizes, and SHA-256 hashes.
+- Storage bucket settings and custom Storage RLS policies through a data-free catalog capture.
+- Three custom `auth.users` trigger attachments, while the trigger functions remain in the application schema export.
+- Encrypted SQL and Storage archives using GnuPG AES-256 before Dropbox upload.
+
+The Storage archive contains object bytes, not Storage database metadata. Bucket settings and custom policies are captured separately. The capture script must be checked against the current hosted Storage schema before a restore is attempted.
 
 ## Managed-schema customizations
 
-The normal schema dump does not recreate TIMOVO's custom objects inside Supabase-managed schemas. The read-only production catalog inspection found:
-- Three custom triggers on `auth.users`: `on_auth_user_created` → `public.handle_new_user()`, `timovo_create_communication_preferences`, and `timovo_record_signup_consent`.
-- Fourteen custom RLS policies on `storage.objects`, covering profile photos, driver/vehicle documents, and trip voice notes.
+The previous read-only production catalog inspection found three custom triggers on `auth.users` and fourteen custom policies on `storage.objects`. The candidate captures those definitions separately. It does not copy Supabase's internal managed triggers or functions.
 
-The pipeline now captures the exact three custom Auth trigger attachments using `scripts/prepare_auth_trigger_baseline.py` and Storage bucket settings/policies using `scripts/prepare_storage_schema_baseline.py`. These are data-free catalog exports: no Auth user rows or Storage object bytes are read by these scripts. The Storage SQL preserves bucket ownership metadata, creation/update timestamps, public/private visibility, AVIF handling, file-size/MIME restrictions, bucket type, versioning status, lifecycle configuration, and all Storage policies. The disposable replay restores the Auth trigger SQL and Storage policy SQL, then checks the exact expected trigger/function mapping and all fourteen policy names. The local Auth integration test exercises all three restored triggers together and supplies the same required age/Terms/Privacy consent metadata used by the real signup flow. Supabase's pg-delta `supabase db diff --remote` workflow remains the documented alternative for future schema-drift reviews; do not copy Supabase's internal managed triggers/functions wholesale.
+Supabase's platform restore documentation describes separate handling for managed-schema customizations. The candidate's SQL attachments are not proof that a compatible target project can restore and run them. A clean isolated restore must verify the trigger/function mapping, policy names, grants, bucket settings, and private-object access.
 
-## Production backup workflow
+## What is not yet backed up or proven
 
-- Manual-only; no push, pull-request, or scheduled execution.
-- Requires a manual confirmation checkbox and repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true`. Leave that variable unset until a clean isolated restore is proven.
-- Uses a pinned Supabase CLI version and creates roles/schema/data SQL files.
-- Uses `--use-copy --data-only` for data and excludes unsupported vector/analytics storage tables as directed by Supabase's guide.
-- Checks for required TIMOVO application tables and Auth account data sections without logging SQL contents.
-- Exports every Storage bucket's object bytes and a manifest with object paths, byte sizes, and SHA-256 digests.
-- Captures three custom Auth trigger attachments and fourteen Storage RLS policies plus full bucket settings as separate SQL recovery artifacts; fails closed if their counts drift.
-- Encrypts roles/schema/data SQL, Auth trigger SQL, Storage policy SQL, and the Storage object archive with GnuPG AES-256 before direct Dropbox upload.
-- Does not create GitHub artifacts or modify Supabase.
-- Uploads larger than 140 MiB fail safely; no unverified chunked-upload implementation is used.
+- Auth user and identity records, password hashes, MFA factors, and refresh-token state are not included in the CLI export.
+- Auth provider configuration, redirect URLs, signing keys, SMTP settings, and project-level configuration require separate recovery.
+- Edge Functions, secrets, Realtime publications, scheduled jobs, and other project configuration require separate recovery.
+- A full restore of application rows, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
+- A successful encrypted upload would not prove that the project can be restored.
+
+Do not query password hashes ad hoc or invent an Auth import procedure. Establish a supported Auth recovery method and test it in an isolated target before changing this runbook's conclusion.
 
 ## Required GitHub Actions secrets
 
@@ -45,20 +50,21 @@ Keep the encryption passphrase separately from Dropbox and GitHub. Losing it mak
 
 ## Required validation before approval
 
-1. Run the SQL export only after the pipeline is reviewed and credentials are configured securely.
-2. Restore roles/schema/data into a genuinely isolated Supabase project using Supabase's documented order and transaction/trigger guidance.
-3. Compare Auth user and identity counts; verify existing password sign-in and representative OAuth identities if configured. Check MFA behavior and signing-key/session continuity; plan for reauthentication if keys differ.
-4. Initialize the target's managed Auth/Storage schemas, restore application schema/functions, then apply the separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify all bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
-5. Restore Storage object bytes and compare every object count and SHA-256 hash; recreate bucket settings and verify access policies.
+1. Run code/unit tests without production credentials.
+2. Restore roles/schema/application data into a genuinely isolated Supabase project using the documented order and privilege controls.
+3. Resolve and implement a supported Auth account/identity recovery method; validate account IDs, sign-in, MFA and session/signing-key behavior with synthetic test accounts.
+4. Restore application schema/functions, then apply the separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
+5. Restore Storage object bytes and compare every object count and SHA-256 hash; verify private files remain private and authorized access works.
 6. Recreate Auth providers, redirect URLs, secrets, Edge Functions, Realtime publications, and other project configuration.
 7. Test passenger/driver sign-in, profile persistence, booking history, driver workflow, and private file access against the isolated restore.
+8. Produce a recovery report documenting gaps, rollback, and pass/fail evidence.
 
-No production export or restore is approved by this runbook. Keep `TIMOVO_BACKUP_PIPELINE_APPROVED` unset until all restore tests pass. Never restore over the live TIMOVO project.
+Never restore over the live TIMOVO project. No production export or restore is approved by this runbook. Keep `TIMOVO_BACKUP_PIPELINE_APPROVED` unset until every recovery requirement, especially Auth account recovery, has passed.
 
 ## Archive layout
 
-- `01-DATABASE`: encrypted `roles.sql`, `schema.sql`, and `data.sql` archives.
-- `03-STORAGE-FILES`: encrypted Storage object archive and manifest, plus bucket settings and Storage RLS policy SQL.
-- `02-AUTHENTICATION`: encrypted Auth account rows are in `data.sql`, with custom Auth trigger attachments in a separate encrypted SQL file. Auth provider configuration and signing keys still need separate recovery.
+- `01-DATABASE`: encrypted roles, application schema, and application data SQL files.
+- `03-STORAGE-FILES`: encrypted Storage object archive, manifest, bucket settings, and Storage RLS policy SQL.
+- `02-AUTHENTICATION`: custom Auth trigger attachments only. **Auth account records are not included.**
 
-A green CI run validates code and test fixtures only. A successful live workflow would confirm encrypted upload and integrity checks, not a complete project restore. Disaster recovery remains incomplete until a clean isolated restore succeeds.
+A green CI run validates code and synthetic fixtures only. Disaster recovery remains incomplete until a separate hosted restore, including Auth identity continuity, succeeds.
