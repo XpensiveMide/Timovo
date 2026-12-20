@@ -14,7 +14,7 @@ Sources:
 - https://supabase.com/docs/reference/cli/supabase-db-dump
 - https://supabase.com/docs/guides/self-hosting/restore-from-platform
 
-The exact output produced by the pinned CLI version has not been inspected in a synthetic local Supabase environment. The verifier therefore checks the required TIMOVO application schema/data, rejects managed Auth/Storage DDL, and fails closed if managed Auth/Storage data sections appear. This is a temporary safety guard, not proof that Auth or Storage data is backed up. Do not describe this candidate as preserving user accounts, MFA, sessions, or Storage metadata until the exact output and restore behavior are tested.
+The exact output produced by the pinned CLI version has not been inspected in a synthetic local Supabase environment. The verifier checks the current read-only inventory of all 25 TIMOVO public application tables in both schema and data exports, rejects managed Auth/Storage DDL, and fails closed if managed Auth/Storage data sections appear. Reconcile this table inventory after every migration that adds or removes an application table. This is a temporary safety guard, not proof that Auth or Storage data is backed up. Do not describe this candidate as preserving user accounts, MFA, sessions, or Storage metadata until the exact output and restore behavior are tested.
 
 ## What this candidate captures
 
@@ -42,6 +42,7 @@ Supabase's platform restore documentation says customizations in managed schemas
 - Whether Auth data can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
 - Auth provider configuration, redirect URLs, signing keys, SMTP settings, and project-level configuration require separate recovery.
 - Edge Functions, secrets, Realtime publications, scheduled jobs, and other project configuration require separate recovery.
+- No automated Storage object restore utility is included in this candidate yet; object re-upload and metadata reconciliation remain manual design/test work.
 - A full restore of application rows, Auth state, Storage metadata, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
 - A successful encrypted upload would not prove that the project can be restored.
 
@@ -63,7 +64,7 @@ Keep the encryption passphrase separately from Dropbox and GitHub. Losing it mak
 
 ## Required validation before approval
 
-1. Run code/unit tests without production credentials.
+1. Run code/unit tests without production credentials. Confirm the verifier's required application-table inventory matches the current migration state.
 2. Start a disposable local Supabase stack with synthetic users, identities, MFA factors, refresh-token state, application rows, Storage buckets, Storage object metadata, and synthetic object bytes. Run the exact pinned CLI commands and inspect only table-section names/counts—never credential values.
 3. Resolve the documentation conflict by inspecting the exact pinned CLI output in the synthetic environment. Confirm whether Auth and Storage data sections are present; do not assume they are included.
 4. Restore roles/schema/data into an isolated target using the documented order and privilege controls. Never restore over production.
