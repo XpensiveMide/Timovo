@@ -40,10 +40,10 @@ Supabase's platform restore documentation says customizations in managed schemas
 
 ## What is not yet proven
 
-- The exact filtered CLI export scope for Auth and Storage data in a full local Supabase stack. The generic PostgreSQL probe emitted the five expected synthetic Auth/Storage table sections, but does not reproduce the full managed schemas or privileges.
-- Whether the same behavior holds in a full disposable local Supabase stack with its real managed schemas and privileges.
-- Auth users, identities, password hashes, MFA factors, refresh tokens, and related records are not proven to be present in the filtered export.
-- Storage bucket/object metadata rows are not proven to be present in the filtered export.
+- Whether the same Auth and Storage export coverage is complete for the hosted TIMOVO project; the local integration test uses a disposable local stack and synthetic records.
+- Whether Auth users, identities, password hashes, MFA factors, refresh tokens, and related records can be safely and completely restored into another managed Supabase project.
+- Whether Storage bucket/object metadata can be restored with supported privileges and reconciled with separately exported object bytes.
+- Whether hosted project constraints, policies, triggers, grants, and platform-specific managed-schema behavior match the disposable local stack.
 - Whether Auth data can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
 - Auth provider configuration, redirect URLs, signing keys, SMTP settings, and project-level configuration require separate recovery.
 - Edge Functions, secrets, Realtime publications, scheduled jobs, and other project configuration require separate recovery.
@@ -70,8 +70,8 @@ Keep the encryption passphrase separately from Dropbox and GitHub. Losing it mak
 ## Required validation before approval
 
 1. Run code/unit tests without production credentials. Confirm the verifier's required application-table inventory matches the current migration state.
-2. Run the exact pinned CLI commands against the disposable local Supabase stack integration job. It creates a synthetic user, identity/session, verified TOTP factor, private Storage bucket, and object through local APIs. Inspect only table-section names/counts—never credential values. Add synthetic TIMOVO application rows when a full local application-schema replay is available.
-3. Confirm the exact CLI output contains the expected Auth and Storage data sections; if it does not, identify and document the specific gap rather than assuming coverage.
+2. Keep the exact pinned CLI commands covered by the disposable local Supabase integration job. It creates a synthetic user, identity/session, verified TOTP factor, private Storage bucket, and object through local APIs. Inspect only table-section names/counts—never credential values. Add synthetic TIMOVO application rows when a full local application-schema replay is available.
+3. Treat the seven local Auth/Storage section checks as export-coverage evidence only. Re-run them after CLI or local Supabase configuration changes, and investigate any missing section rather than assuming coverage.
 4. Restore roles/schema/data into an isolated target using the documented order and privilege controls. Never restore over production.
 5. Verify synthetic account IDs, password sign-in, identities, MFA enrollment/recovery behavior, and session/signing-key behavior.
 6. Restore application schema/functions, then apply separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
@@ -84,8 +84,8 @@ Never restore over the live TIMOVO project. No production export or restore is a
 
 ## Archive layout
 
-- `01-DATABASE`: encrypted roles, application schema, and filtered CLI data SQL; Auth/Storage coverage remains unverified.
-- `03-STORAGE-FILES`: encrypted Storage object archive, manifest, bucket settings, and Storage RLS policy SQL.
-- `02-AUTHENTICATION`: custom Auth trigger attachments; Auth account data coverage remains unverified.
+- `01-DATABASE`: encrypted roles, application schema, and filtered CLI data SQL. Local synthetic Auth/Storage export sections are confirmed, but hosted completeness and restore compatibility remain unverified; the fail-closed verifier rejects these managed-schema data sections for now.
+- `03-STORAGE-FILES`: encrypted Storage object archive, manifest, bucket settings, and Storage RLS policy SQL. Object-byte export is separate from metadata restoration, which remains unproven.
+- `02-AUTHENTICATION`: custom Auth trigger attachments. Auth account data appears in local synthetic export coverage, but hosted completeness, identity continuity, and supported restore remain unverified.
 
 A green CI run validates code and synthetic fixtures only. Disaster recovery remains incomplete until a separate hosted restore, including Auth identity continuity, succeeds.
