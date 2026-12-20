@@ -485,7 +485,7 @@ def main():
         "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
         {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
         {"p_booking_id": stale_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
+         "p_minimum_fare": 2000, "p_vehicle_id": vehicle_id}, expected={200}
     )
     if not isinstance(stale_offer_id, str):
         fail("Driver could not submit the synthetic stale-offer test fare")
