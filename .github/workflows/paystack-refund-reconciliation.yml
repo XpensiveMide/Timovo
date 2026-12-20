@@ -53,6 +53,9 @@ jobs:
       - name: Test Paystack webhook signature and refund helpers
         run: deno test supabase/functions/paystack-webhook/helpers_test.ts
 
+      - name: Type-check refund submission Edge Function
+        run: deno check supabase/functions/admin-submit-trip-refund/index.ts
+
       - name: Test safe refund submission recovery
         run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_test.ts
 
