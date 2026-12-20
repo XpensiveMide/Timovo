@@ -123,16 +123,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          BACKUP_DATE="$(date -u +%Y-%m-%d)"
+          BACKUP_ROOT="/TIMOVO-BACKUP-${BACKUP_DATE}"
           for name in roles schema data; do
             python3 scripts/upload_encrypted_backup_to_dropbox.py "/tmp/timovo-backup/timovo-$name.sql.gpg" \
-              "/TIMOVO-BACKUP-2026-12-08/01-DATABASE/timovo-$name-${GITHUB_RUN_ID}.sql.gpg"
+              "${BACKUP_ROOT}/01-DATABASE/timovo-$name-${GITHUB_RUN_ID}.sql.gpg"
           done
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
-            /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-${GITHUB_RUN_ID}.tar.gz.gpg
+            ${BACKUP_ROOT}/03-STORAGE-FILES/timovo-storage-${GITHUB_RUN_ID}.tar.gz.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage-policies.sql.gpg \
-            /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-policies-${GITHUB_RUN_ID}.sql.gpg
+            ${BACKUP_ROOT}/03-STORAGE-FILES/timovo-storage-policies-${GITHUB_RUN_ID}.sql.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-auth-triggers.sql.gpg \
-            /TIMOVO-BACKUP-2026-12-08/02-AUTHENTICATION/timovo-auth-triggers-${GITHUB_RUN_ID}.sql.gpg
+            ${BACKUP_ROOT}/02-AUTHENTICATION/timovo-auth-triggers-${GITHUB_RUN_ID}.sql.gpg
           rm -rf /tmp/timovo-backup
 
       - name: Remove temporary exports even after failure
