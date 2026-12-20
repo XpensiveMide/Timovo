@@ -58,8 +58,10 @@ jobs:
 
       - name: Start disposable local Supabase
         shell: bash
+        timeout-minutes: 10
         run: |
           set -euo pipefail
+          exec > >(tee "$RUNNER_TEMP/timovo-supabase-start.log") 2>&1
           mv supabase/migrations /tmp/timovo-profile-migrations
           mkdir -p supabase/migrations
           restore_migrations() {
@@ -89,6 +91,15 @@ jobs:
         with:
           name: timovo-profile-regression-log
           path: ${{ runner.temp }}/timovo-regression.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Preserve Supabase startup diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: timovo-supabase-start-log
+          path: ${{ runner.temp }}/timovo-supabase-start.log
           if-no-files-found: warn
           retention-days: 7
 
