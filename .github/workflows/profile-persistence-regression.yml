@@ -7,6 +7,7 @@ on:
     paths:
       - "index.html"
       - "scripts/test_local_supabase_auth_storage.py"
+      - "scripts/test_profile_save_handler.mjs"
       - ".github/workflows/profile-persistence-regression.yml"
   workflow_dispatch:
 
@@ -26,6 +27,9 @@ jobs:
     steps:
       - name: Check out pull request
         uses: actions/checkout@v4
+
+      - name: Run isolated profile-save handler regression
+        run: node scripts/test_profile_save_handler.mjs
 
       - name: Install PostgreSQL client
         run: |
