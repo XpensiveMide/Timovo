@@ -163,6 +163,14 @@ def main():
     )
     if not isinstance(own_driver, list) or len(own_driver) != 1:
         fail("Driver could not read its own driver record")
+    if own_driver[0].get("id") != driver_id:
+        fail("Driver application ID did not match the authenticated account")
+    _, arrangement_result, _ = rest(
+        "POST", "rpc/driver_save_vehicle_access_details",
+        users["driver"]["token"], {"p_arrangement": "own_vehicle"}, expected={200}
+    )
+    if not isinstance(arrangement_result, dict) or arrangement_result.get("vehicle_arrangement") != "own_vehicle":
+        fail("Driver could not save the own-vehicle arrangement before registering a vehicle")
     _, hidden_driver, _ = rest(
         "GET", "drivers", users["other"]["token"],
         query=f"id=eq.{driver_id}&select=id", expected={200}
