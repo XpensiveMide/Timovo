@@ -25,7 +25,32 @@ begin
   where id = p_request_id
   for update;
 
-  if not found or v_request.status <> 'approved' then
+  if not found then
+    raise exception 'Refund request not found';
+  end if;
+
+  -- A retry after a timeout receives reconciliation details only. It must
+  -- never receive permission to issue another Paystack POST.
+  if v_request.status in ('processing', 'needs_attention')
+    and v_request.provider_refund_reference is not null then
+    select * into v_payment
+    from public.trip_payment_attempts
+    where id = v_request.payment_attempt_id
+    for update;
+    if not found then raise exception 'Payment attempt not found'; end if;
+    return jsonb_build_object(
+      'request_id', v_request.id,
+      'payment_reference', v_payment.provider_reference,
+      'amount_kobo', round(v_request.amount * 100)::bigint,
+      'currency', 'NGN',
+      'refund_reference', v_request.provider_refund_reference,
+      'reason', v_request.passenger_reason,
+      'submission_allowed', false,
+      'reconciliation_only', true
+    );
+  end if;
+
+  if v_request.status <> 'approved' then
     raise exception 'Refund is not approved for first submission';
   end if;
 
