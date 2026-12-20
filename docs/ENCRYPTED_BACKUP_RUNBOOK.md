@@ -14,15 +14,15 @@ Sources:
 - https://supabase.com/docs/reference/cli/supabase-db-dump
 - https://supabase.com/docs/guides/self-hosting/restore-from-platform
 
-An initial disposable PostgreSQL probe using the exact CLI 3.6.0 command completed all three dump commands but failed its assertion because it did not find a `COPY auth.users` section. That is a concrete warning that the platform restore guide's general description cannot be assumed to match this filtered CLI invocation. The probe used a PostgreSQL service with synthetic table shapes, not a full Supabase local stack; it is an initial CLI behavior probe, not a full Auth compatibility test. The follow-up job completed on both the push and pull-request runs. In its disposable PostgreSQL fixture, the pinned CLI emitted `auth.users` and `storage.objects` data sections, but did not emit `auth.identities`, `auth.refresh_tokens`, or `storage.buckets`. The fixture is generic PostgreSQL with synthetic table shapes, not a full Supabase stack, so these results identify a concrete coverage gap to investigate rather than establish the exact behavior of a managed Supabase project. The job prints table names only, never row contents.
+An initial disposable PostgreSQL probe using the exact CLI 3.6.0 command completed all three dump commands but failed its assertion because it did not find a `COPY auth.users` section. That is a concrete warning that the platform restore guide's general description cannot be assumed to match this filtered CLI invocation. The probe used a PostgreSQL service with synthetic table shapes, not a full Supabase local stack; it is an initial CLI behavior probe, not a full Auth compatibility test. The corrected follow-up pull-request run completed successfully and emitted all five expected synthetic data sections: `auth.users`, `auth.identities`, `auth.refresh_tokens`, `storage.buckets`, and `storage.objects`. The workflow now fails if any of these sections is absent. The fixture is generic PostgreSQL with synthetic table shapes, not a full Supabase stack, so this confirms the pinned CLI's behavior for those synthetic tables only; it does not establish the exact behavior, privileges, schema filtering, or restore compatibility of a managed Supabase project. The job prints table names only, never row contents.
 
 The verifier currently checks all 25 TIMOVO public application tables in both schema and data exports, rejects managed Auth/Storage DDL, and also rejects Auth/Storage data sections pending exact behavior and restore validation. That is deliberately fail-closed. Do not interpret this candidate as preserving user accounts, MFA, sessions, or Storage metadata until a full synthetic Supabase test and isolated restore prove it. Reconcile the application-table inventory after every migration that adds or removes an application table.
 
 ## What this candidate captures
 
 - Cluster roles and TIMOVO application schema/data through the pinned Supabase CLI.
-- Auth account data: **not verified**. The generic synthetic probe included `auth.users` but omitted `auth.identities` and `auth.refresh_tokens`; identity continuity and session recovery are not demonstrated.
-- Storage metadata: **not verified**. The generic synthetic probe included `storage.objects` but omitted `storage.buckets`; bucket metadata recovery is not demonstrated.
+- Auth account data: **not verified for a real Supabase stack**. The generic synthetic probe emitted `auth.users`, `auth.identities`, and `auth.refresh_tokens`, but does not model all managed Auth tables, constraints, privileges, MFA data, or platform-specific restore behavior.
+- Storage metadata: **not verified for a real Supabase stack**. The generic synthetic probe emitted `storage.buckets` and `storage.objects`, but does not model the complete Storage schema, metadata relationships, or platform-specific restore behavior.
 - Storage object bytes through the Storage API, with a manifest containing paths, byte sizes, and SHA-256 hashes.
 - Storage bucket settings and custom Storage RLS policies through a separate data-free catalog capture.
 - Three custom `auth.users` trigger attachments, while their trigger functions remain in the application schema export.
@@ -38,7 +38,7 @@ Supabase's platform restore documentation says customizations in managed schemas
 
 ## What is not yet proven
 
-- The exact filtered CLI export scope for Auth and Storage data in a full local Supabase stack. The generic PostgreSQL probe emitted `auth.users` and `storage.objects`, but omitted `auth.identities`, `auth.refresh_tokens`, and `storage.buckets`.
+- The exact filtered CLI export scope for Auth and Storage data in a full local Supabase stack. The generic PostgreSQL probe emitted the five expected synthetic Auth/Storage table sections, but does not reproduce the full managed schemas or privileges.
 - Whether the same behavior holds in a full disposable local Supabase stack with its real managed schemas and privileges.
 - Auth users, identities, password hashes, MFA factors, refresh tokens, and related records are not proven to be present in the filtered export.
 - Storage bucket/object metadata rows are not proven to be present in the filtered export.
