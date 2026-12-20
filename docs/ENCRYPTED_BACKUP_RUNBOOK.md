@@ -38,7 +38,7 @@ The Storage archive contains object bytes and a manifest. The pinned CLI synthet
 
 ## Restore rollback behavior and limits
 
-The loopback-only Storage restore utility tracks buckets created during the current invocation and object paths successfully uploaded to those buckets. If a later operation fails, it attempts to delete those uploaded objects and then delete only the newly created buckets, in reverse creation order. It does not delete pre-existing buckets or objects.
+The loopback-only Storage restore utility tracks buckets created during the current invocation and records each intended object path before sending its upload request. This ordering is deliberate: the server may commit an upload even if the client loses the response. If a later operation fails, it attempts to delete the recorded object paths and then delete only the newly created buckets, in reverse creation order. A DELETE for an object that was never created is harmless. It does not delete pre-existing buckets or objects.
 
 A synthetic regression test now forces a download/verification failure after an object upload and confirms that the utility issues both the object cleanup and bucket deletion requests. This test passed in GitHub Actions run #285. It verifies the rollback request sequence against a mocked Storage API; it does not prove that a live Storage service will always accept the cleanup requests.
 
@@ -46,7 +46,7 @@ Rollback is best-effort, not transactional. If object or bucket cleanup itself f
 
 ## Managed-schema customizations
 
-The previous read-only production catalog inspection found three custom triggers on `auth.users` and fourteen custom policies on `storage.objects`. The candidate captures those definitions separately. It does not copy Supabase's internal managed triggers or functions.
+The previous read-only production catalog inspection found three custom triggers on `auth.users` and fourteen custom policies on `storage.objects`. The candidate captures those definitions separately. The Auth trigger inventory now includes every non-internal trigger attached to `auth.users`, records the trigger function schema, and fails closed if an unexpected trigger exists or an expected trigger no longer maps to its expected function in `public`. It does not copy Supabase's internal managed triggers or functions.
 
 Supabase's platform restore documentation says customizations in managed schemas such as Auth triggers and Storage policies need separate handling. The candidate's SQL attachments are not proof that a compatible target project can restore and run them. A clean isolated restore must verify the trigger/function mapping, policy names, grants, bucket settings, and private-object access.
 
