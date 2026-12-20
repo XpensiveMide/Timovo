@@ -80,6 +80,6 @@ end;
 $$;
 
 revoke all on function public.admin_claim_trip_refund_submission(uuid)
-  from public, anon;
+  from public, anon, service_role;
 grant execute on function public.admin_claim_trip_refund_submission(uuid)
   to authenticated;
