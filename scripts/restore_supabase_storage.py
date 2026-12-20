@@ -79,8 +79,11 @@ def restore_archive(archive_path, base_url, key, bucket_prefix="restored-", open
                     "file_size_limit": bucket.get("file_size_limit"),
                     "allowed_mime_types": bucket.get("allowed_mime_types"),
                 }
-                request(base_url, key, "bucket", method="POST", payload=bucket_payload, opener=opener)
+                # Track the intended bucket before POST: the server may commit
+                # creation even if the client loses the response. Deleting a
+                # bucket that was not created is harmless during rollback.
                 created.append({"id": target_id, "objects": []})
+                request(base_url, key, "bucket", method="POST", payload=bucket_payload, opener=opener)
                 for item in bucket["objects"]:
                     member_name = pathlib.PurePosixPath(bucket["id"], item["path"]).as_posix()
                     member = archive.getmember(member_name)
@@ -109,7 +112,7 @@ def restore_archive(archive_path, base_url, key, bucket_prefix="restored-", open
                     if len(downloaded) != item["bytes"] or hashlib.sha256(downloaded).hexdigest() != item["sha256"]:
                         raise RuntimeError("Restored Storage object failed byte/hash verification")
                     restored += 1
-        except Exception as restore_error:
+        except Exception:
             cleanup_failures = []
             for bucket_state in reversed(created):
                 encoded_bucket = urllib.parse.quote(bucket_state["id"], safe="")
