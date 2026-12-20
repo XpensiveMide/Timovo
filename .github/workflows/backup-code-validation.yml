@@ -179,6 +179,7 @@ jobs:
           test -n "$API_URL"
           test -n "$SERVICE_ROLE_KEY"
           test -n "$ANON_KEY"
+          echo "Creating synthetic Auth user."
           curl --fail --silent --show-error "$API_URL/auth/v1/admin/users" \
             -X POST -H "apikey: $SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
@@ -186,12 +187,14 @@ jobs:
             -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!","email_confirm":true}' \
             > "$PROBE_ROOT/user.json"
           USER_ID="$(jq -er '.id' "$PROBE_ROOT/user.json")"
+          echo "Creating synthetic password session and refresh token."
           curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
             -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
             -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!"}' \
             > "$PROBE_ROOT/session.json"
           ACCESS_TOKEN="$(jq -er '.access_token' "$PROBE_ROOT/session.json")"
           test -n "$(jq -er '.refresh_token' "$PROBE_ROOT/session.json")"
+          echo "Enrolling synthetic TOTP factor."
           curl --fail --silent --show-error "$API_URL/auth/v1/factors" \
             -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
@@ -199,6 +202,7 @@ jobs:
             > "$PROBE_ROOT/factor.json"
           FACTOR_ID="$(jq -er '.id' "$PROBE_ROOT/factor.json")"
           TOTP_SECRET="$(jq -er '.totp.secret' "$PROBE_ROOT/factor.json")"
+          echo "Creating synthetic TOTP challenge."
           curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/challenge" \
             -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" \
             -H "Content-Type: application/json" -d '{}' > "$PROBE_ROOT/challenge.json"
@@ -213,11 +217,13 @@ jobs:
           print(f"{value:06d}")
           PY
           )"
+          echo "Verifying synthetic TOTP challenge."
           curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/verify" \
             -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
             -d "{\"challenge_id\":\"$CHALLENGE_ID\",\"code\":\"$TOTP_CODE\"}" \
             > "$PROBE_ROOT/mfa-verify.json"
+          echo "Creating synthetic private Storage bucket."
           curl --fail --silent --show-error "$API_URL/storage/v1/bucket" \
             -X POST -H "apikey: $SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
@@ -225,6 +231,7 @@ jobs:
             -d '{"id":"timovo-backup-probe","name":"timovo-backup-probe","public":false}' \
             > "$PROBE_ROOT/bucket.json"
           printf 'synthetic-storage-object-only\n' > "$PROBE_ROOT/object.txt"
+          echo "Uploading synthetic Storage object."
           curl --fail --silent --show-error "$API_URL/storage/v1/object/timovo-backup-probe/synthetic.txt" \
             -X POST -H "apikey: $SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
