@@ -240,7 +240,7 @@ def main():
         "BEGIN; ALTER TABLE public.vehicles DISABLE TRIGGER USER; "
         "SET LOCAL ROLE authenticated; "
         f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
-        f"SELECT set_config('request.jwt.claims','{{\\"sub\\":\\"{driver_id}\\",\\"role\\":\\"authenticated\\",\\"aal\\":\\"aal1\\"}}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
         f"INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number) "
         f"VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:8].upper()}') RETURNING id; "
         "ROLLBACK;"
