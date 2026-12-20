@@ -26,14 +26,14 @@ select jsonb_build_object(
       'created_at', created_at,
       'updated_at', updated_at,
       'public', public,
-      'avif_autodetection', avif_autodetection,
+      'avif_autodetection', to_jsonb(b)->'avif_autodetection',
       'file_size_limit', file_size_limit,
       'allowed_mime_types', allowed_mime_types,
       'type', type::text,
-      'versioning_status', versioning_status,
-      'lifecycle_configuration', lifecycle_configuration
+      'versioning_status', to_jsonb(b)->'versioning_status',
+      'lifecycle_configuration', to_jsonb(b)->'lifecycle_configuration'
     ) order by id)
-    from storage.buckets
+    from storage.buckets b
   ), '[]'::jsonb),
   'policies', coalesce((
     select jsonb_agg(jsonb_build_object(
