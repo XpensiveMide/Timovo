@@ -19,14 +19,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  profile-persistence:
+  profile-handler:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    timeout-minutes: 10
     steps:
       - name: Check out pull request
         uses: actions/checkout@v4
+      - name: Run isolated profile-save handler regression
+        run: node scripts/test_profile_save_handler.mjs
+
+  trusted-database-regression:
+    # This credentialed job runs only when manually dispatched from the
+    # protected main branch. Pull-request code never receives this secret.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: timovo-schema-regression
+    env:
+      LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Require protected read-only schema snapshot secret
+        run: |
+          if [ -z "$TIMOVO_SCHEMA_SOURCE_DB_URL" ]; then
+            echo "::error::TIMOVO_SCHEMA_SOURCE_DB_URL is required in the protected timovo-schema-regression environment."
+            exit 1
+          fi
 
       - name: Run isolated profile-save handler regression
         run: node scripts/test_profile_save_handler.mjs
@@ -41,23 +65,10 @@ jobs:
         with:
           version: 2.75.0
 
-      - name: Require the read-only schema snapshot secret
-        env:
-          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
-        run: |
-          if [ -z "$TIMOVO_SCHEMA_SOURCE_DB_URL" ]; then
-            echo "::error::TIMOVO_SCHEMA_SOURCE_DB_URL is required to create a disposable schema baseline."
-            exit 1
-          fi
-
       - name: Dump public schema only
-        env:
-          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
         run: python3 scripts/dump_public_schema.py
 
       - name: Capture Storage metadata only
-        env:
-          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
         run: python3 scripts/prepare_storage_schema_baseline.py
 
       - name: Start disposable local Supabase
@@ -73,8 +84,6 @@ jobs:
             mv /tmp/timovo-profile-migrations supabase/migrations
           }
           trap restore_migrations EXIT
-          # Keep only services used by Auth, REST, Postgres, and Storage tests.
-          # Excluding optional containers avoids the full-stack memory/startup cost in CI.
           supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
           restore_migrations
           trap - EXIT
