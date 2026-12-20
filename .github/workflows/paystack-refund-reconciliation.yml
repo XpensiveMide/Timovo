@@ -8,6 +8,7 @@ on:
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
   push:
     branches:
       - "feat/vehicle-verification-foundation"
@@ -50,6 +51,9 @@ jobs:
 
       - name: Test Paystack webhook signature and refund helpers
         run: deno test supabase/functions/paystack-webhook/helpers_test.ts
+
+      - name: Test safe refund submission recovery
+        run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_test.ts
 
       - name: Install PostgreSQL client
         run: |
