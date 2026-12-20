@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
       provider_status: "submission_outcome_unconfirmed",
       provider_refund_reference: claim.refund_reference,
       updated_at: new Date().toISOString(),
-    }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+    }).eq("id", claim.request_id).in("status", ["processing", "pending", "needs_attention"]);
     return new Response(JSON.stringify({
       status: "needs_attention",
       reference: claim.refund_reference,
@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
       status: "needs_attention",
       provider_status: "submission_response_unverified",
       updated_at: new Date().toISOString(),
-    }).eq("id", claim.request_id).eq("status", "processing");
+    }).eq("id", claim.request_id).in("status", ["processing", "pending", "needs_attention"]);
     return new Response(JSON.stringify({
       status: "needs_attention",
       message: "Paystack's refund response could not be matched to this exact payment and refund request. TIMOVO has paused further action for manual reconciliation.",
