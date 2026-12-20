@@ -91,5 +91,48 @@ class StorageBackupTests(unittest.TestCase):
             self.assertEqual(result, {"buckets": 1, "objects": 2})
 
 
+    def _write_test_archive(self, archive_path, object_path="photo.jpg", payload=b"photo", sha_override=None, symlink=False):
+        digest = hashlib.sha256(payload).hexdigest() if sha_override is None else sha_override
+        manifest = {"buckets": [{"id": "private-documents", "objects": [{
+            "path": object_path, "bytes": len(payload), "sha256": digest
+        }]}]}
+        with tarfile.open(archive_path, "w:gz") as archive:
+            manifest_bytes = json.dumps(manifest).encode()
+            info = tarfile.TarInfo("TIMOVO-STORAGE-MANIFEST.json")
+            info.size = len(manifest_bytes)
+            archive.addfile(info, __import__("io").BytesIO(manifest_bytes))
+            if symlink:
+                link = tarfile.TarInfo("private-documents/photo.jpg")
+                link.type = tarfile.SYMTYPE
+                link.linkname = "../../outside"
+                archive.addfile(link)
+            else:
+                info = tarfile.TarInfo("private-documents/" + object_path)
+                info.size = len(payload)
+                archive.addfile(info, __import__("io").BytesIO(payload))
+
+    def test_verifier_rejects_tampered_object_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive_path = pathlib.Path(temp) / "tampered.tar.gz"
+            self._write_test_archive(archive_path, payload=b"tampered", sha_override=hashlib.sha256(b"original").hexdigest())
+            with self.assertRaisesRegex(RuntimeError, "size or SHA-256 mismatch"):
+                verify_storage_backup.verify_archive(archive_path)
+
+    def test_verifier_rejects_manifest_path_traversal(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive_path = pathlib.Path(temp) / "traversal.tar.gz"
+            self._write_test_archive(archive_path, object_path="../outside.jpg")
+            with self.assertRaisesRegex(RuntimeError, "Unsafe archive member path"):
+                verify_storage_backup.verify_archive(archive_path)
+
+    def test_verifier_rejects_symbolic_links(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive_path = pathlib.Path(temp) / "symlink.tar.gz"
+            self._write_test_archive(archive_path, symlink=True)
+            with self.assertRaisesRegex(RuntimeError, "Unsupported archive member type"):
+                verify_storage_backup.verify_archive(archive_path)
+
+
+
 if __name__ == "__main__":
     unittest.main()
