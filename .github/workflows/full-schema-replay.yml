@@ -769,6 +769,7 @@ jobs:
         run: |
           set -euo pipefail
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
           SET LOCAL ROLE authenticated;
           DO $counteroffer_check$
           DECLARE
@@ -786,6 +787,7 @@ jobs:
           END
           $counteroffer_check$;
           RESET ROLE;
+          COMMIT;
           SQL
 
       - name: Verify strict driver-set fare state and privacy invariants
