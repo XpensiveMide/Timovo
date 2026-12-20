@@ -235,7 +235,7 @@ declare
   v_payment uuid;
   v_request uuid := gen_random_uuid();
   v_claim jsonb;
-  v_rejected boolean := false;
+  v_retry jsonb;
 begin
   insert into public.admin_users(user_id) values (v_admin);
   insert into public.trip_payment_attempts (
@@ -263,13 +263,11 @@ begin
     raise exception 'First claim did not return the expected one-time submission payload: %', v_claim;
   end if;
 
-  begin
-    perform public.admin_claim_trip_refund_submission(v_request);
-  exception when others then
-    v_rejected := true;
-  end;
-  if not v_rejected then
-    raise exception 'A second claim must not return another Paystack submission payload';
+  v_retry := public.admin_claim_trip_refund_submission(v_request);
+  if v_retry->>'submission_allowed' <> 'false'
+    or v_retry->>'reconciliation_only' <> 'true'
+    or v_retry->>'refund_reference' <> v_claim->>'refund_reference' then
+    raise exception 'A repeated claim must return reference-only reconciliation details: %', v_retry;
   end if;
 
   if not exists (
@@ -288,7 +286,7 @@ declare
   v_admin uuid := gen_random_uuid();
   v_payment uuid;
   v_request uuid := gen_random_uuid();
-  v_rejected boolean := false;
+  v_claim jsonb;
 begin
   insert into public.admin_users(user_id) values (v_admin);
   insert into public.trip_payment_attempts (
@@ -310,13 +308,10 @@ begin
 
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   perform set_config('request.jwt.claim.aal', 'aal2', true);
-  begin
-    perform public.admin_claim_trip_refund_submission(v_request);
-  exception when others then
-    v_rejected := true;
-  end;
-  if not v_rejected then
-    raise exception 'Already-processing request must not be claimable for a new provider POST';
+  v_claim := public.admin_claim_trip_refund_submission(v_request);
+  if v_claim->>'submission_allowed' <> 'false'
+    or v_claim->>'reconciliation_only' <> 'true' then
+    raise exception 'Already-processing request must be reconciliation-only: %', v_claim;
   end if;
 end
 $processing_claim_test$;
@@ -365,4 +360,4 @@ begin
 end
 $claim_authorization_test$;
 
-select 'PASS: single-use refund claims, repeat-claim rejection, and admin MFA authorization' as claim_test_result;
+select 'PASS: single-use refund claims, reference-only retries, and admin MFA authorization' as claim_test_result;
