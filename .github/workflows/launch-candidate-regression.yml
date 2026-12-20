@@ -1,0 +1,56 @@
+name: TIMOVO launch-candidate regression hardening
+on:
+  pull_request:
+    branches: [test/launch-candidate-regression-hardening]
+    paths:
+      - '.github/workflows/launch-candidate-regression.yml'
+      - 'supabase/tests/launch_candidate_regression_fixture.sql'
+      - 'supabase/tests/launch_candidate_regression.sql'
+      - 'supabase/migrations/20261218100000_fix_dispatch_vehicle_category_notifications.sql'
+      - 'supabase/migrations/20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql'
+      - 'supabase/migrations/20261218030000_add_partnership_support_category.sql'
+      - 'supabase/migrations/20261218130000_fix_partnership_support_case_rpc.sql'
+      - 'supabase/migrations/20261218150000_reject_null_driver_vehicle_arrangement.sql'
+permissions:
+  contents: read
+jobs:
+  candidate-regressions:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated pre-migration fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/launch_candidate_regression_fixture.sql
+      - name: Apply existing launch-candidate migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for migration in \
+            20261218100000_fix_dispatch_vehicle_category_notifications.sql \
+            20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql \
+            20261218030000_add_partnership_support_category.sql \
+            20261218130000_fix_partnership_support_case_rpc.sql \
+            20261218150000_reject_null_driver_vehicle_arrangement.sql
+          do
+            psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"
+          done
+      - name: Run launch-candidate regression assertions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/launch_candidate_regression.sql
