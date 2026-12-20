@@ -112,3 +112,16 @@ This feature is restricted to paid-plan users with physical backups enabled on t
 Official documentation: https://supabase.com/docs/guides/platform/clone-project
 
 This is a potentially stronger future hosted recovery route than hand-replaying managed Auth tables. It does not replace the free synthetic CI work, and it must not be described as tested for TIMOVO until an isolated restore is actually performed and verified.
+
+
+## Auth identity and session continuity: signing-key distinction
+
+Supabase's Auth migration guidance confirms that Auth tables (including users and password hashes) can be migrated, but preserving existing access-token validity is a separate concern. Each project has its own token signing key:
+
+- If the destination uses a different signing key, existing JWTs become invalid and users must sign in again. This is the normal safe expectation for a recovery target.
+- Reusing a signing key can preserve token validity only in supported shared-secret signing-key configurations. Supabase says asymmetric private signing keys cannot be exported/reused in this way.
+- Do not assume that copying Auth rows preserves active sessions. The destination's signing-key configuration must be independently understood and validated; this project must not attempt to export or print signing secrets into CI, logs, GitHub, or chat.
+
+Official guidance: https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects
+
+**TIMOVO recovery acceptance criterion:** account IDs and password sign-in should be verified in a safe isolated target; existing JWT/session continuity is not required for a successful recovery. If signing keys differ, plan for users to authenticate again. Do not change production signing keys or rotate production keys as part of this work.
