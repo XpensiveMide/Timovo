@@ -69,32 +69,37 @@ Deno.serve(async (req) => {
   if (!body.request_id || !/^[0-9a-f-]{36}$/i.test(body.request_id)) return new Response(JSON.stringify({ error: "A valid refund request is required." }), { status: 400, headers });
 
   const { data: claim, error: claimError } = await userClient.rpc("admin_claim_trip_refund_submission", { p_request_id: body.request_id });
-  if (claimError || claim?.submission_allowed !== true || !claim?.payment_reference || !claim?.refund_reference || !Number.isSafeInteger(Number(claim.amount_kobo))) {
+  if (claimError || !claim?.payment_reference || !claim?.refund_reference || !Number.isSafeInteger(Number(claim.amount_kobo)) ||
+      (claim.submission_allowed !== true && claim.reconciliation_only !== true)) {
     return new Response(JSON.stringify({ error: claimError?.message ?? "Refund could not be prepared." }), { status: 409, headers });
   }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const paystackResponse = await fetch("https://api.paystack.co/refund", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      transaction: claim.payment_reference,
-      amount: Number(claim.amount_kobo),
-      currency: "NGN",
-      reference: claim.refund_reference,
-      customer_note: "TIMOVO trip refund",
-      merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
-    }),
-  }).catch(() => null);
-
   let refundData: any = null;
-  if (paystackResponse?.ok) {
-    const result = await paystackResponse.json().catch(() => ({}));
-    if (result?.status && result?.data) refundData = result.data;
+
+  if (claim.submission_allowed === true) {
+    // This is the only branch permitted to submit a new refund request.
+    const paystackResponse = await fetch("https://api.paystack.co/refund", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        transaction: claim.payment_reference,
+        amount: Number(claim.amount_kobo),
+        currency: "NGN",
+        reference: claim.refund_reference,
+        customer_note: "TIMOVO trip refund",
+        merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
+      }),
+    }).catch(() => null);
+
+    if (paystackResponse?.ok) {
+      const result = await paystackResponse.json().catch(() => ({}));
+      if (result?.status && result?.data) refundData = result.data;
+    }
   }
 
-  // A timeout or ambiguous provider response is never retried with another POST.
-  // Resolve only by looking up the stable reference and verifying its transaction.
+  // Both an ambiguous first submission and every later retry use GET-only
+  // reconciliation. A processing/needs_attention request can never POST again.
   if (!refundData) {
     refundData = await findVerifiedPaystackRefund(
       fetch,
@@ -104,19 +109,20 @@ Deno.serve(async (req) => {
       Number(claim.amount_kobo),
       "NGN",
     );
-    if (!refundData) {
-      await admin.from("trip_refund_requests").update({
-        status: "needs_attention",
-        provider_status: paystackResponse ? "submission_outcome_unconfirmed" : "network_timeout_outcome_unconfirmed",
-        provider_refund_reference: claim.refund_reference,
-        updated_at: new Date().toISOString(),
-      }).eq("id", claim.request_id).eq("status", "processing");
-      return new Response(JSON.stringify({
-        status: "needs_attention",
-        reference: claim.refund_reference,
-        message: "Paystack's response could not be verified. Automatic resubmission is blocked; manual reconciliation is required.",
-      }), { status: 202, headers });
-    }
+  }
+
+  if (!refundData) {
+    await admin.from("trip_refund_requests").update({
+      status: "needs_attention",
+      provider_status: "submission_outcome_unconfirmed",
+      provider_refund_reference: claim.refund_reference,
+      updated_at: new Date().toISOString(),
+    }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+    return new Response(JSON.stringify({
+      status: "needs_attention",
+      reference: claim.refund_reference,
+      message: "Paystack's response could not be verified. Automatic resubmission is blocked; retry only performs a reference lookup, or request manual reconciliation.",
+    }), { status: 202, headers });
   }
 
   const providerStatus = String(refundData.status ?? "pending").toLowerCase();
@@ -129,7 +135,7 @@ Deno.serve(async (req) => {
     provider_refund_reference: String(refundData.reference ?? claim.refund_reference),
     updated_at: new Date().toISOString(),
     processed_at: status === "processed" ? (refundData.refunded_at ?? new Date().toISOString()) : null,
-  }).eq("id", claim.request_id).eq("status", "processing")
+  }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"])
     .select("payment_attempt_id").maybeSingle();
 
   if (saveError) return new Response(JSON.stringify({ error: "Paystack accepted the request but TIMOVO could not save its status. Reconcile using the refund reference.", reference: claim.refund_reference }), { status: 500, headers });
