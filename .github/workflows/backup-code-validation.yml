@@ -132,3 +132,138 @@ jobs:
           done
           echo "All expected synthetic sections were emitted; no record values are printed."
           rm -rf /tmp/timovo-synthetic
+
+  local-supabase-cli-dump:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Install pinned Supabase CLI
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.6.0 --version
+      - name: Start isolated local Supabase Auth and Storage services
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          PROBE_ROOT="$(mktemp -d)"
+          echo "PROBE_ROOT=$PROBE_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$PROBE_ROOT/supabase"
+          cat > "$PROBE_ROOT/supabase/config.toml" <<'TOML'
+          project_id = "timovo-backup-probe"
+          [api]
+          enabled = true
+          [db]
+          port = 54322
+          [db.seed]
+          enabled = false
+          [auth]
+          enabled = true
+          site_url = "http://127.0.0.1:3000"
+          [storage]
+          enabled = true
+          TOML
+          cd "$PROBE_ROOT"
+          npx --yes supabase@3.6.0 start --exclude realtime,studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Seed disposable Auth, MFA, Storage, and session records through local APIs
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          cd "$PROBE_ROOT"
+          npx --yes supabase@3.6.0 status -o env > "$PROBE_ROOT/local.env"
+          set -a
+          source "$PROBE_ROOT/local.env"
+          set +a
+          test -n "$API_URL"
+          test -n "$SERVICE_ROLE_KEY"
+          test -n "$ANON_KEY"
+          curl --fail --silent --show-error "$API_URL/auth/v1/admin/users" \
+            -X POST -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!","email_confirm":true}' \
+            > "$PROBE_ROOT/user.json"
+          USER_ID="$(jq -er '.id' "$PROBE_ROOT/user.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
+            -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+            -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!"}' \
+            > "$PROBE_ROOT/session.json"
+          ACCESS_TOKEN="$(jq -er '.access_token' "$PROBE_ROOT/session.json")"
+          test -n "$(jq -er '.refresh_token' "$PROBE_ROOT/session.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/factors" \
+            -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"factor_type":"totp","friendly_name":"Synthetic backup test"}' \
+            > "$PROBE_ROOT/factor.json"
+          FACTOR_ID="$(jq -er '.id' "$PROBE_ROOT/factor.json")"
+          TOTP_SECRET="$(jq -er '.totp.secret' "$PROBE_ROOT/factor.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/challenge" \
+            -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "Content-Type: application/json" -d '{}' > "$PROBE_ROOT/challenge.json"
+          CHALLENGE_ID="$(jq -er '.id' "$PROBE_ROOT/challenge.json")"
+          TOTP_CODE="$(python - "$TOTP_SECRET" <<'PY'
+          import base64, hashlib, hmac, struct, sys, time
+          key = base64.b32decode(sys.argv[1].upper() + "=" * ((8 - len(sys.argv[1]) % 8) % 8))
+          counter = int(time.time()) // 30
+          digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+          offset = digest[-1] & 15
+          value = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7fffffff) % 1000000
+          print(f"{value:06d}")
+          PY
+          )"
+          curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/verify" \
+            -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"challenge_id\":\"$CHALLENGE_ID\",\"code\":\"$TOTP_CODE\"}" \
+            > "$PROBE_ROOT/mfa-verify.json"
+          curl --fail --silent --show-error "$API_URL/storage/v1/bucket" \
+            -X POST -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"id":"timovo-backup-probe","name":"timovo-backup-probe","public":false}' \
+            > "$PROBE_ROOT/bucket.json"
+          printf 'synthetic-storage-object-only\n' > "$PROBE_ROOT/object.txt"
+          curl --fail --silent --show-error "$API_URL/storage/v1/object/timovo-backup-probe/synthetic.txt" \
+            -X POST -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: text/plain" --data-binary @"$PROBE_ROOT/object.txt" \
+            > "$PROBE_ROOT/upload.json"
+          echo "Synthetic local Auth user, identity/session, TOTP factor, private bucket, and object created through local APIs."
+      - name: Inspect actual local Supabase CLI 3.6.0 roles/schema/data exports
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          cd "$PROBE_ROOT"
+          set -a
+          source "$PROBE_ROOT/local.env"
+          set +a
+          mkdir -p "$PROBE_ROOT/exports"
+          npx --yes supabase@3.6.0 db dump --db-url "$DB_URL" -f "$PROBE_ROOT/exports/roles.sql" --role-only
+          npx --yes supabase@3.6.0 db dump --db-url "$DB_URL" -f "$PROBE_ROOT/exports/schema.sql"
+          npx --yes supabase@3.6.0 db dump --db-url "$DB_URL" -f "$PROBE_ROOT/exports/data.sql" --use-copy --data-only
+          if grep -Eq '^CREATE TABLE( IF NOT EXISTS)? "?((auth|storage))"?\.' "$PROBE_ROOT/exports/schema.sql"; then
+            echo "Managed Auth/Storage DDL unexpectedly appeared in schema export."
+            exit 1
+          fi
+          awk '/^COPY / {gsub(/"/, "", $2); print $2}' "$PROBE_ROOT/exports/data.sql" | sort -u > "$PROBE_ROOT/exports/table-names.txt"
+          for table in auth.users auth.identities auth.sessions auth.refresh_tokens auth.mfa_factors storage.buckets storage.objects; do
+            if ! grep -Fxq "$table" "$PROBE_ROOT/exports/table-names.txt"; then
+              echo "Missing real local Supabase data section: $table"
+              exit 1
+            fi
+            echo "$table: present"
+          done
+          echo "Real local Supabase managed-schema data sections verified by name only; no records or credentials printed."
+      - name: Stop and erase disposable local Supabase stack
+        if: always()
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          if [ -n "${PROBE_ROOT:-}" ] && [ -f "$PROBE_ROOT/supabase/config.toml" ]; then
+            cd "$PROBE_ROOT"
+            npx --yes supabase@3.6.0 stop --no-backup || true
+            rm -rf "$PROBE_ROOT"
+          fi
