@@ -30,8 +30,9 @@ Supabase's platform restore documentation says customizations in managed schemas
 
 ## What is not yet backed up or proven
 
-- Whether the exact pinned CLI export contains Auth user and identity records, password hashes, MFA factors, refresh-token state, or related Auth tables has not been verified from an actual artifact.
-- Whether the exported Auth state can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
+- The exact pinned `supabase db dump` artifact has not been inspected to determine whether it contains Auth users, identities, password hashes, MFA factors, refresh-token state, and related Auth tables.
+- The documented full `.backup` / `pg_dump` Auth migration route has not been implemented or tested in this candidate.
+- Whether Auth state can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
 - Auth provider configuration, redirect URLs, signing keys, SMTP settings, and project-level configuration require separate recovery.
 - Edge Functions, secrets, Realtime publications, scheduled jobs, and other project configuration require separate recovery.
 - A full restore of application rows, Auth state, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
@@ -56,14 +57,15 @@ Keep the encryption passphrase separately from Dropbox and GitHub. Losing it mak
 ## Required validation before approval
 
 1. Run code/unit tests without production credentials.
-2. Verify the exact pinned Supabase CLI version and its export behavior using synthetic data in a controlled, isolated project; inspect only table-section names and counts, never credential values.
-3. Restore roles/schema/application data into a genuinely isolated Supabase project using the documented order and privilege controls.
-4. Resolve the Auth export/import behavior, then verify account IDs, password sign-in, identities, MFA enrollment/recovery behavior, and session/signing-key behavior with synthetic accounts.
-5. Restore application schema/functions, then apply the separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
-6. Restore Storage object bytes and compare every object count and SHA-256 hash; verify private files remain private and authorized access works.
-7. Recreate Auth providers, redirect URLs, secrets, Edge Functions, Realtime publications, and other project configuration.
-8. Test passenger/driver sign-in, profile persistence, booking history, driver workflow, and private file access against the isolated restore.
-9. Produce a recovery report documenting gaps, rollback, and pass/fail evidence.
+2. Compare the pinned `supabase db dump` output with the documented full `.backup` / `pg_dump` Auth migration route using synthetic data in a controlled, isolated environment. Inspect only table-section names and counts, never credential values.
+3. Choose and implement one documented full-database/Auth migration route; do not splice raw managed-schema exports into the current filtered CLI pipeline without validating compatibility.
+4. Restore roles/schema/application data and Auth state into a genuinely isolated Supabase project using the documented order and privilege controls.
+5. Verify account IDs, password sign-in, identities, MFA enrollment/recovery behavior, and session/signing-key behavior with synthetic accounts.
+6. Restore application schema/functions, then apply the separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
+7. Restore Storage object bytes and compare every object count and SHA-256 hash; verify private files remain private and authorized access works.
+8. Recreate Auth providers, redirect URLs, secrets, Edge Functions, Realtime publications, and other project configuration.
+9. Test passenger/driver sign-in, profile persistence, booking history, driver workflow, and private file access against the isolated restore.
+10. Produce a recovery report documenting gaps, rollback, and pass/fail evidence.
 
 Never restore over the live TIMOVO project. No production export or restore is approved by this runbook. Keep \`TIMOVO_BACKUP_PIPELINE_APPROVED\` unset until every recovery requirement has passed.
 
