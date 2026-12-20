@@ -202,7 +202,11 @@ def main():
     policy_probe_sql = (
         "BEGIN; SET LOCAL ROLE authenticated; "
         f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
         "SELECT auth.uid() AS auth_user_id, "
+        f"(('{driver_id}'::uuid = (SELECT auth.uid())) "
+        f"AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id=(SELECT auth.uid())) "
+        f"AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id=(SELECT auth.uid()))) AS exact_vehicle_insert_policy, "
         f"EXISTS (SELECT 1 FROM public.drivers d WHERE d.id='{driver_id}') AS driver_row_visible, "
         f"EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id='{driver_id}') AS is_admin; "
         "ROLLBACK;"
@@ -212,6 +216,23 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip().splitlines()
     print("VEHICLE INSERT POLICY PROBE:", " | ".join(policy_probe))
+
+    # Reproduce the PostgREST insert under the authenticated database role.
+    # The transaction is rolled back, so no synthetic vehicle remains.
+    sql_insert = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
+        f"INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number) "
+        f"VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:8].upper()}') RETURNING id; "
+        "ROLLBACK;"
+    )
+    sql_result = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql_insert],
+        capture_output=True, text=True, timeout=20
+    )
+    print("VEHICLE INSERT AS AUTHENTICATED SQL:", "exit=", sql_result.returncode,
+          "stdout=", sql_result.stdout.strip(), "stderr=", sql_result.stderr.strip()[-1200:])
 
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
