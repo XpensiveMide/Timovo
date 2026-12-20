@@ -223,12 +223,7 @@ jobs:
             > "$PROBE_ROOT/user.json"
           USER_ID="$(jq -er '.id' "$PROBE_ROOT/user.json")"
           echo "Creating a second synthetic account dedicated to post-restore password sign-in."
-          curl --fail --silent --show-error "$API_URL/auth/v1/admin/users" \\
-            -X POST -H "apikey: $SERVICE_ROLE_KEY" \\
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Content-Type: application/json" \
-            -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!","email_confirm":true}' \
-            > "$PROBE_ROOT/login-user.json"
+          curl --fail --silent --show-error "$API_URL/auth/v1/admin/users" -X POST -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H "Content-Type: application/json" -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!","email_confirm":true}' > "$PROBE_ROOT/login-user.json"
           echo "Creating synthetic password session and refresh token."
           curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
             -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
