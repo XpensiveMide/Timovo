@@ -103,6 +103,30 @@ class StorageRestoreTests(unittest.TestCase):
                 calls
             )
 
+    def test_reports_incomplete_rollback_without_exposing_cleanup_errors(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive, _ = self.make_archive(pathlib.Path(temp))
+
+            def fake_request(base, key, path, method="GET", payload=None, raw=None,
+                             content_type=None, opener=None):
+                if path == "bucket" and method == "GET":
+                    return b"[]"
+                if path.endswith("/nested/probe.txt") and method == "GET":
+                    raise RuntimeError("simulated object verification failure")
+                if method == "DELETE":
+                    raise RuntimeError("private credential detail must not leak")
+                return b"{}"
+
+            with patch.object(module, "request", side_effect=fake_request):
+                with self.assertRaisesRegex(RuntimeError, "rollback was incomplete") as caught:
+                    module.restore_archive(
+                        archive, "http://127.0.0.1:54321", "synthetic-key"
+                    )
+
+            self.assertNotIn("private credential detail", str(caught.exception))
+            self.assertIn("object cleanup", str(caught.exception))
+            self.assertIn("bucket cleanup", str(caught.exception))
+
     def test_refuses_existing_target_bucket_before_writing(self):
         with tempfile.TemporaryDirectory() as temp:
             archive, _ = self.make_archive(pathlib.Path(temp))
