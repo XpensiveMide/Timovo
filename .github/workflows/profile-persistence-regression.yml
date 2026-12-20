@@ -20,7 +20,7 @@ concurrency:
 jobs:
   profile-persistence:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
@@ -58,7 +58,7 @@ jobs:
 
       - name: Start disposable local Supabase
         shell: bash
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           exec > >(tee "$RUNNER_TEMP/timovo-supabase-start.log") 2>&1
