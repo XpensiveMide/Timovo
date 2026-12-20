@@ -654,9 +654,25 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip()
     legacy_permissions = json.loads(legacy_acl)
-    if any(legacy_permissions.values()):
-        fail("One or more legacy fare-negotiation RPCs remain executable by authenticated users: " + json.dumps(legacy_permissions))
-    print("PASS: strict driver-set pricing forces legacy counteroffer fields inert and revokes legacy negotiation RPCs")
+    if legacy_permissions.get("customer_counter") is not True:
+        fail("Authenticated passengers must retain the compatibility RPC so old clients receive an explicit unsupported response: " + json.dumps(legacy_permissions))
+    if any(legacy_permissions.get(name) for name in ("driver_counter", "driver_respond", "customer_decline_revision")):
+        fail("Obsolete driver-side negotiation RPCs remain executable by authenticated users: " + json.dumps(legacy_permissions))
+    if subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "DO $counteroffer_check$ DECLARE v_message text; BEGIN "
+         "IF has_function_privilege('anon','public.customer_counter_driver_offer(uuid,numeric)','EXECUTE') THEN "
+         "RAISE EXCEPTION 'Anonymous users must not execute the compatibility RPC'; END IF; "
+         "BEGIN PERFORM public.customer_counter_driver_offer(NULL::uuid,NULL::numeric); "
+         "RAISE EXCEPTION 'Legacy passenger counteroffer unexpectedly returned success'; "
+         "EXCEPTION WHEN SQLSTATE '0A000' THEN GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT; "
+         "IF v_message <> 'Passenger counteroffers are not supported. Accept or decline the driver''s quoted fare.' THEN "
+         "RAISE EXCEPTION 'Unexpected legacy counteroffer rejection message: %', v_message; END IF; "
+         "END; END $counteroffer_check$;"],
+        check=False, capture_output=True, text=True, timeout=20
+    ).returncode != 0:
+        fail("Legacy passenger counteroffer compatibility RPC did not return the explicit unsupported response")
+    print("PASS: strict driver-set pricing forces legacy counteroffer fields inert, rejects passenger counters explicitly, and revokes obsolete driver-side negotiation RPCs")
 
     # Exercise the real live-location write trigger and passenger/driver RLS in the
     # disposable local stack. Bypass only the booking/driver lifecycle triggers while
