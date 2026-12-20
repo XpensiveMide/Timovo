@@ -13,7 +13,9 @@ on:
       - "feat/vehicle-verification-foundation"
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/20261220110000_make_paystack_refund_claim_single_use.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
+      - "supabase/tests/paystack_refund_reconciliation_setup.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
 
