@@ -34,7 +34,7 @@ The verifier currently checks all 25 TIMOVO public application tables in both sc
 - Three custom `auth.users` trigger attachments, while their trigger functions remain in the application schema export.
 - Encrypted SQL and Storage archives using GnuPG AES-256 before Dropbox upload.
 
-The Storage archive contains object bytes and a manifest; whether the filtered CLI data dump also contains Storage metadata must be verified. The separate bucket/policy capture covers configuration, not object metadata rows. These components must be reconciled before restore.
+The Storage archive contains object bytes and a manifest; whether the filtered CLI data dump also contains Storage metadata must be verified. The separate bucket/policy capture covers configuration, not all object metadata rows. The new loopback restore utility recreates bucket settings and object bytes/MIME type in a prefixed bucket namespace, then downloads and hash-checks the bytes. These components still require reconciliation before a real project restore.
 
 ## Managed-schema customizations
 
@@ -51,7 +51,7 @@ Supabase's platform restore documentation says customizations in managed schemas
 - Whether Auth data can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
 - Auth provider configuration, redirect URLs, signing keys, SMTP settings, and project-level configuration require separate recovery.
 - Edge Functions, secrets, Realtime publications, scheduled jobs, and other project configuration require separate recovery.
-- No automated Storage object restore utility is included in this candidate yet; object re-upload and metadata reconciliation remain manual design/test work.
+- A loopback-only Storage restore utility is now included in the recovery candidate. It verifies the archive before writing, refuses non-loopback targets, refuses pre-existing target bucket IDs, creates a separate prefixed bucket namespace, uploads each object, downloads it again, and compares byte counts and SHA-256 hashes. CI exercises this against a disposable local Supabase Storage service using synthetic content only. This is a same-local-project bucket-isolation drill, not a separate hosted-project restore. It does not yet prove full Storage metadata fidelity, object ownership/timestamps, custom policy restoration, or private-access boundary behavior.
 - A full restore of application rows, Auth state, Storage metadata, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
 - A successful encrypted upload would not prove that the project can be restored.
 
@@ -79,7 +79,7 @@ Keep the encryption passphrase separately from Dropbox and GitHub. Losing it mak
 4. Run the automated synthetic roles/schema/data restore drill into its separate disposable PostgreSQL target. This is fixture-level SQL replay evidence only; it is not a Supabase managed-service restore. Never restore over production.
 5. Verify synthetic account IDs, password sign-in, identities, MFA enrollment/recovery behavior, and session/signing-key behavior.
 6. Restore application schema/functions, then apply separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
-7. Restore Storage object bytes and compare every object count and SHA-256 hash; verify private files remain private and authorized access works.
+7. Run the loopback-only synthetic Storage restore drill. Then separately validate a complete isolated-project restore of object bytes, bucket/object metadata, custom policies, and private-access boundaries before any hosted recovery claim.
 8. Recreate Auth providers, redirect URLs, secrets, Edge Functions, Realtime publications, and other project configuration.
 9. Test passenger/driver sign-in, profile persistence, booking history, driver workflow, and private file access against the isolated restore.
 10. Produce a recovery report documenting gaps, rollback, and pass/fail evidence.
