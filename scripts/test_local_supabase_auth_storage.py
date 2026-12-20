@@ -664,6 +664,9 @@ def main():
         "POST", "driver_locations", users["observer"]["token"],
         location_payload, expected={400, 401, 403}
     )
+    # Production rate-limits each driver's active-trip location writes to one
+    # update every three seconds. Respect that guard in this sequential test.
+    time.sleep(3.1)
     _, updated_location, _ = rest(
         "PATCH", "driver_locations", users["driver"]["token"],
         {"latitude": 7.51},
