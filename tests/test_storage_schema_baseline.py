@@ -33,8 +33,7 @@ class StorageSchemaBaselineTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_capture(self, snapshot):
-        self.fixture.write_text(json.dumps(snapshot), encoding="utf-8")
+    def base_env(self):
         env = os.environ.copy()
         env.update({
             "PATH": str(self.bin) + os.pathsep + env.get("PATH", ""),
@@ -44,9 +43,13 @@ class StorageSchemaBaselineTests(unittest.TestCase):
             "TIMOVO_STORAGE_BASELINE_OUTPUT": str(self.output),
         })
         env.pop("TIMOVO_BACKUP_DB_URL", None)
+        return env
+
+    def run_capture(self, snapshot):
+        self.fixture.write_text(json.dumps(snapshot), encoding="utf-8")
         return subprocess.run(
             [os.sys.executable, str(SCRIPT)],
-            env=env, text=True, capture_output=True, check=False,
+            env=self.base_env(), text=True, capture_output=True, check=False,
         )
 
     def test_captures_bucket_metadata_and_policy_without_object_rows(self):
@@ -122,17 +125,35 @@ class StorageSchemaBaselineTests(unittest.TestCase):
         self.assertIn("quote_literal", sql)
 
     def test_missing_database_url_fails_closed(self):
-        env = os.environ.copy()
+        env = self.base_env()
         env.pop("TIMOVO_SCHEMA_SOURCE_DB_URL", None)
         env.pop("TIMOVO_BACKUP_DB_URL", None)
-        env["PATH"] = str(self.bin) + os.pathsep + env.get("PATH", "")
-        env["TIMOVO_STORAGE_BASELINE_OUTPUT"] = str(self.output)
         result = subprocess.run(
             [os.sys.executable, str(SCRIPT)],
             env=env, text=True, capture_output=True, check=False,
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Missing TIMOVO_SCHEMA_SOURCE_DB_URL", result.stderr)
+        self.assertFalse(self.output.exists())
+
+    def test_non_postgres_source_fails_before_psql(self):
+        env = self.base_env()
+        env["TIMOVO_SCHEMA_SOURCE_DB_URL"] = "https://not-a-database.example.test"
+        result = subprocess.run(
+            [os.sys.executable, str(SCRIPT)],
+            env=env, text=True, capture_output=True, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("must be a PostgreSQL URI", result.stderr)
+        self.assertFalse(self.output.exists())
+
+    def test_malformed_query_json_fails_without_writing_baseline(self):
+        self.fixture.write_text("{not-json", encoding="utf-8")
+        result = subprocess.run(
+            [os.sys.executable, str(SCRIPT)],
+            env=self.base_env(), text=True, capture_output=True, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.output.exists())
 
 
