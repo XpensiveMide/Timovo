@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/20261220110000_make_paystack_refund_claim_single_use.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
@@ -68,6 +69,14 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" \
             --set ON_ERROR_STOP=1 \
             --file supabase/migrations/202612100014_paystack_refund_reconciliation.sql
+
+      - name: Apply single-use administrator refund claim migration to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \\
+            --set ON_ERROR_STOP=1 \\
+            --file supabase/migrations/20261220110000_make_paystack_refund_claim_single_use.sql
 
       - name: Test idempotency, ordering, amount bounds and permissions
         env:
