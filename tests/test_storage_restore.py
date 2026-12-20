@@ -83,8 +83,8 @@ class StorageRestoreTests(unittest.TestCase):
                 calls.append((path, method, payload, raw))
                 if path == "bucket" and method == "GET":
                     return b"[]"
-                if path.endswith("/nested/probe.txt") and method == "POST":
-                    raise RuntimeError("simulated upload failure")
+                if path.endswith("/nested/probe.txt") and method == "GET":
+                    raise RuntimeError("simulated verification failure after upload")
                 return b"{}"
 
             with patch.object(module, "request", side_effect=fake_request):
@@ -95,7 +95,7 @@ class StorageRestoreTests(unittest.TestCase):
 
             self.assertIn(
                 ("object/restored-source-private", "DELETE",
-                 {"prefixes": []}, None),
+                 {"prefixes": ["nested/probe.txt"]}, None),
                 calls
             )
             self.assertIn(
