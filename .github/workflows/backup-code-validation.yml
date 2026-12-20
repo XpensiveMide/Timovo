@@ -8,6 +8,7 @@ on:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
       - "scripts/verify_supabase_cli_backup.py"
+      - "scripts/verify_synthetic_restore.py"
       - "scripts/prepare_auth_trigger_baseline.py"
       - "scripts/prepare_storage_schema_baseline.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
@@ -42,7 +43,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup and recovery scripts
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_supabase_cli_backup.py tests/test_auth_trigger_baseline.py tests/test_dropbox_upload.py
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_supabase_cli_backup.py tests/test_synthetic_restore.py tests/test_auth_trigger_baseline.py tests/test_dropbox_upload.py
       - name: Run isolated backup and recovery tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Validate workflow YAML syntax
@@ -60,6 +61,18 @@ jobs:
           POSTGRES_DB: postgres
         ports:
           - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      postgres_restore:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5433:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d postgres"
           --health-interval 10s
@@ -131,6 +144,14 @@ jobs:
             fi
           done
           echo "All expected synthetic sections were emitted; no record values are printed."
+      - name: Restore synthetic roles, schema, and data into a separate disposable target
+        run: |
+          set -euo pipefail
+          python scripts/verify_synthetic_restore.py \
+            --target-db-url "postgresql://postgres:postgres@127.0.0.1:5433/postgres" \
+            --roles /tmp/timovo-synthetic/roles.sql \
+            --schema /tmp/timovo-synthetic/schema.sql \
+            --data /tmp/timovo-synthetic/data.sql
           rm -rf /tmp/timovo-synthetic
 
   local-supabase-cli-dump:
