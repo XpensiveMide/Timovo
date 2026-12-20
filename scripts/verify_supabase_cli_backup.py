@@ -1,24 +1,18 @@
 #!/usr/bin/env python3
-"""Validate Supabase CLI roles/schema/data exports without printing SQL contents.
+"""Fail-closed validation of the TIMOVO Supabase CLI export bundle.
 
-The supported platform-to-self-hosted dump flow excludes managed Auth/Storage
-schema definitions from schema.sql but includes their table data in data.sql.
+Supabase's current CLI reference says managed schemas (including auth and
+storage) are excluded, while its platform restore guide describes Auth data
+in the data dump. Until the exact pinned CLI artifact is tested, this verifier
+accepts application data only and rejects managed-schema data sections rather
+than claiming they are safely backed up.
 """
 import re
 import sys
 from pathlib import Path
 
 REQUIRED_SCHEMA_TABLES = ("profiles", "bookings")
-REQUIRED_DATA_TABLES = (
-    "public.profiles",
-    "public.bookings",
-    "auth.users",
-    "auth.identities",
-    "auth.mfa_factors",
-    "auth.refresh_tokens",
-    "storage.buckets",
-    "storage.objects",
-)
+REQUIRED_DATA_TABLES = ("public.profiles", "public.bookings")
 
 
 def verify_cli_backup(roles_path, schema_path, data_path):
@@ -33,7 +27,7 @@ def verify_cli_backup(roles_path, schema_path, data_path):
     missing_schema = [
         table for table in REQUIRED_SCHEMA_TABLES
         if not re.search(
-            r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\s+public\." + re.escape(table) + r"\b",
+            r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\\s+public\\." + re.escape(table) + r"\\b",
             schema,
         )
     ]
@@ -42,13 +36,16 @@ def verify_cli_backup(roles_path, schema_path, data_path):
 
     missing_data = [
         table for table in REQUIRED_DATA_TABLES
-        if not re.search(r"(?im)^COPY\s+" + re.escape(table) + r"\s*\(", data)
+        if not re.search(r"(?im)^COPY\\s+" + re.escape(table) + r"\\s*\\(", data)
     ]
     if missing_data:
-        raise RuntimeError("Data export is missing required TIMOVO, Auth, or Storage table data")
+        raise RuntimeError("Data export is missing required TIMOVO application table data")
 
-    if re.search(r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\s+(?:auth|storage)\.", schema):
+    if re.search(r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\\s+(?:auth|storage)\\.", schema):
         raise RuntimeError("Managed Auth/Storage schema DDL must not be copied from the source project")
+
+    if re.search(r"(?im)^COPY\\s+(?:auth|storage)\\.", data):
+        raise RuntimeError("Managed Auth/Storage data export is unverified; backup validation fails closed")
 
     return tuple(path.stat().st_size for path in paths)
 
@@ -59,8 +56,8 @@ if __name__ == "__main__":
     try:
         sizes = verify_cli_backup(*sys.argv[1:])
         print(
-            "Supabase CLI backup verified: application schema plus required application, "
-            "Auth, and Storage data sections; byte sizes " + ", ".join(str(size) for size in sizes) + "."
+            "Supabase CLI application export structure verified; Auth and Storage "
+            "recovery remains unverified; byte sizes " + ", ".join(str(size) for size in sizes) + "."
         )
     except Exception as exc:
         print("Supabase CLI backup verification failed: " + type(exc).__name__, file=sys.stderr)
