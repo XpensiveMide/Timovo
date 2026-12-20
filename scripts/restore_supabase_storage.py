@@ -69,39 +69,69 @@ def restore_archive(archive_path, base_url, key, bucket_prefix="restored-", open
             plans.append((bucket, target_id))
 
         restored = 0
-        for bucket, target_id in plans:
-            bucket_payload = {
-                "id": target_id,
-                "name": target_id,
-                "public": bool(bucket.get("public", False)),
-                "file_size_limit": bucket.get("file_size_limit"),
-                "allowed_mime_types": bucket.get("allowed_mime_types"),
-            }
-            request(base_url, key, "bucket", method="POST", payload=bucket_payload, opener=opener)
-            for item in bucket["objects"]:
-                member_name = pathlib.PurePosixPath(bucket["id"], item["path"]).as_posix()
-                member = archive.getmember(member_name)
-                data = archive.extractfile(member).read()
-                digest = hashlib.sha256(data).hexdigest()
-                if len(data) != item["bytes"] or digest != item["sha256"]:
-                    raise RuntimeError("Object changed after archive verification")
-                object_path = "/".join(
-                    urllib.parse.quote(part, safe="") for part in item["path"].split("/")
-                )
-                encoded_bucket = urllib.parse.quote(target_id, safe="")
-                metadata = item.get("storage_metadata") or {}
-                mime = metadata.get("mimetype") or metadata.get("contentType") or "application/octet-stream"
-                request(
-                    base_url, key, "object/" + encoded_bucket + "/" + object_path,
-                    method="POST", raw=data, content_type=mime, opener=opener
-                )
-                downloaded = request(
-                    base_url, key, "object/" + encoded_bucket + "/" + object_path,
-                    opener=opener
-                )
-                if len(downloaded) != item["bytes"] or hashlib.sha256(downloaded).hexdigest() != item["sha256"]:
-                    raise RuntimeError("Restored Storage object failed byte/hash verification")
-                restored += 1
+        created = []
+        try:
+            for bucket, target_id in plans:
+                bucket_payload = {
+                    "id": target_id,
+                    "name": target_id,
+                    "public": bool(bucket.get("public", False)),
+                    "file_size_limit": bucket.get("file_size_limit"),
+                    "allowed_mime_types": bucket.get("allowed_mime_types"),
+                }
+                request(base_url, key, "bucket", method="POST", payload=bucket_payload, opener=opener)
+                created.append({"id": target_id, "objects": []})
+                for item in bucket["objects"]:
+                    member_name = pathlib.PurePosixPath(bucket["id"], item["path"]).as_posix()
+                    member = archive.getmember(member_name)
+                    data = archive.extractfile(member).read()
+                    digest = hashlib.sha256(data).hexdigest()
+                    if len(data) != item["bytes"] or digest != item["sha256"]:
+                        raise RuntimeError("Object changed after archive verification")
+                    object_path = "/".join(
+                        urllib.parse.quote(part, safe="") for part in item["path"].split("/")
+                    )
+                    encoded_bucket = urllib.parse.quote(target_id, safe="")
+                    metadata = item.get("storage_metadata") or {}
+                    mime = metadata.get("mimetype") or metadata.get("contentType") or "application/octet-stream"
+                    request(
+                        base_url, key, "object/" + encoded_bucket + "/" + object_path,
+                        method="POST", raw=data, content_type=mime, opener=opener
+                    )
+                    created[-1]["objects"].append(item["path"])
+                    downloaded = request(
+                        base_url, key, "object/" + encoded_bucket + "/" + object_path,
+                        opener=opener
+                    )
+                    if len(downloaded) != item["bytes"] or hashlib.sha256(downloaded).hexdigest() != item["sha256"]:
+                        raise RuntimeError("Restored Storage object failed byte/hash verification")
+                    restored += 1
+        except Exception as restore_error:
+            cleanup_failures = []
+            for bucket_state in reversed(created):
+                encoded_bucket = urllib.parse.quote(bucket_state["id"], safe="")
+                if bucket_state["objects"]:
+                    try:
+                        request(
+                            base_url, key, "object/" + encoded_bucket,
+                            method="DELETE", payload={"prefixes": bucket_state["objects"]},
+                            opener=opener
+                        )
+                    except Exception:
+                        cleanup_failures.append("object cleanup")
+                try:
+                    request(
+                        base_url, key, "bucket/" + encoded_bucket,
+                        method="DELETE", opener=opener
+                    )
+                except Exception:
+                    cleanup_failures.append("bucket cleanup")
+            if cleanup_failures:
+                raise RuntimeError(
+                    "Storage restore failed; rollback was incomplete (" +
+                    ", ".join(sorted(set(cleanup_failures))) + "). Inspect only the prefixed target buckets."
+                ) from None
+            raise RuntimeError("Storage restore failed; newly created prefixed buckets were rolled back.") from None
 
     return {"source_buckets": counts["buckets"], "restored_objects": restored}
 
