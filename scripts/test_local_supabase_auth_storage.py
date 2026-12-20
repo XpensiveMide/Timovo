@@ -388,6 +388,16 @@ def main():
         {"apikey": anon, "Authorization": f"Bearer {users['observer']['token']}"},
         {"p_offer_id": offer_id, "p_counter_fare": 1200}, expected={400, 403}
     )
+    _, pre_decline_booking, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=f"id=eq.{booking_id}&select=id,status,driver_id", expected={200}
+    )
+    _, pre_decline_offer, _ = rest(
+        "GET", "driver_offers", users["other"]["token"],
+        query=f"id=eq.{offer_id}&select=id,status,negotiation_status,passenger_counter_fare",
+        expected={200}
+    )
+    print(f"DIAG: pre-decline booking={pre_decline_booking} offer={pre_decline_offer}")
     _, driver_decline, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
         {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
