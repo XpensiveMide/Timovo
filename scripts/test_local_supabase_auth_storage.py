@@ -253,6 +253,21 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip()
     print(f"DIAG: local passenger booking-policy inputs {booking_policy_diag}")
+    booking_auth_diag = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; SET LOCAL ROLE authenticated; "
+         f"SELECT set_config('request.jwt.claim.sub','{passenger_id}',true); "
+         "SELECT jsonb_build_object("
+         "'auth_uid', auth.uid(), "
+         f"'customer_matches_uid', '{passenger_id}'::uuid = auth.uid(), "
+         "'driver_table_select', has_table_privilege(current_user,'public.drivers','SELECT'), "
+         "'admin_table_select', has_table_privilege(current_user,'public.admin_users','SELECT'), "
+         "'passenger_has_driver', EXISTS (SELECT 1 FROM public.drivers WHERE id=auth.uid()), "
+         "'passenger_is_admin', EXISTS (SELECT 1 FROM public.admin_users WHERE user_id=auth.uid()))::text; "
+         "ROLLBACK"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print(f"DIAG: authenticated JWT and RLS subqueries {booking_auth_diag}")
     booking_payload = {
         "customer_id": passenger_id, "service_type": "ride",
         "pickup": "TIMOVO CI pickup", "destination": "TIMOVO CI destination",
