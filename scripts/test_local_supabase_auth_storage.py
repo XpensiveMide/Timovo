@@ -448,7 +448,7 @@ def main():
          "ALTER TABLE public.bookings DISABLE TRIGGER USER; "
          f"UPDATE public.bookings SET status='completed' WHERE id='{booking_id}'; "
          "ALTER TABLE public.bookings ENABLE TRIGGER USER; "
-         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}'; "
+         f"INSERT INTO public.driver_presence (driver_id,latitude,longitude,accuracy_m,heading_deg,updated_at) VALUES ('{driver_id}',7.5,5.0,10,90,now()) ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude, longitude=excluded.longitude, accuracy_m=excluded.accuracy_m, heading_deg=excluded.heading_deg, updated_at=now(); "
          "COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
     )
@@ -489,7 +489,7 @@ def main():
     # Presence must be fresh at the exact point the fare RPC checks it.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}';"],
+         f"INSERT INTO public.driver_presence (driver_id,latitude,longitude,accuracy_m,heading_deg,updated_at) VALUES ('{driver_id}',7.5,5.0,10,90,now()) ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude, longitude=excluded.longitude, accuracy_m=excluded.accuracy_m, heading_deg=excluded.heading_deg, updated_at=now(); "],
         check=True, capture_output=True, text=True, timeout=20
     )
     _, stale_offer_id, _ = request(
@@ -540,7 +540,7 @@ def main():
          "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
          f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
          "ALTER TABLE public.drivers ENABLE TRIGGER USER; "
-         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}'; "
+         f"INSERT INTO public.driver_presence (driver_id,latitude,longitude,accuracy_m,heading_deg,updated_at) VALUES ('{driver_id}',7.5,5.0,10,90,now()) ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude, longitude=excluded.longitude, accuracy_m=excluded.accuracy_m, heading_deg=excluded.heading_deg, updated_at=now(); "
          "COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
     )
@@ -564,7 +564,7 @@ def main():
     # Keep the synthetic driver's presence fresh immediately before fare submission.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}';"],
+         f"INSERT INTO public.driver_presence (driver_id,latitude,longitude,accuracy_m,heading_deg,updated_at) VALUES ('{driver_id}',7.5,5.0,10,90,now()) ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude, longitude=excluded.longitude, accuracy_m=excluded.accuracy_m, heading_deg=excluded.heading_deg, updated_at=now(); "],
         check=True, capture_output=True, text=True, timeout=20
     )
     _, race_offer_id, _ = request(
