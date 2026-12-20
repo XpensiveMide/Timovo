@@ -44,3 +44,52 @@ export async function findVerifiedPaystackRefund(
     return null;
   }
 }
+
+
+export type RefundSubmissionClaim = {
+  request_id: string;
+  payment_reference: string;
+  refund_reference: string;
+  amount_kobo: number;
+  submission_allowed: boolean;
+  reconciliation_only?: boolean;
+};
+
+/** Submit at most once, then resolve the stable reference using GET requests.
+ * A recovery claim is structurally incapable of entering the POST branch.
+ */
+export async function submitOrReconcilePaystackRefund(
+  fetcher: typeof fetch,
+  secret: string,
+  claim: RefundSubmissionClaim,
+): Promise<VerifiedRefund | null> {
+  if (claim.submission_allowed === true) {
+    try {
+      await fetcher("https://api.paystack.co/refund", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transaction: claim.payment_reference,
+          amount: claim.amount_kobo,
+          currency: "NGN",
+          reference: claim.refund_reference,
+          customer_note: "TIMOVO trip refund",
+          merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
+        }),
+      });
+    } catch {
+      // A network exception is ambiguous. Never issue a second POST.
+    }
+  } else if (claim.reconciliation_only !== true) {
+    return null;
+  }
+
+  return await findVerifiedPaystackRefund(
+    fetcher,
+    secret,
+    claim.payment_reference,
+    claim.refund_reference,
+    claim.amount_kobo,
+    "NGN",
+  );
+}
