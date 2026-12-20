@@ -396,6 +396,15 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     ).stdout.strip()
     print(f"Booking state after passenger counteroffer, before driver decline: {booking_state_before_decline}")
+    offer_state_before_decline = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         f"SELECT status || '|' || negotiation_status || '|' || coalesce(passenger_counter_fare::text,'NULL') || '|' || driver_id::text "
+         f"FROM public.driver_offers WHERE id='{offer_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print(f"Offer state after passenger counteroffer, before driver decline: {offer_state_before_decline}")
+    if offer_state_before_decline != f"pending|countered|1100|{driver_id}":
+        fail("Passenger counteroffer did not leave the expected pending driver-offer state")
     if booking_state_before_decline != "pending|NULL":
         fail("Passenger counteroffer unexpectedly changed booking assignment/status before driver response")
 
