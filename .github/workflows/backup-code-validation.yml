@@ -164,10 +164,12 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Install pinned Supabase CLI
+      - name: Install pinned Supabase CLI and PostgreSQL client
         run: |
           set -euo pipefail
           npx --yes supabase@3.6.0 --version
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
       - name: Start isolated local Supabase Auth and Storage services
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
@@ -223,9 +225,9 @@ jobs:
           echo "Creating a second synthetic account dedicated to post-restore password sign-in."
           curl --fail --silent --show-error "$API_URL/auth/v1/admin/users" \\
             -X POST -H "apikey: $SERVICE_ROLE_KEY" \\
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \\
-            -H "Content-Type: application/json" \\
-            -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!","email_confirm":true}' \\
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!","email_confirm":true}' \
             > "$PROBE_ROOT/login-user.json"
           echo "Creating synthetic password session and refresh token."
           curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
@@ -311,8 +313,6 @@ jobs:
           SUPABASE_TELEMETRY_DISABLED: "true"
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
           cd "$PROBE_ROOT"
           set -a
           source "$PROBE_ROOT/local.env"
@@ -326,7 +326,7 @@ jobs:
           path = pathlib.Path(sys.argv[1])
           text = path.read_text()
           text = text.replace('project_id = "timovo-backup-probe"', 'project_id = "timovo-auth-restore-target"')
-          text = text.replace('port = 54322', 'port = 55322')
+          text = text.replace('port = 54322', 'port = 55322\\nshadow_port = 55320')
           text = text.replace('[api]\nenabled = true', '[api]\nenabled = true\nport = 55321')
           path.write_text(text)
           PY
