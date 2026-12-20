@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a schema-only public dump using the runner's PostgreSQL client."""
+"""Create schema-only public/private dumps using the runner PostgreSQL client."""
 import os
 import re
 import subprocess
@@ -56,6 +56,7 @@ command = [
     "--dbname", safe_url,
     "--schema-only",
     "--schema=public",
+    "--schema=private",
     "--no-owner",
     "--no-acl",
     "--lock-wait-timeout=30s",
@@ -85,4 +86,4 @@ with open(out, "w", encoding="utf-8") as handle:
     handle.write(sql)
 if re.search(r"(?im)^\s*(CREATE|ALTER)\s+ROLE\b", sql):
     raise SystemExit("Unexpected role statement found in schema dump.")
-print("Public schema-only dump created; pg_dump schema-only mode excludes table rows and custom roles.")
+print("Public and private schema-only dump created; pg_dump schema-only mode excludes table rows and custom roles.")

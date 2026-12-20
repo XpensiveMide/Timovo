@@ -163,6 +163,22 @@ def main():
     )
     if not isinstance(own_driver, list) or len(own_driver) != 1:
         fail("Driver could not read its own driver record")
+    if own_driver[0].get("id") != driver_id:
+        fail("Driver application ID did not match the authenticated account")
+    _, arrangement_result, _ = rest(
+        "POST", "rpc/driver_save_vehicle_access_details",
+        users["driver"]["token"], {"p_arrangement": "own_vehicle"}, expected={200}
+    )
+    if not isinstance(arrangement_result, dict) or arrangement_result.get("vehicle_arrangement") != "own_vehicle":
+        fail("Driver could not save the own-vehicle arrangement before registering a vehicle")
+    _, arranged_driver, _ = rest(
+        "GET", "drivers", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,vehicle_arrangement", expected={200}
+    )
+    if (not isinstance(arranged_driver, list) or len(arranged_driver) != 1
+            or arranged_driver[0].get("id") != users["driver"]["id"]
+            or arranged_driver[0].get("vehicle_arrangement") != "own_vehicle"):
+        fail(f"Authenticated driver row is not visible with own_vehicle arrangement before vehicle registration: {arranged_driver!r}")
     _, hidden_driver, _ = rest(
         "GET", "drivers", users["other"]["token"],
         query=f"id=eq.{driver_id}&select=id", expected={200}
@@ -176,19 +192,81 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # Diagnose each live vehicle INSERT policy predicate under the same local
+    # authenticated role and JWT identity before attempting the REST insert.
+    # This is read-only and runs only against the disposable CI database.
+    policy_diagnostic_sql = f"""
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claims',
+      '{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}', true);
+    SELECT set_config('request.jwt.claim.sub', '{driver_id}', true);
+    SELECT
+      auth.uid() AS effective_auth_uid,
+      ('{driver_id}'::uuid = auth.uid()) AS driver_id_matches_auth,
+      EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) AS own_driver_row_visible,
+      NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()) AS not_admin,
+      (('{driver_id}'::uuid = auth.uid())
+       AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid())
+       AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid())) AS full_insert_check,
+      (SELECT vehicle_arrangement FROM public.drivers WHERE id = auth.uid()) AS vehicle_arrangement,
+      pg_has_role(current_user, 'authenticated', 'member') AS authenticated_role_active;
+    ROLLBACK;
+    """
+    policy_diagnostic = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", policy_diagnostic_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("Vehicle INSERT policy diagnostic (synthetic identity only):")
+    print(policy_diagnostic.stdout)
+    vehicle_policy_dump = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT policyname, permissive, roles, cmd, with_check "
+         "FROM pg_policies WHERE schemaname='public' AND tablename='vehicles' "
+         "AND cmd='INSERT' ORDER BY policyname"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("Vehicle INSERT policy definition in disposable CI database:")
+    print(vehicle_policy_dump.stdout)
+    all_vehicle_policies = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT policyname, permissive, roles, cmd, qual, with_check "
+         "FROM pg_policies WHERE schemaname='public' AND tablename='vehicles' "
+         "ORDER BY policyname, cmd"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("All vehicle RLS policies (including restrictive and ALL-command policies):")
+    print(all_vehicle_policies.stdout)
+    vehicle_triggers = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT tgname, pg_get_triggerdef(oid) FROM pg_trigger "
+         "WHERE tgrelid='public.vehicles'::regclass AND NOT tgisinternal ORDER BY tgname"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("Vehicle triggers in disposable CI database:")
+    print(vehicle_triggers.stdout)
+
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
         "model": "Corolla", "color": "Silver",
         "plate_number": f"CI-{run_tag[:8].upper()}"
     }
-    _, vehicle_insert, _ = rest(
+    # Vehicle INSERT is intentionally not paired with a SELECT policy that
+    # permits INSERT ... RETURNING. Match the production client's minimal
+    # response, then verify visibility with a separate owner-authenticated GET.
+    rest(
         "POST", "vehicles", users["driver"]["token"], vehicle_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}, prefer="return=minimal"
     )
-    if not isinstance(vehicle_insert, list) or len(vehicle_insert) != 1:
-        fail("Driver could not register its own synthetic vehicle")
-    vehicle_id = vehicle_insert[0].get("id")
-    if not vehicle_id or vehicle_insert[0].get("verification_status") != "pending":
+    _, own_vehicle, _ = rest(
+        "GET", "vehicles", users["driver"]["token"],
+        query=(f"driver_id=eq.{driver_id}&plate_number=eq.{vehicle_payload['plate_number']}"
+               "&select=id,verification_status"), expected={200}
+    )
+    if not isinstance(own_vehicle, list) or len(own_vehicle) != 1:
+        fail("Driver could not reload its own newly registered vehicle")
+    vehicle_id = own_vehicle[0].get("id")
+    if not vehicle_id or own_vehicle[0].get("verification_status") != "pending":
         fail("New vehicle did not remain pending verification")
     _, hidden_vehicle, _ = rest(
         "GET", "vehicles", users["other"]["token"],
@@ -261,9 +339,9 @@ def main():
     )
     print("PASS: passenger booking ownership, nonparticipant privacy, immutable assignment, and unapproved-driver offer denial")
 
-    # Exercise a real passenger counteroffer below the driver's private minimum.
-    # The synthetic offer is seeded with lifecycle triggers disabled only in this
-    # disposable CI database; the RPCs themselves run through real local Auth JWTs.
+    # Current TIMOVO pricing is driver-set: passengers accept or decline only.
+    # The schema-only baseline includes the strict fare guard; replay the policy
+    # migrations below so this test verifies the actual current production contract.
     seed_offer = subprocess.run(
         ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
          "BEGIN; ALTER TABLE public.driver_offers DISABLE TRIGGER USER; "
@@ -278,63 +356,61 @@ def main():
     )), None)
     if not offer_id:
         fail("Could not seed the synthetic pending driver offer")
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"INSERT INTO public.driver_offer_private_terms (offer_id,driver_id,minimum_fare) "
-         f"VALUES ('{offer_id}','{driver_id}',1400)"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-    _, passenger_counter, _ = request(
+    # The legacy passenger counteroffer RPC must reject the request explicitly.
+    # TIMOVO's current fare model allows passengers to accept or decline only.
+    _, legacy_counter_error, _ = request(
         "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
         {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": offer_id, "p_counter_fare": 1100}, expected={200}
+        {"p_offer_id": offer_id, "p_counter_fare": 1100}, expected={400}
     )
-    if passenger_counter.get("negotiation_status") != "countered":
-        fail("Passenger counteroffer below the driver's private minimum was not accepted for driver review")
-    _, passenger_private_terms, _ = rest(
-        "GET", "driver_offer_private_terms", users["other"]["token"],
-        query=f"offer_id=eq.{offer_id}&select=minimum_fare", expected={200}
+    if "does not support counteroffers" not in str(legacy_counter_error.get("message", "")).lower():
+        fail("Legacy counteroffer RPC did not return the explicit unsupported response")
+    # The remaining legacy negotiation RPCs must also be unavailable; neither
+    # party can revise or respond to a counteroffer under the current fare model.
+    for rpc_name, token, payload in (
+        ("driver_counter_customer_offer", users["driver"]["token"],
+         {"p_offer_id": offer_id, "p_counter_fare": 1400}),
+        ("driver_respond_to_counteroffer", users["driver"]["token"],
+         {"p_offer_id": offer_id, "p_accept": True}),
+        ("customer_decline_driver_counteroffer", users["other"]["token"],
+         {"p_offer_id": offer_id}),
+    ):
+        request(
+            "POST", f"{api}/rest/v1/rpc/{rpc_name}",
+            {"apikey": anon, "Authorization": f"Bearer {token}"},
+            payload, expected={400, 401, 403, 404}
+        )
+    # Even privileged local test setup cannot persist legacy negotiation fields:
+    # the database trigger forces the driver-set-only state.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"UPDATE public.driver_offers SET negotiation_enabled=true, "
+         f"negotiation_status='countered', passenger_counter_fare=1100 "
+         f"WHERE id='{offer_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
     )
-    if passenger_private_terms != []:
-        fail("Passenger could read the driver's private minimum fare")
-    _, driver_private_terms, _ = rest(
-        "GET", "driver_offer_private_terms", users["driver"]["token"],
-        query=f"offer_id=eq.{offer_id}&select=minimum_fare", expected={200}
-    )
-    if not isinstance(driver_private_terms, list) or len(driver_private_terms) != 1 or float(driver_private_terms[0].get("minimum_fare", 0)) != 1400:
-        fail("Driver could not read its own private minimum fare")
-    _, unauthorized_counter, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['observer']['token']}"},
-        {"p_offer_id": offer_id, "p_counter_fare": 1200}, expected={400, 403}
-    )
-    _, driver_decline, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": offer_id, "p_accept": False}, expected={200}
-    )
-    if driver_decline.get("negotiation_status") != "rejected":
-        fail("Driver could not decline a passenger counteroffer below the private minimum")
-    _, offer_after_decline, _ = rest(
+    offer_state = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         f"SELECT status || '|' || negotiation_status || '|' || "
+         f"coalesce(passenger_counter_fare::text,'NULL') || '|' || "
+         f"negotiation_enabled::text FROM public.driver_offers WHERE id='{offer_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if offer_state != "pending|none|NULL|false":
+        fail(f"Strict driver-set fare guard did not neutralize legacy negotiation fields: {offer_state}")
+    _, passenger_offer, _ = rest(
         "GET", "driver_offers", users["other"]["token"],
-        query=f"id=eq.{offer_id}&select=id,status,negotiation_status,offered_fare,passenger_counter_fare",
+        query=f"id=eq.{offer_id}&select=id,status,offered_fare,negotiation_status,passenger_counter_fare",
         expected={200}
     )
-    if not isinstance(offer_after_decline, list) or len(offer_after_decline) != 1:
-        fail("Passenger could not read the declined offer state")
-    final_offer = offer_after_decline[0]
-    if final_offer.get("status") != "pending" or final_offer.get("negotiation_status") != "rejected" or float(final_offer.get("offered_fare", 0)) != 1500:
-        fail("Declining a below-minimum counteroffer did not preserve the original pending fare")
-    _, booking_after_decline, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if not isinstance(booking_after_decline, list) or len(booking_after_decline) != 1 or booking_after_decline[0].get("status") != "pending" or booking_after_decline[0].get("driver_id") is not None or booking_after_decline[0].get("agreed_fare") is not None:
-        fail("Counteroffer decline unexpectedly assigned the trip or changed the booking fare")
-    print("PASS: passenger counteroffer below private minimum, private-term RLS, ownership, driver decline, and original-fare preservation")
+    if not isinstance(passenger_offer, list) or len(passenger_offer) != 1:
+        fail("Passenger could not read the driver's original fare quote")
+    visible_offer = passenger_offer[0]
+    if visible_offer.get("status") != "pending" or visible_offer.get("negotiation_status") != "none" or visible_offer.get("passenger_counter_fare") is not None or float(visible_offer.get("offered_fare", 0)) != 1500:
+        fail("Passenger offer view exposed legacy counteroffer state or changed the original driver quote")
+    print("PASS: legacy passenger counteroffers are explicitly rejected; driver-set fare guard preserves the original quote")
 
-    # Now test the full, successful driver-counter path using a second synthetic
-    # booking and verified synthetic documents in this disposable local database.
+    # Prepare the synthetic driver and vehicle for current driver-set fare tests.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "BEGIN; "
@@ -359,176 +435,6 @@ def main():
          "COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    second_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI fare negotiation pickup",
-        "destination": "TIMOVO CI fare negotiation destination"}
-    _, second_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], second_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(second_booking_insert, list) or len(second_booking_insert) != 1:
-        fail("Passenger could not create the synthetic fare-negotiation booking")
-    second_booking_id = second_booking_insert[0].get("id")
-    if not second_booking_id:
-        fail("Synthetic fare-negotiation booking did not return an ID")
-    _, submitted_offer, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": second_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(submitted_offer, str) or not re.fullmatch(
-        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", submitted_offer
-    ):
-        fail("Driver could not submit a fare with a private minimum through the real RPC")
-    _, second_passenger_counter, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": submitted_offer, "p_counter_fare": 1300}, expected={200}
-    )
-    if second_passenger_counter.get("negotiation_status") != "countered":
-        fail("Passenger counteroffer was not recorded for the verified driver")
-    _, driver_revision, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_counter_customer_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": submitted_offer, "p_counter_fare": 1700}, expected={200}
-    )
-    if driver_revision.get("negotiation_status") != "driver_countered":
-        fail("Driver could not counter above the private minimum and passenger offer")
-    _, accepted_revision, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": submitted_offer}, expected={200}
-    )
-    if accepted_revision.get("status") != "accepted" or float(accepted_revision.get("agreed_fare", 0)) != 1700:
-        fail("Passenger acceptance did not assign the mutually accepted driver counter fare")
-    _, accepted_booking, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{second_booking_id}&select=id,status,driver_id,vehicle_id,agreed_fare",
-        expected={200}
-    )
-    if not isinstance(accepted_booking, list) or len(accepted_booking) != 1:
-        fail("Passenger could not read the accepted synthetic booking")
-    accepted_row = accepted_booking[0]
-    if accepted_row.get("status") != "accepted" or accepted_row.get("driver_id") != driver_id or accepted_row.get("vehicle_id") != vehicle_id or float(accepted_row.get("agreed_fare", 0)) != 1700:
-        fail("Accepted booking did not persist the correct driver, verified vehicle, and agreed counter fare")
-    print("PASS: verified driver submits private minimum, counters passenger, and passenger acceptance atomically assigns the agreed counter fare")
-
-    # The previous acceptance correctly took the synthetic driver offline.
-    # Restore availability only in this disposable CI database before the next isolated trip.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-
-    # Verify the driver can accept a passenger counteroffer at/above the private minimum.
-    third_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI driver-accept counter pickup",
-        "destination": "TIMOVO CI driver-accept counter destination"}
-    _, third_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], third_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(third_booking_insert, list) or len(third_booking_insert) != 1:
-        fail("Passenger could not create the driver-accept counteroffer booking")
-    third_booking_id = third_booking_insert[0].get("id")
-    _, third_offer, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": third_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(third_offer, str):
-        fail("Driver could not submit the third synthetic fare offer")
-    request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": third_offer, "p_counter_fare": 1600}, expected={200}
-    )
-    _, driver_accept_counter, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": third_offer, "p_accept": True}, expected={200}
-    )
-    if driver_accept_counter.get("status") != "accepted" or float(driver_accept_counter.get("agreed_fare", 0)) != 1600:
-        fail("Driver acceptance did not atomically assign the passenger counteroffer fare")
-    _, third_booking_state, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{third_booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if not isinstance(third_booking_state, list) or len(third_booking_state) != 1:
-        fail("Passenger could not read the driver-accepted counteroffer booking")
-    third_row = third_booking_state[0]
-    if third_row.get("status") != "accepted" or third_row.get("driver_id") != driver_id or float(third_row.get("agreed_fare", 0)) != 1600:
-        fail("Driver-accepted passenger counteroffer did not persist the agreed fare and assignment")
-    print("PASS: driver accepts passenger counteroffer at/above private minimum and trip is assigned at that exact fare")
-
-    # Restore only the synthetic driver's availability between isolated CI trips.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-
-    # Verify passenger decline of a driver's revised fare preserves the original
-    # quote, which the passenger can then accept at the original amount.
-    fourth_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI passenger-decline revised fare pickup",
-        "destination": "TIMOVO CI passenger-decline revised fare destination"}
-    _, fourth_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], fourth_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(fourth_booking_insert, list) or len(fourth_booking_insert) != 1:
-        fail("Passenger could not create the passenger-decline revised fare booking")
-    fourth_booking_id = fourth_booking_insert[0].get("id")
-    _, fourth_offer, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": fourth_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(fourth_offer, str):
-        fail("Driver could not submit the fourth synthetic fare offer")
-    request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": fourth_offer, "p_counter_fare": 1300}, expected={200}
-    )
-    request(
-        "POST", f"{api}/rest/v1/rpc/driver_counter_customer_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_offer_id": fourth_offer, "p_counter_fare": 1700}, expected={200}
-    )
-    _, passenger_decline_revision, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_decline_driver_counteroffer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": fourth_offer}, expected={200}
-    )
-    if passenger_decline_revision.get("negotiation_status") != "driver_counter_declined":
-        fail("Passenger decline of the driver's revised fare was not recorded")
-    _, original_fare_accept, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": fourth_offer}, expected={200}
-    )
-    if original_fare_accept.get("status") != "accepted" or float(original_fare_accept.get("agreed_fare", 0)) != 2000:
-        fail("Passenger could not accept the original driver fare after declining the revised fare")
-    _, fourth_booking_state, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{fourth_booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if not isinstance(fourth_booking_state, list) or len(fourth_booking_state) != 1:
-        fail("Passenger could not read the original-fare acceptance booking")
-    fourth_row = fourth_booking_state[0]
-    if fourth_row.get("status") != "accepted" or fourth_row.get("driver_id") != driver_id or float(fourth_row.get("agreed_fare", 0)) != 2000:
-        fail("Original fare was not preserved and assigned after passenger declined driver's revision")
-    print("PASS: passenger declines driver's revised fare and can then accept the unchanged original fare")
 
     # A cancelled booking must invalidate an otherwise pending driver offer.
     # This is a real RPC rejection using synthetic identities in the disposable local stack.
@@ -590,78 +496,6 @@ def main():
         fail("A stale offer changed or assigned the cancelled booking")
     print("PASS: cancelled booking invalidates its pending driver offer; stale acceptance is rejected without assignment")
 
-    # Race the passenger and driver acceptance RPCs against the same
-    # countered offer. Both paths must serialize on the booking row; exactly
-    # one side may win and the agreed fare must match that winning response.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
-    race_booking_payload = {**booking_payload,
-        "pickup": "TIMOVO CI concurrent acceptance pickup",
-        "destination": "TIMOVO CI concurrent acceptance destination"}
-    _, race_booking_insert, _ = rest(
-        "POST", "bookings", users["other"]["token"], race_booking_payload,
-        expected={201}, prefer="return=representation"
-    )
-    if not isinstance(race_booking_insert, list) or len(race_booking_insert) != 1:
-        fail("Passenger could not create the concurrent-acceptance booking")
-    race_booking_id = race_booking_insert[0].get("id")
-    _, race_offer_id, _ = request(
-        "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-        {"p_booking_id": race_booking_id, "p_offered_fare": 2000,
-         "p_minimum_fare": 1500, "p_vehicle_id": vehicle_id}, expected={200}
-    )
-    if not isinstance(race_offer_id, str):
-        fail("Driver could not submit the concurrent-acceptance offer")
-    request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": race_offer_id, "p_counter_fare": 1600}, expected={200}
-    )
-    def race_accept(role):
-        if role == "passenger":
-            return request(
-                "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-                {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-                {"p_offer_id": race_offer_id}
-            )
-        return request(
-            "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
-            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-            {"p_offer_id": race_offer_id, "p_accept": True}
-        )
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        race_results = list(pool.map(race_accept, ("passenger", "driver")))
-    winners = [(status, payload) for status, payload, _ in race_results if 200 <= status < 300]
-    losers = [(status, payload) for status, payload, _ in race_results if status >= 400]
-    if len(winners) != 1 or len(losers) != 1:
-        fail(f"Concurrent passenger/driver acceptance did not produce exactly one winner (HTTP statuses {[r[0] for r in race_results]})")
-    _, race_booking_after, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{race_booking_id}&select=id,status,driver_id,agreed_fare",
-        expected={200}
-    )
-    if not isinstance(race_booking_after, list) or len(race_booking_after) != 1:
-        fail("Passenger could not inspect the concurrently accepted booking")
-    race_row = race_booking_after[0]
-    winning_fare = winners[0][1].get("agreed_fare")
-    if (race_row.get("status") != "accepted" or race_row.get("driver_id") != driver_id
-        or winning_fare is None or float(race_row.get("agreed_fare", 0)) != float(winning_fare)):
-        fail("Concurrent acceptance left a mismatched booking assignment or agreed fare")
-    _, race_offer_state, _ = rest(
-        "GET", "driver_offers", users["other"]["token"],
-        query=f"id=eq.{race_offer_id}&select=id,status", expected={200}
-    )
-    if not isinstance(race_offer_state, list) or len(race_offer_state) != 1 or race_offer_state[0].get("status") != "accepted":
-        fail("Concurrent acceptance did not leave the single offer accepted")
-    print("PASS: concurrent passenger/driver acceptance is serialized; exactly one RPC wins and the booking/offer agree")
-
-
     # Exercise the real live-location write trigger and passenger/driver RLS in the
     # disposable local stack. Bypass only the booking/driver lifecycle triggers while
     # seeding an already-approved synthetic driver and an accepted assigned trip.
@@ -708,6 +542,10 @@ def main():
         "POST", "driver_locations", users["observer"]["token"],
         location_payload, expected={400, 401, 403}
     )
+    # The production trigger allows one write per booking/driver every 3 seconds.
+    # Wait beyond that enforced interval so this test exercises the permitted
+    # update path rather than accidentally testing the rate-limit rejection.
+    time.sleep(3.2)
     _, updated_location, _ = rest(
         "PATCH", "driver_locations", users["driver"]["token"],
         {"latitude": 7.51},
@@ -759,18 +597,16 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
-    # An allow-listed admin at AAL1 must still fail the actual SECURITY DEFINER check.
-    rpc_headers = {
+    # An allow-listed admin at AAL1 must fail the same MFA guard used by production RPCs.
+    aal1_headers = {
         "apikey": anon,
         "Authorization": f"Bearer {users['admin']['token']}",
     }
-    _, aal1_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
-        rpc_headers, {}, expected={200}
+    request(
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
+        aal1_headers, {}, expected={400, 401, 403}
     )
-    if aal1_result is not False:
-        fail(f"Admin at AAL1 unexpectedly passed is_admin_aal2: {aal1_result!r}")
-    print("PASS: real AAL1 admin session is not treated as MFA-verified")
+    print("PASS: production assert_admin_mfa rejects an allow-listed AAL1 admin")
 
     # Enrol and verify a real local TOTP factor, then inspect the signed JWT assurance claim.
     _, enrolled, _ = request(
@@ -806,14 +642,124 @@ def main():
         fail("Could not decode the local MFA JWT claims")
     if claims.get("aal") != "aal2":
         fail(f"TOTP verification did not elevate JWT to aal2: {claims.get('aal')!r}")
-    _, aal2_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
+    request(
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
         {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
-        {}, expected={200}
+        {}, expected={200, 204}
     )
-    if aal2_result is not True:
-        fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
-    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
+    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and production MFA guard accepted it")
+
+    # Support Centre regression: synthetic users only; no hosted customer data.
+    def support_rpc(name, token=None, payload=None, expected=None):
+        headers = {"apikey": anon}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        return request("POST", f"{api}/rest/v1/rpc/{name}", headers, payload or {}, expected=expected)
+
+    support_rpc("customer_open_support_case", payload={
+        "p_booking_id": None, "p_category": "other", "p_subject": "Anonymous test",
+        "p_message": "Anonymous message test"
+    }, expected={400, 401, 403})
+    support_rpc("customer_list_support_cases", expected={400, 401, 403})
+    support_rpc("customer_send_support_message", payload={
+        "p_case_id": str(uuid.uuid4()), "p_message": "Anonymous reply"
+    }, expected={400, 401, 403})
+
+    _, support_case, _ = support_rpc("customer_open_support_case", users["other"]["token"], {
+        "p_booking_id": booking_id, "p_category": "partnership",
+        "p_subject": "Partnership enquiry", "p_message": "Please explain partnership options."
+    }, expected={200})
+    case_id = support_case.get("case_id")
+    if not case_id or support_case.get("status") != "open":
+        fail("Passenger could not open an owned-booking support case")
+    _, own_cases, _ = support_rpc("customer_list_support_cases", users["other"]["token"], expected={200})
+    if not isinstance(own_cases, list) or not any(c.get("id") == case_id for c in own_cases):
+        fail("Customer could not list its own support case")
+    _, other_cases, _ = support_rpc("customer_list_support_cases", users["observer"]["token"], expected={200})
+    if any(c.get("id") == case_id for c in other_cases):
+        fail("Customer B could list Customer A's support case")
+    _, direct_case_read, _ = rest("GET", "support_cases", users["observer"]["token"],
+        query=f"id=eq.{case_id}&select=id", expected={200})
+    if direct_case_read != []:
+        fail("RLS exposed another customer's support case")
+    _, direct_message_read, _ = rest("GET", "support_case_messages", users["observer"]["token"],
+        query=f"case_id=eq.{case_id}&select=id", expected={200})
+    if direct_message_read != []:
+        fail("RLS exposed another customer's support messages")
+    support_rpc("customer_send_support_message", users["observer"]["token"], {
+        "p_case_id": case_id, "p_message": "Unauthorized cross-customer reply"
+    }, expected={400, 403})
+    support_rpc("customer_open_support_case", users["observer"]["token"], {
+        "p_booking_id": booking_id, "p_category": "trip",
+        "p_subject": "Wrong booking", "p_message": "This booking belongs to someone else."
+    }, expected={400, 403})
+    for category, subject, message in (
+        ("invalid", "Valid subject", "A sufficiently long message."),
+        ("other", "tiny", "A sufficiently long message."),
+        ("other", "Valid subject", "short"),
+    ):
+        support_rpc("customer_open_support_case", users["other"]["token"], {
+            "p_booking_id": None, "p_category": category, "p_subject": subject,
+            "p_message": message
+        }, expected={400, 403})
+    support_rpc("customer_send_support_message", users["other"]["token"], {
+        "p_case_id": case_id, "p_message": "x" * 3001
+    }, expected={400, 403})
+    _, customer_reply, _ = support_rpc("customer_send_support_message", users["other"]["token"], {
+        "p_case_id": case_id, "p_message": "Additional details for the support team."
+    }, expected={200})
+    if customer_reply.get("status") != "sent":
+        fail("Valid customer support reply was not accepted")
+    _, case_messages, _ = rest("GET", "support_case_messages", users["other"]["token"],
+        query=f"case_id=eq.{case_id}&select=id,sender_id,body", expected={200})
+    if not isinstance(case_messages, list) or len(case_messages) < 2:
+        fail("Customer could not read its own support conversation")
+
+    support_rpc("admin_list_support_cases", users["admin"]["token"], {"p_limit": 50}, expected={400, 401, 403})
+    support_rpc("admin_reply_support_case", users["admin"]["token"], {
+        "p_case_id": case_id, "p_message": "AAL1 must not reply.", "p_status": "in_progress"
+    }, expected={400, 401, 403})
+
+    # MFA does not grant administrator privileges by itself.
+    _, observer_enrolled, _ = request("POST", f"{api}/auth/v1/factors",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {"factor_type": "totp", "friendly_name": "TIMOVO non-admin disposable CI"},
+        expected={200, 201})
+    observer_factor = observer_enrolled.get("id")
+    observer_secret = (observer_enrolled.get("totp") or {}).get("secret")
+    if not observer_factor or not observer_secret:
+        fail("Could not enrol the synthetic non-admin TOTP factor")
+    _, observer_challenge, _ = request("POST", f"{api}/auth/v1/factors/{observer_factor}/challenge",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {}, expected={200, 201})
+    _, observer_verified, _ = request("POST", f"{api}/auth/v1/factors/{observer_factor}/verify",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {"challenge_id": observer_challenge.get("id"), "code": totp(observer_secret)}, expected={200})
+    observer_aal2 = observer_verified.get("access_token")
+    if not observer_aal2:
+        fail("Non-admin TOTP verification did not return an elevated session")
+    support_rpc("admin_list_support_cases", observer_aal2, {"p_limit": 50}, expected={400, 401, 403})
+    support_rpc("admin_reply_support_case", observer_aal2, {
+        "p_case_id": case_id, "p_message": "Non-admin must not reply.", "p_status": "in_progress"
+    }, expected={400, 401, 403})
+
+    _, admin_cases, _ = support_rpc("admin_list_support_cases", aal2_token, {"p_limit": 50}, expected={200})
+    if not isinstance(admin_cases, list) or not any(c.get("id") == case_id for c in admin_cases):
+        fail("AAL2 admin could not list the open synthetic support case")
+    _, admin_reply, _ = support_rpc("admin_reply_support_case", aal2_token, {
+        "p_case_id": case_id, "p_message": "TIMOVO support has reviewed your enquiry.",
+        "p_status": "resolved"
+    }, expected={200})
+    if admin_reply.get("status") != "resolved":
+        fail("AAL2 admin could not resolve the synthetic support case")
+    support_rpc("customer_send_support_message", users["other"]["token"], {
+        "p_case_id": case_id, "p_message": "This reply should be rejected after resolution."
+    }, expected={400, 403})
+    _, support_notice, _ = rest("GET", "notifications", users["other"]["token"],
+        query="notification_type=eq.support_case_update&select=id,title", expected={200})
+    if not isinstance(support_notice, list) or not support_notice:
+        fail("Customer did not receive the support-case update notification")
+    print("PASS: Support Centre auth, ownership, booking attachment, RLS privacy, validation, customer replies, admin MFA, notifications and resolved-case lock")
 
     # Verify private-bucket metadata, then seed one fake object with the local service key.
     bucket_query = subprocess.run(
@@ -856,13 +802,17 @@ def main():
         "DELETE", f"{api}/storage/v1/object/driver-documents",
         {**service_headers}, {"prefixes": [object_path]}, expected={200}
     )
-    # Remove synthetic booking dependants before deleting Auth users.
+    # Remove synthetic dependants before deleting Auth users. Support messages
+    # restrict deletion of their sender, so delete each synthetic user's cases
+    # first (which cascades their conversation messages), then its admin row.
     # The profiles.customer_id foreign key intentionally protects booking history.
     synthetic_ids = ", ".join(
         f"'{users[role]['id']}'" for role in ("admin", "driver", "other", "observer")
     )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.support_cases WHERE user_id IN ({synthetic_ids}); "
+         f"DELETE FROM public.admin_users WHERE user_id IN ({synthetic_ids}); "
          f"DELETE FROM public.driver_offers WHERE booking_id IN "
          f"(SELECT id FROM public.bookings WHERE customer_id IN ({synthetic_ids}) "
          f"OR driver_id IN ({synthetic_ids})); "
@@ -875,11 +825,6 @@ def main():
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
             service_headers, expected={200, 204}
         )
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
     print("PASS: synthetic users and private test object cleaned up")
 
 
