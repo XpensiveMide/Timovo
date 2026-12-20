@@ -7,7 +7,7 @@ on:
     paths:
       - "index.html"
       - "scripts/test_local_supabase_auth_storage.py"
-      - "scripts/test_profile_save_handler.mjs"
+      - "scripts/test_profile_save_handler.mjs"\n      - "scripts/test_profile_photo_upload.mjs"
       - ".github/workflows/profile-persistence-regression.yml"
   workflow_dispatch:
 
