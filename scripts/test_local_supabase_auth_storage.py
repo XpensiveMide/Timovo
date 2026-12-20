@@ -215,6 +215,15 @@ def main():
     )
     print("Vehicle INSERT policy diagnostic (synthetic identity only):")
     print(policy_diagnostic.stdout)
+    vehicle_policy_dump = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT policyname, permissive, roles, cmd, with_check "
+         "FROM pg_policies WHERE schemaname='public' AND tablename='vehicles' "
+         "AND cmd='INSERT' ORDER BY policyname"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("Vehicle INSERT policy definition in disposable CI database:")
+    print(vehicle_policy_dump.stdout)
 
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
