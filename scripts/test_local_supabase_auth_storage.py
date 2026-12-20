@@ -444,7 +444,10 @@ def main():
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
          f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
+         "ALTER TABLE public.drivers ENABLE TRIGGER USER; "
+         "ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+         f"UPDATE public.bookings SET status='completed' WHERE id='{booking_id}'; "
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
     )
     stale_passenger_diag = subprocess.run(
