@@ -125,3 +125,16 @@ Supabase's Auth migration guidance confirms that Auth tables (including users an
 Official guidance: https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects
 
 **TIMOVO recovery acceptance criterion:** account IDs and password sign-in should be verified in a safe isolated target; existing JWT/session continuity is not required for a successful recovery. If signing keys differ, plan for users to authenticate again. Do not change production signing keys or rotate production keys as part of this work.
+
+
+## Isolated Auth restore and GoTrue sign-in drill
+
+The local Supabase integration workflow now provisions a second, independently named local Supabase stack on separate loopback ports. It exports only synthetic auth-schema data from the source stack with pg_dump --data-only, leaving the destination's own Auth migration ledger intact. The export is replayed into the fresh destination's already-migrated Auth schema; no production project or credentials are involved.
+
+The source fixture creates two synthetic users: one exercises session and TOTP-factor export coverage, and a separate confirmed email/password account is reserved for the restore acceptance check. After replay, the workflow calls the destination GoTrue password-token endpoint and requires a non-empty access token and the expected synthetic email. This is a real Auth-service sign-in check against the restored password hash, not merely a SQL row-count assertion.
+
+The workflow prints no access tokens, password hashes, TOTP secrets, database URLs, service-role keys, or restored row values. Both disposable local Supabase stacks are stopped and erased by the always-run cleanup step.
+
+**What a successful run would prove:** a synthetic Auth data-only export from one local Supabase stack can be replayed into the managed Auth schema of a fresh local stack running the same pinned CLI/platform image, and GoTrue can authenticate a synthetic restored password account.
+
+**What it still would not prove:** hosted TIMOVO export completeness; hosted-to-hosted restore compatibility; preservation of existing JWTs or refresh-token sessions; TOTP secret decryption or MFA challenge continuity across projects; OAuth identities/provider settings; custom Auth trigger behavior; email/SMTP/provider configuration; or other hosted project settings. The synthetic fixture and local image versions are controlled test conditions, not a substitute for a hosted recovery rehearsal. Do not relax the production verifier's managed-schema fail-closed rule based solely on this test.
