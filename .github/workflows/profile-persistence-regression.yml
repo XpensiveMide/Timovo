@@ -69,7 +69,9 @@ jobs:
             mv /tmp/timovo-profile-migrations supabase/migrations
           }
           trap restore_migrations EXIT
-          supabase start
+          # Keep only services used by Auth, REST, Postgres, and Storage tests.
+          # Excluding optional containers avoids the full-stack memory/startup cost in CI.
+          supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
           restore_migrations
           trap - EXIT
 
