@@ -18,16 +18,16 @@ class SupabaseCliBackupTests(unittest.TestCase):
         self.roles = self.root / "roles.sql"
         self.schema = self.root / "schema.sql"
         self.data = self.root / "data.sql"
-        self.roles.write_text("-- roles fixture\\n")
+        self.roles.write_text("-- roles fixture\n")
         self.write_complete_application_fixture()
 
     def write_complete_application_fixture(self):
         self.schema.write_text("".join(
-            f"CREATE TABLE public.{name} (id uuid);\\n"
+            f"CREATE TABLE public.{name} (id uuid);\n"
             for name in module.REQUIRED_SCHEMA_TABLES
         ))
         self.data.write_text("".join(
-            f"COPY public.{name} (id) FROM stdin;\\n"
+            f"COPY public.{name} (id) FROM stdin;\n"
             for name in module.REQUIRED_SCHEMA_TABLES
         ))
 
@@ -40,13 +40,13 @@ class SupabaseCliBackupTests(unittest.TestCase):
         self.assertTrue(all(size > 0 for size in sizes))
 
     def test_rejects_missing_application_data_table(self):
-        self.data.write_text("COPY public.profiles (id) FROM stdin;\\n")
+        self.data.write_text("COPY public.profiles (id) FROM stdin;\n")
         with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO application"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_managed_auth_or_storage_schema_ddl(self):
-        for ddl in ("CREATE TABLE auth.users (id uuid);\\n",
-                    "CREATE TABLE storage.buckets (id text);\\n"):
+        for ddl in ("CREATE TABLE auth.users (id uuid);\n",
+                    "CREATE TABLE storage.buckets (id text);\n"):
             with self.subTest(ddl=ddl):
                 self.write_complete_application_fixture()
                 self.schema.write_text(self.schema.read_text() + ddl)
@@ -54,8 +54,8 @@ class SupabaseCliBackupTests(unittest.TestCase):
                     module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_unverified_managed_auth_or_storage_data(self):
-        for copy in ("COPY auth.users (id) FROM stdin;\\n",
-                     "COPY storage.buckets (id) FROM stdin;\\n"):
+        for copy in ("COPY auth.users (id) FROM stdin;\n",
+                     "COPY storage.buckets (id) FROM stdin;\n"):
             with self.subTest(copy=copy):
                 self.write_complete_application_fixture()
                 self.data.write_text(self.data.read_text() + copy)
@@ -63,7 +63,7 @@ class SupabaseCliBackupTests(unittest.TestCase):
                     module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_missing_application_schema_table(self):
-        self.schema.write_text("CREATE TABLE public.profiles (id uuid);\\n")
+        self.schema.write_text("CREATE TABLE public.profiles (id uuid);\n")
         with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO tables"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
