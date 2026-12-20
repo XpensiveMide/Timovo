@@ -7,10 +7,21 @@ import sys
 import tarfile
 
 
-def safe_member(name):
-    path = pathlib.PurePosixPath(name)
-    if path.is_absolute() or not name or any(part in ("", ".", "..") for part in path.parts):
+def safe_member(name, allow_directory=False):
+    if not isinstance(name, str) or not name or "\\" in name or any(ord(ch) < 32 for ch in name):
         raise RuntimeError("Unsafe archive member path")
+    raw = name[:-1] if allow_directory and name.endswith("/") else name
+    parts = raw.split("/")
+    if not raw or raw.startswith("/") or any(part in ("", ".", "..") for part in parts):
+        raise RuntimeError("Unsafe archive member path")
+    if parts[0].endswith(":"):
+        raise RuntimeError("Unsafe cross-platform archive member path")
+    return pathlib.PurePosixPath(raw)
+
+def safe_bucket_id(bucket_id):
+    path = safe_member(bucket_id)
+    if len(path.parts) != 1:
+        raise RuntimeError("Invalid bucket ID in manifest")
     return path
 
 
@@ -18,7 +29,7 @@ def verify_archive(archive_path):
     with tarfile.open(archive_path, "r:gz") as archive:
         members = {}
         for member in archive.getmembers():
-            path = safe_member(member.name)
+            path = safe_member(member.name, allow_directory=member.isdir())
             if member.issym() or member.islnk() or not (member.isfile() or member.isdir()):
                 raise RuntimeError("Unsupported archive member type")
             key = path.as_posix().rstrip("/")
@@ -37,8 +48,7 @@ def verify_archive(archive_path):
         expected = {}
         for bucket in manifest["buckets"]:
             bucket_id = bucket.get("id")
-            if not isinstance(bucket_id, str) or not bucket_id or "/" in bucket_id or bucket_id in (".", ".."):
-                raise RuntimeError("Invalid bucket ID in manifest")
+            safe_bucket_id(bucket_id)
             objects = bucket.get("objects")
             if not isinstance(objects, list):
                 raise RuntimeError("Invalid object list in manifest")
