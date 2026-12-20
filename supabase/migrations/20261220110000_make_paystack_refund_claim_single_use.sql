@@ -36,7 +36,8 @@ begin
   -- Existing in-flight/ambiguous requests are recovery-only, including rows
   -- created by the older claim function before it persisted the reference.
   -- Never grant a second Paystack POST after a request left approved status.
-  if v_request.status in ('processing', 'needs_attention') then
+  if v_request.status in ('processing', 'needs_attention')
+    or (v_request.status <> 'approved' and v_request.provider_refund_reference is not null) then
     select * into v_payment
     from public.trip_payment_attempts
     where id = v_request.payment_attempt_id
