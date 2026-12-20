@@ -9,6 +9,7 @@ on:
       - "scripts/verify_storage_backup.py"
       - "scripts/verify_supabase_cli_backup.py"
       - "scripts/verify_synthetic_restore.py"
+      - "scripts/restore_supabase_storage.py"
       - "scripts/prepare_auth_trigger_baseline.py"
       - "scripts/prepare_storage_schema_baseline.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
@@ -45,7 +46,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup and recovery scripts
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/verify_synthetic_restore.py scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_supabase_cli_backup.py tests/test_synthetic_restore.py tests/test_auth_trigger_baseline.py tests/test_dropbox_upload.py
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/verify_synthetic_restore.py scripts/restore_supabase_storage.py scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_storage_restore.py tests/test_supabase_cli_backup.py tests/test_synthetic_restore.py tests/test_auth_trigger_baseline.py tests/test_dropbox_upload.py
       - name: Run isolated backup and recovery tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Validate workflow YAML syntax
@@ -294,6 +295,23 @@ jobs:
             echo "$table: present"
           done
           echo "Real local Supabase managed-schema data sections verified by name only; no records or credentials printed."
+      - name: Export and restore synthetic Storage bytes into fresh local buckets
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          cd "$PROBE_ROOT"
+          set -a
+          source "$PROBE_ROOT/local.env"
+          set +a
+          export TIMOVO_SUPABASE_URL="$API_URL"
+          export TIMOVO_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          python "$GITHUB_WORKSPACE/scripts/backup_supabase_storage.py" "$PROBE_ROOT/storage.tar.gz"
+          python "$GITHUB_WORKSPACE/scripts/verify_storage_backup.py" "$PROBE_ROOT/storage.tar.gz"
+          python "$GITHUB_WORKSPACE/scripts/restore_supabase_storage.py" "$PROBE_ROOT/storage.tar.gz" \
+            --target-url "$API_URL" \
+            --service-role-key "$SERVICE_ROLE_KEY" \
+            --bucket-prefix "restored-"
       - name: Stop and erase disposable local Supabase stack
         if: always()
         env:
