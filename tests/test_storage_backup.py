@@ -24,6 +24,14 @@ VERIFY_SPEC.loader.exec_module(verify_storage_backup)
 
 
 class StorageBackupTests(unittest.TestCase):
+    def test_backup_url_allows_https_and_loopback_http_only(self):
+        self.assertEqual(storage_backup.validate_base_url("https://project.supabase.co"), "https://project.supabase.co")
+        self.assertEqual(storage_backup.validate_base_url("http://127.0.0.1:54321"), "http://127.0.0.1:54321")
+        self.assertEqual(storage_backup.validate_base_url("http://localhost:54321"), "http://localhost:54321")
+        for url in ("http://example.com", "http://192.168.1.10:54321", "ftp://127.0.0.1"):
+            with self.subTest(url=url), self.assertRaises(SystemExit):
+                storage_backup.validate_base_url(url)
+
     def test_safe_path_rejects_traversal(self):
         with self.assertRaises(RuntimeError):
             storage_backup.safe_path("../escape")
