@@ -51,6 +51,7 @@ jobs:
           supabase --version
 
       - name: Export filtered database roles, schema, and data with Supabase CLI
+        # Use the documented connection-string flag; keep the live-backup gate disabled.
         env:
           DB_URL: ${{ secrets.TIMOVO_BACKUP_DB_URL }}
           TIMOVO_SUPABASE_URL: ${{ secrets.TIMOVO_SUPABASE_URL }}
