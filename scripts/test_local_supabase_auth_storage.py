@@ -467,12 +467,19 @@ def main():
     stale_booking_payload = {**booking_payload,
         "pickup": "TIMOVO CI stale-offer pickup",
         "destination": "TIMOVO CI stale-offer destination"}
-    _, stale_booking_insert, _ = rest(
+    rest(
         "POST", "bookings", users["other"]["token"], stale_booking_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}
+    )
+    _, stale_booking_insert, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=("customer_id=eq." + passenger_id +
+               "&pickup=eq.TIMOVO%20CI%20stale-offer%20pickup"
+               "&select=id&order=created_at.desc&limit=1"),
+        expected={200}
     )
     if not isinstance(stale_booking_insert, list) or len(stale_booking_insert) != 1:
-        fail("Passenger could not create the stale-offer test booking")
+        fail("Passenger could not reload the stale-offer test booking")
     stale_booking_id = stale_booking_insert[0].get("id")
     _, stale_offer_id, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
@@ -529,12 +536,19 @@ def main():
     race_booking_payload = {**booking_payload,
         "pickup": "TIMOVO CI concurrent acceptance pickup",
         "destination": "TIMOVO CI concurrent acceptance destination"}
-    _, race_booking_insert, _ = rest(
+    rest(
         "POST", "bookings", users["other"]["token"], race_booking_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}
+    )
+    _, race_booking_insert, _ = rest(
+        "GET", "bookings", users["other"]["token"],
+        query=("customer_id=eq." + passenger_id +
+               "&pickup=eq.TIMOVO%20CI%20concurrent%20acceptance%20pickup"
+               "&select=id&order=created_at.desc&limit=1"),
+        expected={200}
     )
     if not isinstance(race_booking_insert, list) or len(race_booking_insert) != 1:
-        fail("Passenger could not create the concurrent-acceptance booking")
+        fail("Passenger could not reload the concurrent-acceptance booking")
     race_booking_id = race_booking_insert[0].get("id")
     _, race_offer_id, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
