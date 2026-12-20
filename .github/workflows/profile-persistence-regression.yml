@@ -74,7 +74,7 @@ jobs:
       - name: Restore schema and Storage metadata locally
         run: |
           set -euo pipefail
-          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-public-schema.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-application-schema.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
 
       - name: Test Auth, profile RLS and profile persistence
