@@ -171,6 +171,14 @@ def main():
     )
     if not isinstance(arrangement_result, dict) or arrangement_result.get("vehicle_arrangement") != "own_vehicle":
         fail("Driver could not save the own-vehicle arrangement before registering a vehicle")
+    _, arranged_driver, _ = rest(
+        "GET", "drivers", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,vehicle_arrangement", expected={200}
+    )
+    if (not isinstance(arranged_driver, list) or len(arranged_driver) != 1
+            or arranged_driver[0].get("id") != users["driver"]["id"]
+            or arranged_driver[0].get("vehicle_arrangement") != "own_vehicle"):
+        fail(f"Authenticated driver row is not visible with own_vehicle arrangement before vehicle registration: {arranged_driver!r}")
     _, hidden_driver, _ = rest(
         "GET", "drivers", users["other"]["token"],
         query=f"id=eq.{driver_id}&select=id", expected={200}
