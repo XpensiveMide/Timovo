@@ -151,8 +151,22 @@ Deno.serve(async (req) => {
     provider_refund_reference: String(refundData.reference ?? claim.refund_reference),
     updated_at: new Date().toISOString(),
     processed_at: status === "processed" ? (refundData.refunded_at ?? new Date().toISOString()) : null,
-  }).eq("id", claim.request_id)
-    .in("status", ["processing", "needs_attention", "pending", "failed", "processed"]);
+  }).eq("id", claim.request_id);
+
+  // A stale provider snapshot must not roll back a newer webhook transition.
+  // Only the untouched first-claim state may become pending from the initial POST.
+  if (status === "pending" && claim.submission_allowed === true) {
+    saveQuery = saveQuery.or("and(status.eq.processing,provider_status.eq.submission_claimed),status.eq.pending");
+  } else {
+    const allowedCurrentStatuses: Record<string, string[]> = {
+      pending: ["pending"],
+      processing: ["processing", "pending", "needs_attention"],
+      needs_attention: ["processing", "pending", "needs_attention"],
+      failed: ["processing", "pending", "needs_attention", "failed"],
+      processed: ["requested", "approved", "processing", "pending", "needs_attention", "failed", "processed"],
+    };
+    saveQuery = saveQuery.in("status", allowedCurrentStatuses[status] ?? []);
+  }
 
   // A stale provider lookup must never move a locally processed refund
   // backwards. Enforce this in the UPDATE predicate to protect concurrent
