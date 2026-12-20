@@ -26,6 +26,7 @@ on:
       - "scripts/verify_storage_backup.py"
       - "scripts/verify_supabase_cli_backup.py"
       - "scripts/verify_synthetic_restore.py"
+      - "scripts/restore_supabase_storage.py"
       - "scripts/prepare_auth_trigger_baseline.py"
       - "scripts/prepare_storage_schema_baseline.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
@@ -162,6 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
+      - uses: actions/checkout@v4
       - name: Install pinned Supabase CLI
         run: |
           set -euo pipefail
