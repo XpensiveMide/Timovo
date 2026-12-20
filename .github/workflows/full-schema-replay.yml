@@ -134,30 +134,31 @@ jobs:
           # earlier driver-fare and offer migrations (some were originally
           # recorded under older timestamps). Replay only genuinely unapplied
           # release migrations after the captured production schema baseline.
-          for migration in \
-            20261216190000_dual_workspace_passenger_capabilities.sql \
-            20261217010000_revoke_legacy_counteroffer_rpc_grants.sql \
-            20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql \
-            20261218050000_add_approved_passenger_workspace_access.sql \
-            20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql \
-            20261217030000_normalize_vehicle_categories_for_driver_notifications.sql \
-            20261217040000_correct_cancellation_notification_attribution.sql \
-            20261218010000_add_express_logistics_delivery_tracking.sql \
-            20261218020000_add_admin_growth_contact_pipeline.sql \
-            20261218030000_add_partnership_support_category.sql \
-            20261218040000_add_admin_growth_analytics.sql \
-            20261218060000_restrict_profile_system_field_updates.sql \
-            20261218070000_add_admin_auth_security_event_feed.sql \
-            20261218080000_add_application_security_event_monitoring.sql \
-            20261218090000_add_driver_document_review_audit.sql \
-            20261218090100_enforce_private_document_object_integrity.sql \
-            20261218100000_fix_dispatch_vehicle_category_notifications.sql \
-            20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql \
-            20261218130000_fix_partnership_support_case_rpc.sql \
-            20261218150000_reject_null_driver_vehicle_arrangement.sql \
-            20261218160000_bind_driver_eligibility_to_private_document_objects.sql \
+          migrations=(
+            20261216190000_dual_workspace_passenger_capabilities.sql
+            20261217010000_revoke_legacy_counteroffer_rpc_grants.sql
+            20261217020000_reapply_strict_driver_set_fares_after_workspace_migration.sql
+            20261218050000_add_approved_passenger_workspace_access.sql
+            20261218120000_enforce_booking_expiry_in_dispatch_rpcs.sql
+            20261217030000_normalize_vehicle_categories_for_driver_notifications.sql
+            20261217040000_correct_cancellation_notification_attribution.sql
+            20261218010000_add_express_logistics_delivery_tracking.sql
+            20261218020000_add_admin_growth_contact_pipeline.sql
+            20261218030000_add_partnership_support_category.sql
+            20261218040000_add_admin_growth_analytics.sql
+            20261218060000_restrict_profile_system_field_updates.sql
+            20261218070000_add_admin_auth_security_event_feed.sql
+            20261218080000_add_application_security_event_monitoring.sql
+            20261218090000_add_driver_document_review_audit.sql
+            20261218090100_enforce_private_document_object_integrity.sql
+            20261218100000_fix_dispatch_vehicle_category_notifications.sql
+            20261218110000_fix_scheduled_dispatch_vehicle_category_notifications.sql
+            20261218130000_fix_partnership_support_case_rpc.sql
+            20261218150000_reject_null_driver_vehicle_arrangement.sql
+            20261218160000_bind_driver_eligibility_to_private_document_objects.sql
             20261220110000_make_paystack_refund_claim_single_use.sql
-          do
+          )
+          for migration in "${migrations[@]}"; do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
               -f "supabase/migrations/$migration"
