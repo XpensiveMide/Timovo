@@ -114,8 +114,8 @@ Deno.serve(async (req) => {
     ? await verifiedTransactionResponse.json().catch(() => ({}))
     : {};
   const verifiedTransaction = verifiedTransactionResult?.data;
-  const refundTransactionId = typeof refundData?.transaction === "object"
-    ? refundData.transaction?.id
+  const refundTransactionId = typeof refundData?.transaction === "object" && refundData.transaction !== null
+    ? (refundData.transaction as Record<string, unknown>).id
     : refundData?.transaction;
   const refundMatchesSubmission = Boolean(
     verifiedTransactionResponse?.ok && verifiedTransactionResult?.status &&
