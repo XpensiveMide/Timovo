@@ -447,6 +447,23 @@ def main():
          "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
     )
+    stale_passenger_diag = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; SET LOCAL ROLE authenticated; "
+         f"SELECT set_config('request.jwt.claim.sub','{passenger_id}',true); "
+         "SELECT jsonb_build_object("
+         "'auth_uid', auth.uid(), "
+         "'driver_row_exists', EXISTS (SELECT 1 FROM public.drivers WHERE id=auth.uid()), "
+         "'admin_row_exists', EXISTS (SELECT 1 FROM public.admin_users WHERE user_id=auth.uid()), "
+         "'booking_policy_check', ("
+         f"'{passenger_id}'::uuid = auth.uid() AND 'pending'::text = 'pending' "
+         "AND NULL::uuid IS NULL "
+         "AND NOT EXISTS (SELECT 1 FROM public.drivers WHERE id=auth.uid()) "
+         "AND NOT EXISTS (SELECT 1 FROM public.admin_users WHERE user_id=auth.uid())"
+         "))::text; ROLLBACK"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print(f"DIAG: passenger eligibility immediately before stale-offer booking {stale_passenger_diag}")
     stale_booking_payload = {**booking_payload,
         "pickup": "TIMOVO CI stale-offer pickup",
         "destination": "TIMOVO CI stale-offer destination"}
