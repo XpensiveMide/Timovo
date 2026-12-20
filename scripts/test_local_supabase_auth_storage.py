@@ -806,14 +806,12 @@ def main():
         fail("Could not decode the local MFA JWT claims")
     if claims.get("aal") != "aal2":
         fail(f"TOTP verification did not elevate JWT to aal2: {claims.get('aal')!r}")
-    _, aal2_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
+    request(
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
         {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
         {}, expected={200}
     )
-    if aal2_result is not True:
-        fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
-    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
+    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and production MFA guard accepted it")
 
     # Support Centre regression: synthetic users only; no hosted customer data.
     def support_rpc(name, token=None, payload=None, expected=None):
