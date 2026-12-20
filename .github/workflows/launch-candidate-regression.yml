@@ -36,6 +36,22 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/launch_candidate_regression_fixture.sql
+      - name: Assert partnership is rejected before migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          BEGIN
+            BEGIN
+              INSERT INTO public.support_cases(user_id,category,subject,priority)
+              VALUES ('44444444-4444-4444-8444-444444444444','partnership','Before migration','normal');
+              RAISE EXCEPTION 'Pre-migration partnership category unexpectedly succeeded';
+            EXCEPTION WHEN check_violation THEN
+              NULL;
+            END;
+          END $;
+          SQL
       - name: Apply existing launch-candidate migrations
         env:
           PGPASSWORD: postgres
