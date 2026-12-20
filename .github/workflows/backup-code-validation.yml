@@ -105,9 +105,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/timovo-synthetic
-          supabase db dump --db-url "$DB_URL" -f /tmp/timovo-synthetic/roles.sql --role-only
-          supabase db dump --db-url "$DB_URL" -f /tmp/timovo-synthetic/schema.sql
-          supabase db dump --db-url "$DB_URL" -f /tmp/timovo-synthetic/data.sql --use-copy --data-only
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-synthetic/roles.sql --role-only
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-synthetic/schema.sql
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-synthetic/data.sql --use-copy --data-only
           echo "Checking managed Auth/Storage definitions are filtered from schema output."
           if grep -Eq '^CREATE TABLE( IF NOT EXISTS)? (auth|storage)\.' /tmp/timovo-synthetic/schema.sql; then
             echo "Unexpected managed-schema DDL in schema export."
@@ -255,9 +255,9 @@ jobs:
           source "$PROBE_ROOT/local.env"
           set +a
           mkdir -p "$PROBE_ROOT/exports"
-          npx --yes supabase@3.6.0 db dump --db-url "$DB_URL" -f "$PROBE_ROOT/exports/roles.sql" --role-only
-          npx --yes supabase@3.6.0 db dump --db-url "$DB_URL" -f "$PROBE_ROOT/exports/schema.sql"
-          npx --yes supabase@3.6.0 db dump --db-url "$DB_URL" -f "$PROBE_ROOT/exports/data.sql" --use-copy --data-only
+          npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/roles.sql" --role-only
+          npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/schema.sql"
+          npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/data.sql" --use-copy --data-only
           if grep -Eq '^CREATE TABLE( IF NOT EXISTS)? "?((auth|storage))"?\.' "$PROBE_ROOT/exports/schema.sql"; then
             echo "Managed Auth/Storage DDL unexpectedly appeared in schema export."
             exit 1
