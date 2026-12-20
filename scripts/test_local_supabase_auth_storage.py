@@ -365,6 +365,21 @@ def main():
     )
     if "does not support counteroffers" not in str(legacy_counter_error.get("message", "")).lower():
         fail("Legacy counteroffer RPC did not return the explicit unsupported response")
+    # The remaining legacy negotiation RPCs must also be unavailable; neither
+    # party can revise or respond to a counteroffer under the current fare model.
+    for rpc_name, token, payload in (
+        ("driver_counter_customer_offer", users["driver"]["token"],
+         {"p_offer_id": offer_id, "p_counter_fare": 1400}),
+        ("driver_respond_to_counteroffer", users["driver"]["token"],
+         {"p_offer_id": offer_id, "p_accept": True}),
+        ("customer_decline_driver_counteroffer", users["other"]["token"],
+         {"p_offer_id": offer_id}),
+    ):
+        request(
+            "POST", f"{api}/rest/v1/rpc/{rpc_name}",
+            {"apikey": anon, "Authorization": f"Bearer {token}"},
+            payload, expected={400, 401, 403, 404}
+        )
     # Even privileged local test setup cannot persist legacy negotiation fields:
     # the database trigger forces the driver-set-only state.
     subprocess.run(
