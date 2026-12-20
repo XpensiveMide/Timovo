@@ -787,13 +787,17 @@ def main():
         "DELETE", f"{api}/storage/v1/object/driver-documents",
         {**service_headers}, {"prefixes": [object_path]}, expected={200}
     )
-    # Remove synthetic booking dependants before deleting Auth users.
+    # Remove synthetic dependants before deleting Auth users. Support messages
+    # restrict deletion of their sender, so delete each synthetic user's cases
+    # first (which cascades their conversation messages), then its admin row.
     # The profiles.customer_id foreign key intentionally protects booking history.
     synthetic_ids = ", ".join(
         f"'{users[role]['id']}'" for role in ("admin", "driver", "other", "observer")
     )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.support_cases WHERE user_id IN ({synthetic_ids}); "
+         f"DELETE FROM public.admin_users WHERE user_id IN ({synthetic_ids}); "
          f"DELETE FROM public.driver_offers WHERE booking_id IN "
          f"(SELECT id FROM public.bookings WHERE customer_id IN ({synthetic_ids}) "
          f"OR driver_id IN ({synthetic_ids})); "
@@ -806,11 +810,6 @@ def main():
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
             service_headers, expected={200, 204}
         )
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"DELETE FROM public.admin_users WHERE user_id='{admin_id}'"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
     print("PASS: synthetic users and private test object cleaned up")
 
 
