@@ -665,8 +665,8 @@ def main():
         location_payload, expected={400, 401, 403}
     )
     # Production rate-limits each driver's active-trip location writes to one
-    # update every three seconds. Respect that guard in this sequential test.
-    time.sleep(3.1)
+    # update every three seconds. Leave a wider margin for CI/network scheduling.
+    time.sleep(5.5)
     _, updated_location, _ = rest(
         "PATCH", "driver_locations", users["driver"]["token"],
         {"latitude": 7.51},
