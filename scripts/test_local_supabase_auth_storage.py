@@ -249,6 +249,24 @@ def main():
     print("VEHICLE INSERT AS AUTHENTICATED SQL:", "exit=", sql_result.returncode,
           "stdout=", sql_result.stdout.strip(), "stderr=", sql_result.stderr.strip()[-1200:])
 
+    # Distinguish INSERT WITH CHECK from SELECT RLS applied to RETURNING.
+    # If this succeeds while INSERT ... RETURNING fails, the INSERT policy is
+    # valid and the SELECT policy is hiding the newly inserted pending vehicle.
+    sql_insert_without_returning = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
+        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
+        f"INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number) "
+        f"VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-NORETURN-{run_tag[:8].upper()}'); "
+        "ROLLBACK;"
+    )
+    no_returning_result = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql_insert_without_returning],
+        capture_output=True, text=True, timeout=20
+    )
+    print("VEHICLE INSERT WITHOUT RETURNING:", "exit=", no_returning_result.returncode,
+          "stdout=", no_returning_result.stdout.strip(), "stderr=", no_returning_result.stderr.strip()[-1200:])
+
     # Isolate the BEFORE trigger from the INSERT policy in the disposable CI database.
     # ALTER TABLE and the synthetic insert are both rolled back; production is never touched.
     trigger_isolation_sql = (
