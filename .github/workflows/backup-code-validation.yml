@@ -114,14 +114,15 @@ jobs:
             exit 1
           fi
           echo "Emitted data table sections (names only):"
-          awk '/^COPY / {print $2}' /tmp/timovo-synthetic/data.sql | sort -u
-          if ! awk '/^COPY / {print $2}' /tmp/timovo-synthetic/data.sql | grep -Fxq 'public.synthetic_probe'; then
+          # pg_dump quotes schema and table identifiers; normalize quotes before matching.
+          awk '/^COPY / {gsub(/"/, "", $2); print $2}' /tmp/timovo-synthetic/data.sql | sort -u | tee /tmp/timovo-synthetic/data-table-names.txt
+          if ! grep -Fxq 'public.synthetic_probe' /tmp/timovo-synthetic/data-table-names.txt; then
             echo "Missing synthetic public application data section."
             exit 1
           fi
           echo "Managed-schema data-section presence:"
           for table in auth.users auth.identities auth.refresh_tokens storage.buckets storage.objects; do
-            if awk '/^COPY / {print $2}' /tmp/timovo-synthetic/data.sql | grep -Fxq "$table"; then
+            if grep -Fxq "$table" /tmp/timovo-synthetic/data-table-names.txt; then
               echo "$table: present"
             else
               echo "$table: absent"
