@@ -197,6 +197,21 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # Print the effective local vehicle policies and INSERT privileges. This
+    # distinguishes a missing/extra restrictive policy from a failed predicate.
+    vehicle_policy_sql = (
+        "SELECT coalesce(json_agg(json_build_object("
+        "'name',policyname,'command',cmd,'roles',roles,'permissive',permissive,"
+        "'using',qual,'with_check',with_check) ORDER BY policyname)::text,'[]') "
+        "FROM pg_policies WHERE schemaname='public' AND tablename='vehicles'; "
+        "SELECT has_table_privilege('authenticated','public.vehicles','INSERT');"
+    )
+    vehicle_policy_info = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", vehicle_policy_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip().splitlines()
+    print("EFFECTIVE LOCAL VEHICLE POLICIES AND INSERT GRANT:", " | ".join(vehicle_policy_info))
+
     # Diagnose the exact INSERT-policy predicate under the synthetic driver's
     # authenticated database role before attempting vehicle registration.
     policy_probe_sql = (
