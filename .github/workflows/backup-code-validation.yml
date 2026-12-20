@@ -19,6 +19,7 @@ on:
   pull_request:
     branches:
       - main
+      - integration/encrypted-backups-mainline
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
