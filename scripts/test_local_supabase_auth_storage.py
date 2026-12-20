@@ -718,18 +718,17 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
 
-    # An allow-listed admin at AAL1 must still fail the actual SECURITY DEFINER check.
+    # The production MFA guard is a void SECURITY DEFINER function:
+    # AAL1 must be rejected with insufficient privilege, not return a boolean.
     rpc_headers = {
         "apikey": anon,
         "Authorization": f"Bearer {users['admin']['token']}",
     }
-    _, aal1_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
-        rpc_headers, {}, expected={200}
+    request(
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
+        rpc_headers, {}, expected={401, 403}
     )
-    if aal1_result is not False:
-        fail(f"Admin at AAL1 unexpectedly passed is_admin_aal2: {aal1_result!r}")
-    print("PASS: real AAL1 admin session is not treated as MFA-verified")
+    print("PASS: real AAL1 admin session is rejected by the production MFA guard")
 
     # Enrol and verify a real local TOTP factor, then inspect the signed JWT assurance claim.
     _, enrolled, _ = request(
@@ -765,14 +764,12 @@ def main():
         fail("Could not decode the local MFA JWT claims")
     if claims.get("aal") != "aal2":
         fail(f"TOTP verification did not elevate JWT to aal2: {claims.get('aal')!r}")
-    _, aal2_result, _ = request(
-        "POST", f"{api}/rest/v1/rpc/is_admin_aal2",
+    request(
+        "POST", f"{api}/rest/v1/rpc/assert_admin_mfa",
         {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
-        {}, expected={200}
+        {}, expected={200, 204}
     )
-    if aal2_result is not True:
-        fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
-    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
+    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and production MFA guard accepted it")
 
     # Verify private-bucket metadata, then seed one fake object with the local service key.
     bucket_query = subprocess.run(
