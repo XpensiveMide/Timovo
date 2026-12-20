@@ -63,22 +63,26 @@ connection_env.update({
     "PGUSER": unquote(parsed.username or "postgres"),
     "PGPASSWORD": unquote(parsed.password or ""),
     "PGDATABASE": unquote(parsed.path.lstrip("/")),
+    "PGCONNECT_TIMEOUT": "15",
 })
 query_params = parse_qs(parsed.query)
 connection_env["PGSSLMODE"] = query_params.get("sslmode", ["require"])[0]
 result = subprocess.run(
     ["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", query],
-    check=True, capture_output=True, text=True, env=connection_env,
+    check=True, capture_output=True, text=True, env=connection_env, timeout=60,
 )
 snapshot = json.loads(result.stdout.strip())
+
 
 def lit(value):
     if value is None:
         return "NULL"
     return "'" + str(value).replace("'", "''") + "'"
 
+
 def ident(value):
     return '"' + str(value).replace('"', '""') + '"'
+
 
 statements = [
     "-- TIMOVO Storage metadata only; no object rows or file contents.",
@@ -126,7 +130,7 @@ for bucket in snapshot["buckets"]:
             "WHERE table_schema='storage' AND table_name='buckets' "
             "AND column_name='lifecycle_configuration') THEN "
             "EXECUTE 'UPDATE storage.buckets SET lifecycle_configuration = ' || "
-            f"quote_literal({lit(json.dumps(bucket['lifecycle_configuration']) )}) || "
+            f"quote_literal({lit(json.dumps(bucket['lifecycle_configuration']))}) || "
             f"'::jsonb WHERE id = ' || quote_literal({lit(bucket['id'])}); END IF;"
         )
     if optional_updates:
