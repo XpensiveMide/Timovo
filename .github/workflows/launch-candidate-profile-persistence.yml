@@ -1,0 +1,23 @@
+name: TIMOVO launch-candidate profile persistence regression
+
+on:
+  pull_request:
+    branches:
+      - release/launch-candidate
+    paths:
+      - "index.html"
+      - "scripts/test_profile_save_handler.mjs"
+      - ".github/workflows/launch-candidate-profile-persistence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out candidate integration
+        uses: actions/checkout@v4
+      - name: Run isolated profile-save handler regression
+        run: node scripts/test_profile_save_handler.mjs
