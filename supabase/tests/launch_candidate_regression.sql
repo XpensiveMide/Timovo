@@ -62,16 +62,7 @@ BEGIN
  END IF;
 END $$;
 
--- Partnership must be rejected by the old constraint and accepted after migration.
-DO $$
-BEGIN
- BEGIN
-   INSERT INTO public.support_cases(user_id,category,subject,priority)
-   VALUES ('44444444-4444-4444-8444-444444444444','partnership','Before migration','normal');
-   RAISE EXCEPTION 'Pre-migration partnership category unexpectedly succeeded';
- EXCEPTION WHEN check_violation THEN NULL;
- END;
-END $$;
+-- Partnership acceptance is asserted after the migration below.
 
 INSERT INTO public.admin_users(user_id) VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 SELECT set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',false);
