@@ -1,4 +1,4 @@
-import { findVerifiedPaystackRefund } from "./refund_submission.ts";
+import { submitOrReconcilePaystackRefund } from "./refund_submission.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -75,40 +75,14 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  let refundData: any = null;
-
-  if (claim.submission_allowed === true) {
-    // This is the only branch permitted to submit a new refund request.
-    const paystackResponse = await fetch("https://api.paystack.co/refund", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        transaction: claim.payment_reference,
-        amount: Number(claim.amount_kobo),
-        currency: "NGN",
-        reference: claim.refund_reference,
-        customer_note: "TIMOVO trip refund",
-        merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
-      }),
-    }).catch(() => null);
-
-    // Always verify the stable reference through Paystack's read API below;
-    // do not treat a success-shaped POST body as proof of the refund record.
-  }
-
-  // Both an ambiguous first submission and every later retry use GET-only
-  // reconciliation. A processing/needs_attention request can never POST again.
-  if (!refundData) {
-    refundData = await findVerifiedPaystackRefund(
-      fetch,
-      secret,
-      claim.payment_reference,
-      claim.refund_reference,
-      Number(claim.amount_kobo),
-      "NGN",
-    );
-  }
-
+  const refundData = await submitOrReconcilePaystackRefund(fetch, secret, {
+    request_id: claim.request_id,
+    payment_reference: claim.payment_reference,
+    refund_reference: claim.refund_reference,
+    amount_kobo: Number(claim.amount_kobo),
+    submission_allowed: claim.submission_allowed === true,
+    reconciliation_only: claim.reconciliation_only === true,
+  });
   if (!refundData) {
     await admin.from("trip_refund_requests").update({
       status: "needs_attention",
