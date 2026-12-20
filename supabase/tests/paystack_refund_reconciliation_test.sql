@@ -361,3 +361,53 @@ end
 $claim_authorization_test$;
 
 select 'PASS: single-use refund claims, reference-only retries, and admin MFA authorization' as claim_test_result;
+
+
+-- Legacy in-flight rows from the previous claim function may not have a
+-- persisted provider reference. They must be assigned the deterministic
+-- reference and remain GET-only, never newly authorized for a POST.
+do $legacy_processing_claim_test$
+declare
+  v_admin uuid := gen_random_uuid();
+  v_payment uuid;
+  v_request uuid := gen_random_uuid();
+  v_claim jsonb;
+begin
+  insert into public.admin_users(user_id) values (v_admin);
+  insert into public.trip_payment_attempts (
+    booking_id, payer_id, provider, provider_reference, idempotency_key,
+    amount, currency, status, paid_at
+  ) values (
+    gen_random_uuid(), v_admin, 'paystack', 'legacy_processing_payment_ref',
+    'legacy_processing_idem', 1000.00, 'NGN', 'succeeded', now()
+  ) returning id into v_payment;
+
+  insert into public.trip_refund_requests (
+    id, payment_attempt_id, booking_id, passenger_id, amount,
+    currency, passenger_reason, status
+  ) values (
+    v_request, v_payment, gen_random_uuid(), v_admin, 250.00,
+    'NGN', 'Legacy processing fixture', 'processing'
+  );
+
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform set_config('request.jwt.claim.aal', 'aal2', true);
+  v_claim := public.admin_claim_trip_refund_submission(v_request);
+
+  if v_claim->>'submission_allowed' <> 'false'
+    or v_claim->>'reconciliation_only' <> 'true'
+    or v_claim->>'refund_reference' <> 'TIMOVO_REFUND_' || replace(v_request::text, '-', '') then
+    raise exception 'Legacy processing request was not safely converted to reference-only recovery: %', v_claim;
+  end if;
+
+  if not exists (
+    select 1 from public.trip_refund_requests
+    where id = v_request
+      and provider_refund_reference = 'TIMOVO_REFUND_' || replace(v_request::text, '-', '')
+  ) then
+    raise exception 'Legacy processing request did not persist its deterministic recovery reference';
+  end if;
+end
+$legacy_processing_claim_test$;
+
+select 'PASS: legacy in-flight refund requests are recovery-only' as legacy_claim_test_result;
