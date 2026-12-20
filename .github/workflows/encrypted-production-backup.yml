@@ -62,9 +62,9 @@ jobs:
           set -euo pipefail
           umask 077
           mkdir -p /tmp/timovo-backup
-          supabase db dump --db-url "$DB_URL" -f /tmp/timovo-backup/roles.sql --role-only
-          supabase db dump --db-url "$DB_URL" -f /tmp/timovo-backup/schema.sql
-          supabase db dump --db-url "$DB_URL" -f /tmp/timovo-backup/data.sql --use-copy --data-only \
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/roles.sql --role-only
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/schema.sql
+          supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/data.sql --use-copy --data-only \
             -x storage.buckets_vectors -x storage.vector_indexes
           python3 scripts/verify_supabase_cli_backup.py \
             /tmp/timovo-backup/roles.sql \
