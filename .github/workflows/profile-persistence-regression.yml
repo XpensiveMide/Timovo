@@ -78,7 +78,19 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
 
       - name: Test Auth, profile RLS and profile persistence
-        run: python3 scripts/test_local_supabase_auth_storage.py
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 scripts/test_local_supabase_auth_storage.py 2>&1 | tee "$RUNNER_TEMP/timovo-regression.log"
+
+      - name: Preserve regression diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: timovo-profile-regression-log
+          path: ${{ runner.temp }}/timovo-regression.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Stop disposable local Supabase
         if: always()
