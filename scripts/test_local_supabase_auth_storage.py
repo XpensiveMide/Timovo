@@ -386,6 +386,19 @@ def main():
         {"apikey": anon, "Authorization": f"Bearer {users['observer']['token']}"},
         {"p_offer_id": offer_id, "p_counter_fare": 1200}, expected={400, 403}
     )
+    # Capture the booking state after the passenger counteroffer and immediately
+    # before the driver's decline RPC. This isolates lifecycle-trigger side effects
+    # in the disposable database without resetting or masking the state.
+    booking_state_before_decline = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         f"SELECT status || '|' || coalesce(driver_id::text,'NULL') "
+         f"FROM public.bookings WHERE id='{booking_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print(f"Booking state after passenger counteroffer, before driver decline: {booking_state_before_decline}")
+    if booking_state_before_decline != "pending|NULL":
+        fail("Passenger counteroffer unexpectedly changed booking assignment/status before driver response")
+
     _, driver_decline, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
         {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
