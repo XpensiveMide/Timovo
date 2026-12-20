@@ -78,6 +78,52 @@ class AuthTriggerBaselineTests(unittest.TestCase):
             args = runner.call_args
             self.assertNotIn("secret", " ".join(args.args[0]))
 
+    def test_missing_database_url_fails_before_running_psql(self):
+        old_source = os.environ.pop("TIMOVO_SCHEMA_SOURCE_DB_URL", None)
+        old_backup = os.environ.pop("TIMOVO_BACKUP_DB_URL", None)
+        runner = Mock()
+        try:
+            with self.assertRaisesRegex(RuntimeError, "Missing TIMOVO_SCHEMA_SOURCE_DB_URL"):
+                module.capture("/tmp/should-not-be-created.sql", runner=runner)
+            runner.assert_not_called()
+        finally:
+            if old_source is not None:
+                os.environ["TIMOVO_SCHEMA_SOURCE_DB_URL"] = old_source
+            if old_backup is not None:
+                os.environ["TIMOVO_BACKUP_DB_URL"] = old_backup
+
+    def test_rejects_non_postgres_source_before_running_psql(self):
+        old = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
+        os.environ["TIMOVO_SCHEMA_SOURCE_DB_URL"] = "https://not-a-database.example.test"
+        runner = Mock()
+        try:
+            with self.assertRaisesRegex(RuntimeError, "must be a PostgreSQL URI"):
+                module.capture("/tmp/should-not-be-created.sql", runner=runner)
+            runner.assert_not_called()
+        finally:
+            if old is None:
+                os.environ.pop("TIMOVO_SCHEMA_SOURCE_DB_URL", None)
+            else:
+                os.environ["TIMOVO_SCHEMA_SOURCE_DB_URL"] = old
+
+    def test_rejects_malformed_query_output_without_writing_baseline(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = pathlib.Path(temp) / "auth-triggers.sql"
+            runner = Mock(return_value=SimpleNamespace(stdout="{not-json"))
+            old = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL")
+            os.environ["TIMOVO_SCHEMA_SOURCE_DB_URL"] = (
+                "postgresql://readonly:synthetic@db.example.test:5432/postgres"
+            )
+            try:
+                with self.assertRaises(json.JSONDecodeError):
+                    module.capture(target, runner=runner)
+            finally:
+                if old is None:
+                    os.environ.pop("TIMOVO_SCHEMA_SOURCE_DB_URL", None)
+                else:
+                    os.environ["TIMOVO_SCHEMA_SOURCE_DB_URL"] = old
+            self.assertFalse(target.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
