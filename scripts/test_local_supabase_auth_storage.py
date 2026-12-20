@@ -192,6 +192,30 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # Diagnose each live vehicle INSERT policy predicate under the same local
+    # authenticated role and JWT identity before attempting the REST insert.
+    # This is read-only and runs only against the disposable CI database.
+    policy_diagnostic_sql = f"""
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SELECT set_config('request.jwt.claims',
+      '{{"sub":"{driver_id}","role":"authenticated","aal":"aal1"}}', true);
+    SELECT set_config('request.jwt.claim.sub', '{driver_id}', true);
+    SELECT
+      auth.uid() AS effective_auth_uid,
+      ('{driver_id}'::uuid = auth.uid()) AS driver_id_matches_auth,
+      EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) AS own_driver_row_visible,
+      NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()) AS not_admin,
+      pg_has_role(current_user, 'authenticated', 'member') AS authenticated_role_active;
+    ROLLBACK;
+    """
+    policy_diagnostic = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", policy_diagnostic_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("Vehicle INSERT policy diagnostic (synthetic identity only):")
+    print(policy_diagnostic.stdout)
+
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
         "model": "Corolla", "color": "Silver",
