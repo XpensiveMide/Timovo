@@ -94,11 +94,14 @@ def restore_archive(archive_path, base_url, key, bucket_prefix="restored-", open
                     encoded_bucket = urllib.parse.quote(target_id, safe="")
                     metadata = item.get("storage_metadata") or {}
                     mime = metadata.get("mimetype") or metadata.get("contentType") or "application/octet-stream"
+                    # Record the intended path before upload: the server may
+                    # commit the object even if the client loses the response.
+                    # A rollback DELETE is harmless when no object was created.
+                    created[-1]["objects"].append(item["path"])
                     request(
                         base_url, key, "object/" + encoded_bucket + "/" + object_path,
                         method="POST", raw=data, content_type=mime, opener=opener
                     )
-                    created[-1]["objects"].append(item["path"])
                     downloaded = request(
                         base_url, key, "object/" + encoded_bucket + "/" + object_path,
                         opener=opener
