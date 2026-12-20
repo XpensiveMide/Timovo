@@ -241,6 +241,18 @@ def main():
         check=True, capture_output=True, text=True, timeout=20
     )
     passenger_id = users["other"]["id"]
+    # Diagnose the booking INSERT policy inputs in the disposable database.
+    booking_policy_diag = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT jsonb_build_object("
+         f"'passenger_has_driver', EXISTS (SELECT 1 FROM public.drivers WHERE id='{passenger_id}'), "
+         f"'passenger_is_admin', EXISTS (SELECT 1 FROM public.admin_users WHERE user_id='{passenger_id}'), "
+         "'booking_insert_policy', (SELECT with_check FROM pg_policies "
+         "WHERE schemaname='public' AND tablename='bookings' AND cmd='INSERT' "
+         "AND 'authenticated'=ANY(roles)))::text"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print(f"DIAG: local passenger booking-policy inputs {booking_policy_diag}")
     booking_payload = {
         "customer_id": passenger_id, "service_type": "ride",
         "pickup": "TIMOVO CI pickup", "destination": "TIMOVO CI destination",
