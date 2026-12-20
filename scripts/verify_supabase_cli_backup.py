@@ -11,8 +11,9 @@ import re
 import sys
 from pathlib import Path
 
-REQUIRED_SCHEMA_TABLES = ("profiles", "bookings")
-REQUIRED_DATA_TABLES = ("public.profiles", "public.bookings")
+# Reconcile this inventory whenever a production migration adds/removes a table.
+REQUIRED_SCHEMA_TABLES = ["profiles","drivers","vehicles","bookings","driver_offers","trip_updates","service_cities","admin_users","notifications","driver_locations","trip_messages","driver_verification_documents","trip_safety_reports","trip_reviews","trip_payment_attempts","driver_recruitment_followups","vehicle_verification_documents","timovo_account_consents","timovo_communication_preferences","timovo_privacy_requests","driver_presence","driver_offer_private_terms","trip_refund_requests","support_cases","support_case_messages"]
+REQUIRED_DATA_TABLES = tuple("public." + name for name in REQUIRED_SCHEMA_TABLES)
 
 
 def verify_cli_backup(roles_path, schema_path, data_path):
