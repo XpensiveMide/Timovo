@@ -206,6 +206,10 @@ def main():
       ('{driver_id}'::uuid = auth.uid()) AS driver_id_matches_auth,
       EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid()) AS own_driver_row_visible,
       NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()) AS not_admin,
+      (('{driver_id}'::uuid = auth.uid())
+       AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = auth.uid())
+       AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid())) AS full_insert_check,
+      (SELECT vehicle_arrangement FROM public.drivers WHERE id = auth.uid()) AS vehicle_arrangement,
       pg_has_role(current_user, 'authenticated', 'member') AS authenticated_role_active;
     ROLLBACK;
     """
@@ -224,6 +228,23 @@ def main():
     )
     print("Vehicle INSERT policy definition in disposable CI database:")
     print(vehicle_policy_dump.stdout)
+    all_vehicle_policies = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT policyname, permissive, roles, cmd, qual, with_check "
+         "FROM pg_policies WHERE schemaname='public' AND tablename='vehicles' "
+         "ORDER BY policyname, cmd"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("All vehicle RLS policies (including restrictive and ALL-command policies):")
+    print(all_vehicle_policies.stdout)
+    vehicle_triggers = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT tgname, pg_get_triggerdef(oid) FROM pg_trigger "
+         "WHERE tgrelid='public.vehicles'::regclass AND NOT tgisinternal ORDER BY tgname"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("Vehicle triggers in disposable CI database:")
+    print(vehicle_triggers.stdout)
 
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
