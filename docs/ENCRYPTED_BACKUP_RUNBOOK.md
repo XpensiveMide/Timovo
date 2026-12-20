@@ -4,26 +4,29 @@
 
 This is a candidate backup pipeline, not a complete disaster-recovery solution. The workflow is manual-only and fail-closed: it requires both a manual confirmation checkbox and the repository variable `TIMOVO_BACKUP_PIPELINE_APPROVED=true`. Keep that variable unset.
 
-The workflow pins Supabase CLI **3.6.0** and uses the documented three-file platform dump flow: roles, schema, and data. The current Supabase platform-to-self-hosted restore guide explicitly states that the data dump includes Auth and Storage schema data, including `auth.users`, password hashes, MFA factor secrets, active refresh tokens, and Storage metadata. The schema dump excludes the definitions of managed schemas such as `auth` and `storage`; this does **not** mean their table data is excluded. The guide requires Supabase CLI 3.6.0 or later and uses the same `supabase db dump --remote` command pattern as this workflow.
+The workflow pins Supabase CLI **3.6.0** and uses the documented `--db-url` connection-string option for its three-file roles/schema/data export. Supabase's current documentation contains an unresolved conflict:
+
+- The CLI reference says `supabase db dump` excludes managed schemas, including `auth` and `storage`.
+- The platform-to-self-hosted restore guide uses the same `supabase db dump` command family and says `auth.users` and related account data are included in the database dump.
+- The restore guide also states Storage object files must be transferred separately; this does not by itself establish which Storage metadata rows are in the filtered CLI data dump.
 
 Sources:
+- https://supabase.com/docs/reference/cli/supabase-db-dump
 - https://supabase.com/docs/guides/self-hosting/restore-from-platform
-- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
-- https://supabase.com/docs/reference/cli/supabase-config
 
-The exact output produced by this repository's pinned CLI command has not yet been inspected in a synthetic local Supabase stack. The current verifier now checks for the expected core Auth and Storage data sections and rejects managed Auth/Storage table DDL in the schema export. This validates expected file structure only; it does not prove the real export contents or restore compatibility.
+The exact output produced by the pinned CLI version has not been inspected in a synthetic local Supabase environment. The verifier therefore checks the required TIMOVO application schema/data, rejects managed Auth/Storage DDL, and fails closed if managed Auth/Storage data sections appear. This is a temporary safety guard, not proof that Auth or Storage data is backed up. Do not describe this candidate as preserving user accounts, MFA, sessions, or Storage metadata until the exact output and restore behavior are tested.
 
 ## What this candidate captures
 
 - Cluster roles and TIMOVO application schema/data through the pinned Supabase CLI.
-- Auth account data through the CLI data-only dump, including required sections for users, identities, MFA factors, and refresh tokens.
-- Storage bucket/object metadata through the CLI data-only dump.
+- Auth account data: **not yet verified** in the exact filtered CLI export.
+- Storage bucket/object metadata: **not yet verified** in the exact filtered CLI export.
 - Storage object bytes through the Storage API, with a manifest containing paths, byte sizes, and SHA-256 hashes.
 - Storage bucket settings and custom Storage RLS policies through a separate data-free catalog capture.
 - Three custom `auth.users` trigger attachments, while their trigger functions remain in the application schema export.
 - Encrypted SQL and Storage archives using GnuPG AES-256 before Dropbox upload.
 
-The Storage archive contains object bytes; the CLI data dump contains Storage metadata rows. The two are separate and both are required. The capture script and policy/bucket SQL must be checked against the current hosted Storage schema before restore.
+The Storage archive contains object bytes and a manifest; whether the filtered CLI data dump also contains Storage metadata must be verified. The separate bucket/policy capture covers configuration, not object metadata rows. These components must be reconciled before restore.
 
 ## Managed-schema customizations
 
@@ -34,7 +37,9 @@ Supabase's platform restore documentation says customizations in managed schemas
 ## What is not yet proven
 
 - The exact pinned CLI artifact has not yet been inspected in a synthetic local Supabase environment; the current tests use synthetic SQL fixtures.
-- Whether the captured Auth data can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
+- Auth users, identities, password hashes, MFA factors, refresh tokens, and related records are not yet proven to be present in the filtered export.
+- Storage bucket/object metadata rows are not yet proven to be present in the filtered export.
+- Whether Auth data can be restored into another managed Supabase project without unsupported writes to managed schemas has not been proven.
 - Auth provider configuration, redirect URLs, signing keys, SMTP settings, and project-level configuration require separate recovery.
 - Edge Functions, secrets, Realtime publications, scheduled jobs, and other project configuration require separate recovery.
 - A full restore of application rows, Auth state, Storage metadata, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
@@ -60,7 +65,7 @@ Keep the encryption passphrase separately from Dropbox and GitHub. Losing it mak
 
 1. Run code/unit tests without production credentials.
 2. Start a disposable local Supabase stack with synthetic users, identities, MFA factors, refresh-token state, application rows, Storage buckets, Storage object metadata, and synthetic object bytes. Run the exact pinned CLI commands and inspect only table-section names/counts—never credential values.
-3. Confirm the CLI data dump contains all expected Auth/Storage data sections and that schema output contains no managed Auth/Storage table DDL.
+3. Resolve the documentation conflict by inspecting the exact pinned CLI output in the synthetic environment. Confirm whether Auth and Storage data sections are present; do not assume they are included.
 4. Restore roles/schema/data into an isolated target using the documented order and privilege controls. Never restore over production.
 5. Verify synthetic account IDs, password sign-in, identities, MFA enrollment/recovery behavior, and session/signing-key behavior.
 6. Restore application schema/functions, then apply separately captured Storage bucket/policy SQL and Auth trigger SQL. Verify bucket settings, the exact three trigger/function mappings, and fourteen Storage policy names.
@@ -73,8 +78,8 @@ Never restore over the live TIMOVO project. No production export or restore is a
 
 ## Archive layout
 
-- `01-DATABASE`: encrypted roles, application schema, and application/Auth/Storage data SQL files.
+- `01-DATABASE`: encrypted roles, application schema, and filtered CLI data SQL; Auth/Storage coverage remains unverified.
 - `03-STORAGE-FILES`: encrypted Storage object archive, manifest, bucket settings, and Storage RLS policy SQL.
-- `02-AUTHENTICATION`: custom Auth trigger attachments; Auth account data is in the encrypted database data dump.
+- `02-AUTHENTICATION`: custom Auth trigger attachments; Auth account data coverage remains unverified.
 
 A green CI run validates code and synthetic fixtures only. Disaster recovery remains incomplete until a separate hosted restore, including Auth identity continuity, succeeds.
