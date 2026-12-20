@@ -197,107 +197,27 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
-    # Print the effective local vehicle policies and INSERT privileges. This
-    # distinguishes a missing/extra restrictive policy from a failed predicate.
-    vehicle_policy_sql = (
-        "SELECT coalesce(json_agg(json_build_object("
-        "'name',policyname,'command',cmd,'roles',roles,'permissive',permissive,"
-        "'using',qual,'with_check',with_check) ORDER BY policyname)::text,'[]') "
-        "FROM pg_policies WHERE schemaname='public' AND tablename='vehicles'; "
-        "SELECT has_table_privilege('authenticated','public.vehicles','INSERT');"
-    )
-    vehicle_policy_info = subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", vehicle_policy_sql],
-        check=True, capture_output=True, text=True, timeout=20
-    ).stdout.strip().splitlines()
-    print("EFFECTIVE LOCAL VEHICLE POLICIES AND INSERT GRANT:", " | ".join(vehicle_policy_info))
-
-    # Diagnose the exact INSERT-policy predicate under the synthetic driver's
-    # authenticated database role before attempting vehicle registration.
-    policy_probe_sql = (
-        "BEGIN; SET LOCAL ROLE authenticated; "
-        f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
-        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
-        "SELECT auth.uid() AS auth_user_id, "
-        f"(('{driver_id}'::uuid = (SELECT auth.uid())) "
-        f"AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id=(SELECT auth.uid())) "
-        f"AND NOT EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id=(SELECT auth.uid()))) AS exact_vehicle_insert_policy, "
-        f"EXISTS (SELECT 1 FROM public.drivers d WHERE d.id='{driver_id}') AS driver_row_visible, "
-        f"EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id='{driver_id}') AS is_admin; "
-        "ROLLBACK;"
-    )
-    policy_probe = subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", policy_probe_sql],
-        check=True, capture_output=True, text=True, timeout=20
-    ).stdout.strip().splitlines()
-    print("VEHICLE INSERT POLICY PROBE:", " | ".join(policy_probe))
-
-    # Reproduce the PostgREST insert under the authenticated database role.
-    # The transaction is rolled back, so no synthetic vehicle remains.
-    sql_insert = (
-        "BEGIN; SET LOCAL ROLE authenticated; "
-        f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
-        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
-        f"INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number) "
-        f"VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:8].upper()}') RETURNING id; "
-        "ROLLBACK;"
-    )
-    sql_result = subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql_insert],
-        capture_output=True, text=True, timeout=20
-    )
-    print("VEHICLE INSERT AS AUTHENTICATED SQL:", "exit=", sql_result.returncode,
-          "stdout=", sql_result.stdout.strip(), "stderr=", sql_result.stderr.strip()[-1200:])
-
-    # Distinguish INSERT WITH CHECK from SELECT RLS applied to RETURNING.
-    # If this succeeds while INSERT ... RETURNING fails, the INSERT policy is
-    # valid and the SELECT policy is hiding the newly inserted pending vehicle.
-    sql_insert_without_returning = (
-        "BEGIN; SET LOCAL ROLE authenticated; "
-        f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
-        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
-        f"INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number) "
-        f"VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-NORETURN-{run_tag[:8].upper()}'); "
-        "ROLLBACK;"
-    )
-    no_returning_result = subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql_insert_without_returning],
-        capture_output=True, text=True, timeout=20
-    )
-    print("VEHICLE INSERT WITHOUT RETURNING:", "exit=", no_returning_result.returncode,
-          "stdout=", no_returning_result.stdout.strip(), "stderr=", no_returning_result.stderr.strip()[-1200:])
-
-    # Isolate the BEFORE trigger from the INSERT policy in the disposable CI database.
-    # ALTER TABLE and the synthetic insert are both rolled back; production is never touched.
-    trigger_isolation_sql = (
-        "BEGIN; ALTER TABLE public.vehicles DISABLE TRIGGER USER; "
-        "SET LOCAL ROLE authenticated; "
-        f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
-        f"SELECT set_config('request.jwt.claims','{{\"sub\":\"{driver_id}\",\"role\":\"authenticated\",\"aal\":\"aal1\"}}',true); "
-        f"INSERT INTO public.vehicles (driver_id,vehicle_type,make,model,color,plate_number) "
-        f"VALUES ('{driver_id}','car','Toyota','Corolla','Silver','CI-{run_tag[:8].upper()}') RETURNING id; "
-        "ROLLBACK;"
-    )
-    trigger_isolation = subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", trigger_isolation_sql],
-        capture_output=True, text=True, timeout=20
-    )
-    print("VEHICLE INSERT WITH USER TRIGGERS DISABLED:", "exit=", trigger_isolation.returncode,
-          "stdout=", trigger_isolation.stdout.strip(), "stderr=", trigger_isolation.stderr.strip()[-1200:])
-
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
         "model": "Corolla", "color": "Silver",
         "plate_number": f"CI-{run_tag[:8].upper()}"
     }
-    _, vehicle_insert, _ = rest(
+    # Match the production UI: vehicle registration uses the default minimal
+    # response, because INSERT ... RETURNING is intentionally not permitted by
+    # the current vehicle SELECT policy for a newly inserted row.
+    rest(
         "POST", "vehicles", users["driver"]["token"], vehicle_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}, prefer="return=minimal"
     )
-    if not isinstance(vehicle_insert, list) or len(vehicle_insert) != 1:
-        fail("Driver could not register its own synthetic vehicle")
-    vehicle_id = vehicle_insert[0].get("id")
-    if not vehicle_id or vehicle_insert[0].get("verification_status") != "pending":
+    _, own_vehicle, _ = rest(
+        "GET", "vehicles", users["driver"]["token"],
+        query=(f"driver_id=eq.{driver_id}&plate_number=eq.{vehicle_payload['plate_number']}"
+               "&select=id,verification_status"), expected={200}
+    )
+    if not isinstance(own_vehicle, list) or len(own_vehicle) != 1:
+        fail("Driver could not reload its own newly registered vehicle")
+    vehicle_id = own_vehicle[0].get("id")
+    if not vehicle_id or own_vehicle[0].get("verification_status") != "pending":
         fail("New vehicle did not remain pending verification")
     _, hidden_vehicle, _ = rest(
         "GET", "vehicles", users["other"]["token"],
