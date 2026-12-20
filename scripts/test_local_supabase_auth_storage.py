@@ -445,10 +445,11 @@ def main():
          "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
          f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
          "ALTER TABLE public.drivers ENABLE TRIGGER USER; "
-         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}'; "
          "ALTER TABLE public.bookings DISABLE TRIGGER USER; "
          f"UPDATE public.bookings SET status='completed' WHERE id='{booking_id}'; "
-         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; "
+         f"UPDATE public.driver_presence SET updated_at=now() WHERE driver_id='{driver_id}'; "
+         "COMMIT;"],
         check=True, capture_output=True, text=True, timeout=20
     )
     stale_passenger_diag = subprocess.run(
