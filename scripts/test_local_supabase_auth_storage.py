@@ -197,6 +197,22 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # Diagnose the exact INSERT-policy predicate under the synthetic driver's
+    # authenticated database role before attempting vehicle registration.
+    policy_probe_sql = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        f"SELECT set_config('request.jwt.claim.sub','{driver_id}',true); "
+        "SELECT auth.uid() AS auth_user_id, "
+        f"EXISTS (SELECT 1 FROM public.drivers d WHERE d.id='{driver_id}') AS driver_row_visible, "
+        f"EXISTS (SELECT 1 FROM public.admin_users a WHERE a.user_id='{driver_id}') AS is_admin; "
+        "ROLLBACK;"
+    )
+    policy_probe = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", policy_probe_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip().splitlines()
+    print("VEHICLE INSERT POLICY PROBE:", " | ".join(policy_probe))
+
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
         "model": "Corolla", "color": "Silver",
