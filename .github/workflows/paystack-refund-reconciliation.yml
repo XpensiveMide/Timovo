@@ -21,6 +21,7 @@ on:
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/admin-submit-trip-refund/**"
+      - "scripts/test_concurrent_refund_claim.sh"
 
 permissions:
   contents: read
