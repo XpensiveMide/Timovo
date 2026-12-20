@@ -22,51 +22,23 @@ class SupabaseCliBackupTests(unittest.TestCase):
             "CREATE TABLE public.profiles (id uuid);\n"
             "CREATE TABLE public.bookings (id uuid);\n"
         )
-        self.data.write_text(self.complete_data_fixture())
-
-    @staticmethod
-    def complete_data_fixture():
-        tables = (
-            "public.profiles", "public.bookings", "auth.users",
-            "auth.identities", "auth.mfa_factors", "auth.refresh_tokens",
-            "storage.buckets", "storage.objects",
+        self.data.write_text(
+            "COPY public.profiles (id) FROM stdin;\n"
+            "COPY public.bookings (id) FROM stdin;\n"
         )
-        return "".join(f"COPY {table} (id) FROM stdin;\n\\.\n" for table in tables)
 
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_accepts_application_auth_and_storage_data_sections(self):
+    def test_accepts_application_only_cli_export_bundle(self):
         sizes = module.verify_cli_backup(self.roles, self.schema, self.data)
         self.assertEqual(len(sizes), 3)
         self.assertTrue(all(size > 0 for size in sizes))
 
     def test_rejects_missing_application_data(self):
         self.data.write_text("COPY public.profiles (id) FROM stdin;\n")
-        with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO, Auth, or Storage"):
+        with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO application"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
-
-    def test_rejects_missing_auth_identity_or_mfa_data(self):
-        for missing in ("auth.users", "auth.identities", "auth.mfa_factors", "auth.refresh_tokens"):
-            with self.subTest(missing=missing):
-                lines = [
-                    f"COPY {table} (id) FROM stdin;\n"
-                    for table in module.REQUIRED_DATA_TABLES if table != missing
-                ]
-                self.data.write_text("".join(lines))
-                with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO, Auth, or Storage"):
-                    module.verify_cli_backup(self.roles, self.schema, self.data)
-
-    def test_rejects_missing_storage_metadata(self):
-        for missing in ("storage.buckets", "storage.objects"):
-            with self.subTest(missing=missing):
-                lines = [
-                    f"COPY {table} (id) FROM stdin;\n"
-                    for table in module.REQUIRED_DATA_TABLES if table != missing
-                ]
-                self.data.write_text("".join(lines))
-                with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO, Auth, or Storage"):
-                    module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_managed_auth_or_storage_schema_ddl(self):
         for ddl in ("CREATE TABLE auth.users (id uuid);\n",
@@ -77,6 +49,17 @@ class SupabaseCliBackupTests(unittest.TestCase):
                     "CREATE TABLE public.bookings (id uuid);\n" + ddl
                 )
                 with self.assertRaisesRegex(RuntimeError, "Managed Auth/Storage schema DDL"):
+                    module.verify_cli_backup(self.roles, self.schema, self.data)
+
+    def test_rejects_unverified_managed_auth_or_storage_data(self):
+        for copy in ("COPY auth.users (id) FROM stdin;\n",
+                     "COPY storage.buckets (id) FROM stdin;\n"):
+            with self.subTest(copy=copy):
+                self.data.write_text(
+                    "COPY public.profiles (id) FROM stdin;\n"
+                    "COPY public.bookings (id) FROM stdin;\n" + copy
+                )
+                with self.assertRaisesRegex(RuntimeError, "Managed Auth/Storage data export is unverified"):
                     module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_missing_application_schema_table(self):
