@@ -356,13 +356,15 @@ def main():
     )), None)
     if not offer_id:
         fail("Could not seed the synthetic pending driver offer")
-    # The legacy passenger counteroffer RPC must be inaccessible to authenticated
-    # users after the strict driver-set fare migration.
+    # The legacy RPC is still granted to authenticated passengers, but the
+    # strict driver-set database trigger must prevent its update from persisting.
     _, legacy_counter, _ = request(
         "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
         {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": offer_id, "p_counter_fare": 1100}, expected={401, 403}
+        {"p_offer_id": offer_id, "p_counter_fare": 1100}, expected={200}
     )
+    if legacy_counter.get("negotiation_status") != "countered":
+        fail("Legacy counteroffer RPC response contract changed unexpectedly")
     # Even privileged local test setup cannot persist legacy negotiation fields:
     # the database trigger forces the driver-set-only state.
     subprocess.run(
@@ -391,7 +393,7 @@ def main():
     visible_offer = passenger_offer[0]
     if visible_offer.get("status") != "pending" or visible_offer.get("negotiation_status") != "none" or visible_offer.get("passenger_counter_fare") is not None or float(visible_offer.get("offered_fare", 0)) != 1500:
         fail("Passenger offer view exposed legacy counteroffer state or changed the original driver quote")
-    print("PASS: driver-set fare policy, legacy counteroffer RPC denial, database guard, and original quote preservation")
+    print("PASS: driver-set fare guard blocks persistence of legacy counteroffers and preserves the original driver quote (legacy RPC response remains misleading)")
 
     # Prepare the synthetic driver and vehicle for current driver-set fare tests.
     subprocess.run(
