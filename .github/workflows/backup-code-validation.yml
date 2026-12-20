@@ -165,7 +165,11 @@ jobs:
           enabled = true
           TOML
           cd "$PROBE_ROOT"
-          npx --yes supabase@3.6.0 start --exclude realtime,studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+          if ! npx --yes supabase@3.6.0 start --exclude realtime,studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta > "$PROBE_ROOT/start.log" 2>&1; then
+            echo "Disposable local Supabase stack failed to start; raw startup output is withheld because it may contain ephemeral credentials."
+            exit 1
+          fi
+          echo "Disposable local Supabase stack started; startup credentials are not written to CI logs."
       - name: Seed disposable Auth, MFA, Storage, and session records through local APIs
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
