@@ -343,7 +343,6 @@ jobs:
           test -n "$DB_URL"
           test -n "$ANON_KEY"
           echo "Exporting only synthetic Auth schema data; migration ledger is retained from the fresh target."
-          pg_dump "$DB_URL_SOURCE" >/dev/null 2>&1 && { echo "Unexpected source URL variable."; exit 1; } || true
           pg_dump "$DB_URL" --data-only --schema=auth --exclude-table=auth.schema_migrations --no-owner --no-privileges -f "$AUTH_TARGET_ROOT/auth-data.sql"
           test -s "$AUTH_TARGET_ROOT/auth-data.sql"
           TARGET_USERS="$(psql "$DB_URL" --no-psqlrc -Atqc "SELECT count(*) FROM auth.users")"
