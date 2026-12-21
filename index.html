@@ -2200,6 +2200,135 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(prefers-reduced-motion:reduce){#driverDashboard #driverApplication *{transition:none!important;animation:none!important}}
 </style>
 
+
+<style id="timovo-driver-dispatch-and-active-trip-layout-v3">
+/* Driver dispatch: make each request scannable and the fare action unmistakable. */
+#driverDashboard #driverOpenBookings,
+#driverDashboard #driverActiveTrips{min-width:0}
+#driverDashboard #driverOpenBookings>h3,
+#driverDashboard #driverActiveTrips>h3{
+  display:flex;align-items:center;gap:9px;margin:0 0 9px!important;
+  color:#102b32;font-size:clamp(18px,2.2vw,22px)!important;
+  font-weight:850;letter-spacing:-.035em;line-height:1.2
+}
+#driverDashboard #driverOpenBookings>h3:before,
+#driverDashboard #driverActiveTrips>h3:before{
+  content:"";display:block;width:4px;height:22px;flex:0 0 4px;
+  border-radius:8px;background:#b99552
+}
+#driverDashboard #driverOpenBookings>p[role=status]{
+  margin:0 0 12px;padding:11px 13px;border:1px solid #e4e9df;
+  border-radius:13px;background:#f7faf4;color:#52634e;
+  font-size:12px;line-height:1.55
+}
+#driverDashboard #driverOpenBookings>.driverjob,
+#driverDashboard #driverActiveTrips>.driverjob{
+  position:relative;display:flex;flex-direction:column;align-items:stretch;
+  gap:8px;margin:11px 0;padding:clamp(14px,2.4vw,19px);
+  border:1px solid #e1e8e3;border-radius:18px;
+  background:linear-gradient(145deg,#fff 0%,#fbfcfa 100%);
+  box-shadow:0 7px 22px rgba(19,42,39,.055);
+  min-width:0;overflow:hidden
+}
+#driverDashboard #driverOpenBookings>.driverjob:before,
+#driverDashboard #driverActiveTrips>.driverjob:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:3px;
+  background:linear-gradient(180deg,#c5a66a,#8fae73)
+}
+#driverDashboard #driverOpenBookings>.driverjob>strong,
+#driverDashboard #driverActiveTrips>.driverjob>strong{
+  display:block;color:#142d32;font-size:14px;font-weight:850;
+  letter-spacing:-.015em;line-height:1.4;overflow-wrap:anywhere
+}
+#driverDashboard #driverOpenBookings>.driverjob>div[style*="font-weight:700"],
+#driverDashboard #driverActiveTrips>.driverjob>p:first-of-type{
+  margin:2px 0 5px!important;color:#243e43;font-size:14px;
+  font-weight:750;line-height:1.65;overflow-wrap:anywhere
+}
+#driverDashboard #driverOpenBookings>.driverjob>.muted,
+#driverDashboard #driverActiveTrips>.driverjob>.muted{
+  margin:2px 0;color:#657579;font-size:12px;line-height:1.6;
+  overflow-wrap:anywhere
+}
+#driverDashboard #driverOpenBookings>.driverjob>select,
+#driverDashboard #driverOpenBookings>.driverjob>input{
+  width:100%;min-width:0;min-height:48px;margin:2px 0;
+  border:1px solid #d8e1dc;border-radius:12px;background:#fff;
+  color:#173238;font-size:16px;padding:11px 13px
+}
+#driverDashboard #driverOpenBookings>.driverjob>button,
+#driverDashboard #driverActiveTrips>.driverjob>button{
+  min-height:46px;border-radius:12px;padding:11px 15px;
+  font-size:13px;font-weight:800;white-space:normal
+}
+#driverDashboard #driverOpenBookings>.driverjob>button.primary,
+#driverDashboard #driverActiveTrips>.driverjob>button.primary{
+  width:100%;min-height:50px;background:#173a36;border:1px solid #173a36;
+  color:#fff;box-shadow:0 5px 13px rgba(23,58,54,.13)
+}
+#driverDashboard #driverOpenBookings>.driverjob>a,
+#driverDashboard #driverActiveTrips>.driverjob>a{
+  min-height:42px!important;padding:10px 12px!important;
+  border-radius:11px!important;border-color:#d9e2dc!important;
+  color:#24483f!important;background:#f7faf7!important;
+  font-size:12px!important;font-weight:800!important;
+  text-align:center;white-space:normal;flex:1 1 145px
+}
+#driverDashboard #driverOpenBookings>.driverjob>p[style*="white-space: pre-line"]{
+  padding:10px 12px!important;border:1px solid #edf0eb;
+  border-radius:11px!important;background:#f7f9f6!important;
+  color:#56676a!important;font-size:12px!important;line-height:1.65!important
+}
+/* Active journey stages: status is visible before secondary trip tools. */
+#driverDashboard #driverActiveTrips>.driverjob[data-trip-status="accepted"]{border-color:#d9e4ee}
+#driverDashboard #driverActiveTrips>.driverjob[data-trip-status="arrived"]{border-color:#e7d9b8}
+#driverDashboard #driverActiveTrips>.driverjob[data-trip-status="in_progress"]{
+  border-color:#b8d8c7;background:linear-gradient(145deg,#fbfffc,#f3faf5)
+}
+#driverDashboard #driverActiveTrips>.driverjob[data-trip-status="in_progress"]:before{background:#4d9b70}
+#driverDashboard .timovo-driver-trip-guidance,
+#driverDashboard .timovo-driver-arrival-guidance{
+  margin:4px 0;padding:12px 13px;border-radius:13px;
+  border:1px solid #dce7df;background:#f5f9f5;color:#29443d
+}
+#driverDashboard .timovo-driver-trip-guidance strong,
+#driverDashboard .timovo-driver-arrival-guidance strong{
+  display:block;font-size:11px;font-weight:900;letter-spacing:.055em;
+  line-height:1.5
+}
+#driverDashboard .timovo-driver-trip-guidance p,
+#driverDashboard .timovo-driver-arrival-guidance p{
+  margin:6px 0 0;color:#536760;font-size:12px;line-height:1.65
+}
+#driverDashboard #driverActiveTrips>.driverjob>button.secondary{
+  background:#fff;border:1px solid #d8e1dc;color:#31504a
+}
+#driverDashboard #driverOpenBookings>button.secondary,
+#driverDashboard #driverActiveTrips>button.secondary{
+  min-height:43px;padding:9px 13px;border:1px solid #d9e2dc;
+  border-radius:11px;background:#fff;color:#31504a;font-weight:800
+}
+#driverDashboard #driverOpenBookings>p,
+#driverDashboard #driverActiveTrips>p{line-height:1.6}
+@media(max-width:640px){
+  #driverDashboard #driverOpenBookings>.driverjob,
+  #driverDashboard #driverActiveTrips>.driverjob{padding:14px 13px;margin:9px 0;border-radius:15px;gap:7px}
+  #driverDashboard #driverOpenBookings>.driverjob>div[style*="display:flex"],
+  #driverDashboard #driverActiveTrips>.driverjob>div[style*="display:flex"]{gap:7px!important}
+  #driverDashboard #driverOpenBookings>.driverjob>a,
+  #driverDashboard #driverActiveTrips>.driverjob>a{flex:1 1 100%!important;width:100%}
+  #driverDashboard #driverOpenBookings>.driverjob>button.primary,
+  #driverDashboard #driverActiveTrips>.driverjob>button.primary{min-height:50px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #driverDashboard #driverOpenBookings>.driverjob,
+  #driverDashboard #driverActiveTrips>.driverjob{transition:box-shadow .18s,border-color .18s}
+  #driverDashboard #driverOpenBookings>.driverjob:focus-within,
+  #driverDashboard #driverActiveTrips>.driverjob:focus-within{
+    border-color:#b6c9b8;box-shadow:0 9px 26px rgba(19,42,39,.09)
+  }
+}
+</style>
 </head>
 <body>
 <header class="top">
