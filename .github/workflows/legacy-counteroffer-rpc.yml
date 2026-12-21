@@ -1,0 +1,44 @@
+name: TIMOVO legacy counteroffer RPC retirement
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/20261221000300_disable_legacy_counteroffer_rpcs.sql"
+      - "supabase/tests/legacy_counteroffer_rpc_*.sql"
+      - ".github/workflows/legacy-counteroffer-rpc.yml"
+permissions:
+  contents: read
+jobs:
+  legacy-counteroffer-rpc:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Prepare isolated compatibility RPC fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/legacy_counteroffer_rpc_setup.sql
+      - name: Apply legacy RPC retirement migration
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000300_disable_legacy_counteroffer_rpcs.sql
+      - name: Verify client and service execution is revoked
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/legacy_counteroffer_rpc_test.sql
