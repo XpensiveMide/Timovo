@@ -19,6 +19,8 @@ class PassengerSavedPlacesMigrationTests(unittest.TestCase):
         self.assertIn("pg_advisory_xact_lock", MIGRATION)
         self.assertIn("place_count >= 10", MIGRATION)
         self.assertIn("You can save up to 10 places", MIGRATION)
+        self.assertIn("p.role = ", MIGRATION)
+        self.assertIn("passenger accounts only", MIGRATION)
 
 if __name__ == "__main__":
     unittest.main()
