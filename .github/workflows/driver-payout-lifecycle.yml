@@ -14,6 +14,9 @@ on:
       - "feature/timovo-rewards-referrals-foundation"
     paths:
       - "supabase/migrations/20261221230000_atomic_driver_payout_finalization.sql"
+      - "supabase/migrations/20261221240000_release_unsubmitted_driver_payout.sql"
+      - "supabase/migrations/20261221260000_track_payout_transfer_submission.sql"
+      - "supabase/tests/driver_payout_recovery_test.sql"
       - "supabase/tests/driver_payout_finalization_*.sql"
       - ".github/workflows/driver-payout-lifecycle.yml"
 
