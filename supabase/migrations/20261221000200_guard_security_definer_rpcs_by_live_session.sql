@@ -71,7 +71,7 @@ begin
         || v_guard
         || substring(v_body from v_begin_pos + 5);
 
-      v_new_definition := v_prefix || v_body || v_suffix;
+      v_new_definition := v_prefix || v_body || v_close || v_suffix;
     else
       -- The three SQL SECURITY DEFINER RPCs return TABLE rows. Convert each
       -- into an equivalent PL/pgSQL RETURN QUERY wrapper, preserving the
