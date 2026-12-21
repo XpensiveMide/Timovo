@@ -70,12 +70,16 @@ Deno.serve(async (req) => {
     if (refundReference) requestQuery = requestQuery.eq("provider_refund_reference", refundReference);
     else if (data.id != null) requestQuery = requestQuery.eq("provider_refund_id", String(data.id));
     else requestQuery = requestQuery.in("status", refundStatus === "processed"
-      ? ["processing", "pending", "needs_attention", "processed"]
+      ? ["processing", "pending", "needs_attention", "failed", "processed"]
+      : refundStatus === "failed"
+      ? ["processing", "pending", "needs_attention", "failed"]
       : ["processing", "pending", "needs_attention"]);
     let { data: requests, error: requestError } = await requestQuery.order("created_at", { ascending: false }).limit(100);
     if (requestError) return new Response("Could not locate refund request", { status: 500 });
     const allowedStatuses = refundStatus === "processed"
-      ? ["processing", "pending", "needs_attention", "processed"]
+      ? ["processing", "pending", "needs_attention", "failed", "processed"]
+      : refundStatus === "failed"
+      ? ["processing", "pending", "needs_attention", "failed"]
       : ["processing", "pending", "needs_attention"];
     if (!refundReference && requests?.length === 100) {
       return new Response("Refund event is ambiguous", { status: 409 });
@@ -91,13 +95,13 @@ Deno.serve(async (req) => {
     // one open request only when its exact amount is unique and no saved ID conflicts.
     if (!requests?.length && !requestError && !refundReference && data.id != null) {
       const fallback = await admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
-        .eq("payment_attempt_id", attempt.id).in("status", ["processing", "pending", "needs_attention"])
+        .eq("payment_attempt_id", attempt.id).in("status", allowedStatuses)
         .order("created_at", { ascending: false }).limit(100);
       if (fallback.error) return new Response("Could not locate refund request", { status: 500 });
       if ((fallback.data ?? []).length === 100) return new Response("Refund event is ambiguous", { status: 409 });
       const matched = matchUniqueRefundRequest(
         fallback.data ?? [], Number(data.amount), String(data.id), true,
-        ["processing", "pending", "needs_attention"],
+        allowedStatuses,
       );
       requests = matched ? [matched] : [];
     }
