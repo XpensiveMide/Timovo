@@ -1,0 +1,37 @@
+name: TIMOVO AI booking context regression
+
+on:
+  pull_request:
+    paths:
+      - "functions/api/ai/chat.js"
+      - "index.html"
+      - "scripts/check_ai_new_journey.py"
+      - ".github/workflows/ai-booking-context.yml"
+  push:
+    branches: [main]
+    paths:
+      - "functions/api/ai/chat.js"
+      - "index.html"
+      - "scripts/check_ai_new_journey.py"
+      - ".github/workflows/ai-booking-context.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ai-booking-context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Cloudflare AI function syntax
+        run: node --input-type=module --check < functions/api/ai/chat.js
+      - name: Check inline browser JavaScript
+        run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Verify new journey reset regression
+        run: python scripts/check_ai_new_journey.py
