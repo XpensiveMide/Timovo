@@ -2599,6 +2599,35 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#communicationSettingsPanel *,#privacyControlsPanel *{transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-admin-security-centre-layout-v2">
+/* Admin security workspace: clear audit hierarchy and readable controls.
+   Visual-only; MFA, permissions, audit data and security policies are unchanged. */
+#adminDashboard #timovoSecurityCentre{min-width:0;padding:clamp(13px,2vw,21px)!important;margin:12px 0!important;border:1px solid #dce6df!important;border-radius:18px!important;background:linear-gradient(145deg,#fffefa 0%,#f5f8f4 100%)!important;box-shadow:0 8px 24px rgba(24,48,39,.045)}
+#adminDashboard #timovoSecurityCentre>h3{display:flex;align-items:center;gap:10px;margin:0 0 8px!important;color:#173b32;font-size:clamp(17px,2.3vw,22px);letter-spacing:-.035em;line-height:1.2}
+#adminDashboard #timovoSecurityCentre>h3 .section-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:#e8efe7}
+#adminDashboard #timovoSecurityCentre>h3 .section-icon svg{width:21px;height:21px;fill:none;stroke:#52724f;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#adminDashboard #timovoSecurityCentre>p.muted{max-width:760px;margin:0 0 14px!important;font-size:11px;line-height:1.6;color:#65746b}
+#adminDashboard #timovoSecurityCentre>.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+#adminDashboard #timovoSecurityCentre>.grid>.bookingitem{min-width:0;margin:0!important;padding:12px!important;border:1px solid #e3eae2!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important}
+#adminDashboard #timovoSecurityCentre>.grid>.bookingitem strong{display:block;margin-bottom:5px;color:#29473a;font-size:11px;line-height:1.35}
+#adminDashboard #timovoSecurityCentre>.grid>.bookingitem p{margin:0!important;color:#69766d;font-size:10px;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #timovoSecurityCentre>h4{margin:16px 0 8px!important;color:#28483a;font-size:13px;letter-spacing:-.01em}
+#adminDashboard #timovoSecurityCentre>ol{display:grid;gap:7px;margin:0;padding-left:22px}
+#adminDashboard #timovoSecurityCentre>ol li{padding:9px 10px;border:1px solid #e7ebe5;border-radius:10px;background:rgba(255,255,255,.8);color:#56645a;font-size:10px;line-height:1.55}
+#adminDashboard #adminMfaPanel{padding:13px!important;border:1px solid #e4e9df!important;border-radius:13px!important;background:#f8faf6!important}
+#adminDashboard #adminMfaPanel label{display:block;margin:8px 0 5px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#52665a}
+#adminDashboard #adminMfaPanel input{width:100%;min-height:46px;border:1px solid #d6e0d6;border-radius:10px;background:#fff}
+#adminDashboard #adminMfaPanel button{min-height:44px;border-radius:10px;font-weight:800}
+@media(max-width:620px){
+ #adminDashboard #timovoSecurityCentre{padding:11px!important;border-radius:14px!important}
+ #adminDashboard #timovoSecurityCentre>.grid{grid-template-columns:1fr!important;gap:7px!important}
+ #adminDashboard #timovoSecurityCentre>.grid>.bookingitem{padding:10px!important}
+ #adminDashboard #timovoSecurityCentre>ol li{padding:9px}
+ #adminDashboard #adminMfaPanel button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){#adminDashboard #timovoSecurityCentre *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
