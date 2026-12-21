@@ -265,9 +265,11 @@ export function matchUniqueRefundRequest(
   amountKobo: number,
   providerRefundId?: string | null,
   allowMissingProviderId = false,
+  allowedStatuses = ["processing", "pending", "needs_attention", "processed"],
 ) {
   if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) return null;
   const matches = rows.filter((row) =>
+    allowedStatuses.includes(row.status) &&
     Math.round(Number(row.amount) * 100) === amountKobo &&
     (providerRefundId == null
       ? true
