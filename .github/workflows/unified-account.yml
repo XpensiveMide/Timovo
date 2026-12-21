@@ -1,0 +1,21 @@
+name: Unified TIMOVO account regression
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "scripts/check_unified_account.py"
+      - ".github/workflows/unified-account.yml"
+permissions:
+  contents: read
+jobs:
+  account:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Verify unified account sections and role access
+        run: python scripts/check_unified_account.py
+      - name: Check inline JavaScript syntax
+        run: python scripts/check_inline_js.py index.html trip-share.html
