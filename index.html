@@ -3062,6 +3062,12 @@ function renderTimovoRoleQuickAccess(role){
 function moveTimovoRolePanelsIntoAccount(){
  const host=document.getElementById("roleDashboardWorkspace");
  if(!host)return;
+ // Keep the actual booking controls in the signed-in workspace, not on the public page.
+ const servicesPanel=document.getElementById("services")?.parentElement;
+ const bookingPanel=document.getElementById("bookingForm")?.parentElement;
+ [servicesPanel,bookingPanel].forEach(panel=>{
+  if(panel&&panel.parentElement!==host)host.appendChild(panel);
+ });
  ["passengerBookingsPanel","driverApplicationEntry","driverDashboard","adminDashboard"].forEach(id=>{
   const panel=document.getElementById(id);
   if(panel&&panel.parentElement!==host)host.appendChild(panel);
