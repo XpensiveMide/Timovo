@@ -10,6 +10,7 @@ on:
       - 'scripts/test_profile_save_handler.mjs'
       - 'scripts/test_profile_photo_upload.mjs'
       - 'scripts/test_passenger_rewards_migration.py'
+      - 'scripts/test_cancelled_booking_recovery.mjs'
       - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
@@ -48,3 +49,5 @@ jobs:
         run: node scripts/test_profile_photo_upload.mjs
       - name: Test passenger rewards migration safety contract
         run: python scripts/test_passenger_rewards_migration.py
+      - name: Test passenger cancelled-booking recovery
+        run: node scripts/test_cancelled_booking_recovery.mjs
