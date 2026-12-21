@@ -42,6 +42,11 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
         self.assertIn("""if found then
         insert into public.passenger_reward_ledger""", MIGRATION)
 
+    def test_trigger_function_cannot_be_called_by_clients(self):
+        self.assertIn("revoke all on function public.timovo_award_completed_ride_points() from public, anon, authenticated", MIGRATION)
+        self.assertIn("create trigger timovo_award_completed_ride_points", MIGRATION)
+        self.assertIn("least(floor(fare / 100)::bigint, 5000)", MIGRATION)
+
     def test_no_client_supplied_points_or_fare_award_rpc(self):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
 
