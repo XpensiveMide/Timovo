@@ -219,6 +219,25 @@ def main():
         {**service_headers, "Content-Type": "image/webp", "x-upsert": "false"},
         fake_webp, expected={200}
     )
+    # Mirror the website's first write exactly: photo upload is persisted
+    # independently before the user presses the separate Save profile button.
+    _, avatar_only_update, _ = rest(
+        "PATCH", "profiles", users["driver"]["token"],
+        {"avatar_url": profile_avatar_url},
+        query=f"id=eq.{driver_id}&select=id,avatar_url",
+        expected={200}, prefer="return=representation"
+    )
+    if (not isinstance(avatar_only_update, list) or len(avatar_only_update) != 1
+        or avatar_only_update[0].get("avatar_url") != profile_avatar_url):
+        fail("Uploaded avatar URL could not be persisted independently before profile-details save")
+    _, avatar_only_readback, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,avatar_url", expected={200}
+    )
+    if (not isinstance(avatar_only_readback, list) or len(avatar_only_readback) != 1
+        or avatar_only_readback[0].get("avatar_url") != profile_avatar_url):
+        fail("Avatar URL did not survive a fresh read before profile-details save")
+    print("PASS: uploaded avatar URL persists independently before the separate profile-details save")
     profile_phone = "+234809" + str(int(run_tag, 16))[:7]
     _, updated_profile, _ = rest(
         "PATCH", "profiles", users["driver"]["token"],
