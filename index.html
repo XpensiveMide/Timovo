@@ -3100,6 +3100,35 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(max-width:380px){#adminDashboard #ctVendors .ct-vendor-grid{grid-template-columns:1fr}}
 </style>
+
+<style id="timovo-admin-live-operations-and-records-layout-v2">
+/* Admin tracking, passenger lookup and protected records: layout only; access controls and queries remain unchanged. */
+#adminDashboard .ct-section{min-width:0;overflow:hidden}
+#adminDashboard .ct-section>h3{margin:0 0 8px;font-size:clamp(16px,2vw,19px);letter-spacing:-.02em}
+#adminDashboard .ct-section>.muted{font-size:12px;line-height:1.55}
+#adminDashboard #ctTracking .ct-module-note{display:flex;flex-direction:column;gap:5px;margin:10px 0;padding:14px 15px;border:1px solid rgba(222,231,221,.2);border-left:3px solid #d7b879;border-radius:12px;background:rgba(255,255,255,.045);font-size:12px;line-height:1.55}
+#adminDashboard #ctTracking .ct-module-note b{color:#f0d9a9;font-size:13px}
+#adminDashboard #ctRecords>div[style*="grid-template-columns"]{align-items:center}
+#adminDashboard #ctRecords select,#adminDashboard #ctRecords input[type="search"]{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #cbd6ce;border-radius:10px;background:#fff;color:#20352c;font-size:15px}
+#adminDashboard #ctRecords #ctRecordResults article,
+#adminDashboard #ctRecords #ctRecordResults .bookingitem{padding:12px;border:1px solid rgba(222,231,221,.16);border-radius:12px;background:rgba(255,255,255,.04)}
+#adminDashboard #ctRecords #ctRecordResults p{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#adminDashboard #ctRecords #ctRecordResults button{white-space:normal;overflow-wrap:anywhere}
+#adminDashboard #ctPassengers #ctPassengerResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem{min-width:0;margin:0;padding:12px;border:1px solid rgba(222,231,221,.17);border-radius:12px;background:rgba(255,255,255,.04);overflow-wrap:anywhere}
+#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>strong{display:block;margin-bottom:5px;color:#f0d9a9;font-size:12px}
+#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem p{font-size:11px;line-height:1.5}
+#adminDashboard #ctPassengers #ctPassengerResults details{margin-top:8px;padding-top:8px;border-top:1px solid rgba(222,231,221,.14)}
+#adminDashboard #ctPassengers #ctPassengerResults summary{cursor:pointer;font-size:11px;font-weight:750}
+#adminDashboard #ctVendors .ct-vendor-process li b{display:block;margin-bottom:3px;color:#f0d9a9;font-size:12px}
+#adminDashboard #ctVendors .ct-vendor-process li span{font-size:11px;line-height:1.5}
+@media(max-width:680px){
+ #adminDashboard #ctPassengers #ctPassengerResults{grid-template-columns:minmax(0,1fr)}
+ #adminDashboard #ctRecords>div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+ #adminDashboard #ctRecords #ctRecordResults{gap:7px}
+ #adminDashboard #ctTracking .ct-module-note{padding:12px}
+}
+</style>
 </head>
 <body>
 <header class="top">
