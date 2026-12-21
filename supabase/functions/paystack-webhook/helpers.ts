@@ -261,7 +261,7 @@ export async function fetchAuthoritativeProcessedRefundTotal(
 }
 
 export function matchUniqueRefundRequest(
-  rows: Array<{id:string;status:string;amount:number;provider_refund_id?:string|null}>,
+  rows: Array<{id:string;status:string;amount:number;provider_refund_id:string|null}>,
   amountKobo: number,
   providerRefundId?: string | null,
   allowMissingProviderId = false,
