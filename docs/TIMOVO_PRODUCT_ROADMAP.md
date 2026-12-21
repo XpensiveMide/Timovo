@@ -109,6 +109,11 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 
 ## Pillar 6 — Passenger Benefits and Loyalty
 
+### Available passenger protections and value today
+- Passengers can compare driver-published fares and choose which eligible offer to accept; the accepted fare is the driver's original quote.
+- Passengers have trip-linked safety reporting, six-digit pickup PIN protection, trusted-contact tools, revocable/expiring trip sharing, trip ratings and access to assigned driver/vehicle details.
+- These protections are not a points or cash-rewards programme. A live Supabase audit found no passenger rewards, loyalty, referral, promotion-credit or coupon tables; no points, credits or discounts are currently issued.
+
 ### Planned — not yet implemented
 - **TIMOVO Passenger Rewards:** earn points only after eligible completed trips; show the points earned, balance, expiry rules and redemption value clearly.
 - **Ride credits:** introductory and campaign credits with explicit eligibility, expiry and maximum-use rules.
