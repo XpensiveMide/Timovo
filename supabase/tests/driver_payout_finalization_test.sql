@@ -13,7 +13,7 @@ set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 
 do $success$
-declare r jsonb; n integer; bal numeric;
+declare r jsonb; n integer; bal numeric; v_status text;
 begin
  r:=public.timovo_finalize_driver_payout('10000000-0000-0000-0000-000000000001','tmv_success_1','success','tr_success',null);
  if r->>'status'<>'paid' or r->>'idempotent'<>'false' then raise exception 'First success did not finalize: %',r; end if;
@@ -27,8 +27,8 @@ begin
  exception when others then
   if sqlerrm='Paid transfer was downgraded to failed' then raise; end if;
  end;
- select status into r from public.timovo_driver_payout_requests where id='10000000-0000-0000-0000-000000000001';
- if r->>'status'<>'paid' then raise exception 'Paid status changed after late failure'; end if;
+ select status into v_status from public.timovo_driver_payout_requests where id='10000000-0000-0000-0000-000000000001';
+ if v_status<>'paid' then raise exception 'Paid status changed after late failure'; end if;
 end
 $success$;
 
