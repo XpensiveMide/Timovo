@@ -94,6 +94,27 @@ begin
   if has_table_privilege('service_role','public.passenger_rewards_ledger','TRUNCATE') then
     raise exception 'Service role must not be able to truncate the immutable ledger';
   end if;
+
+  if to_regclass('private.paystack_refund_reconciliation_snapshots') is null then
+    raise exception 'Private Paystack cumulative refund snapshot history table is missing';
+  end if;
+  if not (select relrowsecurity from pg_class where oid = 'private.paystack_refund_reconciliation_snapshots'::regclass) then
+    raise exception 'Paystack refund snapshot history must have RLS enabled';
+  end if;
+  if has_table_privilege('anon','private.paystack_refund_reconciliation_snapshots','SELECT')
+    or has_table_privilege('authenticated','private.paystack_refund_reconciliation_snapshots','SELECT') then
+    raise exception 'Browser roles must not read private Paystack refund snapshots';
+  end if;
+  if has_table_privilege('service_role','private.paystack_refund_reconciliation_snapshots','INSERT')
+    or has_table_privilege('service_role','private.paystack_refund_reconciliation_snapshots','UPDATE')
+    or has_table_privilege('service_role','private.paystack_refund_reconciliation_snapshots','DELETE')
+    or has_table_privilege('service_role','private.paystack_refund_reconciliation_snapshots','TRUNCATE') then
+    raise exception 'Service role must not directly mutate private Paystack refund snapshots';
+  end if;
+  if position('paystack_refund_reconciliation_snapshots' in
+    pg_get_functiondef('public.reconcile_paystack_refund_totals(text,bigint,text,timestamp with time zone)'::regprocedure)) = 0 then
+    raise exception 'Trusted Paystack reconciliation RPC must append cumulative snapshots';
+  end if;
 end $$;
 
 set role authenticated;
