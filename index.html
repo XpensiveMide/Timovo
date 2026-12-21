@@ -3314,7 +3314,25 @@ async function refreshAccount(knownUser=null){
   if(!isCurrentAccount())return;
  }else{
   message("authMessage","Administrator account recognised. Complete administrator MFA to open the private Control Tower.");
-  await loadAdminDashboard();
+  // The account hub and identity are independent of the optional Control Tower.
+  // A failing admin data panel must not turn a successful sign-in into a failed
+  // account handoff or hide the user's profile and account settings.
+  try{
+   await loadAdminDashboard();
+  }catch(error){
+   if(!isCurrentAccount())return;
+   console.error("TIMOVO Control Tower failed to load",error);
+   const adminDashboard=document.getElementById("adminDashboard");
+   if(adminDashboard){
+    adminDashboard.hidden=true;
+    adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");
+   }
+   clearAdminPrivatePanels();
+   const adminMessage=document.getElementById("adminMessage");
+   if(adminMessage)adminMessage.textContent="Your TIMOVO account is ready, but the Control Tower could not finish loading. Your account and existing data are safe. Refresh the Control Tower and try again.";
+   const adminIdentity=document.getElementById("adminIdentity");
+   if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
+  }
   if(!isCurrentAccount())return;
  }
  let resumeDriverApplication=false;
