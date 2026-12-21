@@ -2,7 +2,7 @@ name: Refund submission reconciliation recovery tests
 on:
   pull_request:
     paths:
-      - "supabase/migrations/20261221110000_refund_submission_reconciliation_only.sql"
+      - "supabase/migrations/20261221090800_refund_submission_reconciliation_only.sql"
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/tests/refund_submission_reconciliation_*.sql"
       - "index.html"
@@ -46,7 +46,7 @@ jobs:
       - name: Apply refund claim migration to disposable database
         env:
           PGPASSWORD: postgres
-        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221110000_refund_submission_reconciliation_only.sql
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221090800_refund_submission_reconciliation_only.sql
       - name: Verify claim state machine and privilege gates
         env:
           PGPASSWORD: postgres
