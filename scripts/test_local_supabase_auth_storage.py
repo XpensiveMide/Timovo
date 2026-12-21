@@ -209,6 +209,14 @@ def main():
     )
     if not isinstance(updated_profile, list) or len(updated_profile) != 1:
         fail("Driver could not update its own profile")
+    _, persisted_profile, _ = rest(
+        "GET", "profiles", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,full_name", expected={200}
+    )
+    if (not isinstance(persisted_profile, list) or len(persisted_profile) != 1
+        or persisted_profile[0].get("full_name") != "TIMOVO Synthetic Driver"):
+        fail("Profile update was not persisted when fetched again (page-refresh equivalent)")
+    print("PASS: profile changes persist across a fresh authenticated read (page-refresh equivalent)")
     _, cross_profile_update, _ = rest(
         "PATCH", "profiles", users["other"]["token"],
         {"full_name": "Unauthorized Change"},
@@ -585,6 +593,59 @@ def main():
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", location_seed_sql],
         check=True, capture_output=True, text=True, timeout=20
     )
+    # Exercise two-way passenger/driver messaging on the accepted synthetic booking.
+    # Only the assigned participants may read or send while the trip is active.
+    passenger_message = {
+        "booking_id": race_booking_id, "sender_id": passenger_id,
+        "body": "TIMOVO CI passenger message"
+    }
+    _, passenger_message_insert, _ = rest(
+        "POST", "trip_messages", users["other"]["token"], passenger_message,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(passenger_message_insert, list) or len(passenger_message_insert) != 1:
+        fail("Passenger could not send a message on its accepted trip")
+    _, driver_reads_passenger_message, _ = rest(
+        "GET", "trip_messages", users["driver"]["token"],
+        query=f"booking_id=eq.{race_booking_id}&select=sender_id,body",
+        expected={200}
+    )
+    if (not isinstance(driver_reads_passenger_message, list)
+        or not any(row.get("body") == passenger_message["body"] and row.get("sender_id") == passenger_id
+                   for row in driver_reads_passenger_message)):
+        fail("Assigned driver could not read the passenger's trip message")
+    driver_message = {
+        "booking_id": race_booking_id, "sender_id": driver_id,
+        "body": "TIMOVO CI driver reply"
+    }
+    _, driver_message_insert, _ = rest(
+        "POST", "trip_messages", users["driver"]["token"], driver_message,
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(driver_message_insert, list) or len(driver_message_insert) != 1:
+        fail("Assigned driver could not reply to the passenger")
+    _, passenger_reads_reply, _ = rest(
+        "GET", "trip_messages", users["other"]["token"],
+        query=f"booking_id=eq.{race_booking_id}&select=sender_id,body",
+        expected={200}
+    )
+    if (not isinstance(passenger_reads_reply, list)
+        or not any(row.get("body") == driver_message["body"] and row.get("sender_id") == driver_id
+                   for row in passenger_reads_reply)):
+        fail("Passenger could not read the assigned driver's reply")
+    _, observer_messages, _ = rest(
+        "GET", "trip_messages", users["observer"]["token"],
+        query=f"booking_id=eq.{race_booking_id}&select=id", expected={200}
+    )
+    if observer_messages != []:
+        fail("Unrelated user could read private passenger/driver trip messages")
+    _, observer_send, _ = rest(
+        "POST", "trip_messages", users["observer"]["token"],
+        {**passenger_message, "sender_id": users["observer"]["id"], "body": "forged"},
+        expected={400, 401, 403}
+    )
+    print("PASS: passenger and driver can exchange trip messages; unrelated users cannot read or send")
+
     location_payload = {
         "booking_id": race_booking_id, "driver_id": driver_id,
         "latitude": 7.5, "longitude": 5.0, "accuracy_m": 12.0,
@@ -653,6 +714,13 @@ def main():
     )
     if completed_location != []:
         fail("Passenger could still read live location after the trip completed")
+    _, completed_trip_message, _ = rest(
+        "POST", "trip_messages", users["other"]["token"],
+        {"booking_id": race_booking_id, "sender_id": passenger_id,
+         "body": "must be rejected after trip completion"},
+        expected={400, 401, 403}
+    )
+    print("PASS: trip messaging is blocked after the booking leaves active trip states")
     rest(
         "DELETE", "driver_locations", users["driver"]["token"],
         query=f"booking_id=eq.{race_booking_id}", expected={200, 204}
