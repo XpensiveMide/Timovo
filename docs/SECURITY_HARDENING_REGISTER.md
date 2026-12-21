@@ -53,3 +53,28 @@ No direct policies can be intentional when access is exclusively through careful
 ## Safety boundary
 
 This audit was read-only. It did not modify Supabase Auth settings, database schema, function definitions, grants, RLS policies, Storage, user records, payment settings, Cloudflare configuration, or the live website. No production fix is claimed until it has been applied with authorization and verified.
+
+
+## Cloudflare account and Pages preview audit — 21 Dec 2026
+
+Read-only inspection of the connected Cloudflare account and the existing TIMOVO Pages project:
+
+### Account access
+- Account-level `enforce_twofactor` is `false`; two-factor authentication is not currently enforced for account members.
+- Treat this as a launch security blocker for owner/admin access. The owner should enroll and verify a second factor and recovery method before enforcement is enabled for the account. Do not toggle enforcement blindly because it can lock out account members.
+
+### Production and preview separation
+- Existing Pages project: `timovo`; production branch: `main`; production hostname: `timovo.pages.dev`.
+- Current production deployment remains on the existing main-branch release. No production deployment was created during this audit.
+- Preview mode is `custom`. The configured preview branch allow-list does not include `integrated-platform-baseline`; Cloudflare marked the latest branch deployment as skipped with reason `branch_config`.
+- The repository's browser client contains the existing Supabase project URL and publishable client key. A Pages preview therefore points at the live Supabase project unless an isolated staging configuration is deliberately introduced.
+- The frontend detects non-production `*.timovo.pages.dev` hosts and displays a development-preview warning; it blocks sign-in, registration, password reset, profile edits/uploads, and several personal-data actions. This is a visual-review guard, not a database isolation boundary or proof that every write path is blocked.
+- The separate `timovo-preview` Pages project is configured for the `prelaunch/**` folder, with deployments disabled. It is not an active staging environment.
+
+### Required before enabling a branch preview
+- Create/use an isolated Supabase staging project with synthetic accounts and non-production secrets.
+- Verify all preview code paths are prevented from writing to production; do not rely only on a banner or front-end guards.
+- Only then approve adding the development branch to the Pages preview allow-list and validate the resulting deployment.
+- Recheck Cloudflare account MFA enrollment and recovery before enforcing account-wide two-factor authentication.
+
+No Cloudflare settings, Pages branch filters, domains, deployments, Supabase settings, production data, or secrets were changed during this audit.
