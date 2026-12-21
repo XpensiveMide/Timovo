@@ -39,11 +39,12 @@ begin
     end if;
 
     v_body_start := position(v_marker in v_definition) + char_length(v_marker);
-    -- Locate the opening position of the final closing dollar-quote delimiter.
-    -- The previous calculation subtracted the delimiter length twice and
-    -- truncated the function body before executing CREATE OR REPLACE.
+    -- Return the exclusive end position of the body: the first character
+    -- of the final closing delimiter. The suffix is copied from immediately
+    -- after that delimiter below.
     v_body_end := char_length(v_definition)
-      - position(reverse(v_close) in reverse(v_definition)) + 1;
+      - position(reverse(v_close) in reverse(v_definition))
+      - char_length(v_close) + 2;
 
     if v_body_start <= char_length(v_marker)
        or v_body_end <= v_body_start then
