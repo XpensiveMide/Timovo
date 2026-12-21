@@ -45,6 +45,9 @@ begin
   if new.user_id is distinct from auth.uid() then
     raise exception 'You can only manage your own saved places';
   end if;
+  if not exists (select 1 from public.profiles p where p.id = new.user_id and p.role = 'customer') then
+    raise exception 'Saved places are available to passenger accounts only';
+  end if;
   perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
   select count(*) into place_count
   from public.passenger_saved_places
