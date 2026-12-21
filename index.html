@@ -3188,6 +3188,18 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(max-width:600px){#passengerBenefitsPanel{gap:9px!important}#passengerBenefitsPanel .timovo-benefits-head{padding:13px!important}#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}#passengerBenefitsPanel .timovo-benefits-grid article{min-height:0;padding:11px!important;gap:5px!important}#passengerBenefitsPanel .timovo-benefits-grid article strong{font-size:12px!important}#passengerBenefitsPanel .timovo-benefits-grid article span{font-size:10px!important;line-height:1.5!important}#passengerBenefitsPanel .timovo-benefits-roadmap{padding:11px!important}}
 @media(max-width:360px){#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:1fr!important}}
 </style>
+
+<style id="timovo-passenger-live-trip-location-layout-v3">
+/* Live driver location inside each passenger journey card. Visual-only: freshness checks, sharing permissions and map URLs are unchanged. */
+#passengerBookingsPanel .tripLiveLocationStatus{display:block;margin:9px 0 5px!important;padding:9px 11px;border:1px solid #dce8dc;border-radius:11px;background:#f1f6ef;color:#355a43!important;font-size:11px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+#passengerBookingsPanel .tripLiveLocationStatus:empty{display:none}
+#passengerBookingsPanel .tripLiveLocationLink{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;margin:5px 7px 0 0!important;padding:9px 13px;border:1px solid #d9e5d8;border-radius:10px;background:#f6f8f3;color:#254a3c!important;font-size:11px;font-weight:800;text-decoration:none}
+#passengerBookingsPanel .tripLiveLocationLink[style*="display: none"]{display:none!important}
+#passengerBookingsPanel button[aria-label="Refresh the latest location for this trip"]{min-height:42px!important;margin:5px 7px 0 0!important;padding:9px 12px!important;border-radius:10px!important;font-size:11px!important;font-weight:800}
+#passengerBookingsPanel .tripLiveLocationStatus:has(+ .tripLiveLocationLink[style*="display: none"]){background:#f7f7f2;border-color:#e7e8df;color:#69746b!important}
+#passengerBookingsPanel .tripLiveLocationStatus+small{display:block;margin-top:5px;color:#758176;font-size:10px;line-height:1.5}
+@media(max-width:600px){#passengerBookingsPanel .tripLiveLocationStatus{padding:8px 9px;font-size:10px}#passengerBookingsPanel .tripLiveLocationLink,#passengerBookingsPanel button[aria-label="Refresh the latest location for this trip"]{width:100%;margin:6px 0 0!important}}
+</style>
 </head>
 <body>
 <header class="top">
