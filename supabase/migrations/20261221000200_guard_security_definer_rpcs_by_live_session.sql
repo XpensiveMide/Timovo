@@ -19,7 +19,7 @@ declare
   v_guard constant text := E'\n  IF NOT private.timovo_session_is_active() THEN\n    RAISE EXCEPTION ''TIMOVO session is no longer active. Sign in again.'' USING ERRCODE = ''42501'';\n  END IF;\n';
 begin
   for r in
-    select p.oid, p.proname, l.lanname, pg_get_functiondef(p.oid) as definition
+    select p.oid, p.proname, l.lanname, p.proretset, pg_get_functiondef(p.oid) as definition
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     join pg_language l on l.oid = p.prolang
@@ -68,17 +68,24 @@ begin
         || substring(v_body from v_begin_pos + 5);
       v_new_definition := v_prefix || v_body || v_close || v_suffix;
     else
-      -- Convert SQL RETURNS TABLE functions to PL/pgSQL RETURN QUERY wrappers.
-      if position('RETURNS TABLE' in upper(v_definition)) = 0 then
-        raise exception 'Unexpected SQL function return type for %', r.proname;
-      end if;
-      v_body := rtrim(v_body, E' ;\t\n\r');
+      -- SQL functions can return TABLE/SETOF rows or one scalar value.
+      -- Preserve set-returning semantics with RETURN QUERY; scalar SELECTs
+      -- become a scalar subquery in RETURN (...).
+      v_body := rtrim(v_body, E' ;\\t\\n\\r');
       v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
-      v_new_definition := v_prefix
-        || E'\nBEGIN\n' || v_guard
-        || '  RETURN QUERY ' || v_body || ';'
-        || E'\nEND;\n'
-        || v_close || v_suffix;
+      if r.proretset then
+        v_new_definition := v_prefix
+          || E'\\nBEGIN\\n' || v_guard
+          || '  RETURN QUERY ' || v_body || ';'
+          || E'\\nEND;\\n'
+          || v_close || v_suffix;
+      else
+        v_new_definition := v_prefix
+          || E'\\nBEGIN\\n' || v_guard
+          || '  RETURN (' || v_body || ');'
+          || E'\\nEND;\\n'
+          || v_close || v_suffix;
+      end if;
     end if;
 
     execute v_new_definition;
