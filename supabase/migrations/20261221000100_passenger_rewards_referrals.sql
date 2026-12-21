@@ -144,7 +144,9 @@ declare
   referrer uuid;
 begin
   if new.status = 'completed' and old.status is distinct from 'completed' then
-    fare := greatest(coalesce(new.agreed_fare, 0), 0);
+    fare := case when upper(coalesce(new.currency, '')) = 'NGN'
+                 then greatest(coalesce(new.agreed_fare, 0), 0)
+                 else 0 end;
     awarded_points := least(floor(fare / 100)::bigint, 5000);
     insert into public.passenger_reward_accounts(user_id, referral_code)
     values (new.customer_id, 'TIMO' || upper(substr(replace(new.customer_id::text, '-', ''), 1, 10)))
@@ -170,7 +172,7 @@ begin
     end if;
 
     select referred_by into referrer from public.passenger_reward_accounts where user_id = new.customer_id;
-    if referrer is not null then
+    if referrer is not null and awarded_points > 0 then
       update public.passenger_referrals
          set status = 'qualified', qualified_booking_id = new.id, qualified_at = now()
        where referred_user_id = new.customer_id
