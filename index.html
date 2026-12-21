@@ -1672,22 +1672,6 @@ footer{padding:9px 10px 12px!important}
   <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('x')"><span class="auth-provider-mark x-mark">X</span><span><strong>X</strong><small id="linkedStatusX">Not connected</small></span><b>Connect</b></button>
  </div>
  <p class="linked-auth-note" id="linkedAuthMessage" aria-live="polite">Connect a social account here after signing in with your phone number or email.</p>
-<nav class="timovo-settings-nav" aria-label="Account settings sections">
-  <button type="button" onclick="document.querySelector('.timovo-settings-security').open=true;document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
-  <button type="button" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
-  <button type="button" id="openCommunicationSettings" onclick="openAccountSection('communicationSettingsPanel')">Communication</button>
- </nav>
- <details class="timovo-settings-security">
-  <summary><span><strong>Connected sign-in methods</strong><small>Google, Facebook, TikTok and X</small></span><span class="timovo-settings-chevron">+</span></summary>
-  <section class="timovo-linked-auth" id="linkedAuthMethods" aria-label="Connected sign-in methods">
- <div class="linked-auth-heading"><div><small>ACCOUNT SECURITY</small><h3>Connected sign-in methods</h3><p>Keep one TIMOVO account and connect extra ways to access it.</p></div></div>
- <div class="linked-auth-grid">
-  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('google')"><span class="auth-provider-mark google-mark">G</span><span><strong>Google</strong><small id="linkedStatusGoogle">Not connected</small></span><b>Connect</b></button>
-  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('facebook')"><span class="auth-provider-mark facebook-mark">f</span><span><strong>Facebook</strong><small id="linkedStatusFacebook">Not connected</small></span><b>Connect</b></button>
-  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('custom:tiktok')"><span class="auth-provider-mark tiktok-mark">♪</span><span><strong>TikTok</strong><small id="linkedStatusTiktok">Not connected</small></span><b>Connect</b></button>
-  <button type="button" class="linked-auth-option" onclick="linkSocialIdentity('x')"><span class="auth-provider-mark x-mark">X</span><span><strong>X</strong><small id="linkedStatusX">Not connected</small></span><b>Connect</b></button>
- </div>
- <p class="linked-auth-note" id="linkedAuthMessage" aria-live="polite">Connect a social account here after signing in with your phone number or email.</p>
 </section>
  </details>
  </section><div class="timovo-settings-panels">
