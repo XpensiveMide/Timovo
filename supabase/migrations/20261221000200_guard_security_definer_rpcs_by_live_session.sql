@@ -32,16 +32,11 @@ begin
   loop
     v_definition := r.definition;
 
-    -- Make the migration safe to retry if an individual function already has
-    -- the live-session check in its body.
     if position('private.timovo_session_is_active' in v_definition) > 0 then
       continue;
     end if;
 
     v_body_start := position(v_marker in v_definition) + char_length(v_marker);
-    -- Return the exclusive end position of the body: the first character
-    -- of the final closing delimiter. The suffix is copied from immediately
-    -- after that delimiter below.
     v_body_end := char_length(v_definition)
       - position(reverse(v_close) in reverse(v_definition))
       - char_length(v_close) + 2;
@@ -56,75 +51,33 @@ begin
     v_suffix := substring(v_definition from v_body_end + char_length(v_close));
 
     if r.lanname = 'plpgsql' then
-      -- All current authenticated-callable PL/pgSQL SECURITY DEFINER RPCs
-      -- have a standard DECLARE/BEGIN body. Insert after executable BEGIN,
-      -- preserving every existing declaration and authorization check.
-      -- pg_get_functiondef emits the executable block BEGIN on its own line.
-      -- Match that line rather than the word BEGIN in a preceding comment/string.
+      -- Insert immediately after the executable block BEGIN.
       v_begin_pos := position(E'\nBEGIN' in upper(v_body));
       if v_begin_pos = 0 then
         raise exception 'Could not locate PL/pgSQL BEGIN for %', r.proname;
       end if;
       v_begin_pos := v_begin_pos + 1;
-
       v_body := substring(v_body from 1 for v_begin_pos + 4)
         || v_guard
         || substring(v_body from v_begin_pos + 5);
-
       v_new_definition := v_prefix || v_body || v_close || v_suffix;
     else
-      -- The three SQL SECURITY DEFINER RPCs return TABLE rows. Convert each
-      -- into an equivalent PL/pgSQL RETURN QUERY wrapper, preserving the
-      -- original SELECT and the function's signature, volatility and config.
+      -- Convert SQL RETURNS TABLE functions to PL/pgSQL RETURN QUERY wrappers.
       if position('RETURNS TABLE' in upper(v_definition)) = 0 then
         raise exception 'Unexpected SQL function return type for %', r.proname;
       end if;
-
-      -- Trim SQL statement terminators plus whitespace (including newlines).
       v_body := rtrim(v_body, E' ;\t\n\r');
-
       v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
       v_new_definition := v_prefix
         || E'\nBEGIN\n' || v_guard
         || '  RETURN QUERY ' || v_body || ';'
         || E'\nEND;\n'
-        || '$function$' || v_suffix;
+        || v_close || v_suffix;
     end if;
 
     execute v_new_definition;
   end loop;
 
-  -- Fail the migration if any authenticated-callable SECURITY DEFINER RPC
-  -- (other than the intentional public bearer-link endpoint) was missed.
-  if exists (
-    select 1
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.prosecdef
-      and has_function_privilege('authenticated', p.oid, 'EXECUTE')
-      and p.proname <> 'get_public_trip_share'
-      and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid)) = 0
-  ) then
-    raise exception 'At least one authenticated-callable SECURITY DEFINER RPC is missing the TIMOVO live-session guard';
-  end if;
-end;
-$migration$;
-, '');
-
-      v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
-      v_new_definition := v_prefix
-        || E'\nBEGIN\n' || v_guard
-        || '  RETURN QUERY ' || v_body || ';'
-        || E'\nEND;\n'
-        || '$function$' || v_suffix;
-    end if;
-
-    execute v_new_definition;
-  end loop;
-
-  -- Fail the migration if any authenticated-callable SECURITY DEFINER RPC
-  -- (other than the intentional public bearer-link endpoint) was missed.
   if exists (
     select 1
     from pg_proc p
