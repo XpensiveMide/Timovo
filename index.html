@@ -2527,6 +2527,31 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(prefers-reduced-motion:reduce){#services .service{transition:none!important}}
 </style>
 
+
+<style id="timovo-passenger-journey-history-v4">
+/* Passenger journey history: clearer trip identity, status and reference actions.
+   CSS-only; booking queries, payment state, driver identity and pickup-code rules are unchanged. */
+#passengerBookingsPanel{min-width:0;padding:clamp(13px,2vw,20px)!important;border:1px solid #dfe7df!important;border-radius:17px!important;background:linear-gradient(155deg,#fffefa,#f6f9f5)!important}
+#passengerBookingsPanel>h2{margin:0 0 8px!important;color:#18362f;font-size:clamp(20px,3vw,25px)!important;letter-spacing:-.035em}
+#passengerBookingsPanel>button[onclick*="loadBookings"]{min-height:42px;padding:9px 13px;border:1px solid #d9e4d8;border-radius:10px;background:#f2f6ef;color:#294a3d;font-size:11px;font-weight:850}
+#bookingHistory{display:grid;gap:10px;min-width:0;margin-top:13px!important;color:#65756c;font-size:12px;line-height:1.55}
+#bookingHistory>.bookingitem{position:relative;min-width:0;margin:0!important;padding:14px!important;border:1px solid #e1e8df!important;border-radius:14px!important;background:#fff!important;box-shadow:0 5px 16px rgba(17,45,34,.035)!important;overflow-wrap:anywhere}
+#bookingHistory>.bookingitem>strong:first-child{display:block;margin:0 0 7px;color:#1c3932;font-size:13px;line-height:1.4;letter-spacing:.015em}
+#bookingHistory>.bookingitem>div{color:#5e7066;font-size:11px;line-height:1.55}
+#bookingHistory>.bookingitem p{font-size:10px;line-height:1.55;overflow-wrap:anywhere}
+#bookingHistory>.bookingitem p button{min-height:34px;margin:5px 0 0 5px!important;padding:6px 9px!important;border:1px solid #dce5d9;border-radius:8px;background:#f5f8f2;color:#36533e;font-size:10px;font-weight:800}
+#bookingHistory>.bookingitem button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#bookingHistory>.bookingitem a{overflow-wrap:anywhere}
+#bookingHistory>.bookingitem [role="status"],#bookingHistory>.bookingitem .status{line-height:1.5}
+@media(max-width:600px){
+ #passengerBookingsPanel{padding:11px!important;border-radius:14px!important}
+ #bookingHistory{gap:8px;margin-top:10px!important}
+ #bookingHistory>.bookingitem{padding:11px!important;border-radius:12px!important}
+ #bookingHistory>.bookingitem>strong:first-child{font-size:12px}
+ #bookingHistory>.bookingitem p button{margin:5px 4px 0 0!important}
+}
+@media(prefers-reduced-motion:reduce){#passengerBookingsPanel *,#bookingHistory *{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
