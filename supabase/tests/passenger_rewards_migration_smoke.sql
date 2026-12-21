@@ -24,12 +24,14 @@ do $$
 declare
   v_user uuid := '11111111-1111-4111-8111-111111111111';
   v_other uuid := '22222222-2222-4222-8222-222222222222';
+  v_booking uuid := '33333333-3333-4333-8333-333333333333';
 begin
   if (select enabled from public.passenger_rewards_program where id=1) is distinct from false then
     raise exception 'Rewards programme must remain disabled';
   end if;
 
   insert into auth.users(id) values (v_user),(v_other);
+  insert into public.bookings(id) values (v_booking);
   insert into public.passenger_rewards_accounts(passenger_id,points_balance)
     values (v_user,0),(v_other,0);
   insert into public.passenger_rewards_ledger(passenger_id,entry_type,points_delta,idempotency_key,description)
@@ -62,6 +64,21 @@ begin
     null;
   end;
 
+  insert into public.passenger_rewards_ledger(passenger_id,entry_type,points_delta,booking_id,idempotency_key,description)
+    values (v_user,'trip_earned',25,v_booking,'smoke-trip-award-0001','Test trip award');
+
+  begin
+    insert into public.passenger_rewards_ledger(passenger_id,entry_type,points_delta,booking_id,idempotency_key,description)
+      values (v_user,'trip_earned',25,v_booking,'smoke-trip-award-0002','Duplicate trip award');
+    raise exception 'Second trip-earned award for the same booking unexpectedly succeeded';
+  exception when unique_violation then
+    null;
+  end;
+
+  if (select count(*) from public.passenger_rewards_ledger where booking_id=v_booking and entry_type='trip_earned') <> 1 then
+    raise exception 'A booking must have at most one trip-earned ledger entry';
+  end if;
+
   if has_table_privilege('authenticated','public.passenger_rewards_ledger','INSERT') then
     raise exception 'Authenticated must not be able to insert ledger rows';
   end if;
@@ -87,8 +104,8 @@ begin
   if (select count(*) from public.passenger_rewards_accounts) <> 1 then
     raise exception 'Passenger must see exactly their own rewards account';
   end if;
-  if (select count(*) from public.passenger_rewards_ledger) <> 1 then
-    raise exception 'Passenger must see their own ledger entry';
+  if (select count(*) from public.passenger_rewards_ledger) <> 2 then
+    raise exception 'Passenger must see only their own ledger entries';
   end if;
 end $$;
 
