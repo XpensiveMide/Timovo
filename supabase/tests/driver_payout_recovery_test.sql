@@ -1,11 +1,11 @@
 \set ON_ERROR_STOP on
 insert into public.drivers(id,verification_status) values
- ('00000000-0000-0000-0000-000000000001','approved');
+ ('00000000-0000-0000-0000-000000000002','approved');
 insert into public.timovo_driver_payout_requests
  (id,driver_id,amount,status,provider_reference,transfer_initiated_at)
 values
- ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',1500,'processing','tmv_unsubmitted',now()-interval '10 minutes'),
- ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001',2000,'processing','tmv_submitted',now()-interval '10 minutes');
+ ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',1500,'processing','tmv_unsubmitted',now()-interval '10 minutes'),
+ ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002',2000,'processing','tmv_submitted',now()-interval '10 minutes');
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 
 do $$
