@@ -19,6 +19,13 @@ insert into auth.sessions(id,user_id) values
  ('f0000000-0000-4000-8000-000000000004','33333333-3333-4333-8333-333333333333'),
  ('f0000000-0000-4000-8000-000000000005','44444444-4444-4444-8444-444444444444'),
  ('f0000000-0000-4000-8000-000000000006','55555555-5555-4555-8555-555555555555');
+create schema if not exists storage;
+create table if not exists storage.objects (
+ id uuid primary key default gen_random_uuid(),
+ bucket_id text,
+ name text
+);
+alter table storage.objects enable row level security;
 create schema if not exists private;
 create or replace function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
