@@ -1,0 +1,50 @@
+name: Driver verification notification migration checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261221150000_notify_driver_verification_decisions.sql'
+      - '.github/workflows/driver-verification-notifications.yml'
+
+jobs:
+  migration-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate notification trigger security and coverage
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          sql = Path("supabase/migrations/20261221150000_notify_driver_verification_decisions.sql").read_text()
+          required = [
+              "notify_driver_vehicle_document_review",
+              "notify_driver_vehicle_verification_decision",
+              "notify_driver_application_decision",
+              "trg_notify_driver_vehicle_document_review",
+              "trg_notify_driver_vehicle_verification_decision",
+              "trg_notify_driver_application_decision",
+          ]
+          for item in required:
+              assert item in sql, f"Missing notification coverage: {item}"
+
+          functions = re.findall(
+              r"CREATE OR REPLACE FUNCTION public\.(notify_[a-z_]+)\(\)(.*?)\$function\$;",
+              sql,
+              re.S,
+          )
+          assert len(functions) == 3, f"Expected 3 trigger functions, found {len(functions)}"
+          for name, body in functions:
+              assert "SECURITY DEFINER" in body, f"{name} must be SECURITY DEFINER"
+              assert "SET search_path TO 'pg_catalog'" in body, f"{name} must pin search_path"
+              assert "INSERT INTO public.notifications" in body, f"{name} must write notifications"
+              assert f"REVOKE ALL ON FUNCTION public.{name}()" in sql, f"{name} must not be client-callable"
+
+          assert "NEW.review_note" in sql, "Vehicle document correction note must reach the driver"
+          assert "NEW.object_path" not in sql, "Private document paths must never enter notifications"
+          assert "AFTER UPDATE OF review_status" in sql
+          assert "AFTER UPDATE OF verification_status" in sql
+          print("Driver verification notification migration contract passed.")
+          PY
