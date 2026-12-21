@@ -127,11 +127,15 @@ begin
  case_id:=current_setting('test.support.case_a')::uuid;
  r:=public.admin_reply_support_case(case_id,'Synthetic support response','waiting_for_user');
  if r->>'status'<>'waiting_for_user' then raise exception 'Admin reply did not update status: %',r; end if;
+end $;
+reset role;
+-- Verify the notification as the fixture owner; customer RLS intentionally
+-- does not grant direct access to the notifications table.
+do $ begin
  if not exists(select 1 from public.notifications where user_id='11111111-1111-4111-8111-111111111111' and notification_type='support_case_update') then
    raise exception 'Customer support notification was not created';
  end if;
-end $$;
-reset role;
+end $;
 
 -- Customer can reply to a waiting case; it reopens as open.
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
