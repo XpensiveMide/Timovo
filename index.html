@@ -2709,6 +2709,69 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#driverDashboard #vehicleForm *,#driverDashboard #vehicleDocumentForm *,#driverDashboard #driverDocumentForm *{transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-passenger-safety-and-support-layout-v3">
+/* Passenger protection and help surfaces: clearer emergency, trusted-contact and support hierarchy.
+   Visual-only. Emergency dial, contact sharing, reports and support-case workflows remain unchanged. */
+#safetySupportPanel{min-width:0;padding:clamp(12px,2vw,19px)!important;border:1px solid #e2e9e2!important;border-radius:18px!important;background:linear-gradient(150deg,#fffefa 0%,#f6f9f5 100%)!important;box-shadow:0 8px 24px rgba(25,49,37,.045)!important}
+#safetySupportPanel .timovo-safety-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+#safetySupportPanel .timovo-safety-intro small{color:#927a46;font-size:9px;font-weight:900;letter-spacing:.14em}
+#safetySupportPanel .timovo-safety-intro h3{margin:5px 0 0;color:#1d4032;font-size:clamp(17px,3vw,22px);letter-spacing:-.035em}
+#safetySupportPanel .timovo-safety-intro>p{max-width:300px;margin:4px 0 0;color:#69766c;font-size:10px;line-height:1.55}
+#safetySupportPanel .timovo-emergency-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #f0d8d0;border-radius:13px;background:#fff7f3}
+#safetySupportPanel .timovo-emergency-strip strong{color:#7e3326;font-size:12px}
+#safetySupportPanel .timovo-emergency-strip p{margin:5px 0 0;color:#765b53;font-size:10px;line-height:1.55}
+#safetySupportPanel .timovo-emergency-strip a{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:78px;min-height:44px;padding:9px 13px;border-radius:10px;background:#a33d2e;color:#fff;font-size:12px;font-weight:900;text-decoration:none}
+#safetySupportPanel .timovo-safety-report{margin:10px 0;padding:12px;border:1px solid #e4eae2;border-radius:12px;background:#fff}
+#safetySupportPanel .timovo-safety-report>strong{color:#294a39;font-size:12px}
+#safetySupportPanel .timovo-safety-report p{margin:6px 0;color:#68756b;font-size:10px;line-height:1.6}
+#safetySupportPanel .timovo-safety-report small{display:block;color:#788478;font-size:9px;line-height:1.6}
+#safetySupportPanel #trustedContactsCard{margin:10px 0!important;padding:13px!important;border:1px solid #e1e9df!important;border-radius:13px!important;background:#fff!important}
+#safetySupportPanel #trustedContactsCard h4{margin:0 0 5px!important;color:#294a39;font-size:14px}
+#safetySupportPanel #trustedContactsCard>p.muted{margin:0 0 12px;font-size:10px;line-height:1.55}
+#safetySupportPanel #trustedContactForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#safetySupportPanel #trustedContactForm label{display:block;align-self:end;margin:0 0 -4px;color:#58695d;font-size:9px;font-weight:900;letter-spacing:.055em}
+#safetySupportPanel #trustedContactForm input,#safetySupportPanel #trustedContactForm select{box-sizing:border-box;width:100%;min-width:0;min-height:45px;padding:10px;border:1px solid #dce5da;border-radius:9px;background:#fff;color:#294034;font-size:14px}
+#safetySupportPanel #trustedContactForm button{grid-column:1/-1;min-height:45px;margin:1px 0 0!important;border-radius:10px;font-size:11px;font-weight:850}
+#safetySupportPanel #trustedContactsStatus{font-size:10px;line-height:1.5}
+#safetySupportPanel #trustedContactsList{display:grid;gap:7px}
+#safetySupportPanel #trustedContactsList>*{min-width:0;padding:10px;border:1px solid #e6ebe4;border-radius:10px;background:#f9fbf8}
+#safetySupportPanel #safetySupportAction{width:100%;min-height:47px;margin-top:10px;border-radius:10px;font-weight:850}
+#notificationPanel,#passengerBookingsPanel,#supportCasesPanel{min-width:0;padding:clamp(12px,2vw,19px)!important;border:1px solid #e3e9e1!important;border-radius:17px!important;background:#fffefa!important;box-shadow:0 7px 22px rgba(25,49,37,.04)!important}
+#notificationPanel>h2,#passengerBookingsPanel>h2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;color:#1e4032;font-size:clamp(17px,2.5vw,21px);letter-spacing:-.03em}
+#notificationPanel #notificationUnread{flex:0 0 auto;font-size:10px}
+#notificationPanel #notificationActions{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+#notificationPanel #notificationActions button{min-height:40px;border-radius:9px;font-size:10px}
+#notificationPanel #notificationList{display:grid;gap:8px}
+#notificationPanel #notificationList>*{min-width:0;padding:11px;border:1px solid #e6ebe4;border-radius:11px;background:#fff;overflow-wrap:anywhere}
+#passengerBookingsPanel>button{min-height:42px;border-radius:9px;font-size:10px;font-weight:800}
+#passengerBookingsPanel #bookingHistory{display:grid;gap:9px;margin-top:10px!important}
+#supportCasesPanel>div:first-child h2{color:#1e4032;font-size:clamp(19px,3vw,24px);letter-spacing:-.035em}
+#supportCasesPanel>div:first-child small{font-size:9px;letter-spacing:.13em!important}
+#supportCasesPanel>div:first-child>button{min-height:41px;border-radius:9px;font-size:10px}
+#supportCasesPanel #supportCaseCreate{padding:13px;border:1px solid #e4eae2;border-radius:13px;background:#fff}
+#supportCasesPanel #supportCaseCreate h3{margin:0 0 11px;color:#294a39;font-size:14px}
+#supportCasesPanel #supportCaseCreate label{display:block;margin:10px 0 5px!important;color:#56685b;font-size:9px;font-weight:900;letter-spacing:.06em}
+#supportCasesPanel #supportCaseCreate input,#supportCasesPanel #supportCaseCreate select,#supportCasesPanel #supportCaseCreate textarea{box-sizing:border-box;width:100%;min-width:0;min-height:45px;padding:10px 11px;border:1px solid #dce5da;border-radius:9px;background:#fff;color:#263c30;font-size:14px;line-height:1.45}
+#supportCasesPanel #supportCaseCreate textarea{min-height:112px;resize:vertical}
+#supportCasesPanel #supportCaseSubmit{width:100%;min-height:47px;border-radius:10px;font-size:11px;font-weight:850}
+#supportCasesPanel #supportCaseFormStatus{font-size:10px;line-height:1.55}
+#supportCasesPanel #supportCaseList{display:grid;gap:8px;margin-top:13px!important}
+#supportCasesPanel #supportCaseList>*{min-width:0;padding:11px;border:1px solid #e5ebe3;border-radius:11px;background:#fff;overflow-wrap:anywhere}
+@media(max-width:620px){
+ #safetySupportPanel{padding:10px!important;border-radius:14px!important}
+ #safetySupportPanel .timovo-safety-intro{display:block}
+ #safetySupportPanel .timovo-safety-intro>p{max-width:none;margin-top:6px}
+ #safetySupportPanel .timovo-emergency-strip{align-items:stretch;padding:11px}
+ #safetySupportPanel .timovo-emergency-strip a{min-width:72px;align-self:center}
+ #safetySupportPanel #trustedContactForm{grid-template-columns:1fr;gap:7px}
+ #safetySupportPanel #trustedContactForm button{grid-column:1}
+ #safetySupportPanel #trustedContactForm input,#safetySupportPanel #trustedContactForm select{min-height:48px;font-size:16px}
+ #supportCasesPanel #supportCaseCreate input,#supportCasesPanel #supportCaseCreate select,#supportCasesPanel #supportCaseCreate textarea{font-size:16px}
+ #notificationPanel,#passengerBookingsPanel,#supportCasesPanel{padding:11px!important;border-radius:14px!important}
+}
+@media(prefers-reduced-motion:reduce){#safetySupportPanel *,#notificationPanel *,#passengerBookingsPanel *,#supportCasesPanel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
