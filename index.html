@@ -8821,8 +8821,7 @@ async function loadAdminServiceAreas(messageBox) {
           }
           messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
           await loadAdminServiceAreas(messageBox);
-  if (!isCurrentAdminLoad()) return;
-  await loadAdminPayoutQueue();
+
   if (!isCurrentAdminLoad()) return;
         } catch (_) {
           messageBox.textContent = "The connection was interrupted. Refresh the area list and verify its status before retrying.";
@@ -10070,6 +10069,8 @@ async function loadAdminDashboard() {
     }
   }
   area.appendChild(queuePanel);
+  if (!isCurrentAdminLoad()) return;
+  await loadAdminPayoutQueue();
 
   const filters = document.createElement("div");
   filters.className = "servicegrid";
