@@ -2,6 +2,8 @@ name: Support case security regression tests
 on:
   pull_request:
     paths:
+      - "supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql"
+      - "supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql"
       - "supabase/migrations/20261215190000_create_secure_support_case_center.sql"
       - "supabase/migrations/20261220101500_allow_partnership_support_category.sql"
       - "supabase/migrations/20261220102000_accept_partnership_support_cases.sql"
@@ -36,10 +38,12 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/support_case_setup.sql
-      - name: Apply current support schema and RPC migrations
+      - name: Apply live-session enforcement and support RPC migrations
         env:
           PGPASSWORD: postgres
         run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
+          psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
           psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261215190000_create_secure_support_case_center.sql
           psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220101500_allow_partnership_support_category.sql
           psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220102000_accept_partnership_support_cases.sql
