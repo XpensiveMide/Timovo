@@ -67,6 +67,7 @@ function makeHarness(overrides = {}) {
       querySelectorAll(){ return []; }
     },
     profilePhotoUploadInProgress: false,
+    profileLoadedUserId: user.id,
     currentProfileAvatarUrl: "",
     message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; },
     timovoSignInIdentity(){ return "synthetic@timovo.invalid"; },
