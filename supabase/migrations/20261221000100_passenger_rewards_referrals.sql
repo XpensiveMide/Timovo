@@ -171,30 +171,30 @@ begin
 
     select referred_by into referrer from public.passenger_reward_accounts where user_id = new.customer_id;
     if referrer is not null then
-      insert into public.passenger_referrals(referrer_id, referred_user_id, referral_code, status, qualified_booking_id, qualified_at)
-      select referrer, new.customer_id, a.referral_code, 'qualified', new.id, now()
-        from public.passenger_reward_accounts a where a.user_id = referrer
-      on conflict (referred_user_id) do update
-        set status = 'qualified', qualified_booking_id = excluded.qualified_booking_id,
-            qualified_at = excluded.qualified_at
-        where public.passenger_referrals.status = 'pending';
+      update public.passenger_referrals
+         set status = 'qualified', qualified_booking_id = new.id, qualified_at = now()
+       where referred_user_id = new.customer_id
+         and referrer_id = referrer
+         and status = 'pending';
 
-      insert into public.passenger_reward_ledger(user_id, booking_id, event_type, points_delta, description, idempotency_key)
-      values (referrer, new.id, 'referral_bonus', 250,
-              'Referral bonus for a referred passenger completing a ride',
-              'referral:' || new.customer_id::text)
-      on conflict (idempotency_key) do nothing;
       if found then
-        update public.passenger_reward_accounts
-           set points_balance = points_balance + 250,
-               lifetime_points = lifetime_points + 250,
-               tier = case
-                 when lifetime_points + 250 >= 10000 then 'platinum'
-                 when lifetime_points + 250 >= 5000 then 'gold'
-                 when lifetime_points + 250 >= 1000 then 'silver'
-                 else 'starter' end,
-               updated_at = now()
-         where user_id = referrer;
+        insert into public.passenger_reward_ledger(user_id, booking_id, event_type, points_delta, description, idempotency_key)
+        values (referrer, new.id, 'referral_bonus', 250,
+                'Referral bonus for a referred passenger completing a ride',
+                'referral:' || new.customer_id::text)
+        on conflict (idempotency_key) do nothing;
+        if found then
+          update public.passenger_reward_accounts
+             set points_balance = points_balance + 250,
+                 lifetime_points = lifetime_points + 250,
+                 tier = case
+                   when lifetime_points + 250 >= 10000 then 'platinum'
+                   when lifetime_points + 250 >= 5000 then 'gold'
+                   when lifetime_points + 250 >= 1000 then 'silver'
+                   else 'starter' end,
+                 updated_at = now()
+           where user_id = referrer;
+        end if;
       end if;
     end if;
   end if;
