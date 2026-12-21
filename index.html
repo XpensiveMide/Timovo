@@ -2985,6 +2985,8 @@ function openAccountSection(id){
   document.querySelectorAll(".timovo-settings-nav button").forEach(button=>button.classList.toggle("is-active",button.getAttribute("onclick")?.includes("'"+id+"'")));
   return;
  }
+ const containingDetails=target.closest("details");
+ if(containingDetails)containingDetails.open=true;
  target.classList.remove("hidden");
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
@@ -11189,6 +11191,89 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b940f2552f16401980fb7bc7e22ec398"}'></script><!-- End Cloudflare Web Analytics -->
+<style id="timovo-passenger-premium-dashboard">
+/* Passenger dashboard: compact, progressive-disclosure layout */
+#accountSettingsHub{padding:clamp(14px,2.4vw,24px)!important;border-radius:24px!important}
+#accountSettingsHub .timovo-profile-overview{padding:15px 16px!important;border-radius:18px!important;background:linear-gradient(120deg,#071521,#12313b)!important;color:#f6f8f4!important}
+#accountSettingsHub .timovo-profile-copy small{color:#c6f36a!important;letter-spacing:1.8px}
+#accountSettingsHub .timovo-profile-copy h2,#accountSettingsHub .timovo-profile-copy p{color:#f6f8f4!important}
+#accountSettingsHub .timovo-profile-actions span{color:#e4bd69!important}
+#accountSettingsHub .timovo-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px}
+#accountSettingsHub .timovo-settings-head h3{margin:3px 0;font-size:clamp(18px,2.5vw,22px)}
+#accountSettingsHub .timovo-settings-head p{margin:4px 0 0;font-size:12px;line-height:1.45;color:#718087}
+#accountSettingsHub .timovo-settings-head>div>small{font-size:9px;letter-spacing:1.5px;color:#8b9b72;font-weight:800}
+#accountSettingsHub .timovo-settings-nav{gap:7px}
+#accountSettingsHub .timovo-settings-nav button{padding:9px 12px;font-size:11px;border:1px solid #e1e8e3;background:#f7faf6;color:#263b40}
+#accountSettingsHub .timovo-quick-access{margin-top:13px;border:1px solid rgba(213,178,103,.38);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 10px 25px rgba(12,31,41,.045)}
+#accountSettingsHub .timovo-quick-access-summary{min-height:68px;padding:15px 17px;background:linear-gradient(115deg,#081723,#12313b);color:#f7f7ef}
+#accountSettingsHub .timovo-quick-access-summary strong{font-size:13px;letter-spacing:1.8px;color:#f0d99f}
+#accountSettingsHub .timovo-quick-access-summary small{font-size:11px;color:#c2cfca}
+#accountSettingsHub .timovo-quick-access-chevron{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(198,243,106,.12);border:1px solid rgba(198,243,106,.3);color:#d7f58c}
+#accountSettingsHub .timovo-quick-access[open] .timovo-quick-access-chevron{transform:rotate(45deg)}
+#accountSettingsHub .timovo-account-grid{padding:13px;gap:9px}
+#accountSettingsHub .timovo-account-tile{display:grid;grid-template-columns:28px 1fr;column-gap:9px;align-items:center;padding:12px;border:1px solid #e7ece7;border-radius:13px;background:linear-gradient(145deg,#fff,#f8faf7);box-shadow:none}
+#accountSettingsHub .timovo-account-symbol{grid-row:span 2;display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#edf5df;color:#506e2c;font-size:9px;font-weight:900}
+#accountSettingsHub .timovo-account-tile strong{font-size:12px;color:#1a3038}
+#accountSettingsHub .timovo-account-tile small{font-size:10px;line-height:1.35;color:#718087}
+#accountSettingsHub .timovo-account-coming{margin:0 13px;padding:11px 13px;border-radius:12px;background:#f6f8f4}
+#accountSettingsHub .timovo-account-coming strong{font-size:11px}
+#accountSettingsHub .timovo-account-coming small{font-size:10px}
+#accountSettingsHub .timovo-account-note{margin:7px 14px 13px;font-size:10px}
+#accountSettingsHub .timovo-account-subsections{display:none}
+#accountSettingsHub .timovo-settings-panels{margin-top:10px}
+#accountSettingsHub .timovo-settings-panels>.offeritem,#accountSettingsHub .timovo-settings-panels>.panel{margin:8px 0!important}
+#accountSettingsHub .timovo-quick-access-content{padding:0 0 10px}
+#accountSettingsHub .timovo-quick-access-content>.panel,#accountSettingsHub .timovo-quick-access-content>.offeritem{margin:10px 13px!important}
+#accountSettingsHub .timovo-quick-access-content>.panel{padding:15px!important;border-radius:15px!important}
+#accountSettingsHub .timovo-quick-access-content h2{font-size:17px}
+#accountSettingsHub .timovo-quick-access-content .muted{font-size:11px;line-height:1.5}
+#accountSettingsHub .timovo-quick-access-content .field{margin-bottom:9px}
+#accountSettingsHub .timovo-quick-access-content input,#accountSettingsHub .timovo-quick-access-content select,#accountSettingsHub .timovo-quick-access-content textarea{padding:11px;font-size:13px}
+#accountSettingsHub .timovo-quick-access-content button{padding:10px 13px;font-size:11px}
+#accountSettingsHub .timovo-profile-overview img{width:54px;height:54px}
+#accountSettingsHub .timovo-settings-signout{padding:9px 12px;font-size:11px}
+#passengerBookingsPanel,#supportCasesPanel,#safetySupportPanel,#notificationPanel{scroll-margin-top:90px}
+#roleDashboardWorkspace{gap:11px;margin-top:12px;padding-top:12px}
+#loggedIn>.panel.hidden{margin-top:10px}
+@media(max-width:560px){
+ #accountSettingsHub .timovo-profile-overview{align-items:center;gap:9px;padding:12px!important}
+ #accountSettingsHub .timovo-profile-copy h2{font-size:17px}
+ #accountSettingsHub .timovo-profile-copy p{font-size:10px}
+ #accountSettingsHub .timovo-profile-actions{gap:6px}
+ #accountSettingsHub .timovo-profile-actions button{padding:8px 10px;font-size:10px}
+ #accountSettingsHub .timovo-settings-head{align-items:flex-start}
+ #accountSettingsHub .timovo-account-grid{grid-template-columns:1fr 1fr!important}
+ #accountSettingsHub .timovo-account-tile{padding:10px;grid-template-columns:24px 1fr;column-gap:7px}
+ #accountSettingsHub .timovo-account-symbol{width:23px;height:23px}
+}
+@media(prefers-reduced-motion:reduce){#accountSettingsHub *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script id="timovo-passenger-dashboard-grouping">
+(function(){
+ function compactPassengerWorkspace(){
+  const hub=document.getElementById("accountSettingsHub");
+  const quick=hub?.querySelector(".timovo-quick-access");
+  if(!hub||!quick||quick.dataset.grouped==="true")return;
+  const ids=["passengerBookingsPanel","supportCasesPanel","safetySupportPanel","notificationPanel"];
+  const panels=ids.map(id=>document.getElementById(id)).filter(Boolean);
+  if(!panels.length)return;
+  const content=document.createElement("div");
+  content.className="timovo-quick-access-content";
+  content.setAttribute("aria-label","Passenger account tools");
+  panels.forEach(panel=>content.appendChild(panel));
+  quick.appendChild(content);
+  quick.dataset.grouped="true";
+  const summary=quick.querySelector("summary");
+  if(summary){
+   const hint=summary.querySelector("small");
+   if(hint)hint.textContent="Bookings, safety, notifications and support — all your tools in one place";
+  }
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",compactPassengerWorkspace,{once:true});
+ else compactPassengerWorkspace();
+ window.addEventListener("timovo:account-ready",compactPassengerWorkspace);
+})();
+</script>
 </body>
 </html>
 
