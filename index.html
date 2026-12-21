@@ -3200,6 +3200,24 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #passengerBookingsPanel .tripLiveLocationStatus+small{display:block;margin-top:5px;color:#758176;font-size:10px;line-height:1.5}
 @media(max-width:600px){#passengerBookingsPanel .tripLiveLocationStatus{padding:8px 9px;font-size:10px}#passengerBookingsPanel .tripLiveLocationLink,#passengerBookingsPanel button[aria-label="Refresh the latest location for this trip"]{width:100%;margin:6px 0 0!important}}
 </style>
+
+<style id="timovo-driver-registered-vehicle-cards-v3">
+/* Registered vehicle cards: clearer identity, document readiness and edit-on-demand. CSS only; vehicle RPCs, validation and review states are unchanged. */
+#driverVehicles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;min-width:0}
+#driverVehicles>h3{grid-column:1/-1;margin:0 0 2px!important;font-size:clamp(16px,2.2vw,20px)!important;color:#1d3a32}
+#driverVehicles>.bookingitem{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;margin:0!important;padding:14px!important;border:1px solid #dfe7de!important;border-radius:15px!important;background:linear-gradient(155deg,#fffefa,#f6f9f5)!important;box-shadow:0 4px 14px rgba(24,51,42,.04)}
+#driverVehicles>.bookingitem>strong{font-size:15px!important;line-height:1.35;color:#203b33;overflow-wrap:anywhere}
+#driverVehicles>.bookingitem>p{margin:0!important;padding:8px 10px;border-radius:9px;background:#edf3eb;color:#43594c!important;font-size:11px!important;line-height:1.5;overflow-wrap:anywhere}
+#driverVehicles>.bookingitem>div[style*="display: grid"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;margin:2px 0 4px!important}
+#driverVehicles>.bookingitem>div[style*="display: grid"]>div{min-width:0;padding:8px 9px;border:1px solid #e6ebe3;border-radius:9px;background:#fff;color:#526257!important;font-size:10px;line-height:1.45;font-weight:700;overflow-wrap:anywhere}
+#driverVehicles>.bookingitem>div[style*="display: grid"]>p{grid-column:1/-1;font-size:10px!important;line-height:1.5}
+#driverVehicles>.bookingitem>details{margin-top:2px;padding:10px 11px;border:1px solid #e2e8df;border-radius:11px;background:#f9faf6}
+#driverVehicles>.bookingitem>details>summary{min-height:32px;display:flex;align-items:center;color:#315442;font-size:11px;font-weight:850;cursor:pointer}
+#driverVehicles>.bookingitem>details label.field{display:block;margin:8px 0!important;font-size:10px;font-weight:750;color:#506257}
+#driverVehicles>.bookingitem>details input{width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px}
+#driverVehicles>.bookingitem>details button{width:100%;min-height:44px;margin-top:5px;border-radius:10px;font-weight:800}
+@media(max-width:600px){#driverVehicles{grid-template-columns:1fr;gap:8px}#driverVehicles>.bookingitem{padding:11px!important}#driverVehicles>.bookingitem>div[style*="display: grid"]>div{font-size:9px;padding:7px}}
+</style>
 </head>
 <body>
 <header class="top">
