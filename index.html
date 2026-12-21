@@ -3129,6 +3129,25 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #adminDashboard #ctTracking .ct-module-note{padding:12px}
 }
 </style>
+
+<style id="timovo-driver-performance-and-trip-history-layout-v3">
+/* Driver performance: clear weekly progress and trip records without presenting gross fares as take-home pay. */
+#roleDashboardWorkspace #driverWeeklyGoals,#roleDashboardWorkspace #driverCompletedTrips{min-width:0;margin:10px 0!important}
+#driverWeeklyGoals>.panel,#driverCompletedTrips>.panel{padding:clamp(13px,2.2vw,20px)!important;border:1px solid #e2e9df!important;border-radius:16px!important;background:linear-gradient(145deg,#fffefa 0%,#f5f8f2 100%)!important;box-shadow:0 8px 24px rgba(20,44,35,.045)!important}
+#driverWeeklyGoals h3,#driverCompletedTrips h3{color:#19352f!important;font-size:clamp(18px,2.8vw,23px)!important;line-height:1.2;letter-spacing:-.025em}
+#driverWeeklyGoals .bookingitem,#driverCompletedTrips .bookingitem{min-width:0;margin:9px 0!important;padding:12px!important;border:1px solid #e5ebe3!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important}
+#driverWeeklyGoals .bookingitem>div:first-child{align-items:center;flex-wrap:wrap;font-size:13px;gap:6px!important}
+#driverWeeklyGoals .bookingitem strong{overflow-wrap:anywhere}
+#driverWeeklyGoals .muted,#driverCompletedTrips .muted{font-size:12px;line-height:1.55}
+#driverWeeklyGoals .field{min-width:0;flex:1 1 220px}
+#driverWeeklyGoals input,#driverCompletedTrips input,#driverCompletedTrips select,#driverCompletedTrips textarea{min-height:46px;font-size:16px!important;border-radius:10px!important}
+#driverWeeklyGoals button,#driverCompletedTrips button{min-height:44px;border-radius:10px!important}
+#driverCompletedTrips .bookingitem{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#driverCompletedTrips .bookingitem strong{overflow-wrap:anywhere}
+#driverCompletedTrips .bookingitem button{width:auto;max-width:100%;justify-self:start}
+@media(min-width:760px){#driverWeeklyGoals .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important}#driverCompletedTrips .bookingitem{grid-template-columns:minmax(0,1fr) auto;align-items:start}#driverCompletedTrips .bookingitem button{grid-column:2;grid-row:1 / span 3}}
+@media(max-width:600px){#driverWeeklyGoals>.panel,#driverCompletedTrips>.panel{padding:13px!important}#driverWeeklyGoals .row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}#driverWeeklyGoals .bookingitem{padding:11px!important}#driverCompletedTrips .bookingitem{padding:11px!important}#driverCompletedTrips .bookingitem button{width:100%;justify-self:stretch}}
+</style>
 </head>
 <body>
 <header class="top">
