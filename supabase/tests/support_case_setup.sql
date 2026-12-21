@@ -3,6 +3,7 @@ create extension if not exists pgcrypto;
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 create schema if not exists auth;
+create table auth.sessions(id uuid primary key,user_id uuid not null);
 create table auth.users(id uuid primary key);
 insert into auth.users(id) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
@@ -11,6 +12,13 @@ insert into auth.users(id) values
  ('33333333-3333-4333-8333-333333333333'),
  ('44444444-4444-4444-8444-444444444444'),
  ('55555555-5555-4555-8555-555555555555');
+insert into auth.sessions(id,user_id) values
+ ('f0000000-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+ ('f0000000-0000-4000-8000-000000000002','11111111-1111-4111-8111-111111111111'),
+ ('f0000000-0000-4000-8000-000000000003','22222222-2222-4222-8222-222222222222'),
+ ('f0000000-0000-4000-8000-000000000004','33333333-3333-4333-8333-333333333333'),
+ ('f0000000-0000-4000-8000-000000000005','44444444-4444-4444-8444-444444444444'),
+ ('f0000000-0000-4000-8000-000000000006','55555555-5555-4555-8555-555555555555');
 create schema if not exists private;
 create or replace function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
@@ -18,9 +26,9 @@ $$;
 create or replace function auth.jwt() returns jsonb language sql stable as $$
  select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
 $$;
-create or replace function private.timovo_session_is_active() returns boolean language sql stable as $$
- select coalesce(current_setting('test.active_session',true),'false')='true'
-$$;
+create or replace function private.timovo_session_is_active() returns boolean language sql stable as $
+ select exists(select 1 from auth.sessions s where s.id=nullif(auth.jwt()->>'session_id','')::uuid and s.user_id=auth.uid())
+$;
 grant usage on schema auth,private to authenticated;
 grant execute on function auth.uid(),auth.jwt(),private.timovo_session_is_active() to authenticated;
 create table public.admin_users(user_id uuid primary key);
