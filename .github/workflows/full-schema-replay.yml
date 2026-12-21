@@ -1,5 +1,5 @@
 name: TIMOVO custom schema replay (feature branch only)
-# Re-run after synthetic driver identity and final-fare concurrency fixture corrections.
+# Re-run after final-fare concurrency fixture cleanup between integration tests.
 
 on:
   push:
