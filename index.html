@@ -1122,6 +1122,22 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   line-height:1.4!important;
 }
 </style>
+<style id="timovo-three-action-public-home">
+/* Public entry: exactly three primary actions; keep account and application workflows intact. */
+.timovo-landing-grid{display:block!important;max-width:760px!important;margin:0 auto!important}
+.timovo-landing-showcase{width:100%!important;min-width:0!important}
+.timovo-landing-account{width:100%!important;max-width:560px!important;margin:18px auto 0!important}
+.timovo-landing-showcase .hero{min-height:0!important;padding:clamp(18px,4vw,30px)!important;border-radius:20px!important;box-shadow:0 14px 35px rgba(5,18,29,.14)!important}
+.timovo-landing-showcase .hero>small,.timovo-landing-showcase .hero>h1,.timovo-landing-showcase .hero>p,.timovo-landing-showcase .hero-scene{display:none!important}
+.timovo-public-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;position:relative!important;z-index:2!important}
+.timovo-public-actions button{width:100%!important;min-height:48px!important;padding:11px 8px!important;font-size:12px!important;white-space:normal!important}
+#driveSection{display:none!important}
+#driveSection[open]{display:block!important}
+#driveSection[open] .drive-opportunities-summary{display:none!important}
+#driveSection #driverRecruitment{margin:0!important}
+#publicSmartBookingPanel{display:none!important}
+@media(max-width:560px){.timovo-public-actions{grid-template-columns:1fr!important}.timovo-public-actions button{min-height:46px!important}.timovo-landing-account{margin-top:12px!important}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1135,9 +1151,13 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <small>THE NEXT MOVEMENT STARTS HERE</small>
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
+<div class="timovo-public-actions" aria-label="TIMOVO public actions">
+<button class="secondary" type="button" id="publicSignIn" onclick="setAuthMode('login');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'start'})">Sign in</button>
 <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
+<button class="secondary" type="button" id="publicApplyDriver" onclick="const section=document.getElementById('driveSection');section.open=true;document.getElementById('driverRecruitment').scrollIntoView({behavior:'smooth',block:'start'})">Apply for a driver</button>
+</div>
 <details class="panel drive-opportunities-wrap" id="driveSection">
- <summary class="drive-opportunities-summary"><span><strong>DRIVE WITH TIMOVO</strong><small>Driver and courier opportunities across Nigeria</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
+ <summary class="drive-opportunities-summary"><span><strong>DRIVER APPLICATION</strong><small>Application, eligibility and onboarding details</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
  <section id="driverRecruitment">
  <small style="color:#b58a3b;font-weight:700;letter-spacing:1px">DRIVER OPPORTUNITIES</small>
  <h2>Earn with TIMOVO in your town</h2>
