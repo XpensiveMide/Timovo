@@ -2566,6 +2566,7 @@ async function updatePassword(){
  if(password!==confirmation){status.textContent="The two passwords do not match. Check them and try again.";return;}
  button.disabled=true;status.textContent="Updating password...";
  try{
+  timovoLoginInProgress=true;
   const {error}=await db.auth.updateUser({password});
   if(error){status.textContent="Password could not be updated. Check that your reset link is still valid, then request a new one if needed.";return;}
   try{await timovoKeepOnlyCurrentSession();}
@@ -2581,7 +2582,7 @@ async function updatePassword(){
   timovoPasswordRecoveryActive=false;
   message("authMessage","Your password has been changed successfully.");
  }catch(error){status.textContent="The password update could not be confirmed. Check your connection and sign in again before retrying.";}
- finally{button.disabled=false;}
+ finally{timovoLoginInProgress=false;button.disabled=false;}
 }
 
 function timovoPasswordIssue(password){
@@ -6083,8 +6084,8 @@ db.auth.onAuthStateChange((event,session)=>{
  // being committed. Do not let that stale event clear the new identity or run the
  // account-cleanup path inside Supabase's auth notification callback. The login()
  // function owns the verified handoff and calls refreshAccount(data.user) directly.
- if(timovoLoginInProgress&&(event==="SIGNED_IN"||event==="SIGNED_OUT")){
-  if(event==="SIGNED_IN")currentUser=nextUser;
+ if(timovoLoginInProgress&&(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="USER_UPDATED")){
+  if(event==="SIGNED_IN"||event==="USER_UPDATED")currentUser=nextUser;
   return;
  }
  if(currentUser?.id!==nextUser?.id){
@@ -6129,7 +6130,7 @@ db.auth.onAuthStateChange((event,session)=>{
  }
  currentUser=nextUser;
  if(event!=="SIGNED_IN"){setTimeout(async()=>{
-  if(event==="INITIAL_SESSION"&&session){
+  if((event==="INITIAL_SESSION"||event==="PASSWORD_RECOVERY")&&session){
    try{await timovoKeepOnlyCurrentSession();}
    catch(sessionError){
     await db.auth.signOut({scope:"local"}).catch(()=>{});
