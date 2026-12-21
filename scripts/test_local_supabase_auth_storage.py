@@ -256,7 +256,7 @@ def main():
     diagnostic_sql = (
         "BEGIN; "
         "SET LOCAL ROLE authenticated; "
-        f\"SET LOCAL request.jwt.claims = '{claims_json}'; \"
+        "SET LOCAL request.jwt.claims = '" + claims_json + "'; "
         "SELECT 'vehicle_insert_diagnostic' AS check_name, "
         "private.timovo_session_is_active() AS session_active, "
         "auth.uid() AS auth_user, "
