@@ -31,6 +31,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Type-check the refund Edge Function
+        run: deno check supabase/functions/admin-submit-trip-refund/index.ts
       - name: Test Paystack lookup and identity matching
         run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
       - name: Install PostgreSQL client
