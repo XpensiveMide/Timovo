@@ -3148,6 +3148,31 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(min-width:760px){#driverWeeklyGoals .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important}#driverCompletedTrips .bookingitem{grid-template-columns:minmax(0,1fr) auto;align-items:start}#driverCompletedTrips .bookingitem button{grid-column:2;grid-row:1 / span 3}}
 @media(max-width:600px){#driverWeeklyGoals>.panel,#driverCompletedTrips>.panel{padding:13px!important}#driverWeeklyGoals .row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}#driverWeeklyGoals .bookingitem{padding:11px!important}#driverCompletedTrips .bookingitem{padding:11px!important}#driverCompletedTrips .bookingitem button{width:100%;justify-self:stretch}}
 </style>
+
+<style id="timovo-admin-booking-and-refund-operations-layout-v3">
+/* Admin booking oversight and refund review: visual hierarchy only; read-only monitoring and approval safeguards remain unchanged. */
+#adminDashboard #adminBookingMonitor,#adminDashboard #adminRefundQueue{min-width:0;padding:clamp(13px,2.2vw,20px)!important;border:1px solid rgba(199,169,103,.3)!important;border-radius:16px!important;background:linear-gradient(145deg,#fffefa 0%,#f5f8f2 100%)!important;box-shadow:0 8px 24px rgba(20,44,35,.045)!important}
+#adminDashboard #adminBookingMonitor h3,#adminDashboard #adminRefundQueue h3{color:#19352f!important;font-size:clamp(18px,2.8vw,23px)!important;line-height:1.2;letter-spacing:-.025em}
+#adminDashboard #adminBookingMonitor>div:first-child,#adminDashboard #adminRefundQueue>div:first-child{align-items:center!important}
+#adminDashboard #adminBookingMonitor>div:first-child p,#adminDashboard #adminRefundQueue>div:first-child p{max-width:650px;font-size:12px;line-height:1.5}
+#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+#adminDashboard #adminBookingStatusTotals>.bookingitem{min-width:0;padding:10px!important;border:1px solid #e4ebe2!important;border-radius:11px!important;background:#fff!important}
+#adminDashboard #adminBookingStatusTotals strong{font-size:clamp(17px,2.4vw,22px)!important;color:#19352f}
+#adminDashboard #adminBookingStatusTotals .muted{font-size:10px;line-height:1.35;overflow-wrap:anywhere;text-transform:capitalize}
+#adminDashboard #adminBookingSearch,#adminDashboard #adminBookingStatusFilter{min-height:47px!important;font-size:16px!important;background:#fff!important;border:1px solid #dce5dc!important}
+#adminDashboard #adminBookingMonitorStatus,#adminDashboard #adminRefundStatus{padding:8px 10px;border-radius:9px;background:#eef3ed;color:#52665a;font-size:11px;line-height:1.5}
+#adminDashboard #adminBookingMonitorList article.bookingitem{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:8px 0!important;padding:13px!important;border:1px solid #e1e9e0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 3px 10px rgba(20,44,35,.035)!important}
+#adminDashboard #adminBookingMonitorList article.bookingitem>strong{color:#19352f;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#adminDashboard #adminBookingMonitorList article.bookingitem>p{margin:2px 0!important;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#adminDashboard #adminBookingMonitorList article.bookingitem>p:first-of-type{color:#263f36;font-weight:700;font-size:12px}
+#adminDashboard #adminBookingMonitorList article.bookingitem small{font-size:10px;letter-spacing:.04em}
+#adminDashboard #adminRefundList section.panel{margin:8px 0!important;padding:13px!important;border:1px solid #e1e9e0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 3px 10px rgba(20,44,35,.035)!important}
+#adminDashboard #adminRefundList section.panel>strong{display:block;color:#19352f;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#adminDashboard #adminRefundList section.panel p{font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #adminRefundList section.panel textarea{width:100%;min-height:76px;font-size:16px!important;border-radius:10px!important}
+#adminDashboard #adminRefundList section.panel button{min-height:44px;padding:9px 13px;border-radius:10px!important}
+@media(max-width:620px){#adminDashboard #adminBookingMonitor,#adminDashboard #adminRefundQueue{padding:12px!important}#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}#adminDashboard #adminBookingMonitor>div:nth-child(3){grid-template-columns:minmax(0,1fr)!important}#adminDashboard #adminBookingMonitor>div:first-child button,#adminDashboard #adminRefundQueue>div:first-child button{width:100%}#adminDashboard #adminBookingMonitorList article.bookingitem,#adminDashboard #adminRefundList section.panel{padding:11px!important}}
+</style>
 </head>
 <body>
 <header class="top">
