@@ -1,0 +1,122 @@
+name: TIMOVO single-session validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "docs/SECURITY_SINGLE_SESSION.md"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "supabase/functions/**"
+      - "scripts/test_local_supabase_auth_storage.py"
+      - ".github/workflows/timovo-single-session-validation.yml"
+  push:
+    branches: [main, feature/timovo-single-active-session]
+    paths:
+      - "index.html"
+      - "docs/SECURITY_SINGLE_SESSION.md"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/timovo-single-session-validation.yml"
+
+jobs:
+  inline-javascript:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Parse all inline JavaScript blocks
+        shell: bash
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+
+          class InlineScriptParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.scripts = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      self.current = None if attrs.get("src") else []
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      body = "".join(self.current)
+                      if body.strip():
+                          self.scripts.append(body)
+                      self.current = None
+
+          parser = InlineScriptParser()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          if not parser.scripts:
+              raise SystemExit("No inline JavaScript blocks were found.")
+          for index, body in enumerate(parser.scripts, 1):
+              path = Path(f"/tmp/timovo-inline-{index}.js")
+              path.write_text(body, encoding="utf-8")
+              print(f"Checking inline script {index}")
+              subprocess.run(["node", "--check", str(path)], check=True)
+          print(f"Validated {len(parser.scripts)} inline JavaScript blocks.")
+          PY
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check user-authenticated Edge Functions
+        run: |
+          deno check supabase/functions/trip-payment-checkout/index.ts
+          deno check supabase/functions/trip-payment-status/index.ts
+          deno check supabase/functions/admin-submit-trip-refund/index.ts
+      - name: Install SQL parser
+        run: python -m pip install --disable-pip-version-check pglast
+      - name: Parse the live-session RLS migration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+
+          paths = sorted(Path("supabase/migrations").glob("20261221000*.sql"))
+          paths.append(Path("supabase/tests/single_session_guard_assertions.sql"))
+          paths.append(Path("supabase/tests/single_session_rls_integration.sql"))
+          if len(paths) < 3:
+              raise SystemExit("Expected both session migrations and their post-migration assertions.")
+          total = 0
+          for path in paths:
+              statements = parse_sql(path.read_text(encoding="utf-8"))
+              if not statements:
+                  raise SystemExit(f"Migration is empty: {path}")
+              total += len(statements)
+              print(f"Parsed {len(statements)} PostgreSQL statements in {path}.")
+          print(f"Parsed {total} PostgreSQL statements across {len(paths)} migrations.")
+          PY
+      - name: Execute session migrations in isolated PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/single_session_postgres_fixture.sql
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/single_session_guard_assertions.sql

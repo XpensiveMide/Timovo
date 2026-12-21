@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a schema-only public dump using the runner's PostgreSQL client."""
+"""Create a schema-only public/private dump using the runner's PostgreSQL client."""
 import os
 import re
 import subprocess
@@ -50,14 +50,14 @@ env = os.environ.copy()
 env["PGPASSWORD"] = password
 env["PGSSLMODE"] = "require"
 env["PGCONNECT_TIMEOUT"] = "15"
-out = "/tmp/timovo-public-schema.sql"
+out = "/tmp/timovo-public-private-schema.sql"
 command = [
     "pg_dump",
     "--dbname", safe_url,
     "--schema-only",
     "--schema=public",
+    "--schema=private",
     "--no-owner",
-    "--no-acl",
     "--lock-wait-timeout=30s",
     "--file", out,
 ]
@@ -81,8 +81,20 @@ with open(out, encoding="utf-8", errors="replace") as handle:
 sql, removed_public_schema = re.subn(r"(?m)^CREATE SCHEMA public;\r?\n", "", sql, count=1)
 if removed_public_schema != 1:
     raise SystemExit("Expected exactly one CREATE SCHEMA public statement in pg_dump output.")
+sql, removed_private_schema = re.subn(r"(?m)^CREATE SCHEMA private;\r?\n", "", sql, count=1)
+if removed_private_schema != 1:
+    raise SystemExit("Expected exactly one CREATE SCHEMA private statement in pg_dump output.")
+# Default-privilege rules affect only future objects. They are role-owned and
+# cannot be replayed by the local restore role; existing object ACLs remain intact.
+sql, removed_default_privileges = re.subn(
+    r"(?m)^ALTER DEFAULT PRIVILEGES\b[^;]*;[ \t]*\r?\n?",
+    "",
+    sql,
+)
+if re.search(r"(?im)^ALTER DEFAULT PRIVILEGES\b", sql):
+    raise SystemExit("Could not safely remove default-privilege statements from schema snapshot.")
 with open(out, "w", encoding="utf-8") as handle:
     handle.write(sql)
 if re.search(r"(?im)^\s*(CREATE|ALTER)\s+ROLE\b", sql):
     raise SystemExit("Unexpected role statement found in schema dump.")
-print("Public schema-only dump created; pg_dump schema-only mode excludes table rows and custom roles.")
+print("Public/private schema-only dump created; pg_dump schema-only mode excludes table rows and custom roles.")
