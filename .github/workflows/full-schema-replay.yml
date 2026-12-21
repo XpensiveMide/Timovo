@@ -11,6 +11,7 @@ on:
       - feature/timovo-single-active-session
       - test/profile-persistence-trip-messaging
       - test/profile-avatar-phone-persistence
+      - test/profile-two-stage-save
   workflow_dispatch:
 
 permissions:
