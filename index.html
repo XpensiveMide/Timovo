@@ -1531,6 +1531,70 @@ footer{padding:9px 10px 12px!important}
 }
 </style>
 
+<style id="timovo-global-premium-experience-v1">
+:root{
+ --tm-ink:#18352f;--tm-ink-2:#25463d;--tm-gold:#c9aa68;--tm-gold-soft:#f0e3c4;
+ --tm-paper:#fbfaf6;--tm-surface:#fffefa;--tm-line:#e5e7df;--tm-muted:#68776f;
+ --tm-shadow:0 8px 24px rgba(24,53,47,.055);--tm-radius:17px;
+}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
+body{background:var(--tm-paper)!important;color:#263a34!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif!important;letter-spacing:-.008em}
+::selection{background:#e9d8ae;color:#18352f}
+.top{position:sticky;top:0;z-index:100;background:rgba(20,43,39,.97)!important;backdrop-filter:blur(14px);padding:13px clamp(14px,4vw,42px)!important;border-bottom:1px solid rgba(201,170,104,.25);box-shadow:0 4px 18px #10231e18}
+.brand{font-size:20px!important;letter-spacing:2.5px!important}
+.brand small{font-size:9px!important;letter-spacing:1.8px!important}
+.wrap{max-width:1160px!important;padding:clamp(14px,2.5vw,28px)!important}
+h1,h2,h3,h4{color:var(--tm-ink);letter-spacing:-.035em}
+h2{font-size:clamp(20px,3vw,27px)!important;font-weight:850;line-height:1.18}
+h3{font-size:17px;font-weight:800;line-height:1.25}
+p{line-height:1.58}
+.muted,.muted *{color:var(--tm-muted)}
+.panel,.bookingitem,.offeritem,.driverjob,.ct-main,.timovo-surface{
+ background:var(--tm-surface)!important;border:1px solid var(--tm-line)!important;border-radius:var(--tm-radius)!important;
+ box-shadow:var(--tm-shadow);min-width:0
+}
+.panel{padding:clamp(14px,2.4vw,22px)!important;margin-top:13px!important}
+.bookingitem,.offeritem,.driverjob{padding:14px!important;margin:9px 0!important}
+button,.button,a.button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+button{min-height:42px;border-radius:11px!important;font-weight:750}
+button.primary,.primary{background:var(--tm-ink)!important;border:1px solid var(--tm-ink)!important;color:#fffaf0!important;box-shadow:0 4px 10px #18352f18}
+button.primary:hover,.primary:hover{background:#285044!important;box-shadow:0 6px 15px #18352f24}
+button.secondary,.secondary{border:1px solid #d8d8ca!important;background:#fffefa!important;color:var(--tm-ink)!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #d8bd7c!important;outline-offset:2px}
+input,select,textarea{max-width:100%;min-height:43px;border:1px solid #dce2d9!important;border-radius:10px!important;background:#fffefa!important;color:#263a34!important;padding:10px 12px!important}
+input::placeholder,textarea::placeholder{color:#89948d}
+label{display:block;margin-bottom:6px;color:#43564d;font-size:12px;font-weight:750}
+table{border-collapse:separate;border-spacing:0;width:100%;overflow:hidden;border:1px solid var(--tm-line);border-radius:12px;background:#fffefa}
+th{background:#f2f2e9;color:var(--tm-ink);font-size:11px;font-weight:850}
+td,th{padding:10px 12px;border-bottom:1px solid #eceee7;text-align:left}
+tr:last-child td{border-bottom:0}
+hr{border:0;border-top:1px solid var(--tm-line);margin:15px 0}
+.pill{background:#f0ead9!important;color:#4a4838!important;border:1px solid #e8dfc8}
+.hero{border:1px solid rgba(201,170,104,.32);box-shadow:0 16px 35px rgba(19,43,38,.12)}
+.hero h1{color:#fffaf0!important;letter-spacing:-.045em}
+.hero h1 span{color:#e6cb91!important}
+#passengerDashboard,#driverDashboard,#adminDashboard,#accountSettingsHub{min-width:0}
+#passengerDashboard>*,#driverDashboard>*,#adminDashboard>*{max-width:100%}
+#passengerDashboard .panel,#driverDashboard .panel,#adminDashboard .panel{margin-bottom:10px}
+#passengerDashboard button,#driverDashboard button,#adminDashboard button{max-width:100%}
+#passengerDashboard .bookingitem,#driverDashboard .bookingitem,#adminDashboard .bookingitem{overflow-wrap:anywhere}
+#supportCentre,#supportCenter,#helpCentre,#helpCenter{color:#263a34}
+footer{color:var(--tm-muted)}
+@media(max-width:700px){
+ .top{padding:10px 13px!important;gap:8px}
+ .brand{font-size:17px!important;letter-spacing:2px!important}
+ .brand small{font-size:8px!important}
+ .wrap{padding:12px!important}
+ .hero{padding:clamp(18px,5vw,26px)!important;border-radius:17px!important}
+ .hero h1{font-size:clamp(27px,8vw,39px)!important;line-height:1.06}
+ .panel{padding:13px!important;border-radius:14px!important;margin-top:10px!important}
+ .bookingitem,.offeritem,.driverjob{padding:11px!important;border-radius:12px!important}
+ button{min-height:44px}
+ input,select,textarea{font-size:16px!important}
+ table{display:block;max-width:100%;overflow-x:auto}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
