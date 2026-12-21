@@ -1,0 +1,60 @@
+name: Driver application rejection reason checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261221170000_require_driver_application_rejection_reason.sql'
+      - 'index.html'
+      - '.github/workflows/driver-application-rejection-reasons.yml'
+
+jobs:
+  rejection-reason-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate mandatory rejection reason and safeguards
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          sql = Path("supabase/migrations/20261221170000_require_driver_application_rejection_reason.sql").read_text()
+          html = Path("index.html").read_text()
+
+          required_sql = [
+              "admin_review_driver_application",
+              "A rejection reason of 5 to 500 characters is required",
+              "private.timovo_session_is_active()",
+              "public.assert_admin_mfa()",
+              "public.admin_users",
+              "FOR UPDATE",
+              "public.driver_has_current_license(p_driver_id)",
+              "application_review_note = v_note",
+              "application_reviewed_by = v_admin_id",
+              "NEW.application_review_note",
+              "REVOKE ALL ON FUNCTION public.admin_review_driver_application(uuid,text,text) FROM PUBLIC, anon",
+              "A written rejection reason is required",
+          ]
+          for item in required_sql:
+              assert item in sql, f"Missing database safeguard: {item}"
+
+          assert "char_length(v_note) < 5" in sql
+          assert "char_length(v_note) > 500" in sql
+          assert "is_available = false" in sql
+          assert "bookings b" in sql and "in_progress" in sql
+
+          required_ui = [
+              "data-driver-rejection-form",
+              "reasonInput.required = true",
+              "reasonInput.minLength = 5",
+              "reasonInput.maxLength = 500",
+              'p_status: "rejected"',
+              "p_review_note: reviewNote",
+              "p_status: " + '"approved"',
+              "The reason has been saved and sent to the driver.",
+          ]
+          for item in required_ui:
+              assert item in html, f"Missing admin UI behavior: {item}"
+
+          print("Driver application rejection reason contract passed.")
+          PY
