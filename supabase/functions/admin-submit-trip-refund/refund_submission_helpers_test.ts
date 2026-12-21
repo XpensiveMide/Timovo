@@ -3,7 +3,7 @@ const claim={action:"reconcile" as const,request_id:"11111111-1111-4111-8111-111
  payment_reference:"TIMOVO-PAYMENT-1",amount_kobo:25000,currency:"NGN",
  refund_reference:"TIMOVO_REFUND_11111111111141118111111111111111"};
 Deno.test("matches exact refund identity, transaction, amount and currency",()=>{
- const row={id:91,reference:claim.refund_reference,transaction:77,amount:25000,currency:"NGN"};
+ const row={id:91,reference:claim.refund_reference,transaction:77,amount:25000,currency:"NGN",status:"pending"};
  if(!validateRefundMatch(row,77,claim))throw Error("Exact match rejected");
  for(const bad of [{...row,amount:25001},{...row,transaction:78},{...row,reference:"other"},{...row,currency:"USD"}])
   if(validateRefundMatch(bad,77,claim))throw Error("Mismatched refund accepted");
