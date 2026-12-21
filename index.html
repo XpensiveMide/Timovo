@@ -2160,7 +2160,7 @@ async function loadProfile(){
  for(const image of [avatarPreview,dashboardAvatar]){
   if(image){image.onerror=null;image.src=fallbackAvatar;}
  }
- const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId;
+ const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId&&window.timovoAccountRole===expectedRole;
  if(!expectedUserId){if(panel)panel.classList.add("hidden");return;}
  try{
   // refreshAccount has already verified this account and loaded its user.
