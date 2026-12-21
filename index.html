@@ -4944,12 +4944,14 @@ async function renderTripChat(container,bookingId){
     voiceChunks=[];
     if(!isChatCurrent()||!container.isConnected){voiceBusy=false;return;}
     if(!blob.size||blob.size>5242880){voiceStatus.textContent=blob.size?"Voice note is larger than 5 MB. Please record a shorter note.":"No audio was captured. Please try again.";voiceBusy=false;recordButton.disabled=false;return;}
-    const ext=blob.type.includes("mp4")?"m4a":blob.type.includes("ogg")?"ogg":blob.type.includes("mpeg")?"mp3":blob.type.includes("wav")?"wav":"webm";
+    const normalizedMime=blob.type.toLowerCase();
+    const contentType=normalizedMime.includes("mp4")?"audio/mp4":normalizedMime.includes("ogg")?"audio/ogg":normalizedMime.includes("mpeg")?"audio/mpeg":normalizedMime.includes("wav")?"audio/wav":"audio/webm";
+    const ext=contentType==="audio/mp4"?"m4a":contentType==="audio/ogg"?"ogg":contentType==="audio/mpeg"?"mp3":contentType==="audio/wav"?"wav":"webm";
     const suffix=(window.crypto?.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2));
     const objectPath=bookingId+"/"+chatUserId+"/"+Date.now()+"-"+suffix+"."+ext;
     voiceStatus.textContent="Uploading your private voice note…";
     try{
-     const upload=await db.storage.from("trip-voice-notes").upload(objectPath,blob,{contentType:blob.type||"audio/webm",upsert:false});
+     const upload=await db.storage.from("trip-voice-notes").upload(objectPath,blob,{contentType,upsert:false});
      if(!isChatCurrent())return;
      if(upload.error)throw upload.error;
      voiceStatus.textContent="Voice note sent privately.";
