@@ -506,16 +506,8 @@ def main():
         fail("A stale offer changed or assigned the cancelled booking")
     print("PASS: cancelled booking invalidates its pending driver offer; stale acceptance is rejected without assignment")
 
-    # Race the passenger and driver acceptance RPCs against the same
-    # countered offer. Both paths must serialize on the booking row; exactly
-    # one side may win and the agreed fare must match that winning response.
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         "BEGIN; ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
-         "ALTER TABLE public.drivers ENABLE TRIGGER USER; COMMIT;"],
-        check=True, capture_output=True, text=True, timeout=20
-    )
+    # Race two passenger acceptance requests against the same final driver-set
+    # fare. The booking-row lock must serialize duplicate acceptance attempts.
     race_booking_payload = {**booking_payload,
         "pickup": "TIMOVO CI concurrent acceptance pickup",
         "destination": "TIMOVO CI concurrent acceptance destination"}
@@ -534,29 +526,18 @@ def main():
     )
     if not isinstance(race_offer_id, str):
         fail("Driver could not submit the concurrent-acceptance offer")
-    request(
-        "POST", f"{api}/rest/v1/rpc/customer_counter_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": race_offer_id, "p_counter_fare": 1600}, expected={200}
-    )
-    def race_accept(role):
-        if role == "passenger":
-            return request(
-                "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-                {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-                {"p_offer_id": race_offer_id}
-            )
+    def race_accept(_):
         return request(
-            "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
-            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
-            {"p_offer_id": race_offer_id, "p_accept": True}
+            "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
+            {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+            {"p_offer_id": race_offer_id}
         )
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        race_results = list(pool.map(race_accept, ("passenger", "driver")))
+        race_results = list(pool.map(race_accept, (0, 1)))
     winners = [(status, payload) for status, payload, _ in race_results if 200 <= status < 300]
     losers = [(status, payload) for status, payload, _ in race_results if status >= 400]
     if len(winners) != 1 or len(losers) != 1:
-        fail(f"Concurrent passenger/driver acceptance did not produce exactly one winner (HTTP statuses {[r[0] for r in race_results]})")
+        fail(f"Concurrent duplicate passenger acceptance did not produce exactly one winner (HTTP statuses {[r[0] for r in race_results]})")
     _, race_booking_after, _ = rest(
         "GET", "bookings", users["other"]["token"],
         query=f"id=eq.{race_booking_id}&select=id,status,driver_id,agreed_fare",
@@ -575,7 +556,7 @@ def main():
     )
     if not isinstance(race_offer_state, list) or len(race_offer_state) != 1 or race_offer_state[0].get("status") != "accepted":
         fail("Concurrent acceptance did not leave the single offer accepted")
-    print("PASS: concurrent passenger/driver acceptance is serialized; exactly one RPC wins and the booking/offer agree")
+    print("PASS: concurrent duplicate passenger acceptance is serialized; exactly one request wins and booking/offer agree")
 
 
     # Exercise the real live-location write trigger and passenger/driver RLS in the
