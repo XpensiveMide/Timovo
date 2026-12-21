@@ -27,8 +27,10 @@ begin
       and p.prosecdef
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')
       and p.proname <> 'get_public_trip_share'
-      -- Trigger functions execute inside trusted database workflows (including
-      -- Auth signup before a user JWT/session exists). They are not PostgREST RPCs.
+      -- Exclude trigger-returning functions even when their triggers live in
+      -- hosted schemas (auth/storage) omitted from the schema-only CI snapshot.
+      -- Auth signup invokes handle_new_user before a JWT session exists.
+      and p.prorettype <> 'trigger'::regtype
       and not exists (select 1 from pg_trigger t where t.tgfoid = p.oid and not t.tgisinternal)
       and l.lanname in ('plpgsql','sql')
     order by p.proname
@@ -102,6 +104,7 @@ begin
       and p.prosecdef
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')
       and p.proname <> 'get_public_trip_share'
+      and p.prorettype <> 'trigger'::regtype
       and not exists (select 1 from pg_trigger t where t.tgfoid = p.oid and not t.tgisinternal)
       and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid)) = 0
   ) then
