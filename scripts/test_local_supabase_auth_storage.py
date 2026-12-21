@@ -247,6 +247,28 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # Diagnose the exact INSERT policy inputs under the driver's real JWT claims.
+    driver_claims = json.loads(base64.urlsafe_b64decode(users["driver"]["token"].split(".")[1] + "==="))
+    claims_json = json.dumps({
+        "sub": driver_id, "role": "authenticated",
+        "session_id": driver_claims.get("session_id"), "aal": driver_claims.get("aal", "aal1")
+    }).replace("'", "''")
+    diagnostic_sql = (
+        "BEGIN; "
+        "SET LOCAL ROLE authenticated; "
+        f\"SET LOCAL request.jwt.claims = '{claims_json}'; \"
+        "SELECT 'vehicle_insert_diagnostic' AS check_name, "
+        "private.timovo_session_is_active() AS session_active, "
+        "auth.uid() AS auth_user, "
+        "EXISTS (SELECT 1 FROM public.drivers WHERE id = auth.uid()) AS own_driver_visible; "
+        "ROLLBACK;"
+    )
+    diagnostic = subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", diagnostic_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("VEHICLE INSERT POLICY DIAGNOSTIC:\\n" + diagnostic.stdout.strip())
+
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
         "model": "Corolla", "color": "Silver",
