@@ -38,6 +38,8 @@ Deno.serve(async (req) => {
   if (!token || token === authHeader) return reply({ error: "Sign in required." }, 401, origin);
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: userData, error: userError } = await userClient.auth.getUser(token);
+  const { data: activeSession, error: activeSessionError } = await userClient.rpc("timovo_validate_active_session");
+  if (activeSessionError || activeSession !== true) return reply({ error: "This TIMOVO login is no longer active. Sign in again on this device." }, 401, origin);
   if (userError || !userData.user?.id || !userData.user.email) return reply({ error: "Your session could not be verified." }, 401, origin);
   let body: { booking_id?: string; idempotency_key?: string };
   try { body = await req.json(); } catch { return reply({ error: "Invalid request." }, 400, origin); }
