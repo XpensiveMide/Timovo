@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
           return new Response("Refund request not found", { status: 404 });
         }
       }
-      return new Response("Refund request not found", { status: 404 });
+      if (!requests?.length) return new Response("Refund request not found", { status: 404 });
     }
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
