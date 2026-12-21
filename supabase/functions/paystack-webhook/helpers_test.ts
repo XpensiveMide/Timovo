@@ -1,5 +1,6 @@
 import {
   aggregateProcessedRefunds,
+  fetchAuthoritativeProcessedRefundTotal,
   fetchAllPaystackRefunds,
   hmacSha512,
   refundHistoryContainsEvent,
@@ -145,4 +146,47 @@ Deno.test("fails closed when a refund page errors or page cap is reached", async
   });
   const capped = await fetchAllPaystackRefunds(fullPageFetch, "test-secret", 77, 2);
   if (failed !== null || capped !== null) throw new Error("Incomplete refund history must not be accepted");
+});
+
+Deno.test("refund aggregate uses observation-start time, not a refund row's updatedAt", async () => {
+  const calls: string[] = [];
+  const fake: typeof fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes("/transaction/verify/")) {
+      return Response.json({ status: true, data: { id: 77, reference: "TIMOVO-PAYMENT-1", amount: 100000, currency: "NGN", status: "success" } });
+    }
+    return Response.json({ status: true, data: [
+      { id: 91, transaction: 77, amount: 25000, currency: "NGN", status: "processed", updated_at: "2026-01-01T10:00:00Z" },
+      { id: 92, transaction: 77, amount: 10000, currency: "NGN", status: "pending", updatedAt: "2026-01-01T10:05:00Z" },
+    ] });
+  };
+  const result = await fetchAuthoritativeProcessedRefundTotal(
+    fake, "test-secret", "TIMOVO-PAYMENT-1", "NGN", 100000, "2026-12-21T10:00:00.000Z",
+  );
+  if (result.processedRefundKobo !== 25000) throw new Error("Only processed refunds should be counted");
+  if (result.observedAt !== "2026-12-21T10:00:00.000Z") throw new Error("Expected observation-start timestamp");
+  if (calls.length !== 3) throw new Error("Expected transaction verification and two complete stable scans");
+});
+
+Deno.test("refund aggregate fails closed when paginated history changes between scans", async () => {
+  let refundCalls = 0;
+  const fake: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("/transaction/verify/")) {
+      return Response.json({ status: true, data: { id: 77, reference: "TIMOVO-PAYMENT-1", amount: 100000, currency: "NGN", status: "success" } });
+    }
+    refundCalls++;
+    const amount = refundCalls === 1 ? 25000 : 30000;
+    return Response.json({ status: true, data: [
+      { id: 91, transaction: 77, amount, currency: "NGN", status: "processed", updated_at: "2026-01-01T10:00:00Z" },
+    ] });
+  };
+  let rejected = false;
+  try {
+    await fetchAuthoritativeProcessedRefundTotal(fake, "test-secret", "TIMOVO-PAYMENT-1", "NGN", 100000);
+  } catch {
+    rejected = true;
+  }
+  if (!rejected || refundCalls !== 2) throw new Error("Changing refund history must fail closed");
 });

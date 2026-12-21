@@ -1,3 +1,4 @@
+import { fetchAuthoritativeProcessedRefundTotal } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -12,38 +13,6 @@ function constantTimeEqual(a: string, b: string) {
 }
 
 
-async function getAuthoritativeProcessedRefundTotal(secret: string, paymentReference: string, expectedCurrency: string, expectedAmountKobo: number) {
-  const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(paymentReference)}`, { headers: { Authorization: `Bearer ${secret}` } });
-  const txResult = await txResponse.json().catch(() => ({}));
-  const tx = txResult?.data;
-  if (!txResponse.ok || !txResult?.status || !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase()) || tx?.reference !== paymentReference || tx?.currency !== expectedCurrency ||
-      Number(tx?.amount) !== expectedAmountKobo || !Number.isSafeInteger(Number(tx?.id))) throw new Error("Paystack transaction verification failed");
-  let totalKobo = 0, latestUpdatedAt = "", page = 1, pageCount = 1;
-  do {
-    const url = new URL("https://api.paystack.co/refund");
-    url.searchParams.set("transaction", String(tx.id)); url.searchParams.set("perPage", "100"); url.searchParams.set("page", String(page));
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${secret}` } });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result?.status || !Array.isArray(result?.data)) throw new Error("Paystack refund history unavailable");
-    pageCount = Number(result?.meta?.pageCount ?? page);
-    if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > 100) throw new Error("Unsafe refund pagination result");
-    for (const refund of result.data) {
-      const refundTransaction = typeof refund?.transaction === "object" ? refund.transaction?.id : refund?.transaction;
-      if (String(refundTransaction) !== String(tx.id)) continue;
-      if (refund?.currency !== expectedCurrency) throw new Error("Refund currency mismatch");
-      if (String(refund?.status).toLowerCase() === "processed") {
-        const amount = Number(refund?.amount);
-        if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Invalid processed refund amount");
-        totalKobo += amount;
-      }
-      const updated = String(refund?.updatedAt ?? refund?.updated_at ?? refund?.refunded_at ?? "");
-      if (updated && (!latestUpdatedAt || updated > latestUpdatedAt)) latestUpdatedAt = updated;
-    }
-    page += 1;
-  } while (page <= pageCount);
-  if (totalKobo > expectedAmountKobo) throw new Error("Refund total exceeds original payment");
-  return { totalKobo, updatedAt: latestUpdatedAt ? new Date(latestUpdatedAt).toISOString() : new Date().toISOString() };
-}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -163,11 +132,11 @@ Deno.serve(async (req) => {
 
     if (refundStatus === "processed") {
       let providerTotals;
-      try { providerTotals = await getAuthoritativeProcessedRefundTotal(secretKey, transactionReference, attempt.currency, Math.round(Number(attempt.amount) * 100)); }
+      try { providerTotals = await fetchAuthoritativeProcessedRefundTotal(fetch, secretKey, transactionReference, attempt.currency, Math.round(Number(attempt.amount) * 100)); }
       catch { return new Response("Refund processed but Paystack refund history could not be reconciled", { status: 500 }); }
       const { error: reconcileError } = await admin.rpc("reconcile_paystack_refund_totals", {
-        p_provider_reference: transactionReference, p_amount_refunded_kobo: providerTotals.totalKobo,
-        p_currency: attempt.currency, p_provider_updated_at: providerTotals.updatedAt,
+        p_provider_reference: transactionReference, p_amount_refunded_kobo: providerTotals.processedRefundKobo,
+        p_currency: attempt.currency, p_observed_at: providerTotals.observedAt,
       });
       if (reconcileError) return new Response("Refund processed but payment totals need reconciliation", { status: 500 });
     }

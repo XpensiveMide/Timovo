@@ -20,9 +20,10 @@ refund_baseline = Path("supabase/migrations/202612100014_paystack_refund_reconci
 ledger_hardening = Path("supabase/migrations/20261221121055_passenger_rewards_ledger_service_role_append_only.sql").read_text()
 trip_award_index = Path("supabase/migrations/20261221121523_passenger_rewards_one_trip_award_per_booking.sql").read_text()
 smoke = Path("supabase/tests/passenger_rewards_migration_smoke.sql").read_text()
+observation_migration = Path("supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql").read_text()
 checks.update({
     "refund snapshot history is private": "create table private.paystack_refund_reconciliation_snapshots" in refund,
-    "refund snapshots are unique per payment timestamp": "unique (payment_attempt_id, provider_updated_at)" in refund,
+    "refund snapshots are unique per observation timestamp": "unique (payment_attempt_id, provider_updated_at)" in refund and "rename column provider_updated_at to observed_at" in observation_migration and "rename constraint paystack_refund_snapshot_payment_timestamp_unique" in observation_migration and "paystack_refund_snapshot_payment_observation_unique" in observation_migration,
     "refund snapshot RLS and browser access are locked down": "enable row level security" in refund and "from public, anon, authenticated, service_role" in refund,
     "trusted reconciliation appends snapshots": "insert into private.paystack_refund_reconciliation_snapshots" in refund,
     "reconciliation RPC remains service-role-only": "revoke all on function public.reconcile_paystack_refund_totals" in refund_baseline and "to service_role" in refund_baseline,
@@ -40,6 +41,16 @@ checks.update({
     "processed admin retries require Paystack to confirm processed status": 'claim.request_status === "processed"' in refund_edge and '!== "processed"' in refund_edge,
     "duplicate processed webhooks retry authoritative reconciliation": "matchingCompleted.length === 1" in webhook and "requests = matchingCompleted" in webhook,
     "refund claim records original request status": 'request_status:"approved"|"processing"|"needs_attention"|"processed"' in refund_helper,
+})
+
+webhook_helpers = Path("supabase/functions/paystack-webhook/helpers.ts").read_text()
+admin_helpers = Path("supabase/functions/admin-submit-trip-refund/refund_submission_helpers.ts").read_text()
+webhook_index = Path("supabase/functions/paystack-webhook/index.ts").read_text()
+admin_index = Path("supabase/functions/admin-submit-trip-refund/index.ts").read_text()
+checks.update({
+    "refund snapshot timestamps are observation-start times": "rename column provider_updated_at to observed_at" in observation_migration and "p_observed_at" in observation_migration,
+    "refund reconciliation performs two identical complete scans": webhook_helpers.count("const first = await scan();") == 1 and "const second = await scan();" in webhook_helpers and "const first = await scan();" in admin_helpers and "const second = await scan();" in admin_helpers,
+    "both Paystack callers pass observation timestamps": "p_observed_at: providerTotals.observedAt" in webhook_index and "p_observed_at: providerTotals.observedAt" in admin_index,
 })
 
 for label, ok in checks.items():
