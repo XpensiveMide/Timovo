@@ -3064,6 +3064,42 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #notificationPanel #notificationList>.bookingitem,#notificationPanel #notificationList>article,#notificationPanel #notificationList>div{padding:10px}
 }
 </style>
+
+<style id="timovo-admin-control-tower-modules-v3">
+/* Admin control-tower modules: clearer record tools, tracking readiness and partner readiness. */
+#adminDashboard .ct-section{min-width:0;margin:10px 0;padding:clamp(12px,2vw,18px);border:1px solid rgba(207,220,212,.22);border-radius:15px;background:linear-gradient(145deg,#172720,#20362d);color:#f7f6ef;box-shadow:0 8px 22px rgba(8,19,14,.12)}
+#adminDashboard .ct-section h3{margin:0 0 7px;color:#f7f6ef;font-size:clamp(16px,2vw,19px);letter-spacing:-.02em}
+#adminDashboard .ct-section h4{margin:10px 0 6px;color:#f1dfb8;font-size:13px}
+#adminDashboard .ct-section .muted{color:rgba(247,246,239,.7);font-size:11px;line-height:1.5}
+#adminDashboard .ct-module-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#adminDashboard .ct-status-pill{display:inline-flex;align-items:center;min-height:26px;padding:5px 9px;border:1px solid rgba(224,196,143,.38);border-radius:99px;color:#f0d9a9;font-size:9px;font-weight:850;letter-spacing:.08em}
+#adminDashboard .ct-module-note{margin:10px 0;padding:12px;border:1px solid rgba(225,198,146,.22);border-radius:12px;background:rgba(255,255,255,.045);color:rgba(247,246,239,.76);font-size:11px;line-height:1.55}
+#adminDashboard .ct-module-note b{display:block;margin-bottom:4px;color:#f0d9a9;font-size:12px}
+#adminDashboard #ctRecords>div{min-width:0}
+#adminDashboard #ctRecords select,#adminDashboard #ctRecords input{width:100%;min-width:0;min-height:44px;border:1px solid rgba(222,231,221,.25);border-radius:10px;background:#fff;color:#20352c;padding:10px 12px;font-size:14px}
+#adminDashboard #ctRecords button{min-height:44px;border-radius:10px}
+#adminDashboard #ctRecords #ctRecordResults{display:grid;gap:8px;margin-top:10px;min-width:0}
+#adminDashboard #ctRecords #ctRecordResults>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#adminDashboard #ctTracking .ct-module-note{max-width:760px}
+#adminDashboard #ctVendors .ct-vendor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+#adminDashboard #ctVendors .ct-vendor-card{min-width:0;padding:12px;border:1px solid rgba(222,231,221,.17);border-radius:12px;background:rgba(255,255,255,.045)}
+#adminDashboard #ctVendors .ct-vendor-card h4{margin:7px 0 5px;color:#fff;font-size:12px;line-height:1.35}
+#adminDashboard #ctVendors .ct-vendor-card p{margin:0 0 8px;color:rgba(247,246,239,.72);font-size:10px;line-height:1.5}
+#adminDashboard #ctVendors .ct-vendor-card small{display:block;color:#e6c98f;font-size:9px;line-height:1.4}
+#adminDashboard #ctVendors .ct-vendor-symbol{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(224,196,143,.14);color:#f0d9a9;font-size:10px;font-weight:850}
+#adminDashboard #ctVendors .ct-vendor-process{padding:12px;border:1px solid rgba(222,231,221,.17);border-radius:12px;background:rgba(255,255,255,.035)}
+#adminDashboard #ctVendors .ct-vendor-process ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 18px;padding-left:20px}
+#adminDashboard #ctVendors .ct-vendor-process li{padding-left:2px;color:#e7d4aa;font-size:11px;line-height:1.4}
+#adminDashboard #ctVendors .ct-vendor-process li span{display:block;margin-top:3px;color:rgba(247,246,239,.68);font-size:10px;line-height:1.45}
+@media(max-width:680px){
+ #adminDashboard .ct-section{padding:12px;border-radius:13px}
+ #adminDashboard #ctVendors .ct-vendor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #adminDashboard #ctVendors .ct-vendor-card{padding:10px}
+ #adminDashboard #ctVendors .ct-vendor-process ol{grid-template-columns:1fr;gap:8px}
+ #adminDashboard #ctRecords>div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:380px){#adminDashboard #ctVendors .ct-vendor-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <header class="top">
