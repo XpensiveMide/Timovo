@@ -1360,6 +1360,23 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 </div>
 <div id="roleDashboardWorkspace" class="timovo-role-workspace" aria-label="Your role workspace"></div>
 </section>
+<section class="panel hidden" id="passengerRewardsPanel" style="margin-top:14px">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+  <div><small class="muted" style="font-weight:800;letter-spacing:1px">TIMOVO PASSENGER BENEFITS</small><h2 style="margin:5px 0">My rewards</h2><p class="muted" style="margin:0">Earn points on completed rides and invite friends to TIMOVO.</p></div>
+  <button class="secondary" type="button" onclick="loadPassengerRewards()">Refresh rewards</button>
+ </div>
+ <div class="inlineactions" style="margin:14px 0">
+  <div class="bookingitem"><small class="muted">Available points</small><h2 id="passengerRewardBalance" style="margin:4px 0">—</h2></div>
+  <div class="bookingitem"><small class="muted">Lifetime points</small><h2 id="passengerRewardLifetime" style="margin:4px 0">—</h2></div>
+  <div class="bookingitem"><small class="muted">Traveller level</small><h2 id="passengerRewardTier" style="margin:4px 0;text-transform:capitalize">—</h2></div>
+ </div>
+ <label for="passengerReferralCode">Your referral code</label>
+ <div class="inlineactions"><input id="passengerReferralCode" readonly aria-label="Your referral code"><button class="secondary" type="button" onclick="copyPassengerReferralCode()">Copy code</button></div>
+ <label for="applyPassengerReferral" style="margin-top:12px">Have a friend's referral code?</label>
+ <div class="inlineactions"><input id="applyPassengerReferral" maxlength="20" placeholder="Enter referral code"><button class="primary" type="button" onclick="applyPassengerReferralCode()">Apply code</button></div>
+ <p id="passengerRewardsMessage" class="muted" aria-live="polite">Rewards will be available after this feature is enabled for your account.</p>
+ <p class="muted" style="font-size:12px">Points are earned only on eligible completed rides. Referral bonuses are subject to eligibility and abuse checks. Points cannot currently be redeemed for cash or discounts.</p>
+</section>
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
  <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
@@ -2422,6 +2439,7 @@ function renderTimovoRoleQuickAccess(role){
   passenger:[
    ["Book a ride","Choose a service and enter your journey","booking"],
    ["My bookings","View trip requests and journey history","passengerBookingsPanel"],
+   ["My rewards","Points, traveller level and referrals","passengerRewardsPanel"],
    ["Notifications","Booking and account updates","notificationPanel"],
    ["Safety & support","Trusted contacts and trip issue reporting","safetySupportPanel"],
    ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"],
@@ -4707,6 +4725,41 @@ async function submitSupportCase(){
  }finally{
   if(currentUser?.id===userId)button.disabled=false;
  }
+}
+
+async function loadPassengerRewards(){
+ const host=document.getElementById("passengerRewardsMessage");
+ if(!currentUser){if(host)host.textContent="Sign in to view your rewards.";return;}
+ const userId=currentUser.id;
+ if(host)host.textContent="Loading your rewards…";
+ const {data,error}=await db.rpc("timovo_get_my_rewards");
+ if(currentUser?.id!==userId)return;
+ if(error){if(host)host.textContent="Passenger rewards are not enabled yet. Your account and booking history have not been changed.";return;}
+ const row=Array.isArray(data)?data[0]:data;
+ if(!row){if(host)host.textContent="Your rewards account is not available yet.";return;}
+ document.getElementById("passengerRewardBalance").textContent=Number(row.points_balance||0).toLocaleString();
+ document.getElementById("passengerRewardLifetime").textContent=Number(row.lifetime_points||0).toLocaleString();
+ document.getElementById("passengerRewardTier").textContent=row.tier||"starter";
+ document.getElementById("passengerReferralCode").value=row.referral_code||"";
+ if(host)host.textContent="Your rewards account is up to date.";
+}
+async function copyPassengerReferralCode(){
+ const input=document.getElementById("passengerReferralCode");
+ if(!input?.value)return;
+ try{await navigator.clipboard.writeText(input.value);message("passengerRewardsMessage","Referral code copied.");}
+ catch(_){input.focus();input.select();message("passengerRewardsMessage","Select and copy your referral code.");}
+}
+async function applyPassengerReferralCode(){
+ const input=document.getElementById("applyPassengerReferral");
+ const code=(input?.value||"").trim().toUpperCase();
+ if(!code){message("passengerRewardsMessage","Enter a referral code first.");return;}
+ const userId=currentUser?.id;
+ if(!userId){message("passengerRewardsMessage","Sign in to apply a referral code.");return;}
+ const {data,error}=await db.rpc("timovo_set_passenger_referral",{p_referral_code:code});
+ if(currentUser?.id!==userId)return;
+ if(error){message("passengerRewardsMessage","We couldn't apply that code. Check it and try again.");return;}
+ message("passengerRewardsMessage",data?"Referral code applied. Your friend earns a bonus after your first completed ride.":"That code is invalid, already used or belongs to your account.");
+ if(data&&input)input.value="";
 }
 
 let latestPassengerBookingsLoad=0;
