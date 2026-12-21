@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-sql = Path("supabase/migrations/20261221000400_passenger_rewards_disabled_foundation.sql").read_text()
+sql = Path("supabase/migrations/20261221120729_passenger_rewards_disabled_foundation.sql").read_text()
 checks = {
     "program is constrained off": "enabled boolean not null default false check (enabled = false)" in sql,
     "program seed is disabled": "values (1, false, 'POINTS')" in sql,
@@ -14,6 +14,23 @@ checks = {
     "own-row policies require active session": sql.count("private.timovo_session_is_active()") == 2,
     "no award RPC or trigger is introduced": not re.search(r"create\s+(?:or replace\s+)?function\s+public\.", sql, re.I) and "after update" not in sql.lower(),
 }
+
+refund = Path("supabase/migrations/20261221122148_paystack_refund_reconciliation_snapshot_history.sql").read_text()
+refund_baseline = Path("supabase/migrations/202612100014_paystack_refund_reconciliation.sql").read_text()
+ledger_hardening = Path("supabase/migrations/20261221121055_passenger_rewards_ledger_service_role_append_only.sql").read_text()
+trip_award_index = Path("supabase/migrations/20261221121523_passenger_rewards_one_trip_award_per_booking.sql").read_text()
+smoke = Path("supabase/tests/passenger_rewards_migration_smoke.sql").read_text()
+checks.update({
+    "refund snapshot history is private": "create table private.paystack_refund_reconciliation_snapshots" in refund,
+    "refund snapshots are unique per payment timestamp": "unique (payment_attempt_id, provider_updated_at)" in refund,
+    "refund snapshot RLS and browser access are locked down": "enable row level security" in refund and "from public, anon, authenticated, service_role" in refund,
+    "trusted reconciliation appends snapshots": "insert into private.paystack_refund_reconciliation_snapshots" in refund,
+    "reconciliation RPC remains service-role-only": "revoke all on function public.reconcile_paystack_refund_totals" in refund_baseline and "to service_role" in refund_baseline,
+    "service role cannot rewrite rewards ledger": "revoke update, delete, truncate" in ledger_hardening,
+    "one trip-earned award per booking is enforced": "where entry_type = 'trip_earned'" in trip_award_index,
+    "refund retry and stale/conflict cases are covered": all(term in smoke for term in ["Identical refund retry", "Stale refund snapshot", "Conflicting same-timestamp"]),
+})
+
 for label, ok in checks.items():
     print(("PASS" if ok else "FAIL") + ": " + label)
 if not all(checks.values()):
