@@ -9849,8 +9849,8 @@ async function loadAdminRefundQueue(){
   if (!isCurrentAdminLoad()) return;
    };
    actions.append(approve,reject);card.appendChild(actions);
-  }else if(item.status==="approved"||item.status==="processing"){
-   const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent="Submit / reconcile with Paystack";
+  }else if(["approved","processing","needs_attention"].includes(item.status)){
+   const submit=document.createElement("button");submit.className="primary";submit.type="button";submit.textContent=item.status==="approved"?"Submit approved refund":"Reconcile existing Paystack refund";
    submit.onclick=async()=>{submit.disabled=true;await submitAdminTripRefund(item.id,status);await loadAdminRefundQueue();};
    card.appendChild(submit);
   }else if(item.provider_refund_reference){
