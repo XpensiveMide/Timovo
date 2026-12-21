@@ -5817,21 +5817,6 @@ db.auth.onAuthStateChange((event,session)=>{
 async function loadBookings(){
  const loadId=++latestPassengerBookingsLoad;
  const userId=currentUser?.id||null;
- try{
-  await syncDispatchRealtime();
-  if(!isCurrentPassengerBookingsLoad())return;
-  await loadBookingsInternal(loadId);
- }
- catch(_){
-  if(!isCurrentPassengerBookingsLoad())return;
-  const history=document.getElementById("bookingHistory");
-  if(history)history.textContent="Your bookings could not be confirmed because the connection was interrupted. Check your connection and refresh My bookings.";
- }
-}
-
-async function loadBookings(){
- const loadId=++latestPassengerBookingsLoad;
- const userId=currentUser?.id||null;
  const role=window.timovoAccountRole;
  const isCurrentPassengerBookingsLoad=()=>loadId===latestPassengerBookingsLoad&&currentUser?.id===userId&&window.timovoAccountRole===role&&role==="passenger";
  if(!isCurrentPassengerBookingsLoad())return;
