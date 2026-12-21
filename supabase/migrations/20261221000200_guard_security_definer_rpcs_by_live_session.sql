@@ -60,7 +60,7 @@ begin
       -- preserving every existing declaration and authorization check.
       -- pg_get_functiondef emits the executable block BEGIN on its own line.
       -- Match that line rather than the word BEGIN in a preceding comment/string.
-      v_begin_pos := position(E'\\nBEGIN' in upper(v_body));
+      v_begin_pos := position(E'\nBEGIN' in upper(v_body));
       if v_begin_pos = 0 then
         raise exception 'Could not locate PL/pgSQL BEGIN for %', r.proname;
       end if;
