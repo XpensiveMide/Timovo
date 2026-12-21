@@ -11275,11 +11275,18 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   const recent=document.createElement("div");
   if(!data.recent_entries?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No earnings entries have been posted yet.";recent.append(empty);}
   else data.recent_entries.forEach(entry=>{const row=document.createElement("div");row.className="offeritem";row.style.margin="5px 0";const label=document.createElement("strong");label.textContent=String(entry.entry_type||"Entry").replaceAll("_"," ");const amount=document.createElement("span");amount.style.cssText="float:right;font-weight:800";amount.textContent=money(entry.amount);const detail=document.createElement("small");detail.className="muted";detail.style.display="block";detail.textContent=entry.description||new Date(entry.created_at).toLocaleDateString("en-NG");row.append(label,amount,detail);recent.append(row);});
+  const requestTitle=document.createElement("strong");requestTitle.textContent="Request a payout";
+  const requestBox=document.createElement("div");requestBox.className="offeritem";requestBox.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center";
+  const amountInput=document.createElement("input");amountInput.type="number";amountInput.min="1000";amountInput.step="0.01";amountInput.inputMode="decimal";amountInput.placeholder="Amount (minimum ₦1,000)";amountInput.setAttribute("aria-label","Payout amount in naira");amountInput.style.minWidth="0";
+  const requestButton=document.createElement("button");requestButton.type="button";requestButton.textContent="Request";requestButton.className="primary";
+  const requestNote=document.createElement("small");requestNote.className="muted";requestNote.style.gridColumn="1 / -1";requestNote.textContent="Requests require an approved driver account and sufficient available earnings. An administrator must review the request; no transfer is initiated here.";
+  requestButton.addEventListener("click",async()=>{const amount=Number(amountInput.value);if(!Number.isFinite(amount)||amount<1000){requestNote.textContent="Enter at least ₦1,000.";return;}requestButton.disabled=true;requestButton.textContent="Submitting…";try{const {data,error}=await db.rpc("timovo_request_driver_payout",{p_amount:amount});if(error)throw error;requestNote.textContent=data?.message||"Payout request recorded for review.";loadedUser=null;await load();}catch(error){requestNote.textContent=error?.message||"Could not submit payout request. Please try again.";}finally{requestButton.disabled=false;requestButton.textContent="Request";}});
+  requestBox.append(amountInput,requestButton,requestNote);
   const payoutTitle=document.createElement("strong");payoutTitle.textContent="Payout requests";
   const payouts=document.createElement("div");
   if(!data.recent_payouts?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No payout requests yet. Payouts will become available after payment and bank-transfer verification are enabled.";payouts.append(empty);}
   else data.recent_payouts.forEach(item=>{const row=document.createElement("p");row.className="muted";row.textContent=money(item.amount)+" · "+String(item.status).replaceAll("_"," ");payouts.append(row);});
-  content.replaceChildren(summary,recentTitle,recent,payoutTitle,payouts);
+  content.replaceChildren(summary,recentTitle,recent,requestTitle,requestBox,payoutTitle,payouts);
  }
  panel.addEventListener("toggle",()=>{if(panel.open)load();});
  window.addEventListener("timovo-auth-changed",()=>{loadedUser=null;if(panel.open)load();});
