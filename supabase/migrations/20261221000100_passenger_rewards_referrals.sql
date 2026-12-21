@@ -92,7 +92,7 @@ returns table(points_balance bigint, lifetime_points bigint, tier text, referral
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $\n
 declare caller_id uuid := auth.uid();
 begin
   if caller_id is null then raise exception 'Authentication required'; end if;
@@ -102,10 +102,7 @@ begin
   return query
     select a.points_balance, a.lifetime_points, a.tier, a.referral_code
     from public.passenger_reward_accounts a where a.user_id = caller_id;
-end;
-$;
-
-create or replace function public.timovo_set_passenger_referral(p_referral_code text)
+end;\n$;\n\ncreate or replace function public.timovo_set_passenger_referral(p_referral_code text)
 returns boolean
 language plpgsql
 security definer
