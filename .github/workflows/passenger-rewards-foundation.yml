@@ -1,0 +1,22 @@
+name: Passenger rewards foundation checks
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*passenger_rewards*'
+      - 'supabase/tests/check_passenger_rewards_foundation.py'
+      - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*passenger_rewards*'
+      - 'supabase/tests/check_passenger_rewards_foundation.py'
+      - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
+jobs:
+  rewards-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: python supabase/tests/check_passenger_rewards_foundation.py
