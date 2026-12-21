@@ -1610,6 +1610,7 @@ footer{padding:9px 10px 12px!important}
    <input id="password" type="password" minlength="12" maxlength="72" placeholder="Create a strong password" autocomplete="new-password">
    <p id="authPasswordHint" class="muted">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
   </div>
+  <div class="field" id="signupReferralField"><label for="signupReferralCode">REFERRAL CODE <small class="muted">OPTIONAL</small></label><input id="signupReferralCode" type="text" maxlength="12" minlength="8" placeholder="Enter a friend’s code" autocomplete="off" autocapitalize="characters" spellcheck="false"><small class="muted">If someone invited you, enter their code. One code can be applied per account.</small></div>
   <div id="signupConsent" class="timovo-signup-consent">
    <label class="timovo-consent-row"><input id="signupConsentAccepted" type="checkbox" required><span>I'm 18+ and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</span></label>
    <input id="signupMarketingOptIn" type="checkbox" class="hidden" aria-hidden="true" tabindex="-1">
@@ -1726,7 +1727,32 @@ footer{padding:9px 10px 12px!important}
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">07</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
  </div>
  </details>
- <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
+ <details class="timovo-account-coming" id="timovoRewardsPanel">
+ <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px">
+  <span><strong>Rewards & referrals</strong><small style="display:block">Your referral code and earned points</small></span><em>VIEW</em>
+ </summary>
+ <div style="display:grid;gap:10px;margin-top:13px">
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+   <div class="offeritem"><small class="muted">POINTS BALANCE</small><strong id="timovoRewardsPoints">—</strong></div>
+   <div class="offeritem"><small class="muted">QUALIFIED REFERRALS</small><strong id="timovoRewardsReferrals">—</strong></div>
+  </div>
+  <div class="offeritem"><small class="muted">YOUR PERSONAL REFERRAL CODE</small><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="timovoReferralCode" style="font-size:19px;letter-spacing:2px">Sign in to view</strong><button type="button" class="secondary" id="timovoCopyReferral" onclick="copyTimovoReferralCode()" disabled>Copy code</button></div></div>
+  <p id="timovoRewardsMessage" class="muted" aria-live="polite">Open this section while signed in to load your account rewards.</p>
+  <small class="muted">Points and referral rewards are recorded only after eligible activity is verified. Rewards cannot be purchased or self-awarded.</small>
+ </div>
+</details>
+<details class="timovo-account-coming" id="timovoSavedPlacesPanel">
+ <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px"><span><strong>Saved places</strong><small style="display:block">Keep your frequent destinations handy</small></span><em>VIEW</em></summary>
+ <div style="display:grid;gap:9px;margin-top:12px">
+  <label>Place label<input id="timovoPlaceLabel" maxlength="40" placeholder="e.g. Home, Office or Mum's place"></label>
+  <label>Full address<input id="timovoPlaceAddress" maxlength="240" placeholder="Enter the full pickup or destination address"></label>
+  <label>Place type<select id="timovoPlaceType"><option value="home">Home</option><option value="work">Work</option><option value="other" selected>Other</option></select></label>
+  <button type="button" class="primary" id="timovoSavePlaceButton" onclick="saveTimovoPlace()">Save place</button>
+  <div id="timovoSavedPlacesList" aria-live="polite"><small class="muted">Sign in to view your private saved places.</small></div>
+  <p id="timovoSavedPlacesMessage" class="muted" aria-live="polite"></p>
+ </div>
+</details>
+<div class="timovo-account-coming"><strong>More account services are being prepared</strong><small>Promotions · Family & work · Payments</small><em>IN DEVELOPMENT</em></div>
  <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 
  <div class="timovo-account-subsections" aria-label="TIMOVO account services">
@@ -2595,6 +2621,8 @@ async function register(){
  const password=document.getElementById("password").value;
  const consentAccepted=document.getElementById("signupConsentAccepted").checked;
  const marketingOptIn=document.getElementById("signupMarketingOptIn").checked;
+ const referralCode=(document.getElementById("signupReferralCode")?.value||"").trim().toUpperCase();
+ if(referralCode&&!/^[A-Z0-9]{8,12}$/.test(referralCode)){message("authMessage","Referral codes must contain 8–12 letters or numbers.");return;}
  const resend=document.getElementById("resendConfirmation");
  resend.classList.add("hidden");
  const passwordIssue=timovoPasswordIssue(password);
@@ -2603,7 +2631,7 @@ async function register(){
  if(!consentAccepted){message("authMessage","Confirm that you are 18 or older and accept the Terms of Service and Privacy Notice before creating your TIMOVO account.");return;}
  message("authMessage","Creating your TIMOVO account...");
  try{
-  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName,timovo_consent:{age_confirmed:true,terms_accepted:true,terms_version:TIMOVO_TERMS_VERSION,privacy_version:TIMOVO_PRIVACY_VERSION,marketing_opt_in:marketingOptIn}}}});
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName,...(referralCode?{timovo_referral_code:referralCode}:{}),timovo_consent:{age_confirmed:true,terms_accepted:true,terms_version:TIMOVO_TERMS_VERSION,privacy_version:TIMOVO_PRIVACY_VERSION,marketing_opt_in:marketingOptIn}}}});
   if(error){message("authMessage","Your account could not be created. Check your details and connection, then try again.");return;}
   if(data.session){currentUser=data.user;await refreshAccount();return;}
   if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
@@ -3078,6 +3106,13 @@ async function refreshAccount(knownUser=null){
  if(refreshId!==latestAccountRefresh)return;
  currentUser=data.user;
  const refreshUserId=currentUser?.id||null;
+ if(currentUser?.id&&currentUser.user_metadata?.timovo_referral_code){
+  const referralAttempt=await db.rpc("timovo_apply_referral_code",{p_code:String(currentUser.user_metadata.timovo_referral_code)});
+  if(refreshId!==latestAccountRefresh)return;
+  if(!referralAttempt.error&&referralAttempt.data?.applied){
+   await db.auth.updateUser({data:{timovo_referral_code:null}});
+  }
+ }
  const isCurrentAccount=()=>refreshId===latestAccountRefresh&&(currentUser?.id||null)===refreshUserId;
  const bookingSection=document.getElementById("bookingForm")?.parentElement;
  const serviceSection=document.getElementById("services")?.parentElement;
@@ -6204,6 +6239,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
   <div id="driverWeeklyGoals"></div>
+  <details class="bookingitem" id="timovoDriverFinancePanel"><summary style="cursor:pointer;font-weight:800">Earnings & payouts <small class="muted">Private financial summary</small></summary><div id="timovoDriverFinanceContent" style="display:grid;gap:9px;margin-top:12px"><p class="muted">Open to load your earnings summary.</p></div></details>
   <div id="driverOpenBookings" role="region" aria-label="Available driver booking requests" aria-live="polite" aria-atomic="false"></div>
   <div id="driverActiveTrips" role="region" aria-label="Driver active trips" aria-live="polite" aria-atomic="false"></div>
   <div id="driverCompletedTrips"></div>
@@ -8785,6 +8821,7 @@ async function loadAdminServiceAreas(messageBox) {
           }
           messageBox.textContent = city.city + ", " + city.state + " is now " + (next ? "active." : "inactive.");
           await loadAdminServiceAreas(messageBox);
+
   if (!isCurrentAdminLoad()) return;
         } catch (_) {
           messageBox.textContent = "The connection was interrupted. Refresh the area list and verify its status before retrying.";
@@ -9783,6 +9820,21 @@ async function submitAdminTripRefund(requestId,status){
  }catch(_){status.textContent="Connection interrupted. The request remains recorded; reconcile its Paystack reference before retrying.";}
 }
 
+async function loadAdminPayoutQueue() {
+  const host=document.getElementById("adminApplications");
+  if(!host || !currentUser)return;
+  const panel=document.createElement("section");panel.className="panel";panel.style.margin="12px 0";
+  const heading=document.createElement("h3");heading.textContent="Driver payout monitoring";
+  const note=document.createElement("p");note.className="muted";note.textContent="Read-only financial monitoring. Eligible driver withdrawals are intended to run automatically; administrators do not approve ordinary withdrawals.";
+  const controls=document.createElement("div");controls.className="row";controls.style.flexWrap="wrap";
+  const filter=document.createElement("select");filter.setAttribute("aria-label","Payout status");
+  [["requested","Awaiting processing"],["approved","Approved"],["processing","Processing"],["paid","Paid"],["rejected","Rejected"],["all","All requests"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;filter.append(option);});
+  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh";
+  const list=document.createElement("div");
+  const load=async()=>{list.replaceChildren();refresh.disabled=true;try{const {data,error}=await db.rpc("timovo_admin_list_payout_requests",{p_status:filter.value});if(error)throw error;const rows=Array.isArray(data)?data:[];if(!rows.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No payout records in this category.";list.append(empty);return;}rows.forEach(item=>{const row=document.createElement("article");row.className="bookingitem";row.style.marginTop="9px";const title=document.createElement("strong");title.textContent=money(item.amount)+" · "+String(item.status).replaceAll("_"," ");const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver account: "+item.driver_id+" · Requested: "+new Date(item.requested_at).toLocaleString("en-NG");row.append(title,detail);if(item.admin_note){const noteText=document.createElement("p");noteText.className="muted";noteText.textContent="Exception note: "+item.admin_note;row.append(noteText);}list.append(row);});}catch(error){note.textContent=error?.message||"Payout records unavailable. Confirm administrator MFA and refresh.";}finally{refresh.disabled=false;}};
+  refresh.addEventListener("click",load);filter.addEventListener("change",load);controls.append(filter,refresh);panel.append(heading,note,controls,list);host.prepend(panel);await load();
+}
+
 async function loadAdminDashboard() {
   const loadSequence = ++adminDashboardLoadSequence;
   const expectedAdminUserId = currentUser?.id || null;
@@ -10017,6 +10069,8 @@ async function loadAdminDashboard() {
     }
   }
   area.appendChild(queuePanel);
+  if (!isCurrentAdminLoad()) return;
+  await loadAdminPayoutQueue();
 
   const filters = document.createElement("div");
   filters.className = "servicegrid";
@@ -11140,6 +11194,141 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  });
 })();
 </script>
+
+<script>
+(function(){
+ function byId(id){return document.getElementById(id);}
+ async function loadRewards(){
+  const message=byId("timovoRewardsMessage");
+  const user=window.currentUser||currentUser;
+  if(!user){message.textContent="Please sign in to view your personal rewards and referral code.";return;}
+  message.textContent="Loading your rewards…";
+  const {data,error}=await db.rpc("timovo_get_my_rewards_overview");
+  if(error){message.textContent="Rewards are not available yet. Please try again later.";return;}
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result||typeof result!=="object"){message.textContent="We could not load your rewards. Please try again.";return;}
+  byId("timovoRewardsPoints").textContent=String(result.points_balance??0);
+  byId("timovoRewardsReferrals").textContent=String(result.qualified_referrals??0);
+  byId("timovoReferralCode").textContent=String(result.referral_code||"Not available");
+  byId("timovoCopyReferral").disabled=!result.referral_code;
+  message.textContent="Your account rewards are up to date.";
+ }
+ window.copyTimovoReferralCode=async function(){
+  const code=byId("timovoReferralCode")?.textContent||"";
+  if(!code||code==="Sign in to view"||code==="Not available")return;
+  const message=byId("timovoRewardsMessage");
+  try{await navigator.clipboard.writeText(code);message.textContent="Referral code copied.";}
+  catch(e){message.textContent="Copy is unavailable in this browser. You can select and copy the code manually.";}
+ };
+ byId("timovoRewardsPanel")?.addEventListener("toggle",function(){if(this.open)loadRewards();});
+ window.addEventListener("timovo-auth-changed",function(){if(byId("timovoRewardsPanel")?.open)loadRewards();});
+})();
+</script>
+
+
+<script>
+(function(){
+ const el=id=>document.getElementById(id);
+ const getUser=()=>typeof currentUser!=="undefined"?currentUser:null;
+ async function loadSavedPlaces(){
+  const list=el("timovoSavedPlacesList"),user=getUser();
+  if(!user){list.textContent="Please sign in to view saved places.";return;}
+  list.textContent="Loading saved places…";
+  const {data,error}=await db.from("timovo_saved_places").select("id,label,address,place_type,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30);
+  if(error){list.textContent="Saved places are not available yet. Please try again later.";return;}
+  list.replaceChildren();
+  if(!data?.length){list.textContent="No saved places yet.";return;}
+  data.forEach(place=>{
+   const row=document.createElement("div");row.className="offeritem";row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0";
+   const info=document.createElement("div");info.style.minWidth="0";
+   const title=document.createElement("strong");title.textContent=place.label;
+   const address=document.createElement("small");address.className="muted";address.style.display="block";address.textContent=place.address;
+   const kind=document.createElement("small");kind.className="muted";kind.textContent=place.place_type==="home"?"Home":place.place_type==="work"?"Work":"Other";
+   info.append(title,address,kind);
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.addEventListener("click",()=>deleteTimovoPlace(place.id));
+   row.append(info,remove);list.append(row);
+  });
+ }
+ window.saveTimovoPlace=async function(){
+  const user=getUser(),label=el("timovoPlaceLabel").value.trim(),address=el("timovoPlaceAddress").value.trim(),place_type=el("timovoPlaceType").value,msg=el("timovoSavedPlacesMessage");
+  if(!user){msg.textContent="Please sign in first.";return;}
+  if(label.length<1||address.length<3){msg.textContent="Enter a label and a full address.";return;}
+  el("timovoSavePlaceButton").disabled=true;msg.textContent="Saving…";
+  const {error}=await db.from("timovo_saved_places").insert({user_id:user.id,label,address,place_type});
+  el("timovoSavePlaceButton").disabled=false;
+  if(error){msg.textContent="Could not save this place. Please try again.";return;}
+  el("timovoPlaceLabel").value="";el("timovoPlaceAddress").value="";msg.textContent="Place saved privately to your account.";await loadSavedPlaces();
+ };
+ window.deleteTimovoPlace=async function(id){
+  const user=getUser(),msg=el("timovoSavedPlacesMessage");if(!user)return;
+  const {error}=await db.from("timovo_saved_places").delete().eq("id",id).eq("user_id",user.id);
+  msg.textContent=error?"Could not remove this place. Please try again.":"Saved place removed.";
+  if(!error)await loadSavedPlaces();
+ };
+ el("timovoSavedPlacesPanel")?.addEventListener("toggle",function(){if(this.open)loadSavedPlaces();});
+})();
+</script>
+
+
+<script>
+(function(){
+ const panel=document.getElementById("timovoDriverFinancePanel");
+ const content=document.getElementById("timovoDriverFinanceContent");
+ if(!panel||!content)return;
+ let loadedUser=null;
+ const money=value=>"₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+ async function load(){
+  const user=typeof currentUser!=="undefined"?currentUser:null;
+  if(!user?.id){content.textContent="Sign in with your driver account to view financial records.";return;}
+  if(loadedUser===user.id)return;
+  loadedUser=user.id;content.textContent="Loading your financial summary…";
+  const {data,error}=await db.rpc("timovo_get_my_driver_financials");
+  if(error){loadedUser=null;content.textContent="Your financial summary is not available yet. Please try again later.";return;}
+  if(!data?.driver_found){content.textContent="No driver account is linked to this sign-in.";return;}
+  const summary=document.createElement("div");
+  summary.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
+  const cards=[["Available balance",data.available_balance],["Trip earnings",data.trip_earnings],["Pending payouts",data.pending_payouts],["Withdrawn",data.payouts_paid]];
+  cards.forEach(([label,value])=>{const card=document.createElement("div");card.className="offeritem";const small=document.createElement("small");small.className="muted";small.textContent=label.toUpperCase();const strong=document.createElement("strong");strong.style.display="block";strong.textContent=money(value);card.append(small,strong);summary.append(card);});const ledgerNote=document.createElement("small");ledgerNote.className="muted";ledgerNote.textContent="Adjustments: "+money(data.adjustments)+" · Refund reversals: "+money(data.refunds_reversed);summary.append(ledgerNote);
+  const recentTitle=document.createElement("strong");recentTitle.textContent="Recent ledger entries";
+  const recent=document.createElement("div");
+  if(!data.recent_entries?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No earnings entries have been posted yet.";recent.append(empty);}
+  else data.recent_entries.forEach(entry=>{const row=document.createElement("div");row.className="offeritem";row.style.margin="5px 0";const label=document.createElement("strong");label.textContent=String(entry.entry_type||"Entry").replaceAll("_"," ");const amount=document.createElement("span");amount.style.cssText="float:right;font-weight:800";amount.textContent=money(entry.amount);const detail=document.createElement("small");detail.className="muted";detail.style.display="block";detail.textContent=entry.description||new Date(entry.created_at).toLocaleDateString("en-NG");row.append(label,amount,detail);recent.append(row);});
+  const requestTitle=document.createElement("strong");requestTitle.textContent="Request a payout";
+  const requestBox=document.createElement("div");requestBox.className="offeritem";requestBox.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center";
+  const amountInput=document.createElement("input");amountInput.type="number";amountInput.min="1000";amountInput.step="0.01";amountInput.inputMode="decimal";amountInput.placeholder="Amount (minimum ₦1,000)";amountInput.setAttribute("aria-label","Payout amount in naira");amountInput.style.minWidth="0";
+  const requestButton=document.createElement("button");requestButton.type="button";requestButton.textContent="Request withdrawal";requestButton.className="primary";
+  const requestNote=document.createElement("small");requestNote.className="muted";requestNote.style.gridColumn="1 / -1";requestNote.textContent="Requires an approved driver account and sufficient available earnings. Ordinary eligible withdrawals will not require administrator approval. Automatic bank transfers are not enabled yet.";
+  requestButton.addEventListener("click",async()=>{const amount=Number(amountInput.value);if(!Number.isFinite(amount)||amount<1000){requestNote.textContent="Enter at least ₦1,000.";return;}requestButton.disabled=true;requestButton.textContent="Submitting…";try{const {data,error}=await db.rpc("timovo_request_driver_payout",{p_amount:amount});if(error)throw error;requestNote.textContent=data?.message||"Withdrawal request recorded.";loadedUser=null;await load();}catch(error){requestNote.textContent=error?.message||"Could not submit payout request. Please try again.";}finally{requestButton.disabled=false;requestButton.textContent="Request withdrawal";}});
+  requestBox.append(amountInput,requestButton,requestNote);
+  const payoutTitle=document.createElement("strong");payoutTitle.textContent="Payout requests";
+  const payouts=document.createElement("div");
+  if(!data.recent_payouts?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No payout requests yet. Payouts will become available after payment and bank-transfer verification are enabled.";payouts.append(empty);}
+  else data.recent_payouts.forEach(item=>{const row=document.createElement("p");row.className="muted";row.textContent=money(item.amount)+" · "+String(item.status).replaceAll("_"," ");payouts.append(row);});
+  const auditTitle=document.createElement("strong");auditTitle.textContent="Withdrawal activity & audit trail";
+  const audit=document.createElement("div");
+  try{const {data:auditRows,error:auditError}=await db.rpc("timovo_get_my_payout_audit",{p_limit:10});if(auditError)throw auditError;if(!Array.isArray(auditRows)||!auditRows.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No withdrawal events recorded yet.";audit.append(empty);}else auditRows.forEach(event=>{const row=document.createElement("p");row.className="muted";row.textContent=money(event.amount)+" · "+String(event.action||"event").replaceAll("_"," ")+" · "+new Date(event.created_at).toLocaleString("en-NG");audit.append(row);});}catch(_){const unavailable=document.createElement("p");unavailable.className="muted";unavailable.textContent="Withdrawal audit history is temporarily unavailable.";audit.append(unavailable);}
+  const bankTitle=document.createElement("strong");bankTitle.textContent="Verified withdrawal bank account";
+  const bankBox=document.createElement("div");bankBox.className="offeritem";bankBox.style.display="grid";bankBox.style.gap="9px";
+  const bankNote=document.createElement("small");bankNote.className="muted";bankNote.textContent="Your full account number is sent securely to Paystack for verification and is never stored by TIMOVO.";
+  const {data:recipient,error:recipientError}=await db.from("timovo_driver_payout_recipients").select("account_name,account_last4,bank_name,verified_at").eq("driver_id",user.id).maybeSingle();
+  if(recipientError){bankNote.textContent="Bank-account setup is not available until the secure payout-account service is activated.";}
+  else if(recipient){const verified=document.createElement("strong");verified.textContent=recipient.bank_name+" · ****"+recipient.account_last4;const accountName=document.createElement("small");accountName.className="muted";accountName.textContent=recipient.account_name+" · Verified "+new Date(recipient.verified_at).toLocaleDateString("en-NG");bankBox.append(verified,accountName,bankNote);}
+  else{
+    const bankSelect=document.createElement("select");bankSelect.setAttribute("aria-label","Select your bank");bankSelect.append(new Option("Loading Nigerian banks…",""));
+    const accountInput=document.createElement("input");accountInput.type="text";accountInput.inputMode="numeric";accountInput.maxLength=10;accountInput.placeholder="10-digit bank account number";accountInput.setAttribute("aria-label","Bank account number");
+    const saveBank=document.createElement("button");saveBank.type="button";saveBank.className="primary";saveBank.textContent="Verify and save bank account";
+    const bankStatus=document.createElement("small");bankStatus.className="muted";bankStatus.textContent="Only an approved driver can register a withdrawal account.";
+    bankBox.append(bankSelect,accountInput,saveBank,bankStatus,bankNote);
+    try{const {data:sessionData}=await db.auth.getSession();const accessToken=sessionData?.session?.access_token;if(!accessToken)throw new Error("Sign in again to load the bank directory.");const response=await fetch(SUPABASE_URL+"/functions/v1/timovo-register-payout-recipient",{method:"GET",headers:{Authorization:"Bearer "+accessToken,apikey:SUPABASE_KEY}});const result=await response.json();if(!response.ok||!Array.isArray(result.banks))throw new Error(result.error||"Bank directory unavailable.");bankSelect.replaceChildren(new Option("Choose your bank",""));result.banks.forEach(bank=>bankSelect.append(new Option(bank.name,bank.code)));}catch(error){bankSelect.replaceChildren(new Option("Bank list unavailable",""));bankStatus.textContent=error?.message||"Could not load banks.";}
+    saveBank.addEventListener("click",async()=>{const accountNumber=accountInput.value.trim();if(!bankSelect.value||!/^\\d{10}$/.test(accountNumber)){bankStatus.textContent="Select your bank and enter a valid 10-digit account number.";return;}saveBank.disabled=true;saveBank.textContent="Verifying…";try{const {data:result,error}=await db.functions.invoke("timovo-register-payout-recipient",{body:{bank_code:bankSelect.value,account_number:accountNumber}});if(error||!result?.registered)throw new Error(result?.error||error?.message||"Bank account could not be verified.");bankStatus.textContent=result.message||"Bank account verified.";loadedUser=null;await load();}catch(error){bankStatus.textContent=error?.message||"Bank verification failed. Try again later.";}finally{saveBank.disabled=false;saveBank.textContent="Verify and save bank account";}});
+  }
+  content.replaceChildren(summary,recentTitle,recent,bankTitle,bankBox,requestTitle,requestBox,payoutTitle,payouts,auditTitle,audit);
+ }
+ panel.addEventListener("toggle",()=>{if(panel.open)load();});
+ window.addEventListener("timovo-auth-changed",()=>{loadedUser=null;if(panel.open)load();});
+})();
+</script>
+
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b940f2552f16401980fb7bc7e22ec398"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

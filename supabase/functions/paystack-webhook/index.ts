@@ -3,7 +3,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
 async function hmacSha512(secret: string, message: Uint8Array) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, message)));
+  const messageBuffer = new ArrayBuffer(message.byteLength);
+  new Uint8Array(messageBuffer).set(message);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, messageBuffer)));
 }
 function constantTimeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -78,6 +80,48 @@ Deno.serve(async (req) => {
   let event: any;
   try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response("Invalid JSON", { status: 400 }); }
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // Transfer webhooks are reconciled against Paystack's transfer verification API.
+  // The signed webhook alone never changes a driver's available balance.
+  const transferEvents = new Set(["transfer.success", "transfer.failed", "transfer.reversed"]);
+  if (transferEvents.has(String(event?.event))) {
+    const data = event.data ?? {};
+    const transferReference = String(data.reference ?? "");
+    if (!transferReference) return new Response("Transfer reference missing", { status: 400 });
+    const { data: payout, error: payoutError } = await admin.from("timovo_driver_payout_requests")
+      .select("id,driver_id,amount,currency,status,provider_reference,transfer_code")
+      .eq("provider_reference", transferReference).maybeSingle();
+    if (payoutError || !payout) return new Response("Unknown driver payout", { status: 404 });
+
+    const verifyResponse = await fetch("https://api.paystack.co/transfer/verify/" + encodeURIComponent(transferReference), {
+      headers: { Authorization: "Bearer " + secretKey },
+    });
+    const verification = await verifyResponse.json().catch(() => ({}));
+    const transfer = verification?.data;
+    if (!verifyResponse.ok || !verification?.status || !transfer ||
+        String(transfer.reference) !== transferReference ||
+        Number(transfer.amount) !== Math.round(Number(payout.amount) * 100) ||
+        String(transfer.currency ?? "NGN") !== "NGN") {
+      return new Response("Transfer verification mismatch; payout remains reserved", { status: 409 });
+    }
+    const verifiedStatus = String(transfer.status ?? "").toLowerCase();
+    const payoutId = payout.id;
+    const transferCode = String(transfer.transfer_code ?? payout.transfer_code ?? "");
+    if (verifiedStatus === "success" || verifiedStatus === "failed" || verifiedStatus === "reversed") {
+      const { data: finalized, error: finalizeError } = await admin.rpc("timovo_finalize_driver_payout", {
+        p_request_id: payoutId,
+        p_provider_reference: transferReference,
+        p_result: verifiedStatus,
+        p_transfer_code: transferCode || null,
+        p_reason: "Paystack confirmed transfer status: " + verifiedStatus,
+      });
+      if (finalizeError || !finalized?.finalized) {
+        return new Response("Verified transfer needs atomic ledger reconciliation", { status: 500 });
+      }
+      return new Response("Transfer reconciled", { status: 200 });
+    }
+    return new Response("Transfer is still processing", { status: 200 });
+  }
 
   const refundEvents: Record<string, string> = {
     "refund.pending": "pending",
@@ -165,6 +209,12 @@ Deno.serve(async (req) => {
         p_currency: attempt.currency, p_provider_updated_at: providerTotals.updatedAt,
       });
       if (reconcileError) return new Response("Refund processed but payment totals need reconciliation", { status: 500 });
+      // Once the authoritative cumulative refund total is stored, reverse the
+      // corresponding driver net and platform fee if trip earnings were posted.
+      const { error: earningsRefundError } = await admin.rpc("timovo_reconcile_trip_refund", {
+        p_payment_reference: transactionReference,
+      });
+      if (earningsRefundError) return new Response("Refund totals are recorded but trip earnings need reconciliation", { status: 500 });
     }
     return new Response("OK", { status: 200 });
   }
