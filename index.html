@@ -11380,6 +11380,25 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  #adminDashboard .ct-main{width:100%;min-width:0}
 }
 @media(prefers-reduced-motion:reduce){#accountSettingsHub *,#driverDashboard *,#adminDashboard *{scroll-behavior:auto!important;transition:none!important}}
+#smartBookingPanel{padding:clamp(14px,2vw,20px)!important;border-radius:18px!important;box-shadow:0 14px 32px rgba(8,26,39,.07)!important}
+#smartBookingPanel .timovo-ai-launch-btn{width:100%;min-height:68px;padding:14px 16px!important;border:1px solid rgba(215,182,109,.55)!important;border-radius:15px!important;background:linear-gradient(115deg,#091d2a,#183b42)!important;color:#fff!important;box-shadow:0 10px 24px rgba(8,26,39,.13)!important}
+#smartBookingPanel .timovo-ai-launch-btn b{font-size:13px!important;color:#f1d99e!important}
+#smartBookingPanel .timovo-ai-launch-btn small{font-size:10px!important;color:#d0dbd5!important}
+#smartBookingPanel .timovo-ai-launch-btn .ai-launch-orb{background:rgba(198,243,106,.13)!important;color:#d8f58f!important}
+#passengerBenefitsPanel{padding:clamp(14px,2vw,20px)!important;border:1px solid rgba(215,182,109,.4)!important;border-radius:18px!important;background:linear-gradient(145deg,#fff,#f7f9f4)!important}
+#passengerBenefitsPanel .timovo-benefits-head small{font-size:9px;letter-spacing:1.6px;font-weight:900;color:#8d784b}
+#passengerBenefitsPanel .timovo-benefits-head h2{margin:6px 0;font-size:clamp(19px,3vw,26px);letter-spacing:-.04em;color:#102630}
+#passengerBenefitsPanel .timovo-benefits-head p{font-size:11px}
+#passengerBenefitsPanel .timovo-benefits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:13px 0}
+#passengerBenefitsPanel .timovo-benefits-grid article{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid #e4ebe2;border-radius:12px;background:#fff}
+#passengerBenefitsPanel .timovo-benefits-grid article b{font-size:9px;color:#a58b52;letter-spacing:1px}
+#passengerBenefitsPanel .timovo-benefits-grid article strong{font-size:11px;color:#19333b}
+#passengerBenefitsPanel .timovo-benefits-grid article span{font-size:10px;line-height:1.45;color:#6b7c76}
+#passengerBenefitsPanel .timovo-benefits-roadmap{display:flex;flex-direction:column;gap:5px;padding:12px;border-radius:12px;background:#f2f5ec;border:1px dashed #d8e1cf}
+#passengerBenefitsPanel .timovo-benefits-roadmap strong{font-size:11px;color:#3d5b35}
+#passengerBenefitsPanel .timovo-benefits-roadmap span,#passengerBenefitsPanel .timovo-benefits-feedback{font-size:10px;line-height:1.5;color:#65756d}
+#passengerBenefitsPanel .timovo-benefits-feedback{margin:9px 1px 0}
+@media(max-width:560px){#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:1fr}}
 </style>
 <script id="timovo-all-role-progressive-disclosure">
 (function(){
@@ -11387,7 +11406,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   const host=document.getElementById("roleDashboardWorkspace");
   if(!host||document.getElementById("passengerBenefitsPanel"))return;
   const panel=document.createElement("section");panel.id="passengerBenefitsPanel";panel.className="panel hidden";
-  panel.innerHTML='<div class="timovo-benefits-head"><small>THE TIMOVO PASSENGER PROMISE</small><h2>Your journey should give you more.</h2><p class="muted">Clear journeys, safer travel and support that stays with you.</p></div><div class="timovo-benefits-grid"><article><b>01</b><strong>Fair, clear fares</strong><span>Review the driver\'s final fare before you decide. No passenger counter-offers.</span></article><article><b>02</b><strong>Verified journeys</strong><span>Check the driver identity, vehicle details and number plate before boarding.</span></article><article><b>03</b><strong>Travel with confidence</strong><span>Use trip sharing, trusted contacts and trip reporting when you need them.</span></article><article><b>04</b><strong>Help when it matters</strong><span>Access trip support for safety concerns, lost items, cancellations and fare disputes.</span></article></div><div class="timovo-benefits-roadmap"><strong>Passenger rewards are being prepared</strong><span>Welcome credits, points, referrals and repeat-traveller benefits will appear here only when secure rewards accounting and redemption are ready. No rewards are being issued yet.</span></div>';
+  panel.innerHTML='<div class="timovo-benefits-head"><small>THE TIMOVO PASSENGER PROMISE</small><h2>Your journey should give you more.</h2><p class="muted">Clear journeys, safer travel and support that stays with you.</p></div><div class="timovo-benefits-grid"><article><b>01</b><strong>Fair, clear fares</strong><span>Review the driver\'s final fare before you decide. No passenger counter-offers.</span></article><article><b>02</b><strong>Verified journeys</strong><span>Check the driver identity, vehicle details and number plate before boarding.</span></article><article><b>03</b><strong>Travel with confidence</strong><span>Use trip sharing, trusted contacts and trip reporting when you need them.</span></article><article><b>04</b><strong>Help when it matters</strong><span>Access trip support for safety concerns, lost items, cancellations and fare disputes.</span></article></div><div class="timovo-benefits-roadmap"><strong>Passenger rewards are being prepared</strong><span>Planned benefits include welcome credits, points, referrals, repeat-traveller rewards, birthday and family offers, student and group promotions, scheduled-ride savings and parcel discounts. These will activate only after secure rewards accounting, eligibility and fraud protection are ready. No credits or points are being issued yet.</span></div><p class="timovo-benefits-feedback">Your ratings and feedback help improve service quality. Passenger and driver rewards remain separate, and promotions will never reduce a driver&#39;s agreed fare.</p>';
   host.appendChild(panel);
  }
  function wrapDriverTools(){
