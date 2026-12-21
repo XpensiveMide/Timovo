@@ -3,6 +3,31 @@ do $test$
 declare
   v_unguarded integer;
 begin
+  -- Exercise live, revoked, and mismatched-owner session decisions.
+  insert into auth.sessions(id,user_id)
+  values ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+  on conflict (id) do update set user_id=excluded.user_id;
+  perform set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+  perform set_config('request.jwt.claims','{"session_id":"11111111-1111-4111-8111-111111111111"}',true);
+  if not private.timovo_session_is_active() then
+    raise exception 'A matching live session was rejected';
+  end if;
+
+  delete from auth.sessions where id='11111111-1111-4111-8111-111111111111';
+  if private.timovo_session_is_active() then
+    raise exception 'A revoked session was accepted';
+  end if;
+
+  insert into auth.sessions(id,user_id)
+  values ('11111111-1111-4111-8111-111111111111','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+  on conflict (id) do update set user_id=excluded.user_id;
+  if private.timovo_session_is_active() then
+    raise exception 'A session belonging to another user was accepted';
+  end if;
+  delete from auth.sessions where id='11111111-1111-4111-8111-111111111111';
+  perform set_config('request.jwt.claim.sub','',true);
+  perform set_config('request.jwt.claims','{}',true);
+
   if to_regprocedure('private.timovo_session_is_active()') is null then
     raise exception 'Missing private session helper';
   end if;
