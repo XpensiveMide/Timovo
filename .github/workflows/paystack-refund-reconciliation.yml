@@ -87,17 +87,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql "postgresql://postgres@localhost:5432/timovo_test" \\
-            --set ON_ERROR_STOP=1 \\
-            --file supabase/migrations/202612100002_prevent_duplicate_open_payments.sql
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/202612100002_prevent_duplicate_open_payments.sql
 
       - name: Test one open Paystack attempt per booking
         env:
           PGPASSWORD: postgres
         run: |
-          psql "postgresql://postgres@localhost:5432/timovo_test" \\
-            --set ON_ERROR_STOP=1 \\
-            --file supabase/tests/payment_checkout_concurrency_test.sql
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/payment_checkout_concurrency_test.sql
 
       - name: Apply refund reconciliation migration to disposable database
         env:
