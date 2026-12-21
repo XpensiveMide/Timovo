@@ -171,10 +171,10 @@ jobs:
               IF to_regclass('public.trip_payment_attempts_payer_id_idx') IS NULL THEN
                 RAISE EXCEPTION 'Missing trip payment payer index';
               END IF;
-              IF to_regprocedure('public.driver_update_vehicle_details(uuid,text,text,text,text)') IS NULL THEN
-                RAISE EXCEPTION 'Missing driver_update_vehicle_details RPC';
+              IF to_regprocedure('public.driver_save_vehicle_access_details(text,text,text,boolean,text,text)') IS NULL THEN
+                RAISE EXCEPTION 'Missing driver_save_vehicle_access_details RPC';
               END IF;
-              IF to_regprocedure('public.driver_update_trip_status(uuid,text)') IS NULL THEN
+              IF to_regprocedure('public.driver_update_trip_status(uuid,text,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing driver_update_trip_status RPC';
               END IF;
               IF to_regclass('public.driver_presence') IS NULL THEN
