@@ -2768,8 +2768,8 @@ async function verifyPhoneOtp(){
 }
 
 // Keep exactly one TIMOVO login active across phones and browsers.
- // Supabase revokes other refresh-token sessions; existing access JWTs remain valid
- // until expiry, so the project-level Single session per user control is also required.
+ // Revoking refresh sessions does not invalidate an already-issued access JWT;
+ // database RLS, privileged RPCs, Storage, and service APIs must check live session state.
  async function timovoKeepOnlyCurrentSession(){
   const {error}=await db.auth.signOut({scope:"others"});
   if(error)throw error;
