@@ -8,6 +8,8 @@ on:
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/trip-payment-status/**"
+      - "supabase/functions/trip-payment-status/**"
   push:
     branches:
       - "feat/vehicle-verification-foundation"
@@ -48,6 +50,12 @@ jobs:
 
       - name: Type-check Paystack webhook Edge Function
         run: deno check supabase/functions/paystack-webhook/index.ts
+
+      - name: Type-check payment status Edge Function
+        run: deno check supabase/functions/trip-payment-status/index.ts
+
+      - name: Test payment status helpers
+        run: deno test supabase/functions/trip-payment-status/payment_status_helpers_test.ts
 
       - name: Test Paystack webhook signature and refund helpers
         run: deno test supabase/functions/paystack-webhook/helpers_test.ts
