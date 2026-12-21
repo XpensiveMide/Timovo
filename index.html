@@ -6484,7 +6484,7 @@ async function loadDriverDashboard() {
 
   const { data: driver, error } = await db
     .from("drivers")
-    .select("verification_status,is_available,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city")
+    .select("verification_status,is_available,application_review_note,application_reviewed_at,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city")
     .eq("id", currentUser.id)
     .maybeSingle();
 
