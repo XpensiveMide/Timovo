@@ -126,10 +126,26 @@ jobs:
           # The public-only dump intentionally excludes non-public schemas.
           # Create the dedicated helper schema in this disposable local DB.
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "CREATE SCHEMA IF NOT EXISTS private;"
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE public.timovo_session_rls_probe (
+            id integer PRIMARY KEY,
+            marker text NOT NULL
+          );
+          ALTER TABLE public.timovo_session_rls_probe ENABLE ROW LEVEL SECURITY;
+          CREATE POLICY timovo_session_rls_probe_test_access
+            ON public.timovo_session_rls_probe
+            FOR ALL TO authenticated
+            USING (true) WITH CHECK (true);
+          GRANT SELECT, INSERT, UPDATE, DELETE
+            ON public.timovo_session_rls_probe TO authenticated;
+          INSERT INTO public.timovo_session_rls_probe(id,marker)
+            VALUES (1,'seed row for session enforcement test');
+          SQL
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_guard_assertions.sql
-          echo "Single-session migrations and assertions passed against the schema-only production snapshot."
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_rls_integration.sql
+          echo "Single-session migrations, catalog assertions, and live/revoked RLS tests passed against the schema-only production snapshot."
 
       - name: Verify expected feature objects exist
         if: steps.source.outputs.available == 'true'
