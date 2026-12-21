@@ -3173,6 +3173,21 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #adminDashboard #adminRefundList section.panel button{min-height:44px;padding:9px 13px;border-radius:10px!important}
 @media(max-width:620px){#adminDashboard #adminBookingMonitor,#adminDashboard #adminRefundQueue{padding:12px!important}#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}#adminDashboard #adminBookingMonitor>div:nth-child(3){grid-template-columns:minmax(0,1fr)!important}#adminDashboard #adminBookingMonitor>div:first-child button,#adminDashboard #adminRefundQueue>div:first-child button{width:100%}#adminDashboard #adminBookingMonitorList article.bookingitem,#adminDashboard #adminRefundList section.panel{padding:11px!important}}
 </style>
+
+<style id="timovo-passenger-benefits-layout-v3">
+#passengerBenefitsPanel{display:flex;flex-direction:column;gap:10px;min-width:0}
+#passengerBenefitsPanel .timovo-benefits-head{padding:15px 16px!important;border-radius:15px!important}
+#passengerBenefitsPanel .timovo-benefits-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0!important}
+#passengerBenefitsPanel .timovo-benefits-grid article{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;min-height:116px;padding:13px!important;border-radius:14px!important;box-shadow:0 3px 12px rgba(25,53,47,.035)}
+#passengerBenefitsPanel .timovo-benefits-grid article strong{font-size:13px!important;line-height:1.3!important}
+#passengerBenefitsPanel .timovo-benefits-grid article span{font-size:11px!important;line-height:1.55!important}
+#passengerBenefitsPanel .timovo-benefits-roadmap{display:flex;flex-direction:column;gap:6px;padding:13px 14px!important;border-style:solid!important;border-radius:14px!important}
+#passengerBenefitsPanel .timovo-benefits-roadmap strong{font-size:12px!important}
+#passengerBenefitsPanel .timovo-benefits-roadmap span{font-size:11px!important;line-height:1.6!important}
+#passengerBenefitsPanel .timovo-benefits-feedback{font-size:11px!important;line-height:1.55!important}
+@media(max-width:600px){#passengerBenefitsPanel{gap:9px!important}#passengerBenefitsPanel .timovo-benefits-head{padding:13px!important}#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}#passengerBenefitsPanel .timovo-benefits-grid article{min-height:0;padding:11px!important;gap:5px!important}#passengerBenefitsPanel .timovo-benefits-grid article strong{font-size:12px!important}#passengerBenefitsPanel .timovo-benefits-grid article span{font-size:10px!important;line-height:1.5!important}#passengerBenefitsPanel .timovo-benefits-roadmap{padding:11px!important}}
+@media(max-width:360px){#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:1fr!important}}
+</style>
 </head>
 <body>
 <header class="top">
