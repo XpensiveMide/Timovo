@@ -2625,7 +2625,7 @@ function openAccountSection(id){
  if(!target){message("authMessage","That account section is not available yet.");return;}
  if(id==="privacyControlsPanel")void loadPrivacyRequests();
  if(id==="savedPlacesPanel")void loadSavedPlaces();
- const settingsIds=["profilePanel","privacyControlsPanel","communicationSettingsPanel"];
+ const settingsIds=["profilePanel","privacyControlsPanel","communicationSettingsPanel","savedPlacesPanel"];
  if(settingsIds.includes(id)){
   settingsIds.forEach(panelId=>document.getElementById(panelId)?.classList.add("hidden"));
   target.classList.remove("hidden");
