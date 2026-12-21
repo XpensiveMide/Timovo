@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
       return json({ error: "Your verified profile name is unavailable. Contact support before registering a payout account." }, 409);
     }
     const nameTokens = (value: string) => value.toLocaleLowerCase("en").replace(/[^a-z0-9 ]/g, " ")
-      .split(/\\s+/).filter((part) => part.length > 1);
+      .split(/\s+/).filter((part) => part.length > 1);
     const profileTokens = nameTokens(String(profile.full_name));
     const bankTokens = new Set(nameTokens(accountName));
     if (!profileTokens.length || !profileTokens.every((part) => bankTokens.has(part))) {
