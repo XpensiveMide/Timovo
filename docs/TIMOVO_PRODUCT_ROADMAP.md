@@ -31,6 +31,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Scheduled booking windows and trip lifecycle controls.
 - **TIMOVO Balanced Pick:** recommends an eligible offer using a rating prior and fare competitiveness; the passenger remains free to choose another eligible offer.
 - Lowest available fare remains visibly distinct from Balanced Pick.
+- Passenger previous-trip recovery: cancelled and completed bookings offer **Book this route again**, which prefills the existing booking form with the previous route, journey type and vehicle. Old schedule and map pins are cleared; the passenger must review current details and manually submit. No automatic booking or dispatch occurs.
 
 ### Still to build
 - Reliable road-route ETA and distance estimates.
