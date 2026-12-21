@@ -89,7 +89,7 @@ def main():
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
     users = {}
-    for role in ("admin", "driver", "other", "observer"):
+    for role in ("admin", "driver", "other", "observer", "session"):
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
@@ -105,7 +105,7 @@ def main():
         )
         if not session.get("access_token"):
             fail(f"Password sign-in did not return a token for {role}")
-        users[role] = {"id": user_id, "token": session["access_token"]}
+        users[role] = {"id": user_id, "token": session["access_token"], "refresh_token": session.get("refresh_token")}
     print("PASS: local GoTrue created four synthetic users, matching profiles, and password sign-in succeeded")
 
     # Exercise actual profile and driver/vehicle ownership policies with local sessions.
@@ -115,6 +115,55 @@ def main():
             headers["Prefer"] = prefer
         url = f"{api}/rest/v1/{table}" + (f"?{query}" if query else "")
         return request(method, url, headers, body, expected=expected)
+
+    # Prove that a second real GoTrue login revokes the first session while
+    # preserving the new session, and that old access JWTs are blocked by RLS.
+    session_email = f"session-{run_tag}@timovo.invalid"
+    old_session = users["session"]
+    _, replacement_session, _ = request(
+        "POST", f"{api}/auth/v1/token?grant_type=password",
+        anon_headers, {"email": session_email, "password": password}, expected={200}
+    )
+    replacement_token = replacement_session.get("access_token")
+    if not replacement_token:
+        fail("Second GoTrue login did not return a replacement session")
+    request(
+        "POST", f"{api}/auth/v1/logout?scope=others",
+        {**anon_headers, "Authorization": f"Bearer {replacement_token}"},
+        expected={200, 204}
+    )
+    _, old_session_valid, _ = request(
+        "POST", f"{api}/rest/v1/rpc/timovo_validate_active_session",
+        {**anon_headers, "Authorization": f"Bearer {old_session['token']}"},
+        {}, expected={200}
+    )
+    _, replacement_session_valid, _ = request(
+        "POST", f"{api}/rest/v1/rpc/timovo_validate_active_session",
+        {**anon_headers, "Authorization": f"Bearer {replacement_token}"},
+        {}, expected={200}
+    )
+    if old_session_valid is not False or replacement_session_valid is not True:
+        fail("GoTrue signOut(scope=others) did not leave only the replacement session active")
+    if old_session.get("refresh_token"):
+        request(
+            "POST", f"{api}/auth/v1/token?grant_type=refresh_token",
+            anon_headers, {"refresh_token": old_session["refresh_token"]},
+            expected={400, 401}
+        )
+    _, old_profile, _ = rest(
+        "GET", "profiles", old_session["token"],
+        query=f"id=eq.{old_session['id']}&select=id", expected={200}
+    )
+    if old_profile != []:
+        fail("Superseded access JWT could still read its protected profile")
+    _, replacement_profile, _ = rest(
+        "GET", "profiles", replacement_token,
+        query=f"id=eq.{old_session['id']}&select=id", expected={200}
+    )
+    if not isinstance(replacement_profile, list) or len(replacement_profile) != 1:
+        fail("Replacement session could not read its own protected profile")
+    users["session"]["token"] = replacement_token
+    print("PASS: real GoTrue second login revokes the first refresh session; old JWT is blocked and replacement session remains usable")
 
     driver_id = users["driver"]["id"]
     other_id = users["other"]["id"]
@@ -859,7 +908,7 @@ def main():
     # Remove synthetic booking dependants before deleting Auth users.
     # The profiles.customer_id foreign key intentionally protects booking history.
     synthetic_ids = ", ".join(
-        f"'{users[role]['id']}'" for role in ("admin", "driver", "other", "observer")
+        f"'{users[role]['id']}'" for role in ("admin", "driver", "other", "observer", "session")
     )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
@@ -870,7 +919,7 @@ def main():
          f"OR driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    for role in ("admin", "driver", "other", "observer"):
+    for role in ("admin", "driver", "other", "observer", "session"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
             service_headers, expected={200, 204}
