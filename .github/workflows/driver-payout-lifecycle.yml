@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/20261221230000_atomic_driver_payout_finalization.sql"
+      - "supabase/migrations/20261221240000_release_unsubmitted_driver_payout.sql"
+      - "supabase/migrations/20261221260000_track_payout_transfer_submission.sql"
+      - "supabase/tests/driver_payout_recovery_test.sql"
       - "supabase/tests/driver_payout_finalization_*.sql"
       - ".github/workflows/driver-payout-lifecycle.yml"
   push:
@@ -58,6 +61,23 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" \
             --set ON_ERROR_STOP=1 \
             --file supabase/migrations/20261221230000_atomic_driver_payout_finalization.sql
+
+      - name: Apply payout recovery migrations to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261221240000_release_unsubmitted_driver_payout.sql
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261221260000_track_payout_transfer_submission.sql
+
+      - name: Test safe recovery of interrupted payout claims
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/driver_payout_recovery_test.sql
 
       - name: Test payout lifecycle, idempotency and permissions
         env:
