@@ -46,4 +46,4 @@ begin
 end;
 $$;
 revoke all on function public.timovo_recover_stale_driver_payouts_v2(integer,integer) from public,anon,authenticated;
-grant execute on function public.timovo_recover_stale_driver_payouts(integer,integer) to service_role;
+grant execute on function public.timovo_recover_stale_driver_payouts_v2(integer,integer) to service_role;
