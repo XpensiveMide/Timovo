@@ -106,7 +106,10 @@ begin
   insert into public.passenger_referrals(referrer_id, referred_user_id, referral_code)
   values (referrer, caller_id, upper(trim(p_referral_code)))
   on conflict (referred_user_id) do nothing;
-  return found;
+  if not found then
+    raise exception 'Referral could not be recorded; transaction rolled back';
+  end if;
+  return true;
 end;
 $$;
 
