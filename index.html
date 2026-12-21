@@ -2478,6 +2478,55 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(prefers-reduced-motion:reduce){#passengerBenefitsPanel *,#notificationPanel *,#safetySupportPanel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 
+
+<style id="timovo-passenger-live-network-polish-v3">
+/* Passenger discovery: present nearby-driver information as a compact, trustworthy live panel.
+   No location permissions, map lifecycle, matching or availability logic is changed. */
+#passengerLiveAvailability{
+ min-width:0;padding:clamp(11px,1.8vw,15px)!important;
+ border:1px solid #dce7dd!important;border-radius:16px!important;
+ background:linear-gradient(145deg,#fbfdf9 0%,#eff5ef 100%)!important;
+ box-shadow:0 7px 22px rgba(19,48,37,.045)!important
+}
+#passengerLiveAvailability .timovo-live-head{align-items:center;gap:10px}
+#passengerLiveAvailability .timovo-live-kicker{font-size:8px;letter-spacing:1.45px}
+#passengerLiveAvailability .timovo-live-head h3{font-size:16px;letter-spacing:-.35px}
+#passengerLiveAvailability .timovo-live-head p{max-width:48ch;font-size:10px;line-height:1.5}
+#passengerLiveAvailability .timovo-live-indicator{flex:0 0 auto;min-height:25px;padding:6px 9px}
+#passengerLiveAvailability .timovo-live-map{height:184px;margin:9px 0 7px;border-color:#d6e2d8;border-radius:12px}
+#passengerLiveAvailability .timovo-live-legend{gap:7px 11px;font-size:9px}
+#passengerLiveAvailability .timovo-live-driver-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#passengerLiveAvailability .timovo-live-driver-card{
+ display:flex;flex-direction:column;justify-content:center;min-height:66px;padding:10px 11px;
+ border:1px solid #dce7dd;border-radius:11px;background:#fff;
+ box-shadow:0 3px 10px rgba(26,55,39,.035)
+}
+#passengerLiveAvailability .timovo-live-driver-card strong{font-size:11px;line-height:1.35;color:#173b32}
+#passengerLiveAvailability .timovo-live-driver-card small{font-size:9px;line-height:1.45;color:#687970}
+#passengerLiveAvailability .timovo-live-empty{padding:12px;border-color:#d1dfd2;background:#fff;color:#596c60;font-size:10px;line-height:1.55}
+#passengerLiveAvailability .timovo-live-refresh{min-height:40px!important;padding:9px 13px!important;border:1px solid #cbd9cc;border-radius:10px;background:#fff;color:#29483b;font-size:10px!important;font-weight:800}
+#passengerLiveAvailability .timovo-live-refresh:focus-visible,
+.service:focus-visible{outline:3px solid rgba(184,145,68,.55)!important;outline-offset:3px}
+#passengerLiveAvailability>.muted{max-width:78ch;font-size:10px!important;line-height:1.5}
+#services .service{min-width:0;border:1px solid #e1e8df;border-radius:15px;background:#fff;box-shadow:0 4px 13px rgba(20,45,34,.035);transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+#services .service.active{border:2px solid #8aa75d!important;background:linear-gradient(145deg,#f7fbeF,#fff)!important;box-shadow:0 0 0 2px rgba(137,167,93,.15),0 8px 18px rgba(30,61,38,.07)!important}
+#services .service b{display:block;min-height:32px;padding:0 2px;color:#203b32;font-size:12px;font-weight:850;line-height:1.35}
+@media(max-width:650px){
+ #passengerLiveAvailability{padding:10px!important;margin:8px 0 11px!important}
+ #passengerLiveAvailability .timovo-live-map{height:165px}
+ #passengerLiveAvailability .timovo-live-driver-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #passengerLiveAvailability .timovo-live-driver-card{min-height:62px;padding:8px}
+ #passengerLiveAvailability .timovo-live-head h3{font-size:15px}
+ #passengerLiveAvailability .timovo-live-head p{font-size:9px}
+ #passengerLiveAvailability .timovo-live-indicator{font-size:7px}
+ #services .service{padding:8px;gap:8px}
+ #services .service-photo{height:clamp(92px,26vw,124px);border-radius:10px}
+ #services .service b{min-height:29px;font-size:11px}
+}
+@media(max-width:350px){#passengerLiveAvailability .timovo-live-driver-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#services .service{transition:none!important}}
+</style>
+
 </head>
 <body>
 <header class="top">
