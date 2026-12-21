@@ -3,7 +3,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
 async function hmacSha512(secret: string, message: Uint8Array) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, message)));
+  const messageBuffer = new ArrayBuffer(message.byteLength);
+  new Uint8Array(messageBuffer).set(message);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, messageBuffer)));
 }
 function constantTimeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
