@@ -1656,7 +1656,6 @@ footer{padding:9px 10px 12px!important}
    <div><small>ONE ACCOUNT · ROLE-BASED ACCESS</small><h3>My TIMOVO Account</h3><p id="accountCommandDescription">A focused command centre for live operations, safety and platform health.</p></div>
    <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
   </div>
- </section>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
   <button type="button" onclick="document.querySelector('.timovo-settings-security').open=true;document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
   <button type="button" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
@@ -1675,7 +1674,7 @@ footer{padding:9px 10px 12px!important}
  <p class="linked-auth-note" id="linkedAuthMessage" aria-live="polite">Connect a social account here after signing in with your phone number or email.</p>
 </section>
  </details>
- <div class="timovo-settings-panels">
+ </section><div class="timovo-settings-panels">
   <section id="profilePanel" class="offeritem hidden" style="margin-top:14px">
  <h3>Your TIMOVO profile</h3>
  <p class="muted">This profile belongs to your signed-in TIMOVO account. Your phone number here is a contact detail only; saving it does not verify the number or change how you sign in.</p>
@@ -11577,6 +11576,18 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  #accountSettingsHub .timovo-settings-signout{padding:7px 9px!important;font-size:9px!important}
 }
 @media(max-width:360px){#accountSettingsHub .timovo-profile-main{flex-wrap:wrap}#accountSettingsHub .timovo-profile-actions{width:100%!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important}}
+</style>
+
+<style id="timovo-account-profile-inner-sections">
+#accountSettingsHub #profileOverview .timovo-settings-nav{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 8px!important;padding-top:10px;border-top:1px solid rgba(225,232,225,.2)}
+#accountSettingsHub #profileOverview .timovo-settings-nav button{flex:1 1 auto;min-width:0;padding:9px 11px;border:1px solid rgba(228,189,105,.28);border-radius:10px;background:rgba(255,255,255,.055);color:#f4f1e9;font-size:11px;font-weight:700}
+#accountSettingsHub #profileOverview .timovo-settings-security{margin:0!important;border:1px solid rgba(228,189,105,.22);border-radius:11px;background:rgba(255,255,255,.035)}
+#accountSettingsHub #profileOverview .timovo-settings-security>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;cursor:pointer;list-style:none;color:#fff}
+#accountSettingsHub #profileOverview .timovo-settings-security>summary::-webkit-details-marker{display:none}
+#accountSettingsHub #profileOverview .timovo-settings-security>summary strong{display:block;font-size:12px}
+#accountSettingsHub #profileOverview .timovo-settings-security>summary small{display:block;margin-top:3px;color:#c5d1d0;font-size:10px}
+#accountSettingsHub #profileOverview .timovo-settings-security .timovo-linked-auth{padding:0 12px 12px}
+@media(max-width:560px){#accountSettingsHub #profileOverview .timovo-settings-nav{gap:6px}#accountSettingsHub #profileOverview .timovo-settings-nav button{padding:8px 7px;font-size:10px}}
 </style>
 </body>
 </html>
