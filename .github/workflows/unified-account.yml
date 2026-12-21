@@ -18,4 +18,4 @@ jobs:
       - name: Verify unified account sections and role access
         run: python scripts/check_unified_account.py
       - name: Check inline JavaScript syntax
-        run: python scripts/check_inline_js_syntax.py
+        run: python scripts/check_inline_js.py index.html trip-share.html
