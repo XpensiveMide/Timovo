@@ -1,4 +1,4 @@
-name: Support case security regression tests
+name: Support case security regression tests # isolated live-session coverage
 on:
   pull_request:
     paths:
