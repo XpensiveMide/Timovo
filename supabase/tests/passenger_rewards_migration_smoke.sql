@@ -25,6 +25,7 @@ declare
   v_user uuid := '11111111-1111-4111-8111-111111111111';
   v_other uuid := '22222222-2222-4222-8222-222222222222';
   v_booking uuid := '33333333-3333-4333-8333-333333333333';
+  v_result jsonb;
 begin
   if (select enabled from public.passenger_rewards_program where id=1) is distinct from false then
     raise exception 'Rewards programme must remain disabled';
@@ -114,6 +115,100 @@ begin
   if position('paystack_refund_reconciliation_snapshots' in
     pg_get_functiondef('public.reconcile_paystack_refund_totals(text,bigint,text,timestamp with time zone)'::regprocedure)) = 0 then
     raise exception 'Trusted Paystack reconciliation RPC must append cumulative snapshots';
+  end if;
+
+  if not has_function_privilege('service_role',
+    'public.reconcile_paystack_refund_totals(text,bigint,text,timestamp with time zone)','EXECUTE') then
+    raise exception 'Service role must execute Paystack reconciliation RPC';
+  end if;
+  if has_function_privilege('authenticated',
+    'public.reconcile_paystack_refund_totals(text,bigint,text,timestamp with time zone)','EXECUTE') then
+    raise exception 'Authenticated users must not execute Paystack reconciliation RPC';
+  end if;
+
+  -- Exercise the trusted reconciliation RPC with disposable fixture records.
+  insert into public.trip_payment_attempts (
+    id, booking_id, payer_id, provider, provider_reference,
+    idempotency_key, amount, currency, status
+  ) values (
+    '44444444-4444-4444-8444-444444444444',
+    v_booking,
+    v_user,
+    'paystack',
+    'smoke-paystack-refund-snapshot-0001',
+    'smoke-payment-attempt-0001',
+    100,
+    'NGN',
+    'succeeded'
+  );
+
+  perform set_config('request.jwt.claim.role','service_role',true);
+
+  -- First partial refund is accepted and recorded.
+  v_result := public.reconcile_paystack_refund_totals(
+    'smoke-paystack-refund-snapshot-0001',2500,'NGN','2026-01-01T10:00:00Z'
+  );
+  if (v_result->>'applied')::boolean is distinct from true
+    or (v_result->>'status') is distinct from 'partially_refunded' then
+    raise exception 'First partial refund snapshot was not accepted correctly: %', v_result;
+  end if;
+
+  -- Identical retry must not duplicate the snapshot.
+  v_result := public.reconcile_paystack_refund_totals(
+    'smoke-paystack-refund-snapshot-0001',2500,'NGN','2026-01-01T10:00:00Z'
+  );
+  if (select count(*) from private.paystack_refund_reconciliation_snapshots
+      where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 1 then
+    raise exception 'Identical refund retry created a duplicate snapshot';
+  end if;
+
+  -- Older provider timestamp must be ignored and must not append history.
+  v_result := public.reconcile_paystack_refund_totals(
+    'smoke-paystack-refund-snapshot-0001',2000,'NGN','2025-12-31T10:00:00Z'
+  );
+  if (v_result->>'stale')::boolean is distinct from true
+    or (select count(*) from private.paystack_refund_reconciliation_snapshots
+        where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 1 then
+    raise exception 'Stale refund snapshot was not ignored';
+  end if;
+
+  -- Same timestamp with a different aggregate must fail closed.
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'smoke-paystack-refund-snapshot-0001',3000,'NGN','2026-01-01T10:00:00Z'
+    );
+    raise exception 'Conflicting same-timestamp refund snapshot unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'Conflicting same-timestamp refund snapshot unexpectedly succeeded' then raise; end if;
+    if position('Conflicting refund totals' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  -- A later complete refund is accepted and creates a second cumulative snapshot.
+  v_result := public.reconcile_paystack_refund_totals(
+    'smoke-paystack-refund-snapshot-0001',10000,'NGN','2026-01-02T10:00:00Z'
+  );
+  if (v_result->>'status') is distinct from 'refunded'
+    or (select amount_refunded from public.trip_payment_attempts
+        where id='44444444-4444-4444-8444-444444444444') <> 100
+    or (select count(*) from private.paystack_refund_reconciliation_snapshots
+        where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 2 then
+    raise exception 'Full refund snapshot was not applied and preserved correctly';
+  end if;
+
+  -- Refunds above the original payment must fail without changing history.
+  begin
+    perform public.reconcile_paystack_refund_totals(
+      'smoke-paystack-refund-snapshot-0001',10001,'NGN','2026-01-03T10:00:00Z'
+    );
+    raise exception 'Refund above original payment unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'Refund above original payment unexpectedly succeeded' then raise; end if;
+    if position('Refund aggregate exceeds original payment amount' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  if (select count(*) from private.paystack_refund_reconciliation_snapshots
+      where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 2 then
+    raise exception 'Rejected refund aggregate unexpectedly changed snapshot history';
   end if;
 end $$;
 
