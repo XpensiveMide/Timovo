@@ -11399,6 +11399,20 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 #passengerBenefitsPanel .timovo-benefits-roadmap span,#passengerBenefitsPanel .timovo-benefits-feedback{font-size:10px;line-height:1.5;color:#65756d}
 #passengerBenefitsPanel .timovo-benefits-feedback{margin:9px 1px 0}
 @media(max-width:560px){#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:1fr}}
+#bookingForm{display:flex;flex-direction:column;gap:9px}
+#bookingForm .timovo-booking-disclosure{border:1px solid #e0e8df;border-radius:14px;background:#fff;overflow:hidden}
+#bookingForm .timovo-booking-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;color:#18323a;font-size:12px;font-weight:750}
+#bookingForm .timovo-booking-disclosure>summary::-webkit-details-marker{display:none}
+#bookingForm .timovo-booking-disclosure>summary span{display:flex;align-items:center;gap:9px}
+#bookingForm .timovo-booking-disclosure>summary b{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#eff4e9;color:#6b8b40;font-size:9px}
+#bookingForm .timovo-booking-disclosure>summary small{font-size:9px;font-weight:500;color:#78877f;text-align:right}
+#bookingForm .timovo-booking-disclosure>summary:after{content:"+";color:#8c9d76;font-size:16px}
+#bookingForm .timovo-booking-disclosure[open]>summary:after{content:"−"}
+#bookingForm .timovo-booking-disclosure-content{padding:0 13px 13px}
+#bookingForm .timovo-booking-disclosure-content>.field,#bookingForm .timovo-booking-disclosure-content>.row{margin:8px 0}
+#bookingForm .timovo-booking-disclosure-content .muted{font-size:10px;line-height:1.45}
+#bookingForm>button[type="submit"]{min-height:48px;border-radius:13px}
+@media(max-width:560px){#bookingForm .timovo-booking-disclosure>summary{align-items:flex-start;flex-wrap:wrap}#bookingForm .timovo-booking-disclosure>summary small{margin-left:33px;text-align:left}}
 </style>
 <script id="timovo-all-role-progressive-disclosure">
 (function(){
@@ -11448,8 +11462,47 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   activate("adminOperationsOverview");
   nav.dataset.progressiveReady="true";
  }
+ function wrapPassengerBooking(){
+  const form=document.getElementById("bookingForm");
+  if(!form||form.dataset.progressiveReady==="true")return;
+  const routeIds=["journeyType","intercityDestinationArea","pickup","destination","state","city","vehicle","phone"];
+  const routeNodes=[];
+  routeIds.forEach(id=>{
+   const control=document.getElementById(id);
+   const node=id==="state"?control?.closest(".row"):control?.closest(".field");
+   if(node&&!routeNodes.includes(node))routeNodes.push(node);
+  });
+  if(routeNodes.length){
+   const details=document.createElement("details");details.className="timovo-booking-disclosure";details.open=true;
+   const summary=document.createElement("summary");summary.innerHTML="<span><b>01</b> Your journey details</span><small>Route, pickup and service</small>";
+   const content=document.createElement("div");content.className="timovo-booking-disclosure-content";
+   routeNodes[0].parentNode.insertBefore(details,routeNodes[0]);details.append(summary,content);routeNodes.forEach(node=>content.appendChild(node));
+  }
+  const schedule=document.getElementById("scheduledAt")?.closest(".field");
+  if(schedule){
+   const details=document.createElement("details");details.className="timovo-booking-disclosure";
+   const summary=document.createElement("summary");summary.innerHTML="<span><b>02</b> Schedule this journey</span><small>Optional · choose a future pickup</small>";
+   const content=document.createElement("div");content.className="timovo-booking-disclosure-content";
+   schedule.parentNode.insertBefore(details,schedule);details.append(summary,content);content.appendChild(schedule);
+  }
+  const check=document.getElementById("checkJourneyOptions"),options=document.getElementById("journeyOptions");
+  if(check&&options){
+   const details=document.createElement("details");details.className="timovo-booking-disclosure";
+   const summary=document.createElement("summary");summary.innerHTML="<span><b>03</b> Check fare & nearby drivers</span><small>Optional journey guidance</small>";
+   const content=document.createElement("div");content.className="timovo-booking-disclosure-content";
+   check.parentNode.insertBefore(details,check);details.append(summary,content);content.append(check,options);
+  }
+  const safety=document.getElementById("timovo-before-confirming");
+  if(safety){
+   const details=document.createElement("details");details.className="timovo-booking-disclosure";
+   const summary=document.createElement("summary");summary.innerHTML="<span><b>04</b> Before you travel</span><small>Safety checklist</small>";
+   safety.parentNode.insertBefore(details,safety);details.append(summary,safety);
+  }
+  form.dataset.progressiveReady="true";
+ }
  function run(){
   addPassengerBenefits();
+  wrapPassengerBooking();
   wrapDriverTools();
   enhanceAdminNavigation();
  }
