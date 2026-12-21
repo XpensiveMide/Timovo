@@ -2254,6 +2254,16 @@ async function downloadMyData(){
   }
   const vehicles=await runOwn("registered vehicles",db.from("vehicles").select("*").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(100));
   if(!isExportCurrent())return;
+  const [driverOffers,passengerOffers,tripUpdates,paymentAttempts,refundRequests,rewardsAccount,rewardsLedger]=await Promise.all([
+   runOwn("driver fare offers",db.from("driver_offers").select("id,booking_id,driver_id,vehicle_id,offered_fare,status,created_at,passenger_counter_fare,driver_counter_fare,negotiation_status,negotiation_enabled,countered_at,counter_response_at").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   bookingIds.length?runOwn("passenger booking offers",db.from("driver_offers").select("id,booking_id,driver_id,vehicle_id,offered_fare,status,created_at,passenger_counter_fare,driver_counter_fare,negotiation_status,negotiation_enabled,countered_at,counter_response_at").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(1000)):Promise.resolve([]),
+   bookingIds.length?runOwn("trip status history",db.from("trip_updates").select("id,booking_id,status,note,created_at").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(2000)):Promise.resolve([]),
+   runOwn("payment history",db.from("trip_payment_attempts").select("id,booking_id,payer_id,provider,amount,currency,status,amount_refunded,failure_code,created_at,updated_at,paid_at,refunded_at").eq("payer_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   runOwn("refund requests",db.from("trip_refund_requests").select("id,payment_attempt_id,booking_id,passenger_id,amount,currency,passenger_reason,status,decided_at,processed_at,created_at,updated_at").eq("passenger_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   runOwn("passenger rewards account",db.from("passenger_rewards_accounts").select("passenger_id,points_balance,lifetime_earned,lifetime_redeemed,account_status,created_at,updated_at").eq("passenger_id",exportUserId).maybeSingle()),
+   runOwn("passenger rewards history",db.from("passenger_rewards_ledger").select("id,passenger_id,entry_type,points_delta,booking_id,related_entry_id,description,metadata,created_at").eq("passenger_id",exportUserId).order("created_at",{ascending:false}).limit(2000))
+  ]);
+  if(!isExportCurrent())return;
   const payload={
    export_name:"TIMOVO personal data export",
    generated_at:new Date().toISOString(),
@@ -2270,7 +2280,14 @@ async function downloadMyData(){
     notifications:notifications||[],
     trip_reviews:reviews||[],
     safety_reports:safetyReports||[],
-    trip_messages:tripMessages||[]
+    trip_messages:tripMessages||[],
+    driver_fare_offers:driverOffers||[],
+    passenger_booking_offers:passengerOffers||[],
+    trip_status_history:tripUpdates||[],
+    payment_history:paymentAttempts||[],
+    refund_requests:refundRequests||[],
+    passenger_rewards_account:rewardsAccount||null,
+    passenger_rewards_ledger:rewardsLedger||[]
    }
   };
   if(!isExportCurrent())return;
