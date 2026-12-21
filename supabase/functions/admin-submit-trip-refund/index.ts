@@ -74,6 +74,7 @@ Deno.serve(async (req) => {
   const claim = rawClaim as import("./refund_submission_helpers.ts").RefundClaim | null;
   if (claimError || !claim?.payment_reference || !claim?.refund_reference
     || !["submit", "reconcile"].includes(claim.action)
+    || !["approved", "processing", "needs_attention", "processed"].includes(claim.request_status)
     || !Number.isSafeInteger(Number(claim.amount_kobo))) {
     return new Response(JSON.stringify({ error: claimError?.message ?? "Refund could not be prepared." }), { status: 409, headers });
   }
@@ -90,6 +91,12 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({
         status: "needs_attention", reference: claim.refund_reference,
         message: "No verifiable Paystack refund was found. TIMOVO has not resubmitted it; administrator review is required.",
+      }), { status: 202, headers });
+    }
+    if (claim.request_status === "processed" && String(refundData.status ?? "").toLowerCase() !== "processed") {
+      return new Response(JSON.stringify({
+        status: "needs_attention", reference: claim.refund_reference,
+        message: "TIMOVO already records this refund as processed, but Paystack did not confirm that same processed refund. No new refund was submitted; manual reconciliation is required.",
       }), { status: 202, headers });
     }
   } else {
