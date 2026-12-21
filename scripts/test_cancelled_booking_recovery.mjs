@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 const html = fs.readFileSync("index.html", "utf8");
 
 assert.match(html, /vehicle_type,journey_type,destination_city/);
-assert.match(html, /if\(item\.status==="cancelled"\)\{\s*const rebook=document\.createElement\("button"\)/);
+assert.match(html, /if\(item\.status==="cancelled"\|\|item\.status==="completed"\)\{\s*const rebook=document\.createElement\("button"\)/);
 assert.match(html, /rebook\.textContent="Book this route again"/);
-assert.match(html, /function prefillCancelledBooking\(item\)/);
+assert.match(html, /function prefillPreviousBooking\(item\)/);
 assert.match(html, /pickup\.value=String\(item\.pickup\|\|""\)/);
 assert.match(html, /destination\.value=String\(item\.destination\|\|""\)/);
 assert.match(html, /state\.dispatchEvent\(new Event\("change"\)\)/);
@@ -19,4 +19,4 @@ assert.doesNotMatch(
   /bookingForm\.requestSubmit|\.submit\(\)/
 );
 
-console.log("Passenger cancelled-booking recovery checks passed.");
+console.log("Passenger previous-trip route recovery checks passed.");
