@@ -4,7 +4,6 @@ on:
     paths:
       - 'supabase/migrations/*passenger_rewards*'
       - 'supabase/migrations/*paystack_refund_reconciliation*'
-      - 'supabase/migrations/*paystack_refund_observation_timestamp*'
       - 'supabase/migrations/*processed_refund_reconciliation_only*'
       - 'supabase/migrations/*paystack_refund_observation_timestamp*'
       - 'supabase/tests/check_passenger_rewards_foundation.py'
