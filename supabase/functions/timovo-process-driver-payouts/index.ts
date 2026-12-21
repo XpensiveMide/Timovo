@@ -85,7 +85,21 @@ Deno.serve(async (req) => {
       p_age_minutes: 5, p_limit: 30,
     });
     if (staleError) throw staleError;
-    for (const row of staleRows ?? []) await verifyTransfer(row);
+    for (const row of staleRows ?? []) {
+      if (!row.transfer_submitted_at && !row.transfer_code) {
+        const { data: released, error: releaseError } = await admin.rpc("timovo_release_unsubmitted_driver_payout", {
+          p_request_id: row.request_id, p_provider_reference: row.provider_reference,
+          p_reason: "Worker stopped before the transfer request was marked as submitted; safely returned to the queue.",
+        });
+        if (releaseError || !released?.released) {
+          outcomes.push({ request_id: row.request_id, status: "unsubmitted_claim_requires_review" });
+        } else {
+          outcomes.push({ request_id: row.request_id, status: "requeued_after_worker_interruption" });
+        }
+      } else {
+        await verifyTransfer(row);
+      }
+    }
 
     const { data: claimed, error: claimError } = await admin.rpc("timovo_claim_driver_payouts", { p_limit: 20 });
     if (claimError) throw claimError;
@@ -134,6 +148,13 @@ Deno.serve(async (req) => {
         } else {
           outcomes.push({ request_id: row.request_id, status: "waiting_for_payout_liquidity" });
         }
+        continue;
+      }
+      const { data: markedSubmitted, error: markSubmittedError } = await admin.rpc("timovo_mark_driver_payout_submitted", {
+        p_request_id: row.request_id, p_provider_reference: row.provider_reference,
+      });
+      if (markSubmittedError || markedSubmitted !== true) {
+        outcomes.push({ request_id: row.request_id, status: "submission_not_marked_reserved_for_review" });
         continue;
       }
       const response = await fetch("https://api.paystack.co/transfer", {
