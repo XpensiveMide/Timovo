@@ -43,6 +43,12 @@ The production catalog currently has 25 public tables with RLS enabled, and 14 S
 
 The helper uses fully qualified object names, a fixed search path, and no client-supplied user or session ID. Never expose a service-role key. Do not remove or weaken existing RLS policies.
 
+## Production catalog compatibility audit (read-only)
+
+A read-only inspection of the connected production catalog found 49 authenticated-callable public SECURITY DEFINER functions in scope: 46 PL/pgSQL functions and 3 SQL functions. All 3 SQL functions return TABLE and their generated definitions contain the expected `LANGUAGE sql` clause used by the wrapper. Among the 46 PL/pgSQL bodies, 45 have a newline before the executable `BEGIN`; one compact function (`admin_set_service_city_active(uuid,boolean)`) has its executable `BEGIN` on the declaration line and is covered by the migration's compact-body fallback.
+
+This audit confirms the production function-language/return-shape assumptions, but it is not a migration execution. The dynamic rewrite still must run against a disposable copy of the full production schema before release.
+
 ## JWT limitation
 
 The displaced access-token JWT remains cryptographically valid until its `exp` time. The database session-row check rejects operations that actually consult it; it does not erase cached data already displayed on a device or protect unguarded RPCs, Storage policies, or service-role code. Review every privileged path before claiming complete enforcement. Do not shorten JWT expiry below Supabase's ordinary five-minute minimum recommendation without assessing refresh load and long-running requests.
