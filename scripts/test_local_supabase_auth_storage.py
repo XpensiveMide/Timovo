@@ -260,7 +260,11 @@ def main():
         "SELECT 'vehicle_insert_diagnostic' AS check_name, "
         "private.timovo_session_is_active() AS session_active, "
         "auth.uid() AS auth_user, "
-        "EXISTS (SELECT 1 FROM public.drivers WHERE id = auth.uid()) AS own_driver_visible; "
+        "EXISTS (SELECT 1 FROM public.drivers WHERE id = auth.uid()) AS own_driver_visible, "
+        "EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = auth.uid()) AS is_admin, "
+        "auth.uid() = '" + driver_id + "'::uuid AS driver_id_matches, "
+        "has_table_privilege('authenticated','public.vehicles','INSERT') AS can_insert, "
+        "pg_catalog.row_security_active('public.vehicles'::regclass) AS rls_active; "
         "ROLLBACK;"
     )
     diagnostic = subprocess.run(
