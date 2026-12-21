@@ -2552,6 +2552,53 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#passengerBookingsPanel *,#bookingHistory *{transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-passenger-account-preferences-v2">
+/* Communication and privacy settings: consistent passenger account layout.
+   Visual treatment only; consent, export, privacy-request and deletion-review logic are unchanged. */
+#accountSettingsHub #communicationSettingsPanel,
+#accountSettingsHub #privacyControlsPanel{
+ min-width:0;margin:9px 0!important;padding:clamp(13px,2vw,19px)!important;
+ border:1px solid #dfe7df!important;border-radius:16px!important;
+ background:linear-gradient(155deg,#fffefa,#f6f9f5)!important;box-shadow:0 7px 20px rgba(15,43,34,.035)!important
+}
+#communicationSettingsPanel h3,#privacyControlsPanel h3{margin:0 0 7px!important;color:#1c3932;font-size:clamp(17px,2.6vw,21px)!important;letter-spacing:-.03em}
+#communicationSettingsPanel>p.muted,#privacyControlsPanel .timovo-privacy-heading>p{font-size:11px!important;line-height:1.6!important;color:#65766c!important}
+#communicationSettingsPanel>div[style*="display:grid"]{gap:0!important;margin:12px 0!important;border:1px solid #e3eae1;border-radius:12px;background:#fff;overflow:hidden}
+#communicationSettingsPanel>div[style*="display:grid"]>label{
+ min-width:0;padding:12px!important;border-bottom:1px solid #edf0eb;font-size:11px!important;color:#294239;line-height:1.4
+}
+#communicationSettingsPanel>div[style*="display:grid"]>label:last-child{border-bottom:0}
+#communicationSettingsPanel input[type="checkbox"]{accent-color:#526f46;cursor:pointer}
+#communicationSettingsPanel label small{margin-top:3px;font-size:10px!important;line-height:1.45;color:#718076!important}
+#communicationSettingsPanel #saveCommunicationPreferences,
+#privacyControlsPanel #downloadMyData,
+#privacyControlsPanel #submitPrivacyRequest{width:100%;min-height:46px;padding:10px 13px;border-radius:10px;font-size:11px;font-weight:850}
+#communicationSettingsPanel #saveCommunicationPreferences,
+#privacyControlsPanel #submitPrivacyRequest{border:1px solid #c8a866;background:linear-gradient(110deg,#ead9b2,#d3b575);color:#20312c}
+#communicationSettingsPanel>small{display:block;margin-top:10px!important;padding:10px 11px;border:1px solid #e5eadf;border-radius:10px;background:#f7f9f4;color:#6b796e!important;font-size:9px!important;line-height:1.55}
+#communicationPreferencesMessage,#privacyRequestMessage,#dataExportMessage{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#privacyControlsPanel .timovo-privacy-heading{padding-bottom:12px;border-bottom:1px solid #e8ede6}
+#privacyControlsPanel .timovo-privacy-heading>small{font-size:9px;letter-spacing:1.4px!important;color:#8c774b!important}
+#privacyControlsPanel .timovo-privacy-section{min-width:0;padding:12px!important;border:1px solid #e3eae1!important;border-radius:12px!important;background:#fff!important}
+#privacyControlsPanel .timovo-privacy-section>strong{display:block;color:#294239;font-size:12px}
+#privacyControlsPanel .timovo-privacy-section>p{font-size:10px;line-height:1.55;color:#6c7a70}
+#privacyControlsPanel label{display:block;margin:9px 0 5px;color:#53645b;font-size:10px;font-weight:800}
+#privacyControlsPanel input,#privacyControlsPanel select,#privacyControlsPanel textarea{
+ box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid #d8e2d9;border-radius:10px;background:#fff;color:#1c3531;font:inherit;font-size:14px;line-height:1.45
+}
+#privacyControlsPanel textarea{min-height:90px;resize:vertical}
+#privacyControlsPanel input:focus,#privacyControlsPanel select:focus,#privacyControlsPanel textarea:focus{outline:0;border-color:#91a979;box-shadow:0 0 0 3px rgba(145,169,121,.16)}
+#privacyControlsPanel #downloadMyData{border:1px solid #dbe5dc;background:#f3f6f1;color:#29483c}
+#privacyControlsPanel #privacyRequestHistory{font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+#privacyControlsPanel #privacyRequestHistory>.bookingitem{margin:7px 0!important;padding:11px!important;border:1px solid #e3eae1!important;border-radius:11px!important;background:#f9fbf7!important}
+@media(max-width:600px){
+ #accountSettingsHub #communicationSettingsPanel,#accountSettingsHub #privacyControlsPanel{padding:11px!important;border-radius:14px!important}
+ #communicationSettingsPanel>div[style*="display:grid"]>label{padding:11px!important}
+ #privacyControlsPanel .timovo-privacy-section{padding:10px!important}
+}
+@media(prefers-reduced-motion:reduce){#communicationSettingsPanel *,#privacyControlsPanel *{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
