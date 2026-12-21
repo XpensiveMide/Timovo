@@ -52,6 +52,22 @@ AS $function$
   SELECT 42;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.fixture_sql_scalar()
+RETURNS integer
+LANGUAGE sql
+SECURITY DEFINER
+AS $function$
+  SELECT 42;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.fixture_sql_setof()
+RETURNS SETOF integer
+LANGUAGE sql
+SECURITY DEFINER
+AS $function$
+  SELECT generate_series(1, 2);
+$function$;
+
 CREATE OR REPLACE FUNCTION public.get_public_trip_share(p_token text)
 RETURNS text
 LANGUAGE sql
