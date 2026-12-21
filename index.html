@@ -12080,6 +12080,121 @@ footer{margin-top:32px!important;padding:30px 18px!important;background:#09171b!
 }
 </style>
 
+
+<style id="timovo-passenger-live-trip-experience-v2">
+/* Live trip workspace: clearer hierarchy for status, driver identity, location and safety.
+   Presentation only. Existing RPCs, participant checks, trip-state transitions and sharing logic remain unchanged. */
+#bookingHistory{display:grid;gap:13px}
+#bookingHistory>.bookingitem[data-trip-status]{
+ position:relative!important;overflow:hidden!important;margin:0!important;padding:16px!important;
+ border:1px solid #dfe7df!important;border-radius:17px!important;
+ background:linear-gradient(155deg,#fffefa 0%,#f7f9f4 100%)!important;
+ box-shadow:0 10px 26px rgba(15,39,39,.055)!important;
+}
+#bookingHistory>.bookingitem[data-trip-status]>strong:first-child{
+ display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;
+ color:#193338!important;font-size:15px!important;font-weight:900!important;letter-spacing:-.025em!important;
+}
+#bookingHistory>.bookingitem[data-trip-status]>strong:first-child:after{
+ content:attr(data-status-label);display:none;
+}
+#bookingHistory>.bookingitem[data-trip-status]>div:not(.timovo-booking-status-guidance){
+ color:#43554e!important;font-size:12px!important;line-height:1.55!important;
+}
+#bookingHistory .timovo-booking-status-guidance{
+ margin:11px 0!important;padding:11px 13px!important;
+ border:1px solid #e5e9dc!important;border-left:3px solid #c6a35e!important;
+ border-radius:11px!important;background:#f8f8f0!important;
+}
+#bookingHistory .timovo-booking-status-guidance strong{color:#243f36!important;font-size:12px!important}
+#bookingHistory .timovo-booking-status-guidance p{color:#64736b!important;font-size:11px!important;line-height:1.55!important}
+#bookingHistory .timovo-booking-progress{
+ margin:12px 0!important;padding:14px!important;border:1px solid #e0e8df!important;
+ border-radius:14px!important;background:#f9fbf7!important;
+}
+#bookingHistory .timovo-booking-progress>strong{
+ display:block!important;color:#526b4c!important;font-size:9px!important;
+ font-weight:900!important;letter-spacing:1.5px!important;
+}
+#bookingHistory .timovo-booking-progress>p{color:#68786e!important;font-size:11px!important;line-height:1.5!important}
+#bookingHistory .timovo-booking-progress ol{gap:10px!important}
+#bookingHistory .timovo-booking-progress ol li{align-items:center!important}
+#bookingHistory .timovo-booking-progress ol li>div strong{font-size:12px!important;color:#203b37!important}
+#bookingHistory .timovo-booking-progress ol li small{font-size:10px!important;line-height:1.4!important}
+#bookingHistory .timovo-arrival-notice,
+#bookingHistory .timovo-driver-arrival{
+ margin:11px 0!important;padding:13px!important;border:1px solid #ead7aa!important;
+ border-left:4px solid #c39b4a!important;border-radius:12px!important;
+ background:#fff9ec!important;color:#3b4038!important;
+}
+#bookingHistory .timovo-arrival-notice strong,
+#bookingHistory .timovo-driver-arrival strong{color:#725522!important;font-size:13px!important}
+#bookingHistory .timovo-arrival-notice p,
+#bookingHistory .timovo-driver-arrival p{font-size:11px!important;line-height:1.55!important}
+#bookingHistory .timovo-trip-active-note{
+ margin:11px 0!important;padding:13px!important;border:1px solid #cfe1d3!important;
+ border-radius:12px!important;background:#eff7f0!important;color:#315b3e!important;
+ font-size:11px!important;line-height:1.55!important;
+}
+#bookingHistory .offeritem{
+ margin:10px 0!important;padding:13px!important;border:1px solid #e2e9e1!important;
+ border-radius:13px!important;background:#fff!important;box-shadow:0 4px 14px rgba(18,42,37,.035)!important;
+}
+#bookingHistory .offeritem>strong{display:block!important;color:#1e3937!important;font-size:13px!important}
+#bookingHistory .offeritem p.muted{font-size:11px!important;line-height:1.55!important}
+#bookingHistory .offeritem a.secondary,
+#bookingHistory .offeritem button.secondary,
+#bookingHistory .offeritem button.primary,
+#bookingHistory>.bookingitem[data-trip-status] button.secondary,
+#bookingHistory>.bookingitem[data-trip-status] button.primary{
+ min-height:43px!important;padding:10px 13px!important;border-radius:10px!important;
+ font-size:11px!important;font-weight:800!important;
+}
+#bookingHistory .offeritem a.secondary{border:1px solid #dce5da!important;background:#f3f6ef!important;color:#29483b!important}
+#bookingHistory .offeritem button.secondary,
+#bookingHistory>.bookingitem[data-trip-status] button.secondary{
+ border:1px solid #dce5da!important;background:#f3f6ef!important;color:#29483b!important;
+}
+#bookingHistory .offeritem button.primary,
+#bookingHistory>.bookingitem[data-trip-status] button.primary{
+ border:1px solid #c6a35e!important;background:linear-gradient(110deg,#ead9b2,#d3b575)!important;color:#1c302e!important;
+}
+#bookingHistory .timovo-trip-completion{
+ margin:11px 0!important;padding:13px!important;border:1px solid #cfe1d3!important;
+ border-radius:12px!important;background:#f1f8f3!important;
+}
+#bookingHistory .timovo-trip-completion strong{color:#315c40!important;font-size:11px!important;letter-spacing:1px!important}
+#bookingHistory .timovo-trip-completion p{font-size:11px!important;line-height:1.55!important}
+#bookingHistory .timovo-trip-progress{margin:10px 0!important}
+#bookingHistory .timovo-trip-progress li{font-size:9px!important}
+#bookingHistory .timovo-trip-active-note+small{display:block!important;margin:8px 0!important}
+#bookingHistory .inlineactions{gap:7px!important}
+#bookingHistory .offeritem audio{min-height:42px!important}
+#bookingHistory .offeritem textarea,
+#bookingHistory .offeritem select{width:100%!important;min-height:44px!important;border:1px solid #d8e1d8!important;border-radius:10px!important;background:#fff!important;color:#1b3536!important;padding:10px!important}
+#bookingHistory .offeritem textarea:focus,
+#bookingHistory .offeritem select:focus{outline:0!important;border-color:#8fa96e!important;box-shadow:0 0 0 3px rgba(143,169,110,.16)!important}
+#bookingHistory .offeritem[style*="border-color: rgb(217, 119, 87)"],
+#bookingHistory .offeritem[style*="border-color: rgb(217, 119, 87)"] section{
+ border-radius:13px!important;
+}
+#bookingHistory .offeritem a[href^="tel:"]{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;padding:10px 15px!important;border:1px solid #dce5da!important;border-radius:10px!important;background:#f3f6ef!important;color:#29483b!important;text-decoration:none!important;font-size:12px!important;font-weight:800!important}
+#bookingHistory .offeritem [aria-live="polite"]{overflow-wrap:anywhere}
+@media(max-width:620px){
+ #bookingHistory{gap:10px!important}
+ #bookingHistory>.bookingitem[data-trip-status]{padding:13px!important;border-radius:14px!important}
+ #bookingHistory .timovo-booking-progress{padding:11px!important}
+ #bookingHistory .timovo-booking-progress ol{gap:9px!important}
+ #bookingHistory .inlineactions{display:grid!important;grid-template-columns:1fr!important}
+ #bookingHistory .inlineactions>*{width:100%!important;justify-content:center!important}
+ #bookingHistory .offeritem button,
+ #bookingHistory>.bookingitem[data-trip-status]>button{width:100%!important;margin:5px 0!important}
+ #bookingHistory .offeritem a.secondary{width:100%!important;justify-content:center!important}
+ #bookingHistory .timovo-trip-progress{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+}
+@media(prefers-reduced-motion:reduce){#bookingHistory *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+
 </body>
 </html>
 
