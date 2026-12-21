@@ -18,6 +18,8 @@ on:
       - "docs/SECURITY_SINGLE_SESSION.md"
       - "supabase/migrations/**"
       - "supabase/tests/**"
+      - "supabase/functions/**"
+      - "scripts/test_local_supabase_auth_storage.py"
       - ".github/workflows/timovo-single-session-validation.yml"
 
 jobs:
