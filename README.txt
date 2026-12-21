@@ -21,7 +21,7 @@ Do not deploy this project through Netlify. Do not create a second project or re
 - AI can prepare a journey request, but the passenger must review and submit it. AI must not invent drivers, prices, routes, availability or booking confirmations.
 - Safety, privacy, consent and human support take priority over growth.
 
-The current front-end driver-offer flow submits a driver-entered quote. Verify the database RPC contract and all passenger-facing surfaces against the driver-set-price rule before launch.
+The current front-end driver-offer flow submits a driver-entered quote. The live database acceptance function uses the original driver quote as the agreed fare; legacy counteroffer RPCs are not executable by client roles, and a database trigger clears counterfare fields.
 
 ## Current platform capabilities
 
