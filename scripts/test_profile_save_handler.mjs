@@ -245,7 +245,7 @@ function makeHarness(overrides = {}) {
     message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; },
     timovoSignInIdentity(user){ return user.email; }
   };
-  const load = vm.runInNewContext(loadSource + "\\nloadProfile();", context);
+  const load = vm.runInNewContext(loadSource + "\nloadProfile();", context);
   await load;
   assert.equal(nodes.get("dashboardProfileName").textContent, "");
   assert.equal(nodes.get("dashboardProfileEmail").textContent, "");
