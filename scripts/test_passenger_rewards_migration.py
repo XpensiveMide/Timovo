@@ -32,6 +32,10 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
         self.assertIn("grant execute on function public.timovo_get_my_reward_activity() to authenticated", MIGRATION)
         self.assertIn("revoke all on function public.timovo_get_my_reward_activity() from public, anon", MIGRATION)
 
+    def test_rewards_and_referrals_reject_non_customer_accounts(self):
+        self.assertEqual(MIGRATION.count("if caller_role is distinct from 'customer' then raise exception 'Passenger account required'; end if;"), 2)
+        self.assertEqual(MIGRATION.count("select p.role into caller_role from public.profiles p where p.id = caller_id;"), 2)
+
     def test_no_client_supplied_points_or_fare_award_rpc(self):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
 
