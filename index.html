@@ -4154,7 +4154,8 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult){
 
 function addTripSafetyReport(container,bookingId){
  const reporterId=currentUser?.id||null;
- const isReportCurrent=()=>Boolean(reporterId&&currentUser?.id===reporterId&&["passenger","driver"].includes(window.timovoAccountRole));
+ const reporterRole=window.timovoAccountRole;
+ const isReportCurrent=()=>Boolean(reporterId&&currentUser?.id===reporterId&&reporterRole===window.timovoAccountRole&&["passenger","driver"].includes(reporterRole));
  const panel=document.createElement("div");panel.className="offeritem";
  panel.id="tripSafetyReport-"+String(bookingId);
  const heading=document.createElement("strong");heading.textContent="Trip issue, safety & emergency help";
