@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   if (!["GET", "POST"].includes(req.method)) return json({ error: "Method not allowed" }, 405);
 
   const authorization = req.headers.get("Authorization") ?? "";
-  const token = authorization.replace(/^Bearer\\s+/i, "");
+  const token = authorization.replace(/^Bearer\s+/i, "");
   if (!token || token === authorization) return json({ error: "Sign in again to continue." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
   const accountNumber = String(body.account_number ?? "").trim();
   const bankCode = String(body.bank_code ?? "").trim();
-  if (!/^\\d{10}$/.test(accountNumber) || !/^\\d{2,10}$/.test(bankCode)) {
+  if (!/^\d{10}$/.test(accountNumber) || !/^\d{2,10}$/.test(bankCode)) {
     return json({ error: "Enter a valid 10-digit account number and select a supported bank." }, 400);
   }
 
