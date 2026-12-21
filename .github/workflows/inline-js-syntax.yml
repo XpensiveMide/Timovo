@@ -9,6 +9,8 @@ on:
       - 'scripts/check_inline_js.py'
       - 'scripts/test_profile_save_handler.mjs'
       - 'scripts/test_profile_photo_upload.mjs'
+      - 'scripts/test_passenger_rewards_migration.py'
+      - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
     paths:
@@ -42,3 +44,5 @@ jobs:
         run: node scripts/test_profile_save_handler.mjs
       - name: Test profile-photo persistence regression
         run: node scripts/test_profile_photo_upload.mjs
+      - name: Test passenger rewards migration safety contract
+        run: python scripts/test_passenger_rewards_migration.py
