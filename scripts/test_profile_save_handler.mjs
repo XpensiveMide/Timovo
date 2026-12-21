@@ -263,7 +263,7 @@ function makeHarness(overrides = {}) {
 {
   const marker = "function clearAccountScopedWorkspace()";
   const start = html.indexOf(marker);
-  const end = html.indexOf("\\n}", start);
+  const end = html.indexOf("\n}", start);
   assert.notEqual(start, -1, "account workspace cleanup exists");
   assert.notEqual(end, -1, "account workspace cleanup has a stable end");
   const source = html.slice(start, end + 2);
