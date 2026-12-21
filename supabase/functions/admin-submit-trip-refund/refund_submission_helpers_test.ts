@@ -11,7 +11,7 @@ Deno.test("matches exact refund identity, transaction, amount and currency",()=>
 Deno.test("reconciles an exact provider refund without creating one",async()=>{
  const fake:typeof fetch=async(input)=>{
   const u=String(input);
-  if(u.includes("/refund?"))return Response.json({status:true,data:[{id:91,reference:claim.refund_reference,transaction:77,amount:25000,currency:"NGN"}]});
+  if(u.includes("/refund?"))return Response.json({status:true,data:[{id:91,reference:claim.refund_reference,transaction:77,amount:25000,currency:"NGN",status:"processing"}]});
   if(u.includes("/transaction/verify/"))return Response.json({status:true,data:{id:77,reference:claim.payment_reference,amount:100000,currency:"NGN",status:"success"}});
   throw Error("Unexpected request");
  };
