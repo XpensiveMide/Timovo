@@ -91,12 +91,33 @@ def main():
     users = {}
     for role in ("admin", "driver", "other", "observer", "session"):
         email = f"{role}-{run_tag}@timovo.invalid"
-        _, created, _ = request(
-            "POST", f"{api}/auth/v1/admin/users",
-            {**service_headers}, {"email": email, "password": password, "email_confirm": True,
-             "user_metadata": {"full_name": f"TIMOVO CI {role}", "phone": f"+234800{run_tag[:7]}"}},
-            expected={200, 201}
-        )
+        try:
+            _, created, _ = request(
+                "POST", f"{api}/auth/v1/admin/users",
+                {**service_headers}, {"email": email, "password": password, "email_confirm": True,
+                 "user_metadata": {"full_name": f"TIMOVO CI {role}", "phone": f"+234800{run_tag[:7]}"}},
+                expected={200, 201}
+            )
+        except SystemExit as exc:
+            # GoTrue masks auth.users trigger failures as a generic 500. Capture
+            # only the disposable local Auth container logs so CI shows the
+            # actual Postgres trigger/constraint error without exposing secrets.
+            names = subprocess.run(
+                ["docker", "ps", "--format", "{{.Names}}"],
+                capture_output=True, text=True, timeout=10
+            ).stdout.splitlines()
+            auth_logs = []
+            for name in names:
+                if "auth" in name.lower():
+                    result = subprocess.run(
+                        ["docker", "logs", "--tail", "100", name],
+                        capture_output=True, text=True, timeout=10
+                    )
+                    auth_logs.append((result.stdout + result.stderr)[-7000:])
+            diagnostic = "\\n".join(auth_logs)
+            diagnostic = re.sub(r"(?i)(service_role|anon|access_token|refresh_token|password|secret)(\\s*[=:]\\s*)[^\\s,;]+", r"\\1\\2[REDACTED]", diagnostic)
+            diagnostic = re.sub(r"eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+", "[JWT REDACTED]", diagnostic)
+            fail(f"Auth user creation failed for synthetic role {role}; {exc}; local Auth diagnostics: {diagnostic[-7000:]}")
         user_id = (created.get("user") or created).get("id")
         if not user_id:
             fail(f"Auth did not return the synthetic {role} user ID")
