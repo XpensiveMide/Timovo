@@ -53,10 +53,16 @@ begin
     if r.lanname = 'plpgsql' then
       -- Insert immediately after the executable block BEGIN.
       v_begin_pos := position(E'\nBEGIN' in upper(v_body));
+      if v_begin_pos > 0 then
+        v_begin_pos := v_begin_pos + 1;
+      else
+        -- pg_get_functiondef may place a compact function's DECLARE/BEGIN
+        -- block on the same line as AS $function$.
+        v_begin_pos := position('BEGIN' in upper(v_body));
+      end if;
       if v_begin_pos = 0 then
         raise exception 'Could not locate PL/pgSQL BEGIN for %', r.proname;
       end if;
-      v_begin_pos := v_begin_pos + 1;
       v_body := substring(v_body from 1 for v_begin_pos + 4)
         || v_guard
         || substring(v_body from v_begin_pos + 5);
