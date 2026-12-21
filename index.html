@@ -1908,6 +1908,87 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 </style>
 
+
+<style id="timovo-role-content-surfaces-v2">
+/* Consistent content surfaces for passenger, driver and admin tools. */
+#roleDashboardWorkspace{gap:11px!important}
+#roleDashboardWorkspace>.panel,
+#roleDashboardWorkspace>#driverDashboard,
+#roleDashboardWorkspace>#passengerBookingsPanel,
+#roleDashboardWorkspace>#supportCasesPanel{
+ border-radius:16px!important;min-width:0;overflow-wrap:anywhere
+}
+#roleDashboardWorkspace>.panel>h2:first-child,
+#roleDashboardWorkspace>#driverDashboard>h2:first-child,
+#roleDashboardWorkspace>#passengerBookingsPanel>h2:first-child{
+ margin-top:0!important;margin-bottom:9px!important;
+ font-size:clamp(18px,2.3vw,22px)!important;letter-spacing:-.025em
+}
+#roleDashboardWorkspace .status{
+ border-radius:10px;padding:9px 11px;line-height:1.45;
+ overflow-wrap:anywhere
+}
+#roleDashboardWorkspace .muted{line-height:1.5}
+#roleDashboardWorkspace .bookingitem,
+#roleDashboardWorkspace .trip-card,
+#roleDashboardWorkspace .driverjob{
+ min-width:0;max-width:100%;overflow-wrap:anywhere
+}
+#driverDashboard .driver-dashboard-heading{
+ display:flex;align-items:center;gap:8px;font-size:clamp(19px,2.5vw,24px)!important;
+ letter-spacing:-.03em;margin:0 0 8px!important
+}
+#driverDashboard #driverMessage{margin:8px 0 10px}
+#driverDashboard #driverAvailability,
+#driverDashboard #driverOpenBookings,
+#driverDashboard #driverActiveTrips,
+#driverDashboard #driverVehicles,
+#driverDashboard #driverApplication{
+ min-width:0;max-width:100%;overflow-wrap:anywhere
+}
+#driverDashboard .timovo-driver-disclosure>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ min-height:48px;line-height:1.35
+}
+#driverDashboard .timovo-driver-disclosure>summary:after{
+ content:"＋";font-size:17px;color:#8a6a32;font-weight:700
+}
+#driverDashboard .timovo-driver-disclosure[open]>summary:after{content:"−"}
+#adminDashboard section.bookingitem{
+ min-width:0;overflow-wrap:anywhere
+}
+#adminDashboard section.bookingitem>div:first-child>div{min-width:0}
+#adminDashboard section.bookingitem button{white-space:normal}
+#adminDashboard #adminOverviewCards>*,#adminDashboard #adminBookingStatusTotals>*{
+ min-width:0;overflow-wrap:anywhere
+}
+#adminDashboard input,#adminDashboard select,#adminDashboard textarea,
+#driverDashboard input,#driverDashboard select,#driverDashboard textarea{
+ max-width:100%;min-width:0
+}
+#roleDashboardWorkspace button:focus-visible,
+#accountSettingsHub button:focus-visible,
+#adminDashboard button:focus-visible{
+ outline:3px solid #d8b56f!important;outline-offset:2px
+}
+@media(max-width:700px){
+ #roleDashboardWorkspace{gap:9px!important;margin-top:11px!important;padding-top:11px!important}
+ #roleDashboardWorkspace>.panel,
+ #roleDashboardWorkspace>#driverDashboard,
+ #roleDashboardWorkspace>#passengerBookingsPanel,
+ #roleDashboardWorkspace>#supportCasesPanel{border-radius:14px!important}
+ #roleDashboardWorkspace>.panel>h2:first-child,
+ #roleDashboardWorkspace>#driverDashboard>h2:first-child{font-size:19px!important}
+ #driverDashboard .timovo-driver-disclosure>summary{padding:12px!important;font-size:13px!important}
+ #driverDashboard .timovo-driver-disclosure-body{padding:9px!important}
+ #adminDashboard section.bookingitem{padding:11px!important}
+ #adminDashboard section.bookingitem h3{font-size:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #roleDashboardWorkspace *,#adminDashboard *{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <header class="top">
