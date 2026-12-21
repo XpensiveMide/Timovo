@@ -396,6 +396,7 @@ def main():
          "ALTER TABLE public.driver_verification_documents DISABLE TRIGGER USER; "
          f"INSERT INTO public.driver_verification_documents "
          f"(driver_id,document_type,object_path,review_status,valid_until) VALUES "
+         f"('{driver_id}','identity','{driver_id}/ci-identity.pdf','approved',NULL), "
          f"('{driver_id}','drivers_license','{driver_id}/ci-license.pdf','approved',CURRENT_DATE + 365); "
          "ALTER TABLE public.driver_verification_documents ENABLE TRIGGER USER; "
          "ALTER TABLE public.vehicle_verification_documents DISABLE TRIGGER USER; "
