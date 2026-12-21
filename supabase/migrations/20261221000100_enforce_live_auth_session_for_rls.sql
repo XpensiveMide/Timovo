@@ -46,6 +46,9 @@ comment on function private.timovo_session_is_active() is
   'Returns true only when the authenticated JWT session_id still exists for auth.uid() in auth.sessions. Used by restrictive RLS policies to reject superseded sessions.';
 
 revoke all on function private.timovo_session_is_active() from public, anon;
+-- PostgreSQL requires schema USAGE as well as function EXECUTE for RLS callers.
+-- This does not grant access to other private-schema functions or objects.
+grant usage on schema private to authenticated;
 grant execute on function private.timovo_session_is_active() to authenticated;
 
 
