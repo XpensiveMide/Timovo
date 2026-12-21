@@ -10610,6 +10610,7 @@ async function loadAdminDashboard() {
                 reasonInput.style.cssText = "width:100%;box-sizing:border-box;min-height:84px";
                 reasonInput.placeholder = "Explain what the applicant must correct before resubmitting.";
                 reasonInput.setAttribute("aria-label", "Required driver application rejection reason");
+                reasonInput.addEventListener("input", () => reasonInput.setCustomValidity(""));
                 const helper = document.createElement("p");
                 helper.className = "muted";
                 helper.textContent = "This explanation will be saved in the review record and sent to the driver.";
