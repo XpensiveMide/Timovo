@@ -223,3 +223,12 @@ The owner has no development budget. Do not block safe code review, local tests,
 ## Next build order
 
 Work toward the single integrated acceptance gate above. Fix architectural and workflow mismatches together, validate the complete passenger-to-driver journey on isolated test data, and keep all changes unmerged and production-safe until the full gate passes.
+
+
+## Trip safety-report hardening — 21 December 2026
+
+- Added a lost-property / missing-item choice to the trip safety report form, mapped to the existing supported `other` category so it remains compatible with the live database CHECK constraint. The passenger or driver should describe the item and circumstances in the report text; no database schema change was made.
+- Safety-report history loading now catches network exceptions and displays a clear refresh/retry message instead of leaving the history indefinitely loading.
+- Safety report submission and history responses are bound to the initiating user **and** workspace role. If the same account switches between passenger and driver workspaces while a request is in flight, the stale response is discarded.
+- Added `scripts/test_trip_safety_report_contract.mjs` and wired it into both push and pull-request CI path filters and steps.
+- Read-only live Supabase inspection confirmed the server allow-list and reporter/booking-participant authorization. No production database, customer data, deployment, or settings were changed.
