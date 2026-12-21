@@ -1672,7 +1672,7 @@ footer{padding:9px 10px 12px!important}
   <button type="button" id="openCommunicationSettings" onclick="openAccountSection('communicationSettingsPanel')">Communication</button>
  </nav>
  <details class="timovo-settings-security">
-  <summary><span><strong>Connected sign-in methods</strong><small>Google, Facebook, TikTok and X</small></span><span class="timovo-settings-chevron">+</span></summary>
+  <summary><span><strong>Connected sign-in methods</strong><small>Connect or manage your linked accounts</small></span><span class="timovo-settings-chevron">+</span></summary>
   <section class="timovo-linked-auth" id="linkedAuthMethods" aria-label="Connected sign-in methods">
  <div class="linked-auth-heading"><div><small>ACCOUNT SECURITY</small><h3>Connected sign-in methods</h3><p>Keep one TIMOVO account and connect extra ways to access it.</p></div></div>
  <div class="linked-auth-grid">
@@ -12700,6 +12700,47 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script>
+<style id="timovo-profile-premium-v2">
+#accountSettingsHub .timovo-profile-overview{overflow:hidden;border:1px solid rgba(201,174,112,.38)!important;border-radius:19px!important;background:linear-gradient(135deg,#142b29 0%,#203b35 58%,#2b4036 100%)!important;color:#fff8e9!important;box-shadow:0 12px 30px rgba(18,39,34,.12)}
+#accountSettingsHub .timovo-profile-main{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px!important}
+#accountSettingsHub .timovo-profile-identity{display:flex;align-items:center;gap:14px;min-width:0}
+#accountSettingsHub #dashboardProfileAvatar{width:66px!important;height:66px!important;flex:0 0 66px;object-fit:cover;border:2px solid #d9bd7d;box-shadow:0 4px 14px #071b1744}
+#accountSettingsHub .timovo-profile-copy{min-width:0}
+#accountSettingsHub .timovo-profile-copy>small{display:block;margin-bottom:4px;color:#e3c98f!important;font-size:9px;font-weight:900;letter-spacing:.16em}
+#accountSettingsHub .timovo-profile-copy h2{margin:0 0 5px!important;color:#fff9ed!important;font-size:clamp(21px,4vw,27px)!important;line-height:1.15;letter-spacing:-.035em}
+#accountSettingsHub .timovo-profile-copy p{margin:3px 0!important;color:#e1e8df!important;font-size:12px!important;line-height:1.4;overflow-wrap:anywhere}
+#accountSettingsHub .timovo-profile-actions{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:0 0 auto}
+#accountSettingsHub #dashboardAccountRole{display:inline-flex;align-items:center;min-height:25px;padding:5px 10px;border:1px solid #d9bd7d;border-radius:999px;background:#e6d2a6;color:#20362e;font-size:9px;font-weight:950;letter-spacing:.09em}
+#accountSettingsHub .timovo-profile-actions button{min-height:40px;padding:9px 14px;border:1px solid #d8bd81!important;border-radius:10px!important;background:#f0dfb9!important;color:#20362e!important;font-size:11px;font-weight:850}
+#accountSettingsHub .timovo-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px!important}
+#accountSettingsHub .timovo-settings-head h3{margin:4px 0!important;font-size:19px!important;letter-spacing:-.025em}
+#accountSettingsHub .timovo-settings-head p{margin:4px 0 0!important;font-size:12px;line-height:1.45}
+#accountSettingsHub .timovo-settings-signout{min-height:40px;white-space:nowrap}
+#accountSettingsHub .timovo-settings-nav{gap:7px!important;padding:0 16px 13px}
+#accountSettingsHub .timovo-settings-nav button{min-height:40px;padding:9px 12px;border-radius:10px;font-size:11px;font-weight:800}
+#accountSettingsHub .timovo-settings-security{margin:0 14px 14px;border:1px solid #dce5db;border-radius:13px;background:#fffefa;overflow:hidden}
+#accountSettingsHub .timovo-settings-security>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;list-style:none}
+#accountSettingsHub .timovo-settings-security>summary::-webkit-details-marker{display:none}
+#accountSettingsHub .timovo-settings-security>summary strong{display:block;color:#203b34;font-size:12px}
+#accountSettingsHub .timovo-settings-security>summary small{display:block;margin-top:3px;color:#6e7d72;font-size:10px}
+#accountSettingsHub .timovo-settings-security[open]>summary{border-bottom:1px solid #e4e9e1}
+#accountSettingsHub .timovo-settings-security .linked-auth-heading{display:none}
+#accountSettingsHub .timovo-linked-auth{padding:12px!important}
+#accountSettingsHub .linked-auth-grid{gap:8px!important}
+#accountSettingsHub .linked-auth-option{min-height:58px;border-radius:11px!important}
+@media(max-width:520px){
+ #accountSettingsHub .timovo-profile-main{align-items:flex-start;padding:14px!important;gap:9px}
+ #accountSettingsHub .timovo-profile-identity{gap:10px}
+ #accountSettingsHub #dashboardProfileAvatar{width:54px!important;height:54px!important;flex-basis:54px}
+ #accountSettingsHub .timovo-profile-actions{gap:7px}
+ #accountSettingsHub .timovo-profile-actions button{padding:8px 10px;font-size:10px}
+ #accountSettingsHub .timovo-settings-head{align-items:flex-start;padding:12px 14px!important}
+ #accountSettingsHub .timovo-settings-head h3{font-size:17px!important}
+ #accountSettingsHub .timovo-settings-signout{min-height:36px;padding:7px 10px;font-size:10px}
+ #accountSettingsHub .timovo-settings-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px 12px}
+ #accountSettingsHub .timovo-settings-nav button{padding:8px 5px;font-size:10px;white-space:normal}
+}
+</style>
 </body>
 </html>
 
