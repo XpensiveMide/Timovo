@@ -45,6 +45,47 @@ def check_file(html_path):
                 raise SystemExit("FAIL: missing mobile document-upload support: " + required)
         print("PASS: driver and vehicle document inputs support iPhone HEIC/HEIF")
 
+        # Guard the complete profile persistence path against regressions:
+        # a successful-looking local UI update must correspond to a user-scoped
+        # database write whose returned row is checked, then reloaded on sign-in.
+        profile_load_start = html_source.find("async function loadProfile(){")
+        profile_load_end = html_source.find("async function loadCommunicationPreferences(){", profile_load_start)
+        if profile_load_start < 0 or profile_load_end < 0:
+            raise SystemExit("FAIL: profile load/restore function is missing")
+        profile_load = html_source[profile_load_start:profile_load_end]
+        for label, marker in {
+            "profile reload reads persisted database fields": 'db.from("profiles").select("full_name,phone,avatar_url").eq("id",expectedUserId).maybeSingle()',
+            "profile reload falls back to authenticated metadata": "profileUser.user_metadata",
+        }.items():
+            if marker not in profile_load:
+                raise SystemExit("FAIL: " + label)
+            print("PASS: " + label)
+
+        profile_save_start = html_source.find('document.getElementById("saveProfile").addEventListener("click",async()=>{')
+        profile_save_end = html_source.find("async function sendPasswordReset(){", profile_save_start)
+        if profile_save_start < 0 or profile_save_end < 0:
+            raise SystemExit("FAIL: profile save handler is missing")
+        profile_save = html_source[profile_save_start:profile_save_end]
+        for label, marker in {
+            "profile save confirms the authenticated user": "authResult.data?.user?.id!==profileUserId",
+            "profile save writes fields to the signed-in user's row": 'db.from("profiles").update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq("id",profileUserId)',
+            "profile save requests the persisted row": '.select("id,full_name,phone,avatar_url").maybeSingle()',
+            "profile save rejects an unconfirmed database write": "if(!savedProfile||savedProfile.id!==profileUserId)",
+            "profile save mirrors values to auth metadata": "db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})",
+        }.items():
+            if marker not in profile_save:
+                raise SystemExit("FAIL: " + label)
+            print("PASS: " + label)
+
+        photo_start = html_source.find('document.getElementById("profilePhoto").addEventListener("change"')
+        photo_end = html_source.find('document.getElementById("saveProfile").addEventListener("click"', photo_start)
+        if photo_start < 0 or photo_end < 0:
+            raise SystemExit("FAIL: profile photo upload handler is missing")
+        photo_upload = html_source[photo_start:photo_end]
+        if 'db.from("profiles")' not in photo_upload or '.update({avatar_url:data.publicUrl' not in photo_upload or '.select("id,avatar_url").maybeSingle()' not in photo_upload:
+            raise SystemExit("FAIL: profile photo upload must persist and confirm avatar_url in the user's profile row")
+        print("PASS: profile photo upload persists and confirms the saved avatar URL")
+
         onboarding_safety_checks = {
             "new driver applications start pending": 'verification_status: "pending"',
             "new driver applications start offline": "is_available: false",

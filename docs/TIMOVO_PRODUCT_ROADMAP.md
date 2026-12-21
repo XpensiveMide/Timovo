@@ -1,6 +1,6 @@
 # TIMOVO Product Roadmap and Build Record
 
-Last updated: 14 December 2026
+Last updated: 21 December 2026
 
 ## Product identity
 
@@ -13,7 +13,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 ## Product principles
 
 1. Passenger and driver choice must coexist with intelligent matching.
-2. Drivers set an initial fare; passengers may counteroffer; drivers may respond. The driver minimum fare remains private and protected.
+2. **TIMOVO pricing rule: the driver sets the route price.** Passengers compare available driver-set prices and accept or decline; passengers do not bid, counteroffer, or negotiate the driver's price. Any minimum fare or pricing floor remains private and protected. The current code's passenger-counteroffer path is a known mismatch and must be removed or disabled before launch.
 3. Only verified, eligible drivers and currently approved vehicles may receive dispatch opportunities or start trips.
 4. AI may interpret and prepare requests, but must not invent availability, prices, routes, drivers or confirmations, and must never silently book or dispatch.
 5. Safety, privacy, consent and clear human escalation take priority over growth.
@@ -24,8 +24,8 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 ## Pillar 1 — Smart Marketplace
 
 ### Implemented
-- Passenger booking and driver fare offers.
-- Passenger counteroffers and driver counter-responses.
+- Passenger booking and driver-submitted route-price offers.
+- The current front-end driver offer flow submits a driver-entered quote. Verify the database RPC contract and every passenger-facing surface against this rule; no passenger bidding or counteroffer may be available.
 - Driver minimum-fare protection in private database storage.
 - Driver, vehicle, service-area and document eligibility checks before dispatch.
 - Scheduled booking windows and trip lifecycle controls.
@@ -167,12 +167,40 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Automated inline-JavaScript syntax workflow passed for the driver fare-summary commit `b16858881d492004e5114c026302e6fccab082cf`.
 - Pickup-code storage was verified in the private schema with RLS enabled and no direct authenticated table SELECT privilege.
 
+## Integrated platform delivery gate
+
+TIMOVO is to be delivered as one connected product, not as disconnected feature releases. The passenger experience, driver experience, dispatch, route pricing, verification, trip lifecycle, safety, payments, notifications, support and administration must share consistent data and state transitions.
+
+### Non-negotiable project constraints
+- Keep the existing GitHub repository, Cloudflare Pages hosting and Supabase project; do not use Netlify.
+- Preserve existing accounts, profiles, bookings, driver applications, verification records and operational data. Upgrade in place; do not perform a destructive rebuild.
+- Use free tiers and existing resources only while the owner has no development budget. Do not add paid maps, SMS, hosting, AI, monitoring or other subscriptions.
+- Keep Paystack in test mode. Do not make live charges, payouts, production schema changes or production deployments without explicit owner approval.
+- Build and test against isolated synthetic/local fixtures wherever hosted staging is unavailable. Never call a local/synthetic test a production or hosted end-to-end test.
+- Do not claim a feature is complete because a screen, table, RPC or workflow exists; verify the whole passenger-to-driver journey and failure paths.
+
+### One integrated acceptance gate
+The complete platform is ready for controlled launch only when all of these work together in an isolated test environment:
+1. Passenger and driver accounts can register, authenticate, recover access and retain profile changes after refresh.
+2. Drivers can complete identity/licence and vehicle verification; only eligible drivers with an approved vehicle can go online or receive a request.
+3. A passenger can request an available service; dispatch finds only eligible, online drivers in an actually activated town.
+4. Drivers publish their own route price; passengers can compare driver-set prices and accept or decline without passenger bidding or counteroffers.
+5. Acceptance binds the exact driver, approved vehicle, agreed fare and booking; stale or competing offers cannot create duplicate assignments.
+6. Driver and passenger can complete the trip lifecycle with authoritative status, pickup PIN, vehicle details and consent-based location sharing.
+7. Cancellations, timeouts, network failures, unavailable drivers, safety reports and support escalation recover without false success messages or orphaned trips.
+8. Cash and Paystack test payments, webhook verification, refunds and reconciliation behave correctly; no live payment mode is enabled by default.
+9. Admin review, auditability, privacy, row-level security and document access are tested across passenger, driver and administrator roles.
+10. The same test run verifies the connected web experience on a phone-sized screen and desktop; no public launch claim is made until driver supply and human support are operational in the first activated towns.
+
+### Current known release blockers
+- The 11 December operational snapshot recorded one approved driver and zero approved drivers marked available; refresh live counts before any launch decision.
+- The repository's staging plan says a separate hosted Supabase staging project is not confirmed and the full hosted passenger/driver/payment test has not been performed.
+- Verify the database RPC contract and all passenger-facing surfaces enforce driver-set pricing with no passenger bidding or counteroffers.
+- Paystack remains test-only; payment/refund/reconciliation and hosted webhook behavior still require full validation.
+- A successful local synthetic recovery drill does not certify hosted Supabase disaster recovery.
+
+The owner has no development budget. Do not block safe code review, local tests, documentation, or synthetic CI on paid services; do not create a paid dependency to complete this gate.
+
 ## Next build order
 
-1. Validate pickup PIN, live-trip link and payment visibility end-to-end with separate passenger/driver accounts and test payment events.
-2. Build route anomaly detection and road-route ETA / distance using a reliable routing provider.
-3. Strengthen matching with driver destination preferences and trip reliability.
-4. Build driver earnings ledger and transparent payout accounting.
-5. Complete courier, intercity and freight verticals.
-6. Build incident operations, lost-property and support tooling.
-7. Run full release tests before any public launch or live payment activation.
+Work toward the single integrated acceptance gate above. Fix architectural and workflow mismatches together, validate the complete passenger-to-driver journey on isolated test data, and keep all changes unmerged and production-safe until the full gate passes.
