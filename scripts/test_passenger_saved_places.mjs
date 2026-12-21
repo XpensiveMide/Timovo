@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const html=fs.readFileSync("index.html","utf8");
 assert.match(html,/id="savedPlacesPanel"/);
+assert.match(html,/settingsIds=\["profilePanel","privacyControlsPanel","communicationSettingsPanel","savedPlacesPanel"\]/);
 assert.match(html,/id="savedPlaceForm"/);
 assert.match(html,/openAccountSection\('savedPlacesPanel'\)/);
 assert.match(html,/async function loadSavedPlaces\(/);
