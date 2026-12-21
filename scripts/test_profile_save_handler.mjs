@@ -335,7 +335,7 @@ function makeHarness(overrides = {}) {
 // A delayed profile read must not apply after the same user changes account role.
 {
   const marker = "async function loadProfile(){";
-  const endMarker = "\\nasync function loadCommunicationPreferences(){";
+  const endMarker = "\nasync function loadCommunicationPreferences(){";
   const start = html.indexOf(marker);
   const end = html.indexOf(endMarker, start);
   assert.notEqual(start, -1, "loadProfile function exists");
