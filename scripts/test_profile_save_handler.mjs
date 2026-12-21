@@ -132,3 +132,82 @@ function makeHarness(overrides = {}) {
   assert.match(h.nodes.get("profileMessage").textContent, /wait for your profile photo/i);
   console.log("PASS: profile save is blocked while photo upload is in progress");
 }
+
+
+// Exercise the real page-load profile restoration function with an isolated
+// synthetic profile row. This covers the refresh half of save -> reload.
+{
+  const loadMarker = "async function loadProfile(){";
+  const loadStart = html.indexOf(loadMarker);
+  assert.notEqual(loadStart, -1, "profile loader exists");
+  const loadEnd = html.indexOf("async function loadCommunicationPreferences(){", loadStart);
+  assert.notEqual(loadEnd, -1, "profile loader has a stable end marker");
+  const loadSource = html.slice(loadStart, loadEnd).replace(/\n$/, "");
+  const nodes = new Map();
+  const makeNode = id => {
+    const n = { id, value: "", textContent: "", src: "", classList: { add(){}, remove(){} } };
+    nodes.set(id, n); return n;
+  };
+  ["profilePanel","profileMessage","profileFullName","profilePhone","profileLoginEmail",
+   "profileAvatarPreview","dashboardProfileName","dashboardProfilePhone",
+   "dashboardProfileEmail","dashboardProfileAvatar","dashboardAccountRole"].forEach(makeNode);
+  const restoredUser = {
+    id: "synthetic-user-1", email: "synthetic@timovo.invalid",
+    user_metadata: { full_name: "Old Auth Metadata Name" }
+  };
+  const restoredRow = {
+    full_name: "Persisted Synthetic Name", phone: "+2348012345678",
+    avatar_url: "https://storage.invalid/profile-photos/synthetic-user-1/avatar.webp"
+  };
+  const context = {
+    currentUser: restoredUser,
+    latestProfileLoad: 0,
+    currentProfileAvatarUrl: "",
+    window: { timovoAccountRole: "driver" },
+    document: { getElementById(id){ return nodes.get(id) || null; } },
+    db: { from(table) {
+      assert.equal(table, "profiles");
+      return { select(columns) {
+        assert.equal(columns, "full_name,phone,avatar_url");
+        return { eq(column, id) {
+          assert.equal(column, "id"); assert.equal(id, restoredUser.id);
+          return { async maybeSingle(){ return { data: restoredRow, error: null }; } };
+        } };
+      } };
+    } },
+    message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; },
+    timovoSignInIdentity(user){ return user.email; }
+  };
+  const load = vm.runInNewContext(loadSource + "\nloadProfile();", context);
+  await load;
+  assert.equal(nodes.get("profileFullName").value, restoredRow.full_name);
+  assert.equal(nodes.get("profilePhone").value, restoredRow.phone);
+  assert.equal(nodes.get("dashboardProfileName").textContent, restoredRow.full_name);
+  assert.equal(nodes.get("dashboardProfilePhone").textContent, restoredRow.phone);
+  assert.equal(nodes.get("profileAvatarPreview").src, restoredRow.avatar_url);
+  assert.equal(nodes.get("dashboardProfileAvatar").src, restoredRow.avatar_url);
+  assert.equal(context.currentProfileAvatarUrl, restoredRow.avatar_url);
+  console.log("PASS: fresh page load restores persisted name, phone and avatar from the matching profile row");
+}
+{
+  const loadMarker = "async function loadProfile(){";
+  const loadStart = html.indexOf(loadMarker);
+  const loadEnd = html.indexOf("async function loadCommunicationPreferences(){", loadStart);
+  const loadSource = html.slice(loadStart, loadEnd).replace(/\n$/, "");
+  const nodes = new Map();
+  ["profilePanel","profileMessage","profileFullName","profilePhone","profileLoginEmail",
+   "profileAvatarPreview","dashboardProfileName","dashboardProfilePhone",
+   "dashboardProfileEmail","dashboardProfileAvatar","dashboardAccountRole"].forEach(id =>
+     nodes.set(id, { id, value: "", textContent: "", src: "", classList: { add(){}, remove(){} } }));
+  const context = {
+    currentUser: null, latestProfileLoad: 0, currentProfileAvatarUrl: "",
+    window: { timovoAccountRole: "driver" },
+    document: { getElementById(id){ return nodes.get(id) || null; } },
+    db: { from(){ throw new Error("no database read should occur without a signed-in user"); } },
+    message(){ }
+  };
+  const load = vm.runInNewContext(loadSource + "\nloadProfile();", context);
+  await load;
+  assert.equal(nodes.get("dashboardProfileName").textContent, "");
+  console.log("PASS: profile loader does not read or display profile data without a signed-in account");
+}
