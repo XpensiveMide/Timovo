@@ -31,8 +31,24 @@ begin
   if v_payout.status='paid' then
    return jsonb_build_object('finalized',true,'status','paid','idempotent',true);
   end if;
+  if v_payout.status='failed' then
+   -- A contradictory verified success must reserve the funds again. Do not
+   -- debit or auto-settle here; move back to processing so the worker's
+   -- deterministic-reference verification/manual reconciliation can resolve it.
+   update public.timovo_driver_payout_requests set status='processing',
+    transfer_failure_reason='Paystack reported success after a prior failed result; funds reserved for reconciliation',
+    transfer_submitted_at=coalesce(transfer_submitted_at,now())
+   where id=v_payout.id;
+   insert into public.timovo_driver_payout_audit
+    (payout_request_id,action,from_status,to_status,provider_reference,event_key,details)
+   values(v_payout.id,'late_success_requires_reconciliation','failed','processing',p_provider_reference,
+    'payout:'||v_payout.id::text||':late_success_reconciliation',
+    jsonb_build_object('amount',v_payout.amount,'currency',v_payout.currency))
+   on conflict(event_key) do nothing;
+   return jsonb_build_object('finalized',false,'status','processing','manual_reconciliation',true);
+  end if;
   if v_payout.status<>'processing' then
-   raise exception 'A previously failed payout cannot be auto-settled; manual reconciliation is required';
+   raise exception 'Payout is not eligible for success finalization';
   end if;
   -- Success settlement is permitted only from the reserved processing state.
   insert into public.timovo_driver_earnings_ledger
