@@ -42,11 +42,6 @@ checks.update({
     "refund claim records original request status": 'request_status:"approved"|"processing"|"needs_attention"|"processed"' in refund_helper,
 })
 
-for label, ok in checks.items():
-    print(("PASS" if ok else "FAIL") + ": " + label)
-if not all(checks.values()):
-    raise SystemExit(1)
-
 observation_migration = Path("supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql").read_text()
 webhook_helpers = Path("supabase/functions/paystack-webhook/helpers.ts").read_text()
 admin_helpers = Path("supabase/functions/admin-submit-trip-refund/refund_submission_helpers.ts").read_text()
@@ -57,3 +52,8 @@ checks.update({
     "refund reconciliation performs two identical complete scans": webhook_helpers.count("const first = await scan();") == 1 and "const second = await scan();" in webhook_helpers and "const first = await scan();" in admin_helpers and "const second = await scan();" in admin_helpers,
     "both Paystack callers pass observation timestamps": "p_observed_at: providerTotals.observedAt" in webhook_index and "p_observed_at: providerTotals.observedAt" in admin_index,
 })
+
+for label, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + ": " + label)
+if not all(checks.values()):
+    raise SystemExit(1)
