@@ -1,0 +1,46 @@
+name: TIMOVO single-session validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "docs/SECURITY_SINGLE_SESSION.md"
+      - ".github/workflows/timovo-single-session-validation.yml"
+  push:
+    branches: [main, feature/timovo-single-active-session]
+    paths:
+      - "index.html"
+      - "docs/SECURITY_SINGLE_SESSION.md"
+      - ".github/workflows/timovo-single-session-validation.yml"
+
+jobs:
+  inline-javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Parse all inline JavaScript blocks
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("index.html").read_text(encoding="utf-8")
+          blocks = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", source, re.I)
+          inline = [(attrs, body) for attrs, body in blocks if not re.search(r"\\bsrc\\s*=", attrs, re.I) and body.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript blocks were found.")
+          for index, (_, body) in enumerate(inline, 1):
+              path = Path(f"/tmp/timovo-inline-{index}.js")
+              path.write_text(body, encoding="utf-8")
+              print(f"Checking inline script {index}")
+              import subprocess
+              subprocess.run(["node", "--check", str(path)], check=True)
+          print(f"Validated {len(inline)} inline JavaScript blocks.")
+          PY
