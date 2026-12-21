@@ -1,0 +1,34 @@
+name: Admin Control Tower recovery visibility
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '.github/workflows/admin-control-tower-recovery.yml'
+
+jobs:
+  admin-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify visible and account-scoped admin recovery
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("index.html").read_text()
+          required = [
+              'recovery.id="adminControlTowerRecovery"',
+              'Admin Control Tower temporarily unavailable',
+              'Retry Control Tower',
+              'No administrator tools have been opened',
+              'currentUser?.id!==recoveryUserId',
+              'window.timovoAccountRole!=="admin"',
+              'message("authMessage","Your TIMOVO account is ready, but the private Admin Control Tower could not finish loading.',
+              'adminDashboard.hidden=true',
+              'adminDashboard.classList.remove("admin-authorized","admin-mfa-gate")',
+          ]
+          for item in required:
+              assert item in s, f"Missing admin recovery safeguard: {item}"
+          print("Admin Control Tower recovery checks passed.")
+          PY
