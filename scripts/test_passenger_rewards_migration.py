@@ -30,7 +30,9 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
 
     def test_referral_record_failure_rolls_back_account_link(self):
-        self.assertIn("if not found then\\n    raise exception 'Referral could not be recorded; transaction rolled back';\\n  end if;", MIGRATION)
+        self.assertIn("""if not found then
+    raise exception 'Referral could not be recorded; transaction rolled back';
+  end if;""", MIGRATION)
 
 if __name__ == "__main__":
     unittest.main()
