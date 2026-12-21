@@ -20,13 +20,19 @@ begin
     raise exception 'A matching live session was rejected';
   end if;
 
-  if public.fixture_sql_scalar() <> 42 then
+  -- These fixture functions exist in the isolated PostgreSQL fixture. The
+  -- full-schema replay uses the real production catalog and must not expect
+  -- synthetic fixture objects to be present.
+  if to_regprocedure('public.fixture_sql_scalar()') is not null
+     and public.fixture_sql_scalar() <> 42 then
     raise exception 'A guarded scalar SQL SECURITY DEFINER function returned an incorrect value';
   end if;
-  if (select array_agg(value order by value) from public.fixture_sql_setof() as value) <> array[1,2] then
+  if to_regprocedure('public.fixture_sql_setof()') is not null
+     and (select array_agg(value order by value) from public.fixture_sql_setof() as value) <> array[1,2] then
     raise exception 'A guarded SETOF SQL SECURITY DEFINER function returned incorrect rows';
   end if;
-  if (select array_agg(result order by result) from public.fixture_sql_table()) <> array[42] then
+  if to_regprocedure('public.fixture_sql_table()') is not null
+     and (select array_agg(result order by result) from public.fixture_sql_table()) <> array[42] then
     raise exception 'A guarded TABLE SQL SECURITY DEFINER function returned incorrect rows';
   end if;
 
