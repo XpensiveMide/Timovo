@@ -3275,6 +3275,7 @@ async function refreshAccount(knownUser=null){
  const role=admin?"admin":driver?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
+ timovoAccountHandoffStage="opening your "+role+" workspace";
  // Rehydrate the profile once the account role is confirmed. This second, role-aware
  // read makes the signed-in overview authoritative after the account handoff completes.
  await loadProfile();
@@ -6255,7 +6256,19 @@ db.auth.onAuthStateChange((event,session)=>{
     return;
    }
   }
-  refreshAccount(nextUser).catch(error=>{console.error("TIMOVO account refresh failed",error);message("authMessage","Your sign-in was accepted, but TIMOVO could not finish opening your account. Refresh the page; your account and data are safe.");});
+  refreshAccount(nextUser).catch(error=>{
+  if(currentUser?.id!==nextUser?.id)return;
+  console.error("TIMOVO account refresh failed",error);
+  const hub=document.querySelector(".timovo-account-hub");
+  const role=window.timovoAccountRole;
+  // A secondary loader can fail after the role has already been verified and
+  // the account hub opened. Do not falsely tell the user that sign-in failed.
+  if(role&&hub&&!hub.classList.contains("hidden")){
+   message("authMessage","Your "+role.toUpperCase()+" account is open. TIMOVO could not finish "+timovoAccountHandoffStage+". Your account and data are safe. Refresh the affected section and try again.");
+   return;
+  }
+  message("authMessage","Your sign-in was accepted, but TIMOVO could not finish opening your account. Refresh the page; your account and data are safe.");
+ });
  },0);}
 });
 
