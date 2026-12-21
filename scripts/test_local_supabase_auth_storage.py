@@ -219,7 +219,7 @@ def main():
         {**service_headers, "Content-Type": "image/webp", "x-upsert": "false"},
         fake_webp, expected={200}
     )
-    profile_phone = f"+234809{run_tag[:7]}"
+    profile_phone = "+234809" + str(int(run_tag, 16))[:7]
     _, updated_profile, _ = rest(
         "PATCH", "profiles", users["driver"]["token"],
         {"full_name": "TIMOVO Synthetic Driver", "phone": profile_phone,
