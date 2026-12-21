@@ -31,11 +31,6 @@ checks.update({
     "refund retry and stale/conflict cases are covered": all(term in smoke for term in ["Identical refund retry", "Stale refund snapshot", "Conflicting same-timestamp"]),
 })
 
-for label, ok in checks.items():
-    print(("PASS" if ok else "FAIL") + ": " + label)
-if not all(checks.values()):
-    raise SystemExit(1)
-
 refund_retry = Path("supabase/migrations/20261221143000_allow_processed_refund_reconciliation_only.sql").read_text()
 webhook = Path("supabase/functions/paystack-webhook/index.ts").read_text()
 refund_edge = Path("supabase/functions/admin-submit-trip-refund/index.ts").read_text()
@@ -46,3 +41,8 @@ checks.update({
     "duplicate processed webhooks retry authoritative reconciliation": "matchingCompleted.length === 1" in webhook and "requests = matchingCompleted" in webhook,
     "refund claim records original request status": 'request_status:"approved"|"processing"|"needs_attention"|"processed"' in refund_helper,
 })
+
+for label, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + ": " + label)
+if not all(checks.values()):
+    raise SystemExit(1)
