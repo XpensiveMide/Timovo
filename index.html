@@ -1122,27 +1122,38 @@ button.timovo-account-tile{width:100%;cursor:pointer}
   line-height:1.4!important;
 }
 </style>
-<style id="timovo-three-action-public-home">
-/* Public entry: exactly three primary actions; keep account and application workflows intact. */
-.timovo-landing-grid{display:block!important;max-width:760px!important;margin:0 auto!important}
-.timovo-landing-showcase{width:100%!important;min-width:0!important}
-.timovo-landing-account{width:100%!important;max-width:560px!important;margin:18px auto 0!important}
-.timovo-landing-showcase .hero{min-height:0!important;padding:clamp(18px,4vw,30px)!important;border-radius:20px!important;box-shadow:0 14px 35px rgba(5,18,29,.14)!important}
-.timovo-landing-showcase .hero>small,.timovo-landing-showcase .hero>h1,.timovo-landing-showcase .hero>p,.timovo-landing-showcase .hero-scene{display:none!important}
-.timovo-public-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;position:relative!important;z-index:2!important}
-.timovo-public-actions button{width:100%!important;min-height:48px!important;padding:11px 8px!important;font-size:12px!important;white-space:normal!important}
+<style id="timovo-restored-launch-home">
+/* Restore the original cinematic launch-candidate landing composition. */
+.timovo-landing-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-width:1120px!important;margin:0 auto!important;min-height:0!important;gap:0!important}
+.timovo-landing-showcase{gap:0!important;min-width:0!important}
+.timovo-landing-showcase .hero{position:relative!important;isolation:isolate!important;overflow:hidden!important;min-height:clamp(360px,62vh,620px)!important;height:auto!important;padding:clamp(28px,6vw,72px)!important;border-radius:24px!important;justify-content:center!important;background:linear-gradient(112deg,#06121e 0%,#102a3a 56%,#193d42 100%)!important;border:1px solid rgba(228,189,105,.28)!important;box-shadow:0 28px 70px rgba(5,18,29,.22)!important}
+.timovo-landing-showcase .hero>small{display:block!important;color:var(--lime)!important;font-size:10px!important;font-weight:900!important;letter-spacing:3px!important}
+.timovo-landing-showcase .hero>h1{display:block!important;max-width:720px!important;font-size:clamp(38px,7vw,76px)!important;line-height:.99!important;letter-spacing:-.055em!important;margin:22px 0 18px!important}
+.timovo-landing-showcase .hero>p{display:block!important;max-width:540px!important;color:#d1dbe0!important;font-size:14px!important;line-height:1.75!important}
+.timovo-landing-showcase .hero:before{background:radial-gradient(ellipse at 78% 28%,rgba(198,243,106,.23),transparent 26%),linear-gradient(90deg,rgba(5,16,26,.94) 0%,rgba(5,16,26,.66) 48%,rgba(5,16,26,.08) 100%)!important}
+.timovo-landing-showcase .hero-scene{display:block!important;position:absolute!important;right:2%!important;bottom:0!important;width:53%!important;height:66%!important;opacity:.95!important;pointer-events:none!important;z-index:-1!important}
+.timovo-public-actions{display:flex!important;flex-wrap:wrap!important;gap:12px!important;margin-top:18px!important;position:relative!important;z-index:2!important}
+.timovo-public-actions button{min-height:48px!important;min-width:180px!important;padding:12px 20px!important}
+.timovo-landing-account{display:none!important}
+.timovo-landing-account.is-open{display:block!important;max-width:640px!important;margin:22px auto 0!important}
+.timovo-landing-account>#account{height:auto!important;min-height:0!important}
+#publicSmartBookingPanel{display:none!important}
 #driveSection{display:none!important}
 #driveSection[open]{display:block!important}
-#driveSection[open] .drive-opportunities-summary{display:none!important}
-#driveSection #driverRecruitment{margin:0!important}
-#publicSmartBookingPanel{display:none!important}
-@media(max-width:560px){.timovo-public-actions{grid-template-columns:1fr!important}.timovo-public-actions button{min-height:46px!important}.timovo-landing-account{margin-top:12px!important}}
+#driveSection[open]>.drive-opportunities-summary{display:none!important}
+@media(max-width:760px){
+ .timovo-landing-showcase .hero{min-height:420px!important;padding:28px 20px!important}
+ .timovo-public-actions{display:grid!important;grid-template-columns:1fr!important;gap:8px!important}
+ .timovo-public-actions button{width:100%!important;min-width:0!important}
+ .timovo-landing-showcase .hero-scene{width:100%!important;height:48%!important;right:-8%!important;opacity:.82!important}
+}
+@media(prefers-reduced-motion:reduce){.timovo-landing-account *{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header class="top">
 <div class="brand">TIMOVO<small>MOBILITY & LOGISTICS</small></div>
-<div style="font-size:11px;color:#d9b76b">EVERY MOVE, ELEVATED.</div>
+<div style="display:flex;align-items:center;gap:14px"><div style="font-size:11px;color:#d9b76b">EVERY MOVE, ELEVATED.</div><button type="button" class="secondary" id="publicSignIn" onclick="setAuthMode('login');document.querySelector('.timovo-landing-account').classList.add('is-open');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'start'})" style="padding:8px 13px;font-size:11px">Sign in</button></div>
 </header>
 
 <main class="wrap">
@@ -1152,9 +1163,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
 <div class="timovo-public-actions" aria-label="TIMOVO public actions">
-<button class="secondary" type="button" id="publicSignIn" onclick="setAuthMode('login');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'start'})">Sign in</button>
-<button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
-<button class="secondary" type="button" id="publicApplyDriver" onclick="const section=document.getElementById('driveSection');section.open=true;document.getElementById('driverRecruitment').scrollIntoView({behavior:'smooth',block:'start'})">Apply for a driver</button>
+ <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
+ <button class="secondary" type="button" id="publicApplyDriver" onclick="const section=document.getElementById('driveSection');section.open=true;document.getElementById('driverRecruitment').scrollIntoView({behavior:'smooth',block:'start'})">Apply to become a driver</button>
 </div>
 <details class="panel drive-opportunities-wrap" id="driveSection">
  <summary class="drive-opportunities-summary"><span><strong>DRIVER APPLICATION</strong><small>Application, eligibility and onboarding details</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
@@ -2563,6 +2573,8 @@ function openAccountSection(id){
 
 function openPublicBooking(){
  if(currentUser&&window.timovoAccountRole==="passenger"){openPassengerBooking();return;}
+ document.querySelector(".timovo-landing-account")?.classList.add("is-open");
+ setAuthMode("login");
  const account=document.getElementById("account");
  account?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
  message("authMessage",currentUser?"Please use a passenger account to book a ride.":"Please sign in or create a passenger account to continue booking.");
