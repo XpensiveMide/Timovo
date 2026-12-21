@@ -27,6 +27,25 @@ export async function findExistingRefund(fetcher:typeof fetch,secret:string,clai
  return validateRefundMatch(matches[0],Number(tx.id),claim)?matches[0]:null;
 }
 
+
+async function verifyPaystackRefundTransaction(
+  fetcher: typeof fetch, secretKey: string, reference: string, expectedAmountKobo: number, expectedCurrency: string,
+) {
+  let response: Response;
+  try {
+    response = await fetcher(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { Authorization: `Bearer ${secretKey}` },
+    });
+  } catch { return null; }
+  const body = await response.json().catch(() => null);
+  const tx = body?.data;
+  if (!response.ok || body?.status !== true || tx?.reference !== reference ||
+    tx?.currency !== expectedCurrency || Number(tx?.amount) !== expectedAmountKobo ||
+    !Number.isSafeInteger(Number(tx?.id)) ||
+    !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase())) return null;
+  return { id: Number(tx.id), status: String(tx.status) };
+}
+
 export type PaystackRefundObservation = {
   processedRefundKobo: number;
   observedAt: string;
@@ -40,10 +59,8 @@ export async function fetchAuthoritativeProcessedRefundTotal(
   expectedAmountKobo: number,
   observedAt = new Date().toISOString(),
 ): Promise<PaystackRefundObservation> {
-  const tx = await verifyPaystackTransaction(
-    fetcher, secretKey, paymentReference, expectedAmountKobo, expectedCurrency, false,
-  );
-  if (!tx || !["success", "reversed"].includes(String(tx.status ?? "").toLowerCase())) {
+  const tx = await verifyPaystackRefundTransaction(fetcher, secretKey, paymentReference, expectedAmountKobo, expectedCurrency);
+  if (!tx) {
     throw new Error("Paystack transaction verification failed");
   }
 
