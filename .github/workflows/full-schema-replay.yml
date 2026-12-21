@@ -9,6 +9,7 @@ on:
       - feature/fair-fare-negotiation-mainline
       - feature/fair-fare-negotiation
       - feature/timovo-single-active-session
+      - test/profile-persistence-trip-messaging
   workflow_dispatch:
 
 permissions:
