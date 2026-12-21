@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/*passenger_rewards*'
+      - 'supabase/migrations/*paystack_refund_reconciliation*'
       - 'supabase/tests/check_passenger_rewards_foundation.py'
       - 'supabase/tests/passenger_rewards_migration_smoke.sql'
       - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/*passenger_rewards*'
+      - 'supabase/migrations/*paystack_refund_reconciliation*'
       - 'supabase/tests/check_passenger_rewards_foundation.py'
       - 'supabase/tests/passenger_rewards_migration_smoke.sql'
       - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
@@ -48,7 +50,15 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Prepare disposable PostgreSQL fixture
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/passenger_rewards_migration_smoke.sql
-      - name: Apply migration to disposable PostgreSQL
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000400_passenger_rewards_disabled_foundation.sql
+      - name: Apply Paystack refund reconciliation baseline
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/202612100014_paystack_refund_reconciliation.sql
+      - name: Apply disabled passenger rewards foundation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120729_passenger_rewards_disabled_foundation.sql
+      - name: Harden rewards ledger privileges
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221121055_passenger_rewards_ledger_service_role_append_only.sql
+      - name: Enforce one trip award per booking
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221121523_passenger_rewards_one_trip_award_per_booking.sql
+      - name: Apply private Paystack refund snapshot history
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221122148_paystack_refund_reconciliation_snapshot_history.sql
       - name: Verify migration behavior
         run: psql -v ON_ERROR_STOP=1 --set=verify_only=1 -f supabase/tests/passenger_rewards_migration_smoke.sql
