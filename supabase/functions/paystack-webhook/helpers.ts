@@ -269,7 +269,7 @@ export function parseRefundWebhookAmount(
   if (currency !== expectedCurrency || !Number.isSafeInteger(maximumAmountKobo) || maximumAmountKobo <= 0) return null;
   if (typeof amount !== "string" && typeof amount !== "number") return null;
   const raw = String(amount);
-  if (!/^\\d+$/.test(raw)) return null;
+  if (!/^\d+$/.test(raw)) return null;
   const parsed = Number(raw);
   if (!Number.isSafeInteger(parsed) || parsed <= 0 || parsed > maximumAmountKobo) return null;
   return parsed;
