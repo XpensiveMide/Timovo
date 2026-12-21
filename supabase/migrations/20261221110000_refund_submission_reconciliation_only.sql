@@ -18,12 +18,13 @@ begin
   if not found then raise exception 'Refund request not found'; end if;
   select * into v_payment from public.trip_payment_attempts where id=v_request.payment_attempt_id for update;
   if not found or v_payment.provider<>'paystack'
-    or v_payment.status not in ('succeeded','partially_refunded') then
+    or v_payment.status not in ('succeeded','partially_refunded','refunded') then
     raise exception 'Payment is not eligible for Paystack refund reconciliation';
   end if;
   v_reference := coalesce(nullif(v_request.provider_refund_reference,''),
     'TIMOVO_REFUND_'||replace(v_request.id::text,'-',''));
   if v_request.status='approved' then
+    if v_payment.status='refunded' then raise exception 'Payment is already fully refunded'; end if;
     if v_request.amount > v_payment.amount-v_payment.amount_refunded then
       raise exception 'Refund exceeds remaining paid amount';
     end if;
