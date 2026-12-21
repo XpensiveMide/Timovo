@@ -1740,7 +1740,18 @@ footer{padding:9px 10px 12px!important}
   <small class="muted">Points and referral rewards are recorded only after eligible activity is verified. Rewards cannot be purchased or self-awarded.</small>
  </div>
 </details>
-<div class="timovo-account-coming"><strong>More account services are being prepared</strong><small>Saved places · Promotions · Family & work · Payments</small><em>IN DEVELOPMENT</em></div>
+<details class="timovo-account-coming" id="timovoSavedPlacesPanel">
+ <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px"><span><strong>Saved places</strong><small style="display:block">Keep your frequent destinations handy</small></span><em>VIEW</em></summary>
+ <div style="display:grid;gap:9px;margin-top:12px">
+  <label>Place label<input id="timovoPlaceLabel" maxlength="40" placeholder="e.g. Home, Office or Mum's place"></label>
+  <label>Full address<input id="timovoPlaceAddress" maxlength="240" placeholder="Enter the full pickup or destination address"></label>
+  <label>Place type<select id="timovoPlaceType"><option value="home">Home</option><option value="work">Work</option><option value="other" selected>Other</option></select></label>
+  <button type="button" class="primary" id="timovoSavePlaceButton" onclick="saveTimovoPlace()">Save place</button>
+  <div id="timovoSavedPlacesList" aria-live="polite"><small class="muted">Sign in to view your private saved places.</small></div>
+  <p id="timovoSavedPlacesMessage" class="muted" aria-live="polite"></p>
+ </div>
+</details>
+<div class="timovo-account-coming"><strong>More account services are being prepared</strong><small>Promotions · Family & work · Payments</small><em>IN DEVELOPMENT</em></div>
  <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 
  <div class="timovo-account-subsections" aria-label="TIMOVO account services">
@@ -11182,6 +11193,50 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  };
  byId("timovoRewardsPanel")?.addEventListener("toggle",function(){if(this.open)loadRewards();});
  window.addEventListener("timovo-auth-changed",function(){if(byId("timovoRewardsPanel")?.open)loadRewards();});
+})();
+</script>
+
+
+<script>
+(function(){
+ const el=id=>document.getElementById(id);
+ const getUser=()=>typeof currentUser!=="undefined"?currentUser:null;
+ async function loadSavedPlaces(){
+  const list=el("timovoSavedPlacesList"),user=getUser();
+  if(!user){list.textContent="Please sign in to view saved places.";return;}
+  list.textContent="Loading saved places…";
+  const {data,error}=await db.from("timovo_saved_places").select("id,label,address,place_type,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30);
+  if(error){list.textContent="Saved places are not available yet. Please try again later.";return;}
+  list.replaceChildren();
+  if(!data?.length){list.textContent="No saved places yet.";return;}
+  data.forEach(place=>{
+   const row=document.createElement("div");row.className="offeritem";row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0";
+   const info=document.createElement("div");info.style.minWidth="0";
+   const title=document.createElement("strong");title.textContent=place.label;
+   const address=document.createElement("small");address.className="muted";address.style.display="block";address.textContent=place.address;
+   const kind=document.createElement("small");kind.className="muted";kind.textContent=place.place_type==="home"?"Home":place.place_type==="work"?"Work":"Other";
+   info.append(title,address,kind);
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.addEventListener("click",()=>deleteTimovoPlace(place.id));
+   row.append(info,remove);list.append(row);
+  });
+ }
+ window.saveTimovoPlace=async function(){
+  const user=getUser(),label=el("timovoPlaceLabel").value.trim(),address=el("timovoPlaceAddress").value.trim(),place_type=el("timovoPlaceType").value,msg=el("timovoSavedPlacesMessage");
+  if(!user){msg.textContent="Please sign in first.";return;}
+  if(label.length<1||address.length<3){msg.textContent="Enter a label and a full address.";return;}
+  el("timovoSavePlaceButton").disabled=true;msg.textContent="Saving…";
+  const {error}=await db.from("timovo_saved_places").insert({user_id:user.id,label,address,place_type});
+  el("timovoSavePlaceButton").disabled=false;
+  if(error){msg.textContent="Could not save this place. Please try again.";return;}
+  el("timovoPlaceLabel").value="";el("timovoPlaceAddress").value="";msg.textContent="Place saved privately to your account.";await loadSavedPlaces();
+ };
+ window.deleteTimovoPlace=async function(id){
+  const user=getUser(),msg=el("timovoSavedPlacesMessage");if(!user)return;
+  const {error}=await db.from("timovo_saved_places").delete().eq("id",id).eq("user_id",user.id);
+  msg.textContent=error?"Could not remove this place. Please try again.":"Saved place removed.";
+  if(!error)await loadSavedPlaces();
+ };
+ el("timovoSavedPlacesPanel")?.addEventListener("toggle",function(){if(this.open)loadSavedPlaces();});
 })();
 </script>
 
