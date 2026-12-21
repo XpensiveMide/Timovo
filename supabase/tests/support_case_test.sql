@@ -8,7 +8,6 @@ insert into public.bookings values
 -- Customer A opens an eligible case, with a valid booking and category.
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000002"}',false);
-select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000002"}',false);
 select set_config('test.active_session','true',false);
 set role authenticated;
 do $$
@@ -22,7 +21,6 @@ reset role;
 
 -- Customer B opens a separate case; capture identifiers for isolation checks.
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
-select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000004"}',false);
 select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000004"}',false);
 set role authenticated;
 do $$
@@ -96,7 +94,6 @@ reset role;
 -- AAL1 admin and non-admin AAL2 are both denied.
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
 select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000001"}',false);
-select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000002"}',false);
 set role authenticated;
 do $$
 begin
@@ -108,8 +105,7 @@ begin
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub','55555555-5555-4555-8555-555555555555',false);
-select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000006"}',false);
-select set_config('request.jwt.claims','{"aal":"aal2","session_id":"f0000000-0000-4000-8000-000000000001"}',false);
+select set_config('request.jwt.claims','{"aal":"aal2","session_id":"f0000000-0000-4000-8000-000000000006"}',false);
 set role authenticated;
 do $$
 begin
@@ -123,7 +119,6 @@ reset role;
 
 -- Authorized AAL2 admin can list/reply, and notification is generated.
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
-select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000001"}',false);
 select set_config('request.jwt.claims','{"aal":"aal2","session_id":"f0000000-0000-4000-8000-000000000001"}',false);
 set role authenticated;
 do $$
@@ -161,7 +156,6 @@ reset role;
 
 -- Closed/resolved cases reject customer replies; malformed admin input rejected.
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
-select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000001"}',false);
 select set_config('request.jwt.claims','{"aal":"aal2","session_id":"f0000000-0000-4000-8000-000000000001"}',false);
 set role authenticated;
 do $$
