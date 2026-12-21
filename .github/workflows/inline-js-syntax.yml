@@ -21,6 +21,7 @@ on:
       - 'scripts/test_profile_save_handler.mjs'
       - 'scripts/test_profile_photo_upload.mjs'
       - 'scripts/test_passenger_rewards_migration.py'
+      - 'scripts/test_cancelled_booking_recovery.mjs'
       - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
 
