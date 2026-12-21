@@ -2138,6 +2138,28 @@ async function loadProfile(){
  const expectedRole=window.timovoAccountRole||null;
  profileLoadedUserId=null;
  const panel=document.getElementById("profilePanel");
+ const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
+ // Clear the previous account's presentation before any asynchronous read.
+ // A failed lookup or account switch must never leave another user's details
+ // visible in the dashboard or profile form.
+ currentProfileAvatarUrl="";
+ const fullName=document.getElementById("profileFullName");
+ const phone=document.getElementById("profilePhone");
+ const avatarPreview=document.getElementById("profileAvatarPreview");
+ const dashboardName=document.getElementById("dashboardProfileName");
+ const dashboardPhone=document.getElementById("dashboardProfilePhone");
+ const dashboardEmail=document.getElementById("dashboardProfileEmail");
+ const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
+ const dashboardRole=document.getElementById("dashboardAccountRole");
+ if(fullName)fullName.value="";
+ if(phone)phone.value="";
+ if(dashboardName)dashboardName.textContent="";
+ if(dashboardPhone)dashboardPhone.textContent="Phone number not added";
+ if(dashboardEmail)dashboardEmail.textContent="";
+ if(dashboardRole)dashboardRole.textContent="";
+ for(const image of [avatarPreview,dashboardAvatar]){
+  if(image){image.onerror=null;image.src=fallbackAvatar;}
+ }
  const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId;
  if(!expectedUserId){if(panel)panel.classList.add("hidden");return;}
  try{
@@ -2161,22 +2183,13 @@ async function loadProfile(){
   const fullNameValue=profile.full_name||authProfile.full_name||authProfile.name||profileUser.email?.split("@")[0]||"TIMOVO member";
   const phoneValue=profile.phone||authProfile.phone||"";
   currentProfileAvatarUrl=profile.avatar_url||authProfile.avatar_url||authProfile.picture||"";
-  const fallbackAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a3440'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%23c6f36a'/%3E%3Cpath d='M15 100c2-25 16-37 35-37s33 12 35 37' fill='%23c6f36a'/%3E%3C/svg%3E";
   const avatarUrl=currentProfileAvatarUrl||fallbackAvatar;
   const applyAvatar=image=>{
    if(!image)return;
    image.onerror=()=>{image.onerror=null;image.src=fallbackAvatar;};
    image.src=avatarUrl;
   };
-  const fullName=document.getElementById("profileFullName");
-  const phone=document.getElementById("profilePhone");
   const loginEmail=document.getElementById("profileLoginEmail");
-  const avatarPreview=document.getElementById("profileAvatarPreview");
-  const dashboardName=document.getElementById("dashboardProfileName");
-  const dashboardPhone=document.getElementById("dashboardProfilePhone");
-  const dashboardEmail=document.getElementById("dashboardProfileEmail");
-  const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
-  const dashboardRole=document.getElementById("dashboardAccountRole");
   if(!isProfileCurrent())return;
   if(fullName)fullName.value=fullNameValue;
   if(phone)phone.value=phoneValue;
