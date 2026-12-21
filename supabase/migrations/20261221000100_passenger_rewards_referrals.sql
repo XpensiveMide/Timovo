@@ -113,6 +113,19 @@ begin
 end;
 $$;
 
+create or replace function public.timovo_get_my_reward_activity()
+returns table(created_at timestamptz, event_type text, points_delta bigint, description text)
+language sql
+security definer
+set search_path = ''
+as $
+  select l.created_at, l.event_type, l.points_delta, l.description
+  from public.passenger_reward_ledger l
+  where l.user_id = auth.uid()
+  order by l.created_at desc
+  limit 20;
+$;
+
 create or replace function public.timovo_award_completed_ride_points()
 returns trigger
 language plpgsql
@@ -190,6 +203,8 @@ create trigger timovo_award_completed_ride_points
 
 revoke all on function public.timovo_get_my_rewards() from public, anon;
 grant execute on function public.timovo_get_my_rewards() to authenticated;
+revoke all on function public.timovo_get_my_reward_activity() from public, anon;
+grant execute on function public.timovo_get_my_reward_activity() to authenticated;
 revoke all on function public.timovo_set_passenger_referral(text) from public, anon;
 grant execute on function public.timovo_set_passenger_referral(text) to authenticated;
 revoke all on function public.timovo_award_completed_ride_points() from public, anon, authenticated;
