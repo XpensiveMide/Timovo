@@ -10,6 +10,7 @@ on:
       - feature/fair-fare-negotiation
       - feature/timovo-single-active-session
       - test/profile-persistence-trip-messaging
+      - test/profile-avatar-phone-persistence
   workflow_dispatch:
 
 permissions:
