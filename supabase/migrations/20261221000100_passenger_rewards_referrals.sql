@@ -71,8 +71,11 @@ set search_path = ''
 as $$
 declare
   caller_id uuid := auth.uid();
+  caller_role text;
 begin
   if caller_id is null then raise exception 'Authentication required'; end if;
+  select p.role into caller_role from public.profiles p where p.id = caller_id;
+  if caller_role is distinct from 'customer' then raise exception 'Passenger account required'; end if;
   insert into public.passenger_reward_accounts(user_id, referral_code)
   values (caller_id, 'TIMO' || upper(substr(replace(caller_id::text, '-', ''), 1, 10)))
   on conflict (user_id) do nothing;
@@ -90,9 +93,12 @@ set search_path = ''
 as $$
 declare
   caller_id uuid := auth.uid();
+  caller_role text;
   referrer uuid;
 begin
   if caller_id is null then raise exception 'Authentication required'; end if;
+  select p.role into caller_role from public.profiles p where p.id = caller_id;
+  if caller_role is distinct from 'customer' then raise exception 'Passenger account required'; end if;
   select user_id into referrer from public.passenger_reward_accounts
    where referral_code = upper(trim(coalesce(p_referral_code, '')));
   if referrer is null or referrer = caller_id then return false; end if;
