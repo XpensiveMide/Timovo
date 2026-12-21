@@ -2568,6 +2568,13 @@ async function updatePassword(){
  try{
   const {error}=await db.auth.updateUser({password});
   if(error){status.textContent="Password could not be updated. Check that your reset link is still valid, then request a new one if needed.";return;}
+  try{await timovoKeepOnlyCurrentSession();}
+  catch(sessionError){
+   await db.auth.signOut({scope:"local"}).catch(()=>{});
+   currentUser=null;
+   status.textContent="Your password was changed, but TIMOVO could not secure the active device session. Please sign in again.";
+   return;
+  }
   document.getElementById("newPassword").value="";
   document.getElementById("confirmNewPassword").value="";
   document.getElementById("passwordResetPanel").classList.add("hidden");
