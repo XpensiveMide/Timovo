@@ -38,14 +38,14 @@ begin
  if r->>'status'<>'failed' then raise exception 'Failure was not recorded: %',r; end if;
  r:=public.timovo_finalize_driver_payout('10000000-0000-0000-0000-000000000002','tmv_fail_1','failed',null,'duplicate');
  if r->>'idempotent'<>'true' then raise exception 'Duplicate failure not idempotent: %',r; end if;
- begin
-  perform public.timovo_finalize_driver_payout('10000000-0000-0000-0000-000000000002','tmv_fail_1','success','late_success',null);
-  raise exception 'Late success after failed payout was accepted';
- exception when others then
-  if sqlerrm='Late success after failed payout was accepted' then raise; end if;
- end;
+ r:=public.timovo_finalize_driver_payout('10000000-0000-0000-0000-000000000002','tmv_fail_1','success','late_success',null);
+ if r->>'manual_reconciliation'<>'true' or r->>'status'<>'processing' then
+  raise exception 'Late success did not enter protected reconciliation state: %',r;
+ end if;
+ select status into v_status from public.timovo_driver_payout_requests where id='10000000-0000-0000-0000-000000000002';
+ if v_status<>'processing' then raise exception 'Late success did not reserve the payout amount'; end if;
  select count(*) into n from public.timovo_driver_earnings_ledger where idempotency_key like 'payout-transfer:10000000-0000-0000-0000-000000000002:%';
- if n<>0 then raise exception 'Failed payout unexpectedly changed driver ledger'; end if;
+ if n<>0 then raise exception 'Late success was auto-debited before reconciliation'; end if;
 end
 $failure$;
 
