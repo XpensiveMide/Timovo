@@ -2692,15 +2692,23 @@ async function signInWithProvider(provider){
  }catch(_){message("authMessage","Social sign-in could not be started. Check provider setup and try again.");}
 }
 
+let latestLinkedAuthLoad=0;
 async function loadLinkedAuthMethods(){
+ const loadId=++latestLinkedAuthLoad;
+ const expectedUserId=currentUser?.id||null;
+ const isCurrent=()=>loadId===latestLinkedAuthLoad&&!!expectedUserId&&currentUser?.id===expectedUserId;
  const box=document.getElementById("linkedAuthMethods");
- if(!box||!currentUser)return;
+ if(!box||!isCurrent())return;
  const statusIds={google:"linkedStatusGoogle",facebook:"linkedStatusFacebook","custom:tiktok":"linkedStatusTiktok",x:"linkedStatusX"};
  try{
   const {data,error}=await db.auth.getUserIdentities();
+  // Identity lookups can finish after an account switch or a newer refresh.
+  // Never paint one account's connected providers into another account's UI.
+  if(!isCurrent())return;
   if(error)throw error;
   const identities=data?.identities||[];
   for(const [provider,id] of Object.entries(statusIds)){
+   if(!isCurrent())return;
    const linked=identities.some(identity=>identity.provider===provider||(provider==="custom:tiktok"&&identity.provider==="tiktok"));
    const el=document.getElementById(id);
    if(el)el.textContent=linked?"Connected to this TIMOVO account":"Not connected";
@@ -2710,6 +2718,7 @@ async function loadLinkedAuthMethods(){
    if(button)button.disabled=linked;
   }
  }catch(_){
+  if(!isCurrent())return;
   const note=document.getElementById("linkedAuthMessage");
   if(note)note.textContent="We could not load your linked sign-in methods. Refresh your account and try again.";
  }
