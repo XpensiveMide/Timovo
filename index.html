@@ -6484,7 +6484,7 @@ async function loadDriverDashboard() {
 
   const { data: driver, error } = await db
     .from("drivers")
-    .select("verification_status,is_available,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city")
+    .select("verification_status,is_available,application_review_note,application_reviewed_at,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider,rental_agreement_reference,operating_state,operating_city")
     .eq("id", currentUser.id)
     .maybeSingle();
 
@@ -7359,7 +7359,7 @@ async function loadDriverDashboard() {
     const driverReviewDetail = driverReviewStatus === "approved"
       ? "Your driver application has been approved. You must still meet the document, vehicle and active-area requirements before going online."
       : driverReviewStatus === "rejected"
-        ? "Your driver application was rejected. Contact TIMOVO support for the review outcome and next steps. Do not create another account or submit duplicate applications."
+        ? "Your driver application was rejected. " + (String(driver.application_review_note || "").trim() ? "Administrator feedback: " + String(driver.application_review_note).trim() + " " : "The administrator did not provide a written explanation. ") + "Correct the issue described above, then contact TIMOVO support for help with resubmission. Do not create another account or submit duplicate applications."
         : driverReviewStatus === "pending"
           ? "Your application is awaiting administrator review. Keep your contact details available and check this page for updates."
           : "Your application status needs clarification. Contact TIMOVO support before attempting to go online.";
