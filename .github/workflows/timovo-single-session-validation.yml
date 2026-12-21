@@ -99,6 +99,7 @@ jobs:
 
           paths = sorted(Path("supabase/migrations").glob("20261221000*.sql"))
           paths.append(Path("supabase/tests/single_session_guard_assertions.sql"))
+          paths.append(Path("supabase/tests/single_session_rls_integration.sql"))
           if len(paths) < 3:
               raise SystemExit("Expected both session migrations and their post-migration assertions.")
           total = 0
