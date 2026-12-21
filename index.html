@@ -3392,17 +3392,18 @@ async function refreshAccount(knownUser=null){
      const detail=document.createElement("p");
      detail.className="muted";
      detail.textContent="Your administrator account is recognised, but the private operations workspace did not finish loading. No administrator tools have been opened. Your account and existing records remain safe.";
+     const recoveryUserId=currentUser?.id||null;
      const retry=document.createElement("button");
      retry.type="button";
      retry.className="secondary";
      retry.textContent="Retry Control Tower";
      retry.addEventListener("click",async()=>{
-      if(retry.disabled||currentUser?.id!==expectedUserId||window.timovoAccountRole!=="admin")return;
+      if(retry.disabled||currentUser?.id!==recoveryUserId||window.timovoAccountRole!=="admin")return;
       retry.disabled=true;
       retry.textContent="Checking secure access…";
       try{
        await loadAdminDashboard();
-       if(currentUser?.id!==expectedUserId||window.timovoAccountRole!=="admin")return;
+       if(currentUser?.id!==recoveryUserId||window.timovoAccountRole!=="admin")return;
        const dashboard=document.getElementById("adminDashboard");
        if(dashboard?.classList.contains("admin-authorized")||dashboard?.classList.contains("admin-mfa-gate")){
         recovery.remove();
@@ -3412,7 +3413,7 @@ async function refreshAccount(knownUser=null){
         detail.textContent="The administrator workspace is still unavailable. Your account remains safe. Please try again shortly.";
        }
       }catch(_){
-       if(currentUser?.id!==expectedUserId||window.timovoAccountRole!=="admin")return;
+       if(currentUser?.id!==recoveryUserId||window.timovoAccountRole!=="admin")return;
        retry.disabled=false;
        retry.textContent="Retry Control Tower";
        detail.textContent="The connection or secure access check failed again. No administrator tools were opened. Please try again shortly.";
@@ -4307,7 +4308,7 @@ function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expec
  dispatchRealtimeRefreshTimer=setTimeout(()=>{
   dispatchRealtimeRefreshTimer=null;
   // A delayed event must never refresh another account's workspace.
-  if(document.hidden||currentUser?.id!==expectedUserId||window.timovoAccountRole!==expectedRole)return;
+  if(document.hidden||currentUser?.id!==recoveryUserId||window.timovoAccountRole!==expectedRole)return;
   if(expectedRole==="passenger")void loadBookings();
   else if(expectedRole==="driver"){
    void loadDriverOpenBookings();
