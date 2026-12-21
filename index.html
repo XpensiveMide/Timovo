@@ -1375,6 +1375,8 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  <label for="applyPassengerReferral" style="margin-top:12px">Have a friend's referral code?</label>
  <div class="inlineactions"><input id="applyPassengerReferral" maxlength="20" placeholder="Enter referral code"><button class="primary" type="button" onclick="applyPassengerReferralCode()">Apply code</button></div>
  <p id="passengerRewardsMessage" class="muted" aria-live="polite">Rewards will be available after this feature is enabled for your account.</p>
+ <h3 style="margin:18px 0 8px">Recent points activity</h3>
+ <div id="passengerRewardActivity" class="muted" role="region" aria-label="Recent passenger rewards activity" aria-live="polite">Your points activity will appear here.</div>
  <p class="muted" style="font-size:12px">Points are earned only on eligible completed rides. Referral bonuses are subject to eligibility and abuse checks. Points cannot currently be redeemed for cash or discounts.</p>
 </section>
 <section class="panel hidden" id="passengerBookingsPanel">
@@ -4742,6 +4744,31 @@ async function loadPassengerRewards(){
  document.getElementById("passengerRewardTier").textContent=row.tier||"starter";
  document.getElementById("passengerReferralCode").value=row.referral_code||"";
  if(host)host.textContent="Your rewards account is up to date.";
+ await loadPassengerRewardActivity(userId);
+}
+async function loadPassengerRewardActivity(userId){
+ const host=document.getElementById("passengerRewardActivity");
+ if(!host)return;
+ host.textContent="Loading recent points activity…";
+ const {data,error}=await db.rpc("timovo_get_my_reward_activity");
+ if(currentUser?.id!==userId)return;
+ if(error){host.textContent="Points activity is temporarily unavailable.";return;}
+ host.replaceChildren();
+ if(!Array.isArray(data)||!data.length){host.textContent="No points activity yet. Eligible completed rides and referral bonuses will appear here.";return;}
+ data.forEach(item=>{
+  const row=document.createElement("div");
+  row.className="bookingitem";
+  row.style.marginBottom="8px";
+  const heading=document.createElement("strong");
+  heading.textContent=String(item.description||"Rewards activity");
+  const detail=document.createElement("div");
+  detail.className="muted";
+  const date=item.created_at?new Date(item.created_at).toLocaleDateString():"";
+  const points=Number(item.points_delta||0);
+  detail.textContent=[date,(points>0?"+":"")+points.toLocaleString()+" points"].filter(Boolean).join(" · ");
+  row.append(heading,detail);
+  host.append(row);
+ });
 }
 async function copyPassengerReferralCode(){
  const input=document.getElementById("passengerReferralCode");
