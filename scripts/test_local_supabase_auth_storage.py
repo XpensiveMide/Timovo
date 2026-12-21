@@ -557,7 +557,16 @@ def main():
     if not isinstance(race_offer_state, list) or len(race_offer_state) != 1 or race_offer_state[0].get("status") != "accepted":
         fail("Concurrent acceptance did not leave the single offer accepted")
     print("PASS: concurrent duplicate passenger acceptance is serialized; exactly one request wins and booking/offer agree")
-
+    # Release the synthetic driver's active-trip slot so later independent
+    # location tests can seed their own accepted booking without colliding
+    # with the partial unique index on active trips.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+         f"UPDATE public.bookings SET status='completed' WHERE id='{race_booking_id}'; "
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
 
     # Exercise the real live-location write trigger and passenger/driver RLS in the
     # disposable local stack. Bypass only the booking/driver lifecycle triggers while
