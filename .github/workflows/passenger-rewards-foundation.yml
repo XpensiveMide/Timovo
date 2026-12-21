@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/migrations/*passenger_rewards*'
       - 'supabase/migrations/*paystack_refund_reconciliation*'
+      - 'supabase/migrations/*processed_refund_reconciliation_only*'
       - 'supabase/tests/check_passenger_rewards_foundation.py'
       - 'supabase/tests/passenger_rewards_migration_smoke.sql'
       - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
@@ -13,6 +14,7 @@ on:
     paths:
       - 'supabase/migrations/*passenger_rewards*'
       - 'supabase/migrations/*paystack_refund_reconciliation*'
+      - 'supabase/migrations/*processed_refund_reconciliation_only*'
       - 'supabase/tests/check_passenger_rewards_foundation.py'
       - 'supabase/tests/passenger_rewards_migration_smoke.sql'
       - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
