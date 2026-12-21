@@ -8,6 +8,22 @@ create schema auth;
 create schema private;
 create table auth.users (id uuid primary key);
 create table public.bookings (id uuid primary key);
+create table public.trip_payment_attempts (
+  id uuid primary key,
+  booking_id uuid not null references public.bookings(id) on delete restrict,
+  payer_id uuid not null references auth.users(id) on delete restrict,
+  provider text,
+  provider_reference text,
+  idempotency_key text not null unique,
+  amount numeric not null check (amount >= 100),
+  currency text not null default 'NGN' check (currency = 'NGN'),
+  status text not null default 'created'
+    check (status in ('created','pending','succeeded','failed','cancelled','partially_refunded','refunded')),
+  amount_refunded numeric not null default 0 check (amount_refunded >= 0 and amount_refunded <= amount),
+  refunded_at timestamptz,
+  refunds_synced_at timestamptz,
+  updated_at timestamptz not null default now()
+);
 create function auth.uid() returns uuid
 language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
