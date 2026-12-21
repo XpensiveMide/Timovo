@@ -2677,6 +2677,38 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#account *,#timovoConsentGate *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-driver-onboarding-forms-layout-v3">
+/* Driver onboarding: structured registration and verification forms.
+   Visual-only; eligibility, document validation, upload storage and review rules are unchanged. */
+#driverDashboard #driverApplicationEntry,#driverDashboard #driverApplication,#driverDashboard #driverVehicles{min-width:0}
+#driverDashboard #driverApplicationEntry{padding:clamp(13px,2vw,20px)!important;border:1px solid #e1e8df!important;border-radius:17px!important;background:linear-gradient(145deg,#fffefa,#f6f9f4)!important}
+#driverDashboard #driverApplicationEntryTitle{margin:0 0 10px!important;color:#1c3d31;font-size:clamp(19px,3vw,24px);letter-spacing:-.035em}
+#driverDashboard #driverApplicationEntryMessage,#driverDashboard #driverMessage{padding:10px 12px;border-radius:10px;line-height:1.5;font-size:11px}
+#driverDashboard #vehicleForm,#driverDashboard #vehicleDocumentForm,#driverDashboard #driverDocumentForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:clamp(12px,2vw,17px);border:1px solid #e4eae1;border-radius:14px;background:#fff}
+#driverDashboard #vehicleForm .field,#driverDashboard #vehicleDocumentForm .field,#driverDashboard #driverDocumentForm .field{min-width:0;margin:0!important}
+#driverDashboard #vehicleForm label,#driverDashboard #vehicleDocumentForm label,#driverDashboard #driverDocumentForm label{display:block;margin:0 0 6px;color:#53665a;font-size:9px;font-weight:900;letter-spacing:.075em;line-height:1.4}
+#driverDashboard #vehicleForm input,#driverDashboard #vehicleForm select,#driverDashboard #vehicleDocumentForm input,#driverDashboard #vehicleDocumentForm select,#driverDashboard #driverDocumentForm input,#driverDashboard #driverDocumentForm select{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:10px 11px;border:1px solid #dce5da;border-radius:10px;background:#fff;color:#263c30;font-size:14px}
+#driverDashboard #vehicleForm input:focus-visible,#driverDashboard #vehicleForm select:focus-visible,#driverDashboard #vehicleDocumentForm input:focus-visible,#driverDashboard #vehicleDocumentForm select:focus-visible,#driverDashboard #driverDocumentForm input:focus-visible,#driverDashboard #driverDocumentForm select:focus-visible{outline:3px solid rgba(90,127,83,.18);outline-offset:1px;border-color:#799572}
+#driverDashboard #vehicleForm>button,#driverDashboard #vehicleDocumentForm>button,#driverDashboard #driverDocumentForm>button{grid-column:1/-1;width:100%;min-height:47px;margin:2px 0 0!important;border-radius:10px;font-size:12px;font-weight:850}
+#driverDashboard #vehicleDocumentForm input[type=file],#driverDashboard #driverDocumentForm input[type=file]{min-height:50px;padding:8px;background:#f8faf6;font-size:11px}
+#driverDashboard #vehicleDocumentForm small,#driverDashboard #driverDocumentForm small{display:block;margin-top:6px;color:#758176;font-size:10px;line-height:1.5}
+#driverDashboard #vehicleForm+.bookingitem,#driverDashboard #vehicleDocumentForm+.bookingitem,#driverDashboard #driverDocumentForm+.bookingitem{margin-top:10px!important}
+#driverDashboard #driverVehicles h3,#driverDashboard #driverVehicles h4{margin:17px 0 8px;color:#29483a;font-size:14px;letter-spacing:-.015em}
+#driverDashboard #driverVehicles .bookingitem{min-width:0;padding:12px!important;border:1px solid #e5ebe2!important;border-radius:12px!important;background:#f9fbf8!important}
+#driverDashboard #driverVehicles .bookingitem p{font-size:10px;line-height:1.55}
+#driverDashboard #driverApplicationEntryForm{min-width:0}
+#driverDashboard #driverApplicationEntryForm form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#driverDashboard #driverApplicationEntryForm form .field{min-width:0;margin:0!important}
+#driverDashboard #driverApplicationEntryForm form button{grid-column:1/-1;min-height:47px;border-radius:10px;font-weight:850}
+@media(max-width:620px){
+ #driverDashboard #vehicleForm,#driverDashboard #vehicleDocumentForm,#driverDashboard #driverDocumentForm,#driverDashboard #driverApplicationEntryForm form{grid-template-columns:minmax(0,1fr);gap:10px;padding:11px}
+ #driverDashboard #vehicleForm>button,#driverDashboard #vehicleDocumentForm>button,#driverDashboard #driverDocumentForm>button,#driverDashboard #driverApplicationEntryForm form button{grid-column:1}
+ #driverDashboard #vehicleForm input,#driverDashboard #vehicleForm select,#driverDashboard #vehicleDocumentForm input,#driverDashboard #vehicleDocumentForm select,#driverDashboard #driverDocumentForm input,#driverDashboard #driverDocumentForm select{min-height:48px;font-size:16px}
+ #driverDashboard #vehicleDocumentForm input[type=file],#driverDashboard #driverDocumentForm input[type=file]{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#driverDashboard #vehicleForm *,#driverDashboard #vehicleDocumentForm *,#driverDashboard #driverDocumentForm *{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
