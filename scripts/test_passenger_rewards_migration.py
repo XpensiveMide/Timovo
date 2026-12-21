@@ -24,7 +24,7 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
         self.assertIn("'referral:' || new.customer_id::text", MIGRATION)
         self.assertIn("grant execute on function public.timovo_set_passenger_referral(text) to authenticated", MIGRATION)
         self.assertIn("grant execute on function public.timovo_get_my_rewards() to authenticated", MIGRATION)
-        self.assertIn("caller_id <> referrer", MIGRATION)
+        self.assertIn("referrer = caller_id", MIGRATION)
 
     def test_no_client_supplied_points_or_fare_award_rpc(self):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
