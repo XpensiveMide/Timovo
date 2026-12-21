@@ -4,7 +4,7 @@ import re
 api = Path("functions/api/ai/chat.js").read_text()
 page = Path("index.html").read_text()
 
-pattern = re.compile(r"\\b(?:new|another|different|separate)\\s+(?:trip|ride|journey|booking)\\b|\\bstart\\s+(?:a\\s+)?new\\s+(?:trip|ride|journey)\\b", re.I)
+pattern = re.compile(r"\b(?:new|another|different|separate)\s+(?:trip|ride|journey|booking)\b|\bstart\s+(?:a\s+)?new\s+(?:trip|ride|journey)\b", re.I)
 for phrase in ("new trip from Akure to Lagos", "another ride", "different journey", "start a new booking"):
     assert pattern.search(phrase), f"New-journey phrase was not detected: {phrase}"
 for phrase in ("continue", "change my pickup", "tomorrow at 8am"):
