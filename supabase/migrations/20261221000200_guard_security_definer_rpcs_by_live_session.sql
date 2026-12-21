@@ -80,10 +80,8 @@ begin
         raise exception 'Unexpected SQL function return type for %', r.proname;
       end if;
 
-      -- pg_get_functiondef can retain trailing whitespace after the SQL
-      -- statement terminator. Strip all trailing terminators/whitespace,
-      -- then add exactly one semicolon in the RETURN QUERY wrapper.
-      v_body := regexp_replace(v_body, '[;[:space:]]+
+      -- Trim SQL statement terminators plus whitespace (including newlines).
+      v_body := rtrim(v_body, E' ;\t\n\r');
 
       v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
       v_new_definition := v_prefix
