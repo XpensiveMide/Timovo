@@ -40,14 +40,14 @@ begin
  if r->>'action'<>'reconcile' or r->>'request_status'<>'processed' then
    raise exception 'Processed refund must be claimable only for reconciliation: %',r;
  end if;
-end $;
+end $proc$;
 reset role;
-do $
+do $proc$
 begin
  if (select status from public.trip_refund_requests where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>'processed' then
    raise exception 'Processed refund status must remain terminal during reconciliation claim';
  end if;
-end $;
+end $proc$;
 select set_config('request.jwt.claims','{"aal":"aal1"}',false);
 set role authenticated;
 do $proc$
