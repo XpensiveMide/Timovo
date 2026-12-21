@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { findExistingRefund, validateRefundMatch } from "./refund_submission_helpers.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://timovo.pages.dev",
@@ -69,49 +70,79 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: "Invalid request." }), { status: 400, headers }); }
   if (!body.request_id || !/^[0-9a-f-]{36}$/i.test(body.request_id)) return new Response(JSON.stringify({ error: "A valid refund request is required." }), { status: 400, headers });
 
-  const { data: claim, error: claimError } = await userClient.rpc("admin_claim_trip_refund_submission", { p_request_id: body.request_id });
-  if (claimError || !claim?.payment_reference || !claim?.refund_reference || !Number.isSafeInteger(Number(claim.amount_kobo))) {
+  const { data: rawClaim, error: claimError } = await userClient.rpc("admin_claim_trip_refund_submission", { p_request_id: body.request_id });
+  const claim = rawClaim as import("./refund_submission_helpers.ts").RefundClaim | null;
+  if (claimError || !claim?.payment_reference || !claim?.refund_reference
+    || !["submit", "reconcile"].includes(claim.action)
+    || !Number.isSafeInteger(Number(claim.amount_kobo))) {
     return new Response(JSON.stringify({ error: claimError?.message ?? "Refund could not be prepared." }), { status: 409, headers });
   }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const paystackResponse = await fetch("https://api.paystack.co/refund", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      transaction: claim.payment_reference,
-      amount: Number(claim.amount_kobo),
-      currency: "NGN",
-      reference: claim.refund_reference,
-      customer_note: "TIMOVO trip refund",
-      merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
-    }),
-  }).catch(() => null);
-
-  if (!paystackResponse) return new Response(JSON.stringify({ status: "processing", message: "Submission outcome is being reconciled. Do not submit another refund." }), { status: 202, headers });
-  const result = await paystackResponse.json().catch(() => ({}));
-  let refundData = result?.data;
-  if (!paystackResponse.ok || !result?.status || !refundData) {
-    const lookupUrl = new URL("https://api.paystack.co/refund");
-    lookupUrl.searchParams.set("reference", claim.refund_reference);
-    const lookupResponse = await fetch(lookupUrl, { headers: { Authorization: `Bearer ${secret}` } }).catch(() => null);
-    const lookup = lookupResponse ? await lookupResponse.json().catch(() => ({})) : {};
-    const existing = Array.isArray(lookup?.data) ? lookup.data.find((item: any) => String(item?.reference ?? "") === claim.refund_reference) : null;
-    if (lookupResponse?.ok && lookup?.status && existing) {
-      const txResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(claim.payment_reference)}`, { headers: { Authorization: `Bearer ${secret}` } }).catch(() => null);
-      const txResult = txResponse ? await txResponse.json().catch(() => ({})) : {};
-      const txId = txResult?.data?.id;
-      const refundTxId = typeof existing.transaction === "object" ? existing.transaction?.id : existing.transaction;
-      if (!txResponse?.ok || !txResult?.status || txResult?.data?.reference !== claim.payment_reference ||
-          String(refundTxId) !== String(txId) || existing.currency !== "NGN" || Number(existing.amount) !== Number(claim.amount_kobo)) {
-        await admin.from("trip_refund_requests").update({ status: "needs_attention", provider_status: "duplicate_reference_unverified", updated_at: new Date().toISOString() }).eq("id", claim.request_id).eq("status", "processing");
-        return new Response(JSON.stringify({ status: "needs_attention", message: "Paystack may already hold this refund. TIMOVO has paused retries pending verification." }), { status: 202, headers });
-      }
-      refundData = existing;
-    } else {
-      await admin.from("trip_refund_requests").update({ status: "needs_attention", provider_status: "submission_outcome_unconfirmed", updated_at: new Date().toISOString() }).eq("id", claim.request_id).eq("status", "processing");
-      return new Response(JSON.stringify({ status: "needs_attention", message: "Paystack's response could not confirm whether the refund was accepted. TIMOVO has paused retries to prevent a duplicate refund." }), { status: 202, headers });
+  let refundData: any = null;
+  if (claim.action === "reconcile") {
+    refundData = await findExistingRefund(fetch, secret, claim);
+    if (!refundData) {
+      await admin.from("trip_refund_requests").update({
+        status: "needs_attention", provider_status: "reconciliation_not_confirmed",
+        updated_at: new Date().toISOString(),
+      }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+      return new Response(JSON.stringify({
+        status: "needs_attention", reference: claim.refund_reference,
+        message: "No verifiable Paystack refund was found. TIMOVO has not resubmitted it; administrator review is required.",
+      }), { status: 202, headers });
     }
+  } else {
+    const paystackResponse = await fetch("https://api.paystack.co/refund", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        transaction: claim.payment_reference, amount: Number(claim.amount_kobo),
+        currency: claim.currency, reference: claim.refund_reference,
+        customer_note: "TIMOVO trip refund",
+        merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
+      }),
+    }).catch(() => null);
+    const result = paystackResponse ? await paystackResponse.json().catch(() => ({})) : {};
+    if (paystackResponse?.ok && result?.status && result?.data) {
+      refundData = result.data;
+    } else {
+      // Timeout, provider conflict and ambiguous errors are lookup-only from here.
+      refundData = await findExistingRefund(fetch, secret, claim);
+    }
+    if (!refundData) {
+      await admin.from("trip_refund_requests").update({
+        status: "needs_attention",
+        provider_status: paystackResponse ? "submission_outcome_unconfirmed" : "submission_timeout_unconfirmed",
+        updated_at: new Date().toISOString(),
+      }).eq("id", claim.request_id).eq("status", "processing");
+      return new Response(JSON.stringify({
+        status: "needs_attention", reference: claim.refund_reference,
+        message: "Paystack's response could not be verified. TIMOVO has paused further submissions to prevent duplication.",
+      }), { status: 202, headers });
+    }
+  }
+
+  // Verify the exact charge and refund identity before persisting provider state.
+  const txResponse = await fetch(
+    `https://api.paystack.co/transaction/verify/${encodeURIComponent(claim.payment_reference)}`,
+    { headers: { Authorization: `Bearer ${secret}` } },
+  ).catch(() => null);
+  const txResult = txResponse ? await txResponse.json().catch(() => ({})) : {};
+  const tx = txResult?.data;
+  if (!txResponse?.ok || !txResult?.status || tx?.reference !== claim.payment_reference
+    || tx?.currency !== claim.currency || !Number.isSafeInteger(Number(tx?.id))
+    || !Number.isSafeInteger(Number(tx?.amount)) || Number(tx.amount) < Number(claim.amount_kobo)
+    || !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase())
+    || !validateRefundMatch(refundData, Number(tx.id), claim)) {
+    await admin.from("trip_refund_requests").update({
+      status: "needs_attention", provider_status: "provider_response_mismatch",
+      updated_at: new Date().toISOString(),
+    }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+    return new Response(JSON.stringify({
+      status: "needs_attention", reference: claim.refund_reference,
+      message: "Paystack refund details could not be matched to the approved transaction. Further submissions are paused.",
+    }), { status: 202, headers });
   }
 
   const providerStatus = String(refundData.status ?? "pending").toLowerCase();
@@ -124,7 +155,7 @@ Deno.serve(async (req) => {
     provider_refund_reference: String(refundData.reference ?? claim.refund_reference),
     updated_at: new Date().toISOString(),
     processed_at: status === "processed" ? (refundData.refunded_at ?? new Date().toISOString()) : null,
-  }).eq("id", claim.request_id).eq("status", "processing")
+  }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"])
     .select("payment_attempt_id").maybeSingle();
 
   if (saveError) return new Response(JSON.stringify({ error: "Paystack accepted the request but TIMOVO could not save its status. Reconcile using the refund reference.", reference: claim.refund_reference }), { status: 500, headers });
