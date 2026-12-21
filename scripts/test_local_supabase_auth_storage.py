@@ -286,7 +286,7 @@ def main():
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", diagnostic_sql],
         check=True, capture_output=True, text=True, timeout=20
     )
-    print("VEHICLE INSERT POLICY DIAGNOSTIC:\\n" + diagnostic.stdout.strip())
+    print("VEHICLE INSERT POLICY DIAGNOSTIC:\\n" + diagnostic.stdout.strip() + "\\n" + diagnostic.stderr.strip())
 
     vehicle_payload = {
         "driver_id": driver_id, "vehicle_type": "car", "make": "Toyota",
