@@ -96,7 +96,20 @@ Deno.serve(async (req) => {
       return json({ error: "Paystack verified the account but could not create a transfer recipient. No TIMOVO payout has been made." }, 502);
     }
 
-    const bankName = String(body.bank_name ?? "").trim().slice(0, 120) || "Verified Nigerian bank";
+    let bankName = "Verified bank code " + bankCode;
+    const banksUrl = new URL("https://api.paystack.co/bank");
+    banksUrl.searchParams.set("country", "nigeria");
+    banksUrl.searchParams.set("perPage", "100");
+    banksUrl.searchParams.set("page", "1");
+    const banksResponse = await fetch(banksUrl, {
+      headers: { Authorization: "Bearer " + paystackKey },
+      signal: AbortSignal.timeout(15000),
+    });
+    const banksResult = await banksResponse.json().catch(() => ({}));
+    if (banksResponse.ok && banksResult?.status && Array.isArray(banksResult?.data)) {
+      const matchedBank = banksResult.data.find((bank: any) => String(bank?.code) === bankCode);
+      if (matchedBank?.name) bankName = String(matchedBank.name).slice(0, 120);
+    }
     const { error: saveError } = await admin.from("timovo_driver_payout_recipients").insert({
       driver_id: userId, recipient_code: recipientCode, bank_code: bankCode,
       bank_name: bankName, account_name: accountName,
