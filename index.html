@@ -1267,6 +1267,103 @@ footer{margin-top:24px!important;padding:22px 14px!important;border-top:1px soli
  .top>div:last-child>#publicSignIn{transition:none!important}
 }
 </style>
+<style id="timovo-living-mobility-public-redesign">
+/* TIMOVO public experience: premium living mobility + logistics visual language. */
+:root{--timovo-ink:#071722;--timovo-deep:#0b202b;--timovo-teal:#123943;--timovo-lime:#c6f36a;--timovo-champagne:#d9b76b}
+html{background:#e9efeb}
+body{background:
+ radial-gradient(ellipse at 8% 8%,rgba(198,243,106,.16),transparent 28%),
+ radial-gradient(ellipse at 94% 25%,rgba(36,92,91,.13),transparent 30%),
+ linear-gradient(145deg,#f4f6f1 0%,#e8eeeb 48%,#f5f4ee 100%)!important;
+ color:#132831}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.2;
+ background-image:linear-gradient(28deg,transparent 48.8%,rgba(29,69,67,.16) 49.2%,rgba(29,69,67,.16) 49.7%,transparent 50.1%),
+ linear-gradient(118deg,transparent 48.8%,rgba(29,69,67,.12) 49.2%,rgba(29,69,67,.12) 49.7%,transparent 50.1%);
+ background-size:190px 160px,230px 210px}
+.top{position:relative;z-index:5;min-height:76px;padding:12px clamp(16px,4vw,58px)!important;
+ background:linear-gradient(105deg,rgba(5,19,29,.98),rgba(13,43,51,.97) 70%,rgba(17,55,54,.96))!important;
+ border-bottom:1px solid rgba(217,183,107,.25);box-shadow:0 12px 35px rgba(5,22,30,.16)}
+.top:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--timovo-lime),var(--timovo-champagne),transparent);opacity:.65}
+.brand{font-size:23px!important;letter-spacing:3.6px!important}
+.brand small{color:var(--timovo-lime)!important;font-size:9px!important;letter-spacing:2.3px!important}
+.top>div:last-child>div{font-weight:800;letter-spacing:2.2px!important;color:var(--timovo-champagne)!important}
+#publicSignIn{border:1px solid rgba(217,183,107,.48)!important;background:rgba(255,255,255,.06)!important;color:#fff!important;border-radius:11px!important;padding:10px 15px!important}
+.wrap{position:relative;width:min(1480px,100%);padding:clamp(16px,2.5vw,34px) clamp(13px,3vw,44px) 30px!important}
+.timovo-landing-grid{gap:clamp(14px,2vw,24px)!important;min-height:calc(100svh - 112px)}
+.timovo-landing-showcase{gap:15px!important}
+.timovo-landing-showcase .hero{position:relative;isolation:isolate;overflow:hidden;min-height:550px;
+ border:1px solid rgba(217,183,107,.42)!important;border-radius:28px!important;
+ background:
+ radial-gradient(ellipse at 79% 35%,rgba(125,181,112,.28),transparent 24%),
+ radial-gradient(ellipse at 88% 82%,rgba(32,103,104,.4),transparent 34%),
+ linear-gradient(116deg,#061722 0%,#0b2632 48%,#123c40 100%)!important;
+ box-shadow:0 28px 76px rgba(5,24,33,.22),inset 0 1px rgba(255,255,255,.08)!important;
+ padding:clamp(25px,4vw,54px)!important}
+.timovo-landing-showcase .hero:before{z-index:-2!important;opacity:.98;
+ background:
+ radial-gradient(circle at 78% 34%,rgba(198,243,106,.22),transparent 20%),
+ linear-gradient(90deg,rgba(4,17,27,.96) 0%,rgba(5,21,30,.84) 43%,rgba(5,22,29,.18) 100%)!important}
+.timovo-landing-showcase .hero:after{z-index:-2!important;right:-3%!important;bottom:0!important;width:82%!important;height:55%!important;
+ opacity:.78!important;background:
+ repeating-linear-gradient(90deg,transparent 0 6.5%,rgba(198,243,106,.08) 6.7% 6.95%,transparent 7.2% 13%),
+ linear-gradient(180deg,transparent 0 42%,rgba(5,17,25,.3) 43% 100%)!important;
+ clip-path:polygon(0 42%,5% 42%,5% 21%,10% 21%,10% 37%,17% 37%,17% 8%,24% 8%,24% 38%,31% 38%,31% 16%,38% 16%,38% 41%,45% 41%,45% 0,52% 0,52% 40%,60% 40%,60% 12%,67% 12%,67% 39%,74% 39%,74% 19%,81% 19%,81% 41%,89% 41%,89% 9%,96% 9%,96% 42%,100% 42%,100% 100%,0 100%)}
+.timovo-landing-showcase .hero>small{position:relative;z-index:1;color:var(--timovo-lime)!important;font-size:10px!important;letter-spacing:3.5px!important}
+.timovo-landing-showcase .hero h1{position:relative;z-index:1;max-width:670px!important;font-size:clamp(38px,5.2vw,70px)!important;line-height:.99!important;letter-spacing:-.06em!important;text-wrap:balance}
+.timovo-landing-showcase .hero h1 span{color:var(--timovo-lime)!important;text-shadow:0 0 28px rgba(198,243,106,.13)}
+.timovo-landing-showcase .hero p{position:relative;z-index:1;max-width:510px!important;color:#d4e1df!important;font-size:clamp(13px,1.3vw,16px)!important;line-height:1.75!important}
+.timovo-landing-showcase .hero-scene{z-index:-1!important;width:65%!important;height:72%!important;right:-2%!important;bottom:-1%!important;opacity:1!important}
+.hero-glow{right:14%!important;bottom:48%!important;width:260px!important;height:180px!important;background:radial-gradient(ellipse,rgba(198,243,106,.32),rgba(73,158,130,.12) 42%,transparent 72%)!important;filter:blur(13px)!important}
+.hero-road{right:-12%!important;bottom:-32%!important;width:118%!important;height:76%!important;transform:rotate(-13deg)!important;
+ background:repeating-linear-gradient(90deg,transparent 0 8.5%,rgba(255,255,255,.48) 8.8% 9.1%,transparent 9.4% 18%),
+ linear-gradient(180deg,#40555a,#101f29 75%)!important;border:12px solid rgba(216,235,220,.12)!important;
+ box-shadow:0 -15px 55px rgba(0,0,0,.3)!important}
+.hero-road:after{content:"";position:absolute;inset:12% 0 auto;height:2px;background:linear-gradient(90deg,transparent,rgba(198,243,106,.7),transparent);transform:rotate(-4deg);box-shadow:0 16px 32px rgba(198,243,106,.25)}
+.hero-car{filter:drop-shadow(0 12px 12px rgba(0,0,0,.38));border-color:rgba(255,255,255,.62)!important}
+.hero-car.c1{right:13%!important;bottom:33%!important;transform:scale(1.25)!important}
+.hero-car.c2{right:37%!important;bottom:18%!important;transform:scale(1.02)!important}
+.hero-car.c3{right:59%!important;bottom:7%!important;transform:scale(.86)!important}
+.hero-car.c4{right:3%!important;bottom:5%!important;transform:scale(.98)!important}
+.timovo-public-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:10px!important;margin-top:10px}
+.timovo-public-actions #publicBookRide{min-width:165px!important;min-height:50px;padding:14px 22px!important;border-radius:13px!important;
+ background:linear-gradient(115deg,#d8f58a,#a9d94f)!important;color:#10252c!important;box-shadow:0 10px 25px rgba(170,217,79,.18)}
+.timovo-public-actions #publicApplyDriver{min-height:50px;padding:13px 20px!important;border:1px solid rgba(215,235,223,.25)!important;border-radius:13px!important;
+ background:rgba(9,31,42,.72)!important;color:#f5faf5!important;backdrop-filter:blur(10px)}
+.drive-opportunities-wrap{position:relative;z-index:2;background:rgba(255,255,255,.96)!important}
+.timovo-ai-launch{border:1px solid rgba(217,183,107,.28)!important;box-shadow:0 16px 40px rgba(5,22,30,.13)!important}
+.timovo-promise-strip{margin-top:0!important;min-height:70px;padding:15px 19px!important;border-radius:17px!important;
+ border:1px solid rgba(27,65,62,.13)!important;background:linear-gradient(110deg,rgba(255,255,255,.94),rgba(244,248,239,.94))!important;
+ box-shadow:0 10px 28px rgba(18,49,47,.055)!important}
+.timovo-promise-strip strong{color:#19383b!important;letter-spacing:2px!important}
+.timovo-promise-strip span{color:#61736e!important;font-size:11px!important}
+footer{color:#b7c7c1!important;background:#071722!important;letter-spacing:.4px}
+@media(min-width:1100px){
+ .timovo-landing-showcase .hero{min-height:610px!important}
+ .timovo-landing-showcase .hero p{font-size:15px!important}
+}
+@media(max-width:760px){
+ .top{min-height:68px!important}
+ .wrap{padding:14px 12px 25px!important}
+ .timovo-landing-grid{gap:12px!important}
+ .timovo-landing-showcase .hero{min-height:590px!important;padding:25px 19px 22px!important;border-radius:23px!important}
+ .timovo-landing-showcase .hero h1{font-size:clamp(36px,9.5vw,54px)!important;margin:17px 0 15px!important}
+ .timovo-landing-showcase .hero p{max-width:100%!important;font-size:13px!important;line-height:1.7!important}
+ .timovo-landing-showcase .hero-scene{width:115%!important;height:45%!important;right:-17%!important;bottom:-1%!important;opacity:.88!important}
+ .timovo-landing-showcase .hero:before{background:linear-gradient(180deg,rgba(4,17,27,.08) 0%,rgba(4,17,27,.18) 38%,rgba(4,17,27,.76) 100%)!important}
+ .timovo-landing-showcase .hero:after{width:100%!important;height:42%!important;opacity:.65!important}
+ .timovo-public-actions{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;margin-top:9px!important}
+ .timovo-public-actions #publicBookRide,.timovo-public-actions #publicApplyDriver{width:100%!important;max-width:none!important}
+ .timovo-promise-strip{align-items:flex-start!important;gap:8px!important;padding:13px 14px!important}
+ .timovo-promise-strip span{line-height:1.65!important}
+}
+@media(max-width:380px){
+ .timovo-landing-showcase .hero{min-height:570px!important;padding:22px 16px 19px!important}
+ .timovo-landing-showcase .hero h1{font-size:36px!important}
+ .timovo-landing-showcase .hero-scene{height:41%!important}
+ .top>div:last-child>div{display:none}
+}
+@media(prefers-reduced-motion:reduce){.hero-car,.hero-road{animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
