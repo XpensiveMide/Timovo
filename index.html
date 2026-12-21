@@ -4789,12 +4789,59 @@ async function applyPassengerReferralCode(){
  if(data&&input)input.value="";
 }
 
+function prefillCancelledBooking(item){
+ if(!item||!currentUser||window.timovoAccountRole!=="passenger")return;
+ const form=document.getElementById("bookingForm");
+ const pickup=document.getElementById("pickup");
+ const destination=document.getElementById("destination");
+ const state=document.getElementById("state");
+ const city=document.getElementById("city");
+ const vehicle=document.getElementById("vehicle");
+ if(!form||!pickup||!destination||!state||!city||!vehicle)return;
+ pickup.value=String(item.pickup||"");
+ destination.value=String(item.destination||"");
+ state.value=String(item.state||"");
+ state.dispatchEvent(new Event("change"));
+ city.value=String(item.city||"");
+ vehicle.value=String(item.vehicle_type||"");
+ if(![...vehicle.options].some(option=>option.value===vehicle.value))vehicle.selectedIndex=0;
+ const scheduled=document.getElementById("scheduledAt");
+ if(scheduled)scheduled.value="";
+ const journey=document.getElementById("journeyType");
+ if(journey){
+  journey.value=item.journey_type==="intercity"?"intercity":"local";
+  updateIntercityFields();
+  if(item.journey_type==="intercity"){
+   const destinationState=document.getElementById("destinationState");
+   if(destinationState){
+    destinationState.value=String(item.destination_state||"");
+    populateDestinationCities(destinationState.value);
+   }
+   const destinationCity=document.getElementById("destinationCity");
+   if(destinationCity)destinationCity.value=String(item.destination_city||"");
+   updateDestinationCoverageNote();
+  }
+ }
+ selectedPickupCoordinates=null;
+ selectedDestinationCoordinates=null;
+ if(typeof destinationMarker!=="undefined"&&destinationMarker&&typeof destinationMap!=="undefined"&&destinationMap){
+  destinationMap.removeLayer(destinationMarker);
+  destinationMarker=null;
+ }
+ const pinStatus=document.getElementById("destinationPinStatus");
+ if(pinStatus)pinStatus.textContent="No destination pin selected. You can choose a new pin if needed.";
+ const pinClear=document.getElementById("clearDestinationPin");
+ if(pinClear)pinClear.classList.add("hidden");
+ form.scrollIntoView({behavior:"smooth",block:"start"});
+ const status=document.getElementById("bookingMessage");
+ if(status)status.textContent="Your cancelled journey has been copied into a new request. Check the pickup town, destination, vehicle and current availability, then submit only if the details are correct.";
+}
 let latestPassengerBookingsLoad=0;
 async function loadBookingsInternal(loadId){
  if(!currentUser)return;
  const userId=currentUser.id;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
+  .select("id,service_type,pickup,destination,city,state,vehicle_type,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
@@ -5682,6 +5729,14 @@ async function loadBookingsInternal(loadId){
       }
     };
     div.appendChild(cancel);
+  }
+  if(item.status==="cancelled"){
+   const rebook=document.createElement("button");
+   rebook.type="button";
+   rebook.className="secondary";
+   rebook.textContent="Book this route again";
+   rebook.addEventListener("click",()=>prefillCancelledBooking(item));
+   div.appendChild(rebook);
   }
   history.appendChild(div);
  }
