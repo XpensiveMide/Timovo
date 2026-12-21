@@ -103,16 +103,14 @@ Deno.serve(async (req) => {
     if (failureUpdateError) {
       return reply({ error: "Paystack confirmed that this payment did not complete, but TIMOVO could not update its record. Refresh bookings before trying again." }, 503, origin);
     }
-    if (!failed) {
-      const { data: current, error: currentError } = await admin.from("trip_payment_attempts")
-        .select("status").eq("id", attempt.id).maybeSingle();
-      if (currentError || !current) return reply({ error: "Payment status changed during recovery. Refresh bookings before trying again." }, 503, origin);
-      if (["succeeded", "partially_refunded", "refunded"].includes(current.status)) {
-        return reply({ status: current.status, reference }, 200, origin);
-      }
-      if (current.status !== "failed") {
-        return reply({ error: "Payment status changed during recovery. Refresh bookings before trying again." }, 409, origin);
-      }
+    const { data: current, error: currentError } = await admin.from("trip_payment_attempts")
+      .select("status").eq("id", attempt.id).maybeSingle();
+    if (currentError || !current) return reply({ error: "Payment status changed during recovery. Refresh bookings before trying again." }, 503, origin);
+    if (["succeeded", "partially_refunded", "refunded"].includes(current.status)) {
+      return reply({ status: current.status, reference }, 200, origin);
+    }
+    if (current.status !== "failed") {
+      return reply({ error: "Payment status changed during recovery. Refresh bookings before trying again." }, 409, origin);
     }
     return reply({ status: "failed", reference, message: "Paystack confirmed that this payment did not complete. You can start a new checkout." }, 200, origin);
   }
