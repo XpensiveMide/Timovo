@@ -3373,9 +3373,56 @@ async function refreshAccount(knownUser=null){
    }
    clearAdminPrivatePanels();
    const adminMessage=document.getElementById("adminMessage");
-   if(adminMessage)adminMessage.textContent="Your TIMOVO account is ready, but the Control Tower could not finish loading. Your account and existing data are safe. Refresh the Control Tower and try again.";
+   if(adminMessage)adminMessage.textContent="The Control Tower could not finish loading. Administrator tools remain locked until the issue is resolved.";
    const adminIdentity=document.getElementById("adminIdentity");
    if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
+   // Never leave an administrator with a silent, apparently successful account
+   // handoff when the private Control Tower failed. Show a safe recovery surface
+   // inside the signed-in account hub, without exposing any admin data.
+   const workspace=document.getElementById("roleDashboardWorkspace");
+   if(workspace){
+    let recovery=document.getElementById("adminControlTowerRecovery");
+    if(!recovery){
+     recovery=document.createElement("section");
+     recovery.id="adminControlTowerRecovery";
+     recovery.className="panel";
+     recovery.setAttribute("role","status");
+     const heading=document.createElement("h3");
+     heading.textContent="Admin Control Tower temporarily unavailable";
+     const detail=document.createElement("p");
+     detail.className="muted";
+     detail.textContent="Your administrator account is recognised, but the private operations workspace did not finish loading. No administrator tools have been opened. Your account and existing records remain safe.";
+     const retry=document.createElement("button");
+     retry.type="button";
+     retry.className="secondary";
+     retry.textContent="Retry Control Tower";
+     retry.addEventListener("click",async()=>{
+      if(retry.disabled||currentUser?.id!==expectedUserId||window.timovoAccountRole!=="admin")return;
+      retry.disabled=true;
+      retry.textContent="Checking secure access…";
+      try{
+       await loadAdminDashboard();
+       if(currentUser?.id!==expectedUserId||window.timovoAccountRole!=="admin")return;
+       const dashboard=document.getElementById("adminDashboard");
+       if(dashboard?.classList.contains("admin-authorized")||dashboard?.classList.contains("admin-mfa-gate")){
+        recovery.remove();
+       }else{
+        retry.disabled=false;
+        retry.textContent="Retry Control Tower";
+        detail.textContent="The administrator workspace is still unavailable. Your account remains safe. Please try again shortly.";
+       }
+      }catch(_){
+       if(currentUser?.id!==expectedUserId||window.timovoAccountRole!=="admin")return;
+       retry.disabled=false;
+       retry.textContent="Retry Control Tower";
+       detail.textContent="The connection or secure access check failed again. No administrator tools were opened. Please try again shortly.";
+      }
+     });
+     recovery.append(heading,detail,retry);
+     workspace.appendChild(recovery);
+    }
+   }
+   message("authMessage","Your TIMOVO account is ready, but the private Admin Control Tower could not finish loading. See the recovery notice in your account workspace.");
   }
   if(!isCurrentAccount())return;
  }
