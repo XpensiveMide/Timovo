@@ -27,15 +27,15 @@ It:
 - creates `private.timovo_session_is_active()`, a narrowly scoped SECURITY DEFINER helper with a fixed search path and minimal execute grant;
 - checks `auth.uid()`, the JWT `session_id`, and the matching `auth.sessions` row, failing closed for missing or malformed claims;
 - exposes a minimal authenticated-only `public.timovo_validate_active_session()` RPC for user-authenticated Edge Functions to validate the caller's JWT;
-- adds a **restrictive** authenticated-only RLS policy to every RLS-enabled table in the public schema at migration time. Restrictive policies are ANDed with existing permissive policies and do not grant access themselves.
+- adds a **restrictive** authenticated-only RLS policy to every RLS-enabled table in the public schema and to `storage.objects`. Restrictive policies are ANDed with existing permissive policies and do not grant access themselves; public anonymous profile-photo reads remain public.
 
-The production catalog currently has 25 public tables with RLS enabled. This migration has **not** been applied to production and has not yet been executed against a disposable local database. It does not yet cover Storage object policies.
+The production catalog currently has 25 public tables with RLS enabled, and 14 Storage object policies were inspected. This migration has **not** been applied to production and has not yet been executed against a disposable local database.
 
 ## Remaining security work before release
 
-1. Audit and guard every authenticated-callable `SECURITY DEFINER` RPC. The production catalog currently reports **50** public SECURITY DEFINER functions executable by authenticated users. Some are user-facing and some are admin-gated, internal, or trigger-only; classify each and enforce the live-session check wherever a user JWT can invoke it. Do not blindly alter all 50.
+1. A second branch-only migration now adds a live-session guard to all **49** authenticated-callable public `SECURITY DEFINER` RPCs other than `get_public_trip_share(text)`. That one is deliberately excluded because it is a bearer-token trip-sharing endpoint intended for a recipient who is not signed in. The migration preserves the existing function bodies and authorization checks, inserts the guard into PL/pgSQL functions, and wraps the three SQL table-returning functions with equivalent PL/pgSQL guards. It has not yet been executed against a disposable database; inspect the generated function definitions and run the assertions before release.
 2. Add live-session validation before each user-authenticated Edge Function uses a service-role client. The three user-authenticated payment/refund Edge Functions now call `public.timovo_validate_active_session()` after validating the user token. These changes are branch-only and require the migration to be applied before they can work. Review any future user-authenticated Edge Function for the same requirement.
-3. Review Storage bucket policies and add equivalent checks to private document and upload access without breaking legitimate upload/download flows.
+3. The branch migration adds a restrictive authenticated-only session policy to `storage.objects`, preserving public anonymous profile-photo reads. Verify each of the 14 existing object policies still permits only its intended owner, trip participant, or MFA-verified administrator after the new restrictive condition.
 4. Keep Paystack webhooks and scheduled background functions separate: they use provider signatures or server-side credentials, not a user's browser session.
 5. Type-check the three changed Edge Functions and parse the migration in CI; then test the migration and all privileged paths against a disposable Supabase environment before any production application.
 
