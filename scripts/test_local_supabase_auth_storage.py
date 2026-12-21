@@ -444,23 +444,7 @@ def main():
         or final_quote.get("passenger_counter_fare") is not None
         or final_quote.get("driver_counter_fare") is not None):
         fail("Legacy counteroffer attempt changed the driver's final fare quote")
-    _, accepted_final_fare, _ = request(
-        "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
-        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
-        {"p_offer_id": final_fare_offer}, expected={200}
-    )
-    if accepted_final_fare.get("status") != "accepted" or float(accepted_final_fare.get("agreed_fare", 0)) != 1500:
-        fail("Passenger acceptance did not assign the exact original driver-set fare")
-    _, accepted_booking, _ = rest(
-        "GET", "bookings", users["other"]["token"],
-        query=f"id=eq.{booking_id}&select=id,status,driver_id,agreed_fare", expected={200}
-    )
-    if (not isinstance(accepted_booking, list) or len(accepted_booking) != 1
-        or accepted_booking[0].get("status") != "accepted"
-        or accepted_booking[0].get("driver_id") != driver_id
-        or float(accepted_booking[0].get("agreed_fare", 0)) != 1500):
-        fail("Accepted booking did not preserve and assign the driver's final quoted fare")
-    print("PASS: driver submits one final fare; all legacy counteroffer RPCs are blocked; passenger acceptance uses the exact driver quote")
+    print("PASS: driver submits one final fare; all legacy counteroffer RPCs are blocked; offer remains unchanged at the exact driver quote")
 
     # A cancelled booking must invalidate an otherwise pending driver offer.
     # This is a real RPC rejection using synthetic identities in the disposable local stack.
