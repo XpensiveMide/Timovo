@@ -4,19 +4,51 @@ on:
     paths:
       - 'supabase/migrations/*passenger_rewards*'
       - 'supabase/tests/check_passenger_rewards_foundation.py'
+      - 'supabase/tests/passenger_rewards_migration_smoke.sql'
       - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
+      - '.github/workflows/passenger-rewards-foundation.yml'
   push:
     branches: [main]
     paths:
       - 'supabase/migrations/*passenger_rewards*'
       - 'supabase/tests/check_passenger_rewards_foundation.py'
+      - 'supabase/tests/passenger_rewards_migration_smoke.sql'
       - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
+      - '.github/workflows/passenger-rewards-foundation.yml'
 jobs:
   rewards-foundation:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rewards_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rewards_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: rewards_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
       - run: python supabase/tests/check_passenger_rewards_foundation.py
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prepare disposable PostgreSQL fixture
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/passenger_rewards_migration_smoke.sql
+      - name: Apply migration to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000400_passenger_rewards_disabled_foundation.sql
+      - name: Verify migration behavior
+        run: psql -v ON_ERROR_STOP=1 --set=verify_only=1 -f supabase/tests/passenger_rewards_migration_smoke.sql
