@@ -2772,6 +2772,49 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#safetySupportPanel *,#notificationPanel *,#passengerBookingsPanel *,#supportCasesPanel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-booking-route-and-options-layout-v4">
+/* Booking journey flow: route first, optional scheduling and route checks second, submit last.
+   Presentation only; all existing field IDs, validation and booking logic are preserved. */
+#bookingForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-items:start}
+#bookingForm>.field,#bookingForm>.row,#bookingForm>#journeyOptions,#bookingForm>#timovo-before-confirming,#bookingForm>button[type="submit"],#bookingForm>p,#bookingForm>.timovo-booking-disclosure{grid-column:1/-1;min-width:0}
+#bookingForm>.field{margin:0;padding:12px;border:1px solid #e5ebe3;border-radius:13px;background:#fff}
+#bookingForm>.field>label,#bookingForm .field label{display:block;margin:0 0 6px;color:#58695d;font-size:9px;font-weight:900;letter-spacing:.075em}
+#bookingForm input:not([type="checkbox"]):not([type="radio"]),#bookingForm select,#bookingForm textarea{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:10px 11px;border:1px solid #dce5da;border-radius:9px;background:#fff;color:#263c30;font-size:14px;line-height:1.4}
+#bookingForm .field>button.secondary{width:100%;min-height:42px;margin-top:8px;border-radius:9px;font-size:10px;font-weight:800}
+#bookingForm .field>.muted{margin:7px 0 0;color:#748075;font-size:10px;line-height:1.55}
+#bookingForm>.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+#bookingForm>.row>.field{min-width:0;margin:0;padding:12px;border:1px solid #e5ebe3;border-radius:13px;background:#fff}
+#bookingForm #intercityDestinationArea{grid-column:1/-1}
+#bookingForm #destinationPinMap{width:100%;max-width:100%}
+#bookingForm #checkJourneyOptions{min-height:47px;padding:11px 15px;border:1px solid #cbd9ca;border-radius:10px;background:#f4f8f2;color:#294a39;font-size:11px;font-weight:850}
+#bookingForm #journeyOptions{min-height:48px;margin:0;padding:12px;border:1px solid #e4eae2;border-radius:11px;background:#f8faf7;color:#617064;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+#bookingForm>button[type="submit"]{min-height:51px;border-radius:11px;font-size:12px;font-weight:900;letter-spacing:.01em}
+#bookingForm>p.muted{margin:-3px 0 0;color:#788278;font-size:10px;line-height:1.5;text-align:center}
+#bookingForm #timovo-before-confirming{margin:0;padding:13px;border:1px solid #e4e9df;border-radius:12px;background:#f8faf6}
+#bookingForm #timovo-before-confirming>strong{color:#294a39;font-size:12px}
+#bookingForm #timovo-before-confirming ul{margin:8px 0;padding-left:18px}
+#bookingForm #timovo-before-confirming li,#bookingForm #timovo-before-confirming p{color:#68756b;font-size:10px;line-height:1.6}
+#bookingForm #timovo-before-confirming p{margin:7px 0 0}
+#bookingMessage{margin-top:10px;padding:12px;border-radius:11px;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+#bookingForm :is(input,select,textarea,button):focus-visible{outline:3px solid rgba(172,145,87,.35);outline-offset:2px}
+@media(min-width:900px){
+ #bookingForm>.field:has(#pickup),#bookingForm>.field:has(#destination){grid-column:span 1}
+ #bookingForm>.field:has(#scheduledAt){grid-column:span 1}
+ #bookingForm>.field:has(#journeyType){grid-column:1/-1}
+}
+@media(max-width:620px){
+ #bookingForm{grid-template-columns:minmax(0,1fr);gap:8px}
+ #bookingForm>.field,#bookingForm>.row,#bookingForm>#journeyOptions,#bookingForm>#timovo-before-confirming,#bookingForm>button[type="submit"],#bookingForm>p{grid-column:1}
+ #bookingForm>.field,#bookingForm>.row>.field{padding:10px;border-radius:11px}
+ #bookingForm>.row{grid-template-columns:1fr;gap:8px}
+ #bookingForm input:not([type="checkbox"]):not([type="radio"]),#bookingForm select,#bookingForm textarea{min-height:48px;font-size:16px}
+ #bookingForm .field>.muted{font-size:10px}
+ #bookingForm #checkJourneyOptions,#bookingForm>button[type="submit"]{width:100%;min-height:49px}
+ #bookingForm #destinationPinMap{height:230px!important}
+}
+@media(prefers-reduced-motion:reduce){#bookingForm *,#bookingMessage *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
