@@ -6119,7 +6119,19 @@ db.auth.onAuthStateChange((event,session)=>{
   tripChatPollers.clear();
  }
  currentUser=nextUser;
- if(event!=="SIGNED_IN"){setTimeout(()=>{refreshAccount(nextUser).catch(error=>{console.error("TIMOVO account refresh failed",error);message("authMessage","Your sign-in was accepted, but TIMOVO could not finish opening your account. Refresh the page; your account and data are safe.");});},0);}
+ if(event!=="SIGNED_IN"){setTimeout(async()=>{
+  if(event==="INITIAL_SESSION"&&session){
+   try{await timovoKeepOnlyCurrentSession();}
+   catch(sessionError){
+    await db.auth.signOut({scope:"local"}).catch(()=>{});
+    currentUser=null;
+    clearAccountScopedWorkspace();
+    message("authMessage","TIMOVO could not confirm this device is the active login. Please sign in again when your connection is stable.");
+    return;
+   }
+  }
+  refreshAccount(nextUser).catch(error=>{console.error("TIMOVO account refresh failed",error);message("authMessage","Your sign-in was accepted, but TIMOVO could not finish opening your account. Refresh the page; your account and data are safe.");});
+ },0);}
 });
 
 async function loadBookings(){
