@@ -132,6 +132,17 @@ begin
     pg_get_functiondef('public.reconcile_paystack_refund_totals(text,bigint,text,timestamp with time zone)'::regprocedure)) = 0 then
     raise exception 'Trusted Paystack reconciliation RPC must append cumulative snapshots';
   end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='private' and table_name='paystack_refund_reconciliation_snapshots'
+      and column_name='observed_at'
+  ) or exists (
+    select 1 from information_schema.columns
+    where table_schema='private' and table_name='paystack_refund_reconciliation_snapshots'
+      and column_name='provider_updated_at'
+  ) then
+    raise exception 'Refund snapshot history must use observation time, not individual refund updatedAt';
+  end if;
 
   if not has_function_privilege('service_role',
     'public.reconcile_paystack_refund_totals(text,bigint,text,timestamp with time zone)','EXECUTE') then
