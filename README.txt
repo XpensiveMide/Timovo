@@ -27,7 +27,7 @@ The current front-end driver-offer flow submits a driver-entered quote. The live
 
 The current repository includes substantial work for passenger and driver dashboards, booking and dispatch, driver and vehicle verification, scheduled bookings, trip lifecycle controls, pickup PINs, trip safety reports, trusted contacts, consent-based live-trip sharing, payment status visibility, AI-assisted journey drafting and administrative tools.
 
-These are implementation records, not proof that every workflow has passed a complete hosted end-to-end test. Consult [the product roadmap](docs/TIMOVO_PRODUCT_ROADMAP.md) and [the staging release test plan](docs/STAGING_RELEASE_TEST_PLAN.md) for implemented scope, gaps and release gates.
+These are implementation records, not proof that every workflow has passed a complete hosted end-to-end test. Consult [the product roadmap](docs/TIMOVO_PRODUCT_ROADMAP.md), [the staging release test plan](docs/STAGING_RELEASE_TEST_PLAN.md), and [the live security hardening register](docs/SECURITY_HARDENING_REGISTER.md) for implemented scope, gaps and release gates.
 
 ## Development and safety rules
 
