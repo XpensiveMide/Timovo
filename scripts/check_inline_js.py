@@ -66,12 +66,15 @@ def check_file(html_path):
         if profile_save_start < 0 or profile_save_end < 0:
             raise SystemExit("FAIL: profile save handler is missing")
         profile_save = html_source[profile_save_start:profile_save_end]
+        if "db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})" in profile_save:
+            raise SystemExit("FAIL: profile save must not emit a competing Auth metadata update")
+        print("PASS: profile save does not emit a competing Auth metadata update")
+
         for label, marker in {
             "profile save confirms the authenticated user": "authResult.data?.user?.id!==profileUserId",
             "profile save writes fields to the signed-in user's row": 'db.from("profiles").update({full_name,phone:normalizedPhone,avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq("id",profileUserId)',
             "profile save requests the persisted row": '.select("id,full_name,phone,avatar_url").maybeSingle()',
             "profile save rejects an unconfirmed database write": "if(!savedProfile||savedProfile.id!==profileUserId)",
-            "profile save mirrors values to auth metadata": "db.auth.updateUser({data:{full_name:savedProfile.full_name||full_name,phone:savedProfile.phone||normalizedPhone,avatar_url:currentProfileAvatarUrl}})",
         }.items():
             if marker not in profile_save:
                 raise SystemExit("FAIL: " + label)
