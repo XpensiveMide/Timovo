@@ -71,19 +71,19 @@ begin
       -- SQL functions can return TABLE/SETOF rows or one scalar value.
       -- Preserve set-returning semantics with RETURN QUERY; scalar SELECTs
       -- become a scalar subquery in RETURN (...).
-      v_body := rtrim(v_body, E' ;\\t\\n\\r');
+      v_body := rtrim(v_body, E' ;\t\n\r');
       v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
       if r.proretset then
         v_new_definition := v_prefix
-          || E'\\nBEGIN\\n' || v_guard
+          || E'\nBEGIN\n' || v_guard
           || '  RETURN QUERY ' || v_body || ';'
-          || E'\\nEND;\\n'
+          || E'\nEND;\n'
           || v_close || v_suffix;
       else
         v_new_definition := v_prefix
-          || E'\\nBEGIN\\n' || v_guard
+          || E'\nBEGIN\n' || v_guard
           || '  RETURN (' || v_body || ');'
-          || E'\\nEND;\\n'
+          || E'\nEND;\n'
           || v_close || v_suffix;
       end if;
     end if;
