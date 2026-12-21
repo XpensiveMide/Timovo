@@ -13,7 +13,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 ## Product principles
 
 1. Passenger and driver choice must coexist with intelligent matching.
-2. **TIMOVO pricing rule: the driver sets the route price.** Passengers compare available driver-set prices and accept or decline; passengers do not bid, counteroffer, or negotiate the driver's price. Any minimum fare or pricing floor remains private and protected. Audit the database RPCs, policies and any legacy client paths for passenger counteroffers; disable any legacy negotiation route before launch. The current main-branch passenger UI search did not find a passenger counteroffer control, but the database contract still requires verification.
+2. **TIMOVO pricing rule: the driver sets the route price.** Passengers compare available driver-set prices and accept or decline; passengers do not bid, counteroffer, or negotiate the driver's price. Any minimum fare or pricing floor remains private and protected. The current main-branch frontend contains no passenger counteroffer control. The live database audit confirmed that legacy passenger/driver counteroffer RPCs have no EXECUTE permission for anon, authenticated or PUBLIC, and the `timovo_driver_set_fares_only` trigger clears negotiation and counterfare fields on offer writes. The current database therefore enforces driver-set pricing; retain these protections in future migrations and regression tests.
 3. Only verified, eligible drivers and currently approved vehicles may receive dispatch opportunities or start trips.
 4. AI may interpret and prepare requests, but must not invent availability, prices, routes, drivers or confirmations, and must never silently book or dispatch.
 5. Safety, privacy, consent and clear human escalation take priority over growth.
@@ -25,7 +25,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 
 ### Implemented
 - Passenger booking and driver-submitted route-price offers.
-- The current front-end driver offer flow submits a driver-entered quote. Verify the database RPC contract and every passenger-facing surface against this rule; no passenger bidding or counteroffer may be available.
+- The current front-end driver offer flow submits a driver-entered quote. The live database acceptance path uses the original driver quote as the agreed fare; legacy negotiation RPCs are not executable by client roles and a database trigger clears counterfare fields.
 - Driver minimum-fare protection in private database storage.
 - Driver, vehicle, service-area and document eligibility checks before dispatch.
 - Scheduled booking windows and trip lifecycle controls.
