@@ -2143,8 +2143,7 @@ async function loadProfile(){
   const profile=data;
   const authProfile=profileUser.user_metadata||{};
   const hasSavedProfileDetails=!!(profile.full_name?.trim()||profile.phone?.trim()||profile.avatar_url?.trim());
-  if(error)message("profileMessage","Your saved account details are being restored from your secure sign-in profile.");
-  else if(!hasSavedProfileDetails)message("profileMessage","No profile details are saved on this TIMOVO account yet. Confirm the sign-in email or phone shown above before editing, especially if you use more than one browser or account.");
+  if(!hasSavedProfileDetails)message("profileMessage","No profile details are saved on this TIMOVO account yet. Confirm the sign-in email or phone shown above before editing, especially if you use more than one browser or account.");
   else message("profileMessage","");
   const fullNameValue=profile.full_name||authProfile.full_name||authProfile.name||profileUser.email?.split("@")[0]||"TIMOVO member";
   const phoneValue=profile.phone||authProfile.phone||"";
