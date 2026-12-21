@@ -26,9 +26,9 @@ $$;
 create or replace function auth.jwt() returns jsonb language sql stable as $$
  select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
 $$;
-create or replace function private.timovo_session_is_active() returns boolean language sql stable as $
+create or replace function private.timovo_session_is_active() returns boolean language sql stable as $$
  select exists(select 1 from auth.sessions s where s.id=nullif(auth.jwt()->>'session_id','')::uuid and s.user_id=auth.uid())
-$;
+$$;
 grant usage on schema auth,private to authenticated;
 grant execute on function auth.uid(),auth.jwt(),private.timovo_session_is_active() to authenticated;
 create table public.admin_users(user_id uuid primary key);
