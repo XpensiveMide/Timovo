@@ -131,6 +131,21 @@ Deno.serve(async (req) => {
     if (!matchedBank?.name) return json({ error: "The selected bank could not be confirmed in Paystack's bank directory." }, 422);
     const bankName = String(matchedBank.name).slice(0, 120);
 
+    const { data: claim, error: claimError } = await admin.rpc("timovo_claim_payout_recipient_registration", { p_driver_id: userId });
+    if (claimError || !claim?.claimed || !claim?.claim_token) {
+      return json({ error: claim?.state === "submitting" || claim?.state === "manual_review"
+        ? "A previous bank-recipient registration may have reached Paystack. Contact support for reconciliation; do not retry."
+        : "A bank-recipient registration is already in progress. Please wait and try again." }, 409);
+    }
+    const claimToken = String(claim.claim_token);
+    const { data: submitting, error: submittingError } = await admin.rpc("timovo_mark_payout_recipient_submitting", {
+      p_driver_id: userId, p_claim_token: claimToken,
+    });
+    if (submittingError || submitting !== true) {
+      await admin.rpc("timovo_release_payout_recipient_claim", { p_driver_id: userId, p_claim_token: claimToken });
+      return json({ error: "The secure registration lock expired. Please try again." }, 409);
+    }
+
     const recipientResponse = await fetch("https://api.paystack.co/transferrecipient", {
       method: "POST",
       headers: { Authorization: "Bearer " + paystackKey, "Content-Type": "application/json" },
@@ -143,16 +158,18 @@ Deno.serve(async (req) => {
     const recipient = await recipientResponse.json().catch(() => ({}));
     const recipientCode = String(recipient?.data?.recipient_code ?? "");
     if (!recipientResponse.ok || !recipient?.status || !recipientCode) {
-      return json({ error: "Paystack verified the account but could not create a transfer recipient. No TIMOVO payout has been made." }, 502);
+      // Keep the registration in submitting state: the provider outcome may be
+      // ambiguous, so another attempt could create a duplicate recipient.
+      return json({ error: "Paystack's recipient-creation result could not be confirmed. Contact support for reconciliation before retrying." }, 502);
     }
 
-    const { error: saveError } = await admin.from("timovo_driver_payout_recipients").insert({
-      driver_id: userId, recipient_code: recipientCode, bank_code: bankCode,
-      bank_name: bankName, account_name: accountName,
-      account_last4: accountNumber.slice(-4), currency: "NGN",
+    const { data: saved, error: saveError } = await admin.rpc("timovo_finalize_payout_recipient_registration", {
+      p_driver_id: userId, p_claim_token: claimToken, p_recipient_code: recipientCode,
+      p_bank_code: bankCode, p_bank_name: bankName, p_account_name: accountName,
+      p_account_last4: accountNumber.slice(-4),
     });
-    if (saveError) {
-      return json({ error: "The verified recipient could not be safely linked to your driver account. Contact support before trying again." }, 503);
+    if (saveError || saved !== true) {
+      return json({ error: "Paystack created a recipient but TIMOVO could not confirm the secure link. Contact support; do not retry registration." }, 503);
     }
     return json({
       registered: true, account_last4: accountNumber.slice(-4),
