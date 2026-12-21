@@ -118,15 +118,20 @@ Deno.serve(async (req) => {
       // processed request for this exact payment.
       if (refundStatus === "processed" && data.id == null && !refundReference && data.amount != null) {
         const { data: completedMatch, error: completedMatchError } = await admin.from("trip_refund_requests")
-          .select("id,amount").eq("payment_attempt_id", attempt.id).eq("status", "processed")
+          .select("id,status,amount").eq("payment_attempt_id", attempt.id).eq("status", "processed")
           .order("created_at", { ascending: false }).limit(20);
         if (completedMatchError) return new Response("Could not verify duplicate refund event", { status: 500 });
         const eventAmount = Number(data.amount);
-        if ((completedMatch ?? []).filter((row) => Math.round(Number(row.amount) * 100) === eventAmount).length === 1) {
-          return new Response("Already processed", { status: 200 });
+        const matchingCompleted = (completedMatch ?? []).filter((row) => Math.round(Number(row.amount) * 100) === eventAmount);
+        if (matchingCompleted.length === 1) {
+          // Do not short-circuit a duplicate processed event: it is also a safe
+          // opportunity to retry the authoritative payment-total reconciliation.
+          requests = matchingCompleted;
+        } else {
+          return new Response("Refund request not found", { status: 404 });
         }
       }
-      return new Response("Refund request not found", { status: 404 });
+      if (!requests?.length) return new Response("Refund request not found", { status: 404 });
     }
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];

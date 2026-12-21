@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/20261221090800_refund_submission_reconciliation_only.sql"
+      - "supabase/migrations/20261221130027_allow_processed_refund_reconciliation_only.sql"
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/tests/refund_submission_reconciliation_*.sql"
       - "index.html"
@@ -47,6 +48,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221090800_refund_submission_reconciliation_only.sql
+      - name: Apply processed-refund reconciliation-only recovery migration
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221130027_allow_processed_refund_reconciliation_only.sql
       - name: Verify claim state machine and privilege gates
         env:
           PGPASSWORD: postgres
