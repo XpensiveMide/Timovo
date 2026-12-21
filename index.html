@@ -1208,6 +1208,65 @@ button.timovo-account-tile{width:100%;cursor:pointer}
  .top>div:last-child>div{display:none}
 }
 </style>
+<style id="timovo-public-premium-redesign">
+/* TIMOVO public-facing experience: premium, calm, responsive, without changing booking/auth flows. */
+:root{--tm-ink:#0a1722;--tm-panel:#0d202d;--tm-gold:#d8b56c;--tm-ivory:#f5f3ed;--tm-muted:#68747b}
+html{background:var(--tm-ivory)}
+body{background:linear-gradient(180deg,#f4f2ec 0%,#fbfaf7 70%,#f0eee8 100%)!important;color:var(--tm-ink)}
+.top{position:relative;z-index:5;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;min-height:76px!important;padding:12px clamp(16px,5vw,72px)!important;background:linear-gradient(110deg,#07131e 0%,#102737 100%)!important;border-bottom:1px solid rgba(216,181,108,.26);box-shadow:0 8px 28px rgba(6,18,28,.13)}
+.top>.brand{flex:1 1 auto;min-width:0;color:#fff!important;font-size:clamp(19px,2.2vw,25px)!important;letter-spacing:3.2px!important;line-height:1!important}
+.top>.brand small{margin-top:7px!important;color:#c6a96b!important;font-size:9px!important;letter-spacing:2.4px!important}
+.top>div:last-child{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:clamp(8px,2vw,20px)!important;flex:0 1 auto;min-width:0}
+.top>div:last-child>div{max-width:140px;font-size:9px!important;font-weight:800;letter-spacing:2px;line-height:1.5;text-align:right;overflow-wrap:anywhere;color:#d8b56c!important}
+.top>div:last-child>#publicSignIn{flex:0 0 auto;min-width:82px;min-height:40px;padding:9px 15px!important;border:1px solid rgba(216,181,108,.7)!important;border-radius:9px!important;background:rgba(255,255,255,.06)!important;color:#fff!important;font-size:11px!important;letter-spacing:.3px;transition:background .2s ease,border-color .2s ease}
+.top>div:last-child>#publicSignIn:hover{background:rgba(216,181,108,.15)!important;border-color:#e8cc8e!important}
+.wrap{width:min(1180px,100%)!important;max-width:1180px!important;margin:0 auto!important;padding:clamp(16px,3vw,34px) clamp(14px,3.2vw,38px) 28px!important}
+.timovo-landing-grid{display:block!important;min-height:0!important;max-width:1120px!important;margin:0 auto!important}
+.timovo-landing-showcase{display:flex!important;flex-direction:column!important;gap:16px!important;min-width:0}
+.timovo-landing-showcase .hero{position:relative!important;isolation:isolate!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;justify-content:center!important;min-height:clamp(440px,65vh,660px)!important;height:auto!important;padding:clamp(28px,6vw,76px)!important;border:1px solid rgba(216,181,108,.38)!important;border-radius:26px!important;background:radial-gradient(ellipse at 84% 34%,rgba(70,103,91,.43),transparent 34%),linear-gradient(115deg,#07131f 0%,#0d2432 58%,#173a3c 100%)!important;box-shadow:0 26px 68px rgba(8,23,32,.16)!important}
+.timovo-landing-showcase .hero:before{content:"";position:absolute!important;inset:0!important;z-index:-1!important;background:linear-gradient(90deg,rgba(4,14,23,.88) 0%,rgba(4,14,23,.62) 55%,rgba(4,14,23,.12) 100%)!important;pointer-events:none}
+.timovo-landing-showcase .hero>small{color:#d9bd81!important;font-size:10px!important;font-weight:800!important;letter-spacing:3.2px!important}
+.timovo-landing-showcase .hero>h1{max-width:760px!important;margin:22px 0 18px!important;color:#fff!important;font-size:clamp(42px,7.1vw,78px)!important;font-weight:800!important;line-height:.99!important;letter-spacing:-.06em!important}
+.timovo-landing-showcase .hero>h1 span{color:#dfc17d!important}
+.timovo-landing-showcase .hero>p{max-width:550px!important;margin:0!important;color:#d5dfe2!important;font-size:clamp(14px,1.5vw,17px)!important;line-height:1.75!important}
+.timovo-landing-showcase .hero-scene{position:absolute!important;right:0!important;bottom:0!important;width:54%!important;height:72%!important;z-index:-1!important;opacity:.82!important;pointer-events:none!important}
+.timovo-public-actions{display:flex!important;flex-wrap:wrap!important;gap:11px!important;margin-top:26px!important;position:relative!important;z-index:2!important}
+.timovo-public-actions button{width:auto!important;min-width:190px!important;min-height:52px!important;padding:13px 22px!important;border-radius:10px!important;font-size:13px!important;font-weight:750!important;letter-spacing:.1px;box-shadow:none!important}
+.timovo-public-actions #publicBookRide{background:linear-gradient(120deg,#e6d19d,#c9a75f)!important;color:#14212a!important;border:1px solid rgba(255,255,255,.18)!important}
+.timovo-public-actions #publicApplyDriver{background:rgba(7,20,30,.48)!important;color:#f6f4ee!important;border:1px solid rgba(223,193,125,.56)!important}
+.timovo-public-actions button:focus-visible,.top button:focus-visible{outline:3px solid #e8cc8e!important;outline-offset:3px}
+.timovo-promise-strip{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px 24px!important;flex-wrap:wrap!important;margin:0!important;padding:20px clamp(18px,3vw,30px)!important;border:1px solid #e3ded2!important;border-radius:16px!important;background:rgba(255,255,255,.78)!important;box-shadow:0 10px 28px rgba(28,38,40,.045)!important}
+.timovo-promise-strip strong{color:#24333a!important;font-size:9px!important;font-weight:850!important;letter-spacing:2.5px!important}
+.timovo-promise-strip span{color:#68747b!important;font-size:12px!important;line-height:1.7!important}
+footer{margin-top:24px!important;padding:22px 14px!important;border-top:1px solid rgba(29,48,55,.1)!important;color:#778087!important;font-size:10px!important;line-height:1.7!important}
+@media(max-width:760px){
+ .top{min-height:68px!important;padding:11px 15px!important}
+ .top>.brand{font-size:20px!important;letter-spacing:2.6px!important}
+ .top>.brand small{font-size:8px!important;letter-spacing:1.7px!important}
+ .top>div:last-child{gap:8px!important}
+ .top>div:last-child>div{max-width:74px;font-size:8px!important;letter-spacing:1.4px!important}
+ .top>div:last-child>#publicSignIn{min-width:70px;min-height:38px;padding:8px 11px!important}
+ .wrap{padding:14px 12px 20px!important}
+ .timovo-landing-showcase{gap:11px!important}
+ .timovo-landing-showcase .hero{min-height:clamp(490px,70svh,620px)!important;padding:28px 21px 24px!important;border-radius:21px!important}
+ .timovo-landing-showcase .hero>small{font-size:9px!important;letter-spacing:2.3px!important}
+ .timovo-landing-showcase .hero>h1{font-size:clamp(39px,10vw,56px)!important;line-height:1.01!important;margin:20px 0 15px!important}
+ .timovo-landing-showcase .hero>p{font-size:14px!important;line-height:1.65!important;max-width:100%!important}
+ .timovo-landing-showcase .hero-scene{width:112%!important;height:48%!important;right:-20%!important;opacity:.5!important}
+ .timovo-public-actions{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;margin-top:23px!important}
+ .timovo-public-actions button{width:100%!important;min-width:0!important;min-height:50px!important}
+ .timovo-promise-strip{display:grid!important;gap:8px!important;padding:15px 16px!important;border-radius:14px!important}
+ .timovo-promise-strip span{font-size:11px!important}
+}
+@media(max-width:360px){
+ .top>div:last-child>div{display:none}
+ .timovo-landing-showcase .hero{min-height:470px!important;padding:24px 17px 20px!important}
+ .timovo-landing-showcase .hero>h1{font-size:37px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .top>div:last-child>#publicSignIn{transition:none!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
