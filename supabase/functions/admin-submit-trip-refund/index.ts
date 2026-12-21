@@ -132,6 +132,8 @@ Deno.serve(async (req) => {
   const tx = txResult?.data;
   if (!txResponse?.ok || !txResult?.status || tx?.reference !== claim.payment_reference
     || tx?.currency !== claim.currency || !Number.isSafeInteger(Number(tx?.id))
+    || !Number.isSafeInteger(Number(tx?.amount)) || Number(tx.amount) < Number(claim.amount_kobo)
+    || !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase())
     || !validateRefundMatch(refundData, Number(tx.id), claim)) {
     await admin.from("trip_refund_requests").update({
       status: "needs_attention", provider_status: "provider_response_mismatch",
