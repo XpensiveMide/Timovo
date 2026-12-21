@@ -36,7 +36,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Reliable road-route ETA and distance estimates.
 - Matching that considers driver destination preferences, service category, acceptance/completion reliability and current position.
 - Clear fare transparency, including any future platform fee and driver net amount.
-- Better cancellation recovery and re-matching rules.
+- Re-matching rules after driver cancellation and automatic recovery of a cancelled request when a replacement driver is not available.
 
 ## Pillar 2 — Safety Shield
 
@@ -114,10 +114,15 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Passengers have trip-linked safety reporting, six-digit pickup PIN protection, trusted-contact tools, revocable/expiring trip sharing, trip ratings and access to assigned driver/vehicle details.
 - These protections are not a points or cash-rewards programme. A live Supabase audit found no passenger rewards, loyalty, referral, promotion-credit or coupon tables; no points, credits or discounts are currently issued.
 
-### Planned — not yet implemented
-- **TIMOVO Passenger Rewards:** earn points only after eligible completed trips; show the points earned, balance, expiry rules and redemption value clearly.
-- **Ride credits:** introductory and campaign credits with explicit eligibility, expiry and maximum-use rules.
-- **Refer and earn:** reward the inviter only after the invited passenger completes the qualifying trip or trips; prevent self-referrals, duplicate accounts and referral farming.
+### Implemented on the development branch — not live until reviewed and migrated
+- **TIMOVO Passenger Rewards foundation:** passenger points balance, lifetime points, tier, referral code and latest 20 points-ledger entries.
+- Eligible completed rides earn 1 point per ₦100 of agreed fare, capped at 5,000 points per ride. Referral inviter earns 250 points after the referred passenger completes their first eligible ride.
+- Rewards/referral endpoints require a signed-in customer role; the ledger is owner-scoped and client roles cannot write balances or award points directly. The migration is staged in PR #54 and has not been applied to production.
+- No cash or discount redemption, ride credits, points expiry, funded campaigns or payout value are active. The points programme is not yet redeemable and must not be advertised as cash-equivalent.
+- **Cancelled-trip recovery:** passengers can copy the pickup, destination, journey type, town and vehicle from a cancelled booking into a fresh booking form. The schedule and map coordinates are cleared; the passenger must review details and submit manually. This does not silently create a new booking.
+
+### Still to build
+- **Ride credits:** introductory and campaign credits with explicit eligibility, expiry and maximum-use rules, funded by a disclosed promotion budget.
 - **Frequent-traveller benefits:** milestone rewards and carefully budgeted offers for repeat passengers.
 - **Family and group travel:** passenger-controlled trip sharing and family-friendly booking tools, with clear consent and privacy boundaries.
 - **Service recovery:** transparent, human-reviewed credits for qualifying service failures, separate from safety investigations and refunds.
