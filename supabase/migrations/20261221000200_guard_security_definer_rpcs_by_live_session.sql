@@ -39,9 +39,11 @@ begin
     end if;
 
     v_body_start := position(v_marker in v_definition) + char_length(v_marker);
+    -- Locate the opening position of the final closing dollar-quote delimiter.
+    -- The previous calculation subtracted the delimiter length twice and
+    -- truncated the function body before executing CREATE OR REPLACE.
     v_body_end := char_length(v_definition)
-      - position(reverse(v_close) in reverse(v_definition))
-      - char_length(v_close) + 2;
+      - position(reverse(v_close) in reverse(v_definition)) + 1;
 
     if v_body_start <= char_length(v_marker)
        or v_body_end <= v_body_start then
@@ -56,10 +58,13 @@ begin
       -- All current authenticated-callable PL/pgSQL SECURITY DEFINER RPCs
       -- have a standard DECLARE/BEGIN body. Insert after executable BEGIN,
       -- preserving every existing declaration and authorization check.
-      v_begin_pos := position('BEGIN' in upper(v_body));
+      -- pg_get_functiondef emits the executable block BEGIN on its own line.
+      -- Match that line rather than the word BEGIN in a preceding comment/string.
+      v_begin_pos := position(E'\\nBEGIN' in upper(v_body));
       if v_begin_pos = 0 then
         raise exception 'Could not locate PL/pgSQL BEGIN for %', r.proname;
       end if;
+      v_begin_pos := v_begin_pos + 1;
 
       v_body := substring(v_body from 1 for v_begin_pos + 4)
         || v_guard
