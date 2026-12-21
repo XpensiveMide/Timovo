@@ -1595,6 +1595,128 @@ footer{color:var(--tm-muted)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-sitewide-layout-system">
+/* One coherent layout system across public, passenger, driver and admin screens. */
+:root{
+ --tm-space-1:6px;--tm-space-2:10px;--tm-space-3:14px;--tm-space-4:18px;
+ --tm-radius-sm:11px;--tm-radius-md:15px;--tm-radius-lg:20px;
+ --tm-surface:#fffefa;--tm-border:#e1e8e2;--tm-text:#172c32;
+}
+html{scroll-padding-top:82px}
+body{min-width:320px;line-height:1.5}
+.top{min-height:64px;gap:14px}
+.wrap{width:min(100%,1320px);margin-inline:auto;padding:clamp(14px,2.2vw,28px) clamp(12px,2.5vw,30px) 42px}
+main.wrap{display:block}
+h1,h2,h3,h4{overflow-wrap:anywhere}
+h2{line-height:1.2}
+p{max-width:75ch}
+.panel{
+ min-width:0;padding:clamp(14px,1.7vw,20px);margin-top:12px;
+ border:1px solid var(--tm-border);border-radius:var(--tm-radius-md);
+ box-shadow:0 5px 18px rgba(18,39,34,.045)
+}
+.panel>h2:first-child,.panel>h3:first-child{margin-top:0}
+section,article,aside,form{min-width:0}
+.row{align-items:start;gap:12px}
+.field{min-width:0;margin-bottom:11px}
+input,select,textarea{
+ width:100%;max-width:100%;min-width:0;min-height:46px;
+ padding:11px 13px;border-radius:11px;line-height:1.4
+}
+textarea{min-height:96px;resize:vertical}
+label{display:block;margin-bottom:4px;line-height:1.35}
+button{min-height:42px;padding:10px 14px;line-height:1.25}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:3px solid rgba(166,212,90,.72);outline-offset:2px
+}
+.primary,.secondary{min-height:44px}
+.status{line-height:1.5;overflow-wrap:anywhere}
+.bookingitem,.offeritem,.driverjob{min-width:0;margin:8px 0;padding:12px;border-radius:13px;line-height:1.5}
+.servicegrid{align-items:stretch;gap:10px}
+.service{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.service b{line-height:1.3}
+.timovo-landing-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);align-items:start;gap:clamp(14px,2vw,24px)}
+.timovo-landing-grid>*{min-width:0}
+.timovo-landing-showcase{min-width:0}
+.timovo-landing-grid .hero{min-height:0}
+#account,#accountSettingsHub,#roleDashboardWorkspace,#passengerDashboard,#driverDashboard,#adminDashboard{min-width:0;max-width:100%}
+#accountSettingsHub{width:100%;margin-inline:auto}
+#roleDashboardWorkspace{grid-template-columns:minmax(0,1fr);gap:12px}
+#roleDashboardWorkspace>*{min-width:0}
+#passengerDashboard,#driverDashboard{border-radius:var(--tm-radius-lg)}
+#passengerDashboard .panel,#driverDashboard .panel{margin:8px 0}
+#adminDashboard{margin-top:12px}
+#adminDashboard .controltower-layout{width:100%;min-width:0}
+#adminDashboard .ct-main{min-width:0}
+#adminDashboard .ct-section{min-width:0}
+#adminDashboard .ct-section>*{max-width:100%}
+#adminDashboard .ct-sidebar{min-width:0}
+#adminDashboard .ct-nav button{min-height:40px}
+#adminDashboard .ct-main .panel{margin:8px 0}
+#adminDashboard table{width:100%;border-collapse:collapse}
+#accountSettingsHub .timovo-account-grid{gap:9px}
+#accountSettingsHub .timovo-account-tile{min-height:66px;padding:12px;border-radius:13px}
+details{min-width:0}
+details>summary{line-height:1.4}
+details[open]>summary{margin-bottom:0}
+footer{margin-top:24px;padding:24px 16px;line-height:1.7}
+@media(min-width:900px){
+ .timovo-landing-grid{grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)}
+ #roleDashboardWorkspace{gap:14px}
+ #passengerDashboard,#driverDashboard{padding:18px}
+}
+@media(max-width:899px){
+ .timovo-landing-grid{grid-template-columns:minmax(0,1fr)}
+ .timovo-landing-grid .hero{min-height:0}
+}
+@media(max-width:700px){
+ html{scroll-padding-top:68px}
+ .top{min-height:56px;padding:9px 12px!important;gap:8px}
+ .top>div:last-child{gap:7px!important}
+ .top>div:last-child>div{display:none}
+ .wrap{padding:11px 10px 26px!important}
+ .timovo-landing-grid{gap:11px}
+ .hero{min-height:0!important;padding:20px 16px!important;border-radius:17px!important}
+ .hero h1{margin:10px 0;font-size:clamp(27px,8vw,39px)!important;line-height:1.06}
+ .hero p{font-size:13px;line-height:1.55}
+ .panel{padding:12px!important;margin-top:9px!important;border-radius:14px!important}
+ .panel h2,h2{font-size:17px;line-height:1.25}
+ h3{font-size:14px}
+ .row{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+ .servicegrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .service{min-height:76px;padding:10px}
+ .field{margin-bottom:9px}
+ .bookingitem,.offeritem,.driverjob{padding:10px!important;margin:7px 0!important}
+ .inlineactions{gap:7px}
+ .inlineactions button{flex:1 1 auto}
+ #roleDashboardWorkspace{gap:9px!important;margin-top:10px!important;padding-top:10px!important}
+ #passengerDashboard,#driverDashboard{padding:11px!important}
+ #adminDashboard{margin-top:9px!important;padding:10px!important;border-radius:16px!important}
+ #adminDashboard .controltower-layout{grid-template-columns:minmax(0,1fr)!important}
+ #adminDashboard .ct-sidebar{position:relative;top:auto;width:100%;padding:9px!important}
+ #adminDashboard .ct-main{padding:10px!important}
+ #adminDashboard .ct-nav{display:none}
+ #adminDashboard .ct-nav.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminDashboard .ct-menu-toggle{display:flex;min-height:42px;width:100%;align-items:center;justify-content:center;gap:8px}
+ #adminDashboard .ct-main .panel{padding:11px!important}
+ #accountSettingsHub .timovo-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #accountSettingsHub .timovo-account-tile{min-height:58px;padding:10px}
+ table{display:block;max-width:100%;overflow-x:auto}
+}
+@media(max-width:380px){
+ .brand{font-size:16px!important;letter-spacing:1.5px!important}
+ .brand small{font-size:7px!important;letter-spacing:1px!important}
+ .top button{padding:8px 9px!important;font-size:10px!important}
+ .service{padding:9px 7px}
+ .service b{font-size:10px}
+ #accountSettingsHub .timovo-account-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+</style>
+
 </head>
 <body>
 <header class="top">
