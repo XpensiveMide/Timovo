@@ -3,6 +3,13 @@ do $test$
 declare
   v_unguarded integer;
 begin
+  -- Supabase auth.sessions.user_id references auth.users(id).
+  insert into auth.users(id,aud,role,email)
+  values
+    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','authenticated','authenticated','timovo-session-a@example.invalid'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','authenticated','authenticated','timovo-session-b@example.invalid')
+  on conflict (id) do nothing;
+
   -- Exercise live, revoked, and mismatched-owner session decisions.
   insert into auth.sessions(id,user_id)
   values ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
@@ -25,6 +32,7 @@ begin
     raise exception 'A session belonging to another user was accepted';
   end if;
   delete from auth.sessions where id='11111111-1111-4111-8111-111111111111';
+  delete from auth.users where id in ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
   perform set_config('request.jwt.claim.sub','',true);
   perform set_config('request.jwt.claims','{}',true);
 
