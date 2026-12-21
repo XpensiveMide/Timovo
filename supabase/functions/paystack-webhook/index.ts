@@ -1,4 +1,4 @@
-import { fetchAuthoritativeProcessedRefundTotal } from "./helpers.ts";
+import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -63,7 +63,8 @@ Deno.serve(async (req) => {
       .select("id,provider_reference,currency,amount").eq("provider", "paystack").eq("provider_reference", transactionReference).maybeSingle();
     if (attemptError || !attempt) return new Response("Unknown refund transaction", { status: 404 });
 
-    let requestQuery = admin.from("trip_refund_requests").select("id,status,amount")
+    const refundStatus = refundEvents[event.event];
+    let requestQuery = admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
       .eq("payment_attempt_id", attempt.id);
     const refundReference = String(data.refund_reference ?? data.reference ?? "");
     if (refundReference) requestQuery = requestQuery.eq("provider_refund_reference", refundReference);
@@ -73,29 +74,32 @@ Deno.serve(async (req) => {
     // The first webhook can arrive before the API response has saved Paystack's
     // refund ID. In that case, fall back to the single open request for the payment.
     if (!requestError && !requests?.length && !refundReference && data.id != null) {
-      const fallback = await admin.from("trip_refund_requests").select("id,status,amount")
+      const fallback = await admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
         .eq("payment_attempt_id", attempt.id).in("status", ["processing", "pending", "needs_attention"])
-        .order("created_at", { ascending: false }).limit(2);
-      requests = fallback.data;
-      requestError = fallback.error;
+        .order("created_at", { ascending: false }).limit(20);
+      if (fallback.error) return new Response("Could not locate refund request", { status: 500 });
+      const matched = matchUniqueRefundRequest(
+        fallback.data ?? [], Number(data.amount), String(data.id), true,
+      );
+      requests = matched ? [matched] : [];
     }
-    const refundStatus = refundEvents[event.event];
     if (requestError) return new Response("Could not locate refund request", { status: 500 });
     if (!requests?.length) {
       // Paystack may omit refund_reference on early events. A repeated processed
       // event can still be acknowledged safely when its amount matches a prior
       // processed request for this exact payment.
-      if (refundStatus === "processed" && data.id == null && !refundReference && data.amount != null) {
+      if (refundStatus === "processed" && !refundReference && data.amount != null) {
         const { data: completedMatch, error: completedMatchError } = await admin.from("trip_refund_requests")
-          .select("id,status,amount").eq("payment_attempt_id", attempt.id).eq("status", "processed")
+          .select("id,status,amount,provider_refund_id").eq("payment_attempt_id", attempt.id).eq("status", "processed")
           .order("created_at", { ascending: false }).limit(20);
         if (completedMatchError) return new Response("Could not verify duplicate refund event", { status: 500 });
-        const eventAmount = Number(data.amount);
-        const matchingCompleted = (completedMatch ?? []).filter((row) => Math.round(Number(row.amount) * 100) === eventAmount);
-        if (matchingCompleted.length === 1) {
+        const matched = matchUniqueRefundRequest(
+          completedMatch ?? [], Number(data.amount), data.id == null ? null : String(data.id),
+        );
+        if (matched) {
           // Do not short-circuit a duplicate processed event: it is also a safe
           // opportunity to retry the authoritative payment-total reconciliation.
-          requests = matchingCompleted;
+          requests = [matched];
         } else {
           return new Response("Refund request not found", { status: 404 });
         }
