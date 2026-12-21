@@ -216,7 +216,7 @@ export async function onRequest({ request, env }) {
         date_phrase: cleanText(parsed.date_phrase) || (explicitlyImmediate ? null : bookingContext?.date_phrase || null),
         clarification: cleanText(parsed.clarification) || ""
       };
-      return json({ ok: true, mode, booking }, 200, url.origin);
+      return json({ ok: true, mode, starts_new_journey: startsNewJourney, booking }, 200, url.origin);
     }
     return json({ ok: true, mode, answer: answer.slice(0, 4000) }, 200, url.origin);
   } catch (error) {
