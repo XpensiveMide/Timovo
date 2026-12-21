@@ -96,6 +96,9 @@ begin
   select user_id into referrer from public.passenger_reward_accounts
    where referral_code = upper(trim(coalesce(p_referral_code, '')));
   if referrer is null or referrer = caller_id then return false; end if;
+  if exists (select 1 from public.bookings b where b.customer_id = caller_id and b.status = 'completed') then
+    return false;
+  end if;
   update public.passenger_reward_accounts
      set referred_by = referrer, updated_at = now()
    where user_id = caller_id and referred_by is null;
