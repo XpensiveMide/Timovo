@@ -178,7 +178,7 @@ begin
     raise exception 'Identical refund retry created a duplicate snapshot';
   end if;
 
-  -- Older provider timestamp must be ignored and must not append history.
+  -- Older observation timestamp must be ignored and must not append history.
   v_result := public.reconcile_paystack_refund_totals(
     'smoke-paystack-refund-snapshot-0001',2000,'NGN','2025-12-31T10:00:00Z'
   );
@@ -199,7 +199,18 @@ begin
     if position('Conflicting refund totals' in sqlerrm) = 0 then raise; end if;
   end;
 
-  -- A later complete refund is accepted and creates a second cumulative snapshot.
+  -- A later observation may report a changed cumulative total even if no
+  -- individual refund record's updatedAt advanced.
+  v_result := public.reconcile_paystack_refund_totals(
+    'smoke-paystack-refund-snapshot-0001',3000,'NGN','2026-01-01T10:01:00Z'
+  );
+  if (v_result->>'applied')::boolean is distinct from true
+    or (select amount_refunded from public.trip_payment_attempts
+        where id='44444444-4444-4444-8444-444444444444') <> 30 then
+    raise exception 'A later observation of a changed cumulative total was not accepted';
+  end if;
+
+  -- A later complete refund is accepted and creates another cumulative snapshot.
   v_result := public.reconcile_paystack_refund_totals(
     'smoke-paystack-refund-snapshot-0001',10000,'NGN','2026-01-02T10:00:00Z'
   );
@@ -207,7 +218,7 @@ begin
     or (select amount_refunded from public.trip_payment_attempts
         where id='44444444-4444-4444-8444-444444444444') <> 100
     or (select count(*) from private.paystack_refund_reconciliation_snapshots
-        where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 2 then
+        where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 3 then
     raise exception 'Full refund snapshot was not applied and preserved correctly';
   end if;
 
@@ -223,7 +234,7 @@ begin
   end;
 
   if (select count(*) from private.paystack_refund_reconciliation_snapshots
-      where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 2 then
+      where payment_attempt_id='44444444-4444-4444-8444-444444444444') <> 3 then
     raise exception 'Rejected refund aggregate unexpectedly changed snapshot history';
   end if;
 end $$;
