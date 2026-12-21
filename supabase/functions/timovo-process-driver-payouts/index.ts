@@ -117,6 +117,34 @@ Deno.serve(async (req) => {
         await recordFailure(row, "Invalid payout amount.");
         continue;
       }
+      // Check provider NGN liquidity before sending. The request remains reserved
+      // in TIMOVO while the worker evaluates funds; no transfer is attempted if short.
+      const balanceResponse = await fetch("https://api.paystack.co/balance?currency=NGN", {
+        headers: { Authorization: "Bearer " + paystackKey },
+        signal: AbortSignal.timeout(15000),
+      });
+      const balanceResult = await balanceResponse.json().catch(() => ({}));
+      const ngnBalance = Array.isArray(balanceResult?.data)
+        ? Number(balanceResult.data.find((entry: any) => entry?.currency === "NGN")?.balance ?? 0)
+        : Number(balanceResult?.data?.balance ?? 0);
+      if (!balanceResponse.ok || !balanceResult?.status || !Number.isSafeInteger(ngnBalance)) {
+        outcomes.push({ request_id: row.request_id, status: "provider_balance_unavailable_reserved" });
+        continue;
+      }
+      if (ngnBalance < amountKobo) {
+        await admin.from("timovo_driver_payout_requests").update({
+          status: "requested", recipient_code: null, provider_reference: null,
+          transfer_initiated_at: null, transfer_failure_reason: "Waiting for sufficient payout liquidity.",
+        }).eq("id", row.request_id).eq("status", "processing");
+        await admin.from("timovo_driver_payout_audit").upsert({
+          payout_request_id: row.request_id, action: "reconciled",
+          from_status: "processing", to_status: "requested",
+          event_key: "payout:" + row.request_id + ":liquidity_hold:" + String(row.transfer_attempt_count ?? 1),
+          details: { reason: "Insufficient available Paystack NGN balance; no transfer initiated." },
+        }, { onConflict: "event_key", ignoreDuplicates: true });
+        outcomes.push({ request_id: row.request_id, status: "waiting_for_payout_liquidity" });
+        continue;
+      }
       const response = await fetch("https://api.paystack.co/transfer", {
         method: "POST",
         headers: { Authorization: "Bearer " + paystackKey, "Content-Type": "application/json" },
