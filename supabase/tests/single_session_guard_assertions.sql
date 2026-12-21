@@ -20,6 +20,16 @@ begin
     raise exception 'A matching live session was rejected';
   end if;
 
+  if public.fixture_sql_scalar() <> 42 then
+    raise exception 'A guarded scalar SQL SECURITY DEFINER function returned an incorrect value';
+  end if;
+  if (select array_agg(value order by value) from public.fixture_sql_setof() as value) <> array[1,2] then
+    raise exception 'A guarded SETOF SQL SECURITY DEFINER function returned incorrect rows';
+  end if;
+  if (select array_agg(result order by result) from public.fixture_sql_table()) <> array[42] then
+    raise exception 'A guarded TABLE SQL SECURITY DEFINER function returned incorrect rows';
+  end if;
+
   delete from auth.sessions where id='11111111-1111-4111-8111-111111111111';
   if private.timovo_session_is_active() then
     raise exception 'A revoked session was accepted';
