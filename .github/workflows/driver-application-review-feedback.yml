@@ -1,0 +1,32 @@
+name: Driver application review feedback checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '.github/workflows/driver-application-review-feedback.yml'
+
+jobs:
+  review-feedback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify driver-facing rejection explanation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("index.html").read_text()
+          required = [
+              'application_review_note',
+              'Your driver application was rejected.',
+              'Administrator feedback:',
+              'Correct the issue described above',
+              'Do not create another account or submit duplicate applications.',
+              'id="driverApplicationStatusCard"',
+          ]
+          for item in required:
+              assert item in s, f"Missing driver review feedback: {item}"
+          assert '.eq("id", currentUser.id)' in s, "Driver profile lookup must remain scoped to the signed-in driver"
+          print("Driver application review feedback checks passed.")
+          PY
