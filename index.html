@@ -3218,6 +3218,22 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #driverVehicles>.bookingitem>details button{width:100%;min-height:44px;margin-top:5px;border-radius:10px;font-weight:800}
 @media(max-width:600px){#driverVehicles{grid-template-columns:1fr;gap:8px}#driverVehicles>.bookingitem{padding:11px!important}#driverVehicles>.bookingitem>div[style*="display: grid"]>div{font-size:9px;padding:7px}}
 </style>
+
+<style id="timovo-driver-ai-copilot-layout-v3">
+/* Driver co-pilot conversation surface. Visual-only; assistant prompts, responses and request handling remain unchanged. */
+#driverDashboard #driverAiPanel{min-width:0;margin:10px 0!important;padding:clamp(13px,2.2vw,19px)!important;border:1px solid #dce6dc!important;border-radius:17px!important;background:linear-gradient(150deg,#fffefa 0%,#f4f8f3 100%)!important;box-shadow:0 8px 22px rgba(20,48,36,.045)!important}
+#driverDashboard #driverAiPanel>h3{display:flex;align-items:center;gap:9px;margin:0 0 7px!important;color:#1d4034;font-size:clamp(17px,2.4vw,21px)!important;font-weight:850;letter-spacing:-.03em}
+#driverDashboard #driverAiPanel>h3:before{content:"✦";display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:#e9efdf;color:#8b7543;font-size:15px}
+#driverDashboard #driverAiPanel>p.muted{margin:0 0 12px!important;color:#68776d;font-size:11px!important;line-height:1.6}
+#driverDashboard #driverAiThread{display:flex;flex-direction:column;gap:8px;max-height:300px!important;min-height:0;margin:0 0 12px;padding:10px;border:1px solid #e4ebe2;border-radius:13px;background:#f7f9f5;overscroll-behavior:contain;scrollbar-width:thin}
+#driverDashboard #driverAiThread:empty{display:none}
+#driverDashboard #driverAiThread>div{max-width:94%;min-width:0;padding:9px 11px;border:1px solid #e5eae2;border-radius:11px;background:#fff;color:#344b40;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+#driverDashboard #driverAiPanel>label{display:block;margin:0 0 6px;color:#52675b;font-size:9px;font-weight:900;letter-spacing:.1em}
+#driverDashboard #driverAiPrompt{display:block;width:100%;min-height:76px;padding:11px 12px;border:1px solid #d8e2d7;border-radius:11px;background:#fff;color:#243b32;font-size:16px;line-height:1.5;resize:vertical}
+#driverDashboard #driverAiSend{width:100%;min-height:45px;margin:8px 0 0!important;border:1px solid #c7a96a;border-radius:10px;background:linear-gradient(110deg,#eadbb9,#d4b879);color:#26372f;font-size:11px;font-weight:900}
+#driverDashboard #driverAiStatus{margin:8px 0 0!important;padding:8px 10px;border-radius:9px;background:#edf3e9;color:#526a57;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:600px){#driverDashboard #driverAiPanel{padding:12px!important}#driverDashboard #driverAiThread{max-height:250px!important;padding:8px}#driverDashboard #driverAiSend{min-height:47px}}
+</style>
 </head>
 <body>
 <header class="top">
