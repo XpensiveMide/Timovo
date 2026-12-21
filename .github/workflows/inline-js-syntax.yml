@@ -11,8 +11,6 @@ on:
       - 'scripts/test_profile_photo_upload.mjs'
       - 'scripts/test_passenger_rewards_migration.py'
       - 'supabase/migrations/**'
-      - 'scripts/test_passenger_rewards_migration.py'
-      - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
     paths:
@@ -21,6 +19,8 @@ on:
       - 'scripts/check_inline_js.py'
       - 'scripts/test_profile_save_handler.mjs'
       - 'scripts/test_profile_photo_upload.mjs'
+      - 'scripts/test_passenger_rewards_migration.py'
+      - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
 
 permissions:
