@@ -13,7 +13,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 ## Product principles
 
 1. Passenger and driver choice must coexist with intelligent matching.
-2. **TIMOVO pricing rule: the driver sets the route price.** Passengers compare available driver-set prices and accept or decline; passengers do not bid, counteroffer, or negotiate the driver's price. Any minimum fare or pricing floor remains private and protected. The current code's passenger-counteroffer path is a known mismatch and must be removed or disabled before launch.
+2. **TIMOVO pricing rule: the driver sets the route price.** Passengers compare available driver-set prices and accept or decline; passengers do not bid, counteroffer, or negotiate the driver's price. Any minimum fare or pricing floor remains private and protected. Audit the database RPCs, policies and any legacy client paths for passenger counteroffers; disable any legacy negotiation route before launch. The current main-branch passenger UI search did not find a passenger counteroffer control, but the database contract still requires verification.
 3. Only verified, eligible drivers and currently approved vehicles may receive dispatch opportunities or start trips.
 4. AI may interpret and prepare requests, but must not invent availability, prices, routes, drivers or confirmations, and must never silently book or dispatch.
 5. Safety, privacy, consent and clear human escalation take priority over growth.
