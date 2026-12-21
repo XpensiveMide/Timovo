@@ -1726,7 +1726,21 @@ footer{padding:9px 10px 12px!important}
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">07</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
  </div>
  </details>
- <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
+ <details class="timovo-account-coming" id="timovoRewardsPanel">
+ <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px">
+  <span><strong>Rewards & referrals</strong><small style="display:block">Your referral code and earned points</small></span><em>VIEW</em>
+ </summary>
+ <div style="display:grid;gap:10px;margin-top:13px">
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+   <div class="offeritem"><small class="muted">POINTS BALANCE</small><strong id="timovoRewardsPoints">—</strong></div>
+   <div class="offeritem"><small class="muted">QUALIFIED REFERRALS</small><strong id="timovoRewardsReferrals">—</strong></div>
+  </div>
+  <div class="offeritem"><small class="muted">YOUR PERSONAL REFERRAL CODE</small><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="timovoReferralCode" style="font-size:19px;letter-spacing:2px">Sign in to view</strong><button type="button" class="secondary" id="timovoCopyReferral" onclick="copyTimovoReferralCode()" disabled>Copy code</button></div></div>
+  <p id="timovoRewardsMessage" class="muted" aria-live="polite">Open this section while signed in to load your account rewards.</p>
+  <small class="muted">Points and referral rewards are recorded only after eligible activity is verified. Rewards cannot be purchased or self-awarded.</small>
+ </div>
+</details>
+<div class="timovo-account-coming"><strong>More account services are being prepared</strong><small>Saved places · Promotions · Family & work · Payments</small><em>IN DEVELOPMENT</em></div>
  <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 
  <div class="timovo-account-subsections" aria-label="TIMOVO account services">
@@ -11140,6 +11154,37 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  });
 })();
 </script>
+
+<script>
+(function(){
+ function byId(id){return document.getElementById(id);}
+ async function loadRewards(){
+  const message=byId("timovoRewardsMessage");
+  const user=window.currentUser||currentUser;
+  if(!user){message.textContent="Please sign in to view your personal rewards and referral code.";return;}
+  message.textContent="Loading your rewards…";
+  const {data,error}=await db.rpc("timovo_get_my_rewards_overview");
+  if(error){message.textContent="Rewards are not available yet. Please try again later.";return;}
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result||typeof result!=="object"){message.textContent="We could not load your rewards. Please try again.";return;}
+  byId("timovoRewardsPoints").textContent=String(result.points_balance??0);
+  byId("timovoRewardsReferrals").textContent=String(result.qualified_referrals??0);
+  byId("timovoReferralCode").textContent=String(result.referral_code||"Not available");
+  byId("timovoCopyReferral").disabled=!result.referral_code;
+  message.textContent="Your account rewards are up to date.";
+ }
+ window.copyTimovoReferralCode=async function(){
+  const code=byId("timovoReferralCode")?.textContent||"";
+  if(!code||code==="Sign in to view"||code==="Not available")return;
+  const message=byId("timovoRewardsMessage");
+  try{await navigator.clipboard.writeText(code);message.textContent="Referral code copied.";}
+  catch(e){message.textContent="Copy is unavailable in this browser. You can select and copy the code manually.";}
+ };
+ byId("timovoRewardsPanel")?.addEventListener("toggle",function(){if(this.open)loadRewards();});
+ window.addEventListener("timovo-auth-changed",function(){if(byId("timovoRewardsPanel")?.open)loadRewards();});
+})();
+</script>
+
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b940f2552f16401980fb7bc7e22ec398"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
