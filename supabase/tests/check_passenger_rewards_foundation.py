@@ -46,3 +46,14 @@ for label, ok in checks.items():
     print(("PASS" if ok else "FAIL") + ": " + label)
 if not all(checks.values()):
     raise SystemExit(1)
+
+observation_migration = Path("supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql").read_text()
+webhook_helpers = Path("supabase/functions/paystack-webhook/helpers.ts").read_text()
+admin_helpers = Path("supabase/functions/admin-submit-trip-refund/refund_submission_helpers.ts").read_text()
+webhook_index = Path("supabase/functions/paystack-webhook/index.ts").read_text()
+admin_index = Path("supabase/functions/admin-submit-trip-refund/index.ts").read_text()
+checks.update({
+    "refund snapshot timestamps are observation-start times": "rename column provider_updated_at to observed_at" in observation_migration and "p_observed_at" in observation_migration,
+    "refund reconciliation performs two identical complete scans": webhook_helpers.count("const first = await scan();") == 1 and "const second = await scan();" in webhook_helpers and "const first = await scan();" in admin_helpers and "const second = await scan();" in admin_helpers,
+    "both Paystack callers pass observation timestamps": "p_observed_at: providerTotals.observedAt" in webhook_index and "p_observed_at: providerTotals.observedAt" in admin_index,
+})
