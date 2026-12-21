@@ -2,6 +2,7 @@
 do $test$
 declare
   v_unguarded integer;
+  v_unguarded_details text;
 begin
   -- Supabase auth.sessions.user_id references auth.users(id).
   insert into auth.users(id,aud,role,email)
@@ -74,9 +75,11 @@ begin
     raise exception 'Anonymous role must not execute the session validation RPC';
   end if;
 
-  select count(*) into v_unguarded
+  select count(*), string_agg(format('%I(%s) [language=%s]', p.proname, pg_get_function_identity_arguments(p.oid), l.lanname), ', ' order by p.proname)
+    into v_unguarded, v_unguarded_details
   from pg_proc p
   join pg_namespace n on n.oid=p.pronamespace
+  join pg_language l on l.oid=p.prolang
   where n.nspname='public'
     and p.prosecdef
     and has_function_privilege('authenticated',p.oid,'EXECUTE')
@@ -85,7 +88,7 @@ begin
     and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid))=0;
 
   if v_unguarded <> 0 then
-    raise exception 'Found % authenticated-callable SECURITY DEFINER RPCs without live-session checks',v_unguarded;
+    raise exception 'Found % authenticated-callable SECURITY DEFINER RPCs without live-session checks: %',v_unguarded,v_unguarded_details;
   end if;
 
   if position('private.timovo_session_is_active' in pg_get_functiondef('public.get_public_trip_share(text)'::regprocedure)) > 0 then
