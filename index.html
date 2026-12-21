@@ -1149,6 +1149,45 @@ button.timovo-account-tile{width:100%;cursor:pointer}
 }
 @media(prefers-reduced-motion:reduce){.timovo-landing-account *{scroll-behavior:auto!important}}
 </style>
+<style id="timovo-dashboard-density-v3">
+/* Consistent compact role workspaces: keep controls readable and features intact. */
+#accountSettingsHub .timovo-settings-head{gap:8px;margin-bottom:8px}
+#accountSettingsHub .timovo-settings-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;margin:8px 0!important}
+#accountSettingsHub .timovo-settings-nav button{min-width:0;min-height:40px;padding:8px 10px;font-size:11px;line-height:1.25;border-radius:10px}
+#accountSettingsHub .timovo-settings-security{margin-top:8px}
+#accountSettingsHub .timovo-settings-panels{display:grid;gap:8px}
+#accountSettingsHub .timovo-settings-panels>section{margin:0!important}
+#accountSettingsHub .timovo-account-hub{margin-top:9px}
+#accountSettingsHub .timovo-quick-access-summary{min-height:48px;padding:10px 12px}
+#accountSettingsHub .timovo-account-subsections{margin-top:10px;padding-top:9px}
+#roleDashboardWorkspace{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px!important;margin:10px 0 0!important;padding:10px 0 0!important}
+#roleDashboardWorkspace>.panel,#roleDashboardWorkspace>#driverDashboard,#roleDashboardWorkspace>#adminDashboard{width:100%;min-width:0;margin:0!important}
+#roleDashboardWorkspace>#passengerBookingsPanel{padding:12px!important}
+#passengerBookingsPanel h2{margin:0 0 8px!important}
+#passengerBookingsPanel #bookingHistory{margin-top:8px!important}
+#driverDashboard{padding:12px!important}
+#driverDashboard .driver-visual-banner{min-height:100px!important;margin:7px 0 9px!important}
+#driverDashboard .driver-section-title{margin:10px 0 6px!important}
+#driverDashboard>div[id^="driver"]{min-width:0;max-width:100%}
+#driverDashboard .bookingitem,#driverDashboard .panel{margin:7px 0!important;padding:10px!important}
+#adminDashboard{padding:11px!important}
+#adminDashboard .controltower-layout{gap:9px!important}
+#adminDashboard .ct-sidebar{padding:11px 8px!important}
+#adminDashboard .ct-main{min-width:0}
+#adminDashboard .ct-main .panel,#adminDashboard .ct-main .bookingitem{margin:7px 0!important;padding:10px!important}
+#adminDashboard .ct-section>h3{margin:9px 0 6px!important}
+@media(max-width:600px){
+ #accountSettingsHub .timovo-settings-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #accountSettingsHub .timovo-settings-nav button{min-height:42px}
+ #roleDashboardWorkspace{gap:8px!important;padding-top:8px!important}
+ #driverDashboard{padding:9px!important}
+ #driverDashboard .driver-visual-banner{min-height:88px!important}
+ #adminDashboard{padding:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #accountSettingsHub .timovo-settings-nav button{scroll-behavior:auto}
+}
+</style>
 </head>
 <body>
 <header class="top">
