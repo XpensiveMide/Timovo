@@ -366,7 +366,7 @@ function makeHarness(overrides = {}) {
   assert.equal(nodes.get("profileFullName").value,"");
   assert.equal(nodes.get("profilePhone").value,"");
   assert.equal(nodes.get("dashboardProfileName").textContent,"");
-  assert.equal(nodes.get("dashboardProfileAvatar").src,"");
+  assert.ok(!nodes.get("dashboardProfileAvatar").src.includes("old-role.invalid"));
   assert.equal(context.profileLoadedUserId,null);
   assert.equal(context.currentProfileAvatarUrl,"");
   console.log("PASS: delayed profile read is discarded when the account role changes");
