@@ -2236,7 +2236,7 @@ async function downloadMyData(){
   const [profile,preferences,privacyRequests,passengerBookings,driverBookings,notifications,driverProfile,reviews,safetyReports]=await Promise.all([
    runOwn("profile",db.from("profiles").select("*").eq("id",exportUserId).maybeSingle()),
    runOwn("communication preferences",db.from("timovo_communication_preferences").select("*").eq("user_id",exportUserId).maybeSingle()),
-   runOwn("privacy requests",db.from("timovo_privacy_requests").select("*").eq("user_id",exportUserId).order("created_at",{ascending:false}).limit(200)),
+   runOwn("privacy requests",db.from("timovo_privacy_requests").select("id,request_type,details,status,created_at,updated_at,reviewed_at").eq("user_id",exportUserId).order("created_at",{ascending:false}).limit(200)),
    runOwn("passenger bookings",db.from("bookings").select("*").eq("customer_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
    runOwn("driver bookings",db.from("bookings").select("*").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
    runOwn("notifications",db.from("notifications").select("*").eq("user_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
