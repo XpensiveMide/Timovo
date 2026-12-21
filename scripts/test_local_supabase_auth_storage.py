@@ -201,22 +201,49 @@ def main():
     )
     if other_profile != []:
         fail("Unrelated user could read another user's profile")
+    # Exercise the same complete profile payload used by the website, including
+    # a real public-bucket object URL, phone number and name across a fresh read.
+    avatar_bucket = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT CASE WHEN public THEN 'public' ELSE 'private' END "
+         "FROM storage.buckets WHERE id='profile-photos'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if avatar_bucket != "public":
+        fail("profile-photos bucket is missing or not public in the disposable stack")
+    profile_avatar_path = f"{driver_id}/{run_tag}-profile.webp"
+    profile_avatar_url = f"{api}/storage/v1/object/public/profile-photos/{profile_avatar_path}"
+    fake_webp = b"RIFF\x04\x00\x00\x00WEBP"
+    request(
+        "POST", f"{api}/storage/v1/object/profile-photos/{profile_avatar_path}",
+        {**service_headers, "Content-Type": "image/webp", "x-upsert": "false"},
+        fake_webp, expected={200}
+    )
+    profile_phone = "+234809" + str(int(run_tag, 16))[:7]
     _, updated_profile, _ = rest(
         "PATCH", "profiles", users["driver"]["token"],
-        {"full_name": "TIMOVO Synthetic Driver"},
-        query=f"id=eq.{driver_id}&select=id,full_name",
+        {"full_name": "TIMOVO Synthetic Driver", "phone": profile_phone,
+         "avatar_url": profile_avatar_url},
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url",
         expected={200}, prefer="return=representation"
     )
     if not isinstance(updated_profile, list) or len(updated_profile) != 1:
-        fail("Driver could not update its own profile")
+        fail("Driver could not update its own profile details and avatar")
     _, persisted_profile, _ = rest(
         "GET", "profiles", users["driver"]["token"],
-        query=f"id=eq.{driver_id}&select=id,full_name", expected={200}
+        query=f"id=eq.{driver_id}&select=id,full_name,phone,avatar_url", expected={200}
     )
     if (not isinstance(persisted_profile, list) or len(persisted_profile) != 1
-        or persisted_profile[0].get("full_name") != "TIMOVO Synthetic Driver"):
-        fail("Profile update was not persisted when fetched again (page-refresh equivalent)")
-    print("PASS: profile changes persist across a fresh authenticated read (page-refresh equivalent)")
+        or persisted_profile[0].get("full_name") != "TIMOVO Synthetic Driver"
+        or persisted_profile[0].get("phone") != profile_phone
+        or persisted_profile[0].get("avatar_url") != profile_avatar_url):
+        fail("Name, phone or avatar URL did not persist after a fresh authenticated read")
+    _, public_avatar_bytes, _ = request(
+        "GET", profile_avatar_url, {"apikey": anon}, expected={200}
+    )
+    if public_avatar_bytes != fake_webp:
+        fail("Saved profile avatar object could not be fetched from the public profile-photos bucket")
+    print("PASS: profile name, phone and uploaded avatar persist across a fresh read; public avatar object is accessible")
     _, cross_profile_update, _ = rest(
         "PATCH", "profiles", users["other"]["token"],
         {"full_name": "Unauthorized Change"},
@@ -831,6 +858,10 @@ def main():
     request(
         "DELETE", f"{api}/storage/v1/object/driver-documents",
         {**service_headers}, {"prefixes": [object_path]}, expected={200}
+    )
+    request(
+        "DELETE", f"{api}/storage/v1/object/profile-photos",
+        {**service_headers}, {"prefixes": [profile_avatar_path]}, expected={200}
     )
     # Remove synthetic booking dependants before deleting Auth users.
     # The profiles.customer_id foreign key intentionally protects booking history.
