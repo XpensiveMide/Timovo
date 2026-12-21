@@ -84,6 +84,15 @@ if removed_public_schema != 1:
 sql, removed_private_schema = re.subn(r"(?m)^CREATE SCHEMA private;\r?\n", "", sql, count=1)
 if removed_private_schema != 1:
     raise SystemExit("Expected exactly one CREATE SCHEMA private statement in pg_dump output.")
+# Default-privilege rules affect only future objects. They are role-owned and
+# cannot be replayed by the local restore role; existing object ACLs remain intact.
+sql, removed_default_privileges = re.subn(
+    r"(?m)^ALTER DEFAULT PRIVILEGES\\b[^;]*;[ \\t]*\\r?\\n?",
+    "",
+    sql,
+)
+if re.search(r"(?im)^ALTER DEFAULT PRIVILEGES\\b", sql):
+    raise SystemExit("Could not safely remove default-privilege statements from schema snapshot.")
 with open(out, "w", encoding="utf-8") as handle:
     handle.write(sql)
 if re.search(r"(?im)^\s*(CREATE|ALTER)\s+ROLE\b", sql):
