@@ -22,7 +22,7 @@ $$;
 revoke all on function public.timovo_mark_driver_payout_submitted(uuid,text) from public,anon,authenticated;
 grant execute on function public.timovo_mark_driver_payout_submitted(uuid,text) to service_role;
 
-create or replace function public.timovo_recover_stale_driver_payouts(p_age_minutes integer default 10,p_limit integer default 20)
+create or replace function public.timovo_recover_stale_driver_payouts_v2(p_age_minutes integer default 10,p_limit integer default 20)
 returns table(
  request_id uuid,driver_id uuid,amount numeric,currency text,
  recipient_code text,provider_reference text,transfer_code text,
@@ -45,5 +45,5 @@ begin
  limit greatest(1,least(coalesce(p_limit,20),100));
 end;
 $$;
-revoke all on function public.timovo_recover_stale_driver_payouts(integer,integer) from public,anon,authenticated;
+revoke all on function public.timovo_recover_stale_driver_payouts_v2(integer,integer) from public,anon,authenticated;
 grant execute on function public.timovo_recover_stale_driver_payouts(integer,integer) to service_role;
