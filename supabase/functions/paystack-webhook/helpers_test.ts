@@ -1,6 +1,7 @@
 import {
   aggregateProcessedRefunds,
   matchUniqueRefundRequest,
+  parseRefundWebhookAmount,
   fetchAuthoritativeProcessedRefundTotal,
   fetchAllPaystackRefunds,
   hmacSha512,
@@ -234,4 +235,18 @@ Deno.test("a failed refund remains matchable for a later processed retry", () =>
   const rows = [{ id: "a", status: "failed", amount: 250, provider_refund_id: "901" }];
   const match = matchUniqueRefundRequest(rows, 25000, "901", false, ["processing", "pending", "needs_attention", "failed", "processed"]);
   if (match?.id !== "a") throw new Error("Failed refund retry could not match its exact provider ID");
+});
+
+Deno.test("refund webhook requires matching currency and a positive safe integer amount within the payment", () => {
+  const validString = parseRefundWebhookAmount("25000", "NGN", "NGN", 100000);
+  const validNumber = parseRefundWebhookAmount(25000, "NGN", "NGN", 100000);
+  const wrongCurrency = parseRefundWebhookAmount("25000", "USD", "NGN", 100000);
+  const tooLarge = parseRefundWebhookAmount("100001", "NGN", "NGN", 100000);
+  const decimal = parseRefundWebhookAmount("25000.5", "NGN", "NGN", 100000);
+  const missing = parseRefundWebhookAmount(undefined, "NGN", "NGN", 100000);
+  const zero = parseRefundWebhookAmount("0", "NGN", "NGN", 100000);
+  if (validString !== 25000 || validNumber !== 25000) throw new Error("Valid refund amount was rejected");
+  if (wrongCurrency !== null || tooLarge !== null || decimal !== null || missing !== null || zero !== null) {
+    throw new Error("Invalid refund amount or currency was accepted");
+  }
 });
