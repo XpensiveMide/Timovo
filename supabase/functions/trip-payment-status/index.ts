@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { definitivePaystackFailure } from "./payment_status_helpers.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://timovo.pages.dev",
@@ -84,11 +85,34 @@ Deno.serve(async (req) => {
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
-  if (!verifyResponse.ok || !verification.status || tx?.status !== "success" ||
+  if (!verifyResponse.ok || !verification.status ||
       tx?.reference !== reference || tx?.currency !== attempt.currency ||
       Number(tx?.amount) !== expectedKobo ||
       String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) {
-    return reply({ status: "pending", reference, message: "Paystack has not verified a successful matching payment yet." }, 200, origin);
+    return reply({ status: "pending", reference, message: "Paystack has not verified a matching final payment status yet." }, 200, origin);
+  }
+
+  if (tx.status !== "success") {
+    const definitiveFailure = definitivePaystackFailure(tx.status);
+    if (!definitiveFailure) {
+      return reply({ status: "pending", reference, message: "Paystack has not confirmed a final payment outcome yet." }, 200, origin);
+    }
+    const { data: failed, error: failureUpdateError } = await admin.from("trip_payment_attempts")
+      .update({ status: "failed", failure_code: `provider_verified_${definitiveFailure}` })
+      .eq("id", attempt.id).eq("status", "pending").select("id").maybeSingle();
+    if (failureUpdateError) {
+      return reply({ error: "Paystack confirmed that this payment did not complete, but TIMOVO could not update its record. Refresh bookings before trying again." }, 503, origin);
+    }
+    const { data: current, error: currentError } = await admin.from("trip_payment_attempts")
+      .select("status").eq("id", attempt.id).maybeSingle();
+    if (currentError || !current) return reply({ error: "Payment status changed during recovery. Refresh bookings before trying again." }, 503, origin);
+    if (["succeeded", "partially_refunded", "refunded"].includes(current.status)) {
+      return reply({ status: current.status, reference }, 200, origin);
+    }
+    if (current.status !== "failed") {
+      return reply({ error: "Payment status changed during recovery. Refresh bookings before trying again." }, 409, origin);
+    }
+    return reply({ status: "failed", reference, message: "Paystack confirmed that this payment did not complete. You can start a new checkout." }, 200, origin);
   }
 
   const { data: recorded, error: updateError } = await admin.rpc("record_verified_paystack_success", {
