@@ -2872,86 +2872,113 @@ async function logout(){
 function renderTimovoRoleQuickAccess(role){
  const grid=document.querySelector("#accountSettingsHub .timovo-account-grid");
  if(!grid)return;
- const items={
+ const groups={
   passenger:[
-   ["Book a ride","Choose a service and enter your journey","booking"],
-   ["My bookings","View trip requests and journey history","passengerBookingsPanel"],
-   ["Notifications","Booking and account updates","notificationPanel"],
-   ["Safety & support","Trusted contacts and trip issue reporting","safetySupportPanel"],
-   ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"],
-   ["Earn with TIMOVO","Driver and courier registration","driveSection"],
-   ["Communication settings","Choose how TIMOVO may contact you","communicationSettingsPanel"],
-   ["Privacy & account controls","Your data and account preferences","privacyControlsPanel"]
+   ["Journeys & AI",[
+    ["Plan a journey with TIMOVO AI","Describe where you want to go","booking"],
+    ["Book a ride","Choose a service and confirm your route","booking"],
+    ["My bookings","Current trips and journey history","passengerBookingsPanel"]
+   ]],
+   ["Passenger benefits",[
+    ["My passenger benefits","Safety, service standards and upcoming rewards","passengerBenefitsPanel"]
+   ]],
+   ["Safety & assistance",[
+    ["Safety centre","Trusted contacts and trip reporting","safetySupportPanel"],
+    ["Support cases","Get help and follow replies","supportCasesPanel"],
+    ["Notifications","Important booking and account updates","notificationPanel"]
+   ]],
+   ["Account & preferences",[
+    ["Communication settings","Choose optional messages","communicationSettingsPanel"],
+    ["Privacy & security","Manage your data and account","privacyControlsPanel"]
+   ]]
   ],
   driver:[
-   ["Driver application","Your driver and onboarding details","driverApplication"],
-   ["My vehicles","Manage registered vehicles and documents","driverVehicles"],
-   ["Availability","Go online or manage your availability","driverAvailability"],
-   ["Weekly goals","Track your real completed trips and goals","driverWeeklyGoals"],
-   ["Trip requests","Review available passenger requests","driverOpenBookings"],
-   ["Active trips","Manage your current journeys","driverActiveTrips"],
-   ["Completed trips","Review completed journeys and payment status","driverCompletedTrips"],
-   ["Driver AI assistant","Guidance for safe and professional service","driverAiPanel"],
-   ["Notifications","Driver and account updates","notificationPanel"],
-   ["Safety & support","Get help and report a trip concern","safetySupportPanel"],
-   ["Support cases","Contact TIMOVO and track replies","supportCasesPanel"],
-   ["Account settings","Profile, privacy and communication","profilePanel"]
+   ["Driving workspace",[
+    ["Driver application","Onboarding and account status","driverApplication"],
+    ["Vehicles & documents","Manage vehicles and verification","driverVehicles"],
+    ["Availability","Manage online status","driverAvailability"],
+    ["Trip requests","Review eligible passenger requests","driverOpenBookings"],
+    ["Active trip","Your current journey and actions","driverActiveTrips"]
+   ]],
+   ["Performance",[
+    ["Weekly goals","Your completed trips and goals","driverWeeklyGoals"],
+    ["Trip history","Completed journeys and payment status","driverCompletedTrips"]
+   ]],
+   ["AI, safety & help",[
+    ["Driver AI co-pilot","Guidance when safely parked","driverAiPanel"],
+    ["Safety centre","Trip concerns and trusted support","safetySupportPanel"],
+    ["Support cases","Contact TIMOVO support","supportCasesPanel"],
+    ["Notifications","Trip and account updates","notificationPanel"]
+   ]],
+   ["Account",[
+    ["Profile & preferences","Your personal account settings","profilePanel"]
+   ]]
   ],
   admin:[
-   ["Operations overview","Live platform activity and readiness","adminOperationsOverview"],
-   ["Live tracking","Driver and active-trip location oversight","ctTracking"],
-   ["Trips & routes","Passenger booking oversight","adminBookingMonitor"],
-   ["Driver management","Applications and driver records","adminApplications"],
-   ["Passenger accounts","Passenger activity and support","ctPassengers"],
-   ["Platform records","Operational records and audit views","ctRecords"],
-   ["Safety & SOS","Safety reports and incident handling","adminSafetyReports"],
-   ["Compliance","Driver and vehicle verification","adminDriverDocuments"],
-   ["Vendors","Partner and vendor operations","ctVendors"],
-   ["Reports","Platform performance summaries","adminOverviewCards"],
-   ["Security settings","Administrator security and access","timovoSecurityCentre"],
-   ["AI operations","Protected AI administration tools","adminAiPanel"],
-   ["Notifications","Administrator account updates","notificationPanel"],
-   ["Safety & support","Open the administrator safety workspace","safetySupportPanel"],
-   ["Support inbox","Respond to passenger and driver cases","supportCasesPanel"],
-   ["Account settings","Profile and account preferences","profilePanel"]
+   ["Live operations",[
+    ["Operations overview","What needs attention across TIMOVO","adminOperationsOverview"],
+    ["Live tracking","Approved drivers and active trip visibility","ctTracking"],
+    ["Trips & routes","Booking and journey oversight","adminBookingMonitor"],
+    ["Driver management","Applications and driver records","adminApplications"],
+    ["Passenger accounts","Passenger activity and support","ctPassengers"]
+   ]],
+   ["Safety, trust & service",[
+    ["Safety & SOS","Review and manage safety reports","adminSafetyReports"],
+    ["Compliance","Driver and vehicle verification","adminDriverDocuments"],
+    ["Vendors & partners","Partner operations","ctVendors"],
+    ["Support inbox","Respond to passenger and driver cases","supportCasesPanel"]
+   ]],
+   ["Insights & platform",[
+    ["Platform records","Protected operational records","ctRecords"],
+    ["Reports","Platform performance summaries","adminOperationsOverview"],
+    ["Security settings","Administrator security and access","timovoSecurityCentre"],
+    ["AI operations","Protected AI administration tools","adminAiPanel"],
+    ["Notifications","Administrator account updates","notificationPanel"],
+    ["Account settings","Profile and preferences","profilePanel"]
+   ]]
   ]
  };
- const labels=items[role]||items.passenger;
+ const definitions=groups[role]||groups.passenger;
  grid.replaceChildren();
- labels.forEach(([name,description,target],index)=>{
-  const button=document.createElement("button");
-  button.type="button";button.className="timovo-account-tile";
-  const number=document.createElement("span");number.className="timovo-account-symbol";number.textContent=String(index+1).padStart(2,"0");
-  const title=document.createElement("strong");title.textContent=name;
-  const note=document.createElement("small");note.textContent=description;
-  button.append(number,title,note);
-  button.addEventListener("click",()=>{
-   if(target==="booking"){openPassengerBooking();return;}
-   if(target==="driveSection"){
-    const section=document.getElementById(target);
-    if(section){section.open=true;section.scrollIntoView({behavior:"smooth",block:"start"});}
-    return;
-   }
-   if(target==="safetySupportPanel"){openAccountSection("safetySupportPanel");return;}
-   if(target==="supportCasesPanel"){void openSupportCases();return;}
-   if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target)){openAccountSection(target);return;}
-   const element=document.getElementById(target);
-   if(!element){message("authMessage","This TIMOVO section is not available yet.");return;}
-   if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
-    document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
-    message("adminMessage","Complete administrator two-step verification to open this section.");
-    return;
-   }
-   if(role==="admin"){
-    const adminNavButton=document.querySelector("#ctControlTowerNav button[data-target-id='"+target+"']");
-    if(adminNavButton){adminNavButton.click();return;}
-   }
-   element.scrollIntoView({behavior:"smooth",block:"start"});
+ definitions.forEach(([groupName,items],groupIndex)=>{
+  const group=document.createElement("details");
+  group.className="timovo-access-group";
+  const summary=document.createElement("summary");
+  const label=document.createElement("span");label.className="timovo-access-group-label";label.textContent=groupName;
+  const count=document.createElement("span");count.className="timovo-access-group-count";count.textContent=String(items.length).padStart(2,"0");
+  summary.append(label,count);group.appendChild(summary);
+  const list=document.createElement("div");list.className="timovo-access-group-items";
+  items.forEach(([name,description,target])=>{
+   const button=document.createElement("button");button.type="button";button.className="timovo-account-tile";
+   const title=document.createElement("strong");title.textContent=name;
+   const note=document.createElement("small");note.textContent=description;
+   const arrow=document.createElement("span");arrow.className="timovo-access-arrow";arrow.textContent="↗";
+   button.append(title,note,arrow);
+   button.addEventListener("click",()=>{
+    if(target==="booking"){openPassengerBooking();return;}
+    if(target==="safetySupportPanel"){openAccountSection(target);return;}
+    if(target==="supportCasesPanel"){void openSupportCases();return;}
+    if(["profilePanel","privacyControlsPanel","communicationSettingsPanel"].includes(target)){openAccountSection(target);return;}
+    const element=document.getElementById(target);
+    if(!element){message("authMessage","This TIMOVO section is not available yet.");return;}
+    if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
+     document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+     message("adminMessage","Complete administrator two-step verification to open this section.");return;
+    }
+    if(role==="admin"){
+     const navButton=document.querySelector("#ctControlTowerNav button[data-target-id='"+target+"']");
+     if(navButton){navButton.click();return;}
+    }
+    if(element.closest("details"))element.closest("details").open=true;
+    element.classList.remove("hidden");
+    element.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+   });
+   list.appendChild(button);
   });
-  grid.appendChild(button);
+  group.appendChild(list);grid.appendChild(group);
  });
- const heading=document.querySelector("#accountSettingsHub .timovo-account-heading p");
- if(heading)heading.textContent=role==="admin"?"Your operations tools, security and account services in one place.":role==="driver"?"Your driving tools, trips, safety and account services in one place.":"Your everyday TIMOVO services, all in one dashboard.";
+ const heading=document.querySelector("#accountSettingsHub .timovo-settings-head p");
+ if(heading)heading.textContent=role==="admin"?"A focused command centre for live operations, safety and platform health.":role==="driver"?"Your next trip, availability and earnings—without the clutter.":"Your journeys, passenger benefits and support in one calm workspace.";
  const coming=document.querySelector("#accountSettingsHub .timovo-account-coming");
  if(coming)coming.hidden=role!=="passenger";
 }
@@ -11272,6 +11299,146 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",compactPassengerWorkspace,{once:true});
  else compactPassengerWorkspace();
  window.addEventListener("timovo:account-ready",compactPassengerWorkspace);
+})();
+</script>
+<style id="timovo-unified-role-design-system">
+:root{--tm-ink:#102630;--tm-deep:#081a27;--tm-gold:#d7b66d;--tm-lime:#c6f36a;--tm-paper:#f5f7f3;--tm-muted:#667875;--tm-line:#e1e8e1}
+#accountSettingsHub,#roleDashboardWorkspace{min-width:0}
+#accountSettingsHub{padding:clamp(12px,2vw,22px)!important;border:1px solid var(--tm-line)!important;border-radius:22px!important;background:linear-gradient(155deg,#fff,#f7f9f5)!important;box-shadow:0 18px 48px rgba(8,26,39,.07)!important}
+#accountSettingsHub .timovo-profile-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px!important;border:1px solid rgba(215,182,109,.35);border-radius:17px!important;background:linear-gradient(115deg,#081a27,#173640)!important;color:#f8f8ef!important}
+#accountSettingsHub .timovo-profile-copy h2,#accountSettingsHub .timovo-profile-copy p{color:#f8f8ef!important}
+#accountSettingsHub .timovo-profile-copy small{color:var(--tm-gold)!important;letter-spacing:1.6px}
+#accountSettingsHub .timovo-settings-head{margin:12px 2px 8px!important;align-items:center}
+#accountSettingsHub .timovo-settings-head h3{font-size:clamp(18px,2.3vw,22px)!important;letter-spacing:-.035em;color:var(--tm-ink)}
+#accountSettingsHub .timovo-settings-head p{font-size:11px!important;color:var(--tm-muted)}
+#accountSettingsHub .timovo-settings-nav{gap:6px!important}
+#accountSettingsHub .timovo-settings-nav button{padding:8px 11px!important;border-radius:10px!important;background:#f0f4ed!important;border:1px solid #e1e8dc!important;font-size:10px!important}
+#accountSettingsHub .timovo-quick-access{margin-top:12px!important;border:1px solid rgba(215,182,109,.45)!important;border-radius:17px!important;background:#fff!important;overflow:hidden;box-shadow:0 10px 25px rgba(8,26,39,.045)}
+#accountSettingsHub .timovo-quick-access-summary{min-height:64px;padding:14px 16px!important;background:linear-gradient(110deg,#081a27,#14323c)!important;color:#fff!important}
+#accountSettingsHub .timovo-quick-access-summary strong{font-size:12px!important;letter-spacing:1.6px;color:#f0d99f!important}
+#accountSettingsHub .timovo-quick-access-summary small{font-size:10px!important;color:#c5d0cc!important}
+#accountSettingsHub .timovo-quick-access-chevron{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid rgba(215,182,109,.45);color:#f0d99f}
+#accountSettingsHub .timovo-quick-access[open] .timovo-quick-access-chevron{transform:rotate(45deg)}
+#accountSettingsHub .timovo-account-grid{display:grid;grid-template-columns:1fr!important;gap:7px!important;padding:10px!important}
+#accountSettingsHub .timovo-access-group{border:1px solid #e7ece6;border-radius:13px;background:#fbfcfa;overflow:hidden}
+#accountSettingsHub .timovo-access-group>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:11px 13px;cursor:pointer;list-style:none;color:var(--tm-ink);font-size:12px;font-weight:750}
+#accountSettingsHub .timovo-access-group>summary::-webkit-details-marker{display:none}
+#accountSettingsHub .timovo-access-group>summary:after{content:"+";display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#edf4e6;color:#587d32;font-size:16px}
+#accountSettingsHub .timovo-access-group[open]>summary:after{content:"−"}
+#accountSettingsHub .timovo-access-group-count{margin-left:auto;color:#8b9b8a;font-size:9px;letter-spacing:1px}
+#accountSettingsHub .timovo-access-group-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 9px 9px}
+#accountSettingsHub .timovo-account-tile{position:relative;display:flex;min-width:0;min-height:64px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:10px 30px 10px 11px!important;text-align:left;border:1px solid #e7ece7!important;border-radius:11px!important;background:#fff!important;box-shadow:none!important;cursor:pointer}
+#accountSettingsHub .timovo-account-tile strong{font-size:11px!important;line-height:1.25;color:#1b333a!important}
+#accountSettingsHub .timovo-account-tile small{font-size:9px!important;line-height:1.35;color:#71807b!important}
+#accountSettingsHub .timovo-access-arrow{position:absolute;right:10px;top:11px;color:#9a854e;font-size:12px}
+#accountSettingsHub .timovo-account-coming{margin:7px 10px 0!important;padding:10px 12px!important;border-radius:11px!important}
+#accountSettingsHub .timovo-account-note{margin:7px 12px 12px!important;font-size:9px!important}
+#accountSettingsHub .timovo-account-subsections{display:none!important}
+#roleDashboardWorkspace{display:grid;gap:10px!important;margin-top:10px!important;padding-top:10px!important;border-top:1px solid #e8ede8}
+#roleDashboardWorkspace>.panel,#roleDashboardWorkspace>#driverDashboard,#roleDashboardWorkspace>#adminDashboard{margin:0!important;min-width:0}
+#roleDashboardWorkspace>.panel{padding:14px!important;border-radius:16px!important}
+#driverDashboard{padding:clamp(13px,2vw,20px)!important;border-radius:20px!important;background:linear-gradient(155deg,#fff,#f5f8f3)!important;border:1px solid #e2e9e0!important;box-shadow:0 14px 34px rgba(8,26,39,.06)!important}
+#driverDashboard>.driver-dashboard-heading{margin:0 0 10px!important;font-size:19px!important;color:var(--tm-ink)}
+#driverDashboard .driver-visual-banner{max-height:155px!important;min-height:120px!important;border-radius:15px!important;overflow:hidden}
+#driverDashboard .driver-visual-banner img{max-height:155px!important;object-fit:cover}
+#driverDashboard .driver-visual-copy strong{font-size:clamp(17px,3vw,24px)!important}
+#driverDashboard .driver-visual-copy p{font-size:10px!important}
+#driverDashboard .driver-visual-banner+p{font-size:10px!important;margin:8px 0!important}
+#driverDashboard #driverMessage{margin:8px 0!important;padding:9px 11px!important;font-size:11px!important}
+#driverDashboard #driverAvailability,#driverDashboard #driverOpenBookings,#driverDashboard #driverActiveTrips{margin:8px 0!important}
+#driverDashboard .timovo-driver-disclosure{margin:8px 0;border:1px solid #e2e9e1;border-radius:13px;background:#fff;overflow:hidden}
+#driverDashboard .timovo-driver-disclosure>summary{padding:12px 13px;cursor:pointer;list-style:none;font-size:12px;font-weight:750;color:#19333b}
+#driverDashboard .timovo-driver-disclosure>summary::-webkit-details-marker{display:none}
+#driverDashboard .timovo-driver-disclosure>summary:after{content:"+";float:right;color:#7c9950;font-size:16px}
+#driverDashboard .timovo-driver-disclosure[open]>summary:after{content:"−"}
+#driverDashboard .timovo-driver-disclosure>.timovo-driver-disclosure-content{padding:0 12px 12px}
+#driverDashboard #driverAiPanel{margin:8px 0!important;padding:12px!important;border-radius:13px!important}
+#driverDashboard #driverAiPanel h3{font-size:15px!important;margin:0 0 5px!important}
+#driverDashboard #driverAiPanel p{font-size:10px!important;line-height:1.45}
+#driverDashboard #driverAiPanel textarea{min-height:68px!important;font-size:14px!important}
+#adminDashboard{margin-top:0!important;padding:clamp(12px,2vw,20px)!important;border-radius:20px!important}
+#adminDashboard .ct-layout,#adminDashboard .controltower-layout{gap:12px!important}
+#adminDashboard .ct-topline{margin-bottom:10px!important;padding:14px!important;border-radius:15px!important}
+#adminDashboard .ct-topline h2{font-size:clamp(20px,3vw,28px)!important}
+#adminDashboard .ct-topline p{font-size:10px!important}
+#adminDashboard .ct-sidebar{border-radius:15px!important}
+#adminDashboard .ct-nav{gap:4px!important}
+#adminDashboard .ct-nav button{min-height:38px!important;padding:8px 10px!important;font-size:11px!important}
+#adminDashboard .ct-section{margin:8px 0!important;padding:14px!important;border-radius:14px!important;scroll-margin-top:16px}
+#adminDashboard .ct-section h3{font-size:15px!important}
+#adminDashboard .ct-section p{font-size:10px!important;line-height:1.45}
+#adminDashboard .bookingitem{margin:8px 0!important}
+#adminDashboard .panel{padding:13px!important}
+#adminDashboard .ct-main{min-width:0}
+#adminDashboard .ct-section[hidden]{display:none!important}
+@media(max-width:560px){
+ #accountSettingsHub .timovo-access-group-items{grid-template-columns:1fr}
+ #accountSettingsHub .timovo-account-tile{min-height:55px}
+ #accountSettingsHub .timovo-profile-overview{align-items:flex-start;padding:11px!important}
+ #accountSettingsHub .timovo-profile-actions button{padding:7px 9px;font-size:10px}
+ #driverDashboard .driver-visual-banner{max-height:125px!important;min-height:105px!important}
+ #adminDashboard .ct-main{width:100%;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){#accountSettingsHub *,#driverDashboard *,#adminDashboard *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script id="timovo-all-role-progressive-disclosure">
+(function(){
+ function addPassengerBenefits(){
+  const host=document.getElementById("roleDashboardWorkspace");
+  if(!host||document.getElementById("passengerBenefitsPanel"))return;
+  const panel=document.createElement("section");panel.id="passengerBenefitsPanel";panel.className="panel hidden";
+  panel.innerHTML='<div class="timovo-benefits-head"><small>THE TIMOVO PASSENGER PROMISE</small><h2>Your journey should give you more.</h2><p class="muted">Clear journeys, safer travel and support that stays with you.</p></div><div class="timovo-benefits-grid"><article><b>01</b><strong>Fair, clear fares</strong><span>Review the driver\'s final fare before you decide. No passenger counter-offers.</span></article><article><b>02</b><strong>Verified journeys</strong><span>Check the driver identity, vehicle details and number plate before boarding.</span></article><article><b>03</b><strong>Travel with confidence</strong><span>Use trip sharing, trusted contacts and trip reporting when you need them.</span></article><article><b>04</b><strong>Help when it matters</strong><span>Access trip support for safety concerns, lost items, cancellations and fare disputes.</span></article></div><div class="timovo-benefits-roadmap"><strong>Passenger rewards are being prepared</strong><span>Welcome credits, points, referrals and repeat-traveller benefits will appear here only when secure rewards accounting and redemption are ready. No rewards are being issued yet.</span></div>';
+  host.appendChild(panel);
+ }
+ function wrapDriverTools(){
+  const root=document.getElementById("driverDashboard");
+  if(!root||root.dataset.progressiveReady==="true")return;
+  const groups=[
+   {id:"driverApplication",title:"Driver profile & onboarding",members:["driverApplication","driverVehicles"]},
+   {id:"driverWeeklyGoals",title:"Performance & weekly goals",members:["driverWeeklyGoals"]},
+   {id:"driverCompletedTrips",title:"Completed trips & history",members:["driverCompletedTrips"]},
+   {id:"driverAiPanel",title:"Driver AI co-pilot",members:["driverAiPanel"]}
+  ];
+  groups.forEach(group=>{
+   const first=document.getElementById(group.members[0]);
+   if(!first||first.parentElement!==root)return;
+   const details=document.createElement("details");details.className="timovo-driver-disclosure";details.dataset.driverDisclosure=group.id;
+   const summary=document.createElement("summary");summary.textContent=group.title;
+   const content=document.createElement("div");content.className="timovo-driver-disclosure-content";
+   first.parentNode.insertBefore(details,first);
+   details.append(summary,content);
+   group.members.forEach(id=>{const node=document.getElementById(id);if(node&&node.parentElement===root)content.appendChild(node);});
+  });
+  root.dataset.progressiveReady="true";
+ }
+ function enhanceAdminNavigation(){
+  const root=document.getElementById("adminDashboard");
+  const nav=document.getElementById("ctControlTowerNav");
+  if(!root||!nav||nav.dataset.progressiveReady==="true")return;
+  function activate(target){
+   const targetNode=document.getElementById(target);
+   const selected=targetNode?.closest(".ct-section")||targetNode;
+   root.querySelectorAll(".ct-section").forEach(section=>{section.hidden=section!==selected&&!section.contains(selected);});
+   if(selected?.classList.contains("ct-section"))selected.hidden=false;
+  }
+  nav.querySelectorAll("button[data-target-id]").forEach(button=>{
+   if(button.dataset.progressiveBound==="true")return;
+   button.dataset.progressiveBound="true";
+   button.addEventListener("click",()=>activate(button.dataset.targetId));
+  });
+  activate("adminOperationsOverview");
+  nav.dataset.progressiveReady="true";
+ }
+ function run(){
+  addPassengerBenefits();
+  wrapDriverTools();
+  enhanceAdminNavigation();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run,{once:true});
+ else run();
+ const observer=new MutationObserver(()=>run());
+ observer.observe(document.body,{childList:true,subtree:true});
+ setTimeout(()=>observer.disconnect(),12000);
 })();
 </script>
 </body>
