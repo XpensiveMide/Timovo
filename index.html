@@ -11287,8 +11287,8 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   if(!data?.driver_found){content.textContent="No driver account is linked to this sign-in.";return;}
   const summary=document.createElement("div");
   summary.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
-  const cards=[["Available balance",data.available_balance],["Total earnings",data.gross_earnings],["Pending payouts",data.pending_payouts],["Paid / reversed",data.paid_or_reversed]];
-  cards.forEach(([label,value])=>{const card=document.createElement("div");card.className="offeritem";const small=document.createElement("small");small.className="muted";small.textContent=label.toUpperCase();const strong=document.createElement("strong");strong.style.display="block";strong.textContent=money(value);card.append(small,strong);summary.append(card);});
+  const cards=[["Available balance",data.available_balance],["Trip earnings",data.trip_earnings],["Pending payouts",data.pending_payouts],["Withdrawn",data.payouts_paid]];
+  cards.forEach(([label,value])=>{const card=document.createElement("div");card.className="offeritem";const small=document.createElement("small");small.className="muted";small.textContent=label.toUpperCase();const strong=document.createElement("strong");strong.style.display="block";strong.textContent=money(value);card.append(small,strong);summary.append(card);});const ledgerNote=document.createElement("small");ledgerNote.className="muted";ledgerNote.textContent="Adjustments: "+money(data.adjustments)+" · Refund reversals: "+money(data.refunds_reversed);summary.append(ledgerNote);
   const recentTitle=document.createElement("strong");recentTitle.textContent="Recent ledger entries";
   const recent=document.createElement("div");
   if(!data.recent_entries?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No earnings entries have been posted yet.";recent.append(empty);}
