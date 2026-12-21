@@ -3039,6 +3039,31 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#publicSmartBookingPanel *{scroll-behavior:auto!important;transition:none!important}}
 </style>
+
+<style id="timovo-notification-centre-layout-v3">
+/* Notification centre: compact, readable updates with clear action hierarchy. */
+#notificationPanel{min-width:0;padding:clamp(12px,2vw,18px);border:1px solid #dfe7df;border-radius:16px;background:linear-gradient(155deg,#fff 0%,#fbfcf9 100%);box-shadow:0 8px 24px rgba(20,43,32,.055)}
+#notificationPanel>h2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;color:#1c352b;font-size:clamp(18px,2.4vw,22px);letter-spacing:-.025em}
+#notificationPanel #notificationUnread{display:inline-flex;align-items:center;justify-content:center;min-height:25px;padding:4px 9px;border:1px solid #d8e4d8;border-radius:99px;background:#edf4eb;color:#355a40;font-size:10px;font-weight:800;white-space:nowrap}
+#notificationPanel #notificationActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+#notificationPanel #notificationActions button{min-height:40px;padding:8px 12px;border-radius:10px;font-size:12px}
+#notificationPanel #notificationList{display:grid;gap:8px;min-width:0}
+#notificationPanel #notificationList>p.muted{margin:0;padding:14px;border:1px dashed #d8e1d9;border-radius:12px;background:#f8faf7;font-size:12px;line-height:1.5}
+#notificationPanel #notificationList>.bookingitem,
+#notificationPanel #notificationList>article,
+#notificationPanel #notificationList>div{min-width:0;margin:0!important;padding:11px 12px;border:1px solid #e3e9e3;border-radius:12px;background:#fff;box-shadow:0 3px 10px rgba(25,48,37,.035);overflow-wrap:anywhere}
+#notificationPanel #notificationList strong{color:#213b30;font-size:13px;line-height:1.4}
+#notificationPanel #notificationList p{margin:5px 0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#notificationPanel #notificationList small{font-size:10px;line-height:1.4;color:#68766c}
+#notificationPanel button:focus-visible{outline:3px solid #b18a45;outline-offset:2px}
+@media(max-width:600px){
+ #notificationPanel{padding:11px;border-radius:13px}
+ #notificationPanel #notificationActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #notificationPanel #notificationActions button{width:100%;min-width:0;min-height:44px}
+ #notificationPanel #notificationList{gap:7px}
+ #notificationPanel #notificationList>.bookingitem,#notificationPanel #notificationList>article,#notificationPanel #notificationList>div{padding:10px}
+}
+</style>
 </head>
 <body>
 <header class="top">
