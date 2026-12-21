@@ -106,21 +106,27 @@ Deno.serve(async (req) => {
         ? Number(balanceResult.data.find((entry: any) => entry?.currency === "NGN")?.balance ?? 0)
         : Number(balanceResult?.data?.balance ?? 0);
       if (!balanceResponse.ok || !balanceResult?.status || !Number.isSafeInteger(ngnBalance)) {
-        outcomes.push({ request_id: row.request_id, status: "provider_balance_unavailable_reserved" });
+        const { data: released, error: releaseError } = await admin.rpc("timovo_release_unsubmitted_driver_payout", {
+          p_request_id: row.request_id, p_provider_reference: row.provider_reference,
+          p_reason: "Paystack balance could not be checked; no transfer was submitted.",
+        });
+        if (releaseError || !released?.released) {
+          outcomes.push({ request_id: row.request_id, status: "balance_unavailable_reserved_for_review" });
+        } else {
+          outcomes.push({ request_id: row.request_id, status: "queued_balance_check_retry" });
+        }
         continue;
       }
       if (ngnBalance < amountKobo) {
-        await admin.from("timovo_driver_payout_requests").update({
-          status: "requested", recipient_code: null, provider_reference: null,
-          transfer_initiated_at: null, transfer_failure_reason: "Waiting for sufficient payout liquidity.",
-        }).eq("id", row.request_id).eq("status", "processing");
-        await admin.from("timovo_driver_payout_audit").upsert({
-          payout_request_id: row.request_id, action: "reconciled",
-          from_status: "processing", to_status: "requested",
-          event_key: "payout:" + row.request_id + ":liquidity_hold:" + String(row.transfer_attempt_count ?? 1),
-          details: { reason: "Insufficient available Paystack NGN balance; no transfer initiated." },
-        }, { onConflict: "event_key", ignoreDuplicates: true });
-        outcomes.push({ request_id: row.request_id, status: "waiting_for_payout_liquidity" });
+        const { data: released, error: releaseError } = await admin.rpc("timovo_release_unsubmitted_driver_payout", {
+          p_request_id: row.request_id, p_provider_reference: row.provider_reference,
+          p_reason: "Insufficient available Paystack NGN balance; no transfer was submitted.",
+        });
+        if (releaseError || !released?.released) {
+          outcomes.push({ request_id: row.request_id, status: "liquidity_hold_reserved_for_review" });
+        } else {
+          outcomes.push({ request_id: row.request_id, status: "waiting_for_payout_liquidity" });
+        }
         continue;
       }
       const response = await fetch("https://api.paystack.co/transfer", {
