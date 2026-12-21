@@ -12575,6 +12575,56 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
 .timovo-workspace-actions button{min-height:44px}
 @media(max-width:600px){.timovo-workspace-actions button{flex:1 1 130px}}
 </style>
+<style id="timovo-booking-hierarchy">
+/* Compact passenger booking: keep the request first and optional tools on demand. */
+#roleDashboardWorkspace #services{gap:8px!important}
+#roleDashboardWorkspace .service{min-width:0}
+#roleDashboardWorkspace #bookingForm{display:flex;flex-direction:column;gap:8px}
+#roleDashboardWorkspace #bookingForm .field{margin:0}
+#roleDashboardWorkspace #bookingForm .row{gap:10px}
+#roleDashboardWorkspace #bookingForm input,#roleDashboardWorkspace #bookingForm select{font-size:16px;min-height:46px}
+#roleDashboardWorkspace #bookingForm label{font-size:12px;letter-spacing:.02em}
+#roleDashboardWorkspace #bookingForm .primary{min-height:48px}
+#roleDashboardWorkspace .timovo-booking-disclosure{margin:8px 0;border:1px solid #dce4dc;border-radius:13px;background:#fffefa;color:#203b34;overflow:hidden}
+#roleDashboardWorkspace .timovo-booking-disclosure>summary{cursor:pointer;padding:13px 15px;font-size:14px;font-weight:750;list-style-position:inside}
+#roleDashboardWorkspace .timovo-booking-disclosure[open]>summary{border-bottom:1px solid #e3e8e0}
+#roleDashboardWorkspace .timovo-booking-disclosure>.timovo-disclosure-body{padding:10px}
+#roleDashboardWorkspace #smartBookingPanel{margin:8px 0;padding:12px}
+#roleDashboardWorkspace #passengerLiveAvailability{margin:0}
+#roleDashboardWorkspace #timovo-before-confirming{margin:0}
+@media(max-width:600px){
+ #roleDashboardWorkspace #services{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #roleDashboardWorkspace #bookingForm .row{display:grid;grid-template-columns:1fr}
+}
+</style>
+<script>
+(function(){
+ function setup(){
+  const form=document.getElementById('bookingForm');
+  const live=document.getElementById('passengerLiveAvailability');
+  const ai=document.getElementById('smartBookingPanel');
+  if(!form||!live||!ai||document.getElementById('timovo-nearby-disclosure'))return;
+  function wrap(el,id,label,after){
+   const d=document.createElement('details');d.id=id;d.className='timovo-booking-disclosure';
+   const summary=document.createElement('summary');summary.textContent=label;d.appendChild(summary);
+   const body=document.createElement('div');body.className='timovo-disclosure-body';d.appendChild(body);
+   after.insertAdjacentElement('afterend',d);body.appendChild(el);return d;
+  }
+  const nearby=wrap(live,'timovo-nearby-disclosure','Nearby drivers & live map',form);
+  nearby.addEventListener('toggle',function(){
+   if(nearby.open){window.dispatchEvent(new Event('resize'));}
+  });
+  wrap(ai,'timovo-ai-disclosure','Plan with TIMOVO AI',nearby);
+  const safety=document.getElementById('timovo-before-confirming');
+  if(safety&&form.contains(safety)){
+   const d=document.createElement('details');d.className='timovo-booking-disclosure';
+   const summary=document.createElement('summary');summary.textContent='Travel safety checklist';d.appendChild(summary);
+   safety.insertAdjacentElement('beforebegin',d);d.appendChild(safety);
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
 </body>
 </html>
 
