@@ -1,4 +1,5 @@
 name: TIMOVO custom schema replay (feature branch only)
+# Re-run after the synthetic driver identity-document fixture correction.
 
 on:
   push:
