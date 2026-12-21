@@ -58,7 +58,6 @@ command = [
     "--schema=public",
     "--schema=private",
     "--no-owner",
-    "--no-acl",
     "--lock-wait-timeout=30s",
     "--file", out,
 ]
