@@ -9,6 +9,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/**"
       - "supabase/functions/**"
+      - "scripts/test_local_supabase_auth_storage.py"
       - ".github/workflows/timovo-single-session-validation.yml"
   push:
     branches: [main, feature/timovo-single-active-session]
