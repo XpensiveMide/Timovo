@@ -2574,11 +2574,33 @@ async function loadSavedPlaces(){
 }
 function applySavedPlace(place,target){
  if(!currentUser?.id||window.timovoAccountRole!=="passenger")return;
- const addressInput=document.getElementById(target==="pickup"?"pickup":"destination");if(addressInput)addressInput.value=place.address;
- const stateSelect=document.getElementById(target==="pickup"?"state":"destinationState"),citySelect=document.getElementById(target==="pickup"?"city":"destinationCity");
- if(stateSelect){const option=[...stateSelect.options].find(item=>item.value===place.state||item.textContent.trim()===place.state);if(option){stateSelect.value=option.value;stateSelect.dispatchEvent(new Event("change",{bubbles:true}));}}
- if(citySelect){const option=[...citySelect.options].find(item=>item.value===place.city||item.textContent.trim()===place.city);if(option){citySelect.value=option.value;citySelect.dispatchEvent(new Event("change",{bubbles:true}));}}
- const status=document.getElementById("savedPlacesStatus");if(status)status.textContent=place.label+" added as "+target+". Review the booking details before requesting a ride.";
+ const addressInput=document.getElementById(target==="pickup"?"pickup":"destination");
+ if(addressInput)addressInput.value=place.address;
+ let locationApplied=target==="pickup";
+ if(target==="pickup"){
+  const stateSelect=document.getElementById("state");
+  if(stateSelect&&[...stateSelect.options].some(option=>option.value===place.state)){
+   stateSelect.value=place.state;
+   populateCities(place.state);
+   const citySelect=document.getElementById("city");
+   if(citySelect&&[...citySelect.options].some(option=>option.value===place.city)){
+    citySelect.value=place.city;updateCoverageNote();locationApplied=true;
+   }else{locationApplied=false;}
+  }else{locationApplied=false;}
+ }else if(document.getElementById("journeyType")?.value==="intercity"){
+  const stateSelect=document.getElementById("destinationState");
+  if(stateSelect&&[...stateSelect.options].some(option=>option.value===place.state)){
+   stateSelect.value=place.state;populateDestinationCities(place.state);
+   const citySelect=document.getElementById("destinationCity");
+   if(citySelect&&[...citySelect.options].some(option=>option.value===place.city)){
+    citySelect.value=place.city;updateDestinationCoverageNote();locationApplied=true;
+   }else{locationApplied=false;}
+  }else{locationApplied=false;}
+ }else{
+  locationApplied=true;
+ }
+ const status=document.getElementById("savedPlacesStatus");
+ if(status)status.textContent=place.label+" added as "+target+(locationApplied?". Review the booking details before requesting a ride.":". The address was added, but the selected town is not available in this journey type; check the state and town manually.");
  document.getElementById("bookingForm")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function deleteSavedPlace(placeId){
