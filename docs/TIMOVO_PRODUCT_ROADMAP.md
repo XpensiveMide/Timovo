@@ -25,7 +25,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 
 ### Implemented
 - Passenger booking and driver-submitted route-price offers.
-- Existing passenger counteroffer and driver counter-response code is not the approved TIMOVO pricing model; remove/disable it as part of integrated pricing alignment.
+- The current front-end driver offer flow submits a driver-entered quote. Verify the database RPC contract and every passenger-facing surface against this rule; no passenger bidding or counteroffer may be available.
 - Driver minimum-fare protection in private database storage.
 - Driver, vehicle, service-area and document eligibility checks before dispatch.
 - Scheduled booking windows and trip lifecycle controls.
@@ -195,7 +195,7 @@ The complete platform is ready for controlled launch only when all of these work
 ### Current known release blockers
 - The 11 December operational snapshot recorded one approved driver and zero approved drivers marked available; refresh live counts before any launch decision.
 - The repository's staging plan says a separate hosted Supabase staging project is not confirmed and the full hosted passenger/driver/payment test has not been performed.
-- Existing passenger-counteroffer code conflicts with the driver's-set-price product rule and requires code alignment.
+- Verify the database RPC contract and all passenger-facing surfaces enforce driver-set pricing with no passenger bidding or counteroffers.
 - Paystack remains test-only; payment/refund/reconciliation and hosted webhook behavior still require full validation.
 - A successful local synthetic recovery drill does not certify hosted Supabase disaster recovery.
 
