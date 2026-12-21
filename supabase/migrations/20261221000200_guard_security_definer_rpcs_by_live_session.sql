@@ -80,7 +80,7 @@ begin
 
       v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
       v_new_definition := v_prefix
-        || 'AS $function$' || v_guard
+        || E'\\nBEGIN\\n' || v_guard
         || '  RETURN QUERY ' || v_body || ';'
         || E'\nEND;\n'
         || '$function$' || v_suffix;
