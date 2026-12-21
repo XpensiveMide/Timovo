@@ -22,7 +22,8 @@ begin
  end if;
  if v_payout.status<>'processing'
    or v_payout.provider_reference is distinct from p_provider_reference
-   or v_payout.transfer_code is not null then
+   or v_payout.transfer_code is not null
+   or v_payout.transfer_submitted_at is not null then
   raise exception 'Payout may already have been submitted; keep funds reserved for reconciliation';
  end if;
  update public.timovo_driver_payout_requests
