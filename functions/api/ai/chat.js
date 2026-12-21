@@ -95,7 +95,12 @@ export async function onRequest({ request, env }) {
   const mode = ["booking", "passenger", "driver", "driver_public", "admin"].includes(body.mode) ? body.mode : "passenger";
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 1600) : "";
   if (!prompt) return json({ error: "Enter a message first." }, 400, url.origin);
-  const bookingContext = mode === "booking" ? sanitizeBookingContext(body.context) : null;
+  const suppliedBookingContext = mode === "booking" ? sanitizeBookingContext(body.context) : null;
+  // A clearly stated new journey must not inherit fields from the previous draft.
+  // Otherwise a model response containing nulls could be silently repopulated
+  // with the old pickup, destination, service, vehicle, or schedule below.
+  const startsNewJourney = mode === "booking" && /\b(?:new|another|different|separate)\s+(?:trip|ride|journey|booking)\b|\bstart\s+(?:a\s+)?new\s+(?:trip|ride|journey)\b/i.test(prompt);
+  const bookingContext = startsNewJourney ? null : suppliedBookingContext;
 
   const authorization = request.headers.get("Authorization") || "";
   const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -211,7 +216,7 @@ export async function onRequest({ request, env }) {
         date_phrase: cleanText(parsed.date_phrase) || (explicitlyImmediate ? null : bookingContext?.date_phrase || null),
         clarification: cleanText(parsed.clarification) || ""
       };
-      return json({ ok: true, mode, booking }, 200, url.origin);
+      return json({ ok: true, mode, starts_new_journey: startsNewJourney, booking }, 200, url.origin);
     }
     return json({ ok: true, mode, answer: answer.slice(0, 4000) }, 200, url.origin);
   } catch (error) {
