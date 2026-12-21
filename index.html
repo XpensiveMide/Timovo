@@ -2329,6 +2329,89 @@ body:not(.timovo-signed-in) #driveSection[open]{
   }
 }
 </style>
+
+<style id="timovo-driver-readiness-and-availability-v3">
+#driverDashboard #driverAvailability{min-width:0}
+#driverDashboard #driverAvailability>h3{
+ display:flex;align-items:center;gap:9px;margin:0 0 9px!important;
+ color:#102b32;font-size:clamp(18px,2.2vw,22px)!important;
+ font-weight:850;letter-spacing:-.035em
+}
+#driverDashboard #driverAvailability>h3:before{
+ content:"";width:4px;height:22px;border-radius:8px;background:#b99552
+}
+#driverDashboard #driverAvailability>p.muted{
+ margin:0 0 12px;padding:11px 13px;border:1px solid #e4e9df;
+ border-radius:13px;background:#f7faf4;color:#52634e;font-size:12px;line-height:1.6
+}
+#driverDashboard #driverReadinessChecklist{
+ margin:10px 0 13px!important;padding:15px!important;
+ border:1px solid #e1e8e1!important;border-radius:16px!important;
+ background:linear-gradient(145deg,#fff,#f8faf7)!important;
+ box-shadow:0 5px 18px rgba(19,42,39,.045)
+}
+#driverDashboard #driverReadinessChecklist>strong{
+ display:block;margin-bottom:10px;color:#1b3734;font-size:13px;font-weight:850
+}
+#driverDashboard #driverReadinessChecklist ul{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;padding:0!important;margin:0!important;list-style:none
+}
+#driverDashboard #driverReadinessChecklist li{
+ min-width:0;margin:0!important;padding:11px 12px;
+ border:1px solid #e7ece6;border-radius:12px;background:#fff;
+ color:#334a45;font-size:12px;line-height:1.55;overflow-wrap:anywhere
+}
+#driverDashboard #driverReadinessChecklist li strong{
+ display:block;margin-bottom:4px;color:#27453b;font-size:11px;
+ font-weight:850;letter-spacing:.01em
+}
+#driverDashboard #driverReadinessChecklist li .muted{
+ display:block;color:#687975;font-size:11px;line-height:1.5
+}
+#driverDashboard #driverReadinessChecklist li button{
+ min-height:37px;margin-top:8px!important;padding:8px 11px!important;
+ border:1px solid #dce5dc;border-radius:10px;background:#f7faf6;
+ color:#315448;font-size:11px;font-weight:800
+}
+#driverDashboard #toggleDriverAvailability{
+ display:flex;align-items:center;justify-content:center;width:100%;
+ min-height:53px;margin:10px 0;padding:13px 16px;border-radius:14px;
+ border:1px solid #173a36;background:#173a36;color:#fff;
+ font-size:15px;font-weight:850;letter-spacing:-.01em;
+ box-shadow:0 7px 18px rgba(23,58,54,.14)
+}
+#driverDashboard #toggleDriverAvailability:disabled{
+ border-color:#d9dfda;background:#edf0ed;color:#8a9690;
+ box-shadow:none;opacity:1
+}
+#driverDashboard #driverAvailability>.bookingitem{
+ margin:10px 0!important;padding:14px!important;
+ border:1px solid #dce7df!important;border-radius:15px!important;
+ background:#f7faf7!important
+}
+#driverDashboard #driverAvailability>.bookingitem>strong{
+ display:block;color:#23443b;font-size:13px;font-weight:850
+}
+#driverDashboard #driverAvailability>.bookingitem>p{
+ margin:7px 0 10px;color:#61736b;font-size:12px;line-height:1.6
+}
+#driverDashboard #toggleDriverLocationSharing{
+ min-height:45px;padding:10px 14px;border:1px solid #cadbce;
+ border-radius:11px;background:#fff;color:#315448;font-size:12px;font-weight:850
+}
+#driverDashboard #driverLocationStatus{margin:8px 0 0!important}
+#driverDashboard #driverMessage{
+ margin:8px 0 12px;padding:11px 13px;border-radius:12px;
+ line-height:1.55;overflow-wrap:anywhere
+}
+@media(max-width:640px){
+ #driverDashboard #driverReadinessChecklist{padding:12px!important}
+ #driverDashboard #driverReadinessChecklist ul{grid-template-columns:minmax(0,1fr);gap:7px}
+ #driverDashboard #driverReadinessChecklist li{padding:10px 11px}
+ #driverDashboard #toggleDriverAvailability{min-height:54px}
+}
+</style>
 </head>
 <body>
 <header class="top">
