@@ -1989,6 +1989,92 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 </style>
 
+
+<style id="timovo-passenger-booking-polish-v3">
+/* Passenger booking surface: calm, legible and action-led. No booking logic or fields altered. */
+#roleDashboardWorkspace #services{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:9px!important;margin:10px 0 13px!important
+}
+#roleDashboardWorkspace #services .service{
+ position:relative;display:flex;flex-direction:column;align-items:flex-start;
+ justify-content:center;gap:5px;min-height:91px!important;padding:12px 11px!important;
+ border:1px solid #dce5df!important;border-radius:14px!important;
+ background:linear-gradient(160deg,#fff 0%,#f7faf6 100%)!important;
+ box-shadow:0 4px 12px rgba(22,48,36,.045)!important;text-align:left
+}
+#roleDashboardWorkspace #services .service.active{
+ border:1.5px solid #8bb84b!important;
+ background:linear-gradient(145deg,#f4fbe8,#fff)!important;
+ box-shadow:0 0 0 3px rgba(139,184,75,.13)!important
+}
+#roleDashboardWorkspace #services .service.active:after{
+ content:"Selected";position:absolute;right:7px;top:7px;
+ padding:3px 6px;border-radius:999px;background:#e5f1d7;color:#42632c;
+ font-size:8px;font-weight:900;letter-spacing:.03em
+}
+#roleDashboardWorkspace #services .service .timovo-icon{width:29px!important;height:29px!important}
+#roleDashboardWorkspace #services .service b{margin:0!important;font-size:12px!important;line-height:1.25}
+#roleDashboardWorkspace #services .service small,
+#roleDashboardWorkspace #services .service p{margin:0!important;color:#718077;font-size:10px;line-height:1.35}
+#roleDashboardWorkspace #services .service:focus-visible{
+ outline:3px solid #d4b46d!important;outline-offset:2px
+}
+#roleDashboardWorkspace #bookingForm{
+ gap:10px!important;margin:0!important;padding:clamp(13px,2vw,19px)!important;
+ border:1px solid #dfe7df!important;border-radius:17px!important;
+ background:linear-gradient(150deg,#fffefa,#f8faf6)!important;
+ box-shadow:0 8px 22px rgba(21,45,34,.045)!important
+}
+#roleDashboardWorkspace #bookingForm .field{min-width:0}
+#roleDashboardWorkspace #bookingForm label{
+ display:block;margin:0 0 4px!important;color:#40554a!important;
+ font-size:11px!important;font-weight:800;letter-spacing:.025em!important
+}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select,
+#roleDashboardWorkspace #bookingForm textarea{
+ width:100%;min-width:0;min-height:47px!important;margin:0!important;
+ padding:11px 12px!important;border:1px solid #d8e2d8!important;
+ border-radius:11px!important;background:#fff!important;color:#1d352d!important;
+ font-size:16px!important;line-height:1.35
+}
+#roleDashboardWorkspace #bookingForm input::placeholder,
+#roleDashboardWorkspace #bookingForm textarea::placeholder{color:#89958c;opacity:1}
+#roleDashboardWorkspace #bookingForm input:focus,
+#roleDashboardWorkspace #bookingForm select:focus,
+#roleDashboardWorkspace #bookingForm textarea:focus{
+ outline:0!important;border-color:#88ad5e!important;
+ box-shadow:0 0 0 3px rgba(136,173,94,.16)!important
+}
+#roleDashboardWorkspace #bookingForm .primary{
+ min-height:50px!important;margin-top:3px;border-radius:12px!important;
+ font-size:13px!important;letter-spacing:.01em
+}
+#roleDashboardWorkspace #bookingForm .muted{font-size:11px;line-height:1.5}
+#roleDashboardWorkspace .timovo-booking-disclosure{
+ border-color:#dfe7df!important;background:#fffefa!important
+}
+#roleDashboardWorkspace .timovo-booking-disclosure>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ min-height:47px;padding:11px 13px!important;color:#29443a;font-size:12px!important
+}
+#roleDashboardWorkspace .timovo-booking-disclosure>summary:after{
+ content:"+";display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;
+ border-radius:50%;background:#edf4e7;color:#56783c;font-size:17px;font-weight:700
+}
+#roleDashboardWorkspace .timovo-booking-disclosure[open]>summary:after{content:"−"}
+@media(max-width:760px){
+ #roleDashboardWorkspace #services{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #roleDashboardWorkspace #services .service{min-height:78px!important;padding:10px!important}
+ #roleDashboardWorkspace #services .service.active:after{font-size:7px;right:5px;top:5px}
+ #roleDashboardWorkspace #bookingForm{padding:12px!important;gap:9px!important}
+}
+@media(min-width:761px){
+ #roleDashboardWorkspace #bookingForm .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+</style>
+
 </head>
 <body>
 <header class="top">
