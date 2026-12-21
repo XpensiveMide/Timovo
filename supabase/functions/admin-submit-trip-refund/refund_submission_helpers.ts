@@ -6,7 +6,8 @@ export function validateRefundMatch(refund:any,transactionId:number,claim:Refund
  const tx=typeof refund?.transaction==="object"?refund.transaction?.id:refund?.transaction;
  return String(refund?.reference??"")===claim.refund_reference
   && String(tx)===String(transactionId) && refund?.currency===claim.currency
-  && Number(refund?.amount)===claim.amount_kobo && Number.isSafeInteger(Number(refund?.id));
+  && Number(refund?.amount)===claim.amount_kobo && Number.isSafeInteger(Number(refund?.id))
+  && ["pending","processing","processed","failed","needs_attention","needs-attention"].includes(String(refund?.status??"").toLowerCase());
 }
 export async function findExistingRefund(fetcher:typeof fetch,secret:string,claim:RefundClaim) {
  const u=new URL("https://api.paystack.co/refund");u.searchParams.set("reference",claim.refund_reference);
@@ -21,6 +22,7 @@ export async function findExistingRefund(fetcher:typeof fetch,secret:string,clai
  if(!txResponse?.ok)return null;
  const txResult=await txResponse.json().catch(()=>({})),tx=txResult?.data;
  if(!txResult?.status||tx?.reference!==claim.payment_reference||tx?.currency!==claim.currency
-  ||!Number.isSafeInteger(Number(tx?.id)))return null;
+  ||!Number.isSafeInteger(Number(tx?.id))||!Number.isSafeInteger(Number(tx?.amount))
+  ||Number(tx.amount)<claim.amount_kobo||!["success","reversed"].includes(String(tx?.status??"").toLowerCase()))return null;
  return validateRefundMatch(matches[0],Number(tx.id),claim)?matches[0]:null;
 }
