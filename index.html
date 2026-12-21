@@ -2628,6 +2628,55 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#adminDashboard #timovoSecurityCentre *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-account-entry-layout-v3">
+/* Account entry: consistent compact, accessible sign-up/sign-in surface.
+   Presentation only; auth providers, validation, consent and session logic remain unchanged. */
+#account{min-width:0;padding:clamp(12px,2.5vw,22px)!important;border:1px solid #e4e9e2!important;border-radius:20px!important;background:linear-gradient(150deg,#fffefa 0%,#f6f8f4 100%)!important;box-shadow:0 12px 34px rgba(27,49,38,.055)!important}
+#authForm.timovo-auth-shell{width:100%;max-width:480px;margin:0 auto;padding:clamp(14px,3vw,25px)!important;border:1px solid #e7ebe4!important;border-radius:17px!important;background:#fff!important;box-shadow:0 5px 18px rgba(29,48,38,.035)!important}
+#authForm .timovo-auth-brandline{display:flex;align-items:center;gap:9px;margin-bottom:18px;color:#315344;font-size:10px;font-weight:900;letter-spacing:.12em}
+#authForm .timovo-auth-orbit{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#183b31;color:#e8d7a9;font-size:18px;font-weight:900;letter-spacing:0}
+#authForm .timovo-auth-intro{margin-bottom:17px}
+#authForm .timovo-auth-kicker{display:block;margin-bottom:7px;color:#8b7950;font-size:9px;font-weight:900;letter-spacing:.15em}
+#authForm .timovo-auth-intro h3{margin:0;color:#183b31;font-size:clamp(22px,4vw,29px);line-height:1.12;letter-spacing:-.045em}
+#authForm .timovo-auth-intro p{margin:7px 0 0;color:#6b776e;font-size:12px;line-height:1.5}
+#authForm .timovo-auth-mode,#authForm .timovo-auth-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px;border-radius:11px;background:#f1f4ef}
+#authForm .timovo-auth-mode{margin-bottom:10px}
+#authForm .timovo-auth-methods{margin-bottom:15px;background:#f8f9f6}
+#authForm .timovo-auth-mode button,#authForm .timovo-auth-methods button{min-width:0;min-height:42px;margin:0!important;padding:9px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:#657269;font-size:11px;font-weight:800}
+#authForm .timovo-auth-mode button.is-active,#authForm .timovo-auth-methods button.is-active{border-color:#e1e8df;background:#fff;color:#214637;box-shadow:0 2px 7px rgba(24,48,36,.06)}
+#authForm .timovo-auth-fields .field{margin:0 0 13px!important}
+#authForm .timovo-auth-fields .field label{display:block;margin-bottom:6px;color:#526459;font-size:9px;font-weight:900;letter-spacing:.09em}
+#authForm .timovo-auth-fields input:not([type=checkbox]){box-sizing:border-box;width:100%;min-height:48px;padding:11px 12px;border:1px solid #dce4db;border-radius:10px;background:#fff;color:#20372d;font-size:16px;line-height:1.35}
+#authForm .timovo-auth-fields input:focus-visible{outline:3px solid rgba(91,126,85,.2);outline-offset:1px;border-color:#718f6b}
+#authForm #authPasswordHint{margin:6px 0 0;color:#78847a;font-size:10px;line-height:1.5}
+#authForm .timovo-signup-consent{margin:12px 0;padding:11px;border:1px solid #e8ece4;border-radius:10px;background:#fafbf8}
+#authForm .timovo-consent-row{display:flex;align-items:flex-start;gap:9px;color:#59675e;font-size:11px;line-height:1.55}
+#authForm .timovo-consent-row input{flex:0 0 18px;width:18px;height:18px;margin:1px 0 0;accent-color:#315b43}
+#authForm .timovo-consent-row a{color:#315b43;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+#authForm .timovo-auth-links{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin:2px 0 9px}
+#authForm .timovo-auth-links button,#authForm .timovo-auth-switch button{min-height:35px;padding:5px 2px;border:0;background:transparent;color:#315b43;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px}
+#authForm .timovo-auth-submit{width:100%;min-height:49px;margin:4px 0 0!important;border-radius:11px;font-size:13px;font-weight:900;letter-spacing:.01em}
+#authForm .timovo-auth-switch{margin:12px 0 0;color:#68766c;text-align:center;font-size:11px;line-height:1.5}
+#authForm .timovo-phone-coming-soon{padding:14px;border:1px solid #e4eade;border-radius:11px;background:#f7faf5}
+#authForm .timovo-phone-coming-soon strong{color:#284b39;font-size:12px}
+#authForm .timovo-phone-coming-soon p{margin:6px 0 0;color:#69776d;font-size:11px;line-height:1.6}
+#authForm .timovo-auth-trust{display:flex;align-items:flex-start;gap:8px;margin:15px 0 0;padding-top:12px;border-top:1px solid #edf0eb;color:#778178;font-size:10px;line-height:1.55}
+#authForm .timovo-auth-trust>span:first-child{color:#9a8551}
+#timovoConsentGate.timovo-auth-shell{width:100%;max-width:480px;margin:12px auto 0;padding:16px!important;border:1px solid #e3e9df!important;border-radius:14px!important;background:#fff!important}
+#timovoConsentGate .timovo-consent-row{font-size:11px;line-height:1.6}
+#timovoConsentGate button{width:100%;min-height:47px;margin-top:10px;border-radius:10px;font-weight:850}
+@media(max-width:600px){
+ #account{padding:8px!important;border-radius:15px!important}
+ #authForm.timovo-auth-shell{padding:14px!important;border-radius:13px!important}
+ #authForm .timovo-auth-brandline{margin-bottom:15px}
+ #authForm .timovo-auth-intro{margin-bottom:14px}
+ #authForm .timovo-auth-mode button,#authForm .timovo-auth-methods button{min-height:44px}
+ #authForm .timovo-auth-fields .field{margin-bottom:12px!important}
+ #authForm .timovo-auth-submit{min-height:50px}
+}
+@media(prefers-reduced-motion:reduce){#account *,#timovoConsentGate *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
