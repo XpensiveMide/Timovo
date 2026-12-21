@@ -3347,7 +3347,7 @@ async function refreshAccount(knownUser=null){
  setHidden(document.getElementById("trustedContactsCard"),role==="admin");
  setHidden(document.getElementById("passengerQuickBook"),role!=="passenger");
  setHidden(document.getElementById("passengerQuickBookings"),role!=="passenger");
- setHidden(document.getElementById("quickDriverRecruitment"),role!=="passenger");
+ setHidden(document.getElementById("quickDriverRecruitment"),true);
  const safetyAction=document.getElementById("safetySupportAction");
  if(safetyAction)safetyAction.textContent=role==="admin"?"Open safety operations":role==="driver"?"Open driver activity":"Open my trips and reports";
  setHidden(driverDashboard,role!=="driver");
