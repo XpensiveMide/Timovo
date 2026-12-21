@@ -37,6 +37,12 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.fixture_compact_plpgsql(p_value integer)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $function$ DECLARE v_result integer; BEGIN v_result := p_value + 2; RETURN v_result; END; $function$;
+
 CREATE OR REPLACE FUNCTION public.fixture_sql_table()
 RETURNS TABLE(result integer)
 LANGUAGE sql
