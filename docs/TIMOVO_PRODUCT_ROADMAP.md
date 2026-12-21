@@ -165,6 +165,11 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Driver recruitment and product development can continue before real drivers are available.
 - Public ride operations must not launch until local driver coverage, document approval, dispatch monitoring, customer support and incident response are ready.
 
+## Development follow-up — 21 December 2026
+
+- Passenger and administrator support replies now capture the active user and role before sending, then discard stale UI responses after an account or workspace switch. Network ambiguity prompts a refresh before retrying rather than implying a reply was delivered.
+- Added a dedicated regression test to the GitHub Actions workflow for both support reply paths.
+
 ## Release record — 14 December 2026
 
 - Added multi-turn context to AI journey drafts.
