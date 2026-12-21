@@ -1,5 +1,5 @@
 name: TIMOVO custom schema replay (feature branch only)
-# Re-run after final-fare concurrency fixture cleanup between integration tests.
+# Re-run after aligning the location fixture with the enforced three-second write interval.
 
 on:
   push:
