@@ -3000,6 +3000,24 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(max-width:620px){#supportCasesPanel{padding:13px!important;border-radius:15px}#supportCasesPanel>div:first-child{align-items:flex-start!important}#supportCasesPanel>div:first-child button{min-height:42px}#supportCasesPanel #supportCaseCreate{padding:12px}#supportCasesPanel #supportCaseSubmit{width:100%}#notificationPanel #notificationList>.bookingitem{padding:11px!important}}
 @media(prefers-reduced-motion:reduce){#notificationPanel *,#supportCasesPanel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-admin-review-and-service-operations-layout-v2">
+/* Admin review queues and national coverage: compact, scannable, responsive. */
+#adminDashboard .ct-main #adminApplications,#adminDashboard .ct-main #adminDriverDocuments,#adminDashboard .ct-main #adminVehicleReviews,#adminDashboard .ct-main #adminSafetyReports,#adminDashboard .ct-main #adminServiceAreas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;align-items:stretch;min-width:0}
+#adminDashboard .ct-main>h3{margin:18px 0 5px!important;font-size:16px;line-height:1.3;letter-spacing:-.025em;color:#263c31}
+#adminDashboard .ct-main>p.muted{max-width:850px;margin:4px 0 10px!important;font-size:12px;line-height:1.55;color:#68776b}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>*{min-width:0;max-width:100%;margin:0!important;padding:13px!important;border:1px solid #e3eae1!important;border-radius:14px!important;background:#fff!important;box-shadow:0 3px 12px rgba(29,48,34,.045)}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>* :is(h3,h4,strong){line-height:1.4;overflow-wrap:anywhere}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>* :is(p,small,label){font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>* :is(button,a){min-height:40px;max-width:100%;border-radius:9px;white-space:normal;overflow-wrap:anywhere}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>* :is(input,select,textarea){width:100%;max-width:100%;min-height:42px;box-sizing:border-box;border-radius:9px;font-size:16px}
+#adminDashboard .ct-main #adminSafetyReports>*{border-left:3px solid #c99c51!important}
+#adminDashboard .ct-main #adminDriverDocuments>*:has(button),#adminDashboard .ct-main #adminVehicleReviews>*:has(button){border-left:3px solid #93a976!important}
+#adminDashboard .ct-main #adminServiceAreas>*{border-left:3px solid #a9b8a0!important}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas) :is(button,a):focus-visible{outline:2px solid #8eaa6c;outline-offset:3px}
+@media(max-width:620px){#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas){grid-template-columns:minmax(0,1fr);gap:8px}#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>*{padding:12px!important}#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>* :is(button,a){width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas) *{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
