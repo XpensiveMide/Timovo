@@ -7,12 +7,16 @@ on:
       - 'index.html'
       - 'trip-share.html'
       - 'scripts/check_inline_js.py'
+      - 'scripts/test_profile_save_handler.mjs'
+      - 'scripts/test_profile_photo_upload.mjs'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'trip-share.html'
       - 'scripts/check_inline_js.py'
+      - 'scripts/test_profile_save_handler.mjs'
+      - 'scripts/test_profile_photo_upload.mjs'
       - '.github/workflows/inline-js-syntax.yml'
 
 permissions:
@@ -34,3 +38,7 @@ jobs:
           node-version: '22'
       - name: Syntax-check inline JavaScript
         run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Test profile-save persistence regression
+        run: node scripts/test_profile_save_handler.mjs
+      - name: Test profile-photo persistence regression
+        run: node scripts/test_profile_photo_upload.mjs
