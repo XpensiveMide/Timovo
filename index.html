@@ -12237,6 +12237,48 @@ footer{margin-top:32px!important;padding:30px 18px!important;background:#09171b!
 }
 </style>
 
+
+<style id="timovo-admin-control-tower-polish-v1">
+/* Admin Control Tower: visual hierarchy only. MFA gate and hidden states remain authoritative. */
+#adminDashboard{min-width:0}
+#adminDashboard>h2{margin:0 0 5px;font-size:clamp(20px,3vw,26px);letter-spacing:-.035em}
+#adminDashboard>p.muted{max-width:760px;font-size:12px;line-height:1.55}
+#adminDashboard #adminMessage{margin:9px 0;padding:10px 12px;border-radius:11px}
+#adminDashboard #adminIdentity{font-size:10px;letter-spacing:.08em;font-weight:800}
+#adminDashboard #adminOperationsOverview,#adminDashboard #adminBookingMonitor,#adminDashboard #adminRefundQueue,#adminDashboard #timovoSecurityCentre{border:1px solid rgba(211,222,216,.18);border-radius:15px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+#adminDashboard #adminOperationsOverview h3,#adminDashboard #adminBookingMonitor h3,#adminDashboard #adminRefundQueue h3,#adminDashboard #timovoSecurityCentre h3{font-size:15px;letter-spacing:-.02em}
+#adminDashboard #adminOverviewCards,#adminDashboard #adminBookingStatusTotals{align-items:stretch}
+#adminDashboard #adminOverviewCards>*,#adminDashboard #adminBookingStatusTotals>*{min-width:0;border-radius:11px}
+#adminDashboard #adminBookingSearch,#adminDashboard #adminBookingStatusFilter,#adminDashboard #adminApplications input,#adminDashboard #adminApplications select,#adminDashboard #adminDriverDocuments input,#adminDashboard #adminVehicleReviews input,#adminDashboard #adminSafetyReports input,#adminDashboard #adminServiceAreas input,#adminDashboard #adminMfaPanel input,#adminDashboard #adminAiPanel textarea{width:100%;min-width:0;min-height:43px;border-radius:10px;padding:10px 12px}
+#adminDashboard #adminBookingMonitorList,#adminDashboard #adminRefundList,#adminDashboard #adminDriverDocuments,#adminDashboard #adminVehicleReviews,#adminDashboard #adminSafetyReports,#adminDashboard #adminServiceAreas,#adminDashboard #adminApplications{min-width:0}
+#adminDashboard #adminDriverDocuments .bookingitem,#adminDashboard #adminVehicleReviews .bookingitem,#adminDashboard #adminSafetyReports .bookingitem,#adminDashboard #adminServiceAreas .bookingitem,#adminDashboard #adminApplications .bookingitem,#adminDashboard #adminBookingMonitorList .bookingitem,#adminDashboard #adminRefundList .bookingitem{margin:8px 0;padding:12px;border:1px solid rgba(207,220,212,.2);border-radius:13px;min-width:0;overflow-wrap:anywhere}
+#adminDashboard #adminDriverDocuments strong,#adminDashboard #adminVehicleReviews strong,#adminDashboard #adminSafetyReports strong,#adminDashboard #adminApplications strong{display:block;line-height:1.4;font-size:13px}
+#adminDashboard #adminDriverDocuments p,#adminDashboard #adminVehicleReviews p,#adminDashboard #adminSafetyReports p,#adminDashboard #adminApplications p{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#adminDashboard #adminDriverDocuments button,#adminDashboard #adminVehicleReviews button,#adminDashboard #adminSafetyReports button,#adminDashboard #adminServiceAreas button,#adminDashboard #adminApplications button,#adminDashboard #adminBookingMonitor button,#adminDashboard #adminRefundQueue button,#adminDashboard #adminMfaPanel button{min-height:42px;border-radius:10px;font-weight:750}
+#adminDashboard #adminDriverDocuments button,#adminDashboard #adminVehicleReviews button{margin:5px 5px 3px 0!important}
+#adminDashboard #adminApplications .servicegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+#adminDashboard #adminApplications .field{min-width:0;margin:0}
+#adminDashboard #adminApplications .field label{display:block;margin:0 0 5px;font-size:9px;letter-spacing:.08em}
+#adminDashboard #adminDriverDocuments .ct-metrics-grid,#adminDashboard #adminSafetyReports .ct-metrics-grid{margin:8px 0}
+#adminDashboard #timovoSecurityCentre h4{margin:14px 0 7px;font-size:12px}
+#adminDashboard #timovoSecurityCentre li{font-size:11px;line-height:1.55;margin:4px 0}
+#adminDashboard #adminMfaPanel{border-radius:14px;padding:14px}
+#adminDashboard #adminMfaPanel h3{font-size:16px}
+#adminDashboard #adminMfaPanel p{font-size:11px;line-height:1.55}
+#adminDashboard #adminMfaPanel input{letter-spacing:.22em;font-size:18px;text-align:center}
+#adminDashboard #adminAiPanel{border-radius:14px}
+#adminDashboard #adminAiPanel textarea{min-height:82px;line-height:1.5}
+#adminDashboard #adminAiThread{border-radius:10px}
+@media(max-width:600px){
+ #adminDashboard #adminOperationsOverview,#adminDashboard #adminBookingMonitor,#adminDashboard #adminRefundQueue,#adminDashboard #timovoSecurityCentre{padding:10px!important;margin:8px 0!important}
+ #adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ #adminDashboard #adminDriverDocuments .bookingitem,#adminDashboard #adminVehicleReviews .bookingitem,#adminDashboard #adminSafetyReports .bookingitem,#adminDashboard #adminServiceAreas .bookingitem,#adminDashboard #adminApplications .bookingitem{padding:10px!important;margin:7px 0!important}
+ #adminDashboard #adminDriverDocuments button,#adminDashboard #adminVehicleReviews button{width:100%;margin:4px 0!important}
+ #adminDashboard #adminMfaPanel button{width:100%}
+}
+</style>
+
 </body>
 </html>
 
