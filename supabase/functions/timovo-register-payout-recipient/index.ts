@@ -103,6 +103,19 @@ Deno.serve(async (req) => {
       return json({ error: "The bank could not verify these account details. Check the number and bank." }, 422);
     }
 
+    const { data: profile, error: profileError } = await admin.from("profiles")
+      .select("full_name").eq("id", userId).maybeSingle();
+    if (profileError || !profile?.full_name) {
+      return json({ error: "Your verified profile name is unavailable. Contact support before registering a payout account." }, 409);
+    }
+    const nameTokens = (value: string) => value.toLocaleLowerCase("en").replace(/[^a-z0-9 ]/g, " ")
+      .split(/\\s+/).filter((part) => part.length > 1);
+    const profileTokens = nameTokens(String(profile.full_name));
+    const bankTokens = new Set(nameTokens(accountName));
+    if (!profileTokens.length || !profileTokens.every((part) => bankTokens.has(part))) {
+      return json({ error: "The bank-account name does not match your TIMOVO profile name. Update your verified legal name or contact support; third-party payout accounts are not accepted." }, 422);
+    }
+
     const banksUrl = new URL("https://api.paystack.co/bank");
     banksUrl.searchParams.set("country", "nigeria");
     banksUrl.searchParams.set("perPage", "100");
