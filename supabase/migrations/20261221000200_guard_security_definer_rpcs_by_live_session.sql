@@ -80,7 +80,7 @@ begin
 
       v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
       v_new_definition := v_prefix
-        || E'\\nBEGIN\\n' || v_guard
+        || E'\nBEGIN\n' || v_guard
         || '  RETURN QUERY ' || v_body || ';'
         || E'\nEND;\n'
         || '$function$' || v_suffix;
@@ -88,5 +88,20 @@ begin
 
     execute v_new_definition;
   end loop;
+
+  -- Fail the migration if any authenticated-callable SECURITY DEFINER RPC
+  -- (other than the intentional public bearer-link endpoint) was missed.
+  if exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prosecdef
+      and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      and p.proname <> 'get_public_trip_share'
+      and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid)) = 0
+  ) then
+    raise exception 'At least one authenticated-callable SECURITY DEFINER RPC is missing the TIMOVO live-session guard';
+  end if;
 end;
 $migration$;
