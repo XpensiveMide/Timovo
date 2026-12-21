@@ -22,7 +22,11 @@ create table public.timovo_driver_payout_requests (
  transfer_failure_reason text,
  transfer_initiated_at timestamptz,
  transfer_completed_at timestamptz,
- processed_at timestamptz
+ processed_at timestamptz,
+ requested_at timestamptz not null default now(),
+ recipient_code text,
+ transfer_attempt_count integer not null default 0,
+ transfer_submitted_at timestamptz
 );
 create table public.timovo_driver_earnings_ledger (
  id uuid primary key default gen_random_uuid(),
@@ -42,4 +46,9 @@ create table public.timovo_driver_payout_audit (
  provider_reference text,
  event_key text not null unique,
  details jsonb not null default '{}'::jsonb
+);
+
+create table public.timovo_driver_payout_recipients (
+ driver_id uuid primary key references public.drivers(id),
+ recipient_code text not null unique
 );
