@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'trip-share.html'
       - 'scripts/check_inline_js.py'
+      - 'scripts/validate_dashboard_ux.mjs'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
     paths:
@@ -34,3 +35,5 @@ jobs:
           node-version: '22'
       - name: Syntax-check inline JavaScript
         run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Validate compact passenger, driver and admin dashboards
+        run: node scripts/validate_dashboard_ux.mjs
