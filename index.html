@@ -4843,13 +4843,15 @@ function prefillPreviousBooking(item){
 }
 let latestPassengerBookingsLoad=0;
 async function loadBookingsInternal(loadId){
- if(!currentUser)return;
+ if(!currentUser||window.timovoAccountRole!=="passenger")return;
  const userId=currentUser.id;
+ const role=window.timovoAccountRole;
+ const isCurrentPassengerBookingsLoad=()=>loadId===latestPassengerBookingsLoad&&currentUser?.id===userId&&window.timovoAccountRole===role&&role==="passenger";
  const {data,error}=await db.from("bookings")
   .select("id,service_type,pickup,destination,city,state,vehicle_type,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
- if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+ if(!isCurrentPassengerBookingsLoad())return;
  const history=document.getElementById("bookingHistory");
  if(error){history.textContent="Unable to load your bookings right now. Check your connection and refresh.";return;}
  if(!data.length){history.textContent="You have not made any bookings yet.";return;}
@@ -4858,18 +4860,18 @@ async function loadBookingsInternal(loadId){
   .select("id,booking_id,driver_id,offered_fare,status,created_at,vehicle:vehicles(id,vehicle_type,make,model,color,plate_number,verification_status)")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
- if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+ if(!isCurrentPassengerBookingsLoad())return;
  if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
  const {data:paymentAttempts,error:paymentError}=await db.from("trip_payment_attempts")
   .select("booking_id,status,amount,amount_refunded,paid_at,refunded_at,created_at")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
- if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+ if(!isCurrentPassengerBookingsLoad())return;
  if(paymentError){history.textContent="Your bookings loaded, but payment status could not be checked. Refresh to try again.";return;}
  const {data:refundRequests,error:refundError}=await db.from("trip_refund_requests")
   .select("booking_id,status,amount,created_at")
   .in("booking_id",ids).order("created_at",{ascending:false});
- if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+ if(!isCurrentPassengerBookingsLoad())return;
  if(refundError){history.textContent="Your bookings loaded, but refund status could not be checked. Refresh to try again.";return;}
  const refundByBooking=new Map();
  (refundRequests||[]).forEach(request=>{if(!refundByBooking.has(request.booking_id))refundByBooking.set(request.booking_id,request);});
@@ -4889,7 +4891,7 @@ async function loadBookingsInternal(loadId){
   const {data:rows,error:locationError}=await db.from("driver_locations")
    .select("booking_id,latitude,longitude,updated_at")
    .in("booking_id",activeBookingIds);
-  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+  if(!isCurrentPassengerBookingsLoad())return;
   if(!locationError)locationRows=rows||[];
  }
  const locationsByBooking=new Map(locationRows.map(row=>[row.booking_id,row]));
@@ -4899,7 +4901,7 @@ async function loadBookingsInternal(loadId){
  await Promise.all(assignedActiveBookings.map(async item=>{
   try{
    const identity=await db.rpc("customer_get_assigned_driver_details",{p_booking_id:item.id});
-   if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+   if(!isCurrentPassengerBookingsLoad())return;
    driverIdentityByBooking.set(item.id,identity);
    // Reveal pickup credentials only after both the assigned driver and the
    // exact vehicle bound to this booking are confirmed as approved.
@@ -4909,10 +4911,10 @@ async function loadBookingsInternal(loadId){
    }
   }catch(_){driverIdentityByBooking.set(item.id,{data:null,error:true});}
  }));
- if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+ if(!isCurrentPassengerBookingsLoad())return;
  history.innerHTML="";
  for(const item of data){
-  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
+  if(!isCurrentPassengerBookingsLoad()||window.timovoAccountRole!=="passenger")return;
   const div=document.createElement("div");div.className="bookingitem";div.dataset.bookingId=item.id;div.dataset.tripStatus=item.status;
   const heading=document.createElement("strong");
   heading.textContent=item.service_type.toUpperCase()+" · "+item.status.toUpperCase();
@@ -5465,14 +5467,14 @@ async function loadBookingsInternal(loadId){
     await Promise.all(bookingOffers.map(async offer=>{
       try{
         const {data,error}=await db.rpc("customer_get_driver_offer_summary",{p_booking_id:item.id,p_driver_id:offer.driver_id});
-        if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+        if(!isCurrentPassengerBookingsLoad())return;
         if(!error&&data)offerSummaries.set(offer.id,data);
       }catch(_){}
     }));
   }
   // Offer-summary RPCs can finish after sign-out or account switching.
   // Never render a previous passenger's booking cards into the next session.
-  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
+  if(!isCurrentPassengerBookingsLoad()||window.timovoAccountRole!=="passenger")return;
   const eligibleOffers=bookingOffers.filter(offer=>
     offerSummaries.get(offer.id)?.verified_driver===true&&offerSummaries.get(offer.id)?.dispatch_ready===true&&offer.vehicle?.verification_status==="approved"
   );
@@ -5817,11 +5819,29 @@ async function loadBookings(){
  const userId=currentUser?.id||null;
  try{
   await syncDispatchRealtime();
-  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+  if(!isCurrentPassengerBookingsLoad())return;
   await loadBookingsInternal(loadId);
  }
  catch(_){
-  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
+  if(!isCurrentPassengerBookingsLoad())return;
+  const history=document.getElementById("bookingHistory");
+  if(history)history.textContent="Your bookings could not be confirmed because the connection was interrupted. Check your connection and refresh My bookings.";
+ }
+}
+
+async function loadBookings(){
+ const loadId=++latestPassengerBookingsLoad;
+ const userId=currentUser?.id||null;
+ const role=window.timovoAccountRole;
+ const isCurrentPassengerBookingsLoad=()=>loadId===latestPassengerBookingsLoad&&currentUser?.id===userId&&window.timovoAccountRole===role&&role==="passenger";
+ if(!isCurrentPassengerBookingsLoad())return;
+ try{
+  await syncDispatchRealtime();
+  if(!isCurrentPassengerBookingsLoad())return;
+  await loadBookingsInternal(loadId);
+ }
+ catch(_){
+  if(!isCurrentPassengerBookingsLoad())return;
   const history=document.getElementById("bookingHistory");
   if(history)history.textContent="Your bookings could not be confirmed because the connection was interrupted. Check your connection and refresh My bookings.";
  }
