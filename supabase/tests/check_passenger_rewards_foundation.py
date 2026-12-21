@@ -20,9 +20,10 @@ refund_baseline = Path("supabase/migrations/202612100014_paystack_refund_reconci
 ledger_hardening = Path("supabase/migrations/20261221121055_passenger_rewards_ledger_service_role_append_only.sql").read_text()
 trip_award_index = Path("supabase/migrations/20261221121523_passenger_rewards_one_trip_award_per_booking.sql").read_text()
 smoke = Path("supabase/tests/passenger_rewards_migration_smoke.sql").read_text()
+observation_migration = Path("supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql").read_text()
 checks.update({
     "refund snapshot history is private": "create table private.paystack_refund_reconciliation_snapshots" in refund,
-    "refund snapshots are unique per payment timestamp": "unique (payment_attempt_id, provider_updated_at)" in refund,
+    "refund snapshots are unique per observation timestamp": "unique (payment_attempt_id, provider_updated_at)" in refund and "rename column provider_updated_at to observed_at" in observation_migration and "unique (payment_attempt_id, observed_at)" in observation_migration,
     "refund snapshot RLS and browser access are locked down": "enable row level security" in refund and "from public, anon, authenticated, service_role" in refund,
     "trusted reconciliation appends snapshots": "insert into private.paystack_refund_reconciliation_snapshots" in refund,
     "reconciliation RPC remains service-role-only": "revoke all on function public.reconcile_paystack_refund_totals" in refund_baseline and "to service_role" in refund_baseline,
@@ -42,7 +43,6 @@ checks.update({
     "refund claim records original request status": 'request_status:"approved"|"processing"|"needs_attention"|"processed"' in refund_helper,
 })
 
-observation_migration = Path("supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql").read_text()
 webhook_helpers = Path("supabase/functions/paystack-webhook/helpers.ts").read_text()
 admin_helpers = Path("supabase/functions/admin-submit-trip-refund/refund_submission_helpers.ts").read_text()
 webhook_index = Path("supabase/functions/paystack-webhook/index.ts").read_text()
