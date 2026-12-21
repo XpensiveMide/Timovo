@@ -47,6 +47,10 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
         self.assertIn("create trigger timovo_award_completed_ride_points", MIGRATION)
         self.assertIn("least(floor(fare / 100)::bigint, 5000)", MIGRATION)
 
+    def test_points_are_limited_to_ngn_fares_and_referral_requires_points(self):
+        self.assertIn("upper(coalesce(new.currency, '')) = 'NGN'", MIGRATION)
+        self.assertIn("if referrer is not null and awarded_points > 0 then", MIGRATION)
+
     def test_no_client_supplied_points_or_fare_award_rpc(self):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
 
