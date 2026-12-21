@@ -165,6 +165,12 @@ Deno.serve(async (req) => {
         p_currency: attempt.currency, p_provider_updated_at: providerTotals.updatedAt,
       });
       if (reconcileError) return new Response("Refund processed but payment totals need reconciliation", { status: 500 });
+      // Once the authoritative cumulative refund total is stored, reverse the
+      // corresponding driver net and platform fee if trip earnings were posted.
+      const { error: earningsRefundError } = await admin.rpc("timovo_reconcile_trip_refund", {
+        p_payment_reference: transactionReference,
+      });
+      if (earningsRefundError) return new Response("Refund totals are recorded but trip earnings need reconciliation", { status: 500 });
     }
     return new Response("OK", { status: 200 });
   }
