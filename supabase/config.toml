@@ -11,3 +11,12 @@ verify_jwt = false
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+# Internal payout worker authenticates with a dedicated high-entropy secret header.
+# It is disabled by default in the function itself and must not be publicly exposed.
+[functions.timovo-process-driver-payouts]
+verify_jwt = false
+
+# Driver bank registration still requires a valid signed-in Supabase user session.
+[functions.timovo-register-payout-recipient]
+verify_jwt = true
