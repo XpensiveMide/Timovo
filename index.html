@@ -12625,6 +12625,43 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script>
+<style id="timovo-driver-dashboard-hierarchy">
+#driverDashboard{min-width:0}
+#driverDashboard .driver-visual-banner,#driverDashboard .driver-photo-sticker{display:none!important}
+#driverDashboard .driver-dashboard-heading{margin:0 0 8px}
+#driverDashboard .timovo-driver-disclosure{margin:8px 0;border:1px solid #dce4dc;border-radius:13px;background:#fffefa;color:#203b34;overflow:hidden}
+#driverDashboard .timovo-driver-disclosure>summary{cursor:pointer;padding:14px 15px;font-size:14px;font-weight:750;list-style-position:inside}
+#driverDashboard .timovo-driver-disclosure[open]>summary{border-bottom:1px solid #e3e8e0}
+#driverDashboard .timovo-driver-disclosure-body{padding:10px}
+#driverDashboard #driverAvailability,#driverDashboard #driverActiveTrips,#driverDashboard #driverOpenBookings{margin:8px 0}
+#driverDashboard button{min-height:44px}
+#driverDashboard input,#driverDashboard select,#driverDashboard textarea{font-size:16px}
+@media(max-width:600px){#driverDashboard{padding:12px!important}#driverDashboard .driverjob{padding:10px!important}}
+</style>
+<script>
+(function(){
+ function setup(){
+  const dash=document.getElementById('driverDashboard');
+  if(!dash||dash.dataset.hierarchyReady)return;
+  dash.dataset.hierarchyReady='true';
+  function disclose(id,label){
+   const el=document.getElementById(id);if(!el||!dash.contains(el))return;
+   const d=document.createElement('details');d.className='timovo-driver-disclosure';
+   const summary=document.createElement('summary');summary.textContent=label;d.appendChild(summary);
+   const body=document.createElement('div');body.className='timovo-driver-disclosure-body';d.appendChild(body);
+   el.before(d);body.appendChild(el);
+   if(id==='driverAiPanel'){
+    const sync=()=>{d.hidden=el.classList.contains('hidden');};
+    sync();new MutationObserver(sync).observe(el,{attributes:true,attributeFilter:['class']});
+   }
+  }
+  disclose('driverWeeklyGoals','Weekly goals & earnings');
+  disclose('driverCompletedTrips','Completed trips');
+  disclose('driverAiPanel','Driver AI assistant');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
 </body>
 </html>
 
