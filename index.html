@@ -6239,6 +6239,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
   <div id="driverWeeklyGoals"></div>
+  <details class="bookingitem" id="timovoDriverFinancePanel"><summary style="cursor:pointer;font-weight:800">Earnings & payouts <small class="muted">Private financial summary</small></summary><div id="timovoDriverFinanceContent" style="display:grid;gap:9px;margin-top:12px"><p class="muted">Open to load your earnings summary.</p></div></details>
   <div id="driverOpenBookings" role="region" aria-label="Available driver booking requests" aria-live="polite" aria-atomic="false"></div>
   <div id="driverActiveTrips" role="region" aria-label="Driver active trips" aria-live="polite" aria-atomic="false"></div>
   <div id="driverCompletedTrips"></div>
@@ -11247,6 +11248,41 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   if(!error)await loadSavedPlaces();
  };
  el("timovoSavedPlacesPanel")?.addEventListener("toggle",function(){if(this.open)loadSavedPlaces();});
+})();
+</script>
+
+
+<script>
+(function(){
+ const panel=document.getElementById("timovoDriverFinancePanel");
+ const content=document.getElementById("timovoDriverFinanceContent");
+ if(!panel||!content)return;
+ let loadedUser=null;
+ const money=value=>"₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+ async function load(){
+  const user=typeof currentUser!=="undefined"?currentUser:null;
+  if(!user?.id){content.textContent="Sign in with your driver account to view financial records.";return;}
+  if(loadedUser===user.id)return;
+  loadedUser=user.id;content.textContent="Loading your financial summary…";
+  const {data,error}=await db.rpc("timovo_get_my_driver_financials");
+  if(error){loadedUser=null;content.textContent="Your financial summary is not available yet. Please try again later.";return;}
+  if(!data?.driver_found){content.textContent="No driver account is linked to this sign-in.";return;}
+  const summary=document.createElement("div");
+  summary.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
+  const cards=[["Available balance",data.available_balance],["Total earnings",data.gross_earnings],["Pending payouts",data.pending_payouts],["Paid / reversed",data.paid_or_reversed]];
+  cards.forEach(([label,value])=>{const card=document.createElement("div");card.className="offeritem";const small=document.createElement("small");small.className="muted";small.textContent=label.toUpperCase();const strong=document.createElement("strong");strong.style.display="block";strong.textContent=money(value);card.append(small,strong);summary.append(card);});
+  const recentTitle=document.createElement("strong");recentTitle.textContent="Recent ledger entries";
+  const recent=document.createElement("div");
+  if(!data.recent_entries?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No earnings entries have been posted yet.";recent.append(empty);}
+  else data.recent_entries.forEach(entry=>{const row=document.createElement("div");row.className="offeritem";row.style.margin="5px 0";const label=document.createElement("strong");label.textContent=String(entry.entry_type||"Entry").replaceAll("_"," ");const amount=document.createElement("span");amount.style.cssText="float:right;font-weight:800";amount.textContent=money(entry.amount);const detail=document.createElement("small");detail.className="muted";detail.style.display="block";detail.textContent=entry.description||new Date(entry.created_at).toLocaleDateString("en-NG");row.append(label,amount,detail);recent.append(row);});
+  const payoutTitle=document.createElement("strong");payoutTitle.textContent="Payout requests";
+  const payouts=document.createElement("div");
+  if(!data.recent_payouts?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No payout requests yet. Payouts will become available after payment and bank-transfer verification are enabled.";payouts.append(empty);}
+  else data.recent_payouts.forEach(item=>{const row=document.createElement("p");row.className="muted";row.textContent=money(item.amount)+" · "+String(item.status).replaceAll("_"," ");payouts.append(row);});
+  content.replaceChildren(summary,recentTitle,recent,payoutTitle,payouts);
+ }
+ panel.addEventListener("toggle",()=>{if(panel.open)load();});
+ window.addEventListener("timovo-auth-changed",()=>{loadedUser=null;if(panel.open)load();});
 })();
 </script>
 
