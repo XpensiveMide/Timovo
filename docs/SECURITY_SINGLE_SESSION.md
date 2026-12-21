@@ -4,47 +4,57 @@ TIMOVO requires one active authenticated session per account across every phone,
 
 ## Application behavior in this branch
 
-- After a successful password sign-in, TIMOVO calls Supabase Auth `signOut({ scope: "others" })` to revoke other refresh-token sessions while preserving the newly authenticated session.
+- After successful password sign-in, TIMOVO calls Supabase Auth `signOut({ scope: "others" })` to revoke other refresh-token sessions while preserving the newly authenticated session.
 - If revocation fails, TIMOVO signs out the new local session and stops account entry rather than silently allowing a second login.
 - A newly created account that immediately receives a session follows the same rule.
 - An explicit user sign-out is local to the current session.
 
 ## Current project plan
 
-The connected TIMOVO Supabase organization was checked on 21 December 2026 and is currently on the **Free** plan. Supabase documents its native **Single session per user** setting as available on Pro plans and above, so that project-level setting is not currently available. TIMOVO should not require a paid-plan upgrade if the same security guarantee can be enforced safely at the database and API layers.
+The connected TIMOVO Supabase organization was checked on 21 December 2026 and is currently on the **Free** plan. Supabase documents its native **Single session per user** setting as available on Pro plans and above, so that project-level setting is not currently available.
 
 Reference: https://supabase.com/docs/guides/auth/sessions
 
-## Server-side enforcement path for the Free plan
+## Server-side enforcement work in this branch
 
-Supabase documents that each access-token JWT contains a `session_id` claim matching `auth.sessions.id`. It also documents that sessions affected by sign-out are removed from `auth.sessions`, and that sensitive operations can reject a JWT whose session row no longer exists.
+Supabase JWTs contain a `session_id` claim matching `auth.sessions.id`. A session revoked by sign-out is removed from `auth.sessions`; protected operations can therefore reject old, unexpired JWTs by checking that their session row still exists.
 
-The implementation should therefore:
+A new migration has been added to this branch only:
 
-1. Add a narrowly scoped, non-exposed session-validation helper that checks the authenticated `auth.uid()`, the JWT `session_id`, and the matching `auth.sessions` row. Fail closed when any value is missing or the row no longer exists.
-2. Add **restrictive** RLS policies for authenticated access on all user-data tables and private Storage objects, preserving existing ownership, participant, admin-MFA, and public-anonymous access rules.
-3. Audit and guard every authenticated-callable `SECURITY DEFINER` RPC, because those functions can bypass ordinary table RLS. The production catalog currently reports **50** public `SECURITY DEFINER` functions executable by the authenticated role; each must be classified as user-facing, internal, or trigger-only and protected appropriately.
-4. Add the same live-session validation before any Edge Function uses the service-role client for a user-initiated operation. The current authenticated payment/refund functions call `auth.getUser(token)`, but user identity verification alone does not establish that the session row still exists.
-5. Keep webhook and scheduled background functions separate: they use provider signatures or server-side credentials rather than a user's browser session and must not be blocked by a user-session check.
-6. Verify that a newly signed-in device can still operate normally and that the displaced device is denied on its next protected database/API operation, even while its old JWT has not expired.
+`supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql`
 
-The helper must use a fixed/empty search path, fully qualified object names, minimal grants, and no client-supplied user or session ID. Never expose a service-role key. Do not remove or weaken existing RLS policies.
+It:
+- creates `private.timovo_session_is_active()`, a narrowly scoped SECURITY DEFINER helper with a fixed search path and minimal execute grant;
+- checks `auth.uid()`, the JWT `session_id`, and the matching `auth.sessions` row, failing closed for missing or malformed claims;
+- adds a **restrictive** authenticated-only RLS policy to every RLS-enabled table in the public schema at migration time. Restrictive policies are ANDed with existing permissive policies and do not grant access themselves.
+
+The production catalog currently has 25 public tables with RLS enabled. This migration has **not** been applied to production and has not yet been executed against a disposable local database. It does not yet cover Storage object policies.
+
+## Remaining security work before release
+
+1. Audit and guard every authenticated-callable `SECURITY DEFINER` RPC. The production catalog currently reports **50** public SECURITY DEFINER functions executable by authenticated users. Some are user-facing and some are admin-gated, internal, or trigger-only; classify each and enforce the live-session check wherever a user JWT can invoke it. Do not blindly alter all 50.
+2. Add live-session validation before each user-authenticated Edge Function uses a service-role client. The authenticated payment/refund functions call `auth.getUser(token)`, but identity verification alone does not establish that the session row still exists.
+3. Review Storage bucket policies and add equivalent checks to private document and upload access without breaking legitimate upload/download flows.
+4. Keep Paystack webhooks and scheduled background functions separate: they use provider signatures or server-side credentials, not a user's browser session.
+5. Test the migration and all privileged paths against a disposable Supabase environment before any production application.
+
+The helper uses fully qualified object names, a fixed search path, and no client-supplied user or session ID. Never expose a service-role key. Do not remove or weaken existing RLS policies.
 
 ## JWT limitation
 
-The displaced access-token JWT remains cryptographically valid until its `exp` time. The database session-row check provides immediate rejection for operations that actually consult it; it does not erase cached data already displayed on a device or protect unguarded service-role code. Review every privileged path before claiming complete enforcement. Do not shorten JWT expiry below Supabase's ordinary five-minute minimum recommendation without assessing refresh load and long-running requests.
+The displaced access-token JWT remains cryptographically valid until its `exp` time. The database session-row check rejects operations that actually consult it; it does not erase cached data already displayed on a device or protect unguarded RPCs, Storage policies, or service-role code. Review every privileged path before claiming complete enforcement. Do not shorten JWT expiry below Supabase's ordinary five-minute minimum recommendation without assessing refresh load and long-running requests.
 
 ## Release and verification checklist
 
-1. Implement and test the session helper and restrictive policies in a migration branch; do not apply them directly to production during development.
-2. Guard all 50 authenticated-callable `SECURITY DEFINER` functions or document and prove why any specific function is not user-callable.
-3. Add session-row validation to each user-authenticated Edge Function that uses service-role access.
+1. Run the migration in a disposable Supabase environment and test valid, missing, malformed, and revoked session claims.
+2. Guard all authenticated-callable SECURITY DEFINER functions or document why a specific function is not user-callable.
+3. Add and test the session check for private Storage access and every user-authenticated service-role Edge Function.
 4. Confirm the production JWT expiry and document the residual token window.
 5. Test passenger: Phone A → Phone B; Phone B → browser; browser → phone.
 6. Repeat the same sequence for a driver account.
 7. On the displaced device, verify protected reads and writes are rejected immediately by the server, and refresh signs the user out.
-8. Verify the new session can still read its own profile, passenger bookings or driver workspace, messages, and permitted actions.
-9. Verify ordinary sign-out on one device does not revoke the current account's future login ability.
+8. Verify the new session can still access its own profile, bookings/workspace, messages, and permitted actions.
+9. Verify ordinary sign-out on one device does not revoke a later login.
 10. Do not release if a displaced session can still perform protected operations.
 
 No existing account, profile, booking, message, verification record, or financial record needs to be deleted or migrated for this feature.
