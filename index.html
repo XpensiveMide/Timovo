@@ -6000,11 +6000,11 @@ async function loadBookingsInternal(loadId){
         const fareLabel="₦"+confirmationFare.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
         const driverLabel=String(driverName.textContent||"TIMOVO driver").trim();
         const confirmOffer=window.confirm(
-          "Confirm this driver and fare?\\n\\nDriver: "+driverLabel+
-          "\\nFare: "+fareLabel+
-          "\\nVehicle: "+confirmationVehicle+
-          "\\nRegistration plate: "+confirmationPlate+
-          "\\n\\nOnly continue if these details are correct."
+          "Confirm this driver and fare?\n\nDriver: "+driverLabel+
+          "\nFare: "+fareLabel+
+          "\nVehicle: "+confirmationVehicle+
+          "\nRegistration plate: "+confirmationPlate+
+          "\n\nOnly continue if these details are correct."
         );
         if(!confirmOffer)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
