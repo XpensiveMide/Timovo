@@ -39,7 +39,8 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
     def test_referral_bonus_requires_pending_referral_record(self):
         self.assertIn("and status = 'pending';", MIGRATION)
         self.assertIn("where referred_user_id = new.customer_id", MIGRATION)
-        self.assertIn("if found then\\n        insert into public.passenger_reward_ledger", MIGRATION)
+        self.assertIn("""if found then
+        insert into public.passenger_reward_ledger""", MIGRATION)
 
     def test_no_client_supplied_points_or_fare_award_rpc(self):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
