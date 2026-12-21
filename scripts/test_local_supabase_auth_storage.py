@@ -93,7 +93,8 @@ def main():
         email = f"{role}-{run_tag}@timovo.invalid"
         _, created, _ = request(
             "POST", f"{api}/auth/v1/admin/users",
-            {**service_headers}, {"email": email, "password": password, "email_confirm": True},
+            {**service_headers}, {"email": email, "password": password, "email_confirm": True,
+             "user_metadata": {"full_name": f"TIMOVO CI {role}", "phone": f"+234800{run_tag[:7]}"}},
             expected={200, 201}
         )
         user_id = (created.get("user") or created).get("id")
