@@ -12681,6 +12681,25 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
  #adminDashboard section.bookingitem>div:first-child{gap:7px!important}
 }
 </style>
+<style id="timovo-admin-disclosure-polish">
+#adminDashboard .timovo-admin-disclosure{margin:9px 0;border:1px solid #dce4dc;border-radius:14px;background:#fffefa;color:#203b34;overflow:hidden}
+#adminDashboard .timovo-admin-disclosure>summary{cursor:pointer;padding:14px 15px;font-size:14px;font-weight:800;list-style-position:inside}
+#adminDashboard .timovo-admin-disclosure[open]>summary{border-bottom:1px solid #e3e8e0}
+#adminDashboard .timovo-admin-disclosure>section{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+</style>
+<script>
+(function(){
+ function setup(){
+  const dash=document.getElementById('adminDashboard');
+  const panel=document.getElementById('adminRefundQueue');
+  if(!dash||!panel||!dash.contains(panel)||panel.parentElement?.classList.contains('timovo-admin-disclosure'))return;
+  const details=document.createElement('details');details.className='timovo-admin-disclosure';
+  const summary=document.createElement('summary');summary.textContent='Payment refunds & review queue';
+  details.appendChild(summary);panel.before(details);details.appendChild(panel);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
 </body>
 </html>
 
