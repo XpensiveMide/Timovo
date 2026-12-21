@@ -267,7 +267,7 @@ def main():
         "pg_catalog.row_security_active('public.vehicles'::regclass) AS rls_active; "
         "SELECT policyname, permissive, cmd, roles, qual, with_check "
         "FROM pg_policies WHERE schemaname='public' AND tablename='vehicles' ORDER BY policyname; "
-        "DO \\$vehicle_diag\\$ "
+        "DO $vehicle_diag$ "
         "DECLARE v_state text; v_message text; "
         "BEGIN "
         "  BEGIN "
@@ -279,7 +279,7 @@ def main():
         "    RAISE NOTICE 'DIRECT_VEHICLE_INSERT=FAIL SQLSTATE=% MESSAGE=%', v_state, v_message; "
         "  END; "
         "END "
-        "\\$vehicle_diag\\$; "
+        " $vehicle_diag$; "
         "ROLLBACK;"
     )
     diagnostic = subprocess.run(
