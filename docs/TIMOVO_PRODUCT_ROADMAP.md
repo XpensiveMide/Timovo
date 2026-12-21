@@ -232,3 +232,13 @@ Work toward the single integrated acceptance gate above. Fix architectural and w
 - Safety report submission and history responses are bound to the initiating user **and** workspace role. If the same account switches between passenger and driver workspaces while a request is in flight, the stale response is discarded.
 - Added `scripts/test_trip_safety_report_contract.mjs` and wired it into both push and pull-request CI path filters and steps.
 - Read-only live Supabase inspection confirmed the server allow-list and reporter/booking-participant authorization. No production database, customer data, deployment, or settings were changed.
+
+
+## Passenger booking workspace isolation — 21 December 2026
+
+- The passenger booking-history loader now captures the initiating user and workspace role. It checks both after every asynchronous database/realtime step, including booking, offer, payment, refund, driver identity, pickup-code and location reads.
+- If the user switches from the passenger workspace to another workspace while a request is in flight, stale passenger data and errors are discarded instead of being rendered into the other workspace.
+- The outer realtime-sync wrapper applies the same identity, role and request-sequence guard, preventing stale retries and duplicate loader definitions.
+- Extended `scripts/test_cancelled_booking_recovery.mjs` to assert passenger-only access and repeated identity/role checks throughout the loader.
+- GitHub Actions run #50703092885 passed: inline JavaScript syntax and all six regression test steps succeeded.
+- This is a frontend race-condition fix, not a replacement for database RLS/RPC authorization. No production data or settings were changed.
