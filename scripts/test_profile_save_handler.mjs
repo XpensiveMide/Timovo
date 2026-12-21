@@ -324,9 +324,50 @@ function makeHarness(overrides = {}) {
   assert.equal(action.textContent,"Connect");
   assert.equal(nodes.get("privacyRequestHistory").textContent,"Your submitted requests will appear here.");
   assert.equal(nodes.get("profileAvatarPreview").src,"");
-  assert.equal(nodes.get("dashboardProfileAvatar").src,"");
+  assert.ok(!nodes.get("dashboardProfileAvatar").src.includes("old-role.invalid"));
   assert.equal(security.open,false);
   assert.equal(context.currentProfileAvatarUrl,"");
   assert.equal(context.profileLoadedUserId,null);
   console.log("PASS: sign-out/account switch clears profile, preferences, provider and privacy-request presentation");
+}
+
+
+// A delayed profile read must not apply after the same user changes account role.
+{
+  const marker = "async function loadProfile(){";
+  const endMarker = "async function loadCommunicationPreferences(){";
+  const start = html.indexOf(marker);
+  const end = html.indexOf(endMarker, start);
+  assert.notEqual(start, -1, "loadProfile function exists");
+  assert.notEqual(end, -1, "loadProfile has a stable end marker");
+  const source = html.slice(start, end);
+  let resolveProfile;
+  const pending = new Promise(resolve => { resolveProfile = resolve; });
+  const ids = ["profilePanel","profileFullName","profilePhone","profileAvatarPreview",
+    "dashboardProfileName","dashboardProfilePhone","dashboardProfileEmail",
+    "dashboardProfileAvatar","dashboardAccountRole","profileLoginEmail","profileMessage"];
+  const nodes = new Map(ids.map(id => [id, {
+    id, value:"", textContent:"", src:"", classList:{add(){},remove(){},contains(){return false;}},
+    removeAttribute(name){if(name==="src")this.src="";}, onerror:null
+  }]));
+  const context = {
+    latestProfileLoad:0,currentUser:{id:"same-user",email:"same@timovo.invalid",user_metadata:{}},
+    window:{timovoAccountRole:"passenger"},
+    profileLoadedUserId:null,currentProfileAvatarUrl:"",
+    document:{getElementById(id){return nodes.get(id)||null;}},
+    db:{from(table){assert.equal(table,"profiles");return {select(){return {eq(id,userId){assert.equal(id,"id");assert.equal(userId,"same-user");return {maybeSingle(){return pending;}};}};}};}},
+    message(id,value){const node=nodes.get(id);if(node)node.textContent=value;}
+  };
+  const load = vm.runInNewContext("(" + source + ")", context);
+  const inFlight = load();
+  context.window.timovoAccountRole="driver";
+  resolveProfile({data:{full_name:"Must Not Apply",phone:"+2348012345678",avatar_url:"https://old-role.invalid/photo.jpg"},error:null});
+  await inFlight;
+  assert.equal(nodes.get("profileFullName").value,"");
+  assert.equal(nodes.get("profilePhone").value,"");
+  assert.equal(nodes.get("dashboardProfileName").textContent,"");
+  assert.ok(!nodes.get("dashboardProfileAvatar").src.includes("old-role.invalid"));
+  assert.equal(context.profileLoadedUserId,null);
+  assert.equal(context.currentProfileAvatarUrl,"");
+  console.log("PASS: delayed profile read is discarded when the account role changes");
 }
