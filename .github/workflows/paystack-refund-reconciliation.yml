@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
-      - "supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql"
+      - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"

@@ -65,6 +65,6 @@ jobs:
       - name: Apply private Paystack refund snapshot history
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221122148_paystack_refund_reconciliation_snapshot_history.sql
       - name: Rename Paystack refund timestamp to observation time
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql
       - name: Verify migration behavior
         run: psql -v ON_ERROR_STOP=1 --set=verify_only=1 -f supabase/tests/passenger_rewards_migration_smoke.sql
