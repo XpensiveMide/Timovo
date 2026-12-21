@@ -32,7 +32,7 @@ end
 $success$;
 
 do $failure$
-declare r jsonb; n integer;
+declare r jsonb; n integer; v_status text;
 begin
  r:=public.timovo_finalize_driver_payout('10000000-0000-0000-0000-000000000002','tmv_fail_1','failed',null,'provider declined');
  if r->>'status'<>'failed' then raise exception 'Failure was not recorded: %',r; end if;
