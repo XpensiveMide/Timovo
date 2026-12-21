@@ -66,10 +66,11 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Driver active-trip workflow and passenger ratings.
 - **Driver performance summary:** completed trips, gross agreed-fare volume and average gross fare for the last 30 days. It is explicitly not represented as take-home pay or a payout statement.
 - **Completed-trip payment visibility:** drivers can see only the latest online payment state for trips assigned to them, including verified, pending, failed and refunded outcomes. It does not expose payment references or payer details. Cash collection is explicitly not represented as tracked.
+- **Weekly driver goals:** drivers can set a weekly completed-trip target and a gross-agreed-fare target, then track real completed trips against the current Nigeria-time week. Gross fare is clearly separated from take-home earnings and payouts.
 
 ### Still to build
 - Driver earnings ledger showing gross fares, platform fees, adjustments, refunds and actual payouts separately.
-- Driver goals and weekly/monthly performance insights.
+- Monthly performance insights and configurable destination/service preferences for matching.
 - Demand heat maps based on real, privacy-safe demand.
 - Tips, driver rewards and fuel/maintenance partner offers.
 - Transparent payout history and dispute resolution.
