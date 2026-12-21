@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
   const reference = `TIMOVO_${crypto.randomUUID().replaceAll("-", "")}`;
   const { data: attempt, error: insertError } = await admin.from("trip_payment_attempts").insert({
     booking_id: booking.id, payer_id: userData.user.id, provider: "paystack", provider_reference: reference,
-    .idempotency_key: idempotencyKey, amount: amountNaira, currency: "NGN", status: "pending",
+    idempotency_key: idempotencyKey, amount: amountNaira, currency: "NGN", status: "pending",
   }).select("id").single();
   if (insertError || !attempt) {
     // A parallel request may have reserved this booking or reused the same idempotency key.
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
   const callbackUrl = allowedOrigin ? `${origin}/?payment=return` : "https://timovo.pages.dev/?payment=return";
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
-    headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": body.idempotency_key },
+    headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ email: userData.user.email, amount: amountKobo, currency: "NGN", reference, callback_url: callbackUrl, metadata: { booking_id: booking.id, timovo_payment_reference: reference } }),
   });
   const result = await response.json().catch(() => ({}));
