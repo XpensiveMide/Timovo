@@ -2815,6 +2815,51 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){#bookingForm *,#bookingMessage *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-service-selection-and-live-network-v3">
+/* Service choice and live-network visual hierarchy. Selection and location behaviour remain untouched. */
+#services{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;align-items:stretch}
+#services>.service{position:relative;display:flex;min-width:0;min-height:142px;flex-direction:column;align-items:stretch;gap:9px;padding:9px;border:1px solid #e2e9e0;border-radius:14px;background:#fff;text-align:left;color:#304638;box-shadow:0 4px 14px rgba(26,49,36,.035);transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+#services>.service:hover{border-color:#c4d2bd;box-shadow:0 8px 18px rgba(26,49,36,.08);transform:translateY(-1px)}
+#services>.service.active{border:2px solid #a58a52;padding:8px;background:linear-gradient(155deg,#fffefa,#f5f8f1);box-shadow:0 0 0 3px rgba(165,138,82,.11),0 8px 20px rgba(26,49,36,.06)}
+#services>.service.active:after{content:"✓ Selected";position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:20px;background:#254b39;color:#fff;font-size:8px;font-weight:900;letter-spacing:.02em}
+#services>.service .service-photo{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:86px;min-height:86px;overflow:hidden;border-radius:9px;background:#eef2eb}
+#services>.service .service-photo img{width:100%;height:100%;object-fit:cover;display:block}
+#services>.service .service-photo .timovo-icon{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(255,255,255,.65);border-radius:9px;background:rgba(255,255,255,.92);color:#294b39;backdrop-filter:blur(8px)}
+#services>.service .service-photo .timovo-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#services>.service>b{display:block;padding:0 2px 2px;color:#2b4435;font-size:11px;font-weight:850;line-height:1.35;overflow-wrap:anywhere}
+#services>.service.active>b{color:#1e4934}
+#passengerLiveAvailability{min-width:0;padding:14px;border:1px solid #e1e9df;border-radius:16px;background:linear-gradient(145deg,#fffefa,#f5f8f3);box-shadow:0 7px 22px rgba(25,49,37,.045)}
+#passengerLiveAvailability .timovo-live-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+#passengerLiveAvailability .timovo-live-kicker{color:#9a8250;font-size:9px;font-weight:900;letter-spacing:.14em}
+#passengerLiveAvailability .timovo-live-head h3{margin:4px 0;color:#244634;font-size:18px;letter-spacing:-.035em}
+#passengerLiveAvailability #passengerLiveStatus{margin:0;color:#6c786d;font-size:10px;line-height:1.55}
+#passengerLiveAvailability .timovo-live-indicator{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:6px 9px;border:1px solid #dce8dc;border-radius:30px;background:#f4f9f3;color:#3b6849;font-size:9px;font-weight:900;letter-spacing:.08em}
+#passengerLiveAvailability .timovo-live-indicator i{width:7px;height:7px;border-radius:50%;background:#48a36a;box-shadow:0 0 0 3px rgba(72,163,106,.13)}
+#passengerLiveAvailability .timovo-live-map{width:100%;min-height:205px;max-height:330px;overflow:hidden;border:1px solid #dfe7dc;border-radius:12px;background:#edf2ea}
+#passengerLiveAvailability .timovo-live-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;margin:9px 1px;color:#68766a;font-size:9px}
+#passengerLiveAvailability .timovo-live-legend span{display:inline-flex;align-items:center;gap:5px}
+#passengerLiveAvailability .timovo-live-legend i{display:inline-block;width:8px;height:8px;border-radius:50%}
+#passengerLiveAvailability .timovo-live-legend .timovo-live-you{background:#b18d4f}
+#passengerLiveAvailability .timovo-live-legend .timovo-live-driver{background:#39865a}
+#passengerLiveAvailability #passengerLiveDriverList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+#passengerLiveAvailability #passengerLiveDriverList>*{min-width:0;padding:10px;border:1px solid #e2e9df;border-radius:10px;background:#fff;overflow-wrap:anywhere}
+#passengerLiveAvailability .timovo-live-refresh{min-height:42px;width:100%;border-radius:9px;font-size:10px;font-weight:850}
+@media(max-width:900px){#services{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}
+@media(max-width:620px){
+ #services{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #services>.service{min-height:124px;padding:7px;border-radius:12px}
+ #services>.service.active{padding:6px}
+ #services>.service .service-photo{height:78px;min-height:78px}
+ #services>.service>b{font-size:10px}
+ #services>.service.active:after{top:6px;right:6px;padding:4px 6px;font-size:7px}
+ #passengerLiveAvailability{padding:10px;border-radius:13px}
+ #passengerLiveAvailability .timovo-live-head h3{font-size:16px}
+ #passengerLiveAvailability .timovo-live-map{min-height:180px}
+ #passengerLiveAvailability #passengerLiveDriverList{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){#services>.service{transition:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
