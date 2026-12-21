@@ -16,6 +16,7 @@ on:
       - "index.html"
       - "docs/SECURITY_SINGLE_SESSION.md"
       - "supabase/migrations/**"
+      - "supabase/tests/**"
       - ".github/workflows/timovo-single-session-validation.yml"
 
 jobs:
