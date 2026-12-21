@@ -161,6 +161,7 @@ function makeHarness(overrides = {}) {
   };
   const context = {
     currentUser: restoredUser,
+    latestProfileLoad: 0,
     currentProfileAvatarUrl: "",
     window: { timovoAccountRole: "driver" },
     document: { getElementById(id){ return nodes.get(id) || null; } },
@@ -199,7 +200,7 @@ function makeHarness(overrides = {}) {
    "dashboardProfileEmail","dashboardProfileAvatar","dashboardAccountRole"].forEach(id =>
      nodes.set(id, { id, value: "", textContent: "", src: "", classList: { add(){}, remove(){} } }));
   const context = {
-    currentUser: null, currentProfileAvatarUrl: "",
+    currentUser: null, latestProfileLoad: 0, currentProfileAvatarUrl: "",
     window: { timovoAccountRole: "driver" },
     document: { getElementById(id){ return nodes.get(id) || null; } },
     db: { from(){ throw new Error("no database read should occur without a signed-in user"); } },
