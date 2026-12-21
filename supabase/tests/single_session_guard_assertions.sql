@@ -84,6 +84,10 @@ begin
     and p.prosecdef
     and has_function_privilege('authenticated',p.oid,'EXECUTE')
     and p.proname <> 'get_public_trip_share'
+    -- Trigger handlers are not RPC entry points. Some hosted auth/storage
+    -- triggers are absent from the schema-only CI snapshot, so identify them
+    -- by their trigger return type rather than pg_trigger visibility alone.
+    and p.prorettype <> 'trigger'::regtype
     and not exists (select 1 from pg_trigger t where t.tgfoid = p.oid and not t.tgisinternal)
     and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid))=0;
 
