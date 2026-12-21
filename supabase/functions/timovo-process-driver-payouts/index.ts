@@ -31,50 +31,28 @@ Deno.serve(async (req) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const outcomes: Array<Record<string, unknown>> = [];
 
-  async function recordFailure(row: any, reason: string) {
-    const safeReason = reason.slice(0, 300);
-    const { error: updateError } = await admin.from("timovo_driver_payout_requests")
-      .update({ status: "failed", transfer_failure_reason: safeReason, processed_at: new Date().toISOString() })
-      .eq("id", row.request_id ?? row.id).eq("status", "processing");
-    if (updateError) throw updateError;
-    await admin.from("timovo_driver_payout_audit").upsert({
-      payout_request_id: row.request_id ?? row.id, action: "transfer_failed",
-      from_status: "processing", to_status: "failed",
-      provider_reference: row.provider_reference,
-      event_key: "payout:" + (row.request_id ?? row.id) + ":transfer_failed",
-      details: { reason: safeReason },
-    }, { onConflict: "event_key", ignoreDuplicates: true });
-    outcomes.push({ request_id: row.request_id ?? row.id, status: "failed" });
+  async function recordFailure(row: any, reason: string, result: "failed" | "reversed" = "failed") {
+    const { data, error } = await admin.rpc("timovo_finalize_driver_payout", {
+      p_request_id: row.request_id ?? row.id,
+      p_provider_reference: row.provider_reference,
+      p_result: result,
+      p_transfer_code: row.transfer_code ?? null,
+      p_reason: reason.slice(0, 300),
+    });
+    if (error || !data?.finalized) throw error ?? new Error("Payout failure could not be finalized");
+    outcomes.push({ request_id: row.request_id ?? row.id, status: data.status });
   }
 
   async function recordSuccess(row: any, transferCode?: string | null) {
-    const id = row.request_id ?? row.id;
-    const { data: request, error: requestError } = await admin.from("timovo_driver_payout_requests")
-      .select("id,driver_id,amount,currency,status,provider_reference")
-      .eq("id", id).maybeSingle();
-    if (requestError || !request) throw new Error("Payout request could not be loaded for settlement");
-    if (request.status === "paid") return;
-    const { error: ledgerError } = await admin.from("timovo_driver_earnings_ledger").upsert({
-      driver_id: request.driver_id, amount: -Math.abs(Number(request.amount)),
-      entry_type: "payout_debit", currency: request.currency,
-      idempotency_key: "payout-transfer:" + id + ":debit",
-      description: "Confirmed Paystack driver withdrawal " + String(request.provider_reference ?? "").slice(0, 100),
-    }, { onConflict: "idempotency_key", ignoreDuplicates: true });
-    if (ledgerError) throw ledgerError;
-    const { error: updateError } = await admin.from("timovo_driver_payout_requests")
-      .update({ status: "paid", transfer_code: transferCode ?? undefined,
-        transfer_completed_at: new Date().toISOString(), processed_at: new Date().toISOString(),
-        transfer_failure_reason: null })
-      .eq("id", id).in("status", ["processing", "failed"]);
-    if (updateError) throw updateError;
-    await admin.from("timovo_driver_payout_audit").upsert({
-      payout_request_id: id, action: "transfer_succeeded",
-      from_status: request.status, to_status: "paid",
-      provider_reference: request.provider_reference,
-      event_key: "payout:" + id + ":transfer_succeeded",
-      details: { amount: request.amount, currency: request.currency },
-    }, { onConflict: "event_key", ignoreDuplicates: true });
-    outcomes.push({ request_id: id, status: "paid" });
+    const { data, error } = await admin.rpc("timovo_finalize_driver_payout", {
+      p_request_id: row.request_id ?? row.id,
+      p_provider_reference: row.provider_reference,
+      p_result: "success",
+      p_transfer_code: transferCode ?? row.transfer_code ?? null,
+      p_reason: null,
+    });
+    if (error || !data?.finalized) throw error ?? new Error("Payout success could not be finalized");
+    outcomes.push({ request_id: row.request_id ?? row.id, status: data.status });
   }
 
   async function verifyTransfer(row: any) {
@@ -98,7 +76,7 @@ Deno.serve(async (req) => {
     }
     const status = String(transfer.status ?? "").toLowerCase();
     if (status === "success") await recordSuccess(row, String(transfer.transfer_code ?? row.transfer_code ?? ""));
-    else if (status === "failed" || status === "reversed") await recordFailure(row, "Paystack confirmed transfer status: " + status);
+    else if (status === "failed" || status === "reversed") await recordFailure(row, "Paystack confirmed transfer status: " + status, status as "failed" | "reversed");
     else outcomes.push({ request_id: row.request_id ?? row.id, status: "processing" });
   }
 
@@ -181,7 +159,7 @@ Deno.serve(async (req) => {
       }, { onConflict: "event_key", ignoreDuplicates: true });
       const status = String(transfer.status ?? "").toLowerCase();
       if (status === "success") await recordSuccess(row, transferCode);
-      else if (status === "failed" || status === "reversed") await recordFailure(row, "Paystack transfer response status: " + status);
+      else if (status === "failed" || status === "reversed") await recordFailure(row, "Paystack transfer response status: " + status, status as "failed" | "reversed");
       else outcomes.push({ request_id: row.request_id, status: "processing" });
     }
     return json({ enabled: true, processed: outcomes.length, outcomes });
