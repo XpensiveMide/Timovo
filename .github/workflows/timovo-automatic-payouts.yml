@@ -1,0 +1,49 @@
+name: TIMOVO automatic driver payout processor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: timovo-automatic-driver-payouts
+  cancel-in-progress: false
+
+jobs:
+  process-payouts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check payout worker configuration
+        id: config
+        env:
+          WORKER_URL: ${{ secrets.TIMOVO_PAYOUT_WORKER_URL }}
+          WORKER_SECRET: ${{ secrets.TIMOVO_PAYOUT_WORKER_SECRET }}
+        run: |
+          if [ -z "$WORKER_URL" ] || [ -z "$WORKER_SECRET" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Payout worker secrets are not configured; no request was sent."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Invoke the protected payout worker
+        if: steps.config.outputs.configured == 'true'
+        env:
+          WORKER_URL: ${{ secrets.TIMOVO_PAYOUT_WORKER_URL }}
+          WORKER_SECRET: ${{ secrets.TIMOVO_PAYOUT_WORKER_SECRET }}
+        run: |
+          case "$WORKER_URL" in
+            https://*) ;;
+            *) echo "Worker URL must use HTTPS."; exit 1 ;;
+          esac
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --url "$WORKER_URL" \
+            --header "x-timovo-payout-secret: $WORKER_SECRET" \
+            --header "content-type: application/json" \
+            --data '{}' \
+            --max-time 90
