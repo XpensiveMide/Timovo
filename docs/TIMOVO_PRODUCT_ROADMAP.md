@@ -242,3 +242,12 @@ Work toward the single integrated acceptance gate above. Fix architectural and w
 - Extended `scripts/test_cancelled_booking_recovery.mjs` to assert passenger-only access and repeated identity/role checks throughout the loader.
 - GitHub Actions run #50703092885 passed: inline JavaScript syntax and all six regression test steps succeeded.
 - This is a frontend race-condition fix, not a replacement for database RLS/RPC authorization. No production data or settings were changed.
+
+
+## Passenger saved places — 21 December 2026
+
+- Added an account-backed saved-place panel to the passenger account area. Passengers can save up to 10 named locations, review them, remove them, and reuse them in the booking form.
+- Saved pickup locations populate the pickup address and pickup state/town selectors. Saved destinations populate the destination address; state/town selectors are populated when the passenger is booking an intercity journey. The passenger must review the form and submit manually.
+- The staged Supabase migration uses owner-scoped RLS, authenticated CRUD only, a database-enforced ten-location limit, and a database-side check that the owning profile is a passenger/customer account.
+- UI asynchronous actions are bound to the initiating user and passenger workspace. The saved-place migration is not applied to production, and the live website has not been deployed with this change.
+- Added migration and UI regression tests and wired both into push and pull-request CI. GitHub has not reported a workflow run for the latest development head yet; passing status is therefore unverified.
