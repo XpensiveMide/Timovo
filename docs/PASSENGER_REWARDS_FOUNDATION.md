@@ -17,7 +17,7 @@ Status: disabled storage foundation only. This change does not activate a reward
 - Trip completion is performed by `public.driver_update_trip_status`: it locks the booking, checks the assigned driver, requires the trip to be in progress, verifies the passenger pickup code before trip start, and writes `status = 'completed'` with `trip_completed_at`.
 - Online payment success is recorded only after Paystack verification through the service-role-only `record_verified_paystack_success` RPC.
 - Refund totals are reconciled from Paystack by the service-role-only `reconcile_paystack_refund_totals` RPC. It locks the payment attempt, rejects totals above the original payment, ignores stale provider updates, and rejects conflicting totals with the same provider timestamp.
-- The refund reconciliation RPC stores a cumulative refunded amount and latest provider update timestamp on the payment attempt. It does not persist a durable event row for each individual provider refund.
+- The refund reconciliation RPC stores the latest cumulative refunded amount and provider update timestamp on the payment attempt, and now also appends each accepted cumulative snapshot to the private `private.paystack_refund_reconciliation_snapshots` history table. A unique payment-attempt/timestamp key makes repeated identical snapshots idempotent. Stale snapshots are ignored and same-current-timestamp conflicting totals fail closed. These records are aggregate observations, not individual refund events.
 - `trip_refund_requests` is the passenger/admin request workflow. Its requested or approved state is not proof that money was refunded; even a request marked processed must not replace the verified Paystack refund aggregate as the financial source of truth.
 - These signals are suitable inputs for a future trusted award processor, but no automatic awards or reversals are enabled.
 
@@ -26,7 +26,7 @@ Status: disabled storage foundation only. This change does not activate a reward
 - The payment attempt row must be locked while recording the refund snapshot and writing any corresponding rewards reversal, so concurrent retries cannot apply the same delta twice.
 - Provider timestamps must be monotonic: stale snapshots must not reduce the recorded cumulative total, and same-timestamp conflicting totals must fail closed.
 - A refund request, admin approval, or unverified provider status must never create a points reversal.
-- Because the current payment table retains only the latest cumulative refund total (not individual refund event IDs), do not pretend that it provides per-refund event identity. If event-level audit or dispute tracing is required, add a dedicated immutable refund-reconciliation event table before enabling rewards reversals.
+- The new private snapshot history preserves accepted cumulative observations but still does not establish individual refund-event identity. Do not infer per-refund IDs or event-level traceability from these aggregate snapshots. If event-level audit or dispute tracing is required, extend the integration using durable provider refund IDs from verified Paystack records before enabling rewards reversals.
 - Partial reversal rounding, whether refunds reverse points proportionally, and treatment of fees/discounts must be defined alongside the earning formula before implementation. Do not guess these rules.
 
 ## Deliberately not implemented or activated
@@ -42,7 +42,7 @@ Status: disabled storage foundation only. This change does not activate a reward
 1. Product owner approves earning and redemption rules, limits, expiry, rounding, and funding.
 2. Trusted transactional RPCs atomically write the ledger and update account totals.
 3. Eligibility requires verified trip completion and a defined payment/settlement policy; partial and full refunds must reverse rewards proportionately and idempotently.
-4. Add durable refund snapshot/event audit if per-refund traceability is required; process only verified cumulative deltas under a payment-row lock.
+4. Use the private append-only cumulative snapshot history as the audit baseline; add provider-ID-level event records only when verified individual refund IDs are available. Process only verified cumulative deltas under a payment-row lock.
 5. Referral abuse controls, support/admin audit, suspension, and safe adjustment flows are tested.
 6. Disposable PostgreSQL tests cover concurrency, duplicate events, reversals, stale/conflicting refund snapshots, and privilege boundaries.
 7. A separate release decision authorizes production migration and later activation.
