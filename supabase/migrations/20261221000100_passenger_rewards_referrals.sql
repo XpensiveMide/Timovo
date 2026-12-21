@@ -87,6 +87,24 @@ create trigger timovo_create_passenger_reward_account
   after insert on auth.users
   for each row execute function public.timovo_create_passenger_reward_account();
 
+create or replace function public.timovo_get_my_rewards()
+returns table(points_balance bigint, lifetime_points bigint, tier text, referral_code text)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare caller_id uuid := auth.uid();
+begin
+  if caller_id is null then raise exception 'Authentication required'; end if;
+  insert into public.passenger_reward_accounts(user_id, referral_code)
+  values (caller_id, 'TIMO' || upper(substr(replace(caller_id::text, '-', ''), 1, 10)))
+  on conflict (user_id) do nothing;
+  return query
+    select a.points_balance, a.lifetime_points, a.tier, a.referral_code
+    from public.passenger_reward_accounts a where a.user_id = caller_id;
+end;
+$;
+
 create or replace function public.timovo_set_passenger_referral(p_referral_code text)
 returns boolean
 language plpgsql
@@ -196,7 +214,7 @@ create trigger timovo_award_completed_ride_points
   after update of status on public.bookings
   for each row execute function public.timovo_award_completed_ride_points();
 
-revoke all on function public.timovo_create_passenger_reward_account() from public, anon, authenticated;
+revoke all on function public.timovo_get_my_rewards() from public, anon;\ngrant execute on function public.timovo_get_my_rewards() to authenticated;\nrevoke all on function public.timovo_create_passenger_reward_account() from public, anon, authenticated;
 revoke all on function public.timovo_award_completed_ride_points() from public, anon, authenticated;
 revoke all on function public.timovo_set_passenger_referral(text) from public, anon;
 grant execute on function public.timovo_set_passenger_referral(text) to authenticated;
