@@ -4789,8 +4789,8 @@ async function applyPassengerReferralCode(){
  if(data&&input)input.value="";
 }
 
-function prefillCancelledBooking(item){
- if(!item||!currentUser||window.timovoAccountRole!=="passenger")return;
+function prefillPreviousBooking(item){
+ if(!item||!["cancelled","completed"].includes(item.status)||!currentUser||window.timovoAccountRole!=="passenger")return;
  const form=document.getElementById("bookingForm");
  const pickup=document.getElementById("pickup");
  const destination=document.getElementById("destination");
@@ -4834,7 +4834,7 @@ function prefillCancelledBooking(item){
  if(pinClear)pinClear.classList.add("hidden");
  form.scrollIntoView({behavior:"smooth",block:"start"});
  const status=document.getElementById("bookingMessage");
- if(status)status.textContent="Your cancelled journey has been copied into a new request. Check the pickup town, destination, vehicle and current availability, then submit only if the details are correct.";
+ if(status)status.textContent=(item.status==="cancelled"?"Your cancelled journey":"Your previous completed journey")+" has been copied into a new request. Check the pickup town, destination, vehicle and current availability, then submit only if the details are correct.";
 }
 let latestPassengerBookingsLoad=0;
 async function loadBookingsInternal(loadId){
@@ -5730,12 +5730,12 @@ async function loadBookingsInternal(loadId){
     };
     div.appendChild(cancel);
   }
-  if(item.status==="cancelled"){
+  if(item.status==="cancelled"||item.status==="completed"){
    const rebook=document.createElement("button");
    rebook.type="button";
    rebook.className="secondary";
    rebook.textContent="Book this route again";
-   rebook.addEventListener("click",()=>prefillCancelledBooking(item));
+   rebook.addEventListener("click",()=>prefillPreviousBooking(item));
    div.appendChild(rebook);
   }
   history.appendChild(div);
