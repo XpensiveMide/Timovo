@@ -1,0 +1,27 @@
+name: TIMOVO profile-save refresh regression
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "scripts/test_profile_save_handler.mjs"
+      - ".github/workflows/profile-save-refresh-regression.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: timovo-profile-save-refresh-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  profile-handler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+      - name: Run isolated profile-save handler regression
+        run: node scripts/test_profile_save_handler.mjs
