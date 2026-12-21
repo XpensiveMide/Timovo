@@ -1,0 +1,68 @@
+name: TIMOVO driver payout lifecycle SQL tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/20261221230000_atomic_driver_payout_finalization.sql"
+      - "supabase/tests/driver_payout_finalization_*.sql"
+      - ".github/workflows/driver-payout-lifecycle.yml"
+  push:
+    branches:
+      - "feature/timovo-rewards-referrals-foundation"
+    paths:
+      - "supabase/migrations/20261221230000_atomic_driver_payout_finalization.sql"
+      - "supabase/tests/driver_payout_finalization_*.sql"
+      - ".github/workflows/driver-payout-lifecycle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  payout-finalizer-postgres-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Prepare isolated payout fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/driver_payout_finalization_setup.sql
+
+      - name: Apply payout finalizer migration to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261221230000_atomic_driver_payout_finalization.sql
+
+      - name: Test payout lifecycle, idempotency and permissions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/driver_payout_finalization_test.sql
