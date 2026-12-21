@@ -198,6 +198,8 @@ The complete platform is ready for controlled launch only when all of these work
 10. The same test run verifies the connected web experience on a phone-sized screen and desktop; no public launch claim is made until driver supply and human support are operational in the first activated towns.
 
 ### Current known release blockers
+- Live Supabase security advisors (read-only check, 21 Dec 2026) report leaked-password protection disabled, one anonymous SECURITY DEFINER trip-share RPC, 50 authenticated-callable SECURITY DEFINER RPCs requiring function-by-function authorization review, five private-schema RLS/no-policy notices, and 43 unused-index notices. These are recorded in [SECURITY_HARDENING_REGISTER.md](SECURITY_HARDENING_REGISTER.md). No broad revocations, policies, index removals, or Auth setting changes are safe without individual review and regression tests.
+- GitHub Actions returned no workflow run for the current PR head at the time of the check. The PR is not CI-verified until a current run completes successfully.
 - The 11 December operational snapshot recorded one approved driver and zero approved drivers marked available; refresh live counts before any launch decision.
 - The repository's staging plan says a separate hosted Supabase staging project is not confirmed and the full hosted passenger/driver/payment test has not been performed.
 - Verify the database RPC contract and all passenger-facing surfaces enforce driver-set pricing with no passenger bidding or counteroffers.
