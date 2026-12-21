@@ -19,7 +19,7 @@ begin
  if v_role<>'service_role' then
   raise exception 'Trusted payout worker required' using errcode='42501';
  end if;
- if p_result not in ('success','failed','reversed') then raise exception 'Invalid transfer result'; end if;
+ if p_result is null or p_result not in ('success','failed','reversed') then raise exception 'Invalid transfer result'; end if;
  select * into v_payout from public.timovo_driver_payout_requests
  where id=p_request_id for update;
  if not found then raise exception 'Payout request not found'; end if;
