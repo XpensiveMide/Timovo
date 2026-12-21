@@ -324,7 +324,7 @@ function makeHarness(overrides = {}) {
   assert.equal(action.textContent,"Connect");
   assert.equal(nodes.get("privacyRequestHistory").textContent,"Your submitted requests will appear here.");
   assert.equal(nodes.get("profileAvatarPreview").src,"");
-  assert.equal(nodes.get("dashboardProfileAvatar").src,"");
+  assert.match(nodes.get("dashboardProfileAvatar").src,/^data:image\\/svg\\+xml/);
   assert.equal(security.open,false);
   assert.equal(context.currentProfileAvatarUrl,"");
   assert.equal(context.profileLoadedUserId,null);
