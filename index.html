@@ -1717,6 +1717,51 @@ footer{margin-top:24px;padding:24px 16px;line-height:1.7}
 }
 </style>
 
+
+<style id="timovo-mobile-form-and-content-layout">
+/* Readable mobile forms: compact vertical rhythm without shrinking controls. */
+@media(max-width:700px){
+ #bookingForm{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:10px!important;margin-top:10px!important;padding:12px!important;border-radius:14px!important
+ }
+ #bookingForm>.field,#bookingForm>.row,#bookingForm>#checkJourneyOptions,
+ #bookingForm>#journeyOptions,#bookingForm>button[type="submit"],#bookingForm>p{
+  width:100%!important;max-width:100%!important;grid-column:auto!important
+ }
+ #bookingForm>.row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
+ #bookingForm label{font-size:10px!important;letter-spacing:.06em!important;margin-bottom:5px!important}
+ #bookingForm input,#bookingForm select,#bookingForm textarea{
+  width:100%!important;min-height:46px!important;height:auto!important;padding:11px 12px!important;
+  font-size:16px!important;line-height:1.35!important;border-radius:10px!important
+ }
+ #bookingForm .muted{font-size:11px!important;line-height:1.45!important;margin:5px 0 0!important}
+ #bookingForm button{min-height:44px!important;font-size:12px!important}
+ #account input,#account select,#account textarea,
+ #accountSettingsHub input,#accountSettingsHub select,#accountSettingsHub textarea{
+  min-height:46px!important;height:auto!important;padding:11px 12px!important;font-size:16px!important
+ }
+ #account .timovo-auth-shell{width:100%;max-width:none}
+ #account .timovo-auth-intro{margin-bottom:12px}
+ #account .timovo-auth-intro h3{font-size:23px!important;line-height:1.2}
+ #account .timovo-auth-intro p{font-size:12px!important;line-height:1.5}
+ #account .timovo-auth-mode button,#account .timovo-auth-methods button{min-height:42px!important;font-size:11px!important}
+ #account .timovo-auth-trust{font-size:10px!important;line-height:1.4!important}
+ .timovo-public-actions{display:flex;flex-wrap:wrap;gap:8px}
+ .timovo-public-actions button{flex:1 1 145px;max-width:none!important}
+ .timovo-promise-strip{padding:12px!important;gap:6px!important;line-height:1.45}
+ #driverRecruitment{padding:12px!important}
+ #driverRecruitment .driver-public-ai{padding:12px!important}
+ #driverRecruitment input,#driverRecruitment select,#driverRecruitment textarea{font-size:16px!important;min-height:46px!important}
+ #adminDashboard .ct-main input,#adminDashboard .ct-main select,#adminDashboard .ct-main textarea{font-size:16px!important;min-height:44px!important}
+}
+@media(min-width:701px){
+ #bookingForm{align-items:start}
+ #bookingForm>.field{min-width:0}
+ #account .timovo-auth-shell{max-width:520px}
+}
+</style>
+
 </head>
 <body>
 <header class="top">
