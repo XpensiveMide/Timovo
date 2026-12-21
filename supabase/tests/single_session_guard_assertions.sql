@@ -30,14 +30,14 @@ begin
     end if;
   end if;
   if to_regprocedure('public.fixture_sql_setof()') is not null then
-    execute 'select array_agg(value order by value) from public.fixture_sql_setof() as value'
+    execute 'select count(*) from public.fixture_sql_setof()'
       into v_unguarded;
     if v_unguarded <> 2 then
       raise exception 'A guarded SETOF SQL SECURITY DEFINER function returned incorrect rows';
     end if;
   end if;
   if to_regprocedure('public.fixture_sql_table()') is not null then
-    execute 'select array_agg(result order by result) from public.fixture_sql_table()'
+    execute 'select count(*) from public.fixture_sql_table() where result = 42'
       into v_unguarded;
     if v_unguarded <> 1 then
       raise exception 'A guarded TABLE SQL SECURITY DEFINER function returned incorrect rows';
