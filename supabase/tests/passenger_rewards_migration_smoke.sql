@@ -14,6 +14,9 @@ as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$
 create function private.timovo_session_is_active() returns boolean
 language sql stable
 as $$ select coalesce(current_setting('test.session_active', true), 'false') = 'true' $$;
+grant usage on schema auth, private to authenticated;
+grant execute on function auth.uid() to authenticated;
+grant execute on function private.timovo_session_is_active() to authenticated;
 \endif
 
 \if :{?verify_only}
@@ -21,7 +24,6 @@ do $$
 declare
   v_user uuid := '11111111-1111-4111-8111-111111111111';
   v_other uuid := '22222222-2222-4222-8222-222222222222';
-  v_count integer;
 begin
   if (select enabled from public.passenger_rewards_program where id=1) is distinct from false then
     raise exception 'Rewards programme must remain disabled';
@@ -67,4 +69,40 @@ begin
     raise exception 'Authenticated must not be able to update rewards accounts';
   end if;
 end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select set_config('test.session_active','true',false);
+do $$
+begin
+  if (select count(*) from public.passenger_rewards_accounts) <> 1 then
+    raise exception 'Passenger must see exactly their own rewards account';
+  end if;
+  if (select count(*) from public.passenger_rewards_ledger) <> 1 then
+    raise exception 'Passenger must see their own ledger entry';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+do $$
+begin
+  if (select count(*) from public.passenger_rewards_accounts) <> 1 then
+    raise exception 'Second passenger must see only their own rewards account';
+  end if;
+  if (select count(*) from public.passenger_rewards_ledger) <> 0 then
+    raise exception 'Second passenger must not see another passenger ledger';
+  end if;
+end $$;
+
+select set_config('test.session_active','false',false);
+do $$
+begin
+  if (select count(*) from public.passenger_rewards_accounts) <> 0 then
+    raise exception 'Inactive session must not read rewards account';
+  end if;
+  if (select count(*) from public.passenger_rewards_ledger) <> 0 then
+    raise exception 'Inactive session must not read rewards ledger';
+  end if;
+end $$;
+reset role;
 \endif
