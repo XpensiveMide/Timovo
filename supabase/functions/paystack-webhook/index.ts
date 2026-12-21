@@ -105,52 +105,18 @@ Deno.serve(async (req) => {
     const verifiedStatus = String(transfer.status ?? "").toLowerCase();
     const payoutId = payout.id;
     const transferCode = String(transfer.transfer_code ?? payout.transfer_code ?? "");
-    if (verifiedStatus === "success") {
-      const { error: ledgerError } = await admin.from("timovo_driver_earnings_ledger").upsert({
-        driver_id: payout.driver_id, amount: -Math.abs(Number(payout.amount)),
-        entry_type: "payout_debit", currency: payout.currency,
-        idempotency_key: "payout-transfer:" + payoutId + ":debit",
-        description: "Confirmed Paystack driver withdrawal " + transferReference,
-      }, { onConflict: "idempotency_key", ignoreDuplicates: true });
-      if (ledgerError) return new Response("Transfer succeeded but driver ledger needs reconciliation", { status: 500 });
-      const { error: payoutUpdateError } = await admin.from("timovo_driver_payout_requests")
-        .update({ status: "paid", transfer_code: transferCode || null,
-          transfer_completed_at: new Date().toISOString(), processed_at: new Date().toISOString(),
-          transfer_failure_reason: null })
-        .eq("id", payoutId).in("status", ["processing", "failed"]);
-      if (payoutUpdateError) return new Response("Transfer succeeded but payout status needs reconciliation", { status: 500 });
-      const { error: auditError } = await admin.from("timovo_driver_payout_audit").upsert({
-        payout_request_id: payoutId, action: "transfer_succeeded",
-        from_status: payout.status, to_status: "paid", provider_reference: transferReference,
-        event_key: "payout:" + payoutId + ":transfer_succeeded",
-        details: { amount: payout.amount, currency: payout.currency },
-      }, { onConflict: "event_key", ignoreDuplicates: true });
-      if (auditError) return new Response("Transfer succeeded but audit trail needs reconciliation", { status: 500 });
-      return new Response("Transfer reconciled", { status: 200 });
-    }
-    if (verifiedStatus === "failed" || verifiedStatus === "reversed") {
-      if (payout.status === "paid" || verifiedStatus === "reversed") {
-        const { error: reversalError } = await admin.from("timovo_driver_earnings_ledger").upsert({
-          driver_id: payout.driver_id, amount: Math.abs(Number(payout.amount)),
-          entry_type: "adjustment", currency: payout.currency,
-          idempotency_key: "payout-transfer:" + payoutId + ":reversal",
-          description: "Reversed Paystack driver withdrawal " + transferReference,
-        }, { onConflict: "idempotency_key", ignoreDuplicates: true });
-        if (reversalError) return new Response("Transfer reversal needs driver ledger reconciliation", { status: 500 });
+    if (verifiedStatus === "success" || verifiedStatus === "failed" || verifiedStatus === "reversed") {
+      const { data: finalized, error: finalizeError } = await admin.rpc("timovo_finalize_driver_payout", {
+        p_request_id: payoutId,
+        p_provider_reference: transferReference,
+        p_result: verifiedStatus,
+        p_transfer_code: transferCode || null,
+        p_reason: "Paystack confirmed transfer status: " + verifiedStatus,
+      });
+      if (finalizeError || !finalized?.finalized) {
+        return new Response("Verified transfer needs atomic ledger reconciliation", { status: 500 });
       }
-      const { error: failedUpdateError } = await admin.from("timovo_driver_payout_requests")
-        .update({ status: "failed", transfer_code: transferCode || null,
-          transfer_failure_reason: "Paystack confirmed transfer status: " + verifiedStatus,
-          processed_at: new Date().toISOString() }).eq("id", payoutId).neq("status", "failed");
-      if (failedUpdateError) return new Response("Transfer failed but payout status needs reconciliation", { status: 500 });
-      const { error: auditError } = await admin.from("timovo_driver_payout_audit").upsert({
-        payout_request_id: payoutId, action: "transfer_failed",
-        from_status: payout.status, to_status: "failed", provider_reference: transferReference,
-        event_key: "payout:" + payoutId + ":transfer_failed",
-        details: { provider_status: verifiedStatus },
-      }, { onConflict: "event_key", ignoreDuplicates: true });
-      if (auditError) return new Response("Transfer failed but audit trail needs reconciliation", { status: 500 });
-      return new Response("Transfer failure reconciled", { status: 200 });
+      return new Response("Transfer reconciled", { status: 200 });
     }
     return new Response("Transfer is still processing", { status: 200 });
   }
