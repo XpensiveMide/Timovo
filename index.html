@@ -2111,6 +2111,7 @@ function message(id,text){
 }
 
 let currentProfileAvatarUrl="";
+let profileLoadedUserId=null;
 let profilePhotoUploadInProgress=false;
 function timovoSignInIdentity(user){
  if(user?.email)return user.email;
@@ -2122,6 +2123,7 @@ async function loadProfile(){
  const loadId=++latestProfileLoad;
  const expectedUserId=currentUser?.id||null;
  const expectedRole=window.timovoAccountRole||null;
+ profileLoadedUserId=null;
  const panel=document.getElementById("profilePanel");
  const isProfileCurrent=()=>loadId===latestProfileLoad&&!!expectedUserId&&currentUser?.id===expectedUserId;
  if(!expectedUserId){if(panel)panel.classList.add("hidden");return;}
@@ -2133,7 +2135,12 @@ async function loadProfile(){
   if(!isProfileCurrent()||!profileUser?.id||profileUser.id!==expectedUserId)return;
   const {data,error}=await db.from("profiles").select("full_name,phone,avatar_url").eq("id",expectedUserId).maybeSingle();
   if(!isProfileCurrent())return;
-  const profile=data||{};
+  if(error||!data){
+   message("profileMessage","Your saved profile could not be verified from TIMOVO right now. Editing is paused to protect your saved details. Please refresh and try again.");
+   return;
+  }
+  profileLoadedUserId=expectedUserId;
+  const profile=data;
   const authProfile=profileUser.user_metadata||{};
   const hasSavedProfileDetails=!!(profile.full_name?.trim()||profile.phone?.trim()||profile.avatar_url?.trim());
   if(error)message("profileMessage","Your saved account details are being restored from your secure sign-in profile.");
@@ -2470,6 +2477,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  const nameField=document.getElementById("profileFullName");
  const phoneField=document.getElementById("profilePhone");
  if(!profileUserId){if(status)status.textContent="Sign in to update your profile.";return;}
+ if(profileLoadedUserId!==profileUserId){if(status)status.textContent="Your saved profile has not finished loading. Refresh the profile and try again before saving.";return;}
  if(!status||!button||!nameField||!phoneField){if(status)status.textContent="The profile form is unavailable. Refresh and try again.";return;}
  if(profilePhotoUploadInProgress){status.textContent="Please wait for your profile photo to finish uploading before saving.";return;}
  if(button.disabled)return;
@@ -9748,6 +9756,7 @@ function clearAccountScopedWorkspace() {
 
   timovoTrustedContacts = [];
   currentProfileAvatarUrl = "";
+  profileLoadedUserId = null;
   sharedLocationBookingIds = new Set();
 
   [
