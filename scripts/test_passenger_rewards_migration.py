@@ -26,6 +26,12 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
         self.assertIn("grant execute on function public.timovo_get_my_rewards() to authenticated", MIGRATION)
         self.assertIn("referrer = caller_id", MIGRATION)
 
+    def test_reward_activity_rpc_is_private_to_authenticated_owner(self):
+        self.assertIn("where l.user_id = auth.uid()", MIGRATION)
+        self.assertIn("limit 20", MIGRATION)
+        self.assertIn("grant execute on function public.timovo_get_my_reward_activity() to authenticated", MIGRATION)
+        self.assertIn("revoke all on function public.timovo_get_my_reward_activity() from public, anon", MIGRATION)
+
     def test_no_client_supplied_points_or_fare_award_rpc(self):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
 
