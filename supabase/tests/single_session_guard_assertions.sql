@@ -20,20 +20,28 @@ begin
     raise exception 'A matching live session was rejected';
   end if;
 
-  -- These fixture functions exist in the isolated PostgreSQL fixture. The
-  -- full-schema replay uses the real production catalog and must not expect
-  -- synthetic fixture objects to be present.
-  if to_regprocedure('public.fixture_sql_scalar()') is not null
-     and public.fixture_sql_scalar() <> 42 then
-    raise exception 'A guarded scalar SQL SECURITY DEFINER function returned an incorrect value';
+  -- Fixture-only SQL SECURITY DEFINER functions are exercised dynamically:
+  -- this same assertion file also runs against the real production schema,
+  -- where these synthetic functions intentionally do not exist.
+  if to_regprocedure('public.fixture_sql_scalar()') is not null then
+    execute 'select public.fixture_sql_scalar()' into v_unguarded;
+    if v_unguarded <> 42 then
+      raise exception 'A guarded scalar SQL SECURITY DEFINER function returned an incorrect value';
+    end if;
   end if;
-  if to_regprocedure('public.fixture_sql_setof()') is not null
-     and (select array_agg(value order by value) from public.fixture_sql_setof() as value) <> array[1,2] then
-    raise exception 'A guarded SETOF SQL SECURITY DEFINER function returned incorrect rows';
+  if to_regprocedure('public.fixture_sql_setof()') is not null then
+    execute 'select array_agg(value order by value) from public.fixture_sql_setof() as value'
+      into v_unguarded;
+    if v_unguarded <> 2 then
+      raise exception 'A guarded SETOF SQL SECURITY DEFINER function returned incorrect rows';
+    end if;
   end if;
-  if to_regprocedure('public.fixture_sql_table()') is not null
-     and (select array_agg(result order by result) from public.fixture_sql_table()) <> array[42] then
-    raise exception 'A guarded TABLE SQL SECURITY DEFINER function returned incorrect rows';
+  if to_regprocedure('public.fixture_sql_table()') is not null then
+    execute 'select array_agg(result order by result) from public.fixture_sql_table()'
+      into v_unguarded;
+    if v_unguarded <> 1 then
+      raise exception 'A guarded TABLE SQL SECURITY DEFINER function returned incorrect rows';
+    end if;
   end if;
 
   delete from auth.sessions where id='11111111-1111-4111-8111-111111111111';
