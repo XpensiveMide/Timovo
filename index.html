@@ -3550,6 +3550,20 @@ async function interpretSmartBooking(overridePrompt){
   if(!response.ok||!payload.ok||!payload.booking){const message=payload.error||"I couldn't prepare that journey just now. Please try again.";addTimovoAiMessage(message,"bot");status.textContent=message;return;}
   const booking=payload.booking;
   const previousDraft=timovoAiDraft;
+  if(payload.starts_new_journey===true){
+   document.getElementById("pickup").value="";
+   document.getElementById("destination").value="";
+   document.getElementById("scheduledAt").value="";
+   document.getElementById("journeyType").value="local";
+   updateIntercityFields();
+   document.getElementById("state").value="";
+   populateCities("");
+   document.getElementById("destinationState").value="";
+   populateDestinationCities("");
+   selectedService="ride";
+   document.getElementById("vehicle").value="Economy car";
+   smartBookingFutureIntent=false;
+  }
   timovoAiDraft=booking;
   applyAiJourneyType(booking);
   if(booking.pickup)document.getElementById("pickup").value=booking.pickup;
