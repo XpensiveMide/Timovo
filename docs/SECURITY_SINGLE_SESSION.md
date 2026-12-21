@@ -4,9 +4,11 @@ TIMOVO requires one active authenticated session per account across every phone,
 
 ## Application behavior in this branch
 
-- After successful password sign-in, TIMOVO calls Supabase Auth `signOut({ scope: "others" })` to revoke other refresh-token sessions while preserving the newly authenticated session.
-- If revocation fails, TIMOVO signs out the new local session and stops account entry rather than silently allowing a second login.
+- After successful password sign-in and phone OTP verification, TIMOVO calls Supabase Auth `signOut({ scope: "others" })` to revoke other refresh-token sessions while preserving the newly authenticated session.
 - A newly created account that immediately receives a session follows the same rule.
+- On page restoration, an existing `INITIAL_SESSION` is fenced before the account workspace is loaded. This also covers an email-confirmation link that returns an authenticated session.
+- If session revocation/validation fails during these entry paths, TIMOVO signs out the local session and stops account entry rather than silently allowing an unverified login.
+- Social sign-in remains disabled until its callback path can enforce the same policy.
 - An explicit user sign-out is local to the current session.
 
 ## Current project plan
