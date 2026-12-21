@@ -220,3 +220,12 @@ Deno.test("early processed events can match one open request without a saved pro
   const conflict = matchUniqueRefundRequest([{ ...rows[0], provider_refund_id: "902" }], 25000, "901", true);
   if (conflict !== null) throw new Error("Conflicting saved provider ID must be rejected");
 });
+
+Deno.test("processed webhook with no reference does not steal a same-amount open request", () => {
+  const rows = [
+    { id: "open", status: "processing", amount: 250, provider_refund_id: null },
+    { id: "done", status: "processed", amount: 250, provider_refund_id: null },
+  ];
+  const match = matchUniqueRefundRequest(rows, 25000, null, false, ["processing", "pending", "needs_attention", "processed"]);
+  if (match !== null) throw new Error("Ambiguous processed event must not select an open or completed request");
+});
