@@ -23,7 +23,7 @@ smoke = Path("supabase/tests/passenger_rewards_migration_smoke.sql").read_text()
 observation_migration = Path("supabase/migrations/20261221135000_paystack_refund_observation_timestamp.sql").read_text()
 checks.update({
     "refund snapshot history is private": "create table private.paystack_refund_reconciliation_snapshots" in refund,
-    "refund snapshots are unique per observation timestamp": "unique (payment_attempt_id, provider_updated_at)" in refund and "rename column provider_updated_at to observed_at" in observation_migration and "unique (payment_attempt_id, observed_at)" in observation_migration,
+    "refund snapshots are unique per observation timestamp": "unique (payment_attempt_id, provider_updated_at)" in refund and "rename column provider_updated_at to observed_at" in observation_migration and "rename constraint paystack_refund_snapshot_payment_timestamp_unique" in observation_migration and "paystack_refund_snapshot_payment_observation_unique" in observation_migration,
     "refund snapshot RLS and browser access are locked down": "enable row level security" in refund and "from public, anon, authenticated, service_role" in refund,
     "trusted reconciliation appends snapshots": "insert into private.paystack_refund_reconciliation_snapshots" in refund,
     "reconciliation RPC remains service-role-only": "revoke all on function public.reconcile_paystack_refund_totals" in refund_baseline and "to service_role" in refund_baseline,
