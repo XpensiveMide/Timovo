@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { data: staleRows, error: staleError } = await admin.rpc("timovo_recover_stale_driver_payouts", {
+    const { data: staleRows, error: staleError } = await admin.rpc("timovo_recover_stale_driver_payouts_v2", {
       p_age_minutes: 5, p_limit: 30,
     });
     if (staleError) throw staleError;
