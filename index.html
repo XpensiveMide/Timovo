@@ -11304,7 +11304,10 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   const payouts=document.createElement("div");
   if(!data.recent_payouts?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No payout requests yet. Payouts will become available after payment and bank-transfer verification are enabled.";payouts.append(empty);}
   else data.recent_payouts.forEach(item=>{const row=document.createElement("p");row.className="muted";row.textContent=money(item.amount)+" · "+String(item.status).replaceAll("_"," ");payouts.append(row);});
-  content.replaceChildren(summary,recentTitle,recent,requestTitle,requestBox,payoutTitle,payouts);
+  const auditTitle=document.createElement("strong");auditTitle.textContent="Withdrawal activity & audit trail";
+  const audit=document.createElement("div");
+  try{const {data:auditRows,error:auditError}=await db.rpc("timovo_get_my_payout_audit",{p_limit:10});if(auditError)throw auditError;if(!Array.isArray(auditRows)||!auditRows.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No withdrawal events recorded yet.";audit.append(empty);}else auditRows.forEach(event=>{const row=document.createElement("p");row.className="muted";row.textContent=money(event.amount)+" · "+String(event.action||"event").replaceAll("_"," ")+" · "+new Date(event.created_at).toLocaleString("en-NG");audit.append(row);});}catch(_){const unavailable=document.createElement("p");unavailable.className="muted";unavailable.textContent="Withdrawal audit history is temporarily unavailable.";audit.append(unavailable);}
+  content.replaceChildren(summary,recentTitle,recent,requestTitle,requestBox,payoutTitle,payouts,auditTitle,audit);
  }
  panel.addEventListener("toggle",()=>{if(panel.open)load();});
  window.addEventListener("timovo-auth-changed",()=>{loadedUser=null;if(panel.open)load();});
