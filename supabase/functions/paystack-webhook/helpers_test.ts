@@ -1,5 +1,6 @@
 import {
   aggregateProcessedRefunds,
+  matchUniqueRefundRequest,
   fetchAuthoritativeProcessedRefundTotal,
   fetchAllPaystackRefunds,
   hmacSha512,
@@ -189,4 +190,33 @@ Deno.test("refund aggregate fails closed when paginated history changes between 
     rejected = true;
   }
   if (!rejected || refundCalls !== 2) throw new Error("Changing refund history must fail closed");
+});
+
+Deno.test("matches duplicate processed webhook by exact provider refund ID when reference is omitted", () => {
+  const rows = [
+    { id: "a", status: "processed", amount: 250, provider_refund_id: "901" },
+    { id: "b", status: "processed", amount: 250, provider_refund_id: "902" },
+  ];
+  const exact = matchUniqueRefundRequest(rows, 25000, "902");
+  const wrong = matchUniqueRefundRequest(rows, 25000, "999");
+  if (exact?.id !== "b" || wrong !== null) throw new Error("Processed refund ID matching was not exact");
+});
+
+Deno.test("uses amount-only processed fallback only when unique and provider ID is absent", () => {
+  const unique = [{ id: "a", status: "processed", amount: 250, provider_refund_id: null }];
+  const ambiguous = [...unique, { id: "b", status: "processed", amount: 250, provider_refund_id: null }];
+  if (matchUniqueRefundRequest(unique, 25000)?.id !== "a") throw new Error("Unique no-ID fallback failed");
+  if (matchUniqueRefundRequest(ambiguous, 25000) !== null) throw new Error("Ambiguous no-ID fallback was accepted");
+  if (matchUniqueRefundRequest(unique, 25000, "901") !== null) throw new Error("Missing provider ID must not satisfy an ID-bearing event");
+});
+
+Deno.test("early processed events can match one open request without a saved provider ID", () => {
+  const rows = [
+    { id: "a", status: "processing", amount: 250, provider_refund_id: null },
+    { id: "b", status: "processing", amount: 300, provider_refund_id: null },
+  ];
+  const match = matchUniqueRefundRequest(rows, 25000, "901", true);
+  if (match?.id !== "a") throw new Error("Exact amount should uniquely identify the open request");
+  const conflict = matchUniqueRefundRequest([{ ...rows[0], provider_refund_id: "902" }], 25000, "901", true);
+  if (conflict !== null) throw new Error("Conflicting saved provider ID must be rejected");
 });
