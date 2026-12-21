@@ -29,18 +29,37 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
+          from html.parser import HTMLParser
           from pathlib import Path
-          import re
-          source = Path("index.html").read_text(encoding="utf-8")
-          blocks = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", source, re.I)
-          inline = [(attrs, body) for attrs, body in blocks if not re.search(r"\\bsrc\\s*=", attrs, re.I) and body.strip()]
-          if not inline:
+          import subprocess
+
+          class InlineScriptParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.scripts = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      self.current = None if attrs.get("src") else []
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      body = "".join(self.current)
+                      if body.strip():
+                          self.scripts.append(body)
+                      self.current = None
+
+          parser = InlineScriptParser()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          if not parser.scripts:
               raise SystemExit("No inline JavaScript blocks were found.")
-          for index, (_, body) in enumerate(inline, 1):
+          for index, body in enumerate(parser.scripts, 1):
               path = Path(f"/tmp/timovo-inline-{index}.js")
               path.write_text(body, encoding="utf-8")
               print(f"Checking inline script {index}")
-              import subprocess
               subprocess.run(["node", "--check", str(path)], check=True)
-          print(f"Validated {len(inline)} inline JavaScript blocks.")
+          print(f"Validated {len(parser.scripts)} inline JavaScript blocks.")
           PY
