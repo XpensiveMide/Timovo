@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
   if (!supabaseUrl || !anonKey || !serviceKey || !paystackKey ||
       !/^sk_(test|live)_/.test(paystackKey) ||
-      (paystackKey.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) {
+      (paystackKey.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_TRANSFERS") !== "true")) {
     return json({ error: "Secure bank verification is not configured." }, 503);
   }
 
