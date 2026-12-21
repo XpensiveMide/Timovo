@@ -40,7 +40,8 @@ begin
 
     v_body_start := position(v_marker in v_definition) + char_length(v_marker);
     v_body_end := char_length(v_definition)
-      - position(reverse(v_close) in reverse(v_definition)) + 1;
+      - position(reverse(v_close) in reverse(v_definition))
+      - char_length(v_close) + 2;
 
     if v_body_start <= char_length(v_marker)
        or v_body_end <= v_body_start then
