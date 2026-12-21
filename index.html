@@ -11644,6 +11644,31 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 @media(max-width:360px){#accountSettingsHub .timovo-profile-main{flex-wrap:wrap}#accountSettingsHub .timovo-profile-actions{width:100%!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important}}
 </style>
 
+<style id="timovo-empty-role-workspace-fix">
+/* Do not render an empty white workspace below My TIMOVO Account.
+   The role workspace becomes visible only when it contains a panel that is not hidden. */
+#roleDashboardWorkspace:empty,
+#roleDashboardWorkspace:not(:has(> :not(.hidden))){
+ display:none!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ min-height:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+#roleDashboardWorkspace:has(> :not(.hidden)){
+ display:grid;
+ gap:10px!important;
+ margin-top:10px!important;
+ padding-top:10px!important;
+ border-top:1px solid #e8ede8;
+}
+@media(prefers-reduced-motion:reduce){
+ #roleDashboardWorkspace{scroll-behavior:auto!important}
+}
+</style>
+
 <style id="timovo-account-profile-inner-sections">
 #accountSettingsHub #profileOverview .timovo-settings-nav{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 8px!important;padding-top:10px;border-top:1px solid rgba(225,232,225,.2)}
 #accountSettingsHub #profileOverview .timovo-settings-nav button{flex:1 1 auto;min-width:0;padding:9px 11px;border:1px solid rgba(228,189,105,.28);border-radius:10px;background:rgba(255,255,255,.055);color:#f4f1e9;font-size:11px;font-weight:700}
