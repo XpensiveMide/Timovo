@@ -36,6 +36,11 @@ class PassengerRewardsMigrationTests(unittest.TestCase):
         self.assertEqual(MIGRATION.count("if caller_role is distinct from 'customer' then raise exception 'Passenger account required'; end if;"), 2)
         self.assertEqual(MIGRATION.count("select p.role into caller_role from public.profiles p where p.id = caller_id;"), 2)
 
+    def test_referral_bonus_requires_pending_referral_record(self):
+        self.assertIn("and status = 'pending';", MIGRATION)
+        self.assertIn("where referred_user_id = new.customer_id", MIGRATION)
+        self.assertIn("if found then\\n        insert into public.passenger_reward_ledger", MIGRATION)
+
     def test_no_client_supplied_points_or_fare_award_rpc(self):
         self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
 
