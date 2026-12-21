@@ -31,9 +31,10 @@ begin
   if v_payout.status='paid' then
    return jsonb_build_object('finalized',true,'status','paid','idempotent',true);
   end if;
-  if v_payout.status not in ('processing','failed') then
-   raise exception 'Payout is not eligible for success settlement';
+  if v_payout.status<>'processing' then
+   raise exception 'A previously failed payout cannot be auto-settled; manual reconciliation is required';
   end if;
+  -- Success settlement is permitted only from the reserved processing state.
   insert into public.timovo_driver_earnings_ledger
    (driver_id,amount,entry_type,currency,idempotency_key,description)
   values(v_payout.driver_id,-abs(v_payout.amount),'payout_debit',v_payout.currency,
