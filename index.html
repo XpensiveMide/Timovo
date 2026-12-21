@@ -10592,25 +10592,99 @@ async function loadAdminDashboard() {
             button.style.margin = "5px";
             button.textContent = decision === "approved" ? "Approve driver" : "Reject driver";
             button.onclick = async () => {
-              if (!confirm("Are you sure you want to " + decision + " this driver?")) return;
+              if (decision === "rejected") {
+                if (card.querySelector("[data-driver-rejection-form]")) return;
+                const reviewForm = document.createElement("form");
+                reviewForm.setAttribute("data-driver-rejection-form", "true");
+                reviewForm.style.cssText = "margin:10px 0;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px";
+                const reasonLabel = document.createElement("label");
+                reasonLabel.textContent = "Reason for rejection (required, 5–500 characters)";
+                reasonLabel.style.display = "block";
+                reasonLabel.style.fontWeight = "700";
+                reasonLabel.style.marginBottom = "6px";
+                const reasonInput = document.createElement("textarea");
+                reasonInput.required = true;
+                reasonInput.minLength = 5;
+                reasonInput.maxLength = 500;
+                reasonInput.rows = 3;
+                reasonInput.style.cssText = "width:100%;box-sizing:border-box;min-height:84px";
+                reasonInput.placeholder = "Explain what the applicant must correct before resubmitting.";
+                reasonInput.setAttribute("aria-label", "Required driver application rejection reason");
+                const helper = document.createElement("p");
+                helper.className = "muted";
+                helper.textContent = "This explanation will be saved in the review record and sent to the driver.";
+                helper.style.margin = "5px 0 8px";
+                const submit = document.createElement("button");
+                submit.type = "submit";
+                submit.className = "secondary";
+                submit.textContent = "Submit rejection";
+                const cancel = document.createElement("button");
+                cancel.type = "button";
+                cancel.className = "secondary";
+                cancel.textContent = "Cancel";
+                cancel.style.marginLeft = "6px";
+                cancel.onclick = () => { reviewForm.remove(); button.hidden = false; };
+                reasonLabel.appendChild(reasonInput);
+                reviewForm.append(reasonLabel, helper, submit, cancel);
+                card.appendChild(reviewForm);
+                button.hidden = true;
+                reasonInput.focus();
+                reviewForm.addEventListener("submit", async event => {
+                  event.preventDefault();
+                  const reviewNote = reasonInput.value.trim();
+                  if (reviewNote.length < 5 || reviewNote.length > 500) {
+                    reasonInput.setCustomValidity("Enter a reason between 5 and 500 characters.");
+                    reasonInput.reportValidity();
+                    return;
+                  }
+                  if (!confirm("Submit this rejection and send the explanation to the driver?")) return;
+                  submit.disabled = true;
+                  submit.textContent = "Submitting…";
+                  cancel.disabled = true;
+                  try {
+                    const { error: updateError } = await db.rpc("admin_review_driver_application", {
+                      p_driver_id: driver.id,
+                      p_status: "rejected",
+                      p_review_note: reviewNote
+                    });
+                    if (updateError) {
+                      messageBox.textContent = "The rejection could not be confirmed. Refresh the applications list and check the review status before retrying.";
+                      submit.disabled = false;
+                      submit.textContent = "Submit rejection";
+                      cancel.disabled = false;
+                      return;
+                    }
+                    messageBox.textContent = "Driver application rejected. The reason has been saved and sent to the driver.";
+                    await loadAdminDashboard();
+                  } catch (_) {
+                    messageBox.textContent = "The connection was interrupted. Refresh the applications list and verify the review status before retrying.";
+                    submit.disabled = false;
+                    submit.textContent = "Submit rejection";
+                    cancel.disabled = false;
+                  }
+                });
+                return;
+              }
+              if (!confirm("Are you sure you want to approve this driver?")) return;
               button.disabled = true;
               button.textContent = "Checking...";
               try {
-                const { error: updateError } = await db.rpc("admin_set_driver_verification", {
+                const { error: updateError } = await db.rpc("admin_review_driver_application", {
                   p_driver_id: driver.id,
-                  p_status: decision
+                  p_status: "approved",
+                  p_review_note: null
                 });
                 if (updateError) {
                   messageBox.textContent = "The driver review result could not be confirmed. Refresh the applications list before trying again.";
                   return;
                 }
-                messageBox.textContent = "Driver " + decision + " successfully.";
+                messageBox.textContent = "Driver approved successfully.";
                 await loadAdminDashboard();
               } catch (_) {
                 messageBox.textContent = "The connection was interrupted. Refresh the applications list and verify the driver's status before retrying.";
               } finally {
                 button.disabled = false;
-                button.textContent = decision === "approved" ? "Approve driver" : "Reject driver";
+                button.textContent = "Approve driver";
               }
             };
             card.appendChild(button);
