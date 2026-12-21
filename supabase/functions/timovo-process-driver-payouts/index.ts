@@ -97,18 +97,25 @@ Deno.serve(async (req) => {
       }
       // Check provider NGN liquidity before sending. The request remains reserved
       // in TIMOVO while the worker evaluates funds; no transfer is attempted if short.
-      const balanceResponse = await fetch("https://api.paystack.co/balance?currency=NGN", {
-        headers: { Authorization: "Bearer " + paystackKey },
-        signal: AbortSignal.timeout(15000),
-      });
-      const balanceResult = await balanceResponse.json().catch(() => ({}));
+      let balanceResponse: Response | null = null;
+      let balanceResult: any = {};
+      try {
+        balanceResponse = await fetch("https://api.paystack.co/balance?currency=NGN", {
+          headers: { Authorization: "Bearer " + paystackKey },
+          signal: AbortSignal.timeout(15000),
+        });
+        balanceResult = await balanceResponse.json().catch(() => ({}));
+      } catch {
+        // This is a pre-transfer check: a network/timeout failure proves no
+        // transfer request was sent, so the reservation can safely be released.
+      }
       const ngnBalance = Array.isArray(balanceResult?.data)
         ? Number(balanceResult.data.find((entry: any) => entry?.currency === "NGN")?.balance ?? 0)
         : Number(balanceResult?.data?.balance ?? 0);
-      if (!balanceResponse.ok || !balanceResult?.status || !Number.isSafeInteger(ngnBalance)) {
+      if (!balanceResponse?.ok || !balanceResult?.status || !Number.isSafeInteger(ngnBalance)) {
         const { data: released, error: releaseError } = await admin.rpc("timovo_release_unsubmitted_driver_payout", {
           p_request_id: row.request_id, p_provider_reference: row.provider_reference,
-          p_reason: "Paystack balance could not be checked; no transfer was submitted.",
+          p_reason: "Paystack balance preflight failed or timed out; no transfer was submitted.",
         });
         if (releaseError || !released?.released) {
           outcomes.push({ request_id: row.request_id, status: "balance_unavailable_reserved_for_review" });
