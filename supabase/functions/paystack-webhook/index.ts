@@ -1,4 +1,4 @@
-import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest } from "./helpers.ts";
+import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -66,6 +66,10 @@ Deno.serve(async (req) => {
     if (attemptError || !attempt) return new Response("Unknown refund transaction", { status: 404 });
 
     const refundStatus = refundEvents[event.event];
+    const amountKobo = parseRefundWebhookAmount(
+      data.amount, data.currency, attempt.currency, Math.round(Number(attempt.amount) * 100),
+    );
+    if (amountKobo == null) return new Response("Refund amount or currency mismatch", { status: 400 });
     const allowedStatuses = ["requested", "approved", "processing", "pending", "needs_attention", "failed", "processed"];
     let requestQuery = admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
       .eq("payment_attempt_id", attempt.id);
@@ -80,7 +84,7 @@ Deno.serve(async (req) => {
     }
     if (requests?.length) {
       const matched = matchUniqueRefundRequest(
-        requests, Number(data.amount), data.id == null ? null : String(data.id),
+        requests, amountKobo, data.id == null ? null : String(data.id),
         Boolean(data.id != null && !refundReference), allowedStatuses,
       );
       requests = matched ? [matched] : [];
@@ -94,7 +98,7 @@ Deno.serve(async (req) => {
       if (fallback.error) return new Response("Could not locate refund request", { status: 500 });
       if ((fallback.data ?? []).length === 100) return new Response("Refund event is ambiguous", { status: 409 });
       const matched = matchUniqueRefundRequest(
-        fallback.data ?? [], Number(data.amount), String(data.id), true,
+        fallback.data ?? [], amountKobo, String(data.id), true,
         ["processing", "pending", "needs_attention"],
       );
       requests = matched ? [matched] : [];

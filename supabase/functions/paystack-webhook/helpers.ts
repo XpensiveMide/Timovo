@@ -260,6 +260,21 @@ export async function fetchAuthoritativeProcessedRefundTotal(
   return { processedRefundKobo: second.processedRefundKobo, observedAt };
 }
 
+export function parseRefundWebhookAmount(
+  amount: unknown,
+  currency: unknown,
+  expectedCurrency: string,
+  maximumAmountKobo: number,
+): number | null {
+  if (currency !== expectedCurrency || !Number.isSafeInteger(maximumAmountKobo) || maximumAmountKobo <= 0) return null;
+  if (typeof amount !== "string" && typeof amount !== "number") return null;
+  const raw = String(amount);
+  if (!/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0 || parsed > maximumAmountKobo) return null;
+  return parsed;
+}
+
 export function matchUniqueRefundRequest(
   rows: Array<{id:string;status:string;amount:number;provider_refund_id:string|null}>,
   amountKobo: number,
