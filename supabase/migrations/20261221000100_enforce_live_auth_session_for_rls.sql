@@ -97,5 +97,24 @@ begin
       );
     end if;
   end loop;
+  -- Private uploads and authenticated profile-photo management must also
+  -- reject revoked sessions. Public anonymous profile-photo reads stay public.
+  if to_regclass('storage.objects') is not null
+     and exists (
+       select 1 from pg_class c
+       where c.oid = 'storage.objects'::regclass
+         and c.relrowsecurity
+     )
+     and not exists (
+       select 1 from pg_policies p
+       where p.schemaname = 'storage'
+         and p.tablename = 'objects'
+         and p.policyname = v_policy_name
+     ) then
+    execute format(
+      'create policy %I on storage.objects as restrictive for all to authenticated using ((select private.timovo_session_is_active())) with check ((select private.timovo_session_is_active()))',
+      v_policy_name
+    );
+  end if;
 end;
 $migration$;
