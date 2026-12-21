@@ -2761,7 +2761,16 @@ async function verifyPhoneOtp(){
   const {data,error}=await db.auth.verifyOtp({phone,token,type:"sms"});
   if(error){message("authMessage","That code could not be verified. Check it and request a new code if it has expired.");return;}
   currentUser=data.user||data.session?.user||null;
-  await refreshAccount();
+  if(data.session){
+   try{await timovoKeepOnlyCurrentSession();}
+   catch(sessionError){
+    await db.auth.signOut({scope:"local"}).catch(()=>{});
+    currentUser=null;
+    message("authMessage","Your phone was verified, but TIMOVO could not secure this login across your devices. Sign in again when your connection is stable.");
+    return;
+   }
+  }
+  await refreshAccount(currentUser);
   message("authMessage","Your phone number is verified. Welcome to TIMOVO.");
  }catch(_){message("authMessage","Phone verification could not be confirmed. Check your connection and try again.");}
  finally{button.disabled=false;button.textContent="Verify phone and continue";}
