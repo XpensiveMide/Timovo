@@ -68,6 +68,15 @@ begin
   if has_table_privilege('authenticated','public.passenger_rewards_accounts','UPDATE') then
     raise exception 'Authenticated must not be able to update rewards accounts';
   end if;
+  if has_table_privilege('service_role','public.passenger_rewards_ledger','UPDATE') then
+    raise exception 'Service role must not be able to update immutable ledger rows';
+  end if;
+  if has_table_privilege('service_role','public.passenger_rewards_ledger','DELETE') then
+    raise exception 'Service role must not be able to delete immutable ledger rows';
+  end if;
+  if has_table_privilege('service_role','public.passenger_rewards_ledger','TRUNCATE') then
+    raise exception 'Service role must not be able to truncate the immutable ledger';
+  end if;
 end $$;
 
 set role authenticated;

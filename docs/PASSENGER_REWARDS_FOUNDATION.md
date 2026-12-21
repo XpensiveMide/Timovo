@@ -7,7 +7,8 @@ Status: disabled storage foundation only. This change does not activate a reward
 - Append-only ledger with unique idempotency keys, booking references, reversal references, and structured audit metadata.
 - Browser users can read only their own account and ledger rows, and only with a live TIMOVO session.
 - Browser roles cannot create accounts, insert ledger entries, update balances, or change programme configuration.
-- Ledger rows reject updates and deletes.
+- Ledger rows reject updates and deletes, including for the API service role.
+- The API service role can append ledger entries but cannot update, delete, truncate, or otherwise rewrite ledger history.
 - Programme switch is constrained to `enabled = false`; this migration cannot turn it on.
 - Points are explicitly a non-cash unit, not Paystack funds or a cash wallet.
 
