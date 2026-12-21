@@ -295,12 +295,19 @@ def main():
     }
     _, vehicle_insert, _ = rest(
         "POST", "vehicles", users["driver"]["token"], vehicle_payload,
-        expected={201}, prefer="return=representation"
+        expected={201}, prefer="return=minimal"
     )
-    if not isinstance(vehicle_insert, list) or len(vehicle_insert) != 1:
-        fail("Driver could not register its own synthetic vehicle")
-    vehicle_id = vehicle_insert[0].get("id")
-    if not vehicle_id or vehicle_insert[0].get("verification_status") != "pending":
+    # Separate INSERT authorization from PostgREST's implicit SELECT needed
+    # by return=representation; then verify the created row via owner SELECT.
+    _, own_vehicle, _ = rest(
+        "GET", "vehicles", users["driver"]["token"],
+        query=f"plate_number=eq.{urllib.parse.quote(vehicle_payload['plate_number'])}&select=id,verification_status",
+        expected={200}
+    )
+    if not isinstance(own_vehicle, list) or len(own_vehicle) != 1:
+        fail("Driver could not read back its own newly registered vehicle")
+    vehicle_id = own_vehicle[0].get("id")
+    if not vehicle_id or own_vehicle[0].get("verification_status") != "pending":
         fail("New vehicle did not remain pending verification")
     _, hidden_vehicle, _ = rest(
         "GET", "vehicles", users["other"]["token"],
