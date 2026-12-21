@@ -256,3 +256,77 @@ function makeHarness(overrides = {}) {
   assert.match(nodes.get("profileMessage").textContent, /could not be verified/i);
   console.log("PASS: previous account profile details are cleared when the next profile lookup fails");
 }
+
+
+// Signing out or switching accounts must clear settings and provider state,
+// not merely hide the settings panels.
+{
+  const marker = "function clearAccountScopedWorkspace()";
+  const start = html.indexOf(marker);
+  const end = html.indexOf("\n}", start);
+  assert.notEqual(start, -1, "account workspace cleanup exists");
+  assert.notEqual(end, -1, "account workspace cleanup has a stable end");
+  const source = html.slice(start, end + 2);
+  const ids = [
+    "profileAvatarPreview","dashboardProfileAvatar","dashboardProfileName","dashboardProfilePhone",
+    "dashboardProfileEmail","dashboardAccountRole","profileFullName","profilePhone","profileLoginEmail",
+    "profilePhoto","marketingEmail","marketingSms","marketingPush","linkedAuthMessage",
+    "linkedStatusGoogle","linkedStatusFacebook","linkedStatusTiktok","linkedStatusX",
+    "privacyRequestHistory","privacyRequestMessage"
+  ];
+  const nodes = new Map();
+  const make = id => {
+    const n = {
+      id, value: id==="profileFullName"?"Old account":id==="profilePhone"?"+2348011111111":id==="profilePhoto"?"old.jpg":"",
+      textContent: "Old account data", checked: true, disabled: true, open: true,
+      src: "https://old-account.invalid/avatar.jpg", onerror: ()=>{},
+      classList: { add(){}, remove(){}, contains(){return false;} },
+      removeAttribute(name){ if(name==="src")this.src=""; },
+      closest(){ return option; }, querySelector(){ return action; },
+      replaceChildren(){}, setAttribute(){}, scrollIntoView(){}
+    };
+    nodes.set(id,n);return n;
+  };
+  const action={textContent:"Connected"};
+  const option={disabled:true,querySelector(){return action;}};
+  ids.forEach(make);
+  for(const id of ["passengerBookingsPanel","notificationPanel","driverDashboard","profilePanel",
+    "accountSettingsHub","communicationSettingsPanel","privacyControlsPanel","safetySupportPanel",
+    "trustedContactsCard","passengerQuickBook","passengerQuickBookings","quickDriverRecruitment","driverApplicationEntry",
+    "bookingHistory","notificationList","notificationActions","driverVehicles","driverAvailability",
+    "driverOpenBookings","driverActiveTrips","driverCompletedTrips","driverVerificationDocuments",
+    "driverVehicleDocuments","trustedContactsList","notificationUnread"]) make(id);
+  const security={open:true};
+  const navButton={classList:{remove(){this.removed=true;}}};
+  const context={
+    latestProfileLoad:0,latestNotificationsLoad:0,latestChatLoad:0,latestPassengerBookingsLoad:0,
+    latestDriverDashboardLoad:0,latestDriverActiveTripsLoad:0,latestDriverOpenBookingsLoad:0,
+    latestDriverVerificationDocumentRequest:0,latestDriverVehicleListRequest:0,latestDriverVehicleDocumentRequest:0,
+    timovoTrustedContacts:["old"],currentProfileAvatarUrl:"https://old-account.invalid/avatar.jpg",
+    profileLoadedUserId:"old-user",sharedLocationBookingIds:new Set(["old"]),
+    document:{
+      getElementById(id){return nodes.get(id)||null;},
+      querySelectorAll(selector){return selector===".timovo-settings-security"?[security]:selector===".timovo-settings-nav button"?[navButton]:[];}
+    }
+  };
+  vm.runInNewContext(source,context);
+  context.clearAccountScopedWorkspace();
+  assert.equal(nodes.get("profileFullName").value,"");
+  assert.equal(nodes.get("profilePhone").value,"");
+  assert.equal(nodes.get("profileLoginEmail").textContent,"Not available");
+  assert.equal(nodes.get("dashboardProfileEmail").textContent,"");
+  assert.equal(nodes.get("dashboardProfilePhone").textContent,"Phone number not added");
+  assert.equal(nodes.get("dashboardAccountRole").textContent,"ACCOUNT");
+  assert.equal(nodes.get("profilePhoto").value,"");
+  for(const id of ["marketingEmail","marketingSms","marketingPush"]) assert.equal(nodes.get(id).checked,false);
+  for(const id of ["linkedStatusGoogle","linkedStatusFacebook","linkedStatusTiktok","linkedStatusX"]) assert.equal(nodes.get(id).textContent,"Not connected");
+  assert.equal(option.disabled,false);
+  assert.equal(action.textContent,"Connect");
+  assert.equal(nodes.get("privacyRequestHistory").textContent,"Your submitted requests will appear here.");
+  assert.equal(nodes.get("profileAvatarPreview").src,"");
+  assert.equal(nodes.get("dashboardProfileAvatar").src,"");
+  assert.equal(security.open,false);
+  assert.equal(context.currentProfileAvatarUrl,"");
+  assert.equal(context.profileLoadedUserId,null);
+  console.log("PASS: sign-out/account switch clears profile, preferences, provider and privacy-request presentation");
+}

@@ -9862,7 +9862,52 @@ function clearAccountScopedWorkspace() {
   const profilePhone = document.getElementById("dashboardProfilePhone");
   if (profilePhone) profilePhone.textContent = "";
   const avatar = document.getElementById("profileAvatarPreview");
-  if (avatar) avatar.removeAttribute("src");
+  const dashboardAvatar = document.getElementById("dashboardProfileAvatar");
+  [avatar,dashboardAvatar].forEach(image => {
+    if (!image) return;
+    image.onerror = null;
+    image.removeAttribute("src");
+  });
+
+  // Reset every account-scoped setting and identity label before another
+  // account is loaded. A failed settings lookup must never leave the prior
+  // account's preferences or connected providers visible.
+  [
+    ["profileFullName","value",""],
+    ["profilePhone","value",""],
+    ["profileLoginEmail","textContent","Not available"],
+    ["dashboardProfileEmail","textContent",""],
+    ["dashboardProfilePhone","textContent","Phone number not added"],
+    ["dashboardAccountRole","textContent","ACCOUNT"],
+    ["linkedAuthMessage","textContent","Connect a sign-in method to this TIMOVO account."],
+    ["privacyRequestHistory","textContent","Your submitted requests will appear here."],
+    ["privacyRequestMessage","textContent",""]
+  ].forEach(([id,property,value]) => {
+    const element = document.getElementById(id);
+    if (element) element[property] = value;
+  });
+
+  ["profilePhoto","marketingEmail","marketingSms","marketingPush"].forEach(id => {
+    const element = document.getElementById(id);
+    if (!element) return;
+    if (id === "profilePhoto") element.value = "";
+    else element.checked = false;
+  });
+
+  const providerStatusIds = ["linkedStatusGoogle","linkedStatusFacebook","linkedStatusTiktok","linkedStatusX"];
+  providerStatusIds.forEach(id => {
+    const status = document.getElementById(id);
+    if (!status) return;
+    status.textContent = "Not connected";
+    const option = status.closest("button");
+    if (option) {
+      option.disabled = false;
+      const action = option.querySelector("b");
+      if (action) action.textContent = "Connect";
+    }
+  });
+  document.querySelectorAll(".timovo-settings-security").forEach(section => { section.open = false; });
+  document.querySelectorAll(".timovo-settings-nav button").forEach(button => button.classList.remove("is-active"));
 }
 
 async function loadAdminPassengerSupport(){
