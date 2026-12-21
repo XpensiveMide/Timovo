@@ -11923,6 +11923,163 @@ footer{margin-top:32px!important;padding:30px 18px!important;background:#09171b!
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
+
+<style id="timovo-passenger-booking-experience-v2">
+/* Passenger booking: clearer journey hierarchy, calm map surface and decisive next actions.
+   Presentation only: no booking handlers, data fields, IDs or pricing rules are changed. */
+#bookingForm{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ align-items:start!important;
+ gap:14px 16px!important;
+ margin-top:18px!important;
+ padding:18px!important;
+ border:1px solid #e2e8df!important;
+ border-radius:18px!important;
+ background:linear-gradient(155deg,#fffefa 0%,#f8faf5 100%)!important;
+ box-shadow:0 12px 30px rgba(13,34,36,.055)!important;
+}
+#bookingForm>.field{min-width:0!important;margin:0!important;padding:0!important}
+#bookingForm>.field:first-child,
+#bookingForm>#intercityDestinationArea,
+#bookingForm>.row,
+#bookingForm>#checkJourneyOptions,
+#bookingForm>#journeyOptions,
+#bookingForm>button[type="submit"],
+#bookingForm>p,
+#bookingForm>#timovo-before-confirming{grid-column:1/-1!important}
+#bookingForm>.field:first-child{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important;
+ padding:12px 13px!important;border:1px solid #e5eadd!important;border-radius:13px!important;
+ background:#f5f8ef!important;
+}
+#bookingForm>.field:first-child select{max-width:100%}
+#bookingForm>.field label{
+ display:block!important;margin:0 0 6px!important;
+ color:#52645c!important;font-size:10px!important;font-weight:850!important;
+ letter-spacing:1.05px!important;
+}
+#bookingForm input,#bookingForm select{
+ width:100%!important;min-width:0!important;min-height:46px!important;height:auto!important;
+ margin:0!important;padding:11px 12px!important;border:1px solid #d7e0d7!important;
+ border-radius:11px!important;background:#fff!important;color:#142b30!important;
+ font-size:14px!important;line-height:1.35!important;
+}
+#bookingForm input:focus,#bookingForm select:focus{
+ border-color:#91ad68!important;outline:0!important;
+ box-shadow:0 0 0 3px rgba(145,173,104,.17)!important;
+}
+#bookingForm .muted{
+ margin:6px 0 0!important;color:#718078!important;
+ font-size:10.5px!important;line-height:1.5!important;
+}
+#bookingForm>.field>button.secondary{
+ width:100%!important;min-height:40px!important;margin-top:8px!important;
+ padding:9px 12px!important;border:1px solid #dce5d9!important;
+ border-radius:10px!important;background:#f1f5ec!important;color:#294333!important;
+ font-size:11px!important;font-weight:750!important;
+}
+#bookingForm>.row{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:12px!important;margin:0!important;padding:13px!important;
+ border:1px solid #e7ebe4!important;border-radius:13px!important;background:#fbfcf8!important;
+}
+#bookingForm>.row .field{min-width:0!important;margin:0!important}
+#bookingForm>#checkJourneyOptions{
+ justify-self:stretch!important;width:100%!important;min-height:45px!important;
+ margin:2px 0 0!important;padding:11px 14px!important;border:1px solid #cbd8c5!important;
+ border-radius:11px!important;background:#edf4e7!important;color:#2b4935!important;
+ font-size:12px!important;font-weight:800!important;
+}
+#bookingForm>#journeyOptions{
+ margin:0!important;padding:13px 14px!important;border:1px solid #dce6d8!important;
+ border-radius:12px!important;background:#f4f7f0!important;color:#45584d!important;
+ font-size:11px!important;line-height:1.55!important;
+}
+#bookingForm>button[type="submit"]{
+ width:100%!important;min-height:51px!important;margin:0!important;
+ padding:13px 18px!important;border:1px solid #c3a35f!important;
+ border-radius:12px!important;background:linear-gradient(115deg,#ead8ad,#d2b36e)!important;
+ color:#1c2b2a!important;font-size:14px!important;font-weight:900!important;
+ box-shadow:0 9px 20px rgba(154,125,65,.15)!important;
+}
+#bookingForm>button[type="submit"]:hover{transform:translateY(-1px)!important;box-shadow:0 12px 24px rgba(154,125,65,.2)!important}
+#bookingForm>p{margin:0!important;text-align:center!important;color:#77847d!important;font-size:10px!important}
+#bookingForm #timovo-before-confirming{
+ margin:0!important;padding:13px 15px!important;border:1px solid #eadfca!important;
+ border-radius:13px!important;background:#fbf8ef!important;color:#4f5145!important;
+ font-size:11px!important;line-height:1.55!important;
+}
+#bookingForm #timovo-before-confirming strong{display:block;margin-bottom:6px;color:#6f5830;font-size:12px}
+#bookingForm #timovo-before-confirming ul{margin:6px 0;padding-left:18px}
+#bookingForm #timovo-before-confirming li{margin:4px 0}
+#bookingForm #timovo-before-confirming p{margin:7px 0 0!important;font-size:10px!important}
+#bookingMessage{
+ margin:12px 0 0!important;padding:12px 14px!important;border:1px solid #dfe7d9!important;
+ border-radius:12px!important;background:#f5f8f1!important;color:#415346!important;
+ font-size:12px!important;line-height:1.5!important;
+}
+#passengerLiveAvailability{
+ margin:12px 0 16px!important;padding:15px!important;border:1px solid rgba(217,185,121,.34)!important;
+ border-radius:17px!important;background:linear-gradient(145deg,#0b2027,#17383a)!important;
+ color:#f6f7ef!important;box-shadow:0 14px 32px rgba(7,24,29,.13)!important;
+}
+#passengerLiveAvailability .timovo-live-head h3{margin:4px 0!important;color:#fff!important;font-size:18px!important;letter-spacing:-.035em!important}
+#passengerLiveAvailability .timovo-live-head p{margin:4px 0 0!important;color:#c2d0c9!important;font-size:11px!important;line-height:1.45!important}
+#passengerLiveAvailability .timovo-live-kicker{color:#dfc58c!important;font-size:9px!important;font-weight:850!important;letter-spacing:1.6px!important}
+#passengerLiveAvailability .timovo-live-map{
+ min-height:170px!important;height:clamp(170px,25vw,245px)!important;
+ margin:12px 0!important;border:1px solid rgba(217,185,121,.28)!important;
+ border-radius:13px!important;overflow:hidden!important;background:#e8eee7!important;
+}
+#passengerLiveAvailability .timovo-live-legend{display:flex!important;flex-wrap:wrap!important;gap:8px 14px!important;color:#d0dbd4!important;font-size:10px!important}
+#passengerLiveAvailability .timovo-live-driver-list{margin-top:9px!important}
+#passengerLiveAvailability .timovo-live-driver-list .bookingitem{
+ margin:7px 0!important;padding:10px 12px!important;border:1px solid rgba(255,255,255,.13)!important;
+ border-radius:11px!important;background:rgba(255,255,255,.07)!important;color:#f5f7f1!important;
+}
+#passengerLiveAvailability .muted{color:#c1cec8!important}
+#passengerLiveAvailability .timovo-live-refresh{
+ width:100%!important;min-height:40px!important;margin-top:9px!important;
+ border:1px solid rgba(217,185,121,.42)!important;border-radius:10px!important;
+ background:rgba(255,255,255,.08)!important;color:#f5e9ca!important;font-size:11px!important;
+}
+#smartBookingPanel{
+ margin:12px 0 15px!important;padding:14px 16px!important;
+ border:1px solid #e4e8d8!important;border-radius:15px!important;
+ background:linear-gradient(120deg,#f5f8ee,#fffefa)!important;
+}
+#smartBookingPanel h3{color:#203a34!important;font-size:17px!important}
+#smartBookingPanel p{color:#68786d!important;font-size:11px!important;line-height:1.5!important}
+#smartBookingPanel .timovo-ai-launch-btn{
+ min-height:46px!important;border:1px solid #c9d9b6!important;border-radius:11px!important;
+ background:#eef5e6!important;color:#2e4935!important;
+}
+#passengerBenefitsPanel{
+ border:1px solid #e5e8dc!important;border-radius:16px!important;
+ background:linear-gradient(145deg,#fffefa,#f6f8f1)!important;
+}
+@media(max-width:700px){
+ #bookingForm{grid-template-columns:minmax(0,1fr)!important;gap:11px!important;padding:13px!important}
+ #bookingForm>.field:first-child,#bookingForm>#intercityDestinationArea,#bookingForm>.row,
+ #bookingForm>#checkJourneyOptions,#bookingForm>#journeyOptions,#bookingForm>button[type="submit"],
+ #bookingForm>p,#bookingForm>#timovo-before-confirming{grid-column:1!important}
+ #bookingForm>.row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #bookingForm>.row .field:last-child{grid-column:1/-1!important}
+ #passengerLiveAvailability{padding:12px!important}
+ #passengerLiveAvailability .timovo-live-map{height:190px!important;min-height:160px!important}
+}
+@media(max-width:390px){
+ #bookingForm{padding:10px!important}
+ #bookingForm>.row{grid-template-columns:minmax(0,1fr)!important}
+ #bookingForm>.row .field:last-child{grid-column:auto!important}
+ #bookingForm input,#bookingForm select{min-height:44px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #bookingForm *,#passengerLiveAvailability *{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
+
 </body>
 </html>
 
