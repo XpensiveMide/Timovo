@@ -7,6 +7,7 @@ on:
       - release/safe-driver-discovery
       - feature/fair-fare-negotiation-mainline
       - feature/fair-fare-negotiation
+      - feature/timovo-single-active-session
   workflow_dispatch:
 
 permissions:
@@ -116,6 +117,19 @@ jobs:
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
               -f "supabase/migrations/$migration"
           done
+
+      - name: Apply and validate single-active-session security on full schema
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The public-only dump intentionally excludes non-public schemas.
+          # Create the dedicated helper schema in this disposable local DB.
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "CREATE SCHEMA IF NOT EXISTS private;"
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_guard_assertions.sql
+          echo "Single-session migrations and assertions passed against the schema-only production snapshot."
 
       - name: Verify expected feature objects exist
         if: steps.source.outputs.available == 'true'
