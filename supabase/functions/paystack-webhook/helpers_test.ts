@@ -229,3 +229,9 @@ Deno.test("processed webhook with no reference does not steal a same-amount open
   const match = matchUniqueRefundRequest(rows, 25000, null, false, ["processing", "pending", "needs_attention", "processed"]);
   if (match !== null) throw new Error("Ambiguous processed event must not select an open or completed request");
 });
+
+Deno.test("a failed refund remains matchable for a later processed retry", () => {
+  const rows = [{ id: "a", status: "failed", amount: 250, provider_refund_id: "901" }];
+  const match = matchUniqueRefundRequest(rows, 25000, "901", false, ["processing", "pending", "needs_attention", "failed", "processed"]);
+  if (match?.id !== "a") throw new Error("Failed refund retry could not match its exact provider ID");
+});
