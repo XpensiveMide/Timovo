@@ -1642,6 +1642,16 @@ footer{padding:9px 10px 12px!important}
  <button id="timovoConsentGateButton" class="primary timovo-auth-submit" type="button" onclick="acceptExistingAccountConsent()">Confirm</button>
 </div>
 <div id="loggedIn" class="hidden">
+<section id="timovoWorkspaceHome" class="timovo-workspace-home" aria-label="Your workspace home">
+ <small class="timovo-workspace-eyebrow">TIMOVO WORKSPACE</small>
+ <h1 id="timovoWorkspaceTitle">Your account</h1>
+ <p id="timovoWorkspaceDescription">Manage your account and services.</p>
+ <div class="timovo-workspace-actions">
+  <button class="primary" type="button" id="workspaceBookRide" onclick="openPassengerBooking()">Book a ride</button>
+  <button class="secondary" type="button" id="workspaceMyBookings" onclick="openAccountSection('passengerBookingsPanel')">My bookings</button>
+  <button class="primary" type="button" id="workspaceDriverDashboard" onclick="openAccountSection('driverDashboard')">Driver dashboard</button>
+ </div>
+</section>
 
 <section class="timovo-settings-card" id="accountSettingsHub" aria-label="My TIMOVO Account">
 <section class="timovo-profile-overview" id="profileOverview" aria-label="My TIMOVO Account">
@@ -3209,6 +3219,9 @@ async function refreshAccount(knownUser=null){
  const data=knownUser?.id?{user:knownUser}:(await db.auth.getUser()).data;
  if(refreshId!==latestAccountRefresh)return;
  currentUser=data.user;
+ // Keep the public landing page separate from the signed-in workspace.
+ document.body.classList.toggle("timovo-signed-in",!!currentUser);
+ document.body.removeAttribute("data-workspace-role");
  const refreshUserId=currentUser?.id||null;
  const isCurrentAccount=()=>refreshId===latestAccountRefresh&&(currentUser?.id||null)===refreshUserId;
  const bookingSection=document.getElementById("bookingForm")?.parentElement;
@@ -3305,6 +3318,11 @@ async function refreshAccount(knownUser=null){
  const role=admin?"admin":driver?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
+ document.body.dataset.workspaceRole=role;
+ const workspaceTitle=document.getElementById("timovoWorkspaceTitle");
+ const workspaceDescription=document.getElementById("timovoWorkspaceDescription");
+ if(workspaceTitle)workspaceTitle.textContent=role==="passenger"?"Passenger home":role==="driver"?"Driver home":"Administrator home";
+ if(workspaceDescription)workspaceDescription.textContent=role==="passenger"?"Book your next ride or check your journeys.":role==="driver"?"Manage your availability, requests and trips.":"Manage your protected operations workspace.";
  timovoAccountHandoffStage="opening your "+role+" workspace";
  // Rehydrate the profile once the account role is confirmed. This second, role-aware
  // read makes the signed-in overview authoritative after the account handoff completes.
@@ -12532,6 +12550,25 @@ footer{margin-top:32px!important;padding:30px 18px!important;background:#09171b!
 @media(prefers-reduced-motion:reduce){#supportCasesPanel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 
+<style id="timovo-role-first-workspace">
+/* Public discovery stays available after sign-out; signed-in users start in their own workspace. */
+body.timovo-signed-in .timovo-landing-showcase,
+body.timovo-signed-in #publicSignIn,
+body.timovo-signed-in .timovo-promise-strip{display:none!important}
+body.timovo-signed-in .timovo-landing-grid{display:block!important;min-height:0!important}
+body.timovo-signed-in .timovo-landing-account{display:block!important;width:100%;max-width:100%}
+body.timovo-signed-in #account{width:100%;max-width:100%;margin:0}
+body:not([data-workspace-role="passenger"]) #workspaceBookRide,
+body:not([data-workspace-role="passenger"]) #workspaceMyBookings,
+body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!important}
+.timovo-workspace-home{padding:16px;border:1px solid #77633e;border-radius:16px;background:#152421;color:#fff8e9;margin-bottom:12px}
+.timovo-workspace-eyebrow{color:#e0bf79;font-weight:700;letter-spacing:.1em}
+.timovo-workspace-home h1{font-size:clamp(23px,5vw,32px);margin:5px 0}
+.timovo-workspace-home p{font-size:14px;margin:4px 0 12px;color:#e6e2d7}
+.timovo-workspace-actions{display:flex;flex-wrap:wrap;gap:8px}
+.timovo-workspace-actions button{min-height:44px}
+@media(max-width:600px){.timovo-workspace-actions button{flex:1 1 130px}}
+</style>
 </body>
 </html>
 
