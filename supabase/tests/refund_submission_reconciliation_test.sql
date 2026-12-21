@@ -30,11 +30,10 @@ begin
  if r->>'action'<>'reconcile' then raise exception 'Needs-attention request must reconcile even after payment fully refunded: %',r; end if;
 end $$;
 reset role;
-reset role;
 update public.trip_refund_requests set status='processed'
 where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 set role authenticated;
-do $
+do $$
 declare r jsonb;
 begin
  r:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
@@ -44,7 +43,7 @@ begin
  if (select status from public.trip_refund_requests where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>'processed' then
    raise exception 'Processed refund status must remain terminal during reconciliation claim';
  end if;
-end $;
+end $$;
 reset role;
 select set_config('request.jwt.claims','{"aal":"aal1"}',false);
 set role authenticated;
@@ -69,4 +68,4 @@ begin
  end;
 end $$;
 reset role;
-select 'PASS: one-time submit claim, repeat reconciliation-only claim, needs-attention recovery, full-refund reconciliation, MFA and live-session gates' as test_result;
+select 'PASS: one-time submit claim, repeat reconciliation-only claim, needs-attention recovery, processed reconciliation-only recovery, MFA and live-session gates' as test_result;
