@@ -124,13 +124,13 @@ returns table(created_at timestamptz, event_type text, points_delta bigint, desc
 language sql
 security definer
 set search_path = ''
-as $
+as $activity$
   select l.created_at, l.event_type, l.points_delta, l.description
   from public.passenger_reward_ledger l
   where l.user_id = auth.uid()
   order by l.created_at desc
   limit 20;
-$;
+$activity$;
 
 create or replace function public.timovo_award_completed_ride_points()
 returns trigger
