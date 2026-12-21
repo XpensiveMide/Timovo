@@ -15,7 +15,7 @@ $$;
 create table public.admin_users(user_id uuid primary key);
 create table public.trip_payment_attempts(
  id uuid primary key default gen_random_uuid(),provider text not null,provider_reference text not null,
- status text not null,amount numeric(12,2) not null,amount_refunded numeric(12,2) not null default 0
+ status text not null,currency text not null default 'NGN',amount numeric(12,2) not null,amount_refunded numeric(12,2) not null default 0
 );
 create table public.trip_refund_requests(
  id uuid primary key default gen_random_uuid(),payment_attempt_id uuid not null references public.trip_payment_attempts(id),
