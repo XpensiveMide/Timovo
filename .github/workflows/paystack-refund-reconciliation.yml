@@ -19,6 +19,7 @@ on:
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/trip-payment-status/**"
+      - "supabase/functions/trip-payment-checkout/**"
 
 permissions:
   contents: read
