@@ -4179,7 +4179,7 @@ function addTripSafetyReport(container,bookingId){
  emergency.append(emergencyTitle,emergencyCopy,emergencyCall);
  const note=document.createElement("p");note.className="muted";note.textContent="For non-emergency concerns or after contacting emergency services, submit a confidential trip report below. Examples: unsafe driving, harassment, identity mismatch, vehicle condition, payment disputes or property damage.";
  const category=document.createElement("select");category.setAttribute("aria-label","Report category");
- const choices=[["unsafe_driving","Unsafe driving"],["harassment","Harassment or threatening behaviour"],["identity_mismatch","Driver or passenger identity mismatch"],["vehicle_condition","Unsafe vehicle condition"],["payment_dispute","Payment dispute"],["property_damage","Property damage"],["accident_or_injury","Accident or injury"],["other","Other trip-related issue"]];
+ const choices=[["unsafe_driving","Unsafe driving"],["harassment","Harassment or threatening behaviour"],["identity_mismatch","Driver or passenger identity mismatch"],["vehicle_condition","Unsafe vehicle condition"],["payment_dispute","Payment dispute"],["property_damage","Property damage"],["accident_or_injury","Accident or injury"],["other","Lost property or missing item"],["other","Other trip-related issue"]];
  choices.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;category.appendChild(option);});
  const description=document.createElement("textarea");description.rows=3;description.maxLength=2000;description.placeholder="Describe what happened (10–2,000 characters).";description.style.width="100%";description.style.padding="10px";description.style.border="1px solid #dce2e9";description.style.borderRadius="10px";
  const dangerWrap=document.createElement("label");dangerWrap.style.cssText="display:flex;align-items:flex-start;gap:9px;margin:10px 0;font-weight:700";
@@ -4220,21 +4220,25 @@ function addTripSafetyReport(container,bookingId){
  history.append(historyTitle,historyList);
  const loadHistory=async()=>{
   if(!isReportCurrent()){historyList.textContent="Your account changed. Refresh the trip screen to view report history.";return;}
-  const {data,error}=await db.from("trip_safety_reports")
-   .select("id,category,status,created_at,reviewed_at")
-   .eq("booking_id",bookingId).eq("reporter_id",reporterId)
-   .order("created_at",{ascending:false}).limit(10);
-  if(!isReportCurrent())return;
-  historyList.innerHTML="";
-  if(error){historyList.textContent="Your report history is temporarily unavailable. Refresh the trip to try again.";return;}
-  if(!data?.length){historyList.textContent="No reports submitted for this trip yet.";return;}
-  data.forEach(report=>{
-   const row=document.createElement("p");row.style.margin="8px 0";
-   const categoryLabel=String(report.category||"other").replaceAll("_"," ");
-   const state=String(report.status||"open").replaceAll("_"," ");
-   row.textContent=categoryLabel.charAt(0).toUpperCase()+categoryLabel.slice(1)+" · "+state.toUpperCase()+" · "+new Date(report.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+" · Ref: "+report.id;
-   historyList.appendChild(row);
-  });
+  try{
+   const {data,error}=await db.from("trip_safety_reports")
+    .select("id,category,status,created_at,reviewed_at")
+    .eq("booking_id",bookingId).eq("reporter_id",reporterId)
+    .order("created_at",{ascending:false}).limit(10);
+   if(!isReportCurrent())return;
+   historyList.replaceChildren();
+   if(error){historyList.textContent="Your report history is temporarily unavailable. Refresh the trip to try again.";return;}
+   if(!data?.length){historyList.textContent="No reports submitted for this trip yet.";return;}
+   data.forEach(report=>{
+    const row=document.createElement("p");row.style.margin="8px 0";
+    const categoryLabel=String(report.category||"other").replaceAll("_"," ");
+    const state=String(report.status||"open").replaceAll("_"," ");
+    row.textContent=categoryLabel.charAt(0).toUpperCase()+categoryLabel.slice(1)+" · "+state.toUpperCase()+" · "+new Date(report.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+" · Ref: "+report.id;
+    historyList.appendChild(row);
+   });
+  }catch(_){
+   if(isReportCurrent())historyList.textContent="Your report history could not be loaded. Check your connection and refresh the trip to try again.";
+  }
  };
  panel.append(heading,emergency,note,category,description,dangerWrap,submit,status,history);
  container.appendChild(panel);
