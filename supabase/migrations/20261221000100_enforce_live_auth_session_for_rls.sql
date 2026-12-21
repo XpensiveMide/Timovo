@@ -48,6 +48,22 @@ comment on function private.timovo_session_is_active() is
 revoke all on function private.timovo_session_is_active() from public, anon;
 grant execute on function private.timovo_session_is_active() to authenticated;
 
+
+-- A user-scoped RPC lets authenticated Edge Functions ask PostgREST to validate
+-- the caller's own JWT session before they perform service-role operations.
+create or replace function public.timovo_validate_active_session()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select private.timovo_session_is_active();
+$function$;
+
+revoke all on function public.timovo_validate_active_session() from public, anon;
+grant execute on function public.timovo_validate_active_session() to authenticated;
+
 -- Restrictive policies are ANDed with existing permissive policies. They do not
 -- grant access or replace ownership/participant/admin checks. Anonymous public
 -- access and service_role operations are not affected by this authenticated-only
