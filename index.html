@@ -1508,6 +1508,29 @@ footer{padding:9px 10px 12px!important}
 }
 </style>
 
+
+<style id="timovo-dashboard-mobile-controls-v6">
+/* Phone-first dashboard controls: avoid iOS input zoom and clipped operations tables. */
+@media(max-width:760px){
+ #accountSettingsHub input,#accountSettingsHub select,#accountSettingsHub textarea,
+ #driverDashboard input,#driverDashboard select,#driverDashboard textarea,
+ #adminDashboard input,#adminDashboard select,#adminDashboard textarea{
+  font-size:16px!important;line-height:1.35!important;min-height:42px!important;max-width:100%!important
+ }
+ #accountSettingsHub button,#driverDashboard button,#adminDashboard button{
+  min-height:40px!important;max-width:100%
+ }
+ #adminDashboard .ct-main table{
+  display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;
+  -webkit-overflow-scrolling:touch!important;white-space:nowrap!important
+ }
+ #adminDashboard .ct-main th,#adminDashboard .ct-main td{padding:8px!important}
+ #adminDashboard .ct-main{min-width:0!important;overflow-wrap:anywhere}
+ #driverDashboard .bookingitem,#driverDashboard .panel,
+ #adminDashboard .ct-main .panel,#adminDashboard .ct-main .bookingitem{min-width:0!important}
+}
+</style>
+
 </head>
 <body>
 <header class="top">
