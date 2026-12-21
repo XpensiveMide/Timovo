@@ -80,10 +80,39 @@ begin
         raise exception 'Unexpected SQL function return type for %', r.proname;
       end if;
 
-      v_body := btrim(v_body);
-      if right(v_body, 1) = ';' then
-        v_body := left(v_body, char_length(v_body) - 1);
-      end if;
+      -- pg_get_functiondef can retain trailing whitespace after the SQL
+      -- statement terminator. Strip all trailing terminators/whitespace,
+      -- then add exactly one semicolon in the RETURN QUERY wrapper.
+      v_body := regexp_replace(v_body, '[;[:space:]]+
+
+      v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
+      v_new_definition := v_prefix
+        || E'\nBEGIN\n' || v_guard
+        || '  RETURN QUERY ' || v_body || ';'
+        || E'\nEND;\n'
+        || '$function$' || v_suffix;
+    end if;
+
+    execute v_new_definition;
+  end loop;
+
+  -- Fail the migration if any authenticated-callable SECURITY DEFINER RPC
+  -- (other than the intentional public bearer-link endpoint) was missed.
+  if exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prosecdef
+      and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      and p.proname <> 'get_public_trip_share'
+      and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid)) = 0
+  ) then
+    raise exception 'At least one authenticated-callable SECURITY DEFINER RPC is missing the TIMOVO live-session guard';
+  end if;
+end;
+$migration$;
+, '');
 
       v_prefix := replace(v_prefix, 'LANGUAGE sql', 'LANGUAGE plpgsql');
       v_new_definition := v_prefix
