@@ -50,7 +50,7 @@ env = os.environ.copy()
 env["PGPASSWORD"] = password
 env["PGSSLMODE"] = "require"
 env["PGCONNECT_TIMEOUT"] = "15"
-out = "/tmp/timovo-public-schema.sql"
+out = "/tmp/timovo-public-private-schema.sql"
 command = [
     "pg_dump",
     "--dbname", safe_url,
