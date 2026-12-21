@@ -2412,6 +2412,72 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #driverDashboard #toggleDriverAvailability{min-height:54px}
 }
 </style>
+
+<style id="timovo-passenger-account-experience-v3">
+/* Passenger account surfaces: booking history, notifications, safety and benefits.
+   CSS-only: notification delivery, booking state, support permissions and rewards logic are untouched. */
+#roleDashboardWorkspace #passengerBenefitsPanel{
+  min-width:0;margin:10px 0!important;padding:clamp(13px,2vw,19px)!important;
+  border:1px solid rgba(199,169,103,.38)!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#fffefa 0%,#f5f8f2 100%)!important;
+  box-shadow:0 8px 24px rgba(20,44,35,.045)!important
+}
+#passengerBenefitsPanel .timovo-benefits-head{max-width:720px}
+#passengerBenefitsPanel .timovo-benefits-head small{display:block;color:#927746;font-size:9px;font-weight:900;letter-spacing:.15em}
+#passengerBenefitsPanel .timovo-benefits-head h2{margin:5px 0!important;color:#19352f;font-size:clamp(19px,3vw,25px)!important;line-height:1.18;letter-spacing:-.035em}
+#passengerBenefitsPanel .timovo-benefits-head p{margin:5px 0 0!important;color:#69786e;font-size:11px;line-height:1.5}
+#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:12px 0!important}
+#passengerBenefitsPanel .timovo-benefits-grid article{min-width:0;min-height:94px;padding:12px!important;border:1px solid #e2e9df!important;border-radius:12px!important;background:#fff!important}
+#passengerBenefitsPanel .timovo-benefits-grid article b{color:#a58a52!important;font-size:9px!important;letter-spacing:.1em}
+#passengerBenefitsPanel .timovo-benefits-grid article strong{color:#203a33!important;font-size:12px!important;line-height:1.35}
+#passengerBenefitsPanel .timovo-benefits-grid article span{color:#68786e!important;font-size:10px!important;line-height:1.5}
+#passengerBenefitsPanel .timovo-benefits-roadmap{padding:11px 12px!important;border:1px solid #dfe7d8!important;border-radius:12px!important;background:#f1f5ec!important}
+#passengerBenefitsPanel .timovo-benefits-roadmap strong{color:#3e5c3b!important;font-size:11px!important}
+#passengerBenefitsPanel .timovo-benefits-roadmap span{color:#647369!important;font-size:10px!important;line-height:1.55}
+#passengerBenefitsPanel .timovo-benefits-feedback{margin:8px 1px 0!important;color:#738077!important;font-size:10px!important;line-height:1.5}
+#accountSettingsHub #notificationPanel{
+  min-width:0;padding:14px!important;border:1px solid #dfe7df!important;
+  border-radius:15px!important;background:linear-gradient(155deg,#fffefa,#f7f9f5)!important
+}
+#notificationPanel>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#notificationPanel h2{margin:0!important;color:#203a34;font-size:17px!important;letter-spacing:-.025em}
+#notificationPanel #notificationUnread{margin-left:auto!important;min-height:25px;padding:5px 9px;border:1px solid #dce7d7;background:#eff5e9;color:#42623d;font-size:10px}
+#notificationPanel .timovo-notification-actions{justify-content:flex-start;flex-wrap:wrap;gap:7px;margin:10px 0}
+#notificationPanel .timovo-notification-actions button{min-height:40px;padding:8px 11px;border-radius:9px;font-size:10px;font-weight:800}
+#notificationPanel #notificationList{display:grid;gap:8px;min-width:0}
+#notificationPanel #notificationList>.bookingitem{
+  min-width:0;margin:0!important;padding:11px 12px!important;border:1px solid #e3e9e1!important;
+  border-radius:12px!important;background:#fff!important;box-shadow:none!important;overflow-wrap:anywhere
+}
+#notificationPanel #notificationList>.bookingitem p{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#notificationPanel #notificationList>.bookingitem small{font-size:9px;color:#78857b}
+#notificationPanel #notificationList>.bookingitem button{min-height:40px;border-radius:9px;font-size:10px;font-weight:800}
+#accountSettingsHub #safetySupportPanel{
+  min-width:0;padding:13px!important;border:1px solid #e8e1d8!important;
+  border-radius:15px!important;background:#fffdfa!important
+}
+#safetySupportPanel h2,#safetySupportPanel h3{color:#263e37;letter-spacing:-.02em}
+#safetySupportPanel p{font-size:11px;line-height:1.55}
+#safetySupportPanel #trustedContactsCard{border:1px solid #e4e9df!important;background:#f8faf6!important}
+#safetySupportPanel button{min-height:43px;border-radius:10px;font-size:11px;font-weight:800}
+#passengerBookingsPanel>h2{color:#1d3933;font-size:clamp(18px,2.5vw,22px)!important;letter-spacing:-.03em}
+#passengerBookingsPanel>p{font-size:11px;line-height:1.5}
+#passengerBookingsPanel #bookingHistory:empty{min-height:0}
+@media(max-width:600px){
+ #roleDashboardWorkspace #passengerBenefitsPanel{padding:11px!important;margin:8px 0!important;border-radius:14px!important}
+ #passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #passengerBenefitsPanel .timovo-benefits-grid article{min-height:0;padding:10px!important}
+ #passengerBenefitsPanel .timovo-benefits-grid article strong{font-size:11px!important}
+ #passengerBenefitsPanel .timovo-benefits-grid article span{font-size:9px!important}
+ #accountSettingsHub #notificationPanel,#accountSettingsHub #safetySupportPanel{padding:11px!important}
+ #notificationPanel .timovo-notification-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #notificationPanel .timovo-notification-actions button{width:100%;min-width:0}
+ #notificationPanel #notificationList>.bookingitem{padding:10px!important}
+}
+@media(max-width:360px){#passengerBenefitsPanel .timovo-benefits-grid{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){#passengerBenefitsPanel *,#notificationPanel *,#safetySupportPanel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+
 </head>
 <body>
 <header class="top">
