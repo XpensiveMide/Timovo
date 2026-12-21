@@ -427,6 +427,13 @@ def main():
         {"apikey": anon, "Authorization": f"Bearer {users['observer']['token']}"},
         {"p_offer_id": offer_id, "p_counter_fare": 1200}, expected={400, 403}
     )
+    state_diag = subprocess.run(
+        ["psql", db_url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c",
+         f"SELECT jsonb_build_object('booking', (SELECT jsonb_build_object('status',status,'driver_id',driver_id) FROM public.bookings WHERE id='{booking_id}'), "
+         f"'offer', (SELECT jsonb_build_object('status',status,'negotiation_status',negotiation_status,'passenger_counter_fare',passenger_counter_fare,'driver_id',driver_id) FROM public.driver_offers WHERE id='{offer_id}'))"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    print(f"COUNTEROFFER_PRE_DECLINE_STATE: {state_diag}")
     _, driver_decline, _ = request(
         "POST", f"{api}/rest/v1/rpc/driver_respond_to_counteroffer",
         {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
