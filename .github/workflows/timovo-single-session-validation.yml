@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "docs/SECURITY_SINGLE_SESSION.md"
       - "supabase/migrations/**"
+      - "supabase/tests/**"
       - "supabase/functions/**"
       - ".github/workflows/timovo-single-session-validation.yml"
   push:
@@ -83,8 +84,9 @@ jobs:
           from pglast import parse_sql
 
           paths = sorted(Path("supabase/migrations").glob("20261221000*.sql"))
-          if len(paths) < 2:
-              raise SystemExit("Expected both TIMOVO session enforcement migrations.")
+          paths.append(Path("supabase/tests/single_session_guard_assertions.sql"))
+          if len(paths) < 3:
+              raise SystemExit("Expected both session migrations and their post-migration assertions.")
           total = 0
           for path in paths:
               statements = parse_sql(path.read_text(encoding="utf-8"))
