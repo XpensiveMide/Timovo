@@ -81,6 +81,7 @@ begin
     and p.prosecdef
     and has_function_privilege('authenticated',p.oid,'EXECUTE')
     and p.proname <> 'get_public_trip_share'
+    and not exists (select 1 from pg_trigger t where t.tgfoid = p.oid and not t.tgisinternal)
     and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid))=0;
 
   if v_unguarded <> 0 then
