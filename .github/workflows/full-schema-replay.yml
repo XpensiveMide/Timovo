@@ -50,7 +50,7 @@ jobs:
             echo "Schema replay safely skipped: add TIMOVO_SCHEMA_SOURCE_DB_URL to Actions secrets."
           fi
 
-      - name: Dump public schema only from live TIMOVO
+      - name: Dump public and private schema only from live TIMOVO
         timeout-minutes: 5
         if: steps.source.outputs.available == 'true'
         env:
@@ -89,6 +89,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "CREATE SCHEMA IF NOT EXISTS private;"
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-public-schema.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
 
