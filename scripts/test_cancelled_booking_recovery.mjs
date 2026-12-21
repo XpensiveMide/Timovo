@@ -15,7 +15,7 @@ assert.match(html, /selectedPickupCoordinates=null/);
 assert.match(html, /selectedDestinationCoordinates=null/);
 assert.match(html, /Check the pickup town, destination, vehicle and current availability/);
 assert.doesNotMatch(
-  html.slice(html.indexOf("function prefillCancelledBooking"), html.indexOf("let latestPassengerBookingsLoad")),
+  html.slice(html.indexOf("function prefillPreviousBooking"), html.indexOf("let latestPassengerBookingsLoad")),
   /bookingForm\.requestSubmit|\.submit\(\)/
 );
 
