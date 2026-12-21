@@ -1,10 +1,12 @@
-import { fetchAuthoritativeProcessedRefundTotal } from "./helpers.ts";
+import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
 async function hmacSha512(secret: string, message: Uint8Array) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, message)));
+  const payload = new Uint8Array(message.byteLength);
+  payload.set(message);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, payload.buffer)));
 }
 function constantTimeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -63,45 +65,41 @@ Deno.serve(async (req) => {
       .select("id,provider_reference,currency,amount").eq("provider", "paystack").eq("provider_reference", transactionReference).maybeSingle();
     if (attemptError || !attempt) return new Response("Unknown refund transaction", { status: 404 });
 
-    let requestQuery = admin.from("trip_refund_requests").select("id,status,amount")
+    const refundStatus = refundEvents[event.event];
+    const allowedStatuses = ["requested", "approved", "processing", "pending", "needs_attention", "failed", "processed"];
+    let requestQuery = admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
       .eq("payment_attempt_id", attempt.id);
     const refundReference = String(data.refund_reference ?? data.reference ?? "");
     if (refundReference) requestQuery = requestQuery.eq("provider_refund_reference", refundReference);
     else if (data.id != null) requestQuery = requestQuery.eq("provider_refund_id", String(data.id));
-    else requestQuery = requestQuery.in("status", ["processing", "pending", "needs_attention"]);
-    let { data: requests, error: requestError } = await requestQuery.order("created_at", { ascending: false }).limit(2);
-    // The first webhook can arrive before the API response has saved Paystack's
-    // refund ID. In that case, fall back to the single open request for the payment.
-    if (!requestError && !requests?.length && !refundReference && data.id != null) {
-      const fallback = await admin.from("trip_refund_requests").select("id,status,amount")
-        .eq("payment_attempt_id", attempt.id).in("status", ["processing", "pending", "needs_attention"])
-        .order("created_at", { ascending: false }).limit(2);
-      requests = fallback.data;
-      requestError = fallback.error;
-    }
-    const refundStatus = refundEvents[event.event];
+    else requestQuery = requestQuery.in("status", allowedStatuses);
+    let { data: requests, error: requestError } = await requestQuery.order("created_at", { ascending: false }).limit(100);
     if (requestError) return new Response("Could not locate refund request", { status: 500 });
-    if (!requests?.length) {
-      // Paystack may omit refund_reference on early events. A repeated processed
-      // event can still be acknowledged safely when its amount matches a prior
-      // processed request for this exact payment.
-      if (refundStatus === "processed" && data.id == null && !refundReference && data.amount != null) {
-        const { data: completedMatch, error: completedMatchError } = await admin.from("trip_refund_requests")
-          .select("id,status,amount").eq("payment_attempt_id", attempt.id).eq("status", "processed")
-          .order("created_at", { ascending: false }).limit(20);
-        if (completedMatchError) return new Response("Could not verify duplicate refund event", { status: 500 });
-        const eventAmount = Number(data.amount);
-        const matchingCompleted = (completedMatch ?? []).filter((row) => Math.round(Number(row.amount) * 100) === eventAmount);
-        if (matchingCompleted.length === 1) {
-          // Do not short-circuit a duplicate processed event: it is also a safe
-          // opportunity to retry the authoritative payment-total reconciliation.
-          requests = matchingCompleted;
-        } else {
-          return new Response("Refund request not found", { status: 404 });
-        }
-      }
-      if (!requests?.length) return new Response("Refund request not found", { status: 404 });
+    if (!refundReference && requests?.length === 100) {
+      return new Response("Refund event is ambiguous", { status: 409 });
     }
+    if (requests?.length) {
+      const matched = matchUniqueRefundRequest(
+        requests, Number(data.amount), data.id == null ? null : String(data.id),
+        Boolean(data.id != null && !refundReference), allowedStatuses,
+      );
+      requests = matched ? [matched] : [];
+    }
+    // A provider ID may arrive before the API response has persisted it. Match
+    // one open request only when its exact amount is unique and no saved ID conflicts.
+    if (!requests?.length && !requestError && !refundReference && data.id != null) {
+      const fallback = await admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
+        .eq("payment_attempt_id", attempt.id).in("status", ["processing", "pending", "needs_attention"])
+        .order("created_at", { ascending: false }).limit(100);
+      if (fallback.error) return new Response("Could not locate refund request", { status: 500 });
+      if ((fallback.data ?? []).length === 100) return new Response("Refund event is ambiguous", { status: 409 });
+      const matched = matchUniqueRefundRequest(
+        fallback.data ?? [], Number(data.amount), String(data.id), true,
+        ["processing", "pending", "needs_attention"],
+      );
+      requests = matched ? [matched] : [];
+    }
+    if (!requests?.length) return new Response("Refund request not found", { status: 404 });
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
     // needs_attention can return to processing after a Paystack retry.

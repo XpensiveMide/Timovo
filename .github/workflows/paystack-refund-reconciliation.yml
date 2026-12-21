@@ -46,6 +46,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Type-check Paystack webhook Edge Function
+        run: deno check supabase/functions/paystack-webhook/index.ts
+
       - name: Test Paystack webhook signature and refund helpers
         run: deno test supabase/functions/paystack-webhook/helpers_test.ts
 

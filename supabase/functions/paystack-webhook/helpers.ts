@@ -259,3 +259,22 @@ export async function fetchAuthoritativeProcessedRefundTotal(
   }
   return { processedRefundKobo: second.processedRefundKobo, observedAt };
 }
+
+export function matchUniqueRefundRequest(
+  rows: Array<{id:string;status:string;amount:number;provider_refund_id:string|null}>,
+  amountKobo: number,
+  providerRefundId?: string | null,
+  allowMissingProviderId = false,
+  allowedStatuses = ["requested", "approved", "processing", "pending", "needs_attention", "failed", "processed"],
+) {
+  if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) return null;
+  const matches = rows.filter((row) =>
+    allowedStatuses.includes(row.status) &&
+    Math.round(Number(row.amount) * 100) === amountKobo &&
+    (providerRefundId == null
+      ? true
+      : String(row.provider_refund_id ?? "") === String(providerRefundId) ||
+        (allowMissingProviderId && row.provider_refund_id == null))
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
