@@ -1700,17 +1700,30 @@ footer{padding:9px 10px 12px!important}
  <p id="communicationPreferencesMessage" class="muted" aria-live="polite"></p>
  <small class="muted">All options start off. You can withdraw your choice here at any time. Promotional campaigns are not active yet; saving a preference does not mean messages will be sent. Essential service and security notices are managed separately.</small>
 </section>
-  <section id="privacyControlsPanel" class="offeritem hidden" style="margin-top:14px">
- <h3 style="margin-top:0">Privacy & account controls</h3>
- <p class="muted">You can ask TIMOVO to help you access your personal information, correct profile information, or close your account. These are requests for review—not instant data exports or automatic deletion.</p>
- <div class="field"><label for="privacyRequestType">WHAT WOULD YOU LIKE TO REQUEST?</label><select id="privacyRequestType"><option value="data_access">Request access to my personal data</option><option value="profile_correction">Request correction of my information</option><option value="account_deletion">Request account deletion</option></select></div>
- <div class="field"><label for="privacyRequestDetails">DETAILS (OPTIONAL)</label><textarea id="privacyRequestDetails" maxlength="2000" rows="3" placeholder="Tell us what information or correction you are requesting. Do not include passwords or verification codes."></textarea></div>
- <button class="secondary" id="downloadMyData" type="button" onclick="downloadMyData()" style="margin:8px 0">Download a copy of my TIMOVO data</button>
- <p id="dataExportMessage" class="muted" aria-live="polite">Your export is assembled securely from your signed-in account and the records your account is permitted to access.</p>
- <button class="primary" id="submitPrivacyRequest" type="button" onclick="submitPrivacyRequest()">Submit privacy request</button>
- <p id="privacyRequestMessage" class="muted" aria-live="polite"></p>
- <div style="margin-top:18px"><strong>My privacy requests</strong><div id="privacyRequestHistory" class="muted" style="margin-top:8px">Your submitted requests will appear here.</div></div>
- <small class="muted">A deletion request is reviewed before action. Some records may need to be retained where law or unresolved safety, payment or dispute obligations require it. TIMOVO does not delete your account automatically from this form.</small>
+  <section id="privacyControlsPanel" class="offeritem hidden timovo-privacy-panel" style="margin-top:14px">
+ <div class="timovo-privacy-heading">
+  <small class="muted" style="letter-spacing:1px;font-weight:800">YOUR DATA · YOUR CHOICES</small>
+  <h3 style="margin:5px 0">Privacy & account controls</h3>
+  <p class="muted" style="margin:0">You can ask TIMOVO to help you access your personal information, correct profile information, or close your account. These are requests for review—not instant data exports or automatic deletion.</p>
+ </div>
+ <div class="timovo-privacy-section" style="margin-top:16px;padding:14px;border:1px solid #e5e9ef;border-radius:12px;background:#fff">
+  <strong>Access your TIMOVO data</strong>
+  <p class="muted" style="margin:6px 0 10px">Your export is assembled securely from your signed-in account and the records your account is permitted to access.</p>
+  <button class="secondary" id="downloadMyData" type="button" onclick="downloadMyData()">Download a copy of my TIMOVO data</button>
+  <p id="dataExportMessage" class="muted" aria-live="polite" style="margin-bottom:0"></p>
+ </div>
+ <div class="timovo-privacy-section" style="margin-top:14px">
+  <strong>Make a privacy request</strong>
+  <div class="field" style="margin-top:10px"><label for="privacyRequestType">WHAT WOULD YOU LIKE TO REQUEST?</label><select id="privacyRequestType"><option value="data_access">Request access to my personal data</option><option value="profile_correction">Request correction of my information</option><option value="account_deletion">Request account deletion</option></select></div>
+  <div class="field"><label for="privacyRequestDetails">DETAILS (OPTIONAL)</label><textarea id="privacyRequestDetails" maxlength="2000" rows="3" placeholder="Tell us what information or correction you are requesting. Do not include passwords or verification codes."></textarea></div>
+  <button class="primary" id="submitPrivacyRequest" type="button" onclick="submitPrivacyRequest()">Submit privacy request</button>
+  <p id="privacyRequestMessage" class="muted" aria-live="polite"></p>
+ </div>
+ <div class="timovo-privacy-section" style="margin-top:16px;padding-top:14px;border-top:1px solid #e5e9ef">
+  <strong>My privacy requests</strong>
+  <div id="privacyRequestHistory" class="muted" style="margin-top:8px">Your submitted requests will appear here.</div>
+ </div>
+ <p class="muted" style="margin:14px 0 0;font-size:12px">A deletion request is reviewed before action. Some records may need to be retained where law or unresolved safety, payment or dispute obligations require it. TIMOVO does not delete your account automatically from this form.</p>
 </section>
  </div>
 
