@@ -1839,6 +1839,75 @@ footer{margin-top:24px;padding:24px 16px;line-height:1.7}
 }
 </style>
 
+
+<style id="timovo-public-entry-layout-v3">
+/* Public entry: clear value proposition, obvious next step and balanced sign-in surface. */
+body:not(.timovo-signed-in) .timovo-landing-grid{
+ width:100%;max-width:1320px;margin:0 auto;gap:clamp(14px,2vw,24px);
+ grid-template-columns:minmax(0,1.16fr) minmax(320px,.84fr);
+ align-items:stretch
+}
+body:not(.timovo-signed-in) .timovo-landing-showcase{min-width:0;justify-content:stretch}
+body:not(.timovo-signed-in) .timovo-landing-showcase .hero{
+ min-height:clamp(420px,68vh,650px);height:100%;padding:clamp(28px,4vw,58px);
+ display:flex;flex-direction:column;justify-content:center
+}
+body:not(.timovo-signed-in) .timovo-landing-showcase .hero h1{
+ max-width:590px;font-size:clamp(38px,4.4vw,60px);line-height:1.02;
+ letter-spacing:-.045em
+}
+body:not(.timovo-signed-in) .timovo-landing-showcase .hero p{
+ max-width:470px;font-size:clamp(12px,1.1vw,14px);line-height:1.65
+}
+body:not(.timovo-signed-in) .timovo-public-actions{
+ display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px
+}
+body:not(.timovo-signed-in) .timovo-public-actions button{
+ min-height:48px;padding:12px 18px;border-radius:12px
+}
+body:not(.timovo-signed-in) .timovo-landing-account{
+ min-width:0;justify-content:center;align-self:stretch
+}
+body:not(.timovo-signed-in) .timovo-landing-account #account{
+ width:100%;max-width:500px;margin:0 auto
+}
+body:not(.timovo-signed-in) .timovo-promise-strip{
+ max-width:1320px;margin:14px auto 0;display:grid;
+ grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 20px
+}
+body:not(.timovo-signed-in) .timovo-promise-strip span{line-height:1.55}
+body:not(.timovo-signed-in) #driveSection[open]{
+ max-width:1320px;margin:14px auto 0
+}
+@media(max-width:820px){
+ body:not(.timovo-signed-in) .timovo-landing-grid{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-height:0
+ }
+ body:not(.timovo-signed-in) .timovo-landing-showcase .hero{
+  min-height:clamp(320px,54svh,440px);height:auto;padding:24px 19px;border-radius:19px
+ }
+ body:not(.timovo-signed-in) .timovo-landing-showcase .hero h1{
+  max-width:90%;font-size:clamp(34px,8vw,46px);line-height:1.02
+ }
+ body:not(.timovo-signed-in) .timovo-landing-showcase .hero p{
+  max-width:88%;font-size:12px;line-height:1.5
+ }
+ body:not(.timovo-signed-in) .timovo-public-actions{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px
+ }
+ body:not(.timovo-signed-in) .timovo-public-actions button{width:100%;min-height:48px}
+ body:not(.timovo-signed-in) .timovo-landing-account{width:100%;max-width:100%}
+ body:not(.timovo-signed-in) .timovo-landing-account.is-open{margin:10px auto 0!important}
+ body:not(.timovo-signed-in) .timovo-promise-strip{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:13px 14px
+ }
+}
+@media(min-width:821px) and (max-height:760px){
+ body:not(.timovo-signed-in) .timovo-landing-showcase .hero{min-height:460px;padding:26px 34px}
+ body:not(.timovo-signed-in) .timovo-landing-showcase .hero h1{font-size:clamp(36px,4vw,49px)}
+}
+</style>
+
 </head>
 <body>
 <header class="top">
