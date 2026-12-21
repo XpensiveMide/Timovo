@@ -1,6 +1,7 @@
 name: TIMOVO inline JavaScript syntax
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, integrated-platform-baseline]
     paths:
@@ -33,12 +34,17 @@ on:
       - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
 
+concurrency:
+  group: timovo-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
