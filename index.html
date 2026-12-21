@@ -4308,7 +4308,7 @@ function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expec
  dispatchRealtimeRefreshTimer=setTimeout(()=>{
   dispatchRealtimeRefreshTimer=null;
   // A delayed event must never refresh another account's workspace.
-  if(document.hidden||currentUser?.id!==recoveryUserId||window.timovoAccountRole!==expectedRole)return;
+  if(document.hidden||currentUser?.id!==expectedUserId||window.timovoAccountRole!==expectedRole)return;
   if(expectedRole==="passenger")void loadBookings();
   else if(expectedRole==="driver"){
    void loadDriverOpenBookings();
