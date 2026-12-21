@@ -1,0 +1,51 @@
+name: Refund submission reconciliation recovery tests
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/20261221110000_refund_submission_reconciliation_only.sql"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/tests/refund_submission_reconciliation_*.sql"
+      - "index.html"
+      - ".github/workflows/refund-submission-reconciliation.yml"
+permissions:
+  contents: read
+jobs:
+  refund-recovery:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test Paystack lookup and identity matching
+        run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Prepare isolated refund fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/refund_submission_reconciliation_setup.sql
+      - name: Apply refund claim migration to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221110000_refund_submission_reconciliation_only.sql
+      - name: Verify claim state machine and privilege gates
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/refund_submission_reconciliation_test.sql
