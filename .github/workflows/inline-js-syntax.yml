@@ -13,6 +13,8 @@ on:
       - 'scripts/test_cancelled_booking_recovery.mjs'
       - 'scripts/test_support_reply_account_isolation.mjs'
       - 'scripts/test_trip_safety_report_contract.mjs'
+      - 'scripts/test_passenger_saved_places.mjs'
+      - 'scripts/test_passenger_saved_places_migration.py'
       - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
   pull_request:
@@ -26,6 +28,8 @@ on:
       - 'scripts/test_cancelled_booking_recovery.mjs'
       - 'scripts/test_support_reply_account_isolation.mjs'
       - 'scripts/test_trip_safety_report_contract.mjs'
+      - 'scripts/test_passenger_saved_places.mjs'
+      - 'scripts/test_passenger_saved_places_migration.py'
       - 'supabase/migrations/**'
       - '.github/workflows/inline-js-syntax.yml'
 
@@ -60,3 +64,7 @@ jobs:
         run: node scripts/test_support_reply_account_isolation.mjs
       - name: Test trip safety report contract
         run: node scripts/test_trip_safety_report_contract.mjs
+      - name: Test passenger saved places integration
+        run: node scripts/test_passenger_saved_places.mjs
+      - name: Test passenger saved places migration contract
+        run: python scripts/test_passenger_saved_places_migration.py
