@@ -1,6 +1,6 @@
 export type RefundClaim = {
  action:"submit"|"reconcile"; request_id:string; payment_reference:string;
- amount_kobo:number; currency:string; refund_reference:string;
+ amount_kobo:number; currency:string; refund_reference:string; request_status:"approved"|"processing"|"needs_attention"|"processed";
 };
 export function validateRefundMatch(refund:any,transactionId:number,claim:RefundClaim) {
  const tx=typeof refund?.transaction==="object"?refund.transaction?.id:refund?.transaction;
