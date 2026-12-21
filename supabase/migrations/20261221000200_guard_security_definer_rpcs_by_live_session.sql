@@ -27,6 +27,9 @@ begin
       and p.prosecdef
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')
       and p.proname <> 'get_public_trip_share'
+      -- Trigger functions execute inside trusted database workflows (including
+      -- Auth signup before a user JWT/session exists). They are not PostgREST RPCs.
+      and not exists (select 1 from pg_trigger t where t.tgfoid = p.oid and not t.tgisinternal)
       and l.lanname in ('plpgsql','sql')
     order by p.proname
   loop
@@ -99,6 +102,7 @@ begin
       and p.prosecdef
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')
       and p.proname <> 'get_public_trip_share'
+      and not exists (select 1 from pg_trigger t where t.tgfoid = p.oid and not t.tgisinternal)
       and position('private.timovo_session_is_active' in pg_get_functiondef(p.oid)) = 0
   ) then
     raise exception 'At least one authenticated-callable SECURITY DEFINER RPC is missing the TIMOVO live-session guard';
