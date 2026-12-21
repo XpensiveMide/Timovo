@@ -19,4 +19,16 @@ assert.doesNotMatch(
   /bookingForm\.requestSubmit|\.submit\(\)/
 );
 
-console.log("Passenger previous-trip route recovery checks passed.");
+
+const bookingLoader = html.slice(
+  html.indexOf("async function loadBookingsInternal(loadId)"),
+  html.indexOf("async function verifyReturnedPayment()")
+);
+assert.match(bookingLoader, /const role=window\.timovoAccountRole/);
+assert.match(bookingLoader, /role==="passenger"/);
+assert.match(bookingLoader, /currentUser\?\.id===userId&&window\.timovoAccountRole===role/);
+assert.ok((bookingLoader.match(/isCurrentPassengerBookingsLoad\(\)/g)||[]).length >= 8,
+  "Every asynchronous passenger booking stage must recheck account and workspace role");
+assert.match(bookingLoader, /if\(!currentUser\|\|window\.timovoAccountRole!==\"passenger\"\)return/);
+
+console.log("Passenger previous-trip recovery and workspace-isolation checks passed.");
