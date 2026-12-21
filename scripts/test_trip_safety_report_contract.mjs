@@ -15,7 +15,6 @@ const allowed = [
 for (const value of allowed) assert.ok(block.includes('"'+value+'"'), "Missing supported safety category: "+value);
 assert.match(block, /\["other","Lost property or missing item"\]/);
 assert.match(block, /p_category:category\.value/);
-assert.match(block, /Only passengers and assigned drivers/ === false ? /never/ : /Only passengers and assigned drivers/); // server authorization is verified separately
 assert.match(block, /if\(!isReportCurrent\(\)\)return;/);
 assert.match(block, /\.eq\("booking_id",bookingId\)\.eq\("reporter_id",reporterId\)/);
 assert.match(block, /catch\(_\)\{\s*if\(isReportCurrent\(\)\)historyList\.textContent=/);
