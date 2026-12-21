@@ -9,7 +9,6 @@ values
  ('10000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',3000,'processing','tmv_reverse_1'),
  ('10000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',4000,'processing','tmv_reverse_pending_1');
 
-set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 
 do $success$
@@ -74,7 +73,6 @@ begin
 end
 $pending_reversal$;
 
-reset role;
 do $grants$
 begin
  if has_function_privilege('authenticated','public.timovo_finalize_driver_payout(uuid,text,text,text,text)','EXECUTE') then
