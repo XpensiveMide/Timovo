@@ -212,3 +212,47 @@ function makeHarness(overrides = {}) {
   assert.equal(nodes.get("dashboardProfileName").textContent, "");
   console.log("PASS: profile loader does not read or display profile data without a signed-in account");
 }
+
+
+// When an account changes, stale profile information is cleared immediately,
+// including when the new account's profile read fails.
+{
+  const loadMarker = "async function loadProfile(){";
+  const loadStart = html.indexOf(loadMarker);
+  const loadEnd = html.indexOf("async function loadCommunicationPreferences(){", loadStart);
+  const loadSource = html.slice(loadStart, loadEnd).replace(/\\n$/, "");
+  const nodes = new Map();
+  const makeNode = (id, value = "") => {
+    const n = { id, value, textContent: value, src: "https://old-account.invalid/avatar.jpg",
+      classList: { add(){}, remove(){} } };
+    nodes.set(id, n); return n;
+  };
+  makeNode("profilePanel"); makeNode("profileFullName", "Previous Account Name");
+  makeNode("profilePhone", "+2348011111111"); makeNode("profileAvatarPreview");
+  makeNode("dashboardProfileName", "Previous Account Name");
+  makeNode("dashboardProfilePhone", "+2348011111111");
+  makeNode("dashboardProfileEmail", "old-account@example.invalid");
+  makeNode("dashboardProfileAvatar"); makeNode("dashboardAccountRole", "DRIVER ACCOUNT");
+  makeNode("profileMessage");
+  const context = {
+    currentUser: { id: "new-user", email: "new@example.invalid", user_metadata: {} },
+    latestProfileLoad: 0, currentProfileAvatarUrl: "https://old-account.invalid/avatar.jpg",
+    profileLoadedUserId: "old-user", window: { timovoAccountRole: "passenger" },
+    document: { getElementById(id){ return nodes.get(id) || null; } },
+    db: { from(){ return { select(){ return { eq(){ return { async maybeSingle(){
+      return { data: null, error: { message: "synthetic read failure" } };
+    } }; } }; } }; } },
+    message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; },
+    timovoSignInIdentity(user){ return user.email; }
+  };
+  const load = vm.runInNewContext(loadSource + "\\nloadProfile();", context);
+  await load;
+  assert.equal(nodes.get("dashboardProfileName").textContent, "");
+  assert.equal(nodes.get("dashboardProfileEmail").textContent, "");
+  assert.equal(nodes.get("profileFullName").value, "");
+  assert.equal(nodes.get("profilePhone").value, "");
+  assert.equal(context.currentProfileAvatarUrl, "");
+  assert.doesNotMatch(nodes.get("dashboardProfileAvatar").src, /old-account/);
+  assert.match(nodes.get("profileMessage").textContent, /could not be verified/i);
+  console.log("PASS: previous account profile details are cleared when the next profile lookup fails");
+}
