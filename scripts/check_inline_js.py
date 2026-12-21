@@ -56,6 +56,27 @@ def check_file(html_path):
                 raise SystemExit(f"FAIL: missing {label} in {html_path}")
             print(f"PASS: {label}")
 
+        passenger_acceptance_checks = {
+            "passenger acceptance requires a positive quoted fare": "Number(offer.offered_fare)",
+            "passenger acceptance requires a vehicle registration plate": 'String(vehicle?.plate_number||"").trim().toUpperCase()',
+            "passenger acceptance requires identifying vehicle details": "[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(\" \")",
+            "passenger acceptance displays an explicit confirmation": "window.confirm(",
+            "passenger confirmation includes the exact Naira fare": '"\\nFare: "+fareLabel',
+            "passenger confirmation includes the registration plate": '"\\nRegistration plate: "+confirmationPlate',
+            "passenger acceptance still uses the guarded database RPC": 'db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id})',
+        }
+        for label, marker in passenger_acceptance_checks.items():
+            if marker not in html_source:
+                raise SystemExit(f"FAIL: missing {label} in {html_path}")
+            print(f"PASS: {label}")
+
+        confirmation_start = html_source.find("const confirmationFare=Number(offer.offered_fare)")
+        confirmation_dialog = html_source.find("const confirmOffer=window.confirm(", confirmation_start)
+        assignment_rpc = html_source.find('db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id})', confirmation_start)
+        if confirmation_start < 0 or confirmation_dialog < confirmation_start or assignment_rpc < confirmation_dialog:
+            raise SystemExit("FAIL: passenger driver assignment must occur only after fare and vehicle confirmation")
+        print("PASS: passenger confirmation precedes driver assignment")
+
         presence_checks = {
             "driver location watcher": "navigator.geolocation.watchPosition(timovoWriteDriverPresence",
             "stationary-driver heartbeat": "driverPresenceHeartbeatId=setInterval(refreshPresence,30000)",
