@@ -71,7 +71,7 @@ create or replace function public.timovo_finalize_payout_recipient_registration(
 as $$
 begin
  if coalesce(auth.jwt()->>'role','')<>'service_role' then raise exception 'Trusted registration service required' using errcode='42501'; end if;
- if p_recipient_code is null or p_recipient_code='' or p_account_last4 !~ '^\\d{4}$' then raise exception 'Invalid verified recipient data'; end if;
+ if p_recipient_code is null or p_recipient_code='' or p_account_last4 !~ '^[0-9]{4}$' then raise exception 'Invalid verified recipient data'; end if;
  perform 1 from public.timovo_payout_recipient_registrations
  where driver_id=p_driver_id and claim_token=p_claim_token and state='submitting' for update;
  if not found then raise exception 'Recipient registration claim is missing or expired'; end if;
