@@ -1,0 +1,33 @@
+import pathlib
+import re
+import unittest
+
+MIGRATION = pathlib.Path("supabase/migrations/20261221000100_passenger_rewards_referrals.sql").read_text()
+
+class PassengerRewardsMigrationTests(unittest.TestCase):
+    def test_rewards_tables_are_owner_scoped(self):
+        for table in ("passenger_reward_accounts", "passenger_reward_ledger", "passenger_referrals"):
+            self.assertRegex(MIGRATION, rf"create table if not exists public\.{table}")
+            self.assertRegex(MIGRATION, rf"alter table public\.{table} enable row level security")
+
+    def test_client_cannot_write_reward_ledger_or_balances(self):
+        self.assertIn("revoke all on public.passenger_reward_accounts from anon, authenticated", MIGRATION)
+        self.assertIn("revoke all on public.passenger_reward_ledger from anon, authenticated", MIGRATION)
+        self.assertIn("grant select on public.passenger_reward_ledger to authenticated", MIGRATION)
+
+    def test_points_are_awarded_only_when_trip_transitions_to_completed(self):
+        self.assertIn("new.status = 'completed' and old.status is distinct from 'completed'", MIGRATION)
+        self.assertIn("'ride:' || new.id::text", MIGRATION)
+        self.assertIn("least(floor(fare / 100)::bigint, 5000)", MIGRATION)
+
+    def test_referral_bonus_is_idempotent_and_authenticated(self):
+        self.assertIn("'referral:' || new.customer_id::text", MIGRATION)
+        self.assertIn("grant execute on function public.timovo_set_passenger_referral(text) to authenticated", MIGRATION)
+        self.assertIn("grant execute on function public.timovo_get_my_rewards() to authenticated", MIGRATION)
+        self.assertIn("caller_id <> referrer", MIGRATION)
+
+    def test_no_client_supplied_points_or_fare_award_rpc(self):
+        self.assertNotRegex(MIGRATION, r"create or replace function public\.(?:award_points|redeem_points)")
+
+if __name__ == "__main__":
+    unittest.main()
