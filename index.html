@@ -3465,6 +3465,21 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(min-width:620px){#accountSettingsHub #profilePanel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#accountSettingsHub #profilePanel>h3,#accountSettingsHub #profilePanel>p.muted,#accountSettingsHub #profilePanel>div:has(>#profileAvatarPreview),#accountSettingsHub #profilePanel #saveProfile,#accountSettingsHub #profilePanel #profileMessage{grid-column:1/-1}#accountSettingsHub #profilePanel>p.muted:nth-of-type(2){margin-top:-5px!important}}
 @media(max-width:380px){#accountSettingsHub #profilePanel>div:has(>#profileAvatarPreview){grid-template-columns:50px minmax(0,1fr);padding:9px}#accountSettingsHub #profilePanel #profileAvatarPreview{width:50px!important;height:50px!important}#accountSettingsHub #profilePanel input[type=file]{font-size:10px}}
 </style>
+
+<style id="timovo-driver-document-status-layout-v2">
+/* Driver document centre: make renewal guidance and review states scannable on phones. */
+#driverDashboard #driverApplication #driverVehicleDocumentList,#driverDashboard #driverApplication #driverDocumentList{min-width:0}
+#driverDashboard #driverApplication #driverVehicleDocumentList>h4,#driverDashboard #driverApplication #driverDocumentList>h4{margin:12px 0 7px!important;color:#29483a;font-size:12px!important;letter-spacing:.01em}
+#driverDashboard #driverApplication #driverVehicleDocumentList>p.muted:not(.bookingitem),#driverDashboard #driverApplication #driverDocumentList>p.muted:not(.bookingitem){margin:5px 0 9px!important;padding:9px 11px;border:1px solid #e4ebe1;border-radius:10px;background:#f6f9f4;color:#617267;font-size:10px!important;line-height:1.5}
+#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem,#driverDashboard #driverApplication #driverDocumentList>.bookingitem{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:0!important;padding:11px 12px!important;border:1px solid #e1e9df!important;border-radius:12px!important;background:linear-gradient(145deg,#fff 0%,#f8faf7 100%)!important;box-shadow:0 3px 10px rgba(25,49,37,.035)}
+#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem>strong,#driverDashboard #driverApplication #driverDocumentList>.bookingitem>strong{color:#234236;font-size:11px!important;line-height:1.4;letter-spacing:.035em;overflow-wrap:anywhere}
+#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem>p,#driverDashboard #driverApplication #driverDocumentList>.bookingitem>p{margin:0!important;padding:6px 8px;border-radius:8px;background:#f1f5ef;color:#5c6d61;font-size:10px!important;line-height:1.5;overflow-wrap:anywhere}
+#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem>p:last-child:has(+p),#driverDashboard #driverApplication #driverDocumentList>.bookingitem>p:last-child{background:#fff;color:#53675a}
+#driverDashboard #driverApplication #vehicleDocumentForm,#driverDashboard #driverApplication #driverDocumentForm{margin-bottom:9px}
+#driverDashboard #driverApplication #vehicleDocumentForm small,#driverDashboard #driverApplication #driverDocumentForm small{display:block;margin-top:6px;color:#718075;font-size:10px;line-height:1.5}
+@media(min-width:620px){#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem,#driverDashboard #driverApplication #driverDocumentList>.bookingitem{grid-template-columns:minmax(150px,.7fr) minmax(0,1.3fr);align-items:start;column-gap:9px}#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem>strong,#driverDashboard #driverApplication #driverDocumentList>.bookingitem>strong{grid-column:1/-1}}
+@media(max-width:420px){#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem,#driverDashboard #driverApplication #driverDocumentList>.bookingitem{padding:10px!important}#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem>p,#driverDashboard #driverApplication #driverDocumentList>.bookingitem>p{font-size:9px!important}}
+</style>
 </head>
 <body>
 <header class="top">
