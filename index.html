@@ -4736,6 +4736,24 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #accountSettingsHub .timovo-access-group>summary:after{transition:none!important}
 }
 </style>
+
+<style id="timovo-admin-vehicle-compliance-review-v47">
+/* Vehicle compliance review: make the two required document checks easy to scan. */
+#adminDashboard .ct-main #adminVehicleReviews{align-items:start}
+#adminDashboard .ct-main #adminVehicleReviews>*{display:flex;flex-direction:column;gap:8px;min-width:0}
+#adminDashboard .ct-main #adminVehicleReviews>* :is(h3,h4){margin:0 0 2px!important;color:#203e32;font-size:14px}
+#adminDashboard .ct-main #adminVehicleReviews>* p{margin:3px 0!important}
+#adminDashboard .ct-main #adminVehicleReviews>* details{margin:5px 0 0;border:1px solid #e6ebe3;border-radius:10px;background:#f8faf7;padding:9px 11px;min-width:0}
+#adminDashboard .ct-main #adminVehicleReviews>* details>summary{min-height:36px;display:flex;align-items:center;gap:8px;cursor:pointer;color:#29483a;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+#adminDashboard .ct-main #adminVehicleReviews>* details[open]>summary{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #e5ebe2}
+#adminDashboard .ct-main #adminVehicleReviews>* :is(button,a){min-height:42px;padding:9px 12px;font-size:11px;font-weight:800}
+#adminDashboard .ct-main #adminVehicleReviews>* :is(button,a):focus-visible,
+#adminDashboard .ct-main #adminVehicleReviews>* summary:focus-visible{outline:3px solid #b99b60;outline-offset:3px}
+@media(max-width:620px){
+ #adminDashboard .ct-main #adminVehicleReviews>*{gap:7px}
+ #adminDashboard .ct-main #adminVehicleReviews>* details{padding:9px}
+}
+</style>
 </head>
 <body>
 <header class="top">
