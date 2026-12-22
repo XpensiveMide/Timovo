@@ -4494,6 +4494,23 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(max-width:520px){#supportCasesPanel #supportCaseCreate :is(select,input,textarea){min-height:48px;font-size:16px!important}#supportCasesPanel #supportCaseCreate textarea{min-height:136px}#supportCasesPanel #supportCaseSubmit{max-width:none}}
 @media(prefers-reduced-motion:reduce){#supportCasesPanel #supportCaseCreate *{scroll-behavior:auto!important;transition:none!important}}
 </style>
+
+<style id="timovo-driver-public-ai-controls-v36">
+/* Public driver AI guide: clearer chat reading area, touch-friendly question input and dependable send/status affordances. AI request handling and guidance content are unchanged. */
+#driveSection[open] .driver-public-ai{min-width:0;overflow:hidden;border:1px solid rgba(184,151,91,.28)!important;border-radius:16px!important;background:linear-gradient(145deg,#fffefa,#f4f7ef)!important;box-shadow:0 8px 24px rgba(24,48,36,.055)!important}
+#driveSection[open] .driver-public-ai-top{align-items:flex-start;min-width:0}
+#driveSection[open] .driver-public-ai-top>div{min-width:0}
+#driveSection[open] #driverPublicAiThread{min-height:112px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;padding:12px!important;border:1px solid #e0e8dc!important;border-radius:12px!important;background:#fff!important;scrollbar-width:thin}
+#driveSection[open] #driverPublicAiThread .driver-public-ai-message{max-width:100%;overflow-wrap:anywhere}
+#driveSection[open] #driverPublicAiPrompt{display:block;width:100%;min-width:0;min-height:92px!important;margin:7px 0 0;padding:12px!important;border:1px solid #d8e2d7!important;border-radius:11px!important;background:#fff!important;color:#20382f!important;font-size:15px!important;line-height:1.5!important;resize:vertical;box-shadow:none!important}
+#driveSection[open] #driverPublicAiPrompt:focus-visible{outline:3px solid rgba(184,145,91,.25)!important;outline-offset:2px;border-color:#a98a53!important}
+#driveSection[open] .driver-public-ai-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+#driveSection[open] #driverPublicAiStatus{min-width:0;font-size:10px!important;line-height:1.45!important;color:#68766a!important}
+#driveSection[open] #driverPublicAiSend{min-height:44px;padding:10px 16px!important;border-radius:10px!important;font-size:12px!important;font-weight:850!important;white-space:nowrap}
+#driveSection[open] .driver-public-ai-prompts button:focus-visible,#driveSection[open] #driverPublicAiSend:focus-visible{outline:3px solid rgba(184,145,91,.35)!important;outline-offset:2px}
+@media(max-width:520px){#driveSection[open] #driverPublicAiThread{max-height:220px;padding:10px!important}#driveSection[open] #driverPublicAiPrompt{min-height:104px!important;font-size:16px!important}#driveSection[open] .driver-public-ai-actions{align-items:stretch;flex-direction:column}#driveSection[open] #driverPublicAiSend{width:100%;min-height:48px}}
+@media(prefers-reduced-motion:reduce){#driveSection[open] .driver-public-ai *{scroll-behavior:auto!important;transition:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
