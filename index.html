@@ -3357,6 +3357,24 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #adminDashboard #adminRefundList :is(button,a){min-height:42px;max-width:100%}
 @media(max-width:600px){#adminDashboard #refreshAdminRefunds{width:100%}#adminDashboard #adminRefundList :is(button,a){width:100%}}
 </style>
+<style id="timovo-admin-verification-workspace-v11">
+/* Keep identity, licence, vehicle and safety review queues distinct and readable. */
+#adminDashboard .ct-main #adminApplications,
+#adminDashboard .ct-main #adminDriverDocuments,
+#adminDashboard .ct-main #adminVehicleReviews,
+#adminDashboard .ct-main #adminSafetyReports,
+#adminDashboard .ct-main #adminServiceAreas{grid-auto-flow:row;align-content:start}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas)>*{box-sizing:border-box;overflow-wrap:anywhere;border-radius:13px}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports)>*:has(button),
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports)>*:has(a){display:flex;flex-direction:column;align-items:stretch;gap:7px}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports) :is(button,a){min-height:42px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports) :is(input,select,textarea){max-width:100%;min-width:0}
+@media(max-width:600px){
+ #adminDashboard .ct-main>h3{margin-top:15px!important;font-size:15px}
+ #adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports,#adminServiceAreas){grid-template-columns:minmax(0,1fr);gap:8px}
+ #adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports)>*{padding:10px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
