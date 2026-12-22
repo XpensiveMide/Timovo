@@ -6321,6 +6321,20 @@ async function logout(){
  const signOutButton=document.querySelector(".timovo-settings-signout");
  if(signOutButton?.disabled)return;
  if(signOutButton)signOutButton.disabled=true;
+ // Lock the old account immediately; never leave private workspace content on
+ // screen while the local Auth sign-out request is still being processed.
+ currentUser=null;
+ window.timovoAccountRole=null;
+ clearAccountScopedWorkspace();
+ adminDashboardLoadSequence++;
+ clearAdminMfaSetup();
+ clearAdminPrivatePanels();
+ const adminDashboard=document.getElementById("adminDashboard");
+ if(adminDashboard){adminDashboard.hidden=true;adminDashboard.classList.remove("admin-authorized","admin-mfa-gate");}
+ const adminIdentity=document.getElementById("adminIdentity");
+ if(adminIdentity){adminIdentity.hidden=true;adminIdentity.textContent="";}
+ const accountHub=document.querySelector(".timovo-account-hub");
+ if(accountHub)accountHub.classList.add("hidden");
  try{
   if(typeof window.timovoStopPassengerLiveAvailability==="function")window.timovoStopPassengerLiveAvailability();
   clearAdminMfaSetup();
@@ -9744,7 +9758,7 @@ db.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_IN"||event==="USER_UPDATED")currentUser=nextUser;
   return;
  }
- if(currentUser?.id!==nextUser?.id){
+ if(currentUser?.id!==nextUser?.id||event==="SIGNED_OUT"){
   // Lock and clear all account-scoped content before another identity is loaded.
   clearAccountScopedWorkspace();
   // Lock and clear administrator-only content synchronously before any new account data loads.
