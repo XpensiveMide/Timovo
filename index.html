@@ -7691,9 +7691,11 @@ async function loadNotificationsInternal() {
       void target.offsetWidth;
       target.classList.add("timovo-notification-focus");
      }else{
-      message("bookingMessage",role==="driver"
-       ?"This request is not currently available in your active trips or eligible booking requests. Check your driver availability and refresh."
-       :"This trip is not currently visible in your booking history. Refresh your bookings to check its latest status.");
+      message("bookingMessage",role==="driver"&&n.notification_type==="driver_offer_closed"
+       ?"This booking was assigned to another driver. Your fare offer is closed; no action is needed. You can continue with other eligible requests."
+       :role==="driver"
+        ?"This request is not currently available in your active trips or eligible booking requests. Check your driver availability and refresh."
+        :"This trip is not currently visible in your booking history. Refresh your bookings to check its latest status.");
      }
     }catch(_){message("bookingMessage","We couldn't open this trip. Refresh your bookings and try again.");}
     finally{openTrip.disabled=false;openTrip.textContent="View this trip";}
