@@ -3752,6 +3752,49 @@ footer::first-line{color:#344b40;font-weight:750}
  footer{width:calc(100% - 24px);margin-top:12px!important;padding:14px 8px 18px!important;font-size:10px!important}
 }
 </style>
+
+<style id="timovo-intercity-destination-step-layout-v1">
+/* Clear two-step intercity destination selection; existing state/city logic is unchanged. */
+#bookingForm #intercityDestinationArea{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:7px;
+ padding:14px!important;border:1px solid #dce6d9!important;
+ border-radius:14px!important;
+ background:linear-gradient(145deg,#fbfdf9,#f1f6ef)!important
+}
+#bookingForm #intercityDestinationArea>label{
+ margin:3px 0 1px!important;color:#536b56;font-size:10px;
+ font-weight:900;letter-spacing:.075em
+}
+#bookingForm #intercityDestinationArea select{
+ width:100%;min-width:0;min-height:49px;padding:11px 38px 11px 12px;
+ border:1px solid #d4e0d1;border-radius:11px;background-color:#fff;
+ color:#203b30;font-size:15px;line-height:1.35
+}
+#bookingForm #intercityDestinationArea select:disabled{
+ background:#edf1eb;color:#7a8579;opacity:1;cursor:not-allowed
+}
+#bookingForm #intercityDestinationArea #destinationCoverageNote{
+ margin:3px 0 0;padding:9px 10px;border-left:3px solid #c6aa70;
+ border-radius:0 8px 8px 0;background:rgba(255,255,255,.72);
+ color:#68766b;font-size:11px;line-height:1.5
+}
+#bookingForm #intercityDestinationArea :is(select,label):focus-visible{
+ outline:3px solid rgba(172,145,87,.32);outline-offset:2px
+}
+@media(min-width:700px){
+ #bookingForm #intercityDestinationArea{
+  grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:end
+ }
+ #bookingForm #intercityDestinationArea>label[for="destinationCity"]{grid-column:2;grid-row:1}
+ #bookingForm #intercityDestinationArea #destinationState{grid-column:1;grid-row:2}
+ #bookingForm #intercityDestinationArea #destinationCity{grid-column:2;grid-row:2}
+ #bookingForm #intercityDestinationArea #destinationCoverageNote{grid-column:1/-1}
+}
+@media(max-width:600px){
+ #bookingForm #intercityDestinationArea{padding:11px!important;gap:6px}
+ #bookingForm #intercityDestinationArea select{min-height:50px;font-size:16px}
+}
+</style>
 </head>
 <body>
 <header class="top">
