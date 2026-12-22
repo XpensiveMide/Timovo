@@ -4248,6 +4248,34 @@ footer::first-line{color:#344b40;font-weight:750}
 #supportCasesPanel #supportCasesList>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:520px){#passengerBookingsPanel,#supportCasesPanel{padding:13px}#passengerBookingsPanel #bookingHistory .bookingitem,#passengerBookingsPanel #bookingHistory article{padding:11px}#supportCasesPanel #supportCaseCreate{padding:11px}#supportCasesPanel>div:first-child button{width:100%}}
 </style>
+
+<style id="timovo-account-settings-navigation-v27">
+#accountSettingsHub{min-width:0;display:grid;gap:14px}
+#accountSettingsHub .timovo-profile-overview{min-width:0;border-radius:18px;overflow:hidden}
+#accountSettingsHub .timovo-profile-main{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#accountSettingsHub .timovo-profile-identity{display:flex;align-items:center;gap:12px;min-width:0}
+#accountSettingsHub #dashboardProfileAvatar{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:17px}
+#accountSettingsHub .timovo-profile-copy{min-width:0}
+#accountSettingsHub .timovo-profile-copy h2{margin:3px 0;font-size:clamp(18px,3vw,23px);overflow-wrap:anywhere}
+#accountSettingsHub .timovo-profile-copy p{margin:2px 0;font-size:12px;overflow-wrap:anywhere}
+#accountSettingsHub .timovo-profile-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#accountSettingsHub .timovo-profile-actions button,#accountSettingsHub .timovo-settings-signout{min-height:40px;border-radius:11px;padding:8px 13px}
+#accountSettingsHub .timovo-settings-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+#accountSettingsHub .timovo-settings-head h3{margin:3px 0;font-size:19px}
+#accountSettingsHub .timovo-settings-head p{margin:3px 0;font-size:12px;line-height:1.5}
+#accountSettingsHub .timovo-settings-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#accountSettingsHub .timovo-settings-nav button{min-width:0;min-height:44px;padding:9px 10px;border-radius:11px;font-size:12px;font-weight:750;line-height:1.3;white-space:normal}
+#accountSettingsHub .timovo-settings-security{border:1px solid var(--border,rgba(130,140,150,.25));border-radius:14px;overflow:hidden}
+#accountSettingsHub .timovo-settings-security>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;list-style:none}
+#accountSettingsHub .timovo-settings-security>summary::-webkit-details-marker{display:none}
+#accountSettingsHub .timovo-settings-security>summary strong,#accountSettingsHub .timovo-settings-security>summary small{display:block}
+#accountSettingsHub .timovo-settings-security>summary small{margin-top:3px;font-size:11px;opacity:.72}
+#accountSettingsHub .timovo-settings-chevron{font-size:20px;transition:transform .18s ease}
+#accountSettingsHub .timovo-settings-security[open] .timovo-settings-chevron{transform:rotate(45deg)}
+#accountSettingsHub .timovo-settings-security:focus-within,#accountSettingsHub .timovo-settings-security>summary:focus-visible{outline:2px solid var(--accent,#c6f36a);outline-offset:2px}
+@media(max-width:520px){#accountSettingsHub .timovo-settings-nav{grid-template-columns:1fr;gap:7px}#accountSettingsHub .timovo-settings-nav button{text-align:left;min-height:42px}#accountSettingsHub .timovo-profile-main{align-items:flex-start}#accountSettingsHub .timovo-profile-actions{width:100%}#accountSettingsHub .timovo-profile-actions button{flex:1}#accountSettingsHub .timovo-settings-head{align-items:flex-start}#accountSettingsHub .timovo-settings-signout{width:100%}}
+@media(prefers-reduced-motion:reduce){#accountSettingsHub .timovo-settings-chevron{transition:none}}
+</style>
 </head>
 <body>
 <header class="top">
