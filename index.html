@@ -13822,7 +13822,7 @@ async function loadAdminDashboard() {
       " · Rejected: " + counts.rejected +
       " · No vehicle yet: " + counts.noVehicle +
       " · Partner / rental: " + counts.partnerOrRental +
-      " · All checks approved: " + (licenceError || vehicleRowsError ? "unavailable" : counts.requirementsComplete) +
+      " · Identity, licence & vehicle documents ready: " + (licenceError || vehicleRowsError ? "unavailable" : counts.requirementsComplete) +
       " · Missing town: " + counts.missingTown +
       " · Showing: " + selected.length;
 
@@ -13881,13 +13881,16 @@ async function loadAdminDashboard() {
               : driver.vehicle_arrangement === "no_vehicle"
                 ? "no vehicle arranged yet"
                 : "not selected";
-        checks.textContent = "Readiness checklist: Identity " +
+        checks.textContent = "Readiness checklist: Application " +
+          (readiness.application ? "approved" : "pending or rejected") +
+          " · Identity " +
           (licenceError ? "not checked (load error)" : readiness.identity ? "approved" : "missing or awaiting approval") +
           " · Driver's licence " +
           (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
           " · Vehicle access " + arrangementStatus +
           " · Approved vehicle with current documents " +
-          (vehicleRowsError ? "not checked (load error)" : readiness.vehicle ? "ready" : "missing, pending or expired");
+          (vehicleRowsError ? "not checked (load error)" : readiness.vehicle ? "ready" : "missing, pending or expired") +
+          " · Operating area " + (readiness.location ? "active" : "missing or inactive");
         card.appendChild(checks);
 
         const followupPanel = document.createElement("div");
