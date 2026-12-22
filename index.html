@@ -4842,6 +4842,20 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #timovoConsentGate #timovoConsentGateButton{width:100%}
 }
 </style>
+
+<style id="timovo-service-coverage-feedback-v53">
+/* Booking coverage feedback: make availability guidance distinct from form labels and inputs. */
+#bookingForm #coverageNote,#bookingForm #coverageSummary{display:block;min-width:0;margin:6px 0 0;padding:9px 11px;border-radius:10px;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+#bookingForm #coverageNote{border:1px solid #e5e9df;background:#f7f9f5;color:#657268}
+#bookingForm #coverageSummary{min-height:36px;border:1px solid #dfe7df;background:#f0f5ef;color:#355a46;font-weight:650}
+#bookingForm #coverageSummary:empty{display:none}
+#bookingForm #coverageSummary[aria-live]{overflow-wrap:anywhere}
+#bookingForm #state,#bookingForm #city{min-width:0}
+#bookingForm #state:focus-visible,#bookingForm #city:focus-visible{outline:3px solid rgba(185,151,87,.7);outline-offset:2px}
+@media(max-width:620px){
+ #bookingForm #coverageNote,#bookingForm #coverageSummary{padding:9px 10px;font-size:10px}
+}
+</style>
 </head>
 <body>
 <header class="top">
