@@ -9915,15 +9915,20 @@ async function loadBookings(){
 async function verifyReturnedPayment(){
  const params=new URLSearchParams(window.location.search);
  const reference=params.get("reference")||params.get("trxref");
- if(!reference){message("bookingMessage","You returned from Paystack, but no payment reference was provided. Refresh bookings to check the latest payment status.");return;}
- if(!currentUser){message("bookingMessage","Sign in to verify the payment linked to your TIMOVO account.");return;}
+ const paymentUserId=currentUser?.id||null;
+ const paymentRole=window.timovoAccountRole||null;
+ const isPaymentReturnCurrent=()=>!!paymentUserId&&paymentRole==="passenger"&&currentUser?.id===paymentUserId&&window.timovoAccountRole===paymentRole;
+ if(!reference){if(paymentRole==="passenger")message("bookingMessage","You returned from Paystack, but no payment reference was provided. Refresh bookings to check the latest payment status.");return;}
+ if(!paymentUserId||paymentRole!=="passenger"){if(!paymentUserId)message("bookingMessage","Sign in to the passenger account linked to this payment.");return;}
  message("bookingMessage","Verifying your payment securely with Paystack…");
  try{
   const {data,error}=await db.functions.invoke("trip-payment-status",{body:{reference}});
+  if(!isPaymentReturnCurrent())return;
   if(error){message("bookingMessage","We could not verify this payment automatically. It will not be marked paid until Paystack confirms it. Refresh bookings in a moment.");return;}
   if(data?.status==="succeeded"){
    message("bookingMessage","Payment verified successfully. Your TIMOVO booking has been updated.");
    await loadBookings();
+   if(!isPaymentReturnCurrent())return;
    params.delete("payment");params.delete("reference");params.delete("trxref");
    const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;
    window.history.replaceState({},document.title,cleanUrl);
@@ -9932,7 +9937,7 @@ async function verifyReturnedPayment(){
    await loadBookings();
   }
  }catch(_){
-  message("bookingMessage","Payment verification was interrupted. No payment is treated as confirmed until the server verifies it. Refresh bookings before retrying.");
+  if(isPaymentReturnCurrent())message("bookingMessage","Payment verification was interrupted. No payment is treated as confirmed until the server verifies it. Refresh bookings before retrying.");
  }
 }
 
