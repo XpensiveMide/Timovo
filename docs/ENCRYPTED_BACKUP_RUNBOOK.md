@@ -200,3 +200,12 @@ GitHub Actions run **#51155881811** completed successfully after the live config
 The run emitted non-fatal dependency/runtime deprecation warnings. They did not fail the checks. The generic PostgreSQL fixture still explicitly does not validate managed Supabase Auth/Storage compatibility, sign-in, MFA, object bytes, RLS, or hosted project configuration; those are covered only to the extent described by the separate local Supabase integration job.
 
 This run is a successful revalidation of the existing synthetic/local checks. It does not close the hosted recovery acceptance criteria or authorize production backup, restore, key changes, or deployment.
+
+
+## Isolated hosted destination availability check (2026-12-22)
+
+A read-only Supabase branch inventory returned one entry named `main`, marked as the default branch, with `project_ref` equal to the production project reference. It does not identify a separate hosted destination project reference suitable for an isolated Edge Function deployment or hosted restore rehearsal. The inventory is not evidence that a separate recovery target exists.
+
+The latest successful GitHub Actions run (#51158008559) produced no retained workflow artifacts. The four Edge Function source bundles remain tracked in the repository and were previously verified against deployed source, but a downloadable, versioned recovery artifact has not yet been produced by CI.
+
+**Gate:** do not deploy functions, replay data, change secrets, or merge a Supabase branch until a genuinely separate isolated destination with its own project reference and approved cost is available. Do not treat the production project's default `main` branch entry as an isolated target.
