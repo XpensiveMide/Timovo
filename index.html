@@ -8934,16 +8934,18 @@ async function loadBookingsInternal(loadId){
    }
   }
   if(item.agreed_fare!==null && item.agreed_fare!==undefined){
+   const fareCurrency=String(item.currency||"NGN").toUpperCase();
+   const formatBookingMoney=value=>(fareCurrency==="NGN"?"₦":fareCurrency+" ")+Number(value).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
    const fareSummary=document.createElement("p");
    fareSummary.className="muted";
-   fareSummary.textContent="Agreed driver fare: ₦"+Number(item.agreed_fare).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+   fareSummary.textContent="Agreed driver fare: "+formatBookingMoney(item.agreed_fare);
    div.appendChild(fareSummary);
    const payment=paymentByBooking.get(item.id);
    if(payment?.status==="succeeded"||payment?.status==="partially_refunded"||payment?.status==="refunded"){
     const paid=document.createElement("p");paid.className="muted";
-    if(payment.status==="succeeded")paid.textContent="Payment confirmed · ₦"+Number(payment.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-    else if(payment.status==="partially_refunded")paid.textContent="Payment partially refunded · ₦"+Number(payment.amount_refunded||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" refunded of ₦"+Number(payment.amount).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-    else paid.textContent="Payment fully refunded · ₦"+Number(payment.amount_refunded||payment.amount||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(payment.status==="succeeded")paid.textContent="Payment confirmed · "+formatBookingMoney(payment.amount);
+    else if(payment.status==="partially_refunded")paid.textContent="Payment partially refunded · "+formatBookingMoney(payment.amount_refunded||0)+" refunded of "+formatBookingMoney(payment.amount);
+    else paid.textContent="Payment fully refunded · "+formatBookingMoney(payment.amount_refunded||payment.amount||0);
     div.appendChild(paid);
    }else if(payment?.status==="pending" && ["accepted","arrived","in_progress"].includes(item.status)){
     const pending=document.createElement("p");pending.className="muted";pending.textContent="Payment is awaiting confirmation. Do not make another payment while this transaction is being checked.";div.appendChild(pending);
