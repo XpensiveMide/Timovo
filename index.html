@@ -13393,13 +13393,20 @@ async function loadAdminBookingMonitor() {
   const status = document.getElementById("adminBookingMonitorStatus");
   const list = document.getElementById("adminBookingMonitorList");
   const totals = document.getElementById("adminBookingStatusTotals");
-  if (!status || !list || !totals) return;
+  const adminUserId=currentUser?.id||null;
+  const adminRole=window.timovoAccountRole||null;
+  const isAdminMonitorCurrent=()=>!!adminUserId&&currentUser?.id===adminUserId&&window.timovoAccountRole===adminRole&&adminRole==="admin"&&status?.isConnected&&list?.isConnected&&totals?.isConnected;
+  if (!status || !list || !totals || !isAdminMonitorCurrent()) return;
   status.textContent = "Loading recent passenger bookings...";
   list.innerHTML = "";
-  const { data: bookings, error } = await db.from("bookings")
+  let bookingResult;
+  try{bookingResult=await db.from("bookings")
     .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,vehicle_type,driver_id,agreed_fare,scheduled_at,created_at")
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(100);}
+  catch(error){if(isAdminMonitorCurrent()){status.textContent="The booking monitor could not be refreshed. Check your connection and try again.";totals.innerHTML="";}return;}
+  if(!isAdminMonitorCurrent())return;
+  const {data:bookings,error}=bookingResult;
   if (error) {
     status.textContent = "The booking monitor is temporarily unavailable. Refresh the Control Tower and try again.";
     totals.innerHTML = "";
@@ -13429,6 +13436,7 @@ async function loadAdminBookingMonitor() {
   const search = document.getElementById("adminBookingSearch");
   const filter = document.getElementById("adminBookingStatusFilter");
   const render = () => {
+    if(!isAdminMonitorCurrent())return;
     const term = (search?.value || "").trim().toLowerCase();
     const selected = filter?.value || "all";
     const filtered = rows.filter(item => {
@@ -13483,8 +13491,9 @@ async function loadAdminBookingMonitor() {
   };
   if (search && !search.dataset.bound) { search.addEventListener("input",render); search.dataset.bound = "1"; }
   if (filter && !filter.dataset.bound) { filter.addEventListener("change",render); filter.dataset.bound = "1"; }
+  if(!isAdminMonitorCurrent())return;
   render();
-  status.textContent = "Showing " + rows.length + " most recent booking(s); status counts cover this list · read-only administrator view · Updated " + new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+  if(isAdminMonitorCurrent())status.textContent = "Showing " + rows.length + " most recent booking(s); status counts cover this list · read-only administrator view · Updated " + new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
 }
 
 document.getElementById("refreshAdminBookings")?.addEventListener("click", () => void loadAdminBookingMonitor());
