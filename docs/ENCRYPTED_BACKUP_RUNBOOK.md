@@ -206,6 +206,22 @@ This run is a successful revalidation of the existing synthetic/local checks. It
 
 A read-only Supabase branch inventory returned one entry named `main`, marked as the default branch, with `project_ref` equal to the production project reference. It does not identify a separate hosted destination project reference suitable for an isolated Edge Function deployment or hosted restore rehearsal. The inventory is not evidence that a separate recovery target exists.
 
-The latest successful GitHub Actions run (#51158008559) produced no retained workflow artifacts. The four Edge Function source bundles remain tracked in the repository and were previously verified against deployed source, but a downloadable, versioned recovery artifact has not yet been produced by CI.
+At the time of this initial check, the latest successful GitHub Actions run (#51158008559) had no retained workflow artifact. This gap was subsequently closed by the secret-free source-bundle workflow documented below; the new artifact is a repository-backed source package and does not itself prove hosted restore readiness.
 
 **Gate:** do not deploy functions, replay data, change secrets, or merge a Supabase branch until a genuinely separate isolated destination with its own project reference and approved cost is available. Do not treat the production project's default `main` branch entry as an isolated target.
+
+
+## Secret-free Edge Function source artifact (2026-12-22)
+
+The recovery branch now includes the three payment helper files that had been omitted from its first source package. They were copied from tracked `main` source after confirming that the deployed helper modules returned by the Supabase read-only function API match those files byte-for-byte. The resulting source package includes all tracked files for the four active payment/webhook functions:
+
+- `paystack-webhook`: `index.ts`, `helpers.ts`, `helpers_test.ts`.
+- `trip-payment-checkout`: `index.ts`, `checkout_helpers.ts`.
+- `admin-submit-trip-refund`: `index.ts`, `refund_submission_helpers.ts`.
+- `trip-payment-status`: `index.ts`, `payment_status_helpers.ts`.
+
+GitHub Actions source-bundle run **#51161001605** completed successfully and retained artifact **17590681308**, named `timovo-edge-function-recovery-ba4b17c10eab66304f86360f2c190ac65d7cbd65`. The artifact is retained until 2027-03-22. The inner recovery ZIP SHA-256 is `8550e909ec800c0f0c70cd4b66f563f820164c15c4fdd0248873d314e3e9457c`; the GitHub artifact archive digest is `e104ba5f31817b90c901a4760391e78578041d1004160b808028feaeead4f265`. Its manifest is valid JSON, contains no secret values, and every listed file path and SHA-256 was independently checked against the ZIP contents (10 entries total including the manifest; zero path/hash mismatches).
+
+The first packaging attempt exposed two manifest defects (paths included an extra directory prefix and the JSON ended with a literal escaped newline). Both were corrected before this retained artifact was accepted. The final artifact contains four function folders and all ten ZIP entries listed above.
+
+This is a reproducible, secret-free copy of tracked repository source. It does not include provider secret values or prove that Edge Function environment variables, Auth configuration, project settings, database state, or a hosted recovery destination can be restored. The isolated hosted destination gate remains closed; no functions were deployed, no secrets changed, and no production data was replayed.
