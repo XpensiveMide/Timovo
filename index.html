@@ -3446,6 +3446,25 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #communicationSettingsPanel>div[style*="display:grid"]>label{padding:10px!important}
 }
 </style>
+
+<style id="timovo-profile-editor-layout-v3">
+/* Profile editor: compact, clear account identity and responsive editing controls. */
+#accountSettingsHub .timovo-settings-panels>#profilePanel{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:clamp(13px,2vw,18px)!important;border:1px solid #dfe7df!important;border-radius:15px!important;background:linear-gradient(145deg,#fff 0%,#fbfcf9 100%)!important;box-shadow:0 7px 22px rgba(22,48,38,.045)!important}
+#accountSettingsHub #profilePanel>h3{margin:0!important;color:#18352e;font-size:16px!important;letter-spacing:-.02em}
+#accountSettingsHub #profilePanel>p.muted{margin:0!important;color:#68786f;font-size:11px!important;line-height:1.5}
+#accountSettingsHub #profilePanel>p.muted strong{color:#344c40}
+#accountSettingsHub #profilePanel>div:has(>#profileAvatarPreview){display:grid!important;grid-template-columns:58px minmax(0,1fr);align-items:center!important;gap:12px!important;margin:3px 0 5px!important;padding:11px;border:1px solid #e4eae2;border-radius:12px;background:#f7f9f5}
+#accountSettingsHub #profilePanel #profileAvatarPreview{width:58px!important;height:58px!important;border:2px solid #d5bd83!important;box-shadow:0 3px 10px rgba(22,48,38,.1)}
+#accountSettingsHub #profilePanel label{display:block;margin:0 0 5px;color:#607168;font-size:9px;font-weight:900;letter-spacing:.08em}
+#accountSettingsHub #profilePanel input:not([type=file]){width:100%;min-height:43px;padding:10px 12px!important;border:1px solid #dce5dc!important;border-radius:10px!important;background:#fff;color:#1d332c;font-size:14px!important}
+#accountSettingsHub #profilePanel input[type=file]{display:block;width:100%;max-width:100%;font-size:11px;color:#42564b}
+#accountSettingsHub #profilePanel input:focus{outline:2px solid rgba(132,171,77,.35);outline-offset:1px;border-color:#91ad70!important}
+#accountSettingsHub #profilePanel .field{margin:0!important;min-width:0}
+#accountSettingsHub #profilePanel #saveProfile{width:100%;min-height:44px;margin:2px 0 0!important;border-radius:11px!important;font-size:12px;font-weight:850}
+#accountSettingsHub #profilePanel #profileMessage{min-height:16px;margin:0!important;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+@media(min-width:620px){#accountSettingsHub #profilePanel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#accountSettingsHub #profilePanel>h3,#accountSettingsHub #profilePanel>p.muted,#accountSettingsHub #profilePanel>div:has(>#profileAvatarPreview),#accountSettingsHub #profilePanel #saveProfile,#accountSettingsHub #profilePanel #profileMessage{grid-column:1/-1}#accountSettingsHub #profilePanel>p.muted:nth-of-type(2){margin-top:-5px!important}}
+@media(max-width:380px){#accountSettingsHub #profilePanel>div:has(>#profileAvatarPreview){grid-template-columns:50px minmax(0,1fr);padding:9px}#accountSettingsHub #profilePanel #profileAvatarPreview{width:50px!important;height:50px!important}#accountSettingsHub #profilePanel input[type=file]{font-size:10px}}
+</style>
 </head>
 <body>
 <header class="top">
