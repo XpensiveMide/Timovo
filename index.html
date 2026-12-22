@@ -10533,6 +10533,10 @@ async function loadDriverDashboard() {
     const file=document.getElementById("vehicleDocumentFile").files[0];
     const type=vehicleDocumentType.value;
     const validUntil=vehicleDocumentValidUntil.value||null;
+    if(!["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement)){
+      status.textContent="Save a valid own, partner or rented/leased vehicle access arrangement before uploading documents for this vehicle. If you do not have access yet, keep your no-vehicle choice and return later.";
+      return;
+    }
     if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
     if(!["vehicle_registration","insurance","roadworthiness"].includes(type)){
       status.textContent="Choose a valid vehicle document type.";return;
