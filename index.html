@@ -8729,7 +8729,7 @@ async function loadBookingsInternal(loadId){
  if(!currentUser)return;
  const userId=currentUser.id;
  const {data,error}=await db.from("bookings")
-  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
+  .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_id,agreed_fare,currency,scheduled_at,driver_arrived_at,trip_started_at,trip_completed_at,cancelled_at,cancellation_reason,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
   .eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
@@ -8744,7 +8744,7 @@ async function loadBookingsInternal(loadId){
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
  if(offersError){history.textContent="Your bookings loaded, but driver offers could not be checked. Refresh to try again.";return;}
  const {data:paymentAttempts,error:paymentError}=await db.from("trip_payment_attempts")
-  .select("booking_id,status,amount,amount_refunded,paid_at,refunded_at,created_at")
+  .select("booking_id,status,amount,amount_refunded,currency,paid_at,refunded_at,created_at")
   .in("booking_id",ids)
   .order("created_at",{ascending:false});
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId)return;
@@ -9282,11 +9282,18 @@ async function loadBookingsInternal(loadId){
    started.textContent="Trip started: "+new Date(item.trip_started_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
    div.appendChild(started);
   }
-  if(item.status==="cancelled" && item.cancellation_reason){
-   const reason=document.createElement("p");
-   reason.className="muted";
-   reason.textContent="Cancellation reason: "+item.cancellation_reason;
-   div.appendChild(reason);
+  if(item.status==="cancelled"){
+   if(item.cancelled_at){
+    const cancelledAt=new Date(item.cancelled_at);
+    const cancelledTime=document.createElement("p");cancelledTime.className="muted";
+    cancelledTime.textContent="Cancelled: "+(Number.isNaN(cancelledAt.getTime())?"time unavailable":cancelledAt.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    div.appendChild(cancelledTime);
+   }
+   if(item.cancellation_reason){
+    const reason=document.createElement("p");reason.className="muted";
+    reason.textContent="Cancellation reason: "+String(item.cancellation_reason).slice(0,300);
+    div.appendChild(reason);
+   }
   }
   if(item.status==="completed"){
    const completionNotice=document.createElement("section");
