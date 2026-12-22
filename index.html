@@ -3406,6 +3406,27 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #driverDashboard :is(#driverApplication,#driverVehicles,#driverAvailability,#driverWeeklyGoals,#driverOpenBookings,#driverActiveTrips,#driverCompletedTrips,#driverEarnings,#driverMessages)>*{padding:10px!important}
 }
 </style>
+
+<style id="timovo-passenger-booking-history-compact-v2">
+/* Passenger journey history: compact records with clear status and usable mobile actions. */
+#passengerBookingsPanel{min-width:0;border:1px solid #e1e8e1;border-radius:15px;background:linear-gradient(150deg,#fffefa,#f7f9f5)}
+#passengerBookingsPanel>h2{color:#203a34;font-size:clamp(17px,2.5vw,21px)!important;letter-spacing:-.025em}
+#passengerBookingsPanel>button{min-height:40px;padding:8px 12px;border-radius:9px;font-size:11px;font-weight:800}
+#passengerBookingsPanel #bookingHistory{display:grid;gap:8px;min-width:0}
+#passengerBookingsPanel #bookingHistory>.bookingitem,
+#passengerBookingsPanel #bookingHistory>section{min-width:0;margin:0!important;padding:11px 12px!important;border:1px solid #e1e8e0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 3px 12px rgba(22,45,36,.035)}
+#passengerBookingsPanel #bookingHistory strong,
+#passengerBookingsPanel #bookingHistory b{overflow-wrap:anywhere}
+#passengerBookingsPanel #bookingHistory p{margin:5px 0;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#passengerBookingsPanel #bookingHistory .pill{display:inline-flex;align-items:center;min-height:23px;padding:4px 8px;border-radius:999px;font-size:9px;font-weight:850}
+#passengerBookingsPanel #bookingHistory button{min-height:42px;border-radius:9px;font-size:11px;font-weight:800}
+@media(max-width:600px){
+ #passengerBookingsPanel{padding:11px!important}
+ #passengerBookingsPanel #bookingHistory>.bookingitem,
+ #passengerBookingsPanel #bookingHistory>section{padding:10px!important}
+ #passengerBookingsPanel #bookingHistory button{width:100%;margin:5px 0 0!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
