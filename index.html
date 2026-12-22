@@ -4077,6 +4077,21 @@ footer::first-line{color:#344b40;font-weight:750}
  #driverDashboard #driverOpenBookings .driverjob>div,#driverDashboard #driverActiveTrips .driverjob>div{min-width:0;max-width:100%;flex-wrap:wrap}
 }
 </style>
+
+<style id="timovo-admin-safety-case-queue-v17">
+/* Admin safety case queue: prioritize case identity, report context and next action. Presentation only. */
+#adminDashboard #adminSafetyReports,#adminDashboard #adminSafetyReportsList,#adminDashboard #adminSafetyQueue{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#adminDashboard #adminSafetyReports h3,#adminDashboard #adminSafetyReportsList h3,#adminDashboard #adminSafetyQueue h3{font-size:clamp(17px,2.4vw,21px)!important;line-height:1.25;letter-spacing:-.025em}
+#adminDashboard #adminSafetyReports .bookingitem,#adminDashboard #adminSafetyReportsList .bookingitem,#adminDashboard #adminSafetyQueue .bookingitem{min-width:0;margin:9px 0!important;padding:clamp(11px,1.8vw,15px)!important;border:1px solid #e5dcd5!important;border-left:3px solid #b47753!important;border-radius:12px!important;background:linear-gradient(145deg,#fff 0%,#fbf8f5 100%)!important;box-shadow:0 4px 14px rgba(65,39,25,.045)!important;overflow-wrap:anywhere}
+#adminDashboard #adminSafetyReports .bookingitem strong,#adminDashboard #adminSafetyReportsList .bookingitem strong,#adminDashboard #adminSafetyQueue .bookingitem strong{line-height:1.4;overflow-wrap:anywhere}
+#adminDashboard #adminSafetyReports .bookingitem p,#adminDashboard #adminSafetyReportsList .bookingitem p,#adminDashboard #adminSafetyQueue .bookingitem p{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #adminSafetyReports button,#adminDashboard #adminSafetyReportsList button,#adminDashboard #adminSafetyQueue button{min-height:43px;white-space:normal}
+#adminDashboard #adminSafetyReports select,#adminDashboard #adminSafetyReports input,#adminDashboard #adminSafetyReportsList select,#adminDashboard #adminSafetyReportsList input{min-height:43px;min-width:0;max-width:100%;font-size:16px!important}
+@media(max-width:600px){
+ #adminDashboard #adminSafetyReports .bookingitem,#adminDashboard #adminSafetyReportsList .bookingitem,#adminDashboard #adminSafetyQueue .bookingitem{padding:10px!important}
+ #adminDashboard #adminSafetyReports .bookingitem button,#adminDashboard #adminSafetyReportsList .bookingitem button,#adminDashboard #adminSafetyQueue .bookingitem button{width:100%;margin:4px 0}
+}
+</style>
 </head>
 <body>
 <header class="top">
