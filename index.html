@@ -10724,15 +10724,17 @@ async function loadDriverDashboard() {
             ? "No vehicle arranged yet. You can continue preparing, but cannot go online until you arrange and verify one."
             : "Choose how you will access a vehicle.";
     const hasOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
-    const canGoOnline = hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
+    const canGoOnline = driver.verification_status === "approved" && hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
       if(!dashboardIsCurrent())return;
       if(!offlineError){driver.is_available=false;statusMessage("You have been taken offline because a required driver check, approved vehicle document or active operating area is not ready.");}
       else{statusMessage("Your document status needs attention. New offers are blocked until valid documents are confirmed.");}
     }
-    const readinessMessage = !hasEligibleArrangement
-      ? "Choose a vehicle arrangement before going online."
+    const readinessMessage = driver.verification_status !== "approved"
+      ? "Your driver application must be approved by TIMOVO before you can go online."
+      : !hasEligibleArrangement
+        ? "Choose a vehicle arrangement before going online."
       : !hasArrangementDetails
         ? arrangementReadinessDetail
         : !hasOperatingLocation
