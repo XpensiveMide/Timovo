@@ -11679,6 +11679,17 @@ async function loadDriverVehiclesInternal() {
     if(selector)selector.innerHTML='<option value="">Register a vehicle first</option>';
     return 0;
   }
+  const arrangementSelect=document.getElementById("vehicleArrangement");
+  if(arrangementSelect?.value==="no_vehicle"){
+    const guidance=document.getElementById("vehicleArrangementGuidance");
+    if(guidance){
+      const mismatch=document.createElement("p");
+      mismatch.className="muted";
+      mismatch.style.cssText="margin:9px 0 0;padding:10px;border-left:3px solid #c98b75;background:#fbf7f3;border-radius:7px";
+      mismatch.textContent="A vehicle record is already attached to your driver account ("+data.length+" on file), but your saved arrangement says you do not have a vehicle. If you now have genuine access, choose the accurate own, partner or rented/leased option above and save it. Then use Edit vehicle details below to correct the existing record and submit its documents. Do not register the same vehicle again. If you do not have access to the recorded vehicle, keep “I don't have a vehicle yet” selected and contact TIMOVO support so the record can be checked.";
+      guidance.appendChild(mismatch);
+    }
+  }
   if(selector){
     data.forEach(v=>{const o=document.createElement("option");o.value=v.id;o.textContent=[v.make,v.model,v.plate_number].filter(Boolean).join(" · ");selector.appendChild(o);});
     if(data.some(v=>v.id===previousVehicleId))selector.value=previousVehicleId;
