@@ -4622,6 +4622,33 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #adminDashboard #ctPassengerResults>article.bookingitem{padding:11px!important}
 }
 </style>
+
+<style id="timovo-admin-record-browser-v43">
+/* Admin records browser: compact category/search toolbar and scannable read-only rows.
+   Query fields, pagination, authorization and private-document access are unchanged. */
+#adminDashboard #ctRecords{min-width:0;overflow:hidden}
+#adminDashboard #ctRecords>h3{font-size:16px;letter-spacing:-.02em}
+#adminDashboard #ctRecords>p{font-size:11px;line-height:1.5}
+#adminDashboard #ctRecords>div[style*="grid"]{grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;margin:10px 0!important}
+#adminDashboard #ctRecords select,
+#adminDashboard #ctRecords input[type="search"]{width:100%;min-width:0;min-height:43px;padding:9px 11px;border:1px solid rgba(201,174,112,.35);border-radius:10px;font-size:12px}
+#adminDashboard #ctRecords>button,#adminDashboard #ctRecords button{min-height:40px;padding:8px 12px;border-radius:10px;font-size:11px;font-weight:800}
+#adminDashboard #ctRecordResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+#adminDashboard #ctRecordResults>article.bookingitem{min-width:0;margin:0!important;padding:11px!important;border:1px solid rgba(201,174,112,.24);border-radius:12px;overflow-wrap:anywhere}
+#adminDashboard #ctRecordResults>article.bookingitem>strong{display:block;margin-bottom:7px;font-size:11px;line-height:1.45}
+#adminDashboard #ctRecordResults>article.bookingitem>p{margin:4px 0!important;font-size:10px;line-height:1.45}
+#adminDashboard #ctRecords #ctRecordResults .ct-module-note{grid-column:1/-1}
+#adminDashboard #ctRecords p[aria-live]{font-size:10px;line-height:1.5}
+#adminDashboard #ctRecords button:focus-visible,
+#adminDashboard #ctRecords select:focus-visible,
+#adminDashboard #ctRecords input:focus-visible{outline:3px solid #d8bd81;outline-offset:2px}
+@media(max-width:600px){
+ #adminDashboard #ctRecords>div[style*="grid"]{grid-template-columns:minmax(0,1fr)!important}
+ #adminDashboard #ctRecords>div[style*="grid"] button{width:100%}
+ #adminDashboard #ctRecordResults{grid-template-columns:minmax(0,1fr)}
+ #adminDashboard #ctRecordResults>article.bookingitem{padding:10px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
