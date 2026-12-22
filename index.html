@@ -3540,6 +3540,24 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(min-width:680px){#adminDashboard #adminSafetyReports>.ct-metrics-grid{grid-template-columns:repeat(5,minmax(0,1fr))}#adminDashboard #adminSafetyReports .ct-filterbar{grid-template-columns:minmax(0,2fr) minmax(150px,1fr) auto!important}#adminDashboard #adminSafetyReports .ct-filterbar button{width:auto}#adminDashboard #adminSafetyReports .bookingitem{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#adminDashboard #adminSafetyReports .bookingitem>strong{grid-column:1/-1}}
 @media(max-width:390px){#adminDashboard #adminSafetyReports>.ct-metrics-grid{gap:5px}#adminDashboard #adminSafetyReports .ct-metric-card{padding:8px!important}#adminDashboard #adminSafetyReports .bookingitem{padding:10px!important}}
 </style>
+
+<style id="timovo-admin-booking-monitor-layout-v2">
+/* Booking oversight: compact status snapshot and readable route-first records. */
+#adminDashboard #adminBookingStatusTotals{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin:10px 0!important}
+#adminDashboard #adminBookingStatusTotals>.bookingitem{min-width:0;padding:10px!important;margin:0!important;border:1px solid rgba(211,224,215,.17)!important;border-radius:10px!important;background:rgba(255,255,255,.035)!important}
+#adminDashboard #adminBookingStatusTotals>.bookingitem strong{display:block;font-size:20px!important;line-height:1.1;color:#f0dfbd}
+#adminDashboard #adminBookingStatusTotals>.bookingitem span{display:block;margin-top:4px;font-size:9px!important;line-height:1.35;text-transform:capitalize;overflow-wrap:anywhere}
+#adminDashboard #adminBookingSearch,#adminDashboard #adminBookingStatusFilter{width:100%;min-width:0;min-height:42px;padding:9px 11px;border-radius:9px;font-size:11px}
+#adminDashboard #adminBookingMonitorStatus{margin:8px 0!important;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.035);font-size:10px!important;line-height:1.5}
+#adminDashboard #adminBookingMonitorList{display:grid;gap:8px;min-width:0}
+#adminDashboard #adminBookingMonitorList>.bookingitem{display:grid;gap:8px;min-width:0;margin:0!important;padding:12px!important;border:1px solid rgba(211,224,215,.18)!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.02))!important}
+#adminDashboard #adminBookingMonitorList>.bookingitem>strong{display:block;padding:0 0 8px;border-bottom:1px solid rgba(211,224,215,.15);font-size:11px!important;line-height:1.5;color:#f0e2c2;overflow-wrap:anywhere}
+#adminDashboard #adminBookingMonitorList>.bookingitem>p{margin:0!important;padding:8px 9px;border-radius:8px;background:rgba(4,19,16,.24);font-size:10px!important;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #adminBookingMonitorList>.bookingitem>p:nth-of-type(1){font-weight:750;color:#e6eee7}
+#adminDashboard #adminBookingMonitorList>.bookingitem>small{font-size:9px!important;overflow-wrap:anywhere}
+@media(min-width:680px){#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(4,minmax(0,1fr))!important}#adminDashboard #adminBookingMonitorList>.bookingitem{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#adminDashboard #adminBookingMonitorList>.bookingitem>strong{grid-column:1/-1}}
+@media(max-width:390px){#adminDashboard #adminBookingStatusTotals{gap:5px!important}#adminDashboard #adminBookingStatusTotals>.bookingitem{padding:8px!important}#adminDashboard #adminBookingMonitorList>.bookingitem{padding:10px!important}}
+</style>
 </head>
 <body>
 <header class="top">
