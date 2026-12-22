@@ -4467,6 +4467,19 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 #adminDashboard #adminMfaPanel #adminMfaError{display:block;min-height:0;margin-top:8px;line-height:1.5}
 @media(max-width:600px){#adminDashboard #adminMfaPanel #adminMfaEnrollCode,#adminDashboard #adminMfaPanel #adminMfaChallengeCode{width:100%!important;max-width:100%!important;min-height:58px!important;font-size:26px!important;letter-spacing:.38em!important}#adminDashboard #adminMfaPanel #adminMfaCopySecret,#adminDashboard #adminMfaPanel #adminMfaStartEnroll,#adminDashboard #adminMfaPanel #adminMfaRestartEnroll,#adminDashboard #adminMfaPanel #adminMfaVerifyEnroll,#adminDashboard #adminMfaPanel #adminMfaVerifyChallenge{width:100%;margin-top:9px!important}}
 </style>
+
+<style id="timovo-admin-driver-recruitment-filters-v34">
+/* Admin driver recruitment filters: keep six search controls scannable and usable on phones. Filtering, town dependencies, CSV export and review actions are unchanged. */
+#adminDashboard #adminApplications .servicegrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important;padding:13px!important;border:1px solid #e1e8df!important;border-radius:15px!important;background:linear-gradient(145deg,#fffefa,#f5f8f2)!important}
+#adminDashboard #adminApplications .servicegrid .field{min-width:0;margin:0!important;padding:9px!important;border:1px solid #e5ebe3!important;border-radius:10px!important;background:#fff!important}
+#adminDashboard #adminApplications .servicegrid .field label{display:block;margin:0 0 6px!important;color:#657268!important;font-size:9px!important;font-weight:850!important;letter-spacing:.055em;line-height:1.4}
+#adminDashboard #adminApplications .servicegrid .field :is(select,input){width:100%!important;min-width:0;min-height:44px!important;padding:9px 10px!important;border:1px solid #dce4da!important;border-radius:8px!important;background:#fff!important;color:#203b32!important;font-size:13px!important;box-shadow:none!important}
+#adminDashboard #adminApplications .servicegrid .field :is(select,input):focus-visible{outline:3px solid rgba(190,157,91,.25)!important;outline-offset:2px;border-color:#a88a52!important}
+#adminDashboard #adminApplications>button.secondary{min-height:44px;padding:10px 14px!important;border-radius:10px!important;font-weight:800!important}
+#adminDashboard #adminApplications .status{margin:8px 0!important;padding:10px 12px!important;border-radius:10px!important;line-height:1.5}
+@media(max-width:850px){#adminDashboard #adminApplications .servicegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:520px){#adminDashboard #adminApplications .servicegrid{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:10px!important}#adminDashboard #adminApplications .servicegrid .field{padding:9px!important}#adminDashboard #adminApplications .servicegrid .field :is(select,input){min-height:48px!important;font-size:16px!important}#adminDashboard #adminApplications>button.secondary{width:100%;margin:3px 0 8px!important}}
+</style>
 </head>
 <body>
 <header class="top">
