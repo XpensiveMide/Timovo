@@ -11053,7 +11053,7 @@ function startTripLocationSharing(bookingId) {
   },options);
   // Refresh stationary drivers while the page is active. Mobile browsers can
   // suspend timers and GPS in the background, so this is not background tracking.
-  const heartbeat=()=>navigator.geolocation.getCurrentPosition(position=>{void timovoPublishTripLocation(position);},()=>{},options);
+  const heartbeat=()=>{if(!isCurrent())return;navigator.geolocation.getCurrentPosition(position=>{if(isCurrent())void timovoPublishTripLocation(position,driverId);},()=>{},options);};
   heartbeat();
   driverLocationHeartbeatId=setInterval(heartbeat,25000);
   void loadDriverActiveTrips();
