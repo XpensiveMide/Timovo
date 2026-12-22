@@ -4456,6 +4456,17 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 #roleDashboardWorkspace #driverWeeklyGoals #driverWeeklyGoalMessage{margin:7px 0 0!important;padding:9px 11px;border-left:3px solid #c4a66b;border-radius:0 9px 9px 0;background:#f7f8f3;line-height:1.5}
 @media(max-width:560px){#roleDashboardWorkspace #driverWeeklyGoals .row{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}#roleDashboardWorkspace #driverWeeklyGoals .field{padding:10px!important}#roleDashboardWorkspace #driverWeeklyGoals .field input{min-height:48px!important}}
 </style>
+
+<style id="timovo-admin-mfa-code-entry-v33">
+/* Administrator authenticator entry: improve six-digit code legibility and safe setup-key handling on compact screens. Security flow and verification logic remain untouched. */
+#adminDashboard #adminMfaPanel #adminMfaEnrollCode,#adminDashboard #adminMfaPanel #adminMfaChallengeCode{display:block;width:min(100%,340px)!important;min-height:56px!important;margin:9px 0 4px!important;padding:12px 14px!important;border:1px solid #cbd8cc!important;border-radius:12px!important;background:#fff!important;color:#19352f!important;font-size:25px!important;font-weight:850!important;letter-spacing:.34em!important;text-align:center!important;font-variant-numeric:tabular-nums!important;box-shadow:0 2px 8px rgba(20,44,35,.035)!important}
+#adminDashboard #adminMfaPanel #adminMfaEnrollCode:focus-visible,#adminDashboard #adminMfaPanel #adminMfaChallengeCode:focus-visible{outline:3px solid rgba(190,157,91,.3)!important;outline-offset:2px;border-color:#a88a52!important}
+#adminDashboard #adminMfaPanel #adminMfaCopySecret,#adminDashboard #adminMfaPanel #adminMfaStartEnroll,#adminDashboard #adminMfaPanel #adminMfaRestartEnroll,#adminDashboard #adminMfaPanel #adminMfaVerifyEnroll,#adminDashboard #adminMfaPanel #adminMfaVerifyChallenge{min-height:46px;border-radius:11px!important;font-weight:800!important}
+#adminDashboard #adminMfaPanel #adminMfaSecret{max-width:100%;padding:11px 12px;border:1px dashed #c9d5c8;border-radius:10px;background:#f6f8f3;color:#253d32;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;line-height:1.7}
+#adminDashboard #adminMfaPanel #adminMfaStatus{padding:9px 11px;border-left:3px solid #c3a46b;border-radius:0 9px 9px 0;background:#f7f8f3;line-height:1.5}
+#adminDashboard #adminMfaPanel #adminMfaError{display:block;min-height:0;margin-top:8px;line-height:1.5}
+@media(max-width:600px){#adminDashboard #adminMfaPanel #adminMfaEnrollCode,#adminDashboard #adminMfaPanel #adminMfaChallengeCode{width:100%!important;max-width:100%!important;min-height:58px!important;font-size:26px!important;letter-spacing:.38em!important}#adminDashboard #adminMfaPanel #adminMfaCopySecret,#adminDashboard #adminMfaPanel #adminMfaStartEnroll,#adminDashboard #adminMfaPanel #adminMfaRestartEnroll,#adminDashboard #adminMfaPanel #adminMfaVerifyEnroll,#adminDashboard #adminMfaPanel #adminMfaVerifyChallenge{width:100%;margin-top:9px!important}}
+</style>
 </head>
 <body>
 <header class="top">
