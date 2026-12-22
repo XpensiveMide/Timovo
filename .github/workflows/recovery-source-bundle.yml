@@ -37,34 +37,35 @@ jobs:
           python - <<'PY'
           import hashlib, json, pathlib, zipfile
           functions = {
-              "paystack-webhook": (False, ["index.ts", "helpers.ts"]),
-              "trip-payment-checkout": (True, ["index.ts", "checkout_helpers.ts"]),
-              "admin-submit-trip-refund": (True, ["index.ts", "refund_submission_helpers.ts"]),
-              "trip-payment-status": (True, ["index.ts", "payment_status_helpers.ts"]),
+              "paystack-webhook": False,
+              "trip-payment-checkout": True,
+              "admin-submit-trip-refund": True,
+              "trip-payment-status": True,
           }
           root = pathlib.Path("supabase/functions")
           out = pathlib.Path("recovery-edge-functions")
           out.mkdir()
           manifest = {"format": 1, "secret_values_included": False, "functions": []}
-          for slug, (verify_jwt, names) in functions.items():
+          for slug, verify_jwt in functions.items():
+              source_dir = root / slug
+              sources = sorted(p for p in source_dir.rglob("*") if p.is_file() and p.suffix in {".ts", ".js", ".json"})
+              if not sources or not (source_dir / "index.ts").is_file():
+                  raise SystemExit(f"Missing function entry point or source files: {slug}")
               item = {"slug": slug, "verify_jwt": verify_jwt, "files": []}
-              for name in names:
-                  source = root / slug / name
-                  if not source.is_file():
-                      raise SystemExit(f"Missing required source file: {source}")
-                  target = out / "supabase/functions" / slug / name
+              for source in sources:
+                  relative = source.relative_to(root)
+                  target = out / "supabase/functions" / relative
                   target.parent.mkdir(parents=True, exist_ok=True)
                   data = source.read_bytes()
                   target.write_bytes(data)
                   item["files"].append({"path": target.as_posix(), "sha256": hashlib.sha256(data).hexdigest()})
-              item["files"].sort(key=lambda x: x["path"])
               manifest["functions"].append(item)
-          (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
           with zipfile.ZipFile("timovo-edge-function-recovery.zip", "w", zipfile.ZIP_DEFLATED) as archive:
               for file in sorted(out.rglob("*")):
                   if file.is_file():
                       archive.write(file, file.relative_to(out).as_posix())
-          print("Packaged four functions; manifest contains paths, JWT settings, and SHA-256 only.")
+          print("Packaged tracked function source files; manifest contains paths, JWT settings, and SHA-256 only.")
           PY
           sha256sum timovo-edge-function-recovery.zip
       - name: Retain recovery bundle
