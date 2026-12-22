@@ -4131,6 +4131,22 @@ footer::first-line{color:#344b40;font-weight:750}
 @media(max-width:480px){#linkedAuthMethods .linked-auth-grid{gap:8px}#linkedAuthMethods .linked-auth-option{padding:10px;gap:8px;border-radius:12px}#linkedAuthMethods .auth-provider-mark{flex-basis:32px;width:32px;height:32px;border-radius:9px}#linkedAuthMethods .linked-auth-option>b{font-size:11px}}
 @media(max-width:340px){#linkedAuthMethods .linked-auth-grid{grid-template-columns:1fr}}
 </style>
+
+<style id="timovo-communication-preferences-layout-v20">
+#communicationSettingsPanel{padding:clamp(14px,3vw,22px);border-radius:18px}
+#communicationSettingsPanel>h3{font-size:clamp(18px,2.5vw,22px);letter-spacing:-.025em;margin:0 0 7px}
+#communicationSettingsPanel>p.muted{max-width:66ch;line-height:1.6;margin:0}
+#communicationSettingsPanel>div[style*="display:grid"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important;margin:16px 0!important}
+#communicationSettingsPanel>div[style*="display:grid"]>label{height:100%;min-width:0;padding:13px;border:1px solid var(--border,rgba(140,140,140,.25));border-radius:14px;background:var(--surface,rgba(140,140,140,.045));line-height:1.4;cursor:pointer}
+#communicationSettingsPanel>div[style*="display:grid"]>label:focus-within{outline:2px solid var(--gold,#c5a15b);outline-offset:2px}
+#communicationSettingsPanel>div[style*="display:grid"]>label input{accent-color:var(--gold,#b99555);margin:2px 0 0}
+#communicationSettingsPanel>div[style*="display:grid"]>label span{font-size:13px}
+#communicationSettingsPanel>div[style*="display:grid"]>label small{font-size:12px;line-height:1.5;margin-top:5px}
+#communicationSettingsPanel #saveCommunicationPreferences{min-height:44px;padding:11px 18px;border-radius:12px}
+#communicationSettingsPanel #communicationPreferencesMessage{min-height:1.3em;margin:9px 0 4px;line-height:1.5}
+#communicationSettingsPanel>small.muted{display:block;padding:11px 13px;border-radius:11px;background:rgba(160,160,160,.07);line-height:1.6}
+@media(max-width:620px){#communicationSettingsPanel>div[style*="display:grid"]{grid-template-columns:1fr!important;gap:8px!important}#communicationSettingsPanel>div[style*="display:grid"]>label{padding:11px 12px;display:flex;align-items:flex-start}#communicationSettingsPanel #saveCommunicationPreferences{width:100%}}
+</style>
 </head>
 <body>
 <header class="top">
