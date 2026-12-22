@@ -4530,6 +4530,22 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(max-width:520px){#passengerLiveAvailability .timovo-live-head{gap:8px}#passengerLiveAvailability .timovo-live-legend{gap:7px 11px}#passengerLiveAvailability #passengerLiveUpdated{width:100%;margin-left:0}#passengerLiveAvailability .timovo-live-refresh{min-height:48px}}
 @media(prefers-reduced-motion:reduce){#passengerLiveAvailability *{scroll-behavior:auto!important;transition:none!important}}
 </style>
+
+<style id="timovo-passenger-ai-compose-controls-v38">
+/* Passenger journey assistant composer: improve touch targets, message entry, send and voice controls while preserving AI and speech behaviour. */
+#timovoAiInput{display:block;width:100%;min-width:0;min-height:76px;padding:12px 13px!important;border:1px solid #d9e3d8!important;border-radius:12px!important;background:#fff!important;color:#20382f!important;font-size:16px!important;line-height:1.5!important;resize:vertical;box-shadow:none!important}
+#timovoAiInput::placeholder{color:#879287;opacity:1}
+#timovoAiInput:focus-visible{outline:3px solid rgba(184,145,91,.25)!important;outline-offset:2px;border-color:#a98a53!important}
+.timovo-ai-compose{display:flex;align-items:flex-end;gap:9px;min-width:0}
+#timovoAiMic,#interpretBooking{display:inline-flex;flex:0 0 46px;align-items:center;justify-content:center;width:46px;min-width:46px;height:46px;min-height:46px;border-radius:12px!important}
+#timovoAiMic:focus-visible,#interpretBooking:focus-visible{outline:3px solid rgba(184,145,91,.36)!important;outline-offset:3px}
+#interpretBooking{font-size:17px!important;font-weight:850!important}
+#timovoAiStatus{display:block;min-width:0;margin:8px 2px 0!important;font-size:11px!important;line-height:1.5!important;color:#68766a!important;overflow-wrap:anywhere}
+#smartBookingStatus{margin:8px 0 0!important;font-size:11px!important;line-height:1.5!important;overflow-wrap:anywhere}
+#openTimovoAi{min-height:54px}
+@media(max-width:520px){.timovo-ai-compose{gap:7px}#timovoAiInput{min-height:84px;font-size:16px!important}#timovoAiMic,#interpretBooking{flex-basis:44px;width:44px;min-width:44px;height:48px;min-height:48px}}
+@media(prefers-reduced-motion:reduce){.timovo-ai-compose *{transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <header class="top">
