@@ -187,3 +187,16 @@ The four active deployed function bundles were fetched from the live project and
 This is a useful recovery improvement: the currently deployed source bundles are reproducible from the tracked repository at the time of inspection. The check did not redeploy functions, capture secret values, or prove that a future destination has the same environment, platform runtime, network access, or provider configuration.
 
 **Recovery acceptance still required:** deploy these tracked bundles into an isolated destination project, recreate required secrets there through a secure channel, verify the expected JWT settings, and run function-specific smoke tests with synthetic fixtures. Do not deploy or alter the live production functions as part of this recovery drill.
+
+
+## Revalidation after configuration and source-parity inventory (2026-12-22)
+
+GitHub Actions run **#51155881811** completed successfully after the live configuration inventory and Edge Function source-parity notes were added:
+
+- validate: success; 51 Python unit tests passed.
+- synthetic-cli-dump: success; the synthetic public marker, Auth user/identity/refresh-token rows, and private Storage bucket/object metadata were restored and matched in a separate empty PostgreSQL target.
+- local-supabase-cli-dump: success; the previously documented isolated GoTrue password sign-in, verified TOTP-to-AAL2, refresh-token rotation, and private Storage anonymous-denial checks passed again.
+
+The run emitted non-fatal dependency/runtime deprecation warnings. They did not fail the checks. The generic PostgreSQL fixture still explicitly does not validate managed Supabase Auth/Storage compatibility, sign-in, MFA, object bytes, RLS, or hosted project configuration; those are covered only to the extent described by the separate local Supabase integration job.
+
+This run is a successful revalidation of the existing synthetic/local checks. It does not close the hosted recovery acceptance criteria or authorize production backup, restore, key changes, or deployment.
