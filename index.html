@@ -10931,7 +10931,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   if (!driverId||!isCurrent()) { area.innerHTML = ""; return; }
   area.innerHTML = "<h3>Your active trips</h3><p class='muted'>Checking assigned trips...</p>";
   const { data, error } = await db.from("bookings")
-    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,driver_arrived_at,trip_started_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
+    .select("id,service_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,created_at,scheduled_at,agreed_fare,currency,driver_arrived_at,trip_started_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
     .eq("driver_id", driverId)
     .in("status", ["accepted","arrived","in_progress"])
     .order("created_at", { ascending: true });
@@ -10991,6 +10991,26 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     const route = document.createElement("p");
     route.textContent = (trip.journey_type==="intercity"?"INTERCITY · ":"") + trip.pickup + " → " + trip.destination + (trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
     card.append(heading, route);
+    const tripTiming=document.createElement("p");
+    tripTiming.className="muted";
+    const timingParts=[];
+    if(trip.created_at){
+      const bookedAt=new Date(trip.created_at);
+      if(!Number.isNaN(bookedAt.getTime()))timingParts.push("Booked "+bookedAt.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    }
+    if(trip.scheduled_at){
+      const scheduledAt=new Date(trip.scheduled_at);
+      if(!Number.isNaN(scheduledAt.getTime()))timingParts.push("Scheduled pickup "+scheduledAt.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    }
+    if(timingParts.length){tripTiming.textContent=timingParts.join(" · ");card.appendChild(tripTiming);}
+    if(trip.agreed_fare!==null&&trip.agreed_fare!==undefined){
+      const fareLine=document.createElement("p");
+      fareLine.className="muted";
+      const currency=String(trip.currency||"NGN").toUpperCase();
+      const amount=Number(trip.agreed_fare);
+      fareLine.textContent="Passenger-accepted gross fare: "+(currency==="NGN"?"₦":currency+" ")+(Number.isFinite(amount)?amount.toLocaleString("en-NG",{maximumFractionDigits:0}):"Not available")+" · Not a payout confirmation.";
+      card.appendChild(fareLine);
+    }
     const tripOrigin=trip.pickup_latitude!==null&&trip.pickup_latitude!==undefined&&trip.pickup_longitude!==null&&trip.pickup_longitude!==undefined&&Number.isFinite(Number(trip.pickup_latitude))&&Number.isFinite(Number(trip.pickup_longitude))
       ?Number(trip.pickup_latitude)+","+Number(trip.pickup_longitude)
       :[trip.pickup,trip.city,trip.state,"Nigeria"].filter(Boolean).join(", ");
