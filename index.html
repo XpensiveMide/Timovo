@@ -4902,7 +4902,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
 <div class="timovo-public-actions" aria-label="TIMOVO public actions">
  <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
- <button class="secondary" type="button" id="publicApplyDriver" onclick="const section=document.getElementById('driveSection');section.open=true;document.getElementById('driverRecruitment').scrollIntoView({behavior:'smooth',block:'start'})">Apply to become a driver</button>
+ <button class="secondary" type="button" id="publicApplyDriver">Apply to become a driver</button>
 </div>
 <details class="panel drive-opportunities-wrap" id="driveSection">
  <summary class="drive-opportunities-summary"><span><strong>DRIVER APPLICATION</strong><small>Application, eligibility and onboarding details</small></span><span class="drive-opportunities-toggle" aria-hidden="true">＋</span></summary>
@@ -9955,14 +9955,18 @@ async function start(){
  if(paymentReturn==="return")await verifyReturnedPayment();
 }
 
-document.getElementById("driverRecruitmentApply").addEventListener("click",async()=>{
+document.getElementById("publicApplyDriver").addEventListener("click",async()=>{
+ const section=document.getElementById("driveSection");
+ if(section)section.open=true;
  if(!currentUser){
   try{sessionStorage.setItem("timovo_driver_application_intent","1");}catch(_){}
+  setAuthMode("signup");
   const account=document.getElementById("account");
-  account.scrollIntoView({behavior:"smooth",block:"start"});
+  if(account)account.scrollIntoView({behavior:"smooth",block:"start"});
+  const name=document.getElementById("signupFullName");
   const email=document.getElementById("email");
-  if(email)setTimeout(()=>email.focus({preventScroll:true}),450);
-  message("authMessage","Sign in or create your TIMOVO account first. You can then start a separate driver registration.");
+  setTimeout(()=>{if(name&&!name.disabled)name.focus({preventScroll:true});else if(email&&!email.disabled)email.focus({preventScroll:true});},450);
+  message("authMessage","Create your TIMOVO account first. After your account is ready, your separate driver application will open automatically. You do not need to own a car to apply.");
   return;
  }
  if(window.timovoAccountRole==="admin"){
@@ -9970,8 +9974,7 @@ document.getElementById("driverRecruitmentApply").addEventListener("click",async
   return;
  }
  const dashboard=document.getElementById("driverDashboard");
- dashboard.classList.remove("hidden");
- dashboard.scrollIntoView({behavior:"smooth",block:"start"});
+ if(dashboard){dashboard.classList.remove("hidden");dashboard.scrollIntoView({behavior:"smooth",block:"start"});}
  await loadDriverDashboard();
 });
 
