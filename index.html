@@ -3980,6 +3980,18 @@ footer::first-line{color:#344b40;font-weight:750}
 #supportCasesPanel #supportCaseList{min-width:0;margin-top:10px!important}
 @media(max-width:600px){#supportCasesPanel #supportCaseCreate{grid-template-columns:minmax(0,1fr);padding:12px!important;gap:6px}#supportCasesPanel #supportCaseCreate>*{grid-column:1}#supportCasesPanel #supportCaseCreate textarea{min-height:88px}}
 </style>
+<style id="timovo-notification-centre-polish-v2">
+/* Notifications: separate unread count, controls and individual updates. */
+#notificationPanel{min-width:0;overflow-wrap:anywhere}
+#notificationPanel>h2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px!important;color:#213a33;font-size:clamp(18px,2.5vw,22px);letter-spacing:-.025em}
+#notificationUnread{flex:0 0 auto;padding:5px 9px;border:1px solid #e5d9bc;border-radius:999px;background:#fbf6e9;color:#70551e;font-size:11px;font-weight:800}
+#notificationActions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+#notificationActions button{min-height:40px;padding:8px 12px;border-radius:10px;font-size:12px}
+#notificationList{display:grid;gap:8px;min-width:0}
+#notificationList>*{min-width:0;max-width:100%;margin:0!important;padding:12px!important;border:1px solid #e5ebe4;border-radius:12px;background:#fff;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(28,49,38,.035)}
+#notificationList :is(button,a){min-height:40px}
+@media(max-width:600px){#notificationPanel{padding:12px!important}#notificationActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#notificationActions button{width:100%}#notificationList>*{padding:10px!important}}
+</style>
 </head>
 <body>
 <header class="top">
