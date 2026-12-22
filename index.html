@@ -3480,6 +3480,28 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(min-width:620px){#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem,#driverDashboard #driverApplication #driverDocumentList>.bookingitem{grid-template-columns:minmax(150px,.7fr) minmax(0,1.3fr);align-items:start;column-gap:9px}#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem>strong,#driverDashboard #driverApplication #driverDocumentList>.bookingitem>strong{grid-column:1/-1}}
 @media(max-width:420px){#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem,#driverDashboard #driverApplication #driverDocumentList>.bookingitem{padding:10px!important}#driverDashboard #driverApplication #driverVehicleDocumentList>.bookingitem>p,#driverDashboard #driverApplication #driverDocumentList>.bookingitem>p{font-size:9px!important}}
 </style>
+
+<style id="timovo-admin-driver-recruitment-layout-v2">
+/* Recruitment desk: compact filter controls, readiness summaries and applicant cards. */
+#adminDashboard #adminApplications{min-width:0;display:grid;gap:10px}
+#adminDashboard #adminApplications>.servicegrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px!important;margin:5px 0 7px!important;padding:12px;border:1px solid rgba(210,224,213,.2);border-radius:13px;background:rgba(255,255,255,.035)}
+#adminDashboard #adminApplications>.servicegrid .field{min-width:0;margin:0!important}
+#adminDashboard #adminApplications>.servicegrid label{display:block;margin:0 0 5px;color:#b9c9bf;font-size:9px;font-weight:850;letter-spacing:.07em;line-height:1.35}
+#adminDashboard #adminApplications>.servicegrid :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid rgba(198,215,202,.28);border-radius:9px;background:#172b27;color:#f4f6f0;font-size:12px}
+#adminDashboard #adminApplications>.servicegrid :is(input,select):focus-visible{outline:2px solid #c9ac70;outline-offset:2px}
+#adminDashboard #adminApplications>button{width:100%;min-height:42px;margin:0!important;border-radius:9px;font-size:10px;font-weight:800}
+#adminDashboard #adminApplications>.status{margin:0!important;padding:11px 12px;border:1px solid rgba(208,222,212,.18);border-radius:10px;background:rgba(255,255,255,.045);color:#e2eae3;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+#adminDashboard #adminApplications .panel{min-width:0;margin:8px 0!important;padding:11px!important;border:1px solid rgba(210,224,213,.16)!important;border-radius:13px!important;background:rgba(255,255,255,.035)!important}
+#adminDashboard #adminApplications .panel>h3{margin:0 0 8px!important;padding-bottom:7px;border-bottom:1px solid rgba(210,224,213,.13);color:#e8eee7;font-size:12px!important;letter-spacing:.01em}
+#adminDashboard #adminApplications .bookingitem{display:grid;gap:7px;min-width:0;margin:7px 0!important;padding:11px!important;border:1px solid rgba(210,224,213,.17)!important;border-radius:11px!important;background:rgba(8,23,20,.28)!important}
+#adminDashboard #adminApplications .bookingitem>strong{color:#f1e6cb;font-size:11px!important;line-height:1.45;overflow-wrap:anywhere}
+#adminDashboard #adminApplications .bookingitem>p{margin:0!important;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.045);color:#d2ded4!important;font-size:10px!important;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #adminApplications .bookingitem .followupWorkspace{display:grid;gap:7px;min-width:0;padding:10px;border:1px solid rgba(208,222,212,.18);border-radius:10px;background:rgba(255,255,255,.035)}
+#adminDashboard #adminApplications .bookingitem button{min-height:41px;margin:3px 4px 2px 0!important;border-radius:9px;font-size:10px;font-weight:800}
+#adminDashboard #adminApplications a{color:#e8cf96;overflow-wrap:anywhere}
+@media(max-width:700px){#adminDashboard #adminApplications>.servicegrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;padding:10px}#adminDashboard #adminApplications>.servicegrid :is(input,select){min-height:44px;font-size:16px}}
+@media(max-width:390px){#adminDashboard #adminApplications>.servicegrid{grid-template-columns:1fr}#adminDashboard #adminApplications .bookingitem{padding:9px!important}#adminDashboard #adminApplications .bookingitem button{width:100%;margin:3px 0!important}}
+</style>
 </head>
 <body>
 <header class="top">
