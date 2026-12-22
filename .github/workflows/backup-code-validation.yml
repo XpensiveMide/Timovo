@@ -417,6 +417,23 @@ jobs:
             --target-url "$API_URL" \
             --service-role-key "$SERVICE_ROLE_KEY" \
             --bucket-prefix "restored-"
+          echo "Checking restored bucket metadata remains private."
+          curl --fail --silent --show-error "$API_URL/storage/v1/bucket/restored-timovo-backup-probe" \
+            -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            > "$PROBE_ROOT/restored-bucket.json"
+          jq -e '.public == false' "$PROBE_ROOT/restored-bucket.json" >/dev/null
+          echo "Checking anonymous access is denied for source and restored private objects."
+          for object_path in \
+            "timovo-backup-probe/synthetic.txt" \
+            "restored-timovo-backup-probe/synthetic.txt"; do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              -H "apikey: $ANON_KEY" "$API_URL/storage/v1/object/$object_path")"
+            if [ "$status" -ge 200 ] && [ "$status" -lt 300 ]; then
+              echo "Private Storage object unexpectedly allowed anonymous download."
+              exit 1
+            fi
+          done
+          echo "PASS: source and restored private Storage objects reject anonymous downloads."
       - name: Stop and erase disposable local Supabase stack
         if: always()
         env:
