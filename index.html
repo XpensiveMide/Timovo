@@ -4045,6 +4045,20 @@ footer::first-line{color:#344b40;font-weight:750}
 #adminDashboard #adminMfaPanel #adminMfaError{padding:8px 10px;border-radius:9px;background:#fff7f5;color:#87453e;font-size:11px;line-height:1.5}
 @media(max-width:560px){#adminDashboard #adminMfaPanel :is(#adminMfaEnrollArea,#adminMfaPendingArea,#adminMfaChallengeArea){padding:11px}#adminDashboard #adminMfaPanel :is(#adminMfaStartEnroll,#adminMfaRestartEnroll,#adminMfaVerifyEnroll,#adminMfaVerifyChallenge){width:100%}}
 </style>
+<style id="timovo-admin-security-centre-cards-v15">
+/* Admin security command centre: scannable controls and risk notes on narrow screens. */
+#adminDashboard #timovoSecurityCentre{min-width:0;padding:clamp(13px,2.3vw,19px)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(13,34,43,.98),rgba(8,24,34,.98))!important}
+#adminDashboard #timovoSecurityCentre>h3{display:flex;align-items:center;gap:9px;margin:0 0 7px!important;color:#f5f8ed;font-size:clamp(17px,2.5vw,21px);line-height:1.25}
+#adminDashboard #timovoSecurityCentre>p.muted{max-width:760px;margin:5px 0 12px!important;font-size:11px;line-height:1.55}
+#adminDashboard #timovoSecurityCentre>.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))!important;gap:8px!important}
+#adminDashboard #timovoSecurityCentre>.grid>.bookingitem{min-width:0;margin:0!important;padding:12px!important;border:1px solid rgba(198,243,106,.17)!important;border-radius:12px!important;background:rgba(255,255,255,.055)!important}
+#adminDashboard #timovoSecurityCentre>.grid>.bookingitem>strong{display:block;margin-bottom:5px;color:#d9f29b;font-size:11px;line-height:1.4}
+#adminDashboard #timovoSecurityCentre>.grid>.bookingitem .muted{margin:0!important;color:#c0ceca!important;font-size:10px;line-height:1.55}
+#adminDashboard #timovoSecurityCentre :is(ul,ol){padding-left:19px}
+#adminDashboard #timovoSecurityCentre li{margin:5px 0;color:#c0ceca;font-size:11px;line-height:1.55}
+#adminDashboard #timovoSecurityCentre :is(button,a){max-width:100%;white-space:normal}
+@media(max-width:560px){#adminDashboard #timovoSecurityCentre{padding:12px!important}#adminDashboard #timovoSecurityCentre>.grid{grid-template-columns:minmax(0,1fr)!important}#adminDashboard #timovoSecurityCentre>.grid>.bookingitem{padding:11px!important}}
+</style>
 </head>
 <body>
 <header class="top">
