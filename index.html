@@ -7990,13 +7990,15 @@ async function renderTripReview(container,bookingId){
  panel.append(ratingGroup,ratingLabel,comment,submit);
 }
 
+let latestDriverWeeklyGoalsLoad=0;
 async function loadDriverWeeklyGoals(notice=""){
  const area=document.getElementById("driverWeeklyGoals");
  if(!area)return;
+ const loadId=++latestDriverWeeklyGoalsLoad;
  const userId=currentUser?.id||null;
  const role=window.timovoAccountRole||null;
- if(!userId){area.innerHTML="";return;}
- const isCurrent=()=>currentUser?.id===userId&&window.timovoAccountRole===role&&area.isConnected;
+ if(!userId||role!=="driver"){area.innerHTML="";return;}
+ const isCurrent=()=>loadId===latestDriverWeeklyGoalsLoad&&currentUser?.id===userId&&window.timovoAccountRole===role&&role==="driver"&&area.isConnected;
  area.innerHTML="<section class='panel'><h3>Driver goals & weekly progress</h3><p class='muted'>Loading your real trip activity...</p></section>";
  try{
   const {data,error}=await db.rpc("driver_get_my_weekly_goal");
@@ -9850,6 +9852,8 @@ db.auth.onAuthStateChange((event,session)=>{
   sharedLocationBookingIds.clear();
   passengerLocationRefreshSequence++;
   latestDriverActiveTripsLoad++;
+  latestDriverCompletedTripsLoad++;
+  latestDriverWeeklyGoalsLoad++;
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
   if(dispatchRealtimeChannel){void db.removeChannel(dispatchRealtimeChannel);dispatchRealtimeChannel=null;dispatchRealtimeKey=null;}
