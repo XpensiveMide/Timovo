@@ -3323,6 +3323,16 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #adminDashboard #adminServiceAreas .bookingitem{margin:5px 0!important;padding:9px!important;overflow-wrap:anywhere}
 @media(max-width:600px){#adminDashboard #adminServiceAreas>.servicegrid{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style id="timovo-overview-mobile-v8">
+#adminDashboard #adminOperationsOverview{min-width:0;box-sizing:border-box}
+#adminDashboard #adminOperationsOverview>div:first-child{gap:7px!important;align-items:center}
+#adminDashboard #adminOperationsOverview>div:first-child p{margin:3px 0!important;line-height:1.4}
+#adminDashboard #refreshAdminOverview{min-height:44px;padding:7px 12px}
+#adminDashboard #adminOverviewStatus{margin:6px 0!important;line-height:1.4}
+#adminDashboard #adminOverviewCards{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))!important;gap:7px!important}
+#adminDashboard #adminOverviewCards>*{min-width:0;margin:0!important;padding:9px!important;overflow-wrap:anywhere}
+@media(max-width:600px){#adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}#adminDashboard #refreshAdminOverview{width:100%}}
+</style>
 </head>
 <body>
 <header class="top">
