@@ -3629,6 +3629,38 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #ctRecords>#ctRecordResults{grid-template-columns:1fr}
 }
 </style>
+
+<style id="timovo-admin-partner-network-layout-v2">
+/* Partner readiness: compact, scannable admin layout only. */
+#adminDashboard #ctVendors{padding:clamp(12px,2vw,19px)!important}
+#adminDashboard #ctVendors .ct-module-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:11px;border-bottom:1px solid rgba(231,237,226,.14)}
+#adminDashboard #ctVendors .ct-module-heading h3{margin:0 0 5px!important;font-size:clamp(17px,2vw,21px)!important;letter-spacing:-.025em}
+#adminDashboard #ctVendors .ct-module-heading p{max-width:620px;margin:0!important;font-size:11px;line-height:1.5}
+#adminDashboard #ctVendors .ct-status-pill{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(230,201,143,.35);border-radius:999px;background:rgba(230,201,143,.1);color:#f0d9a9;font-size:9px;font-weight:850;letter-spacing:.07em;white-space:nowrap}
+#adminDashboard #ctVendors>.ct-module-note{display:flex;flex-direction:column;gap:4px;margin:12px 0;padding:12px 14px;border:1px solid rgba(230,201,143,.22);border-left:3px solid #d8b978;border-radius:11px;background:rgba(255,255,255,.04);font-size:11px;line-height:1.5}
+#adminDashboard #ctVendors>.ct-module-note b{color:#f0d9a9;font-size:12px}
+#adminDashboard #ctVendors .ct-vendor-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:11px 0 13px}
+#adminDashboard #ctVendors .ct-vendor-card{display:flex;flex-direction:column;align-items:flex-start;min-height:142px;padding:12px!important;border-color:rgba(222,231,221,.2);background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025))}
+#adminDashboard #ctVendors .ct-vendor-card h4{min-height:30px;margin:8px 0 5px;font-size:12px;line-height:1.35}
+#adminDashboard #ctVendors .ct-vendor-card p{flex:1;margin:0 0 10px;font-size:10px;line-height:1.5}
+#adminDashboard #ctVendors .ct-vendor-card small{padding-top:7px;border-top:1px solid rgba(230,201,143,.17);font-size:9px;line-height:1.45}
+#adminDashboard #ctVendors .ct-vendor-process{padding:13px!important}
+#adminDashboard #ctVendors .ct-vendor-process h4{margin:0 0 10px;color:#f4e5c5;font-size:13px}
+#adminDashboard #ctVendors .ct-vendor-process ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 20px;margin:0}
+#adminDashboard #ctVendors .ct-vendor-process li{padding:9px 10px;border:1px solid rgba(222,231,221,.12);border-radius:10px;background:rgba(255,255,255,.025);font-size:10px}
+#adminDashboard #ctVendors .ct-vendor-process li b{color:#f0d9a9}
+#adminDashboard #ctVendors .ct-vendor-process li span{font-size:10px;line-height:1.5}
+#adminDashboard #ctVendors .ct-vendor-footnote{margin:10px 0 0;font-size:10px;line-height:1.5}
+@media(max-width:680px){
+ #adminDashboard #ctVendors .ct-module-heading{flex-direction:column;gap:8px}
+ #adminDashboard #ctVendors .ct-vendor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #adminDashboard #ctVendors .ct-vendor-card{min-height:0;padding:10px!important}
+ #adminDashboard #ctVendors .ct-vendor-card h4{min-height:0}
+ #adminDashboard #ctVendors .ct-vendor-process ol{grid-template-columns:1fr;gap:7px;padding-left:19px}
+ #adminDashboard #ctVendors .ct-vendor-process li{padding:8px}
+}
+@media(max-width:360px){#adminDashboard #ctVendors .ct-vendor-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <header class="top">
