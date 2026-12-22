@@ -5890,7 +5890,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
      const storagePrefix="/storage/v1/object/public/profile-photos/";
      if(oldUrl.origin==="https://xgtqeoeuxlvqwyqyolki.supabase.co"&&oldUrl.pathname.startsWith(storagePrefix)){
       const oldPath=decodeURIComponent(oldUrl.pathname.slice(storagePrefix.length));
-      if(oldPath.startsWith(uploadUserId+"/")&&!oldPath.includes("..")&&!oldPath.includes("\\\\")&&!oldPath.includes("//")){
+      if(oldPath.startsWith(uploadUserId+"/")&&!oldPath.includes("..")&&!oldPath.includes("\\")&&!oldPath.includes("//")){
        const {data:otherAvatarRefs,error:referenceCheckError}=await db.from("profiles").select("id").eq("avatar_url",previousAvatarUrl).neq("id",uploadUserId).limit(1);
        if(isUploadContextCurrent()&&!referenceCheckError&&(!otherAvatarRefs||otherAvatarRefs.length===0)){
         await db.storage.from("profile-photos").remove([oldPath]);
