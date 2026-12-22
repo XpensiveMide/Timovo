@@ -9956,11 +9956,15 @@ async function start(){
 }
 
 document.getElementById("publicApplyDriver").addEventListener("click",async()=>{
+ // Applying is a separate account/onboarding journey, not an AI conversation.
+ // Keep the optional AI guide closed and reveal the sign-up panel on mobile and desktop.
  const section=document.getElementById("driveSection");
- if(section)section.open=true;
+ if(section)section.open=false;
  if(!currentUser){
   try{sessionStorage.setItem("timovo_driver_application_intent","1");}catch(_){}
   setAuthMode("signup");
+  const accountPanel=document.querySelector(".timovo-landing-account");
+  if(accountPanel)accountPanel.classList.add("is-open");
   const account=document.getElementById("account");
   if(account)account.scrollIntoView({behavior:"smooth",block:"start"});
   const name=document.getElementById("signupFullName");
