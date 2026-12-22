@@ -4226,6 +4226,28 @@ footer::first-line{color:#344b40;font-weight:750}
 #driverDashboard #driverAiPrompt{width:100%;max-width:100%;box-sizing:border-box;min-height:76px;border-radius:11px;padding:11px}
 @media(max-width:520px){#driverDashboard #driverOpenBookings>*,#driverDashboard #driverActiveTrips>*,#driverDashboard #driverCompletedTrips>*{padding:11px}#driverDashboard #driverOpenBookings button,#driverDashboard #driverActiveTrips button,#driverDashboard #driverCompletedTrips button{width:100%;white-space:normal}}
 </style>
+
+<style id="timovo-passenger-bookings-support-layout-v26">
+#passengerBookingsPanel,#supportCasesPanel{padding:clamp(14px,3vw,22px);border-radius:18px;scroll-margin-top:16px}
+#passengerBookingsPanel h2,#supportCasesPanel h2{font-size:clamp(20px,2.6vw,25px);letter-spacing:-.03em;line-height:1.2}
+#passengerBookingsPanel>button,#supportCasesPanel button{min-height:42px;border-radius:11px;padding:9px 14px}
+#passengerBookingsPanel #bookingHistory{display:grid;gap:10px;min-width:0;line-height:1.5;overflow-wrap:anywhere}
+#passengerBookingsPanel #bookingHistory:empty{display:none}
+#passengerBookingsPanel #bookingHistory>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#passengerBookingsPanel #bookingHistory .bookingitem,#passengerBookingsPanel #bookingHistory article{padding:13px;border-radius:14px;margin:0}
+#passengerBookingsPanel #bookingHistory button{min-height:40px;border-radius:10px}
+#passengerBookingsPanel #bookingHistory img{max-width:100%;height:auto}
+#supportCasesPanel>div:first-child{align-items:center}
+#supportCasesPanel #supportCaseCreate{padding:13px;border:1px solid var(--border,rgba(140,140,140,.22));border-radius:14px;background:var(--surface,rgba(140,140,140,.035))}
+#supportCasesPanel #supportCaseCreate h3{margin:0 0 10px;font-size:17px}
+#supportCasesPanel #supportCaseCreate label{display:block;margin:10px 0 5px;font-size:12px;font-weight:750;line-height:1.4}
+#supportCasesPanel #supportCaseCreate input,#supportCasesPanel #supportCaseCreate select,#supportCasesPanel #supportCaseCreate textarea{width:100%;max-width:100%;min-height:43px;box-sizing:border-box;padding:10px 12px;border-radius:10px}
+#supportCasesPanel #supportCaseCreate textarea{min-height:94px}
+#supportCasesPanel #supportCaseCreate button{width:100%;margin-top:10px}
+#supportCasesPanel #supportCasesList{display:grid;gap:10px;min-width:0}
+#supportCasesPanel #supportCasesList>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:520px){#passengerBookingsPanel,#supportCasesPanel{padding:13px}#passengerBookingsPanel #bookingHistory .bookingitem,#passengerBookingsPanel #bookingHistory article{padding:11px}#supportCasesPanel #supportCaseCreate{padding:11px}#supportCasesPanel>div:first-child button{width:100%}}
+</style>
 </head>
 <body>
 <header class="top">
