@@ -6402,7 +6402,9 @@ function renderTimovoRoleQuickAccess(role){
      const navButton=document.querySelector("#ctControlTowerNav button[data-target-id='"+target+"']");
      if(navButton){navButton.click();return;}
     }
-    if(element.closest("details"))element.closest("details").open=true;
+    for(let ancestor=element.parentElement;ancestor;ancestor=ancestor.parentElement){
+     if(ancestor.tagName==="DETAILS")ancestor.open=true;
+    }
     element.classList.remove("hidden");
     element.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
    });
