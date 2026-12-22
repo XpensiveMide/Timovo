@@ -8,6 +8,8 @@ on:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
       - "scripts/verify_supabase_cli_backup.py"
+      - "scripts/verify_synthetic_restore.py"
+      - "scripts/restore_supabase_storage.py"
       - "scripts/prepare_auth_trigger_baseline.py"
       - "scripts/prepare_storage_schema_baseline.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
@@ -18,10 +20,13 @@ on:
   pull_request:
     branches:
       - main
+      - integration/encrypted-backups-mainline
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
       - "scripts/verify_supabase_cli_backup.py"
+      - "scripts/verify_synthetic_restore.py"
+      - "scripts/restore_supabase_storage.py"
       - "scripts/prepare_auth_trigger_baseline.py"
       - "scripts/prepare_storage_schema_baseline.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
@@ -42,7 +47,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup and recovery scripts
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_supabase_cli_backup.py tests/test_auth_trigger_baseline.py tests/test_dropbox_upload.py
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/verify_synthetic_restore.py scripts/restore_supabase_storage.py scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_storage_restore.py tests/test_supabase_cli_backup.py tests/test_synthetic_restore.py tests/test_auth_trigger_baseline.py tests/test_dropbox_upload.py
       - name: Run isolated backup and recovery tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Validate workflow YAML syntax
@@ -54,12 +59,24 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: postgres
         ports:
           - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      postgres_restore:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5433:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d postgres"
           --health-interval 10s
@@ -131,6 +148,14 @@ jobs:
             fi
           done
           echo "All expected synthetic sections were emitted; no record values are printed."
+      - name: Restore synthetic roles, schema, and data into a separate disposable target
+        run: |
+          set -euo pipefail
+          python scripts/verify_synthetic_restore.py \
+            --target-db-url "postgresql://postgres:postgres@127.0.0.1:5433/postgres" \
+            --roles /tmp/timovo-synthetic/roles.sql \
+            --schema /tmp/timovo-synthetic/schema.sql \
+            --data /tmp/timovo-synthetic/data.sql
           rm -rf /tmp/timovo-synthetic
 
   local-supabase-cli-dump:
@@ -138,10 +163,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Install pinned Supabase CLI
+      - uses: actions/checkout@v4
+      - name: Install pinned Supabase CLI and PostgreSQL client
         run: |
           set -euo pipefail
           npx --yes supabase@3.6.0 --version
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
       - name: Start isolated local Supabase Auth and Storage services
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
@@ -194,6 +222,8 @@ jobs:
             -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!","email_confirm":true}' \
             > "$PROBE_ROOT/user.json"
           USER_ID="$(jq -er '.id' "$PROBE_ROOT/user.json")"
+          echo "Creating a second synthetic account dedicated to post-restore password sign-in."
+          curl --fail --silent --show-error "$API_URL/auth/v1/admin/users" -X POST -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H "Content-Type: application/json" -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!","email_confirm":true}' > "$PROBE_ROOT/login-user.json"
           echo "Creating synthetic password session and refresh token."
           curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
             -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
@@ -258,6 +288,8 @@ jobs:
           npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/roles.sql" --role-only
           npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/schema.sql"
           npx --yes supabase@3.6.0 db dump --remote="$DB_URL" -f "$PROBE_ROOT/exports/data.sql" --use-copy --data-only
+          pg_dump "$DB_URL" --data-only --schema=auth --exclude-table=auth.schema_migrations --no-owner --no-privileges -f "$PROBE_ROOT/exports/auth-data.sql"
+          test -s "$PROBE_ROOT/exports/auth-data.sql"
           if grep -Eq '^CREATE TABLE( IF NOT EXISTS)? "?((auth|storage))"?\.' "$PROBE_ROOT/exports/schema.sql"; then
             echo "Managed Auth/Storage DDL unexpectedly appeared in schema export."
             exit 1
@@ -271,11 +303,147 @@ jobs:
             echo "$table: present"
           done
           echo "Real local Supabase managed-schema data sections verified by name only; no records or credentials printed."
+      - name: Restore synthetic Auth data into a fresh local Supabase stack and verify password sign-in
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          cd "$PROBE_ROOT"
+          set -a
+          source "$PROBE_ROOT/local.env"
+          set +a
+          AUTH_TARGET_ROOT="$(mktemp -d)"
+          echo "AUTH_TARGET_ROOT=$AUTH_TARGET_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$AUTH_TARGET_ROOT/supabase"
+          cp "$PROBE_ROOT/supabase/config.toml" "$AUTH_TARGET_ROOT/supabase/config.toml"
+          python - "$AUTH_TARGET_ROOT/supabase/config.toml" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          text = path.read_text()
+          text = text.replace('project_id = "timovo-backup-probe"', 'project_id = "timovo-auth-restore-target"')
+          text = text.replace('port = 54322', 'port = 55322\nshadow_port = 55320')
+          text = text.replace('[api]\nenabled = true', '[api]\nenabled = true\nport = 55321')
+          path.write_text(text)
+          PY
+          cd "$AUTH_TARGET_ROOT"
+          if ! npx --yes supabase@3.6.0 start --exclude realtime,studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta > "$AUTH_TARGET_ROOT/start.log" 2>&1; then
+            echo "Fresh disposable Auth target failed to start; raw output is withheld."
+            exit 1
+          fi
+          npx --yes supabase@3.6.0 status -o env > "$AUTH_TARGET_ROOT/local.env"
+          set -a
+          source "$AUTH_TARGET_ROOT/local.env"
+          set +a
+          test -n "$API_URL"
+          test -n "$DB_URL"
+          test -n "$ANON_KEY"
+          echo "Using the source Auth-only data export; target migration ledger remains from the fresh stack."
+          test -s "$PROBE_ROOT/exports/auth-data.sql"
+          TARGET_USERS="$(psql "$DB_URL" --no-psqlrc -Atqc "SELECT count(*) FROM auth.users")"
+          test "$TARGET_USERS" = "0"
+          echo "Replaying synthetic Auth rows into the fresh local Auth schema."
+          if ! psql "$DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file "$PROBE_ROOT/exports/auth-data.sql" > "$AUTH_TARGET_ROOT/restore.log" 2>&1; then
+            echo "Auth data replay failed; SQL output is withheld."
+            exit 1
+          fi
+          echo "Checking restored synthetic account through GoTrue password authentication."
+          curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
+            -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+            -d '{"email":"auth-restore-login@example.invalid","password":"Synthetic-Auth-Restore-42!"}' \
+            > "$AUTH_TARGET_ROOT/signin.json"
+          jq -e '.access_token | type == "string" and length > 0' "$AUTH_TARGET_ROOT/signin.json" >/dev/null
+          jq -e '.user.email == "auth-restore-login@example.invalid"' "$AUTH_TARGET_ROOT/signin.json" >/dev/null
+          echo "PASS: restored synthetic account authenticated through the fresh local GoTrue service."
+          echo "Checking whether the restored verified MFA factor can complete a fresh challenge."
+          FACTOR_ID="$(jq -er '.id' "$PROBE_ROOT/factor.json")"
+          TOTP_SECRET="$(jq -er '.totp.secret' "$PROBE_ROOT/factor.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
+            -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+            -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!"}' \
+            > "$AUTH_TARGET_ROOT/mfa-signin.json"
+          MFA_ACCESS_TOKEN="$(jq -er '.access_token' "$AUTH_TARGET_ROOT/mfa-signin.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/challenge" \
+            -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $MFA_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" -d '{}' > "$AUTH_TARGET_ROOT/mfa-challenge.json"
+          MFA_CHALLENGE_ID="$(jq -er '.id' "$AUTH_TARGET_ROOT/mfa-challenge.json")"
+          MFA_CODE="$(python - "$TOTP_SECRET" <<'PY'
+          import base64, hashlib, hmac, struct, sys, time
+          key = base64.b32decode(sys.argv[1].upper() + "=" * ((8 - len(sys.argv[1]) % 8) % 8))
+          counter = int(time.time()) // 30
+          digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+          offset = digest[-1] & 15
+          value = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7fffffff) % 1000000
+          print(f"{value:06d}")
+          PY
+          )"
+          curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/verify" \
+            -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $MFA_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"challenge_id\":\"$MFA_CHALLENGE_ID\",\"code\":\"$MFA_CODE\"}" \
+            > "$AUTH_TARGET_ROOT/mfa-verify.json"
+          RESTORED_AAL2_TOKEN="$(jq -er '.access_token' "$AUTH_TARGET_ROOT/mfa-verify.json")"
+          python - "$RESTORED_AAL2_TOKEN" <<'PY'
+          import base64, json, sys
+          part = sys.argv[1].split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(part + "=" * ((4 - len(part) % 4) % 4)))
+          if claims.get("aal") != "aal2":
+              raise SystemExit("Restored MFA token did not reach aal2")
+          print("PASS: restored verified TOTP factor issued an aal2 token.")
+          PY
+          echo "Checking refresh-token continuity from the restored Auth session."
+          SOURCE_REFRESH_TOKEN="$(jq -er '.refresh_token' "$PROBE_ROOT/mfa-verify.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=refresh_token" \
+            -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+            -d "{\"refresh_token\":\"$SOURCE_REFRESH_TOKEN\"}" \
+            > "$AUTH_TARGET_ROOT/refresh.json"
+          jq -e '.access_token | type == "string" and length > 0' "$AUTH_TARGET_ROOT/refresh.json" >/dev/null
+          jq -e '.user.email == "backup-probe@example.invalid"' "$AUTH_TARGET_ROOT/refresh.json" >/dev/null
+          echo "PASS: restored synthetic Auth refresh token rotated successfully."
+          rm -f "$AUTH_TARGET_ROOT/auth-data.sql" "$AUTH_TARGET_ROOT/signin.json" "$AUTH_TARGET_ROOT/mfa-signin.json" "$AUTH_TARGET_ROOT/mfa-challenge.json" "$AUTH_TARGET_ROOT/mfa-verify.json" "$AUTH_TARGET_ROOT/refresh.json" "$AUTH_TARGET_ROOT/restore.log"
+      - name: Export and restore synthetic Storage bytes into fresh local buckets
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          cd "$PROBE_ROOT"
+          set -a
+          source "$PROBE_ROOT/local.env"
+          set +a
+          export TIMOVO_SUPABASE_URL="$API_URL"
+          export TIMOVO_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          python "$GITHUB_WORKSPACE/scripts/backup_supabase_storage.py" "$PROBE_ROOT/storage.tar.gz"
+          python "$GITHUB_WORKSPACE/scripts/verify_storage_backup.py" "$PROBE_ROOT/storage.tar.gz"
+          python "$GITHUB_WORKSPACE/scripts/restore_supabase_storage.py" "$PROBE_ROOT/storage.tar.gz" \
+            --target-url "$API_URL" \
+            --service-role-key "$SERVICE_ROLE_KEY" \
+            --bucket-prefix "restored-"
+          echo "Checking restored bucket metadata remains private."
+          curl --fail --silent --show-error "$API_URL/storage/v1/bucket/restored-timovo-backup-probe" \
+            -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            > "$PROBE_ROOT/restored-bucket.json"
+          jq -e '.public == false' "$PROBE_ROOT/restored-bucket.json" >/dev/null
+          echo "Checking anonymous access is denied for source and restored private objects."
+          for object_path in \
+            "timovo-backup-probe/synthetic.txt" \
+            "restored-timovo-backup-probe/synthetic.txt"; do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              -H "apikey: $ANON_KEY" "$API_URL/storage/v1/object/$object_path")"
+            if [ "$status" -ge 200 ] && [ "$status" -lt 300 ]; then
+              echo "Private Storage object unexpectedly allowed anonymous download."
+              exit 1
+            fi
+          done
+          echo "PASS: source and restored private Storage objects reject anonymous downloads."
       - name: Stop and erase disposable local Supabase stack
         if: always()
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
         run: |
+          if [ -n "${AUTH_TARGET_ROOT:-}" ] && [ -f "$AUTH_TARGET_ROOT/supabase/config.toml" ]; then
+            cd "$AUTH_TARGET_ROOT"
+            npx --yes supabase@3.6.0 stop --no-backup || true
+            rm -rf "$AUTH_TARGET_ROOT"
+          fi
           if [ -n "${PROBE_ROOT:-}" ] && [ -f "$PROBE_ROOT/supabase/config.toml" ]; then
             cd "$PROBE_ROOT"
             npx --yes supabase@3.6.0 stop --no-backup || true

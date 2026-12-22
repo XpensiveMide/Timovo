@@ -3,9 +3,18 @@
 import hashlib, json, os, pathlib, sys, tarfile, tempfile, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
-BASE = os.environ["TIMOVO_SUPABASE_URL"].rstrip("/")
+def validate_base_url(value):
+    parsed = urllib.parse.urlparse(value)
+    secure_remote = parsed.scheme == "https" and bool(parsed.hostname)
+    isolated_local = parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+    if not (secure_remote or isolated_local):
+        raise SystemExit("Supabase backup URL must use HTTPS, except for loopback-only local testing")
+    return value.rstrip("/")
+
+
+BASE = validate_base_url(os.environ["TIMOVO_SUPABASE_URL"])
 KEY = os.environ["TIMOVO_SUPABASE_SERVICE_ROLE_KEY"]
-if not BASE.startswith("https://") or not KEY:
+if not KEY:
     raise SystemExit("Invalid Supabase backup configuration")
 
 def api(path, method="GET", payload=None):
