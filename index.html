@@ -3558,6 +3558,28 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(min-width:680px){#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(4,minmax(0,1fr))!important}#adminDashboard #adminBookingMonitorList>.bookingitem{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#adminDashboard #adminBookingMonitorList>.bookingitem>strong{grid-column:1/-1}}
 @media(max-width:390px){#adminDashboard #adminBookingStatusTotals{gap:5px!important}#adminDashboard #adminBookingStatusTotals>.bookingitem{padding:8px!important}#adminDashboard #adminBookingMonitorList>.bookingitem{padding:10px!important}}
 </style>
+
+<style id="timovo-admin-passenger-support-layout-v2">
+/* Passenger support lookup: keep privacy note, search and account activity easy to scan. */
+#adminDashboard #ctPassengers{display:grid;gap:9px;min-width:0}
+#adminDashboard #ctPassengers>h3{margin:0!important;font-size:15px!important;line-height:1.3}
+#adminDashboard #ctPassengers>p{margin:0!important;padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.035);font-size:10px!important;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #ctPassengers>.ct-passenger-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#adminDashboard #ctPassengers>.ct-passenger-summary>.bookingitem{min-width:0;margin:0!important;padding:10px!important;border:1px solid rgba(211,224,215,.17)!important;border-radius:10px!important;background:rgba(255,255,255,.035)!important}
+#adminDashboard #ctPassengers>.ct-passenger-summary>.bookingitem strong{display:block;font-size:20px!important;line-height:1.1;color:#f0dfbd}
+#adminDashboard #ctPassengers>.ct-passenger-summary>.bookingitem span{display:block;margin-top:4px;font-size:9px!important;line-height:1.4;overflow-wrap:anywhere}
+#adminDashboard #ctPassengers>input[type=search]{width:100%!important;min-width:0;min-height:43px;margin:0!important;padding:10px 12px;border-radius:9px;font-size:11px}
+#adminDashboard #ctPassengers #ctPassengerResults{display:grid;gap:8px;min-width:0}
+#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem{display:grid;gap:7px;min-width:0;margin:0!important;padding:12px!important;border:1px solid rgba(211,224,215,.17)!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.02))!important}
+#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>strong{display:block;padding-bottom:7px;border-bottom:1px solid rgba(211,224,215,.14);font-size:11px!important;color:#f0e2c2;overflow-wrap:anywhere}
+#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>p{margin:0!important;padding:7px 9px;border-radius:8px;background:rgba(4,19,16,.24);font-size:10px!important;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>small{font-size:9px!important;overflow-wrap:anywhere}
+#adminDashboard #ctPassengers #ctPassengerResults details{padding:9px 10px;border:1px solid rgba(211,224,215,.15);border-radius:9px;background:rgba(255,255,255,.025)}
+#adminDashboard #ctPassengers #ctPassengerResults summary{cursor:pointer;font-size:10px;font-weight:750;color:#e8d5ad}
+#adminDashboard #ctPassengers #ctPassengerResults details p{margin:8px 0 0!important;padding:7px 0;border-top:1px solid rgba(211,224,215,.1);font-size:9px!important;line-height:1.5;overflow-wrap:anywhere}
+@media(min-width:680px){#adminDashboard #ctPassengers>.ct-passenger-summary{grid-template-columns:repeat(4,minmax(0,1fr))}#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>strong,#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>details{grid-column:1/-1}}
+@media(max-width:390px){#adminDashboard #ctPassengers>.ct-passenger-summary{gap:5px}#adminDashboard #ctPassengers>.ct-passenger-summary>.bookingitem{padding:8px!important}#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem{padding:10px!important}}
+</style>
 </head>
 <body>
 <header class="top">
