@@ -140,3 +140,34 @@ The workflow prints no access tokens, password hashes, TOTP secrets, database UR
 **Verified in GitHub Actions run #51152181555:** the local Storage drill additionally fetched restored bucket metadata and asserted `public=false`, then attempted anonymous downloads of both the source and restored synthetic objects; both were denied. The same run passed all three jobs (validation, generic synthetic CLI dump/restore, and full local Supabase Auth/Storage integration). This confirms the tested local private-bucket boundary only; it is not evidence of hosted Storage policy fidelity or hosted project restore.
 
 **What it still would not prove:** hosted TIMOVO export completeness; hosted-to-hosted restore compatibility; preservation of existing JWT validity; hosted refresh-token/session continuity; recovery-code behavior; hosted TOTP compatibility across projects; OAuth identities/provider settings; custom Auth trigger behavior; email/SMTP/provider configuration; or other hosted project settings. The synthetic fixture and local image versions are controlled test conditions, not a substitute for a hosted recovery rehearsal. Do not relax the production verifier's managed-schema fail-closed rule based solely on this test.
+
+
+## Live project configuration inventory (read-only snapshot, 2026-12-22)
+
+A read-only inventory of the active TIMOVO Supabase project found these installed PostgreSQL extensions:
+
+| Extension | Installed version | Schema |
+|---|---:|---|
+| pg_cron | 1.6.4 | pg_catalog |
+| pg_stat_statements | 1.11 | extensions |
+| pgcrypto | 1.3 | extensions |
+| plpgsql | 1.0 | pg_catalog |
+| supabase_vault | 0.3.2 | vault |
+| uuid-ossp | 1.1 | extensions |
+
+This is an inventory, not a portable extension restore script. Extension availability, supported versions, schemas, dependencies, and managed-service ownership must be checked on a destination before recreation. Do not blindly issue CREATE EXTENSION for every extension advertised by a platform catalog.
+
+The live project had four active deployed Edge Functions at this inspection:
+
+| Function | Deployed version | JWT verification |
+|---|---:|---|
+| paystack-webhook | 18 | false (webhook performs provider-signature verification) |
+| trip-payment-checkout | 17 | true |
+| admin-submit-trip-refund | 7 | true |
+| trip-payment-status | 6 | true |
+
+Their deployed bundles include these local helper files: `helpers.ts`, `checkout_helpers.ts`, `refund_submission_helpers.ts`, and `payment_status_helpers.ts` respectively. The function source inventory reads source code but does not export or disclose secret values.
+
+The function code references these environment-variable names (names only; values are never captured here): `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `PAYSTACK_ALLOW_LIVE_PAYMENTS`. These are a code-derived reference list, not proof that every variable is currently configured in the hosted function environment. Secrets must be re-created through the secure dashboard/API path and must never enter Git, CI logs, or this runbook.
+
+**Still not captured/validated by this candidate:** hosted Auth provider and URL settings, SMTP configuration, signing-key state, secret presence/rotation state, actual deployed function bundles and versions as a restorable artifact, function environment values, Realtime publications, Vault contents/keys, and project-level operational settings. The read-only inventory is not a backup. A later recovery phase must produce a secret-safe configuration manifest, a reproducible source bundle for each deployed function, and isolated-target validation without changing production settings.
