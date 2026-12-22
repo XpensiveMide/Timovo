@@ -1,0 +1,76 @@
+name: TIMOVO recovery source bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - recovery/synthetic-restore-drill
+    paths:
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/functions/trip-payment-status/**"
+      - ".github/workflows/recovery-source-bundle.yml"
+  pull_request:
+    branches:
+      - main
+      - integration/encrypted-backups-mainline
+    paths:
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/functions/trip-payment-status/**"
+      - ".github/workflows/recovery-source-bundle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build secret-free Edge Function recovery bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          functions = {
+              "paystack-webhook": (False, ["index.ts", "helpers.ts"]),
+              "trip-payment-checkout": (True, ["index.ts", "checkout_helpers.ts"]),
+              "admin-submit-trip-refund": (True, ["index.ts", "refund_submission_helpers.ts"]),
+              "trip-payment-status": (True, ["index.ts", "payment_status_helpers.ts"]),
+          }
+          root = pathlib.Path("supabase/functions")
+          out = pathlib.Path("recovery-edge-functions")
+          out.mkdir()
+          manifest = {"format": 1, "secret_values_included": False, "functions": []}
+          for slug, (verify_jwt, names) in functions.items():
+              item = {"slug": slug, "verify_jwt": verify_jwt, "files": []}
+              for name in names:
+                  source = root / slug / name
+                  if not source.is_file():
+                      raise SystemExit(f"Missing required source file: {source}")
+                  target = out / "supabase/functions" / slug / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  data = source.read_bytes()
+                  target.write_bytes(data)
+                  item["files"].append({"path": target.as_posix(), "sha256": hashlib.sha256(data).hexdigest()})
+              item["files"].sort(key=lambda x: x["path"])
+              manifest["functions"].append(item)
+          (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          with zipfile.ZipFile("timovo-edge-function-recovery.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+              for file in sorted(out.rglob("*")):
+                  if file.is_file():
+                      archive.write(file, file.relative_to(out).as_posix())
+          print("Packaged four functions; manifest contains paths, JWT settings, and SHA-256 only.")
+          PY
+          sha256sum timovo-edge-function-recovery.zip
+      - name: Retain recovery bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: timovo-edge-function-recovery-${{ github.sha }}
+          path: timovo-edge-function-recovery.zip
+          if-no-files-found: error
+          retention-days: 90
