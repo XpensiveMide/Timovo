@@ -3427,6 +3427,25 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #passengerBookingsPanel #bookingHistory button{width:100%;margin:5px 0 0!important}
 }
 </style>
+
+<style id="timovo-communication-preferences-compact-v2">
+/* Communication preferences: clear optional channels and prominent save action. */
+#communicationSettingsPanel{min-width:0;padding:clamp(12px,2vw,18px)!important;border:1px solid #e1e8df!important;border-radius:15px!important;background:linear-gradient(150deg,#fffefa,#f6f9f4)!important}
+#communicationSettingsPanel>h3{margin:0 0 5px!important;color:#203a34;font-size:17px!important;letter-spacing:-.025em}
+#communicationSettingsPanel>p.muted{margin:4px 0 10px!important;font-size:11px;line-height:1.55}
+#communicationSettingsPanel>div[style*="display:grid"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;margin:11px 0!important}
+#communicationSettingsPanel>div[style*="display:grid"]>label{display:flex!important;align-items:flex-start!important;gap:9px!important;min-width:0;padding:11px!important;border:1px solid #e3eae1;border-radius:11px;background:#fff;color:#294439;font-size:11px;line-height:1.4}
+#communicationSettingsPanel>div[style*="display:grid"]>label input{width:19px!important;height:19px!important;flex:0 0 19px!important;margin:1px 0 0!important;accent-color:#718b52}
+#communicationSettingsPanel>div[style*="display:grid"]>label span{min-width:0}
+#communicationSettingsPanel>div[style*="display:grid"]>label small{margin-top:4px;font-size:10px;line-height:1.45}
+#communicationSettingsPanel #saveCommunicationPreferences{width:100%;min-height:44px;border-radius:10px;font-size:11px;font-weight:850}
+#communicationSettingsPanel #communicationPreferencesMessage{margin:7px 0;font-size:11px;line-height:1.5}
+#communicationSettingsPanel>small:last-child{display:block;margin-top:9px;padding-top:9px;border-top:1px solid #e8eee6;font-size:10px;line-height:1.55}
+@media(max-width:600px){
+ #communicationSettingsPanel>div[style*="display:grid"]{grid-template-columns:1fr;gap:7px!important}
+ #communicationSettingsPanel>div[style*="display:grid"]>label{padding:10px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
