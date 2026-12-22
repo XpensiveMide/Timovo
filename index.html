@@ -4772,6 +4772,25 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 }
 @media(prefers-reduced-motion:reduce){#driverDashboard .driverjob *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+<style id="timovo-passenger-support-case-tracking-v49">
+/* Passenger support case tracking: separate case history from the message form. */
+#supportCasesPanel{min-width:0;scroll-margin-top:84px}
+#supportCasesPanel #supportCaseCreate{padding:clamp(12px,2vw,17px);border:1px solid rgba(180,194,177,.65);border-radius:15px;background:linear-gradient(145deg,#fff,#f7faf6)}
+#supportCasesPanel #supportCaseCreate h3{margin:0 0 10px;color:#244638;font-size:15px}
+#supportCasesPanel #supportCaseList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:9px;min-width:0}
+#supportCasesPanel #supportCaseList>p:only-child{grid-column:1/-1;margin:0;padding:13px;border:1px dashed #cbd8c9;border-radius:12px;background:#f8faf7;font-size:11px;line-height:1.6}
+#supportCasesPanel #supportCaseList>.bookingitem{min-width:0;margin:0!important;padding:12px!important;border:1px solid #e1e9df!important;border-radius:13px!important;background:#fff!important;overflow-wrap:anywhere}
+#supportCasesPanel #supportCaseList>.bookingitem :is(strong,h3,h4){color:#234538;line-height:1.4}
+#supportCasesPanel #supportCaseList>.bookingitem p{font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+#supportCasesPanel #supportCaseList>.bookingitem :is(button,a){min-height:42px;max-width:100%;border-radius:10px}
+#supportCasesPanel :is(button,input,select,textarea):focus-visible{outline:3px solid #b99b60!important;outline-offset:3px!important}
+@media(max-width:560px){
+ #supportCasesPanel #supportCaseList{grid-template-columns:minmax(0,1fr)}
+ #supportCasesPanel #supportCaseList>.bookingitem{padding:11px!important}
+ #supportCasesPanel #supportCaseList>.bookingitem :is(button,a){width:100%;justify-content:center}
+}
+</style>
 </head>
 <body>
 <header class="top">
