@@ -12923,11 +12923,16 @@ async function loadAdminVehicleReviews(messageBox){
 }
 
 async function loadAdminSafetyReports(messageBox){
+ const loadId=adminDashboardLoadSequence;
+ const adminId=currentUser?.id||null;
+ const isCurrent=()=>!!adminId&&currentUser?.id===adminId&&window.timovoAccountRole==="admin"&&loadId===adminDashboardLoadSequence;
  const area=document.getElementById("adminSafetyReports");
+ if(!isCurrent()||!area?.isConnected)return;
  area.textContent="Loading confidential safety reports...";
  const {data:reports,error}=await db.from("trip_safety_reports")
   .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at")
   .order("created_at",{ascending:false}).limit(100);
+ if(!isCurrent()||!area.isConnected)return;
  if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
  // Triage unresolved reports oldest-first so waiting cases are not buried by newer submissions.
  reports.sort((a,b)=>{
@@ -13007,17 +13012,17 @@ async function loadAdminSafetyReports(messageBox){
     let chosenStatus=null;
     cancelReview.onclick=()=>{noteEditor.style.display="none";chosenStatus=null;noteInput.value="";};
     saveReview.onclick=async()=>{
-     if(!chosenStatus)return;
+     if(!chosenStatus||!isCurrent()||!saveReview.isConnected)return;
      saveReview.disabled=true;saveReview.textContent="Saving...";
      try{
       const {error:updateError}=await db.rpc("admin_review_trip_safety_report",{p_report_id:report.id,p_status:chosenStatus,p_admin_note:noteInput.value.trim()});
+      if(!isCurrent())return;
       if(updateError){if(messageBox)messageBox.textContent="The safety-report review could not be confirmed. Refresh the report queue and verify its status before retrying.";return;}
       if(messageBox)messageBox.textContent="Safety report updated.";
       await loadAdminSafetyReports(messageBox);
-  if (!isCurrentAdminLoad()) return;
      }catch(_){
       if(messageBox)messageBox.textContent="The connection was interrupted. Refresh the report queue and verify the report status before retrying.";
-     }finally{saveReview.disabled=false;saveReview.textContent="Save review";}
+     }finally{if(isCurrent()&&saveReview.isConnected){saveReview.disabled=false;saveReview.textContent="Save review";}}
     };
     [["under_review","Mark under review"],["resolved","Resolve report"],["dismissed","Dismiss report"]].forEach(([status,label])=>{
      const button=document.createElement("button");button.className=status==="resolved"?"primary":"secondary";button.type="button";button.textContent=label;
@@ -13665,12 +13670,16 @@ function clearAccountScopedWorkspace() {
 }
 
 async function loadAdminPassengerSupport(){
+ const loadId=adminDashboardLoadSequence;
+ const adminId=currentUser?.id||null;
+ const isCurrent=()=>!!adminId&&currentUser?.id===adminId&&window.timovoAccountRole==="admin"&&loadId===adminDashboardLoadSequence;
  const root=document.getElementById("ctPassengers");
- if(!root)return;
+ if(!isCurrent()||!root?.isConnected)return;
  root.innerHTML="<h3>Passenger accounts & support</h3><p class='muted'>Loading privacy-limited passenger activity...</p>";
  const {data:bookings,error}=await db.from("bookings")
   .select("id,customer_id,service_type,pickup,destination,city,state,status,created_at")
   .order("created_at",{ascending:false}).limit(500);
+ if(!isCurrent()||!root.isConnected)return;
  if(error){
   root.innerHTML="";
   const title=document.createElement("h3");title.textContent="Passenger accounts & support";
