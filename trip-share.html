@@ -55,11 +55,27 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:28px}
  </section>
 </main>
 <footer>© 2026 TIMOVO · Every Move, Elevated.</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY="sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+// This public, read-only page needs one RPC only. Avoid loading a third-party
+// JavaScript bundle on a page whose URL contains a private trip-sharing token.
+const db={rpc:async(name,args)=>{
+ if(name!=="get_public_trip_share")return {data:null,error:new Error("This public page does not support that operation.")};
+ try{
+  const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/get_public_trip_share",{
+   method:"POST",
+   headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+   body:JSON.stringify(args),
+   cache:"no-store",
+   credentials:"omit",
+   referrerPolicy:"no-referrer"
+  });
+  const data=await response.json().catch(()=>null);
+  if(!response.ok)return {data:null,error:new Error(data?.message||"Trip link lookup failed.")};
+  return {data,error:null};
+ }catch(_){return {data:null,error:new Error("Network request failed.")};}
+}};
 const token=new URLSearchParams(location.search).get("token")||"";
 let stopped=false, timer=null, expiryTimer=null, refreshSequence=0;
 const el=id=>document.getElementById(id);
