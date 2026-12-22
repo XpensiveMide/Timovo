@@ -8741,19 +8741,24 @@ async function renderTripChat(container,bookingId){
 }
 
 async function startTripPayment(bookingId,button){
- if(!currentUser){message("bookingMessage","Sign in before paying for a trip.");return;}
+ const paymentUserId=currentUser?.id||null;
+ const paymentRole=window.timovoAccountRole||null;
+ const isPaymentContextCurrent=()=>!!paymentUserId&&currentUser?.id===paymentUserId&&window.timovoAccountRole===paymentRole&&paymentRole==="passenger";
+ if(!isPaymentContextCurrent()){message("bookingMessage","Sign in with the passenger account that owns this booking before paying.");return;}
  const original=button.textContent;button.disabled=true;button.textContent="Preparing secure checkout...";
  try{
   const {data,error}=await db.functions.invoke("trip-payment-checkout",{body:{booking_id:bookingId,idempotency_key:crypto.randomUUID()}});
+  if(!isPaymentContextCurrent())return;
   if(error){message("bookingMessage","Secure checkout could not be confirmed. Refresh your bookings before trying again. No payment is confirmed by this message.");return;}
   if(data?.status==="already_paid"){
    message("bookingMessage","This booking already has a successful online payment. No second charge was started.");
    await loadBookings();return;
   }
   if(!data?.authorization_url){message("bookingMessage","Payment checkout could not be opened. Refresh your bookings and try again.");return;}
+  if(!isPaymentContextCurrent())return;
   window.location.assign(data.authorization_url);
- }catch(error){message("bookingMessage","The checkout request was interrupted. Refresh your bookings and check payment status before retrying.");}
- finally{button.disabled=false;button.textContent=original;}
+ }catch(error){if(isPaymentContextCurrent())message("bookingMessage","The checkout request was interrupted. Refresh your bookings and check payment status before retrying.");}
+ finally{if(isPaymentContextCurrent()){button.disabled=false;button.textContent=original;}}
 }
 
 let passengerLocationRefreshSequence=0;
