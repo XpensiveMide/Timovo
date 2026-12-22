@@ -354,7 +354,52 @@ jobs:
           jq -e '.access_token | type == "string" and length > 0' "$AUTH_TARGET_ROOT/signin.json" >/dev/null
           jq -e '.user.email == "auth-restore-login@example.invalid"' "$AUTH_TARGET_ROOT/signin.json" >/dev/null
           echo "PASS: restored synthetic account authenticated through the fresh local GoTrue service."
-          rm -f "$AUTH_TARGET_ROOT/auth-data.sql" "$AUTH_TARGET_ROOT/signin.json" "$AUTH_TARGET_ROOT/restore.log"
+          echo "Checking whether the restored verified MFA factor can complete a fresh challenge."
+          FACTOR_ID="$(jq -er '.id' "$PROBE_ROOT/factor.json")"
+          TOTP_SECRET="$(jq -er '.totp.secret' "$PROBE_ROOT/factor.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=password" \
+            -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+            -d '{"email":"backup-probe@example.invalid","password":"Synthetic-Backup-Only-42!"}' \
+            > "$AUTH_TARGET_ROOT/mfa-signin.json"
+          MFA_ACCESS_TOKEN="$(jq -er '.access_token' "$AUTH_TARGET_ROOT/mfa-signin.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/challenge" \
+            -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $MFA_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" -d '{}' > "$AUTH_TARGET_ROOT/mfa-challenge.json"
+          MFA_CHALLENGE_ID="$(jq -er '.id' "$AUTH_TARGET_ROOT/mfa-challenge.json")"
+          MFA_CODE="$(python - "$TOTP_SECRET" <<'PY'
+          import base64, hashlib, hmac, struct, sys, time
+          key = base64.b32decode(sys.argv[1].upper() + "=" * ((8 - len(sys.argv[1]) % 8) % 8))
+          counter = int(time.time()) // 30
+          digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+          offset = digest[-1] & 15
+          value = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7fffffff) % 1000000
+          print(f"{value:06d}")
+          PY
+          )"
+          curl --fail --silent --show-error "$API_URL/auth/v1/factors/$FACTOR_ID/verify" \
+            -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $MFA_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"challenge_id\":\"$MFA_CHALLENGE_ID\",\"code\":\"$MFA_CODE\"}" \
+            > "$AUTH_TARGET_ROOT/mfa-verify.json"
+          RESTORED_AAL2_TOKEN="$(jq -er '.access_token' "$AUTH_TARGET_ROOT/mfa-verify.json")"
+          python - "$RESTORED_AAL2_TOKEN" <<'PY'
+          import base64, json, sys
+          part = sys.argv[1].split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(part + "=" * ((4 - len(part) % 4) % 4)))
+          if claims.get("aal") != "aal2":
+              raise SystemExit("Restored MFA token did not reach aal2")
+          print("PASS: restored verified TOTP factor issued an aal2 token.")
+          PY
+          echo "Checking refresh-token continuity from the restored Auth session."
+          SOURCE_REFRESH_TOKEN="$(jq -er '.refresh_token' "$PROBE_ROOT/mfa-verify.json")"
+          curl --fail --silent --show-error "$API_URL/auth/v1/token?grant_type=refresh_token" \
+            -X POST -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+            -d "{\"refresh_token\":\"$SOURCE_REFRESH_TOKEN\"}" \
+            > "$AUTH_TARGET_ROOT/refresh.json"
+          jq -e '.access_token | type == "string" and length > 0' "$AUTH_TARGET_ROOT/refresh.json" >/dev/null
+          jq -e '.user.email == "backup-probe@example.invalid"' "$AUTH_TARGET_ROOT/refresh.json" >/dev/null
+          echo "PASS: restored synthetic Auth refresh token rotated successfully."
+          rm -f "$AUTH_TARGET_ROOT/auth-data.sql" "$AUTH_TARGET_ROOT/signin.json" "$AUTH_TARGET_ROOT/mfa-signin.json" "$AUTH_TARGET_ROOT/mfa-challenge.json" "$AUTH_TARGET_ROOT/mfa-verify.json" "$AUTH_TARGET_ROOT/refresh.json" "$AUTH_TARGET_ROOT/restore.log"
       - name: Export and restore synthetic Storage bytes into fresh local buckets
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
