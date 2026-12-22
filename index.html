@@ -6543,6 +6543,7 @@ function openPassengerBooking(){
 }
 
 let timovoTrustedContacts = [];
+let latestTrustedContactsLoad = 0;
 
 function normalizeTrustedContactPhone(value){
  const raw=String(value||"").trim();
@@ -6554,18 +6555,26 @@ function normalizeTrustedContactPhone(value){
 }
 
 async function loadTrustedContacts(){
+ const loadId=++latestTrustedContactsLoad;
+ const userId=currentUser?.id||null;
+ const role=window.timovoAccountRole||null;
+ const isCurrent=()=>loadId===latestTrustedContactsLoad&&currentUser?.id===userId&&window.timovoAccountRole===role;
  const list=document.getElementById("trustedContactsList");
  const status=document.getElementById("trustedContactsStatus");
  if(!list||!status)return;
- if(!currentUser||!["passenger","driver"].includes(window.timovoAccountRole)){
-  timovoTrustedContacts=[];list.innerHTML="";status.textContent="";return;
+ if(!userId||!["passenger","driver"].includes(role)){
+  timovoTrustedContacts=[];list.replaceChildren();status.textContent="";return;
  }
- timovoTrustedContacts=[];list.innerHTML="";
+ timovoTrustedContacts=[];list.replaceChildren();
  status.textContent="Loading your private contacts...";
- const {data,error}=await db.rpc("get_my_trusted_contacts");
+ let result;
+ try{result=await db.rpc("get_my_trusted_contacts");}
+ catch(_){if(isCurrent())status.textContent="Trusted contacts could not be loaded. Check your connection and refresh.";return;}
+ if(!isCurrent())return;
+ const {data,error}=result;
  if(error){status.textContent="Trusted contacts could not be loaded. Refresh your account and try again.";return;}
  timovoTrustedContacts=Array.isArray(data)?data:[];
- list.innerHTML="";
+ list.replaceChildren();
  if(!timovoTrustedContacts.length){
   const empty=document.createElement("p");empty.className="muted";empty.textContent="No trusted contacts saved yet.";list.appendChild(empty);
  }else{
@@ -6579,17 +6588,19 @@ async function loadTrustedContacts(){
    const call=document.createElement("a");call.href="tel:"+contact.phone_e164;call.textContent="Call";call.className="secondary";call.style.cssText="padding:8px 10px;border-radius:8px;text-decoration:none;font-size:12px";
    const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.style.cssText="padding:8px 10px;font-size:12px";
    remove.onclick=async()=>{
-    if(!confirm("Remove "+contact.contact_name+" from your trusted contacts?"))return;
+    if(!isCurrent()||!confirm("Remove "+contact.contact_name+" from your trusted contacts?"))return;
     remove.disabled=true;
     const {error:deleteError}=await db.rpc("delete_my_trusted_contact",{p_contact_id:contact.id});
+    if(!isCurrent())return;
     if(deleteError){remove.disabled=false;status.textContent="That contact could not be removed. Try again.";return;}
     status.textContent="Trusted contact removed.";
     await loadTrustedContacts();
-    await loadBookings();
+    if(isCurrent())await loadBookings();
    };
    actions.append(call,remove);card.append(details,actions);list.appendChild(card);
   });
  }
+ if(!isCurrent())return;
  status.textContent=timovoTrustedContacts.length+" of 5 trusted contacts saved. Trip sharing is always manual.";
 }
 
@@ -13448,6 +13459,7 @@ function clearAccountScopedWorkspace() {
   latestDriverVehicleListRequest++;
   latestDriverVehicleDocumentRequest++;
 
+  latestTrustedContactsLoad++;
   timovoTrustedContacts = [];
   currentProfileAvatarUrl = "";
   profileLoadedUserId = null;
