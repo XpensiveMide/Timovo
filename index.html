@@ -9668,12 +9668,13 @@ async function loadBookingsInternal(loadId){
             message("bookingMessage","Your driver assignment was confirmed. Refresh My bookings to load the latest trip details.");
           }
         }catch(error){
+          if(!isBookingActionCurrent())return;
           message("bookingMessage",assignmentConfirmed
             ?"Your driver assignment was confirmed. Refresh My bookings to load the latest trip details."
             :"We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
           if(!assignmentConfirmed){try{await loadBookings();}catch(_){}}
         }finally{
-          if(!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
+          if(isBookingActionCurrent()&&!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
         }
       };
       card.appendChild(accept);
@@ -9701,6 +9702,7 @@ async function loadBookingsInternal(loadId){
             message("bookingMessage","Your decline was recorded. Refresh My bookings to load the latest offers.");
           }
         }catch(error){
+          if(!isBookingActionCurrent())return;
           message("bookingMessage","We couldn't confirm the decline. Refresh My bookings before trying again.");
           try{await loadBookings();}catch(_){}
         }finally{
@@ -9742,6 +9744,7 @@ async function loadBookingsInternal(loadId){
         message("bookingMessage","Trip cancelled. The driver has been notified.");
         await loadBookings();
       }catch(error){
+        if(!isBookingActionCurrent())return;
         cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";
         message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the trip status before trying again.");
       }
@@ -9764,6 +9767,7 @@ async function loadBookingsInternal(loadId){
         message("bookingMessage","Your booking request has been cancelled.");
         await loadBookings();
       }catch(error){
+        if(!isBookingActionCurrent())return;
         cancel.disabled=false;cancel.textContent="Cancel booking";
         message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the status before trying again.");
       }
