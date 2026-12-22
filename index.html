@@ -3346,6 +3346,17 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #adminDashboard #adminBookingMonitorList>*{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){#adminDashboard #adminBookingMonitor>div:nth-of-type(2){grid-template-columns:minmax(0,1fr)!important}#adminDashboard #refreshAdminBookings{width:100%}#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style>
+<style id="timovo-refund-queue-mobile-v10">
+#adminDashboard #adminRefundQueue{box-sizing:border-box;min-width:0}
+#adminDashboard #adminRefundQueue>div:first-child{gap:7px!important;align-items:center}
+#adminDashboard #adminRefundQueue>div:first-child p{margin:3px 0!important;line-height:1.45}
+#adminDashboard #refreshAdminRefunds{min-height:44px;padding:7px 12px}
+#adminDashboard #adminRefundStatus{margin:7px 0!important;line-height:1.4}
+#adminDashboard #adminRefundList{min-width:0}
+#adminDashboard #adminRefundList>*{min-width:0;max-width:100%;margin:6px 0!important;padding:9px!important;overflow-wrap:anywhere}
+#adminDashboard #adminRefundList :is(button,a){min-height:42px;max-width:100%}
+@media(max-width:600px){#adminDashboard #refreshAdminRefunds{width:100%}#adminDashboard #adminRefundList :is(button,a){width:100%}}
+</style>
 </head>
 <body>
 <header class="top">
