@@ -11328,6 +11328,7 @@ async function loadDriverOpenBookings() {
   const { data: bookingRows, error } = await db.from("bookings")
     .select("id,service_type,vehicle_type,pickup,destination,city,state,journey_type,destination_city,destination_state,status,scheduled_at,created_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude")
     .eq("status", "pending")
+    .is("driver_id", null)
     .ilike("state", driverArea.operating_state)
     .ilike("city", driverArea.operating_city)
     .neq("customer_id", driverId)
