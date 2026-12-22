@@ -11941,26 +11941,39 @@ async function loadDriverVehicleDocuments(){
 
 // Refresh driver information whenever the account refreshes.
 const originalRefreshAccount = refreshAccount;
-refreshAccount = async function () {
-  await originalRefreshAccount();
+let latestExtendedAccountRefresh = 0;
+refreshAccount = async function (knownUser = null) {
+  const refreshSequence = ++latestExtendedAccountRefresh;
+  await originalRefreshAccount(knownUser);
+  if (refreshSequence !== latestExtendedAccountRefresh) return;
+  const expectedUserId = currentUser?.id || null;
+  const isCurrentExtendedRefresh = () =>
+    refreshSequence === latestExtendedAccountRefresh &&
+    (currentUser?.id || null) === expectedUserId;
+
   await loadNotifications();
+  if (!isCurrentExtendedRefresh()) return;
   await loadDriverDashboard();
+  if (!isCurrentExtendedRefresh()) return;
   await loadAdminDashboard();
+  if (!isCurrentExtendedRefresh()) return;
 
   if (liveChannel) {
-    await db.removeChannel(liveChannel);
+    const oldChannel = liveChannel;
     liveChannel = null;
+    await db.removeChannel(oldChannel);
+    if (!isCurrentExtendedRefresh()) return;
   }
 
-  if (!currentUser) {
+  if (!expectedUserId) {
     if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
     driverLocationWatchId = null;
     sharedLocationBookingIds.clear();
     return;
   }
 
-  const subscribedUserId = currentUser.id;
-  liveChannel = db.channel("timovo-live-" + subscribedUserId)
+  const subscribedUserId = expectedUserId;
+  const nextLiveChannel = db.channel("timovo-live-" + subscribedUserId)
     .on("postgres_changes", {
       event: "*",
       schema: "public",
@@ -12029,7 +12042,7 @@ refreshAccount = async function () {
       void loadDriverDashboard();
     })
     .subscribe((status) => {
-      if (currentUser?.id !== subscribedUserId) return;
+      if (!isCurrentExtendedRefresh() || currentUser?.id !== subscribedUserId) return;
       if (status === "SUBSCRIBED") {
         // Reconcile current server state after the first connection and every reconnect.
         void loadBookings();
@@ -12040,6 +12053,11 @@ refreshAccount = async function () {
         message("bookingMessage", "Live updates are temporarily disconnected. Refresh bookings and your driver dashboard to check the latest requests and trip status.");
       }
     });
+  if (!isCurrentExtendedRefresh()) {
+    void db.removeChannel(nextLiveChannel);
+    return;
+  }
+  liveChannel = nextLiveChannel;
 };
 // Keep dispatch windows current even when a scheduled booking's original insert
 // happened before it became eligible for driver offers. Also reconcile passenger
