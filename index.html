@@ -4818,6 +4818,30 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 #notificationPanel :is(button,a):focus-visible{outline:3px solid #b99b60!important;outline-offset:3px!important}
 @media(max-width:560px){#notificationPanel #notificationList>article.bookingitem{padding:11px!important}#notificationPanel #notificationActions button{width:100%}}
 </style>
+
+<style id="timovo-auth-consent-and-accessibility-v52">
+/* Account access: make required consent and account-recovery actions easy to understand and tap. */
+#authForm .timovo-signup-consent{min-width:0;margin:4px 0 2px;padding:12px 13px;border:1px solid #e2e8df;border-radius:12px;background:#f7f9f5}
+#authForm .timovo-consent-row{display:flex;align-items:flex-start;gap:10px;min-width:0;color:#52645a;font-size:12px;line-height:1.6}
+#authForm .timovo-consent-row>input[type="checkbox"]{flex:0 0 19px;width:19px;height:19px;min-width:19px;margin:1px 0 0;accent-color:#345b48}
+#authForm .timovo-consent-row span{min-width:0;overflow-wrap:anywhere}
+#authForm .timovo-consent-row a{display:inline-block;padding:2px 0;color:#315c49;font-weight:800;text-underline-offset:3px}
+#authForm .timovo-auth-links{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:4px 0}
+#authForm .timovo-auth-links button,#authForm .timovo-auth-switch button{min-height:40px;padding:7px 10px;border-radius:9px;font-size:12px;font-weight:750}
+#authForm .timovo-auth-mode button,#authForm .timovo-auth-methods button{min-height:43px}
+#authForm :is(button,a,input):focus-visible,#timovoConsentGate :is(button,a,input):focus-visible{outline:3px solid rgba(185,151,87,.75)!important;outline-offset:3px!important}
+#timovoConsentGate{min-width:0;padding:clamp(14px,3vw,20px)!important;border:1px solid #e4e9df!important;border-radius:16px!important;background:linear-gradient(145deg,#fff,#f7f9f5)!important}
+#timovoConsentGate #timovoConsentGateTitle{color:#233e33;font-size:15px;line-height:1.4}
+#timovoConsentGate #timovoConsentGateMessage{font-size:11px;line-height:1.55}
+#timovoConsentGate #timovoConsentGateButton{min-height:46px}
+@media(max-width:560px){
+ #authForm .timovo-signup-consent{padding:11px}
+ #authForm .timovo-auth-links{gap:5px}
+ #authForm .timovo-auth-links button{min-height:42px}
+ #timovoConsentGate .timovo-consent-row{font-size:12px;line-height:1.6}
+ #timovoConsentGate #timovoConsentGateButton{width:100%}
+}
+</style>
 </head>
 <body>
 <header class="top">
