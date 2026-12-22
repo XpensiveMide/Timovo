@@ -3957,6 +3957,16 @@ footer::first-line{color:#344b40;font-weight:750}
 #checkJourneyOptions{min-height:44px;padding:10px 14px;border-radius:11px}
 @media(max-width:600px){#journeyOptions>.offeritem{padding:11px!important}#journeyOptions>.offeritem>p{font-size:11px}}
 </style>
+<style id="timovo-passenger-bookings-toolbar-v1">
+/* Passenger booking history toolbar: compact, clear and phone-friendly. */
+#passengerBookingsPanel{min-width:0;display:flex;flex-direction:column;gap:8px}
+#passengerBookingsPanel>h2{margin:0!important;color:#203a34;font-size:clamp(18px,2.5vw,22px);letter-spacing:-.025em}
+#passengerBookingsPanel>button{align-self:flex-start;min-height:42px;padding:8px 13px;border-radius:10px;font-size:12px}
+#passengerBookingsPanel #bookingHistory{margin:0!important;min-width:0;overflow-wrap:anywhere}
+#passengerBookingsPanel #bookingHistory:empty{display:none}
+#passengerBookingsPanel #bookingHistory>*{max-width:100%;min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){#passengerBookingsPanel{gap:7px;padding:12px!important}#passengerBookingsPanel>button{width:100%}}
+</style>
 </head>
 <body>
 <header class="top">
