@@ -3277,6 +3277,19 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(prefers-reduced-motion:reduce){.timovo-ai-overlay *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
+
+<style id="timovo-driver-readiness-layout-v4">
+#driverAvailability{min-width:0}
+#driverAvailability #driverReadinessChecklist{padding:14px;border:1px solid #d9e4df;border-radius:14px;background:#f6f9f7}
+#driverReadinessChecklist ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0!important;margin:10px 0 0!important}
+#driverReadinessChecklist li{padding:10px;border:1px solid #dce5df;border-radius:10px;background:#fff;min-width:0;overflow-wrap:anywhere}
+#driverReadinessChecklist li strong{font-size:12px;line-height:1.4}
+#driverReadinessChecklist li .muted{font-size:12px;line-height:1.5}
+#driverReadinessChecklist li button{margin-top:8px;min-height:44px;white-space:normal}
+#driverAvailability #toggleDriverAvailability,#driverAvailability #toggleDriverLocationSharing{min-height:44px}
+#driverAvailability #driverLocationStatus{font-size:13px;line-height:1.5}
+@media(max-width:600px){#driverReadinessChecklist ul{grid-template-columns:1fr}#driverAvailability #toggleDriverAvailability,#driverAvailability #toggleDriverLocationSharing{width:100%}#driverAvailability #driverReadinessChecklist{padding:10px}}
+</style>
 </head>
 <body>
 <header class="top">
