@@ -4546,6 +4546,21 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(max-width:520px){.timovo-ai-compose{gap:7px}#timovoAiInput{min-height:84px;font-size:16px!important}#timovoAiMic,#interpretBooking{flex-basis:44px;width:44px;min-width:44px;height:48px;min-height:48px}}
 @media(prefers-reduced-motion:reduce){.timovo-ai-compose *{transition:none!important;scroll-behavior:auto!important}}
 </style>
+
+<style id="timovo-admin-booking-monitor-controls-v39">
+/* Admin booking monitor: compact status summary, clear search/filter controls and readable live result states. Read-only oversight and booking workflows are unchanged. */
+#adminBookingMonitor{min-width:0;overflow:hidden}
+#adminBookingMonitor>div[style*="repeat(auto-fit,minmax(180px"]{grid-template-columns:minmax(0,2fr) minmax(170px,1fr)!important;align-items:center}
+#adminBookingMonitor #adminBookingSearch,#adminBookingMonitor #adminBookingStatusFilter{width:100%;min-width:0;min-height:46px;padding:10px 12px!important;border:1px solid #dce4d9!important;border-radius:10px!important;background:#fff!important;color:#20382f!important;font-size:14px!important}
+#adminBookingMonitor :is(#adminBookingSearch,#adminBookingStatusFilter):focus-visible{outline:3px solid rgba(184,145,91,.28)!important;outline-offset:2px;border-color:#a98a53!important}
+#adminBookingMonitor #adminBookingStatusTotals{align-items:stretch;gap:8px!important}
+#adminBookingMonitor #adminBookingMonitorStatus{font-size:12px!important;line-height:1.5!important;overflow-wrap:anywhere}
+#adminBookingMonitor #refreshAdminBookings{min-height:42px;padding:9px 14px!important;border-radius:10px!important;font-size:12px!important;font-weight:800!important}
+#adminBookingMonitor :is(#refreshAdminBookings,#adminBookingMonitorList button):focus-visible{outline:3px solid rgba(184,145,91,.35)!important;outline-offset:3px}
+#adminBookingMonitor #adminBookingMonitorList{min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){#adminBookingMonitor>div[style*="repeat(auto-fit,minmax(180px"]{grid-template-columns:minmax(0,1fr)!important}#adminBookingMonitor #adminBookingSearch,#adminBookingMonitor #adminBookingStatusFilter{min-height:48px;font-size:16px!important}#adminBookingMonitor #refreshAdminBookings{width:100%;min-height:46px}}
+@media(prefers-reduced-motion:reduce){#adminBookingMonitor *{transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <header class="top">
