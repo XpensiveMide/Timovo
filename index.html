@@ -12598,6 +12598,12 @@ async function loadAdminVehicleReviews(messageBox){
   .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,object_path,review_note,submitted_at,valid_until)")
   .order("created_at",{ascending:false}).limit(100);
  if(error){area.textContent="The vehicle review queue could not be loaded. Refresh and try again.";return;}
+ const vehicleDriverIds=[...new Set((vehicles||[]).map(vehicle=>vehicle.driver_id).filter(Boolean))];
+ const {data:vehicleDrivers,error:vehicleDriversError}=vehicleDriverIds.length
+  ?await db.from("drivers").select("id,vehicle_arrangement,partner_vehicle_owner_name,partner_vehicle_owner_phone,partner_vehicle_permission,rental_provider").in("id",vehicleDriverIds)
+  :{data:[],error:null};
+ if (!isCurrentAdminLoad()) return;
+ const vehicleDriverById=new Map((vehicleDrivers||[]).map(driver=>[driver.id,driver]));
  area.innerHTML="";
  if(!vehicles||!vehicles.length){area.textContent="No registered vehicles.";return;}
  for(const vehicle of vehicles){
@@ -12605,6 +12611,25 @@ async function loadAdminVehicleReviews(messageBox){
   const heading=document.createElement("strong");heading.textContent=[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(" ")+" · "+vehicle.verification_status.toUpperCase();
   const meta=document.createElement("p");meta.className="muted";meta.textContent="Driver: "+vehicle.driver_id+" · Plate: "+(vehicle.plate_number||"Not provided");
   card.append(heading,meta);
+  const access=vehicleDriverById.get(vehicle.driver_id);
+  const arrangement=access?.vehicle_arrangement||null;
+  const arrangementValid=!!access&&(
+   arrangement==="own_vehicle"||
+   (arrangement==="partner_vehicle"&&!!String(access.partner_vehicle_owner_name||"").trim()&&!!String(access.partner_vehicle_owner_phone||"").trim()&&access.partner_vehicle_permission===true)||
+   (arrangement==="rented_leased"&&!!String(access.rental_provider||"").trim())
+  );
+  const accessNote=document.createElement("p");
+  accessNote.className="muted";
+  if(vehicleDriversError||!access){
+   accessNote.textContent="VEHICLE-ACCESS CHECK UNAVAILABLE: driver arrangement could not be verified. Vehicle approval is disabled until this record can be checked.";
+  }else if(arrangement==="no_vehicle"){
+   accessNote.textContent="VERIFICATION HOLD: driver selected no vehicle but a vehicle record exists. Confirm genuine access with the driver before proceeding.";
+  }else if(!arrangementValid){
+   accessNote.textContent="VERIFICATION HOLD: vehicle-access arrangement is missing or incomplete. Ask the driver to correct it before approval.";
+  }else{
+   accessNote.textContent="Vehicle access: "+(arrangement==="own_vehicle"?"Own vehicle":arrangement==="partner_vehicle"?"Partner vehicle · owner details and permission recorded":"Rented / leased · provider recorded")+".";
+  }
+  card.appendChild(accessNote);
   if(vehicle.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Vehicle note: "+vehicle.review_note;card.appendChild(note);}
   const docs=vehicle.vehicle_verification_documents||[];
   docs.sort((a,b)=>adminDocumentExpiryPriority(a,docs,"vehicle_id")-adminDocumentExpiryPriority(b,docs,"vehicle_id")
@@ -12644,7 +12669,9 @@ async function loadAdminVehicleReviews(messageBox){
   }
   if(vehicle.verification_status!=="approved"){
    const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Approve vehicle";
-   approve.onclick=async()=>{if(!confirm("Approve only after checking the vehicle and its approved registration and insurance documents?"))return;approve.disabled=true;approve.textContent="Checking...";try{const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(error){messageBox.textContent="Vehicle approval could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);}catch(_){messageBox.textContent="The connection was interrupted. Refresh the review queue and verify vehicle status before retrying.";}finally{approve.disabled=false;approve.textContent="Approve vehicle";}};
+   approve.disabled=!arrangementValid;
+   approve.title=arrangementValid?"":"Resolve the vehicle-access check before approval.";
+   approve.onclick=async()=>{if(!arrangementValid){messageBox.textContent="Vehicle approval is on hold until the driver's genuine vehicle access arrangement is verified.";return;}if(!confirm("Approve only after checking the driver's vehicle access, vehicle identity and approved registration and insurance documents?"))return;approve.disabled=true;approve.textContent="Checking...";try{const {error}=await db.rpc("admin_review_vehicle",{p_vehicle_id:vehicle.id,p_status:"approved",p_admin_note:null});if(error){messageBox.textContent=error.message||"Vehicle approval could not be confirmed. Refresh the review queue and verify its status before retrying.";return;}messageBox.textContent="Vehicle approved.";await loadAdminVehicleReviews(messageBox);}catch(_){messageBox.textContent="The connection was interrupted. Refresh the review queue and verify vehicle status before retrying.";}finally{approve.disabled=!arrangementValid;approve.textContent="Approve vehicle";}};
    card.appendChild(approve);
   }
   if(vehicle.verification_status!=="rejected"){
