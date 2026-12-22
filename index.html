@@ -3580,6 +3580,26 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(min-width:680px){#adminDashboard #ctPassengers>.ct-passenger-summary{grid-template-columns:repeat(4,minmax(0,1fr))}#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>strong,#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem>details{grid-column:1/-1}}
 @media(max-width:390px){#adminDashboard #ctPassengers>.ct-passenger-summary{gap:5px}#adminDashboard #ctPassengers>.ct-passenger-summary>.bookingitem{padding:8px!important}#adminDashboard #ctPassengers #ctPassengerResults>.bookingitem{padding:10px!important}}
 </style>
+
+<style id="timovo-admin-refund-review-layout-v2">
+/* Refund review desk: make amounts, decisions and provider reconciliation distinct. */
+#adminDashboard #adminRefundQueue{display:grid;gap:9px;min-width:0;padding:13px!important;border:1px solid rgba(211,224,215,.17)!important;border-radius:13px!important;background:rgba(255,255,255,.025)!important}
+#adminDashboard #adminRefundQueue>div:first-child{display:flex!important;align-items:flex-start!important;justify-content:space-between;gap:10px;min-width:0}
+#adminDashboard #adminRefundQueue>div:first-child>div{min-width:0}
+#adminDashboard #adminRefundQueue h3{margin:0!important;font-size:14px!important;line-height:1.35}
+#adminDashboard #adminRefundQueue>div:first-child p{margin:5px 0 0!important;font-size:10px!important;line-height:1.5}
+#adminDashboard #refreshAdminRefunds{min-height:38px;flex:0 0 auto;margin:0!important;padding:8px 10px;font-size:10px}
+#adminDashboard #adminRefundStatus{margin:0!important;padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.04);font-size:10px!important;line-height:1.5;overflow-wrap:anywhere}
+#adminDashboard #adminRefundList{display:grid;gap:9px;min-width:0}
+#adminDashboard #adminRefundList>.panel{display:grid;gap:8px;min-width:0;margin:0!important;padding:12px!important;border:1px solid rgba(211,224,215,.18)!important;border-radius:11px!important;background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.02))!important}
+#adminDashboard #adminRefundList>.panel>strong{display:block;padding-bottom:8px;border-bottom:1px solid rgba(211,224,215,.14);font-size:14px!important;line-height:1.4;color:#f0dfbd;overflow-wrap:anywhere}
+#adminDashboard #adminRefundList>.panel>p{margin:0!important;padding:8px 9px;border-radius:8px;background:rgba(4,19,16,.24);font-size:10px!important;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #adminRefundList>.panel>textarea{width:100%;min-width:0;min-height:76px;padding:10px;border-radius:9px;font-size:11px;resize:vertical}
+#adminDashboard #adminRefundList>.panel>div{display:flex!important;gap:7px!important;flex-wrap:wrap;margin:0!important}
+#adminDashboard #adminRefundList>.panel button{flex:1 1 145px;min-height:42px;margin:0!important;border-radius:9px;font-size:10px;font-weight:800}
+#adminDashboard #adminRefundList>.panel button:disabled{opacity:.55;cursor:wait}
+@media(max-width:430px){#adminDashboard #adminRefundQueue{padding:10px!important}#adminDashboard #adminRefundQueue>div:first-child{flex-direction:column}#adminDashboard #refreshAdminRefunds{width:100%}#adminDashboard #adminRefundList>.panel{padding:10px!important}#adminDashboard #adminRefundList>.panel button{flex-basis:100%}}
+</style>
 </head>
 <body>
 <header class="top">
