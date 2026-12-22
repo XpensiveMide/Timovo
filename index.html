@@ -3992,6 +3992,30 @@ footer::first-line{color:#344b40;font-weight:750}
 #notificationList :is(button,a){min-height:40px}
 @media(max-width:600px){#notificationPanel{padding:12px!important}#notificationActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#notificationActions button{width:100%}#notificationList>*{padding:10px!important}}
 </style>
+<style id="timovo-safety-and-trusted-contacts-layout-v2">
+/* Safety centre: make emergency guidance immediate and trusted-contact setup straightforward. */
+#safetySupportPanel{min-width:0;display:grid;gap:11px;padding:clamp(12px,2vw,18px)!important;border:1px solid #e1e8df;border-radius:16px;background:#fbfcf9}
+#safetySupportPanel .timovo-safety-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#safetySupportPanel .timovo-safety-intro h3{margin:3px 0;color:#213b32;font-size:clamp(17px,2.5vw,21px)}
+#safetySupportPanel .timovo-safety-intro p{max-width:420px;margin:0;font-size:12px;line-height:1.5}
+#safetySupportPanel .timovo-emergency-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #e8caca;border-left:4px solid #b84c45;border-radius:12px;background:#fff6f5}
+#safetySupportPanel .timovo-emergency-strip strong{color:#783b37;font-size:13px}
+#safetySupportPanel .timovo-emergency-strip p{margin:4px 0 0;color:#69524e;font-size:11px;line-height:1.45}
+#safetySupportPanel .timovo-emergency-strip a{flex:0 0 auto;min-height:42px;padding:10px 14px;border-radius:10px;background:#a83d37;color:#fff;font-weight:800;text-decoration:none}
+#safetySupportPanel .timovo-safety-report{padding:12px;border:1px solid #e3e9e1;border-radius:12px;background:#fff}
+#safetySupportPanel .timovo-safety-report>strong{color:#273e34;font-size:13px}
+#safetySupportPanel .timovo-safety-report p{margin:5px 0;font-size:11px;line-height:1.5}
+#safetySupportPanel .timovo-safety-report small{color:#69766e;font-size:10px;line-height:1.5}
+#trustedContactsCard{margin:0!important;padding:13px!important;border:1px solid #e0e8df!important;border-radius:13px!important;background:#fff!important}
+#trustedContactsCard h4{color:#263e34;font-size:15px}
+#trustedContactForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+#trustedContactForm label{font-size:11px;font-weight:750;color:#45584e}
+#trustedContactForm :is(input,select){width:100%;min-width:0;box-sizing:border-box;min-height:42px;padding:9px 10px;border:1px solid #dce4dc;border-radius:9px;background:#fff}
+#trustedContactForm button{grid-column:1/-1;min-height:44px}
+#trustedContactsList>*{margin:7px 0!important;padding:10px!important;border:1px solid #e7ece6;border-radius:10px;background:#fbfcfa}
+#safetySupportAction{min-height:45px}
+@media(max-width:600px){#safetySupportPanel .timovo-emergency-strip{align-items:stretch;flex-direction:column}#safetySupportPanel .timovo-emergency-strip a{text-align:center}#trustedContactForm{grid-template-columns:minmax(0,1fr)}#trustedContactForm button{grid-column:1}}
+</style>
 </head>
 <body>
 <header class="top">
