@@ -68,6 +68,28 @@ jobs:
           print("Packaged tracked function source files; manifest contains paths, JWT settings, and SHA-256 only.")
           PY
           sha256sum timovo-edge-function-recovery.zip
+      - name: Verify recovery ZIP manifest and hashes
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile("timovo-edge-function-recovery.zip") as archive:
+              names = set(archive.namelist())
+              manifest = json.loads(archive.read("manifest.json"))
+              checked = 0
+              for function in manifest["functions"]:
+                  for item in function["files"]:
+                      path = item["path"]
+                      if path not in names:
+                          raise SystemExit(f"Manifest path missing from ZIP: {path}")
+                      digest = hashlib.sha256(archive.read(path)).hexdigest()
+                      if digest != item["sha256"]:
+                          raise SystemExit(f"SHA-256 mismatch: {path}")
+                      checked += 1
+              if checked == 0:
+                  raise SystemExit("Manifest contains no source files")
+              print(f"Verified valid JSON manifest and {checked} source-file hashes.")
+          PY
       - name: Retain recovery bundle
         uses: actions/upload-artifact@v4
         with:
