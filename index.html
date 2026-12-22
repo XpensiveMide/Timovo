@@ -6598,12 +6598,17 @@ async function loadTrustedContacts(){
    remove.onclick=async()=>{
     if(!isCurrent()||!confirm("Remove "+contact.contact_name+" from your trusted contacts?"))return;
     remove.disabled=true;
-    const {error:deleteError}=await db.rpc("delete_my_trusted_contact",{p_contact_id:contact.id});
-    if(!isCurrent())return;
-    if(deleteError){remove.disabled=false;status.textContent="That contact could not be removed. Try again.";return;}
-    status.textContent="Trusted contact removed.";
-    await loadTrustedContacts();
-    if(isCurrent())await loadBookings();
+    try{
+     const {error:deleteError}=await db.rpc("delete_my_trusted_contact",{p_contact_id:contact.id});
+     if(!isCurrent())return;
+     if(deleteError){status.textContent="That contact could not be removed. Try again.";return;}
+     status.textContent="Trusted contact removed.";
+     await loadTrustedContacts();
+    }catch(_){
+     if(isCurrent())status.textContent="The contact removal could not be confirmed. Refresh your contacts before retrying.";
+    }finally{
+     if(isCurrent())remove.disabled=false;
+    }
    };
    actions.append(call,remove);card.append(details,actions);list.appendChild(card);
   });
