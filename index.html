@@ -11175,9 +11175,11 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   refreshTrips.setAttribute("aria-label","Refresh your latest assigned trip statuses");
   refreshTrips.addEventListener("click",async()=>{
     if(refreshTrips.disabled||!isCurrent())return;
+    const refreshOwnerId=driverId;
+    const refreshStillOwned=()=>currentUser?.id===refreshOwnerId&&window.timovoAccountRole==="driver"&&area.isConnected;
     refreshTrips.disabled=true;refreshTrips.textContent="Checking latest status…";
     try{await loadDriverActiveTrips();}
-    finally{if(refreshTrips.isConnected){refreshTrips.disabled=false;refreshTrips.textContent="Refresh trip status";}}
+    finally{if(refreshStillOwned()&&refreshTrips.isConnected){refreshTrips.disabled=false;refreshTrips.textContent="Refresh trip status";}}
   });
   const statusChecked=document.createElement("small");
   statusChecked.className="muted";statusChecked.style.display="block";statusChecked.style.marginTop="6px";
