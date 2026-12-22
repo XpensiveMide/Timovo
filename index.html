@@ -16126,6 +16126,17 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
  #accountSettingsHub .timovo-settings-nav button{padding:8px 5px;font-size:10px;white-space:normal}
 }
 </style>
+<style id="timovo-mobile-spacing-final">
+#accountSettingsHub .timovo-quick-access:not([open]) > .timovo-quick-access-content{display:none}
+@media(max-width:600px){
+ #accountSettingsHub .timovo-quick-access{margin-top:8px!important}
+ #accountSettingsHub .timovo-quick-access-summary{min-height:48px!important;padding:9px 12px!important}
+ #accountSettingsHub .timovo-quick-access-chevron{width:26px;height:26px}
+ #roleDashboardWorkspace #bookingForm{gap:6px}
+ #driverDashboard .timovo-driver-disclosure,#adminDashboard .timovo-admin-disclosure{margin:6px 0}
+ #driverDashboard .timovo-driver-disclosure>summary,#adminDashboard .timovo-admin-disclosure>summary{padding:10px 12px}
+}
+</style>
 </body>
 </html>
 
