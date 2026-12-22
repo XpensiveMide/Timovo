@@ -5493,6 +5493,7 @@ function message(id,text){
 let currentProfileAvatarUrl="";
 let profileLoadedUserId=null;
 let profilePhotoUploadInProgress=false;
+let profilePhotoUploadGeneration=0;
 function timovoSignInIdentity(user){
  if(user?.email)return user.email;
  if(user?.phone)return user.phone+" (phone sign-in)";
@@ -5696,7 +5697,7 @@ async function downloadMyData(){
  }catch(error){
   if(isExportCurrent()&&status)status.textContent="Your data export could not be completed securely. Check your connection and try again.";
  }finally{
-  if(button)button.disabled=false;
+  if(isExportCurrent()&&button)button.disabled=false;
  }
 }
 async function loadPrivacyRequests(){
@@ -5760,7 +5761,7 @@ async function submitPrivacyRequest(){
  }catch(error){
   if(isSubmissionContextCurrent())status.textContent="We could not confirm submission. Refresh your request history before trying again.";
  }finally{
-  button.disabled=false;
+  if(isSubmissionContextCurrent())button.disabled=false;
  }
 }
 async function saveCommunicationPreferences(){
@@ -5803,7 +5804,7 @@ async function saveCommunicationPreferences(){
    :"Your promotional channel choices are off and your marketing consent has been withdrawn.";
  }catch(error){
   if(isPreferenceContextCurrent())status.textContent="We couldn't confirm that your choices were saved. Check your saved choices before trying again.";
- }finally{button.disabled=false;}
+ }finally{if(isPreferenceContextCurrent())button.disabled=false;}
 }
 async function timovoPrepareProfilePhoto(file){
  const heicTypes=["image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
@@ -5843,7 +5844,8 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  const uploadUser=currentUser||null;
  const uploadUserId=uploadUser?.id||null;
  const uploadRole=window.timovoAccountRole||null;
- const isUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole===uploadRole;
+ const uploadGeneration=++profilePhotoUploadGeneration;
+ const isUploadContextCurrent=()=>!!uploadUserId&&profilePhotoUploadGeneration===uploadGeneration&&currentUser?.id===uploadUserId&&window.timovoAccountRole===uploadRole;
  const previousAvatarUrl=currentProfileAvatarUrl||"";
  const supported=["image/jpeg","image/png","image/webp","image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
  if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
@@ -5917,9 +5919,11 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
    event.target.value="";
   }
  }finally{
-  event.target.disabled=false;
-  profilePhotoUploadInProgress=false;
-  if(saveButton&&!saveButtonWasDisabled)saveButton.disabled=false;
+  if(isUploadContextCurrent()){
+   event.target.disabled=false;
+   profilePhotoUploadInProgress=false;
+   if(saveButton&&!saveButtonWasDisabled)saveButton.disabled=false;
+  }
  }
 });
 document.getElementById("saveProfile").addEventListener("click",async()=>{
@@ -5987,7 +5991,7 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
  }catch(error){
   if(isProfileContextCurrent())status.textContent="The save response could not be confirmed. Refresh your profile to verify the saved details before retrying.";
  }finally{
-  button.disabled=false;
+  if(isProfileContextCurrent())button.disabled=false;
  }
 });
 
@@ -13449,6 +13453,8 @@ function clearAdminPrivatePanels() {
 function clearAccountScopedWorkspace() {
   // Invalidate in-flight reads before removing the previous account's rendered data.
   latestProfileLoad++;
+  profilePhotoUploadGeneration++;
+  profilePhotoUploadInProgress=false;
   latestNotificationsLoad++;
   latestChatLoad++;
   latestPassengerBookingsLoad++;
@@ -13524,6 +13530,8 @@ function clearAccountScopedWorkspace() {
     if (id === "profilePhoto") element.value = "";
     else element.checked = false;
   });
+
+  ["profilePhoto","saveProfile","saveCommunicationPreferences","submitPrivacyRequest","downloadMyData"].forEach(id=>{const control=document.getElementById(id);if(control)control.disabled=false;});
 
   const providerStatusIds = ["linkedStatusGoogle","linkedStatusFacebook","linkedStatusTiktok","linkedStatusX"];
   providerStatusIds.forEach(id => {
