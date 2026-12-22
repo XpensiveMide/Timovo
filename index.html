@@ -3683,6 +3683,55 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #driverDashboard #driverApplicationStatusCard,#driverDashboard #driverPendingChecklist{padding:11px!important}
 }
 </style>
+
+<style id="timovo-driver-weekly-goals-layout-v1">
+/* Compact, readable driver weekly-goals panel; presentation only. */
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"]{
+ padding:clamp(13px,2vw,20px)!important;
+ border:1px solid rgba(188,205,178,.55);
+ border-radius:18px;
+ background:linear-gradient(145deg,#fff 0%,#f7faf5 100%);
+ box-shadow:0 10px 26px rgba(20,42,34,.07)
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"]>div:first-child{
+ align-items:center!important;gap:8px 14px!important
+}
+#driverDashboard #driverWeeklyGoalsTitle{font-size:clamp(19px,2.5vw,23px);letter-spacing:-.025em}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .bookingitem{
+ padding:13px 14px!important;margin:9px 0!important;
+ border:1px solid #e5ebe1;border-radius:13px;background:#fff;
+ box-shadow:0 3px 10px rgba(25,45,35,.035)
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .bookingitem>div:first-child{
+ align-items:center;flex-wrap:wrap
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .bookingitem strong:last-child{
+ font-variant-numeric:tabular-nums;white-space:nowrap
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .bookingitem p{
+ margin:7px 0 0;line-height:1.45
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] [role="progressbar"]{
+ height:8px!important;margin:10px 0 6px!important
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .row{
+ gap:10px;align-items:end;flex-wrap:wrap
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .field{
+ min-width:min(100%,190px);flex:1 1 190px
+}
+#driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] input{
+ min-height:44px;border-radius:11px
+}
+@media(max-width:600px){
+ #driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"]{padding:12px!important}
+ #driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .bookingitem{padding:11px!important}
+ #driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .bookingitem>div:first-child{gap:5px 8px}
+ #driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .row{display:grid;grid-template-columns:1fr;gap:8px}
+ #driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] .field{min-width:0;width:100%}
+ #driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] button{min-height:43px}
+}
+</style>
 </head>
 <body>
 <header class="top">
