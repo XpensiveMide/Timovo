@@ -10999,32 +10999,41 @@ async function loadDriverDashboard() {
 }
 
 
-async function timovoPublishTripLocation(position) {
-  if (!currentUser || !sharedLocationBookingIds.size || driverLocationWriteBusy) return;
+async function timovoPublishTripLocation(position,expectedDriverId=currentUser?.id) {
+  const driverId=expectedDriverId;
+  const isCurrent=()=>!!driverId&&currentUser?.id===driverId&&window.timovoAccountRole==="driver";
+  if (!isCurrent() || !sharedLocationBookingIds.size || driverLocationWriteBusy) return;
   const now=Date.now();
   if(now-lastDriverTripLocationWriteAt<5000)return;
   lastDriverTripLocationWriteAt=now;
   driverLocationWriteBusy=true;
   try {
     const c=position.coords;
-    const rows=[...sharedLocationBookingIds].map(id=>({booking_id:id,driver_id:currentUser.id,latitude:c.latitude,longitude:c.longitude,accuracy_m:Number.isFinite(c.accuracy)?c.accuracy:null,heading_deg:Number.isFinite(c.heading)&&c.heading>=0?c.heading:null,speed_mps:Number.isFinite(c.speed)&&c.speed>=0?c.speed:null}));
+    const bookingIds=[...sharedLocationBookingIds];
+    const rows=bookingIds.map(id=>({booking_id:id,driver_id:driverId,latitude:c.latitude,longitude:c.longitude,accuracy_m:Number.isFinite(c.accuracy)?c.accuracy:null,heading_deg:Number.isFinite(c.heading)&&c.heading>=0?c.heading:null,speed_mps:Number.isFinite(c.speed)&&c.speed>=0?c.speed:null}));
     const results=await Promise.all(rows.map(row=>db.from("driver_locations").upsert(row,{onConflict:"booking_id"})));
+    if(!isCurrent())return;
     if(results.some(x=>x.error))statusMessage("Live location could not be shared. Check your connection and location permission, then refresh the active trip.");
     else statusMessage("Live location is being shared securely with your assigned passenger(s).");
-  } catch (_) { statusMessage("Live location update could not be confirmed. Check your connection."); }
-  finally { driverLocationWriteBusy=false; }
+  } catch (_) {
+    if(isCurrent())statusMessage("Live location update could not be confirmed. Check your connection.");
+  } finally { driverLocationWriteBusy=false; }
 }
 function stopDriverTripLocationWatch(){
   if(driverLocationWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverLocationWatchId);driverLocationWatchId=null;}
   if(driverLocationHeartbeatId!==null){clearInterval(driverLocationHeartbeatId);driverLocationHeartbeatId=null;}
 }
 function startTripLocationSharing(bookingId) {
+  const driverId=currentUser?.id||null;
+  const isCurrent=()=>!!driverId&&currentUser?.id===driverId&&window.timovoAccountRole==="driver";
+  if(!isCurrent())return;
   if (!navigator.geolocation) { statusMessage("This device or browser does not support location sharing."); return; }
   sharedLocationBookingIds.add(bookingId);
   if(driverLocationWatchId!==null){statusMessage("Live location sharing is active for your selected trip.");void loadDriverActiveTrips();return;}
   statusMessage("Requesting location permission. Keep TIMOVO open while sharing.");
   const options={enableHighAccuracy:true,maximumAge:10000,timeout:20000};
-  driverLocationWatchId=navigator.geolocation.watchPosition(position=>{void timovoPublishTripLocation(position);},error=>{
+  driverLocationWatchId=navigator.geolocation.watchPosition(position=>{if(isCurrent())void timovoPublishTripLocation(position,driverId);},error=>{
+    if(!isCurrent())return;
     stopDriverTripLocationWatch();sharedLocationBookingIds.clear();
     statusMessage(error.code===1?"Location permission denied. Allow location access in browser settings and try again.":"Location sharing paused because the device could not provide a location. Check location services and restart sharing.");
     void loadDriverActiveTrips();
