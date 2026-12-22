@@ -4561,6 +4561,23 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(max-width:560px){#adminBookingMonitor>div[style*="repeat(auto-fit,minmax(180px"]{grid-template-columns:minmax(0,1fr)!important}#adminBookingMonitor #adminBookingSearch,#adminBookingMonitor #adminBookingStatusFilter{min-height:48px;font-size:16px!important}#adminBookingMonitor #refreshAdminBookings{width:100%;min-height:46px}}
 @media(prefers-reduced-motion:reduce){#adminBookingMonitor *{transition:none!important;scroll-behavior:auto!important}}
 </style>
+
+<style id="timovo-admin-refund-queue-readability-v40">
+/* Admin refund queue: improve review readability, status visibility and mobile action sizing without changing refund approval or payment processing. */
+#adminRefundQueue{min-width:0;overflow:hidden}
+#adminRefundQueue>div:first-child{align-items:flex-start!important}
+#adminRefundQueue>div:first-child>div{min-width:0;flex:1 1 220px}
+#adminRefundQueue>div:first-child h3{font-size:16px!important;line-height:1.3!important}
+#adminRefundQueue>div:first-child p{max-width:62ch;font-size:11px!important;line-height:1.5!important}
+#adminRefundQueue #refreshAdminRefunds{flex:0 0 auto;min-height:43px;padding:9px 14px!important;border-radius:10px!important;font-size:12px!important;font-weight:800!important}
+#adminRefundQueue #adminRefundStatus{margin:10px 0!important;padding:9px 11px;border:1px solid #e4e9df;border-radius:10px;background:#fafbf8;font-size:12px!important;line-height:1.5!important;overflow-wrap:anywhere}
+#adminRefundQueue #adminRefundList{display:grid;gap:9px;min-width:0;margin-top:10px}
+#adminRefundQueue #adminRefundList>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#adminRefundQueue #adminRefundList :is(button,input,select,textarea){max-width:100%}
+#adminRefundQueue :is(#refreshAdminRefunds,#adminRefundList button):focus-visible{outline:3px solid rgba(184,145,91,.35)!important;outline-offset:3px}
+@media(max-width:520px){#adminRefundQueue>div:first-child{display:flex!important;flex-direction:column;align-items:stretch!important}#adminRefundQueue #refreshAdminRefunds{width:100%;min-height:47px}#adminRefundQueue #adminRefundList{gap:8px}}
+@media(prefers-reduced-motion:reduce){#adminRefundQueue *{transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <header class="top">
