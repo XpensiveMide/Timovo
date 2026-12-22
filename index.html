@@ -3313,6 +3313,16 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #adminDashboard #adminMfaQr{max-width:min(190px,100%)!important;object-fit:contain;border-radius:8px}
 #adminDashboard #adminMfaSecret{overflow-wrap:anywhere}
 </style>
+<style id="timovo-service-areas-compact-v7">
+#adminDashboard #adminServiceAreas{min-width:0}
+#adminDashboard #adminServiceAreas>p{margin:5px 0!important;font-size:12px;line-height:1.4}
+#adminDashboard #adminServiceAreas>.servicegrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px!important;margin:8px 0!important}
+#adminDashboard #adminServiceAreas>.servicegrid .field{min-width:0;margin:0!important}
+#adminDashboard #adminServiceAreas>.servicegrid label{font-size:10px;letter-spacing:.06em;margin:0 0 4px}
+#adminDashboard #adminServiceAreas :is(input,select){box-sizing:border-box;min-width:0;width:100%;min-height:44px;font-size:16px}
+#adminDashboard #adminServiceAreas .bookingitem{margin:5px 0!important;padding:9px!important;overflow-wrap:anywhere}
+@media(max-width:600px){#adminDashboard #adminServiceAreas>.servicegrid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 <header class="top">
