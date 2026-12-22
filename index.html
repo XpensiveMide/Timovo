@@ -5790,7 +5790,16 @@ async function saveCommunicationPreferences(){
   const {error}=await db.from("timovo_communication_preferences").upsert(preferences,{onConflict:"user_id"});
   if(!isPreferenceContextCurrent())return;
   if(error){status.textContent="We couldn't save your choices. Please try again.";return;}
-  status.textContent="Your choices are saved. You can change or withdraw them here anytime. Promotional campaigns are not active yet.";
+  const marketingOptIn=preferences.marketing_email||preferences.marketing_sms||preferences.marketing_push;
+  const {error:consentError}=await db.rpc("timovo_set_marketing_consent",{opt_in:marketingOptIn});
+  if(!isPreferenceContextCurrent())return;
+  if(consentError){
+   status.textContent="Your channel choices were saved, but your marketing consent could not be updated. Promotional messages remain blocked until consent is confirmed. Please try saving again.";
+   return;
+  }
+  status.textContent=marketingOptIn
+   ?"Your promotional channel choices and consent are saved. You can withdraw consent at any time by turning all options off and saving."
+   :"Your promotional channel choices are off and your marketing consent has been withdrawn.";
  }catch(error){
   if(isPreferenceContextCurrent())status.textContent="We couldn't confirm that your choices were saved. Check your saved choices before trying again.";
  }finally{button.disabled=false;}
