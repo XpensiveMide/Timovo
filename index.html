@@ -4211,6 +4211,21 @@ footer::first-line{color:#344b40;font-weight:750}
 #adminDashboard #adminApplications+ h3,#adminDashboard #adminDriverDocuments+h3,#adminDashboard #adminVehicleReviews+h3,#adminDashboard #adminSafetyReports+h3{margin-top:22px!important}
 @media(max-width:520px){#adminDashboard #adminApplications .bookingitem,#adminDashboard #adminDriverDocuments .bookingitem,#adminDashboard #adminVehicleReviews .bookingitem,#adminDashboard #adminSafetyReports .bookingitem{padding:11px}#adminDashboard #adminApplications button,#adminDashboard #adminDriverDocuments button,#adminDashboard #adminVehicleReviews button,#adminDashboard #adminSafetyReports button{max-width:100%;white-space:normal}}
 </style>
+
+<style id="timovo-driver-trip-workspace-compact-v25">
+#driverDashboard #driverMessage{padding:11px 13px;border-radius:12px;line-height:1.5;margin:0 0 12px}
+#driverDashboard #driverAvailability,#driverDashboard #driverWeeklyGoals,#driverDashboard #driverOpenBookings,#driverDashboard #driverActiveTrips,#driverDashboard #driverCompletedTrips{display:grid;gap:11px;min-width:0;scroll-margin-top:16px}
+#driverDashboard #driverAvailability:empty,#driverDashboard #driverWeeklyGoals:empty,#driverDashboard #driverOpenBookings:empty,#driverDashboard #driverActiveTrips:empty,#driverDashboard #driverCompletedTrips:empty{display:none}
+#driverDashboard #driverAvailability>*,#driverDashboard #driverWeeklyGoals>*,#driverDashboard #driverOpenBookings>*,#driverDashboard #driverActiveTrips>*,#driverDashboard #driverCompletedTrips>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#driverDashboard #driverOpenBookings>*,#driverDashboard #driverActiveTrips>*,#driverDashboard #driverCompletedTrips>*{padding:clamp(12px,2.5vw,17px);border-radius:15px}
+#driverDashboard #driverOpenBookings button,#driverDashboard #driverActiveTrips button,#driverDashboard #driverCompletedTrips button,#driverDashboard #driverAvailability button{min-height:42px;border-radius:11px}
+#driverDashboard #driverOpenBookings input,#driverDashboard #driverActiveTrips input,#driverDashboard #driverOpenBookings select,#driverDashboard #driverActiveTrips select{max-width:100%;min-height:40px;box-sizing:border-box}
+#driverDashboard #driverOpenBookings img,#driverDashboard #driverActiveTrips img,#driverDashboard #driverCompletedTrips img{max-width:100%;height:auto}
+#driverDashboard #driverAiPanel{padding:clamp(13px,2.5vw,18px);border-radius:16px}
+#driverDashboard #driverAiThread{padding:9px;border-radius:12px;overflow-wrap:anywhere}
+#driverDashboard #driverAiPrompt{width:100%;max-width:100%;box-sizing:border-box;min-height:76px;border-radius:11px;padding:11px}
+@media(max-width:520px){#driverDashboard #driverOpenBookings>*,#driverDashboard #driverActiveTrips>*,#driverDashboard #driverCompletedTrips>*{padding:11px}#driverDashboard #driverOpenBookings button,#driverDashboard #driverActiveTrips button,#driverDashboard #driverCompletedTrips button{width:100%;white-space:normal}}
+</style>
 </head>
 <body>
 <header class="top">
