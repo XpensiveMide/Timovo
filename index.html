@@ -3885,6 +3885,36 @@ footer::first-line{color:#344b40;font-weight:750}
  #bookingForm #scheduledAt{min-height:52px;font-size:16px!important}
 }
 </style>
+
+<style id="timovo-booking-vehicle-choice-layout-v1">
+/* Passenger service/vehicle choice presentation only. */
+#bookingForm .field:has(>#vehicle){
+ display:flex;flex-direction:column;gap:7px;padding:13px!important;
+ border:1px solid #e2e7df!important;border-radius:13px!important;
+ background:linear-gradient(145deg,#fff,#f7f9f5)!important
+}
+#bookingForm .field:has(>#vehicle)>label{
+ margin:0!important;color:#4b604c;font-size:10px;font-weight:900;letter-spacing:.11em
+}
+#bookingForm #vehicle{
+ width:100%;min-height:51px;padding:12px 40px 12px 13px!important;
+ border:1px solid #d8e1d5!important;border-radius:10px!important;
+ background-color:#fff!important;color:#26372a;font-size:15px!important;
+ font-weight:750;appearance:auto
+}
+#bookingForm #vehicle:focus-visible{
+ outline:3px solid rgba(172,145,87,.3);outline-offset:2px
+}
+#bookingForm .field:has(>#vehicle)>label:after{
+ content:"Choose the vehicle or delivery type for this journey";
+ display:block;margin-top:3px;color:#788477;font-size:10px;
+ font-weight:500;letter-spacing:0;line-height:1.45
+}
+@media(max-width:620px){
+ #bookingForm .field:has(>#vehicle){padding:11px!important}
+ #bookingForm #vehicle{min-height:53px;font-size:16px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
