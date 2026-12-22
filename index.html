@@ -14967,12 +14967,12 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   setTimeout(()=>map&&map.invalidateSize(),100);
   return L;
  }
- function renderDrivers(drivers){
+ function renderDrivers(drivers, emptyMessage="No verified drivers are online and available near this location right now. TIMOVO will keep checking while this screen is open. No sample drivers or fake locations are shown."){
   const list=el("passengerLiveDriverList");if(!list)return;
   list.replaceChildren();
   if(!drivers.length){
    const empty=document.createElement("p");empty.className="timovo-live-empty";
-   empty.textContent="No verified drivers are online and available near this location right now. TIMOVO will keep checking while this screen is open. No sample drivers or fake locations are shown.";
+   empty.textContent=emptyMessage;
    list.appendChild(empty);return;
   }
   drivers.forEach((driver,index)=>{
@@ -15014,7 +15014,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    if(error?.code===1)status.textContent="Location access is needed to show nearby drivers. Allow location for TIMOVO in your browser settings.";
    else if(error?.code===2||error?.code===3)status.textContent="Your current location could not be read. Check device location services and refresh.";
    else status.textContent="Live driver availability could not be refreshed. Retrying automatically.";
-   if(!lastPosition)renderDrivers([]);
+   if(!lastPosition)renderDrivers([],status?.textContent||"Nearby driver availability could not be checked. Allow location access and try again.");
   }finally{requestBusy=false;}
  }
  function start(){
