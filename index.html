@@ -3661,6 +3661,28 @@ body:not(.timovo-signed-in) #driveSection[open]{
 }
 @media(max-width:360px){#adminDashboard #ctVendors .ct-vendor-grid{grid-template-columns:1fr}}
 </style>
+
+<style id="timovo-driver-application-progress-layout-v1">
+/* Driver readiness checklist: clearer status hierarchy, layout only. */
+#driverDashboard #driverApplicationStatusCard{display:grid;gap:6px;padding:13px!important;border:1px solid #e4d7b7;border-left:4px solid #cba85f;border-radius:13px;background:linear-gradient(135deg,#fffaf0,#fffefa)}
+#driverDashboard #driverApplicationStatusCard>strong{color:#284638;font-size:11px;letter-spacing:.065em;line-height:1.4}
+#driverDashboard #driverApplicationStatusCard>p{margin:0!important;color:#647468;font-size:11px;line-height:1.55}
+#driverDashboard #driverPendingChecklist{padding:13px!important;border:1px solid #dfe7df;border-radius:13px;background:#fffefa}
+#driverDashboard #driverPendingChecklist>strong{display:block;margin-bottom:9px;color:#254638;font-size:12px}
+#driverDashboard #driverPendingChecklist ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0!important;margin:0!important;list-style:none}
+#driverDashboard #driverPendingChecklist li{min-width:0;margin:0!important;padding:10px;border:1px solid #e4eae2;border-radius:11px;background:#fbfcf8;font-size:10px;line-height:1.45}
+#driverDashboard #driverPendingChecklist li>strong{display:block;margin-bottom:5px;color:#31523f;font-size:10px;line-height:1.4}
+#driverDashboard #driverPendingChecklist li>span{display:block;color:#6a796e;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+#driverDashboard #driverPendingChecklist li button{width:100%;min-height:36px;margin-top:8px;padding:7px 10px;border-radius:9px;font-size:10px;font-weight:800}
+#driverDashboard #driverPendingChecklist li br{display:none}
+#driverDashboard #driverPendingChecklist li:has(>strong:first-child){position:relative}
+#driverDashboard #driverDashboardWorkspace>p.muted{font-size:10px;line-height:1.5}
+@media(max-width:620px){
+ #driverDashboard #driverPendingChecklist ul{grid-template-columns:1fr;gap:7px}
+ #driverDashboard #driverPendingChecklist li{padding:10px 11px}
+ #driverDashboard #driverApplicationStatusCard,#driverDashboard #driverPendingChecklist{padding:11px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
