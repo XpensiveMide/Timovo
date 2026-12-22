@@ -5612,7 +5612,7 @@ async function downloadMyData(){
   if(!isExportCurrent())return;
   if(authResult.error||authResult.data?.user?.id!==exportUserId){status.textContent="Your sign-in could not be confirmed. Sign in again and retry.";return;}
   const runOwn=async(table,query)=>{const result=await query;if(!isExportCurrent())return null;if(result.error)throw new Error("Could not securely retrieve "+table+".");return result.data||[];};
-  const [profile,preferences,privacyRequests,accountConsent,passengerBookings,driverBookings,notifications,driverProfile,reviews,safetyReports,supportCases,driverDocuments,vehicleDocuments]=await Promise.all([
+  const [profile,preferences,privacyRequests,accountConsent,passengerBookings,driverBookings,notifications,driverProfile,reviews,safetyReports,supportCases,driverDocuments,vehicleDocuments,trustedContacts]=await Promise.all([
    runOwn("profile",db.from("profiles").select("*").eq("id",exportUserId).maybeSingle()),
    runOwn("communication preferences",db.from("timovo_communication_preferences").select("*").eq("user_id",exportUserId).maybeSingle()),
    runOwn("privacy requests",db.from("timovo_privacy_requests").select("id,request_type,details,status,created_at,updated_at,reviewed_at").eq("user_id",exportUserId).order("created_at",{ascending:false}).limit(200)),
@@ -5625,7 +5625,8 @@ async function downloadMyData(){
    runOwn("safety reports",db.from("trip_safety_reports").select("*").eq("reporter_id",exportUserId).order("created_at",{ascending:false}).limit(200)),
    runOwn("support cases",db.from("support_cases").select("id,case_number,booking_id,category,subject,status,priority,created_at,updated_at,resolved_at").eq("user_id",exportUserId).order("created_at",{ascending:false}).limit(200)),
    runOwn("driver verification history",db.from("driver_verification_documents").select("id,document_type,review_status,review_note,submitted_at,reviewed_at,valid_until").eq("driver_id",exportUserId).order("submitted_at",{ascending:false}).limit(200)),
-   runOwn("vehicle verification history",db.from("vehicle_verification_documents").select("id,vehicle_id,document_type,review_status,review_note,submitted_at,reviewed_at,valid_until").eq("driver_id",exportUserId).order("submitted_at",{ascending:false}).limit(200))
+   runOwn("vehicle verification history",db.from("vehicle_verification_documents").select("id,vehicle_id,document_type,review_status,review_note,submitted_at,reviewed_at,valid_until").eq("driver_id",exportUserId).order("submitted_at",{ascending:false}).limit(200)),
+   runOwn("trusted contacts",db.rpc("timovo_export_trusted_contacts"))
   ]);
   if(!isExportCurrent())return;
   const supportCaseIds=(supportCases||[]).map(item=>item.id).filter(Boolean);
@@ -5664,6 +5665,7 @@ async function downloadMyData(){
     support_case_messages:supportMessages||[],
     driver_verification_history:driverDocuments||[],
     vehicle_verification_history:vehicleDocuments||[],
+    trusted_contacts:trustedContacts||[],
     passenger_bookings:passengerBookings||[],
     driver_bookings:driverBookings||[],
     driver_profile:driverProfile||null,
