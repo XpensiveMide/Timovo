@@ -4791,6 +4791,18 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #supportCasesPanel #supportCaseList>.bookingitem :is(button,a){width:100%;justify-content:center}
 }
 </style>
+
+<style id="timovo-admin-recovery-surface-v50">
+/* Safe admin workspace recovery: clear state and retry without exposing operations data. */
+#adminControlTowerRecovery{display:grid;gap:10px;max-width:720px;margin:12px auto!important;padding:clamp(16px,3vw,22px)!important;border:1px solid #e8d9b8!important;border-radius:17px!important;background:linear-gradient(145deg,#fffdf8,#f8f5ec)!important;box-shadow:0 8px 24px rgba(48,43,29,.06)!important}
+#adminControlTowerRecovery:before{content:"SECURE WORKSPACE STATUS";display:block;color:#8b6d35;font-size:9px;font-weight:900;letter-spacing:.14em}
+#adminControlTowerRecovery h3{margin:0!important;color:#3a3529;font-size:clamp(16px,2.5vw,20px);line-height:1.25;letter-spacing:-.02em}
+#adminControlTowerRecovery p{margin:0!important;color:#686457;font-size:12px;line-height:1.65;max-width:62ch}
+#adminControlTowerRecovery button{width:fit-content;min-height:44px;padding:10px 16px;border-radius:11px;font-weight:800}
+#adminControlTowerRecovery button:disabled{opacity:.7;cursor:progress}
+#adminControlTowerRecovery :focus-visible{outline:3px solid #b99b60;outline-offset:3px}
+@media(max-width:560px){#adminControlTowerRecovery{margin:10px 0!important}#adminControlTowerRecovery button{width:100%}}
+</style>
 </head>
 <body>
 <header class="top">
