@@ -5904,6 +5904,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
      // A cleanup failure must never undo a successfully saved replacement.
     }
    }
+   if(!isUploadContextCurrent())return;
    currentProfileAvatarUrl=savedAvatar.avatar_url;
    const preview=document.getElementById("profileAvatarPreview");
    const dashboardAvatar=document.getElementById("dashboardProfileAvatar");
@@ -6610,22 +6611,28 @@ async function loadTrustedContacts(){
 
 document.getElementById("trustedContactForm")?.addEventListener("submit",async event=>{
  event.preventDefault();
- if(!currentUser||!["passenger","driver"].includes(window.timovoAccountRole)){message("trustedContactsStatus","Sign in with a passenger or driver account to manage trusted contacts.");return;}
+ const submitUserId=currentUser?.id||null;
+ const submitRole=window.timovoAccountRole||null;
+ const isSubmitCurrent=()=>!!submitUserId&&currentUser?.id===submitUserId&&window.timovoAccountRole===submitRole&&["passenger","driver"].includes(submitRole);
+ if(!isSubmitCurrent()){message("trustedContactsStatus","Sign in with a passenger or driver account to manage trusted contacts.");return;}
  const name=document.getElementById("trustedContactName").value.trim();
  const phone=normalizeTrustedContactPhone(document.getElementById("trustedContactPhone").value);
  const relationship=document.getElementById("trustedContactRelationship").value;
  const button=document.getElementById("saveTrustedContact");
  if(!phone){message("trustedContactsStatus","Enter a valid international number, such as +2348012345678.");return;}
+ if(button.disabled)return;
  button.disabled=true;button.textContent="Saving...";
  try{
   const {error}=await db.rpc("save_my_trusted_contact",{p_contact_name:name,p_phone_e164:phone,p_relationship:relationship});
+  if(!isSubmitCurrent())return;
   if(error){message("trustedContactsStatus",error.message||"The contact could not be saved.");return;}
   document.getElementById("trustedContactForm").reset();
   message("trustedContactsStatus","Trusted contact saved securely.");
   await loadTrustedContacts();
+  if(!isSubmitCurrent())return;
   await loadBookings();
- }catch(_){message("trustedContactsStatus","The save could not be confirmed. Refresh your contacts before retrying.");}
- finally{button.disabled=false;button.textContent="Save trusted contact";}
+ }catch(_){if(isSubmitCurrent())message("trustedContactsStatus","The save could not be confirmed. Refresh your contacts before retrying.");}
+ finally{if(isSubmitCurrent()){button.disabled=false;button.textContent="Save trusted contact";}}
 });
 
 async function acceptExistingAccountConsent(){
