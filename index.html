@@ -4338,6 +4338,78 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #authForm .timovo-auth-links{justify-content:space-between;gap:6px}
 }
 </style>
+
+<style id="timovo-driver-vehicle-access-and-documents-v30">
+/* Driver vehicle-access and verification forms: visual usability only. */
+#driverDashboard #partnerVehicleDetails,
+#driverDashboard #rentalVehicleDetails{
+ min-width:0;margin:9px 0!important;padding:13px!important;
+ border:1px solid #dce5dc!important;border-radius:13px!important;
+ background:linear-gradient(145deg,#fffefa,#f5f8f3)!important;
+}
+#driverDashboard #partnerVehicleDetails>strong,
+#driverDashboard #rentalVehicleDetails>strong{
+ display:block;margin-bottom:5px;color:#203b34;font-size:13px;line-height:1.4
+}
+#driverDashboard #partnerVehicleDetails>.muted,
+#driverDashboard #rentalVehicleDetails>.muted{
+ margin:4px 0 10px;font-size:11px;line-height:1.55
+}
+#driverDashboard #partnerVehicleDetails .field,
+#driverDashboard #rentalVehicleDetails .field,
+#driverDashboard #vehicleForm .field,
+#driverDashboard #vehicleDocumentForm .field,
+#driverDashboard #driverDocumentForm .field{margin:0 0 10px;min-width:0}
+#driverDashboard #partnerVehicleDetails input:not([type=checkbox]),
+#driverDashboard #rentalVehicleDetails input,
+#driverDashboard #vehicleForm input,
+#driverDashboard #vehicleForm select,
+#driverDashboard #vehicleDocumentForm input,
+#driverDashboard #vehicleDocumentForm select,
+#driverDashboard #driverDocumentForm input,
+#driverDashboard #driverDocumentForm select{
+ box-sizing:border-box;width:100%;min-width:0;min-height:46px;
+ padding:10px 12px;border:1px solid #d7e1d8;border-radius:10px;
+ background:#fff;color:#203b34;font-size:16px;line-height:1.4
+}
+#driverDashboard #partnerVehicleDetails label,
+#driverDashboard #rentalVehicleDetails label,
+#driverDashboard #vehicleForm label,
+#driverDashboard #vehicleDocumentForm label,
+#driverDashboard #driverDocumentForm label{
+ display:block;margin:0 0 5px;color:#637267;font-size:9px;
+ font-weight:900;letter-spacing:.075em;line-height:1.4
+}
+#driverDashboard #partnerVehicleDetails label:has(#partnerVehiclePermission){
+ display:flex;align-items:flex-start;gap:9px;margin:8px 0 0;
+ color:#344a3e;font-size:11px;letter-spacing:0;line-height:1.5
+}
+#driverDashboard #partnerVehiclePermission{width:18px;height:18px;flex:0 0 18px;accent-color:#426b50}
+#driverDashboard #saveArrangement,
+#driverDashboard #vehicleForm button,
+#driverDashboard #vehicleDocumentForm button,
+#driverDashboard #driverDocumentForm button{
+ width:100%;min-height:47px;margin:5px 0 10px;border-radius:11px;
+ font-size:12px;font-weight:850
+}
+#driverDashboard #vehicleDocumentForm input[type=file],
+#driverDashboard #driverDocumentForm input[type=file]{
+ min-height:56px;padding:9px;background:#f8faf7;font-size:12px
+}
+#driverDashboard #vehicleDocumentExpiryHelp,
+#driverDashboard #driverDocumentExpiryHelp{
+ display:block;margin-top:5px;font-size:10px;line-height:1.5
+}
+#driverDashboard #driverVehicleDocumentList,
+#driverDashboard #driverDocumentList{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ #driverDashboard #partnerVehicleDetails,
+ #driverDashboard #rentalVehicleDetails{padding:11px!important}
+ #driverDashboard #vehicleForm,
+ #driverDashboard #vehicleDocumentForm,
+ #driverDashboard #driverDocumentForm{display:grid;gap:2px}
+}
+</style>
 </head>
 <body>
 <header class="top">
