@@ -63,6 +63,8 @@ Supabase's platform restore documentation says customizations in managed schemas
 - A full restore of application rows, Auth state, Storage metadata, Storage object bytes, and private access boundaries has not been proven on a separate hosted Supabase project.
 - A successful encrypted upload would not prove that the project can be restored.
 
+The Dropbox uploader checks that the API response reports the expected destination path and byte size. It does not download the uploaded archive or independently verify Dropbox's remote content hash. Treat this as upload-metadata confirmation, not remote read-back integrity verification.
+
 Do not query or print password hashes, MFA secrets, refresh tokens, or other credential material into logs, issues, pull requests, or chat. Do not run a production export to validate the CLI. Resolve remaining uncertainties using synthetic data and then test restoration in an isolated target.
 
 ## Required GitHub Actions secrets
@@ -220,7 +222,7 @@ The recovery branch now includes the three payment helper files that had been om
 - `admin-submit-trip-refund`: `index.ts`, `refund_submission_helpers.ts`.
 - `trip-payment-status`: `index.ts`, `payment_status_helpers.ts`.
 
-GitHub Actions source-bundle run **#51161001605** completed successfully and retained artifact **17590633555**, named `timovo-edge-function-recovery-8ad5ede938890864f35277c10fce041cf689e307`. The artifact is retained until 2027-03-22. The inner recovery ZIP SHA-256 is `e9893657897a5d09f86c52ff6ce4c61e5014e20b071e1b45b27a51ae9db9ea8e`; the GitHub artifact archive digest is `d995a0301f5b4642871e51a13e37adc8b6f8836cc9f25d4d283658cec82ddaa2`. Its manifest is valid JSON, contains no secret values, and every listed file path and SHA-256 was independently checked against the ZIP contents (10 entries total including the manifest; nine source files checked; zero path/hash mismatches). The packaging workflow now runs this same manifest/path/hash verification automatically before retaining each artifact; GitHub Actions run **#51161259215** passed that integrity step.
+GitHub Actions source-bundle run **#51161420846** completed successfully and retained artifact **17590613808**, named `timovo-edge-function-recovery-89c7436f3e552c0e0f29d49af7de81adb026c72c`. The artifact is retained until 2027-03-22. The inner recovery ZIP SHA-256 is `e9893657897a5d09f86c52ff6ce4c61e5014e20b071e1b45b27a51ae9db9ea8e`; the GitHub artifact archive digest is `095b773f0d526428963a7ca7c2ecdc04c8d6ea0f030f1a71677c6a46da18ae43`. Its manifest is valid JSON, contains no secret values, and every listed file path and SHA-256 was independently checked against the ZIP contents (10 entries total including the manifest; nine source files checked; zero path/hash mismatches). The packaging workflow now runs this same manifest/path/hash verification automatically before retaining each artifact; GitHub Actions run **#51161259215** passed that integrity step.
 
 The first packaging attempt exposed two manifest defects (paths included an extra directory prefix and the JSON ended with a literal escaped newline). Both were corrected before this retained artifact was accepted. The final artifact contains four function folders and all ten ZIP entries listed above.
 
