@@ -171,3 +171,19 @@ Their deployed bundles include these local helper files: `helpers.ts`, `checkout
 The function code references these environment-variable names (names only; values are never captured here): `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `PAYSTACK_ALLOW_LIVE_PAYMENTS`. These are a code-derived reference list, not proof that every variable is currently configured in the hosted function environment. Secrets must be re-created through the secure dashboard/API path and must never enter Git, CI logs, or this runbook.
 
 **Still not captured/validated by this candidate:** hosted Auth provider and URL settings, SMTP configuration, signing-key state, secret presence/rotation state, actual deployed function bundles and versions as a restorable artifact, function environment values, Realtime publications, Vault contents/keys, and project-level operational settings. The read-only inventory is not a backup. A later recovery phase must produce a secret-safe configuration manifest, a reproducible source bundle for each deployed function, and isolated-target validation without changing production settings.
+
+
+## Deployed Edge Function source parity check (read-only, 2026-12-22)
+
+The four active deployed function bundles were fetched from the live project and compared byte-for-byte (after trimming only trailing whitespace) with their tracked source files on the TIMOVO `main` branch. Every deployed file matched:
+
+| Function | Live version | Tracked files compared | Result |
+|---|---:|---|---|
+| paystack-webhook | 18 | `index.ts`, `helpers.ts` | Exact match |
+| trip-payment-checkout | 17 | `index.ts`, `checkout_helpers.ts` | Exact match |
+| admin-submit-trip-refund | 7 | `index.ts`, `refund_submission_helpers.ts` | Exact match |
+| trip-payment-status | 6 | `index.ts`, `payment_status_helpers.ts` | Exact match |
+
+This is a useful recovery improvement: the currently deployed source bundles are reproducible from the tracked repository at the time of inspection. The check did not redeploy functions, capture secret values, or prove that a future destination has the same environment, platform runtime, network access, or provider configuration.
+
+**Recovery acceptance still required:** deploy these tracked bundles into an isolated destination project, recreate required secrets there through a secure channel, verify the expected JWT settings, and run function-specific smoke tests with synthetic fixtures. Do not deploy or alter the live production functions as part of this recovery drill.
