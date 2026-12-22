@@ -3967,6 +3967,19 @@ footer::first-line{color:#344b40;font-weight:750}
 #passengerBookingsPanel #bookingHistory>*{max-width:100%;min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){#passengerBookingsPanel{gap:7px;padding:12px!important}#passengerBookingsPanel>button{width:100%}}
 </style>
+<style id="timovo-support-case-form-layout-v1">
+/* Support case form: group related fields and keep submission easy to reach. */
+#supportCasesPanel #supportCaseCreate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin:10px 0 0!important;padding:14px!important;border:1px solid #e3e9e1;border-radius:15px;background:#fbfcf9}
+#supportCasesPanel #supportCaseCreate h3,#supportCasesPanel #supportCaseCreate>button,#supportCasesPanel #supportCaseFormStatus{grid-column:1/-1}
+#supportCasesPanel #supportCaseCreate label{display:block;margin:2px 0 0!important;color:#45584e;font-size:11px;font-weight:750}
+#supportCasesPanel #supportCaseCreate :is(input,select,textarea){width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #dce4dc;border-radius:10px;padding:10px 11px;background:#fff;font-size:13px}
+#supportCasesPanel #supportCaseCreate textarea{min-height:100px;resize:vertical}
+#supportCasesPanel #supportCaseCreate h3{margin:0 0 2px!important;color:#233d34;font-size:16px}
+#supportCasesPanel #supportCaseCreate>button{min-height:45px;margin-top:3px!important}
+#supportCasesPanel #supportCaseFormStatus{margin:0!important;font-size:11px}
+#supportCasesPanel #supportCaseList{min-width:0;margin-top:10px!important}
+@media(max-width:600px){#supportCasesPanel #supportCaseCreate{grid-template-columns:minmax(0,1fr);padding:12px!important;gap:6px}#supportCasesPanel #supportCaseCreate>*{grid-column:1}#supportCasesPanel #supportCaseCreate textarea{min-height:88px}}
+</style>
 </head>
 <body>
 <header class="top">
