@@ -7151,14 +7151,20 @@ function showTimovoAiTripCard(booking){
 }
 async function interpretSmartBooking(overridePrompt){
  const input=document.getElementById("timovoAiInput"),status=document.getElementById("timovoAiStatus"),button=document.getElementById("interpretBooking");
+ const requestUserId=currentUser?.id||null;
+ const requestRole=window.timovoAccountRole||null;
+ const isAiRequestCurrent=()=>currentUser?.id===requestUserId&&window.timovoAccountRole===requestRole;
  const promptText=(overridePrompt||input.value).trim();
  if(!promptText){status.textContent="Tell me your pickup and destination first.";return;}
  addTimovoAiMessage(promptText,"user");input.value="";button.disabled=true;status.textContent="TIMOVO AI is understanding your journey…";
  try{
   const {data:sessionData}=await db.auth.getSession();
+  if(!isAiRequestCurrent())return;
   const accessToken=sessionData?.session?.access_token;
   const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{Authorization:"Bearer "+accessToken}:{})},body:JSON.stringify({mode:"booking",prompt:promptText,context:timovoAiDraft})});
+  if(!isAiRequestCurrent())return;
   const payload=await response.json().catch(()=>({}));
+  if(!isAiRequestCurrent())return;
   if(!response.ok||!payload.ok||!payload.booking){const message=payload.error||"I couldn't prepare that journey just now. Please try again.";addTimovoAiMessage(message,"bot");status.textContent=message;return;}
   const booking=payload.booking;
   const previousDraft=timovoAiDraft;
@@ -7196,7 +7202,9 @@ async function interpretSmartBooking(overridePrompt){
   showTimovoAiTripCard(booking);
   document.getElementById("smartBookingStatus").textContent="TIMOVO AI prepared your journey. Review all details before submitting.";
   status.textContent="Journey prepared · no driver or fare has been invented.";
- }catch(error){const message="I couldn't connect just now. Please try again or use the booking form.";addTimovoAiMessage(message,"bot");status.textContent=message;}
+ }catch(error){
+  if(isAiRequestCurrent()){const message="I couldn't connect just now. Please try again or use the booking form.";addTimovoAiMessage(message,"bot");status.textContent=message;}
+ }
  finally{button.disabled=false;}
 }
 document.getElementById("openTimovoAi").addEventListener("click",openTimovoAi);
