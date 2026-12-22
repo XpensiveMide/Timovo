@@ -11369,15 +11369,21 @@ async function loadDriverOpenBookings() {
   const jobs=jobsWithDistance;
   const ids = jobs.map(job => job.id);
   const { data: offers, error: offerError } = await db.from("driver_offers")
-    .select("id,booking_id,offered_fare,status,vehicle_id")
+    .select("id,booking_id,offered_fare,status,vehicle_id,created_at")
     .eq("driver_id", driverId)
-    .in("booking_id", ids);
+    .in("booking_id", ids)
+    .order("created_at", { ascending: false });
   if (!isCurrent()) return;
   if (offerError) {
     area.textContent = "Your submitted fare offers could not be checked. Refresh requests before sending another offer.";
     return;
   }
-  const byBooking = new Map((offers || []).map(offer => [offer.booking_id, offer]));
+  // Keep the newest historical offer per booking; older declined quotes must
+  // never hide a later pending or accepted quote.
+  const byBooking = new Map();
+  (offers || []).forEach(offer => {
+    if (!byBooking.has(offer.booking_id)) byBooking.set(offer.booking_id, offer);
+  });
   area.innerHTML = "<h3>Available booking requests</h3>";
   const recentCutoff=Date.now()-5*60*1000;
   const recentRequestCount=jobs.filter(job=>{
