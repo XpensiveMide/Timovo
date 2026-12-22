@@ -16153,6 +16153,23 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
  #supportCasesPanel #supportCaseSubmit{width:100%}
 }
 </style>
+<style id="timovo-notifications-compact-v1">
+#notificationPanel{min-width:0}
+#notificationPanel>h2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+#notificationPanel #notificationUnread{flex:0 0 auto}
+#notificationPanel #notificationActions{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}
+#notificationPanel #notificationActions button{min-height:40px;padding:8px 11px;font-size:12px}
+#notificationPanel #notificationList{display:grid;gap:7px;min-width:0}
+#notificationPanel #notificationList>article.bookingitem{margin:0!important;padding:12px!important;border-radius:12px}
+#notificationPanel #notificationList>article.bookingitem h3{margin:0 0 4px;font-size:14px;line-height:1.35}
+#notificationPanel #notificationList>article.bookingitem p{margin:3px 0!important;font-size:12px;line-height:1.45}
+@media(max-width:560px){
+ #notificationPanel{padding:10px!important}
+ #notificationPanel #notificationActions{display:grid;grid-template-columns:1fr}
+ #notificationPanel #notificationActions button{width:100%;min-height:42px}
+ #notificationPanel #notificationList>article.bookingitem{padding:10px!important}
+}
+</style>
 </body>
 </html>
 
