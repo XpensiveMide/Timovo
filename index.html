@@ -10983,11 +10983,16 @@ async function loadDriverDashboard() {
         if(isCurrentAction()&&button.isConnected)button.disabled = false;
       }
     };
-    if (driver.is_available) await loadDriverOpenBookings();
-  if(!dashboardIsCurrent())return;
-    else openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
+    if (driver.is_available) {
+      await loadDriverOpenBookings();
+      if(!dashboardIsCurrent())return;
+    } else {
+      openJobs.innerHTML = "<p class='muted'>Go online to view pending customer requests.</p>";
+    }
     await loadDriverActiveTrips();
+    if(!dashboardIsCurrent())return;
     await loadDriverCompletedTrips();
+    if(!dashboardIsCurrent())return;
   } else {
     const hasActiveOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
     const driverReviewStatus = String(driver.verification_status || "pending").toLowerCase();
