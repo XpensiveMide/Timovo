@@ -58,9 +58,9 @@ jobs:
                   target.parent.mkdir(parents=True, exist_ok=True)
                   data = source.read_bytes()
                   target.write_bytes(data)
-                  item["files"].append({"path": target.as_posix(), "sha256": hashlib.sha256(data).hexdigest()})
+                  item["files"].append({"path": target.relative_to(out).as_posix(), "sha256": hashlib.sha256(data).hexdigest()})
               manifest["functions"].append(item)
-          (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
+          (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
           with zipfile.ZipFile("timovo-edge-function-recovery.zip", "w", zipfile.ZIP_DEFLATED) as archive:
               for file in sorted(out.rglob("*")):
                   if file.is_file():
