@@ -3333,6 +3333,19 @@ body:not(.timovo-signed-in) #driveSection[open]{
 #adminDashboard #adminOverviewCards>*{min-width:0;margin:0!important;padding:9px!important;overflow-wrap:anywhere}
 @media(max-width:600px){#adminDashboard #adminOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}#adminDashboard #refreshAdminOverview{width:100%}}
 </style>
+<style id="timovo-booking-control-mobile-v9">
+#adminDashboard #adminBookingMonitor{box-sizing:border-box;min-width:0}
+#adminDashboard #adminBookingMonitor>div:first-child{gap:7px!important;align-items:center}
+#adminDashboard #adminBookingMonitor>div:first-child p{margin:3px 0!important;line-height:1.45}
+#adminDashboard #refreshAdminBookings{min-height:43px;padding:7px 11px}
+#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(auto-fit,minmax(min(105px,100%),1fr))!important;gap:6px!important;margin:8px 0!important}
+#adminDashboard #adminBookingStatusTotals>*{min-width:0;margin:0!important;padding:8px!important;overflow-wrap:anywhere}
+#adminDashboard #adminBookingMonitor>div:nth-of-type(2){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important;gap:7px!important}
+#adminDashboard #adminBookingMonitor :is(input,select){box-sizing:border-box;min-width:0;width:100%;min-height:44px;font-size:16px}
+#adminDashboard #adminBookingMonitorStatus{margin:7px 0!important;line-height:1.4}
+#adminDashboard #adminBookingMonitorList>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){#adminDashboard #adminBookingMonitor>div:nth-of-type(2){grid-template-columns:minmax(0,1fr)!important}#adminDashboard #refreshAdminBookings{width:100%}#adminDashboard #adminBookingStatusTotals{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
 </head>
 <body>
 <header class="top">
