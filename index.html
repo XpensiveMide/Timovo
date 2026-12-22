@@ -11617,6 +11617,7 @@ async function loadDriverOpenBookings() {
       send.type = "button";
       send.textContent = "Send fare to passenger";
       send.onclick = async () => {
+        if(!isCurrent())return;
         if(!compatibleVehicles.length){statusMessage("You need an approved "+requestedCategory+" vehicle for this request.");return;}
         const amount = Number(fare.value);
         if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
@@ -11671,7 +11672,7 @@ async function loadDriverOpenBookings() {
           statusMessage("Your fare quote has been sent to the passenger.");
           await loadDriverOpenBookings();
         } catch (error) {
-          statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
+          if(isCurrent())statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
         } finally {
           if(isCurrent()){
             send.disabled = false;
