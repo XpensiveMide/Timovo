@@ -5742,6 +5742,12 @@ async function submitPrivacyRequest(){
  if(button.disabled)return;
  button.disabled=true;status.textContent="Submitting your request...";
  try{
+  if(type==="account_deletion"){
+   const {data:existing,error:lookupError}=await db.from("timovo_privacy_requests").select("id,status").eq("user_id",requestUserId).eq("request_type","account_deletion").in("status",["pending","under_review"]).order("created_at",{ascending:false}).limit(1);
+   if(!isSubmissionContextCurrent())return;
+   if(lookupError){status.textContent="We could not check your existing deletion request. Refresh and try again.";return;}
+   if(existing?.length){status.textContent="You already have an account-deletion request awaiting review. Reference: "+existing[0].id+". You do not need to submit another.";return;}
+  }
   const {data,error}=await db.from("timovo_privacy_requests").insert({user_id:requestUserId,request_type:type,details}).select("id").single();
   if(!isSubmissionContextCurrent())return;
   if(error||!data?.id){status.textContent="Your request could not be submitted. Please try again.";return;}
@@ -12289,8 +12295,10 @@ function enhanceTimovoControlTower(){
    if(recordType.value==="timovo_privacy_requests"){
     const tools=document.createElement("div");tools.style.display="grid";tools.style.gap="8px";tools.style.marginTop="10px";
     const state=document.createElement("select");state.setAttribute("aria-label","Update privacy request status");
-    [["pending","Pending"],["under_review","Under review"],["completed","Completed"],["rejected","Rejected"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.appendChild(option);});
+    const privacyStates=row.request_type==="account_deletion"?[["pending","Pending"],["under_review","Under review"],["rejected","Rejected"]]:[["pending","Pending"],["under_review","Under review"],["completed","Completed"],["rejected","Rejected"]];
+    privacyStates.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.appendChild(option);});
     state.value=row.status||"pending";
+    if(row.request_type==="account_deletion"){const safeguard=document.createElement("small");safeguard.className="muted";safeguard.textContent="Account closure cannot be marked completed here. Complete the verified closure process first; this request remains under review until then.";tools.appendChild(safeguard);}
     const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Internal administrator note (optional)";note.value=row.admin_note||"";
     const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save review";
     const feedback=document.createElement("small");feedback.className="muted";
@@ -12298,6 +12306,7 @@ function enhanceTimovoControlTower(){
      if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){feedback.textContent="Administrator MFA verification is required.";return;}
      save.disabled=true;feedback.textContent="Saving review...";
      const nextStatus=state.value;
+     if(row.request_type==="account_deletion"&&nextStatus==="completed"){save.disabled=false;feedback.textContent="This request cannot be marked completed until the verified account-closure workflow has finished.";return;}
      const {error}=await db.from("timovo_privacy_requests").update({status:nextStatus,admin_note:note.value.trim()||null,reviewed_at:nextStatus==="completed"||nextStatus==="rejected"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",row.id);
      save.disabled=false;
      if(error){feedback.textContent="Review could not be saved. Confirm administrator MFA and try again.";return;}
