@@ -4600,6 +4600,28 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #adminDashboard #adminServiceAreas .bookingitem button{width:100%}
 }
 </style>
+
+<style id="timovo-admin-passenger-lookup-v42">
+/* Protected passenger activity lookup: clearer read-only results and history disclosure.
+   No passenger identifiers, query rules, access controls or record visibility are changed. */
+#adminDashboard #ctPassengers{min-width:0;overflow:hidden}
+#adminDashboard #ctPassengers>h3{margin:0 0 5px;font-size:16px;letter-spacing:-.02em}
+#adminDashboard #ctPassengers>.muted{font-size:11px;line-height:1.5}
+#adminDashboard #ctPassengers input[type="search"]{width:100%;min-width:0;min-height:44px;margin:8px 0 11px!important;padding:10px 12px;border:1px solid rgba(201,174,112,.35);border-radius:10px;font-size:13px}
+#adminDashboard #ctPassengerResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+#adminDashboard #ctPassengerResults>article.bookingitem{min-width:0;margin:0!important;padding:12px!important;border:1px solid rgba(201,174,112,.25);border-radius:12px;overflow-wrap:anywhere}
+#adminDashboard #ctPassengerResults>article.bookingitem>strong{display:block;margin-bottom:5px;font-size:12px;line-height:1.4}
+#adminDashboard #ctPassengerResults>article.bookingitem>p{margin:5px 0;font-size:11px;line-height:1.5}
+#adminDashboard #ctPassengerResults>article.bookingitem>small{display:block;overflow-wrap:anywhere;font-size:9px;line-height:1.5}
+#adminDashboard #ctPassengerResults details{margin-top:9px;border-top:1px solid rgba(201,174,112,.2);padding-top:8px}
+#adminDashboard #ctPassengerResults details>summary{min-height:36px;display:flex;align-items:center;cursor:pointer;color:inherit;font-size:11px;font-weight:800}
+#adminDashboard #ctPassengerResults details[open]>summary{margin-bottom:7px}
+#adminDashboard #ctPassengerResults details .bookingitem{margin:6px 0;padding:9px;border-radius:9px}
+@media(max-width:600px){
+ #adminDashboard #ctPassengerResults{grid-template-columns:minmax(0,1fr);gap:7px}
+ #adminDashboard #ctPassengerResults>article.bookingitem{padding:11px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
