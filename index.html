@@ -3732,6 +3732,26 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #driverDashboard [aria-labelledby="driverWeeklyGoalsTitle"] button{min-height:43px}
 }
 </style>
+
+<style id="timovo-site-footer-layout-v1">
+/* Quiet, consistent public-site footer; no navigation or legal content changed. */
+body>footer,footer{
+ box-sizing:border-box;
+ width:min(100% - 28px,1180px);
+ margin:18px auto 0!important;
+ padding:17px clamp(12px,2.5vw,24px) 20px!important;
+ border-top:1px solid rgba(150,169,153,.35);
+ color:#68776f!important;
+ font-size:11px!important;
+ line-height:1.65!important;
+ letter-spacing:.015em;
+ text-align:center;
+}
+footer::first-line{color:#344b40;font-weight:750}
+@media(max-width:600px){
+ footer{width:calc(100% - 24px);margin-top:12px!important;padding:14px 8px 18px!important;font-size:10px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
