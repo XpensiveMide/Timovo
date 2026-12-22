@@ -13879,7 +13879,9 @@ async function loadAdminDashboard() {
             : driver.vehicle_arrangement === "rented_leased"
               ? (readiness.arrangementDetailsReady ? "rental provider recorded" : "rental provider missing")
               : driver.vehicle_arrangement === "no_vehicle"
-                ? "no vehicle arranged yet"
+                ? ((vehicleRows || []).some(vehicle => vehicle.driver_id === driver.id)
+                    ? "no-vehicle selection conflicts with a vehicle record already on file · confirm access with applicant"
+                    : "no vehicle arranged yet")
                 : "not selected";
         checks.textContent = "Readiness checklist: Application " +
           (readiness.application ? "approved" : "pending or rejected") +
