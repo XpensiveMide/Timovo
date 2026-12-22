@@ -5868,7 +5868,10 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
   const path=uploadUserId+"/"+crypto.randomUUID()+"."+ext;
   if(status)status.textContent="Uploading profile photo...";
   const {error}=await db.storage.from("profile-photos").upload(path,uploadFile,{contentType:uploadFile.type,upsert:false});
-  if(!isUploadContextCurrent())return;
+  if(!isUploadContextCurrent()){
+   if(!error){try{await db.storage.from("profile-photos").remove([path]);}catch(_cleanupError){}}
+   return;
+  }
   if(error){if(status)status.textContent="The photo could not be uploaded. Please check your connection and try again.";event.target.value="";return;}
   const {data}=db.storage.from("profile-photos").getPublicUrl(path);
   if(!isUploadContextCurrent())return;
