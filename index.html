@@ -4511,6 +4511,25 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(max-width:520px){#driveSection[open] #driverPublicAiThread{max-height:220px;padding:10px!important}#driveSection[open] #driverPublicAiPrompt{min-height:104px!important;font-size:16px!important}#driveSection[open] .driver-public-ai-actions{align-items:stretch;flex-direction:column}#driveSection[open] #driverPublicAiSend{width:100%;min-height:48px}}
 @media(prefers-reduced-motion:reduce){#driveSection[open] .driver-public-ai *{scroll-behavior:auto!important;transition:none!important}}
 </style>
+
+<style id="timovo-passenger-live-network-controls-v37">
+/* Passenger live-network controls: clarify freshness, map legend, driver-list reading and refresh affordance without changing location or dispatch behaviour. */
+#passengerLiveAvailability{min-width:0;overflow:hidden}
+#passengerLiveAvailability .timovo-live-head{gap:12px;align-items:flex-start}
+#passengerLiveAvailability .timovo-live-head>div{min-width:0}
+#passengerLiveAvailability #passengerLiveStatus{max-width:52ch;margin:5px 0 0;font-size:12px!important;line-height:1.45!important;overflow-wrap:anywhere}
+#passengerLiveAvailability .timovo-live-indicator{flex:0 0 auto;white-space:nowrap}
+#passengerLiveAvailability .timovo-live-map{min-width:0;overflow:hidden;border:1px solid #dfe7dc!important;border-radius:13px!important;background:#f1f5ed}
+#passengerLiveAvailability .timovo-live-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:9px 2px 5px}
+#passengerLiveAvailability .timovo-live-legend>span{min-width:0;font-size:11px!important;line-height:1.4!important}
+#passengerLiveAvailability #passengerLiveUpdated{margin-left:auto;color:#69776b!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#passengerLiveAvailability .timovo-live-driver-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px;min-width:0;margin-top:10px}
+#passengerLiveAvailability .timovo-live-driver-list>p{grid-column:1/-1;margin:0;padding:11px 12px;border:1px dashed #d9e2d6;border-radius:11px;background:#fbfcf9;font-size:12px;line-height:1.5}
+#passengerLiveAvailability .timovo-live-refresh{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:11px;border-radius:11px!important;font-size:12px!important;font-weight:800!important}
+#passengerLiveAvailability :is(.timovo-live-refresh,.timovo-live-driver-list a,.timovo-live-driver-list button):focus-visible{outline:3px solid rgba(184,145,91,.36)!important;outline-offset:3px}
+@media(max-width:520px){#passengerLiveAvailability .timovo-live-head{gap:8px}#passengerLiveAvailability .timovo-live-legend{gap:7px 11px}#passengerLiveAvailability #passengerLiveUpdated{width:100%;margin-left:0}#passengerLiveAvailability .timovo-live-refresh{min-height:48px}}
+@media(prefers-reduced-motion:reduce){#passengerLiveAvailability *{scroll-behavior:auto!important;transition:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
