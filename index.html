@@ -6637,7 +6637,10 @@ document.getElementById("trustedContactForm")?.addEventListener("submit",async e
 
 async function acceptExistingAccountConsent(){
  if(IS_DEPLOY_PREVIEW){message("timovoConsentGateMessage","Account consent is disabled in this development preview.");return;}
- if(!currentUser?.id){message("timovoConsentGateMessage","Your sign-in could not be confirmed. Sign in again.");return;}
+ const consentUserId=currentUser?.id||null;
+ const consentRole=window.timovoAccountRole||null;
+ const isConsentCurrent=()=>!!consentUserId&&currentUser?.id===consentUserId&&window.timovoAccountRole===consentRole;
+ if(!isConsentCurrent()){message("timovoConsentGateMessage","Your sign-in could not be confirmed. Sign in again.");return;}
  const checkbox=document.getElementById("existingAccountConsentAccepted");
  const button=document.getElementById("timovoConsentGateButton");
  const note=document.getElementById("timovoConsentGateMessage");
@@ -6651,13 +6654,14 @@ async function acceptExistingAccountConsent(){
    p_terms_version:TIMOVO_TERMS_VERSION,
    p_privacy_version:TIMOVO_PRIVACY_VERSION
   });
+  if(!isConsentCurrent())return;
   if(error){if(note)note.textContent="We could not save your confirmation. Your account remains protected; please try again.";return;}
   checkbox.checked=false;
   await refreshAccount();
  }catch(_){
-  if(note)note.textContent="We could not confirm that your response was saved. Refresh your account before retrying.";
+  if(isConsentCurrent()&&note)note.textContent="We could not confirm that your response was saved. Refresh your account before retrying.";
  }finally{
-  if(button){button.disabled=false;button.textContent="Confirm and continue";}
+  if(isConsentCurrent()&&button){button.disabled=false;button.textContent="Confirm and continue";}
  }
 }
 
