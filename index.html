@@ -7728,6 +7728,7 @@ async function loadNotificationsInternal() {
 
 let notificationsRealtimeChannel=null;
 let notificationsRealtimeUserId=null;
+let notificationsRealtimeFallbackTimer=null;
 let dispatchRealtimeChannel=null;
 let dispatchRealtimeKey=null;
 let dispatchRealtimeRefreshTimer=null;
@@ -7810,6 +7811,7 @@ async function syncNotificationsRealtime(){
  const syncId=++notificationsRealtimeSyncSequence;
  const userId=currentUser?.id||null;
  if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
+ if(notificationsRealtimeFallbackTimer){clearInterval(notificationsRealtimeFallbackTimer);notificationsRealtimeFallbackTimer=null;}
  if(notificationsRealtimeChannel){
   const old=notificationsRealtimeChannel;
   notificationsRealtimeChannel=null;notificationsRealtimeUserId=null;
@@ -7820,15 +7822,28 @@ async function syncNotificationsRealtime(){
  const channel=db.channel("timovo-notifications-"+userId)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+userId},()=>{if(isCurrent())void loadNotificationsInternal();})
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"notifications",filter:"user_id=eq."+userId},()=>{if(isCurrent())void loadNotificationsInternal();});
+ let realtimeDisconnected=false;
  const subscribed=channel.subscribe(status=>{
   if(!isCurrent())return;
   const unread=document.getElementById("notificationUnread");
-  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){if(unread)unread.title="Live updates disconnected; periodic refresh remains active.";}
-  else if(status==="SUBSCRIBED"&&unread)unread.title="Live notification updates connected.";
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+   realtimeDisconnected=true;
+   if(unread)unread.title="Live updates disconnected; checking for new notifications every 30 seconds.";
+  }else if(status==="SUBSCRIBED"){
+   realtimeDisconnected=false;
+   if(unread)unread.title="Live notification updates connected.";
+   void loadNotificationsInternal();
+  }
  });
  if(!isCurrent()){try{await db.removeChannel(subscribed);}catch(_){}return;}
  notificationsRealtimeUserId=userId;
  notificationsRealtimeChannel=subscribed;
+ // iOS may suspend realtime connections. While disconnected, reconcile
+ // notifications periodically when this account's app is visible.
+ notificationsRealtimeFallbackTimer=setInterval(()=>{
+  if(!realtimeDisconnected||document.hidden||!isCurrent())return;
+  void loadNotificationsInternal();
+ },30000);
 }
 
 async function loadNotifications() {
