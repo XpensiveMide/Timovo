@@ -4754,6 +4754,24 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #adminDashboard .ct-main #adminVehicleReviews>* details{padding:9px}
 }
 </style>
+
+<style id="timovo-driver-trip-action-accessibility-v48">
+/* Driver trip cards: make fare decisions and trip actions easier to scan and operate. */
+#driverDashboard .driverjob{scroll-margin-top:18px}
+#driverDashboard .driverjob>strong{font-size:14px;letter-spacing:-.01em}
+#driverDashboard .driverjob :is(button,a,input,select){max-width:100%;box-sizing:border-box}
+#driverDashboard .driverjob :is(button,a){touch-action:manipulation}
+#driverDashboard .driverjob button.primary{min-height:48px;border-radius:12px;font-size:12px}
+#driverDashboard .driverjob button:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.55)}
+#driverDashboard .driverjob :is(button,input,select,a):focus-visible{outline:3px solid #b99b60!important;outline-offset:3px!important}
+#driverDashboard .driverjob p[style*="font-weight:700"]{padding:8px 10px;border-radius:9px;background:#f2f6f1}
+#driverDashboard .driverjob input[type="number"]:focus-visible{border-color:#a98b52}
+@media(max-width:600px){
+ #driverDashboard .driverjob button.primary{min-height:50px}
+ #driverDashboard .driverjob :is(button,a){width:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){#driverDashboard .driverjob *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
