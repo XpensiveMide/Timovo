@@ -4803,6 +4803,21 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 #adminControlTowerRecovery :focus-visible{outline:3px solid #b99b60;outline-offset:3px}
 @media(max-width:560px){#adminControlTowerRecovery{margin:10px 0!important}#adminControlTowerRecovery button{width:100%}}
 </style>
+
+<style id="timovo-notification-reading-clarity-v51">
+/* Notification reading flow: make unread state, timestamps and actions easier to scan. */
+#notificationPanel{min-width:0}
+#notificationPanel #notificationList>p.muted:first-child{margin:0;padding:10px 12px;border-radius:10px;background:#f4f7f1;color:#627268;font-size:11px;line-height:1.5}
+#notificationPanel #notificationList>article.bookingitem{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;padding:13px!important;border-radius:13px!important}
+#notificationPanel #notificationList>article.bookingitem[style*="#fffaf0"]{border-color:#e6d5ad!important;box-shadow:inset 3px 0 #b18a43,0 3px 12px rgba(49,43,29,.035)!important}
+#notificationPanel #notificationList>article.bookingitem>span{width:fit-content;max-width:100%;line-height:1.35}
+#notificationPanel #notificationList>article.bookingitem h3{margin:0!important;color:#233c33;font-size:13px!important;line-height:1.4;overflow-wrap:anywhere}
+#notificationPanel #notificationList>article.bookingitem p{margin:2px 0!important;color:#65736a;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+#notificationPanel #notificationList>article.bookingitem time{display:block;margin-top:3px;color:#78847b;font-size:10px;line-height:1.4}
+#notificationPanel #notificationActions button{min-height:44px}
+#notificationPanel :is(button,a):focus-visible{outline:3px solid #b99b60!important;outline-offset:3px!important}
+@media(max-width:560px){#notificationPanel #notificationList>article.bookingitem{padding:11px!important}#notificationPanel #notificationActions button{width:100%}}
+</style>
 </head>
 <body>
 <header class="top">
