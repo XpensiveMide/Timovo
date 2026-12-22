@@ -10043,8 +10043,8 @@ async function loadDriverDashboard() {
       const applicantId=applicant?.id||null;
       const applicantRole=window.timovoAccountRole||null;
       const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;
-      if(!applicantId||applicantRole!=="driver"){
-        status.textContent="Sign in to your driver account before submitting an application.";
+      if(!applicantId||!["passenger","driver"].includes(applicantRole)){
+        status.textContent="Sign in to your TIMOVO account before submitting a driver application.";
         return;
       }
       const selectedState=newDriverState.value;
