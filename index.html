@@ -10185,7 +10185,7 @@ async function loadDriverDashboard() {
       const applicant=currentUser||null;
       const applicantId=applicant?.id||null;
       const applicantRole=window.timovoAccountRole||null;
-      const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole;
+      const isApplicantContextCurrent=()=>!!applicantId&&currentUser?.id===applicantId&&window.timovoAccountRole===applicantRole&&dashboardIsCurrent();
       if(!applicantId||!["passenger","driver"].includes(applicantRole)){
         status.textContent="Sign in to your TIMOVO account before submitting a driver application.";
         return;
@@ -10497,7 +10497,7 @@ async function loadDriverDashboard() {
     const form=document.getElementById("vehicleForm");
     const submit=form.querySelector('button[type="submit"]');
     const formUserId=currentUser?.id||null;
-    const isVehicleFormContextCurrent=()=>!!formUserId&&currentUser?.id===formUserId&&window.timovoAccountRole==="driver";
+    const isVehicleFormContextCurrent=()=>!!formUserId&&currentUser?.id===formUserId&&window.timovoAccountRole==="driver"&&dashboardIsCurrent();
     if(!formUserId||window.timovoAccountRole!=="driver"){
       status.textContent="Sign in to your driver account again before registering a vehicle.";
       return;
@@ -10604,7 +10604,7 @@ async function loadDriverDashboard() {
   documentForm.onsubmit=async event=>{
     event.preventDefault();
     const uploadUserId=currentUser?.id||null;
-    const isDriverUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver";
+    const isDriverUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&dashboardIsCurrent();
     if(!isDriverUploadContextCurrent()){
       status.textContent="Sign in to your driver account again before uploading verification documents.";
       return;
@@ -10714,7 +10714,7 @@ async function loadDriverDashboard() {
   vehicleDocumentForm.onsubmit=async event=>{
     event.preventDefault();
     const uploadUserId=currentUser?.id||null;
-    const isVehicleUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver";
+    const isVehicleUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole==="driver"&&dashboardIsCurrent();
     if(!isVehicleUploadContextCurrent()){
       status.textContent="Sign in to your driver account again before uploading vehicle documents.";
       return;
