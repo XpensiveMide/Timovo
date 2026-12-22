@@ -3519,6 +3519,27 @@ body:not(.timovo-signed-in) #driveSection[open]{
 @media(min-width:680px){#adminDashboard #adminVehicleReviews>.bookingitem{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:10px}#adminDashboard #adminVehicleReviews>.bookingitem>strong,#adminDashboard #adminVehicleReviews>.bookingitem>p:first-of-type{grid-column:1/-1}#adminDashboard #adminVehicleReviews>.bookingitem>button{width:100%}}
 @media(max-width:390px){#adminDashboard #adminVehicleReviews>.bookingitem{padding:10px!important;gap:7px}#adminDashboard #adminVehicleReviews>.bookingitem>p{padding:7px 8px;font-size:9px!important}}
 </style>
+
+<style id="timovo-admin-safety-triage-layout-v2">
+/* Confidential safety desk: keep urgency, case facts and controls scannable. */
+#adminDashboard #adminSafetyReports{display:grid;gap:10px;min-width:0}
+#adminDashboard #adminSafetyReports>.ct-module-note{margin:0!important;padding:11px 12px!important;border-radius:10px;line-height:1.55;font-size:10px!important}
+#adminDashboard #adminSafetyReports>.ct-metrics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0!important}
+#adminDashboard #adminSafetyReports .ct-metric-card{min-width:0;padding:10px!important;border-radius:10px!important}
+#adminDashboard #adminSafetyReports .ct-metric-card strong{font-size:19px!important;line-height:1.1}
+#adminDashboard #adminSafetyReports .ct-metric-card span{font-size:9px!important;line-height:1.35}
+#adminDashboard #adminSafetyReports .ct-filterbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;margin:2px 0!important}
+#adminDashboard #adminSafetyReports .ct-filterbar input,#adminDashboard #adminSafetyReports .ct-filterbar select{width:100%;min-width:0;min-height:42px;padding:9px 11px;border-radius:9px;font-size:11px}
+#adminDashboard #adminSafetyReports .ct-filterbar button{width:100%;min-height:40px;margin:0!important}
+#adminDashboard #adminSafetyReports #adminSafetyReports>div{min-width:0}
+#adminDashboard #adminSafetyReports .bookingitem{display:grid;gap:8px;min-width:0;margin:0 0 9px!important;padding:12px!important;border:1px solid rgba(211,224,215,.18)!important;border-radius:12px!important;background:rgba(255,255,255,.035)!important}
+#adminDashboard #adminSafetyReports .bookingitem>strong{display:block;padding:0 0 8px;border-bottom:1px solid rgba(211,224,215,.15);font-size:11px!important;line-height:1.5;overflow-wrap:anywhere;color:#f0e2c2}
+#adminDashboard #adminSafetyReports .bookingitem>p{margin:0!important;padding:8px 9px;border-radius:8px;background:rgba(4,19,16,.25);font-size:10px!important;line-height:1.55;overflow-wrap:anywhere}
+#adminDashboard #adminSafetyReports .bookingitem button{min-height:40px;margin:0!important;border-radius:8px;font-size:10px}
+#adminDashboard #adminSafetyReports .bookingitem textarea,#adminDashboard #adminSafetyReports .bookingitem input,#adminDashboard #adminSafetyReports .bookingitem select{width:100%;min-width:0;max-width:100%;font-size:11px}
+@media(min-width:680px){#adminDashboard #adminSafetyReports>.ct-metrics-grid{grid-template-columns:repeat(5,minmax(0,1fr))}#adminDashboard #adminSafetyReports .ct-filterbar{grid-template-columns:minmax(0,2fr) minmax(150px,1fr) auto!important}#adminDashboard #adminSafetyReports .ct-filterbar button{width:auto}#adminDashboard #adminSafetyReports .bookingitem{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#adminDashboard #adminSafetyReports .bookingitem>strong{grid-column:1/-1}}
+@media(max-width:390px){#adminDashboard #adminSafetyReports>.ct-metrics-grid{gap:5px}#adminDashboard #adminSafetyReports .ct-metric-card{padding:8px!important}#adminDashboard #adminSafetyReports .bookingitem{padding:10px!important}}
+</style>
 </head>
 <body>
 <header class="top">
