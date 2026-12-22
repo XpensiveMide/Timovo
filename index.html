@@ -4711,6 +4711,31 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  #driverDashboard #driverAvailability #toggleDriverLocationSharing,#driverDashboard #driverAvailability #driverLocationStatus{grid-column:1;grid-row:auto;width:100%}
 }
 </style>
+
+<style id="timovo-quick-access-keyboard-v46">
+/* Progressive-disclosure navigation: visible keyboard focus and calm touch interaction. */
+#accountSettingsHub .timovo-quick-access>summary,
+#accountSettingsHub .timovo-access-group>summary{
+ cursor:pointer;touch-action:manipulation;user-select:none;
+}
+#accountSettingsHub .timovo-quick-access>summary:focus-visible,
+#accountSettingsHub .timovo-access-group>summary:focus-visible{
+ outline:3px solid #c6a96b!important;outline-offset:3px!important;
+ border-radius:10px;
+}
+#accountSettingsHub .timovo-quick-access>summary:hover,
+#accountSettingsHub .timovo-access-group>summary:hover{
+ background-color:rgba(198,169,107,.08);
+}
+#accountSettingsHub .timovo-quick-access:not([open])>.timovo-account-grid,
+#accountSettingsHub .timovo-access-group:not([open])>.timovo-access-group-content{display:none}
+#accountSettingsHub .timovo-quick-access-chevron,
+#accountSettingsHub .timovo-access-group>summary:after{transition:transform .18s ease}
+@media(prefers-reduced-motion:reduce){
+ #accountSettingsHub .timovo-quick-access-chevron,
+ #accountSettingsHub .timovo-access-group>summary:after{transition:none!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
