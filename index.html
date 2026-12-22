@@ -3375,6 +3375,37 @@ body:not(.timovo-signed-in) #driveSection[open]{
  #adminDashboard .ct-main :is(#adminApplications,#adminDriverDocuments,#adminVehicleReviews,#adminSafetyReports)>*{padding:10px!important}
 }
 </style>
+<style id="timovo-passenger-driver-workspace-v12">
+/* Passenger booking history and driver operations: compact, touch-friendly workspace. */
+#passengerBookingsPanel,#supportCasesPanel,#driverDashboard{min-width:0;box-sizing:border-box}
+#passengerBookingsPanel>h2,#driverDashboard>.driver-dashboard-heading{margin:0 0 9px!important;line-height:1.25}
+#passengerBookingsPanel>button{min-height:44px;padding:8px 13px}
+#passengerBookingsPanel #bookingHistory{margin-top:8px!important;min-width:0;overflow-wrap:anywhere}
+#passengerBookingsPanel #bookingHistory>*{min-width:0;max-width:100%;margin:6px 0!important;overflow-wrap:anywhere}
+#passengerBookingsPanel #bookingHistory :is(button,a){min-height:42px;max-width:100%;white-space:normal}
+#supportCasesPanel #supportCaseCreate{margin-top:9px!important}
+#supportCasesPanel #supportCaseCreate :is(input,select,textarea){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#supportCasesPanel #supportCaseCreate label{margin-top:7px!important}
+#supportCasesPanel #supportCaseSubmit{min-height:44px}
+#driverDashboard{padding:clamp(12px,2.5vw,20px)!important}
+#driverDashboard .driver-visual-banner{margin:8px 0 10px!important;min-height:125px;max-height:190px;overflow:hidden;border-radius:14px}
+#driverDashboard .driver-visual-banner img{max-height:190px;object-fit:cover}
+#driverDashboard>p.muted{margin:5px 0 9px!important;line-height:1.45}
+#driverDashboard>#driverMessage{margin:7px 0!important}
+#driverDashboard :is(#driverApplication,#driverVehicles,#driverAvailability,#driverWeeklyGoals,#driverOpenBookings,#driverActiveTrips,#driverCompletedTrips,#driverEarnings,#driverMessages){min-width:0;max-width:100%;overflow-wrap:anywhere}
+#driverDashboard :is(#driverApplication,#driverVehicles,#driverAvailability,#driverWeeklyGoals,#driverOpenBookings,#driverActiveTrips,#driverCompletedTrips,#driverEarnings,#driverMessages)>*{max-width:100%;min-width:0;margin:7px 0!important;box-sizing:border-box}
+#driverDashboard :is(button,a){min-height:42px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#driverDashboard :is(input,select,textarea){max-width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:600px){
+ #passengerBookingsPanel,#supportCasesPanel{padding:12px!important}
+ #passengerBookingsPanel>button,#supportCasesPanel #supportCaseSubmit{width:100%}
+ #passengerBookingsPanel #bookingHistory :is(button,a){width:100%}
+ #driverDashboard{padding:11px!important}
+ #driverDashboard .driver-visual-banner{min-height:110px;max-height:145px}
+ #driverDashboard .driver-visual-banner img{max-height:145px}
+ #driverDashboard :is(#driverApplication,#driverVehicles,#driverAvailability,#driverWeeklyGoals,#driverOpenBookings,#driverActiveTrips,#driverCompletedTrips,#driverEarnings,#driverMessages)>*{padding:10px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
