@@ -5023,9 +5023,9 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
    <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
   </div>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
-  <button type="button" onclick="document.querySelector('.timovo-settings-security').open=true;document.getElementById('linkedAuthMethods').scrollIntoView({behavior:'smooth',block:'center'})">Sign-in methods</button>
-  <button type="button" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
-  <button type="button" id="openCommunicationSettings" onclick="openAccountSection('communicationSettingsPanel')">Communication</button>
+  <button type="button" id="toggleSignInMethods" aria-expanded="false" onclick="toggleSignInMethods()">Sign-in methods</button>
+  <button type="button" id="togglePrivacySettings" aria-expanded="false" onclick="openAccountSection('privacyControlsPanel')">Privacy & data</button>
+  <button type="button" id="openCommunicationSettings" aria-expanded="false" onclick="openAccountSection('communicationSettingsPanel')">Communication</button>
  </nav>
  <details class="timovo-settings-security">
   <summary><span><strong>Connected sign-in methods</strong><small>Connect or manage your linked accounts</small></span><span class="timovo-settings-chevron">+</span></summary>
@@ -6510,21 +6510,43 @@ function openTimovoSafetyDestination(){
  panel.classList.remove("hidden");
  panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
+function toggleSignInMethods(){
+ const details=document.querySelector(".timovo-settings-security");
+ const button=document.getElementById("toggleSignInMethods");
+ if(!details)return;
+ details.open=!details.open;
+ if(button)button.setAttribute("aria-expanded",String(details.open));
+ document.querySelectorAll(".timovo-settings-nav button").forEach(item=>item.classList.toggle("is-active",item===button&&details.open));
+ if(details.open)document.getElementById("linkedAuthMethods")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
+}
 function openAccountSection(id){
  const target=document.getElementById(id);
  if(!target){message("authMessage","That account section is not available yet.");return;}
- if(id==="privacyControlsPanel")void loadPrivacyRequests();
  const settingsIds=["profilePanel","privacyControlsPanel","communicationSettingsPanel"];
- if(settingsIds.includes(id)){
+ const isSettingsPanel=settingsIds.includes(id);
+ const alreadyOpen=!target.classList.contains("hidden");
+ if(isSettingsPanel){
   settingsIds.forEach(panelId=>document.getElementById(panelId)?.classList.add("hidden"));
-  target.classList.remove("hidden");
-  document.getElementById("accountSettingsHub")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
-  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
-  document.querySelectorAll(".timovo-settings-nav button").forEach(button=>button.classList.toggle("is-active",button.getAttribute("onclick")?.includes("'"+id+"'")));
+  if(!alreadyOpen){
+   target.classList.remove("hidden");
+   if(id==="privacyControlsPanel")void loadPrivacyRequests();
+  }
+  document.querySelectorAll(".timovo-settings-nav button").forEach(button=>{
+   const active=id==="privacyControlsPanel"?button.id==="togglePrivacySettings":id==="communicationSettingsPanel"?button.id==="openCommunicationSettings":false;
+   button.classList.toggle("is-active",active&&!alreadyOpen);
+   button.setAttribute("aria-expanded",String(active&&!alreadyOpen));
+  });
+  const signInButton=document.getElementById("toggleSignInMethods");
+  if(signInButton)signInButton.setAttribute("aria-expanded",String(!!document.querySelector(".timovo-settings-security")?.open));
+  if(!alreadyOpen){
+   document.getElementById("accountSettingsHub")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+   target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
+  }
   return;
  }
  const containingDetails=target.closest("details");
  if(containingDetails)containingDetails.open=true;
+ if(alreadyOpen){target.classList.add("hidden");return;}
  target.classList.remove("hidden");
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
