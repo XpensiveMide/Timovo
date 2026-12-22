@@ -4198,6 +4198,19 @@ footer::first-line{color:#344b40;font-weight:750}
 @media(min-width:650px){#driverApplicationEntryForm form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}#driverApplicationEntryForm form>button,#driverApplicationEntryForm form>.full-width{grid-column:1/-1}}
 @media(max-width:430px){#driverApplicationEntry{padding:14px}#driverApplicationEntryForm button{width:100%}}
 </style>
+
+<style id="timovo-admin-review-workspace-layout-v24">
+#adminDashboard #adminApplications,#adminDashboard #adminDriverDocuments,#adminDashboard #adminVehicleReviews,#adminDashboard #adminSafetyReports{display:grid;gap:11px;min-width:0;scroll-margin-top:18px}
+#adminDashboard #adminApplications:empty,#adminDashboard #adminDriverDocuments:empty,#adminDashboard #adminVehicleReviews:empty,#adminDashboard #adminSafetyReports:empty{display:none}
+#adminDashboard #adminApplications>*,#adminDashboard #adminDriverDocuments>*,#adminDashboard #adminVehicleReviews>*,#adminDashboard #adminSafetyReports>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#adminDashboard #adminApplications .bookingitem,#adminDashboard #adminDriverDocuments .bookingitem,#adminDashboard #adminVehicleReviews .bookingitem,#adminDashboard #adminSafetyReports .bookingitem{padding:14px;border-radius:14px;margin:0}
+#adminDashboard #adminApplications button,#adminDashboard #adminDriverDocuments button,#adminDashboard #adminVehicleReviews button,#adminDashboard #adminSafetyReports button{min-height:40px;border-radius:10px}
+#adminDashboard #adminApplications input,#adminDashboard #adminApplications select,#adminDashboard #adminDriverDocuments input,#adminDashboard #adminDriverDocuments select,#adminDashboard #adminVehicleReviews input,#adminDashboard #adminVehicleReviews select,#adminDashboard #adminSafetyReports input,#adminDashboard #adminSafetyReports select{max-width:100%;min-height:40px;box-sizing:border-box}
+#adminDashboard #adminApplications img,#adminDashboard #adminDriverDocuments img,#adminDashboard #adminVehicleReviews img,#adminDashboard #adminSafetyReports img{max-width:100%;height:auto}
+#adminDashboard h3:has(+p.muted+#adminApplications),#adminDashboard h3:has(+p.muted+#adminDriverDocuments),#adminDashboard h3:has(+p.muted+#adminVehicleReviews),#adminDashboard h3:has(+p.muted+#adminSafetyReports){margin:20px 0 5px!important;font-size:clamp(16px,2vw,19px);letter-spacing:-.02em}
+#adminDashboard #adminApplications+ h3,#adminDashboard #adminDriverDocuments+h3,#adminDashboard #adminVehicleReviews+h3,#adminDashboard #adminSafetyReports+h3{margin-top:22px!important}
+@media(max-width:520px){#adminDashboard #adminApplications .bookingitem,#adminDashboard #adminDriverDocuments .bookingitem,#adminDashboard #adminVehicleReviews .bookingitem,#adminDashboard #adminSafetyReports .bookingitem{padding:11px}#adminDashboard #adminApplications button,#adminDashboard #adminDriverDocuments button,#adminDashboard #adminVehicleReviews button,#adminDashboard #adminSafetyReports button{max-width:100%;white-space:normal}}
+</style>
 </head>
 <body>
 <header class="top">
