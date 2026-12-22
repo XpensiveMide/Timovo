@@ -13601,7 +13601,7 @@ async function loadAdminDashboard() {
       .order("id", { ascending: false })
       .limit(1000),
     db.from("vehicles")
-      .select("id,driver_id,verification_status,vehicle_verification_documents(id,document_type,review_status,valid_until,submitted_at)")
+      .select("id,driver_id,vehicle_type,make,model,color,plate_number,verification_status,vehicle_verification_documents(id,document_type,review_status,valid_until,submitted_at)")
       .limit(1000)
   ]);
   if (!isCurrentAdminLoad()) return;
@@ -13637,6 +13637,8 @@ async function loadAdminDashboard() {
         driver.partner_vehicle_permission === true) ||
       (driver.vehicle_arrangement === "rented_leased" &&
         !!String(driver.rental_provider || "").trim());
+    const driverVehicles = (vehicleRows || []).filter(vehicle => vehicle.driver_id === driver.id);
+    const vehicleArrangementConflict = driver.vehicle_arrangement === "no_vehicle" && driverVehicles.length > 0;
     const activeOperatingArea = nationalLocations.some(area =>
       area.is_active && area.state === driver.operating_state && area.city === driver.operating_city
     );
@@ -13645,8 +13647,10 @@ async function loadAdminDashboard() {
       licence: currentLicence,
       vehicle: eligibleVehicle,
       application: driver.verification_status === "approved",
-      arrangement: eligibleArrangement && arrangementDetailsReady,
+      arrangement: eligibleArrangement && arrangementDetailsReady && !vehicleArrangementConflict,
       arrangementDetailsReady,
+      vehicleArrangementConflict,
+      vehicleRecordCount: driverVehicles.length,
       location: activeOperatingArea
     });
   });
@@ -13826,9 +13830,10 @@ async function loadAdminDashboard() {
       missingTown: drivers.filter(d => !d.operating_city || !d.operating_state).length,
       noVehicle: drivers.filter(d => d.vehicle_arrangement === "no_vehicle").length,
       partnerOrRental: drivers.filter(d => ["partner_vehicle","rented_leased"].includes(d.vehicle_arrangement)).length,
+      arrangementConflicts: drivers.filter(d => readinessByDriver.get(d.id)?.vehicleArrangementConflict).length,
       requirementsComplete: drivers.filter(d => {
         const r = readinessByDriver.get(d.id);
-        return !licenceError && !vehicleRowsError && !!(r && r.identity && r.licence && r.vehicle);
+        return !licenceError && !vehicleRowsError && !!(r && r.identity && r.licence && r.vehicle && r.application && r.arrangement && r.location);
       }).length
     };
     summary.textContent = "All applications: " + counts.total +
@@ -13837,7 +13842,8 @@ async function loadAdminDashboard() {
       " · Rejected: " + counts.rejected +
       " · No vehicle yet: " + counts.noVehicle +
       " · Partner / rental: " + counts.partnerOrRental +
-      " · Identity, licence & vehicle documents ready: " + (licenceError || vehicleRowsError ? "unavailable" : counts.requirementsComplete) +
+      " · No-vehicle / existing-vehicle conflicts: " + (vehicleRowsError ? "not confirmed" : counts.arrangementConflicts) +
+      " · Fully ready applications: " + (licenceError || vehicleRowsError ? "unavailable" : counts.requirementsComplete) +
       " · Missing town: " + counts.missingTown +
       " · Showing: " + selected.length;
 
@@ -13894,8 +13900,8 @@ async function loadAdminDashboard() {
             : driver.vehicle_arrangement === "rented_leased"
               ? (readiness.arrangementDetailsReady ? "rental provider recorded" : "rental provider missing")
               : driver.vehicle_arrangement === "no_vehicle"
-                ? ((vehicleRows || []).some(vehicle => vehicle.driver_id === driver.id)
-                    ? "no-vehicle selection conflicts with a vehicle record already on file · confirm access with applicant"
+                ? (readiness.vehicleArrangementConflict
+                    ? "CONFLICT: no-vehicle selection but " + readiness.vehicleRecordCount + " vehicle record(s) exist · verify actual access with applicant; do not approve vehicle"
                     : "no vehicle arranged yet")
                 : "not selected";
         checks.textContent = "Readiness checklist: Application " +
@@ -13905,6 +13911,7 @@ async function loadAdminDashboard() {
           " · Driver's licence " +
           (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
           " · Vehicle access " + arrangementStatus +
+          (readiness.vehicleArrangementConflict ? " · VERIFICATION HOLD: resolve vehicle-access mismatch before vehicle approval" : "") +
           " · Approved vehicle with current documents " +
           (vehicleRowsError ? "not checked (load error)" : readiness.vehicle ? "ready" : "missing, pending or expired") +
           " · Operating area " + (readiness.location ? "active" : "missing or inactive");
