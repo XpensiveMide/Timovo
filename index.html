@@ -11165,7 +11165,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           }
         }
         if(next==="in_progress" && !confirm("Start this trip only after checking the passenger is inside the correct verified vehicle and confirming the pickup code."))return;
-        let pickupCode=null;
+        let pickupCode=next==="completed"?"COMPLETE":null;
         if(next==="in_progress"){
           const entered=window.prompt("Ask the passenger for the six-digit TIMOVO pickup code. Never ask for it before the passenger is in the correct vehicle.");
           if(entered===null)return;
