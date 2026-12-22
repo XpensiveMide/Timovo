@@ -5843,6 +5843,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
  const uploadUserId=uploadUser?.id||null;
  const uploadRole=window.timovoAccountRole||null;
  const isUploadContextCurrent=()=>!!uploadUserId&&currentUser?.id===uploadUserId&&window.timovoAccountRole===uploadRole;
+ const previousAvatarUrl=currentProfileAvatarUrl||"";
  const supported=["image/jpeg","image/png","image/webp","image/heic","image/heif","image/heic-sequence","image/heif-sequence"];
  if(!supported.includes(String(file.type||"").toLowerCase())||file.size>5*1024*1024){if(status)status.textContent="Choose a JPG, PNG, WEBP or iPhone HEIC photo under 5MB.";event.target.value="";return;}
  if(!uploadUserId){if(status)status.textContent="Sign in to upload a profile photo.";event.target.value="";return;}
@@ -5880,6 +5881,25 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
     if(status)status.textContent="The photo uploaded, but TIMOVO could not confirm it was saved to your profile. Please keep this page open and try again.";
     event.target.value="";
     return;
+   }
+   // Remove only this account's immediately previous avatar, and only after
+   // the replacement is confirmed saved and no other profile references it.
+   if(previousAvatarUrl&&previousAvatarUrl!==savedAvatar.avatar_url&&isUploadContextCurrent()){
+    try{
+     const oldUrl=new URL(previousAvatarUrl);
+     const storagePrefix="/storage/v1/object/public/profile-photos/";
+     if(oldUrl.origin==="https://xgtqeoeuxlvqwyqyolki.supabase.co"&&oldUrl.pathname.startsWith(storagePrefix)){
+      const oldPath=decodeURIComponent(oldUrl.pathname.slice(storagePrefix.length));
+      if(oldPath.startsWith(uploadUserId+"/")&&!oldPath.includes("..")&&!oldPath.includes("\\\\")&&!oldPath.includes("//")){
+       const {data:otherAvatarRefs,error:referenceCheckError}=await db.from("profiles").select("id").eq("avatar_url",previousAvatarUrl).neq("id",uploadUserId).limit(1);
+       if(isUploadContextCurrent()&&!referenceCheckError&&(!otherAvatarRefs||otherAvatarRefs.length===0)){
+        await db.storage.from("profile-photos").remove([oldPath]);
+       }
+      }
+     }
+    }catch(_cleanupError){
+     // A cleanup failure must never undo a successfully saved replacement.
+    }
    }
    currentProfileAvatarUrl=savedAvatar.avatar_url;
    const preview=document.getElementById("profileAvatarPreview");
