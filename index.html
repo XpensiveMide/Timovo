@@ -5361,6 +5361,7 @@ let timovoAiDraft = null;
 let liveChannel = null;
 const tripChatChannels = new Map();
 const tripChatPollers = new Map();
+const tripChatMediaCleanup = new Map();
 let driverLocationWatchId = null;
 let driverLocationHeartbeatId = null;
 let driverLocationWriteBusy = false;
@@ -8521,6 +8522,12 @@ async function renderTripChat(container,bookingId){
   }catch(error){stopVoiceTracks();voiceBusy=false;recordButton.disabled=false;voiceStatus.textContent="Microphone permission was denied or unavailable. Allow microphone access in your browser settings and try again.";}
  };
  stopButton.onclick=()=>{if(voiceRecorder?.state==="recording"){stopButton.disabled=true;voiceRecorder.stop();}};
+ const cleanupChatMedia=()=>{
+  if(voiceRecorder?.state==="recording"){try{voiceRecorder.stop();}catch(_){}}
+  stopVoiceTracks();
+  voiceList.querySelectorAll("audio").forEach(audio=>{audio.pause();audio.removeAttribute("src");audio.load();});
+ };
+ tripChatMediaCleanup.set(bookingId,cleanupChatMedia);
  if(!active){recordButton.remove();stopButton.remove();}
  if(active)panel.append(input,composerMeta,quickReplies,actions,callHint);
  container.appendChild(panel);
@@ -9774,6 +9781,9 @@ db.auth.onAuthStateChange((event,session)=>{
   notificationsRealtimeSyncSequence++;
   if(notificationsRealtimeChannel){void db.removeChannel(notificationsRealtimeChannel);notificationsRealtimeChannel=null;notificationsRealtimeUserId=null;}
   if(dispatchRealtimeRefreshTimer){clearTimeout(dispatchRealtimeRefreshTimer);dispatchRealtimeRefreshTimer=null;}
+  // Stop microphone capture and audio playback synchronously on sign-out or account switch.
+  for(const cleanup of tripChatMediaCleanup.values()){try{cleanup();}catch(_){}}
+  tripChatMediaCleanup.clear();
   for(const poller of tripChatPollers.values()) clearInterval(poller);
   tripChatPollers.clear();
  }
