@@ -14,6 +14,7 @@ on:
       - "index.html"
       - "supabase/migrations/20261223190000_passenger_saved_places.sql"
       - "scripts/test_passenger_saved_places.mjs"
+      - "scripts/test_passenger_booking_filters.mjs"
       - "scripts/test_passenger_saved_places_migration.py"
       - ".github/workflows/passenger-saved-places.yml"
 
@@ -51,6 +52,8 @@ jobs:
         run: python scripts/check_inline_js.py index.html trip-share.html
       - name: Test saved-place UI and account isolation
         run: node scripts/test_passenger_saved_places.mjs
+      - name: Test passenger booking history filters
+        run: node scripts/test_passenger_booking_filters.mjs
       - name: Test saved-place database security contract
         run: python scripts/test_passenger_saved_places_migration.py
       - name: Create isolated Auth and profile fixture
