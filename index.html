@@ -12064,10 +12064,23 @@ async function loadDriverOpenBookings() {
             statusMessage("The protected minimum could not be verified. Your fare has not been sent.");
             return;
           }
+          const commissionRate=Number(quote.commissionRate);
+          const requiredDriverNet=Number(quote.requiredDriverNet);
+          if(!Number.isFinite(commissionRate)||commissionRate<0||commissionRate>0.25||
+             !Number.isFinite(requiredDriverNet)||requiredDriverNet<=0){
+            statusMessage("The commission or driver-net calculation could not be verified. Your fare has not been sent.");
+            return;
+          }
+          const actualPlatformFee=Math.round(amount*commissionRate*100)/100;
+          const actualDriverNet=Math.round((amount-actualPlatformFee)*100)/100;
+          if(actualDriverNet+0.001<requiredDriverNet){
+            statusMessage("This fare does not protect your required driver earnings after TIMOVO's fee. Increase it or refresh FairFare.");
+            return;
+          }
           const money=value=>"₦"+Number(value).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
           fairnessSummary.textContent="FairFare estimate · Operating cost "+money(quote.estimatedOperatingCost)+
-            " · TIMOVO fee at minimum "+money(quote.platformFeeAtMinimum)+
-            " · Driver net at minimum "+money(quote.driverNetAtMinimum)+
+            " · TIMOVO fee on your fare "+money(actualPlatformFee)+
+            " · Your estimated net "+money(actualDriverNet)+
             " · Protected minimum "+money(minimum)+
             (quote.parcelCostBreakdown?" · Parcel weight/volume charge "+money(quote.parcelCostBreakdown.capacityCharge)+" · Fragile surcharge "+money(quote.parcelCostBreakdown.fragileSurcharge):"")+
             " · Route "+quote.route.distanceKm+" km / "+quote.route.durationMinutes+" min, plus your "+(quote.driverTimeBufferMinutes??0)+" min time buffer and "+(quote.fuelBufferPercent??quote.driverFuelBufferPercent??0)+"% extra-fuel allowance."+(quote.parcelHandlingMinutes?" Parcel handling: "+quote.parcelHandlingMinutes+" min.":"")+" "+(quote.route.betaWarning||"No live traffic feed.");
@@ -12086,8 +12099,9 @@ async function loadDriverOpenBookings() {
             "Vehicle you selected: "+(vehicleSummary||"Approved vehicle selected"),
             "Your quoted fare: "+money(amount),
             "Estimated operating cost: "+money(quote.estimatedOperatingCost),
-            "TIMOVO fee at minimum: "+money(quote.platformFeeAtMinimum),
-            "Driver net at minimum: "+money(quote.driverNetAtMinimum),
+            "TIMOVO fee on your fare: "+money(actualPlatformFee),
+            "Your estimated driver net: "+money(actualDriverNet),
+            "Required driver net floor: "+money(requiredDriverNet),
             "Protected minimum fare: "+money(minimum),
             "Route estimate: "+quote.route.distanceKm+" km · "+quote.route.durationMinutes+" minutes",
             ...(quote.parcelHandlingMinutes?["Parcel handling allowance: "+quote.parcelHandlingMinutes+" minutes","Motorcycle route warning: "+quote.route.betaWarning]:[]),
