@@ -11,6 +11,8 @@ on:
       - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "scripts/prepare_cron_backup.py"
       - "scripts/test_backup_supabase_storage.py"
+      - "scripts/prepare_storage_schema_baseline.py"
+      - "scripts/prepare_auth_trigger_baseline.py"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-tooling-check.yml"
   workflow_dispatch:
@@ -25,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile backup scripts
-        run: python3 -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py scripts/prepare_cron_backup.py scripts/test_backup_supabase_storage.py
+        run: python3 -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py scripts/prepare_cron_backup.py scripts/prepare_storage_schema_baseline.py scripts/prepare_auth_trigger_baseline.py scripts/test_backup_supabase_storage.py
       - name: Test Storage exporter offline
         run: python3 scripts/test_backup_supabase_storage.py
       - name: Verify synthetic database exports
