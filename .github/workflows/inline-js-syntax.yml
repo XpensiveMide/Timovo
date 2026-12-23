@@ -11,9 +11,13 @@ on:
       - 'scripts/test_driver_supply_readiness.mjs'
       - 'scripts/test_launch_readiness.mjs'
       - 'scripts/test_dispatch_service_area_gate.mjs'
+      - 'scripts/test_motorcycle_parcel_delivery.mjs'
       - 'supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql'
       - 'supabase/migrations/20261223044810_timovo_launch_readiness_snapshot.sql'
       - 'supabase/migrations/20261223045056_tighten_launch_readiness_driver_fare_profile_gate.sql'
+      - 'supabase/migrations/20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql'
+      - 'supabase/migrations/20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql'
+      - 'supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql'
       - 'docs/market-research-launch-readiness-2026-12-23.md'
       - '_headers'
       - 'sw.js'
@@ -25,6 +29,12 @@ on:
       - 'scripts/check_inline_js.py'
       - 'scripts/test_infrastructure_headers.mjs'
       - 'scripts/test_driver_supply_readiness.mjs'
+      - 'scripts/test_launch_readiness.mjs'
+      - 'scripts/test_dispatch_service_area_gate.mjs'
+      - 'scripts/test_motorcycle_parcel_delivery.mjs'
+      - 'supabase/migrations/20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql'
+      - 'supabase/migrations/20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql'
+      - 'supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql'
       - '_headers'
       - 'sw.js'
       - '.github/workflows/inline-js-syntax.yml'
@@ -56,3 +66,5 @@ jobs:
         run: node scripts/test_launch_readiness.mjs
       - name: Verify city and service dispatch approval gates
         run: node scripts/test_dispatch_service_area_gate.mjs
+      - name: Verify motorcycle parcel PIN attempts and lockout
+        run: node scripts/test_motorcycle_parcel_delivery.mjs
