@@ -12872,6 +12872,9 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h3 style="margin-top:24px">Passenger and driver safety reports</h3>
   <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
   <div id="adminSafetyReports"></div>
+  <h3 style="margin-top:24px">Launch readiness · Go / No-Go</h3>
+  <p class="muted">Live, evidence-based snapshot of the first four markets. This separates the location directory from actual legal, driver, vehicle, fuel, payment and operating readiness. A NO-GO means the platform must not accept real trips in that pilot market yet.</p>
+  <div id="adminLaunchReadiness"></div>
   <h3 style="margin-top:24px">Legal & safety launch approvals</h3>
   <p class="muted">Track each city's legal, insurance, driver, vehicle, safety, emergency and support checks separately for car rides and motorcycle parcels. An approval requires evidence or a written reason. This register does not itself grant a government permit or switch services on.</p>
   <div id="adminAreaCompliance"></div>
@@ -13421,6 +13424,100 @@ document.getElementById("securityChecklistButton")?.addEventListener("click", ()
   document.getElementById("securityChecklistButton").textContent =
     details.hidden ? "Show security review checklist" : "Hide security review checklist";
 });
+
+async function loadAdminLaunchReadiness(messageBox){
+ const area=document.getElementById("adminLaunchReadiness");
+ const adminId=currentUser?.id||null;
+ const loadId=adminDashboardLoadSequence;
+ const isCurrent=()=>!!adminId&&currentUser?.id===adminId&&window.timovoAccountRole==="admin"&&loadId===adminDashboardLoadSequence&&area?.isConnected;
+ if(!isCurrent())return;
+ area.textContent="Checking live launch readiness...";
+ const {data,error}=await db.rpc("admin_get_launch_readiness");
+ if(!isCurrent())return;
+ if(error||!data||typeof data!=="object"){
+  area.textContent="Launch readiness snapshot unavailable. Complete administrator MFA and refresh.";
+  return;
+ }
+ const metrics=data.metrics||{};
+ const details=document.createElement("details");
+ details.className="bookingitem";
+ details.style.margin="8px 0";
+ const summary=document.createElement("summary");
+ summary.style.cssText="cursor:pointer;font-weight:800";
+ summary.textContent=(data.overall_status==="NO_GO"?"NO-GO · Pilot not ready":"REVIEW REQUIRED · Pilot needs final approval")+" · Updated "+new Date(data.snapshot_at).toLocaleString("en-NG");
+ const body=document.createElement("div");
+ body.style.cssText="display:grid;gap:12px;margin-top:12px";
+ const headline=document.createElement("p");
+ headline.style.cssText="font-weight:800;margin:0";
+ headline.textContent="Ado-Ekiti first pilot: car rides "+(data.pilot_car_ride_ready?"ready for final human review":"blocked")+" · motorcycle parcels "+(data.pilot_motorcycle_parcel_ready?"ready for final human review":"blocked");
+ const metricGrid=document.createElement("div");
+ metricGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px";
+ const metricItems=[
+  ["Approved drivers",metrics.approved_drivers],
+  ["Drivers with current licence",metrics.approved_drivers_with_current_licence],
+  ["Approved vehicles",metrics.approved_vehicles],
+  ["Vehicles fully documented",metrics.fully_documented_approved_vehicles],
+  ["Confirmed payout recipients",metrics.active_confirmed_ngn_payout_recipients],
+  ["Fresh verified fuel records",metrics.fresh_verified_fuel_prices_in_target_markets],
+  ["Missing fuel price slots",metrics.missing_target_market_fuel_price_slots],
+  ["Completed trips",metrics.completed_trips],
+  ["Compliance reviews",metrics.service_area_compliance_reviews],
+  ["Compliance audit events",metrics.service_area_compliance_audit_events],
+  ["Active directory towns",metrics.active_service_directory_cities]
+ ];
+ metricItems.forEach(([label,value])=>{
+  const tile=document.createElement("div");
+  tile.style.cssText="padding:10px;border:1px solid var(--border,#e3e9e5);border-radius:10px";
+  const strong=document.createElement("strong");
+  strong.style.cssText="display:block;font-size:20px";
+  strong.textContent=String(value??"—");
+  const small=document.createElement("small");
+  small.className="muted";
+  small.textContent=label;
+  tile.append(strong,small);
+  metricGrid.appendChild(tile);
+ });
+ const marketTitle=document.createElement("strong");
+ marketTitle.textContent="First four markets · separate service approvals";
+ const marketList=document.createElement("div");
+ marketList.style.cssText="display:grid;gap:8px";
+ (Array.isArray(data.markets)?data.markets:[]).forEach(market=>{
+  const row=document.createElement("div");
+  row.style.cssText="padding:10px;border:1px solid var(--border,#e3e9e5);border-radius:10px";
+  const title=document.createElement("strong");
+  title.textContent=market.city+", "+market.state+(market.is_active?" · in location directory":" · directory inactive");
+  const modes=document.createElement("div");
+  modes.style.cssText="display:grid;gap:5px;margin-top:7px";
+  [["Car rides",market.car_ride_ready,market.car_ride_missing_checks],["Motorcycle parcels",market.motorcycle_parcel_ready,market.motorcycle_parcel_missing_checks]].forEach(([label,ready,missing])=>{
+   const line=document.createElement("div");
+   const status=document.createElement("strong");
+   status.textContent=label+": "+(ready?"checks recorded complete":"NOT CLEARED");
+   const note=document.createElement("small");
+   note.className="muted";
+   note.style.display="block";
+   note.textContent=ready?"Evidence recorded; independent verification and final operational review still required.":"Missing: "+(Array.isArray(missing)&&missing.length?missing.map(x=>String(x).replace(/_/g," ")).join(", "):"service-area record or approval evidence");
+   line.append(status,note);
+   modes.appendChild(line);
+  });
+  row.append(title,modes);
+  marketList.appendChild(row);
+ });
+ const externalTitle=document.createElement("strong");
+ externalTitle.textContent="External launch gates";
+ const externalList=document.createElement("ul");
+ externalList.style.cssText="margin:0;padding-left:20px";
+ (Array.isArray(data.external_gates)?data.external_gates:[]).forEach(item=>{
+  const li=document.createElement("li");
+  li.textContent=String(item);
+  externalList.appendChild(li);
+ });
+ const caution=document.createElement("p");
+ caution.className="muted";
+ caution.textContent="The 31 active service-town entries are a location directory, not 31 approved operating markets. This snapshot is not a government permit, insurance certificate, independent audit or permission to switch services on. Never mark a check approved without evidence.";
+ body.append(headline,metricGrid,marketTitle,marketList,externalTitle,externalList,caution);
+ details.append(summary,body);
+ area.replaceChildren(details);
+}
 
 async function loadAdminAreaCompliance(messageBox){
  const area=document.getElementById("adminAreaCompliance"),adminId=currentUser?.id||null,loadId=adminDashboardLoadSequence;
@@ -14763,6 +14860,7 @@ async function loadAdminDashboard() {
   await loadAdminSafetyReports(messageBox);
   await loadAdminServiceAreas(messageBox);
   await loadAdminAreaCompliance(messageBox);
+  await loadAdminLaunchReadiness(messageBox);
 
   const { data: drivers, error } = await db
     .from("drivers")
