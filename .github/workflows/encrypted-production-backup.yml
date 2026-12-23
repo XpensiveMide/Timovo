@@ -204,4 +204,6 @@ jobs:
 
       - name: Remove temporary exports even after failure
         if: always()
-        run: rm -rf /tmp/timovo-backup
+        run: |
+          rm -rf /tmp/timovo-backup /tmp/timovo-edge-functions
+          rm -f /tmp/edge-functions-archive-list.txt /tmp/storage-archive-list.txt
