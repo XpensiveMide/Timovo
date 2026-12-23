@@ -19,5 +19,5 @@ require('await timovoKeepOnlyCurrentSession()', "login and recovery secure the s
 require('role==="passenger"&&!resumeDriverApplication)resumePendingAiJourney()', "driver application intent takes priority over passenger AI journey restoration")
 require('applicationEntry.classList.remove("hidden")', "driver application intent restores the application entry")
 require('currentUser?.id===uploadUserId', "profile photo upload is bound to the initiating account")
-require('savedAvatar= currentProfileAvatarUrl', "profile details are sourced from the persisted profile avatar")
+require('const savedAvatar=currentProfileAvatarUrl||fallbackAvatar', "profile details are sourced from the persisted profile avatar")
 print("PASS: TIMOVO account and authentication reliability contract checks")
