@@ -37,7 +37,7 @@ def main():
         raise SystemExit("Missing Dropbox token or non-empty source file.")
     if not target.startswith(ROOT) or ".." in Path(target).parts:
         raise SystemExit("Target must remain inside the approved TIMOVO backup folder.")
-    if not (target.endswith(".gpg") or target.endswith(".gpg")):
+    if not target.endswith(".gpg"):
         raise SystemExit("Refusing to upload an unencrypted backup artifact.")
     size = source.stat().st_size
     with source.open("rb") as stream:
