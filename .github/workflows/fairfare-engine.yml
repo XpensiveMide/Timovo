@@ -58,6 +58,7 @@ jobs:
           deno check supabase/functions/paystack-webhook/index.ts
           deno check supabase/functions/driver-payout-account/index.ts
           deno check supabase/functions/admin-initiate-driver-payout/index.ts
+          deno check supabase/functions/admin-finalize-driver-payout/index.ts
           deno test supabase/functions/paystack-webhook/helpers_test.ts
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs
