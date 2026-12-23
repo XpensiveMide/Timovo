@@ -1,1 +1,14 @@
-{"name":"TIMOVO — Mobility & Logistics","short_name":"TIMOVO","start_url":"./","display":"standalone","background_color":"#f4f6f8","theme_color":"#101b2a","description":"Every Move, Elevated."}
+{
+  "id": "./",
+  "name": "TIMOVO — Mobility & Logistics",
+  "short_name": "TIMOVO",
+  "description": "Every Move, Elevated. Rides and parcel delivery.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6f8",
+  "theme_color": "#101b2a",
+  "categories": ["travel", "navigation", "business"],
+  "icons": [{"src": "./timovo-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}
