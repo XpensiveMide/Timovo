@@ -16,6 +16,7 @@ on:
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
       - 'scripts/test_fairfare_route_contract.mjs'
+      - 'supabase/functions/fairfare-quote-context/**'
       - '.github/workflows/fairfare-engine.yml'
 
 permissions:
