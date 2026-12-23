@@ -8271,6 +8271,24 @@ async function loadDriverCompletedTrips(){
   if(!paymentDisputeError&&Array.isArray(paymentDisputes))
    paymentDisputes.forEach(row=>paymentDisputeByBooking.set(row.booking_id,row));
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Showing your latest 50 completed trips. The 30-day activity summary above is calculated separately.</p>";
+  const {data:earnings,error:earningsError}=await db.rpc("driver_get_my_earnings_statement",{p_limit:50});
+  if(!isCurrent())return;
+  const statement=document.createElement("section");statement.className="bookingitem";statement.style.cssText="margin:12px 0;padding:13px;border:1px solid #dfe7df;border-radius:13px;background:#fbfdf9";
+  const heading=document.createElement("strong");heading.textContent="Your earnings statement";statement.appendChild(heading);
+  const note=document.createElement("p");note.className="muted";note.textContent=earningsError?"Verified payout details are temporarily unavailable. Refresh to try again.":"Only Paystack-verified successful transfers count as paid earnings. Gross trip fares and prepared transfers are not take-home money.";statement.appendChild(note);
+  if(!earningsError&&earnings){
+   const totals=earnings.totals||{};const money=value=>"₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+   const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0";
+   [["VERIFIED GROSS",totals.verified_gross],["PLATFORM FEES",totals.verified_fees],["NET PAYOUTS CONFIRMED",totals.verified_net_paid]].forEach(([label,value])=>{const tile=document.createElement("div");tile.style.cssText="padding:10px;border:1px solid #e5ebe5;border-radius:10px;background:#fff";const caption=document.createElement("small");caption.textContent=label;caption.style.cssText="display:block;color:#718076;font-size:9px;font-weight:800";const amount=document.createElement("strong");amount.textContent=money(value);amount.style.cssText="display:block;margin-top:5px;font-size:16px;color:#1d352c";tile.append(caption,amount);grid.appendChild(tile);});
+   statement.appendChild(grid);
+   const transfers=Array.isArray(earnings.transfer_activity)?earnings.transfer_activity:[];const payouts=Array.isArray(earnings.verified_payouts)?earnings.verified_payouts:[];
+   const details=document.createElement("details");details.style.cssText="margin-top:9px;border-top:1px solid #e5ebe5;padding-top:9px";const summary=document.createElement("summary");summary.textContent="Payout activity · "+transfers.length+" transfer record(s)";summary.style.cursor="pointer";details.appendChild(summary);
+   if(!transfers.length&&!payouts.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No verified trip-earnings payouts or transfer records yet.";details.appendChild(empty);}
+   transfers.forEach(row=>{const line=document.createElement("p");line.className="muted";const date=row.prepared_at?new Date(row.prepared_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium"}):"Date unavailable";const status=String(row.status||"unknown").replaceAll("_"," ").toUpperCase();line.textContent=date+" · "+status+" · "+money(row.amount)+" · "+(row.status==="success"?"Provider verified":row.status==="reversed"?"Transfer reversed":row.status==="failed"||row.status==="rejected"?"Not paid"+(row.failure_reason?": "+row.failure_reason:""):"Not yet confirmed as paid");details.appendChild(line);});
+   payouts.forEach(row=>{const line=document.createElement("p");line.className="muted";const date=row.verified_at?new Date(row.verified_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium"}):"Date unavailable";line.textContent=date+" · "+String(row.service_type||"Trip").toUpperCase()+" · "+String(row.city||"")+" · Gross "+money(row.gross_fare)+" · Fee "+money(row.platform_fee)+" · Net "+money(row.driver_net)+" · "+String(row.provider_status||"").toUpperCase();details.appendChild(line);});
+   statement.appendChild(details);
+  }
+  area.appendChild(statement);
   const {data:summary,error:summaryError}=await db.rpc("get_my_trip_rating_summary");
   if(!isCurrent())return;
   if(!summaryError&&summary){
