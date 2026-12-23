@@ -49,7 +49,7 @@ def build_restore_sql(rows):
         elif row.get("active") is not True:
             raise RuntimeError("Invalid pg_cron active flag")
     statements.append("COMMIT;")
-    return "\\n".join(statements) + "\\n"
+    return "\n".join(statements) + "\n"
 
 
 def main():
