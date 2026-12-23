@@ -22,7 +22,8 @@ const result = calculate({
     depreciationPerKm: 20,
     driverTimeValuePerHour: 1500,
     targetDriverEarnings: 2500,
-    tripOverhead: 100
+    tripOverhead: 100,
+    vehicleAccessCostPerTrip: 0
   },
   market: {
     fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() },
@@ -86,6 +87,7 @@ const incompleteProfile = calculate({
     depreciationPerKm: 0,
     driverTimeValuePerHour: 0,
     tripOverhead: 0,
+    vehicleAccessCostPerTrip: 0,
     targetDriverEarnings: 0
   },
   market: { fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } }
@@ -111,6 +113,7 @@ const invalidMissingCost = calculate({
     depreciationPerKm: "",
     driverTimeValuePerHour: 1000,
     tripOverhead: 0,
+    vehicleAccessCostPerTrip: 0,
     targetDriverEarnings: 1000
   },
   market: { fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } }
@@ -156,6 +159,7 @@ for (const commissionRate of [0, 0.08, 0.2, 0.25]) {
       depreciationPerKm: 22.15,
       driverTimeValuePerHour: 1350,
       tripOverhead: 33.33,
+      vehicleAccessCostPerTrip: 0,
       targetDriverEarnings: 1777.77
     },
     market: {
@@ -168,3 +172,27 @@ for (const commissionRate of [0, 0.08, 0.2, 0.25]) {
 }
 
 console.log("FairFare engine tests passed.");
+
+const missingVehicleAccessCost = calculate({
+  serviceType: "car_ride",
+  now,
+  route: {
+    source: "test-routing-provider",
+    updatedAt: new Date(now - 5 * 60000).toISOString(),
+    distanceKm: 5,
+    durationMin: 20
+  },
+  vehicle: { litresPer100Km: 8 },
+  costs: {
+    maintenancePerKm: 10,
+    depreciationPerKm: 10,
+    driverTimeValuePerHour: 1000,
+    tripOverhead: 0,
+    targetDriverEarnings: 1000
+  },
+  market: {
+    fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() }
+  }
+});
+assert.equal(missingVehicleAccessCost.fareFloorReady, false);
+assert.equal(missingVehicleAccessCost.protectsDriverFloor, false);
