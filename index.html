@@ -8545,7 +8545,7 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
  identityCheck.style.cssText="margin:8px 0 0;padding:10px;border-radius:10px;background:#fff8e8;border:1px solid #ead7aa";
  identityCheck.textContent="Before boarding: match the driver's face to the TIMOVO profile and check the vehicle colour, make/model and number plate against these details. Do not enter a different vehicle or share your pickup code if anything does not match. Use the in-app safety report or contact TIMOVO support.";
  card.appendChild(identityCheck);
- if(["accepted","arrived"].includes(bookingStatus)&&data.vehicle_verified===true){
+ if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&["accepted","arrived"].includes(bookingStatus)&&data.vehicle_verified===true){
   const approvalPanel=document.createElement("section");
   approvalPanel.className="offeritem";
   approvalPanel.style.cssText="margin-top:10px;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px";
