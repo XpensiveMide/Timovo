@@ -108,3 +108,6 @@ assert.ok(motorcycleQuoteSource.includes('!/^https:\\/\\//i.test(fuel.source_url
 
 const vehicleCostUi=app.slice(app.indexOf('const costFields='),app.indexOf('const vendors=document.createElement("section")'));
 for(const part of ['const isMotorcycle=["motorcycle","bike"]','const requiredCostKeys=','const parcelCostKeys=','if(!isMotorcycle&&parcelCostKeys.includes(key)){values[key]=0;continue;}','key==="parcel_handling_minutes"&&(value<=0||value>120)','costControls.vehicle_access_type.value!=="owned"&&value<=0','values[key]=raw===""?null:value']) assert.ok(vehicleCostUi.includes(part),"Missing service-specific FairFare driver cost validation: "+part);
+
+const readinessTightening=readFileSync("supabase/migrations/20261223072000_tighten_motorcycle_fairfare_readiness.sql","utf8").toLowerCase();
+assert.ok(readinessTightening.includes("p.parcel_handling_minutes > 0")&&readinessTightening.includes("p.parcel_handling_minutes <= 120"),"Readiness must not count motorcycle profiles without valid positive parcel-handling time");
