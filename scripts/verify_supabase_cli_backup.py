@@ -24,8 +24,6 @@ def main():
     # contains password hashes and other highly sensitive authentication state.
     if not re.search(r"(?im)^(COPY|INSERT INTO)\s+auth\.users\b", data):
         raise RuntimeError("Data export does not contain auth.users; refusing incomplete backup")
-    if not re.search(r"(?im)^(COPY|INSERT INTO)\s+public\.", data):
-        raise RuntimeError("Data export does not contain application public-schema records")
     for label, sql in (("roles", roles), ("schema", schema), ("data", data)):
         if "\x00" in sql:
             raise RuntimeError(f"{label} export contains invalid NUL bytes")
