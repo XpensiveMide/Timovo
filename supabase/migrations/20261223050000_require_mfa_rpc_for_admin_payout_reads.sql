@@ -1,0 +1,2 @@
+drop policy if exists admin_reads_payout_transfers on public.driver_payout_transfers;
+drop policy if exists admin_reads_payout_recipients on public.driver_payout_recipients;
