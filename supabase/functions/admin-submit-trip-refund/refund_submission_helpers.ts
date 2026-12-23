@@ -1,3 +1,4 @@
+import { paystackDomainMatches, type PaystackKeyMode } from "../_shared/paystack-mode.ts";
 export type RefundClaim = {
  action:"submit"|"reconcile"; request_id:string; payment_reference:string;
  amount_kobo:number; currency:string; refund_reference:string; request_status:"approved"|"processing"|"needs_attention"|"processed";
@@ -9,7 +10,7 @@ export function validateRefundMatch(refund:any,transactionId:number,claim:Refund
   && Number(refund?.amount)===claim.amount_kobo && Number.isSafeInteger(Number(refund?.id))
   && ["pending","processing","processed","failed","needs_attention","needs-attention"].includes(String(refund?.status??"").toLowerCase());
 }
-export async function findExistingRefund(fetcher:typeof fetch,secret:string,claim:RefundClaim) {
+export async function findExistingRefund(fetcher:typeof fetch,secret:string,claim:RefundClaim,keyMode:PaystackKeyMode) {
  const u=new URL("https://api.paystack.co/refund");u.searchParams.set("reference",claim.refund_reference);
  const response=await fetcher(u,{headers:{Authorization:`Bearer ${secret}`}}).catch(()=>null);
  if(!response?.ok)return null;
@@ -22,14 +23,14 @@ export async function findExistingRefund(fetcher:typeof fetch,secret:string,clai
  if(!txResponse?.ok)return null;
  const txResult=await txResponse.json().catch(()=>({})),tx=txResult?.data;
  if(!txResult?.status||tx?.reference!==claim.payment_reference||tx?.currency!==claim.currency
-  ||!Number.isSafeInteger(Number(tx?.id))||!Number.isSafeInteger(Number(tx?.amount))
+  ||!paystackDomainMatches(tx?.domain,keyMode)||!Number.isSafeInteger(Number(tx?.id))||!Number.isSafeInteger(Number(tx?.amount))
   ||Number(tx.amount)<claim.amount_kobo||!["success","reversed"].includes(String(tx?.status??"").toLowerCase()))return null;
  return validateRefundMatch(matches[0],Number(tx.id),claim)?matches[0]:null;
 }
 
 
 async function verifyPaystackRefundTransaction(
-  fetcher: typeof fetch, secretKey: string, reference: string, expectedAmountKobo: number, expectedCurrency: string,
+  fetcher: typeof fetch, secretKey: string, reference: string, expectedAmountKobo: number, expectedCurrency: string, keyMode: PaystackKeyMode,
 ) {
   let response: Response;
   try {
@@ -40,7 +41,7 @@ async function verifyPaystackRefundTransaction(
   const body = await response.json().catch(() => null);
   const tx = body?.data;
   if (!response.ok || body?.status !== true || tx?.reference !== reference ||
-    tx?.currency !== expectedCurrency || Number(tx?.amount) !== expectedAmountKobo ||
+    tx?.currency !== expectedCurrency || !paystackDomainMatches(tx?.domain,keyMode) || Number(tx?.amount) !== expectedAmountKobo ||
     !Number.isSafeInteger(Number(tx?.id)) ||
     !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase())) return null;
   return { id: Number(tx.id), status: String(tx.status) };
@@ -57,9 +58,10 @@ export async function fetchAuthoritativeProcessedRefundTotal(
   paymentReference: string,
   expectedCurrency: string,
   expectedAmountKobo: number,
+  keyMode: PaystackKeyMode,
   observedAt = new Date().toISOString(),
 ): Promise<PaystackRefundObservation> {
-  const tx = await verifyPaystackRefundTransaction(fetcher, secretKey, paymentReference, expectedAmountKobo, expectedCurrency);
+  const tx = await verifyPaystackRefundTransaction(fetcher, secretKey, paymentReference, expectedAmountKobo, expectedCurrency, keyMode);
   if (!tx) {
     throw new Error("Paystack transaction verification failed");
   }
