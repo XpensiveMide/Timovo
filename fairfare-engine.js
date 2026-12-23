@@ -49,7 +49,7 @@
     const roadFreshness = freshness(route.roadCondition, now, 24);
     const requiredCostFields = [
       "maintenancePerKm", "depreciationPerKm", "driverTimeValuePerHour",
-      "tripOverhead", "targetDriverEarnings"
+      "tripOverhead", "vehicleAccessCostPerTrip", "targetDriverEarnings"
     ];
     const hasNumericValue = value =>
       (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
