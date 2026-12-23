@@ -6941,7 +6941,8 @@ async function refreshAccount(knownUser=null){
   await loadDriverDashboard();
   if(!isCurrentAccount())return;
  }
- if(role==="passenger")resumePendingAiJourney();
+ // A pending driver-application intent takes priority over any older passenger AI booking draft.
+  if(role==="passenger"&&!resumeDriverApplication)resumePendingAiJourney();
 }
 
 let nationalLocations=[];
