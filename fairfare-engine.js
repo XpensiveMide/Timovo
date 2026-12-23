@@ -43,9 +43,29 @@
     const durationMin = Math.max(0, number(route.durationMin));
     if (!distanceKm) throw new RangeError("A positive route distance is required");
 
+    const routeFreshness = freshness(route, now, 24);
     const fuelFreshness = freshness(market.fuel, now, 72);
     const trafficFreshness = freshness(route.traffic, now, 1);
     const roadFreshness = freshness(route.roadCondition, now, 24);
+    const requiredCostFields = [
+      "maintenancePerKm", "depreciationPerKm", "driverTimeValuePerHour",
+      "tripOverhead", "targetDriverEarnings"
+    ];
+    const costProfileComplete =
+      Number.isFinite(Number(vehicle.litresPer100Km)) && Number(vehicle.litresPer100Km) > 0 &&
+      requiredCostFields.every(key =>
+        costs[key] !== undefined && Number.isFinite(Number(costs[key])) && Number(costs[key]) >= 0
+      );
+    const fuelPriceReady = fuelFreshness.fresh &&
+      Number.isFinite(Number(market.fuel && market.fuel.pricePerLitre)) &&
+      Number(market.fuel.pricePerLitre) > 0;
+    const routeDataReady = routeFreshness.fresh &&
+      typeof route.source === "string" && route.source.trim().length > 0 && durationMin > 0;
+    const fareFloorReady = routeDataReady && costProfileComplete && fuelPriceReady;
+
+    if (!routeDataReady) warnings.push("Fare floor unavailable: validated, fresh route source, distance and duration are required.");
+    if (!costProfileComplete) warnings.push("Fare floor unavailable: complete vehicle operating-cost profile is required.");
+    if (!fuelPriceReady) warnings.push("Fare floor unavailable: a fresh, sourced fuel price is required.");
     if (!fuelFreshness.fresh) warnings.push("Fuel-price input missing or older than 72 hours; using the configured fallback.");
     if (!trafficFreshness.fresh) warnings.push("Live traffic input missing or older than 1 hour; using estimated journey time.");
     if (!roadFreshness.fresh) warnings.push("Road-condition input missing or older than 24 hours; using a neutral road factor.");
@@ -144,8 +164,10 @@
       platformFeeAtMinimum: round(commissionAtFloor),
       driverNetAtMinimum: round(driverNetAtFloor),
       driverRequiredNet: round(driverRequiredNet),
-      protectsDriverFloor: driverNetAtFloor + 0.01 >= driverRequiredNet,
+      fareFloorReady,
+      protectsDriverFloor: fareFloorReady && driverNetAtFloor + 0.01 >= driverRequiredNet,
       dataFreshness: {
+        route: routeFreshness,
         fuel: fuelFreshness,
         traffic: trafficFreshness,
         roadCondition: roadFreshness
