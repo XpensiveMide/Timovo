@@ -58,7 +58,8 @@ const delivery = calculate({
     depreciationPerKm: 8,
     driverTimeValuePerHour: 800,
     targetDriverEarnings: 500,
-    tripOverhead: 0
+    tripOverhead: 0,
+    vehicleAccessCostPerTrip: 350
   },
   market: { fuel: { pricePerLitre: 950, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } },
   delivery: { handlingCost: 100, sizeWeightSurcharge: 150 },
@@ -67,6 +68,7 @@ const delivery = calculate({
 assert.equal(delivery.fareFloorReady, true);
 assert.equal(delivery.protectsDriverFloor, true);
 assert.equal(delivery.costBreakdown.deliveryHandling, 250);
+assert.equal(delivery.costBreakdown.vehicleAccess, 350);
 assert.ok(delivery.warnings.length >= 2);
 
 const incompleteProfile = calculate({
