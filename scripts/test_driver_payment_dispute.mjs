@@ -79,7 +79,7 @@ for(const part of ["admin_claim_driver_payout_transfer","status='initiating'","a
  assert.ok(claimMigration.includes(part),"Missing transfer initiation claim safeguard: "+part);
 for(const part of ['"banks","resolve","register"','/bank/resolve','/transferrecipient','confirmaccountname','confirmed!==true','account_number_last4','only approved drivers','timovo_validate_active_session'])
  assert.ok(recipientFn.toLowerCase().includes(part),"Missing driver payout onboarding safeguard: "+part);
-for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient.recipient_code','admin_claim','status:"initiating"','no transfer was initiated'])
+for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient.recipient_code','/transfer/verify/','tx?.reference!==transfer.reference','tx?.recipient?.recipient_code!==recipient.recipient_code','status:"initiating"','no transfer was initiated'])
  assert.ok(initiateFn.toLowerCase().includes(part.toLowerCase()),"Missing admin transfer initiation safeguard: "+part);
 for(const part of ["driverPayoutAccountPanel","driver-payout-account","driverPayoutConfirmName","admin-initiate-driver-payout","window.confirm"])
  assert.ok(app.includes(part),"Missing payout dashboard control: "+part);
