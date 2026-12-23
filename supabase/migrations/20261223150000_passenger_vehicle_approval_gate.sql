@@ -92,6 +92,48 @@ $function$;
 revoke all on function public.customer_review_assigned_vehicle(uuid,text) from public, anon;
 grant execute on function public.customer_review_assigned_vehicle(uuid,text) to authenticated;
 
+create or replace function public.customer_get_assigned_vehicle_decision(
+  p_booking_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_booking public.bookings%rowtype;
+  v_decision public.booking_vehicle_approvals%rowtype;
+begin
+  if v_user is null or not private.timovo_session_is_active() then
+    raise exception 'Sign in with your active TIMOVO session to view vehicle approval'
+      using errcode = '42501';
+  end if;
+  if exists (select 1 from public.admin_users where user_id = v_user)
+     or exists (select 1 from public.drivers where id = v_user) then
+    raise exception 'Only the passenger can view this vehicle decision'
+      using errcode = '42501';
+  end if;
+  select * into v_booking from public.bookings
+  where id = p_booking_id and customer_id = v_user
+  for share;
+  if not found then raise exception 'Booking not found for this account'; end if;
+  select * into v_decision from public.booking_vehicle_approvals
+  where booking_id = p_booking_id
+    and customer_id = v_user
+    and driver_id = v_booking.driver_id
+    and vehicle_id = v_booking.vehicle_id;
+  if not found then return jsonb_build_object('decision',null); end if;
+  return jsonb_build_object(
+    'decision',v_decision.decision,
+    'decided_at',v_decision.decided_at,
+    'vehicle_id',v_decision.vehicle_id
+  );
+end;
+$function$;
+
+revoke all on function public.customer_get_assigned_vehicle_decision(uuid) from public, anon;
+grant execute on function public.customer_get_assigned_vehicle_decision(uuid) to authenticated;
+
 create or replace function public.timovo_require_passenger_vehicle_approval()
 returns trigger
 language plpgsql
