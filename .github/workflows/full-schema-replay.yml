@@ -178,6 +178,9 @@ jobs:
               IF to_regprocedure('public.customer_review_assigned_vehicle(uuid,text)') IS NULL THEN
                 RAISE EXCEPTION 'Missing customer_review_assigned_vehicle RPC';
               END IF;
+              IF to_regprocedure('public.customer_get_assigned_vehicle_decision(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing customer_get_assigned_vehicle_decision RPC';
+              END IF;
               IF to_regclass('public.vehicles') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.vehicles';
               END IF;
