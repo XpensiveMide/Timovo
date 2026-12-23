@@ -13942,10 +13942,12 @@ document.getElementById("refreshAdminBookings")?.addEventListener("click", () =>
 
 
 function clearAdminPrivatePanels() {
-  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas"].forEach(id => {
+  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas","adminDriverCancellationReviews","adminDriverPaymentDisputes"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.innerHTML = "";
   });
+  const driverProtectionStatus=document.getElementById("adminDriverProtectionStatus");
+  if(driverProtectionStatus)driverProtectionStatus.textContent="Administrator MFA verification required.";
   const overviewStatus = document.getElementById("adminOverviewStatus");
   if (overviewStatus) overviewStatus.textContent = "Administrator verification required.";
   const bookingStatus = document.getElementById("adminBookingMonitorStatus");
