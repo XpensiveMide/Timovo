@@ -552,3 +552,5 @@ jobs:
 # Replay rerun after correcting parcel trigger function delimiters.
 
 # Rerun to capture the exact private Storage integration failure response.
+
+# Rerun after correcting the private-bucket authenticated download endpoint in the disposable integration test.
