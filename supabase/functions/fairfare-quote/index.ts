@@ -151,7 +151,9 @@ Deno.serve(async (req: Request) => {
       !["maintenance_per_km","depreciation_per_km","driver_time_value_per_hour","trip_overhead","vehicle_access_cost_per_trip","target_driver_earnings"]
         .every((k) => Number.isFinite(Number(profile[k as keyof typeof profile])) && Number(profile[k as keyof typeof profile]) >= 0) ||
       Number(profile.driver_time_value_per_hour) <= 0 || Number(profile.target_driver_earnings) <= 0 ||
+      profile.trip_time_buffer_minutes === null || profile.trip_time_buffer_minutes === undefined ||
       !Number.isFinite(Number(profile.trip_time_buffer_minutes)) || Number(profile.trip_time_buffer_minutes) < 0 || Number(profile.trip_time_buffer_minutes) > 180 ||
+      profile.fuel_buffer_percent === null || profile.fuel_buffer_percent === undefined ||
       !Number.isFinite(Number(profile.fuel_buffer_percent)) || Number(profile.fuel_buffer_percent) < 0 || Number(profile.fuel_buffer_percent) > 100) {
     return reply({ error: "Complete your vehicle operating-cost profile before requesting a protected fare" }, 422, origin);
   }
