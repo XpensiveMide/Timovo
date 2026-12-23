@@ -16,6 +16,7 @@ assert.match(sw,/timovo-app-v[0-9]+/);
 assert.match(sw,/PRIVATE_PATHS/,'Private API paths must never be cached by the service worker.');
 assert.match(sw,/request.headers.has\('authorization'\)/,'Authenticated requests must bypass the service-worker cache.');
 assert.match(sw,/STATIC_ASSET/,'Static assets should be cached for low-data and offline app-shell resilience.');
+assert.match(sw,/event\.waitUntil\(updatePromise\.then/,'Static asset refresh must extend the service-worker event lifetime safely.');
 assert.match(sw,/cache:'no-store'/,'Navigation should prefer a fresh page before falling back to the offline shell.');
 assert.ok(sw.includes('timovo-app-icon.svg'));
 assert.ok(icon.includes('<svg'));
