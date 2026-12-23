@@ -22,6 +22,36 @@ def literal(value):
     return "'" + value.replace("'", "''") + "'"
 
 
+def build_restore_sql(rows):
+    if not isinstance(rows, list):
+        raise RuntimeError("Invalid pg_cron inventory")
+    statements = [
+        "-- TIMOVO pg_cron restore statements.",
+        "-- Run only after database functions and required extensions are restored.",
+        "BEGIN;",
+    ]
+    for row in rows:
+        required = ("jobname", "schedule", "command", "database", "username")
+        if not isinstance(row, dict) or any(
+            not isinstance(row.get(key), str) or not row[key] for key in required
+        ):
+            raise RuntimeError("Incomplete pg_cron job metadata")
+        statements.append(
+            "SELECT cron.schedule_in_database("
+            + ", ".join(literal(row[key]) for key in required)
+            + ");"
+        )
+        if row.get("active") is False:
+            statements.append(
+                "UPDATE cron.job SET active = false WHERE jobname = "
+                + literal(row["jobname"]) + ";"
+            )
+        elif row.get("active") is not True:
+            raise RuntimeError("Invalid pg_cron active flag")
+    statements.append("COMMIT;")
+    return "\\n".join(statements) + "\\n"
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("Usage: prepare_cron_backup.py OUTPUT.sql")
@@ -45,29 +75,8 @@ def main():
     if result.returncode:
         raise RuntimeError("Could not read pg_cron inventory from database")
     rows = json.loads(result.stdout.strip())
-    if not isinstance(rows, list):
-        raise RuntimeError("Invalid pg_cron inventory")
-    statements = [
-        "-- TIMOVO pg_cron restore statements.",
-        "-- Run only after database functions and required extensions are restored.",
-        "BEGIN;",
-    ]
-    for row in rows:
-        required = ("jobname", "schedule", "command", "database", "username")
-        if any(not isinstance(row.get(key), str) or not row[key] for key in required):
-            raise RuntimeError("Incomplete pg_cron job metadata")
-        statements.append(
-            "SELECT cron.schedule_in_database("
-            + ", ".join(literal(row[key]) for key in required)
-            + ");"
-        )
-        if row.get("active") is False:
-            statements.append(
-                "UPDATE cron.job SET active = false WHERE jobname = "
-                + literal(row["jobname"]) + ";"
-            )
-    statements.append("COMMIT;")
-    Path(sys.argv[1]).write_text("\n".join(statements) + "\n", encoding="utf-8")
+    sql = build_restore_sql(rows)
+    Path(sys.argv[1]).write_text(sql, encoding="utf-8")
     print(f"pg_cron restore manifest created; jobs={len(rows)}")
 
 
