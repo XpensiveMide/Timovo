@@ -13,6 +13,8 @@ for (const part of [
   "booking.pickup_latitude",
   "booking.destination_latitude",
   "vehicle_cost_profiles",
+  "validVehicleAccessType",
+  "profile.vehicle_access_type !== \"owned\"",
   "trip_time_buffer_minutes === null",
   "fuel_buffer_percent === null",
   "trip_time_buffer_minutes",
