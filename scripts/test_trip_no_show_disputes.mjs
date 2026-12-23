@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const migration=fs.readFileSync(new URL("../supabase/migrations/20261223160000_evidence_based_trip_no_show_disputes.sql",import.meta.url),"utf8");
+const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
 assert.match(migration,/create table if not exists public\.trip_no_show_reports/);
 assert.match(migration,/private\.timovo_session_is_active\(\)/);
 assert.match(migration,/driver_arrived_at\+interval '5 minutes'/);
