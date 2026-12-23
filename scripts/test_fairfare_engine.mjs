@@ -24,6 +24,8 @@ const result = calculate({
     targetDriverEarnings: 2500,
     tripOverhead: 100,
     vehicleAccessCostPerTrip: 0
+    tripTimeBufferMinutes: 15,
+    fuelBufferPercent: 10,
   },
   market: {
     fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() },
@@ -61,6 +63,8 @@ const delivery = calculate({
     targetDriverEarnings: 500,
     tripOverhead: 0,
     vehicleAccessCostPerTrip: 350
+    tripTimeBufferMinutes: 15,
+    fuelBufferPercent: 10,
   },
   market: { fuel: { pricePerLitre: 950, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } },
   delivery: { handlingCost: 100, sizeWeightSurcharge: 150 },
@@ -88,6 +92,8 @@ const incompleteProfile = calculate({
     driverTimeValuePerHour: 0,
     tripOverhead: 0,
     vehicleAccessCostPerTrip: 0,
+    tripTimeBufferMinutes: 15,
+    fuelBufferPercent: 10,
     targetDriverEarnings: 0
   },
   market: { fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } }
@@ -114,6 +120,8 @@ const invalidMissingCost = calculate({
     driverTimeValuePerHour: 1000,
     tripOverhead: 0,
     vehicleAccessCostPerTrip: 0,
+    tripTimeBufferMinutes: 15,
+    fuelBufferPercent: 10,
     targetDriverEarnings: 1000
   },
   market: { fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } }
@@ -160,6 +168,8 @@ for (const commissionRate of [0, 0.08, 0.2, 0.25]) {
       driverTimeValuePerHour: 1350,
       tripOverhead: 33.33,
       vehicleAccessCostPerTrip: 0,
+      tripTimeBufferMinutes: 15,
+      fuelBufferPercent: 10,
       targetDriverEarnings: 1777.77
     },
     market: {
