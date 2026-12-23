@@ -75,7 +75,7 @@ returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=auth.uid(); v_result jsonb;
 begin
- if v_user is null then raise exception 'Sign in to view your reports.' using errcode='42501'; end if;
+ if v_user is null or not private.timovo_session_is_active() then raise exception 'Sign in with your active TIMOVO session to view your reports.' using errcode='42501'; end if;
  select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'booking_id',r.booking_id,'reporter_role',r.reporter_role,'statement',r.statement,'status',r.status,'outcome',r.outcome,'admin_note',r.admin_note,'created_at',r.created_at,'reviewed_at',r.reviewed_at) order by r.created_at desc),'[]'::jsonb)
  into v_result from public.trip_no_show_reports r where r.reporter_id=v_user or r.reported_user_id=v_user;
  return v_result;
