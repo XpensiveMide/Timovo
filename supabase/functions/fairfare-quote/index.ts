@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") {
     if (origin && !ALLOWED_ORIGIN(origin)) return new Response("Forbidden", { status: 403 });
-    return new Response("ok", { status: 204, headers: {
+    return new Response(null, { status: 204, headers: {
       ...(ALLOWED_ORIGIN(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
       "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
       "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin",
@@ -110,7 +110,11 @@ Deno.serve(async (req: Request) => {
       driver.operating_city?.toLowerCase() !== booking.city?.toLowerCase()) {
     return reply({ error: "Driver operating area does not match this booking" }, 403, origin);
   }
-  const coords = [booking.pickup_latitude, booking.pickup_longitude, booking.destination_latitude, booking.destination_longitude].map(Number);
+  const rawCoords = [booking.pickup_latitude, booking.pickup_longitude, booking.destination_latitude, booking.destination_longitude];
+  if (rawCoords.some(v => v === null || v === undefined || (typeof v === "string" && v.trim() === ""))) {
+    return reply({ error: "Booking pickup or destination coordinates are missing or invalid" }, 422, origin);
+  }
+  const coords = rawCoords.map(Number);
   if (coords.some((v) => !Number.isFinite(v)) || coords[0] < -90 || coords[0] > 90 ||
       coords[2] < -90 || coords[2] > 90 || coords[1] < -180 || coords[1] > 180 ||
       coords[3] < -180 || coords[3] > 180) {
