@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: timovo-schema-replay-${{ github.run_id }}
+  group: timovo-schema-replay-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
