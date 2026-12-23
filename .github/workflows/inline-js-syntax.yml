@@ -10,6 +10,8 @@ on:
       - 'scripts/test_infrastructure_headers.mjs'
       - 'scripts/test_driver_supply_readiness.mjs'
       - 'scripts/test_launch_readiness.mjs'
+      - 'scripts/test_dispatch_service_area_gate.mjs'
+      - 'supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql'
       - 'supabase/migrations/20261223044810_timovo_launch_readiness_snapshot.sql'
       - 'supabase/migrations/20261223045056_tighten_launch_readiness_driver_fare_profile_gate.sql'
       - 'docs/market-research-launch-readiness-2026-12-23.md'
@@ -52,3 +54,5 @@ jobs:
         run: node scripts/test_driver_supply_readiness.mjs
       - name: Verify launch readiness and market research
         run: node scripts/test_launch_readiness.mjs
+      - name: Verify city and service dispatch approval gates
+        run: node scripts/test_dispatch_service_area_gate.mjs
