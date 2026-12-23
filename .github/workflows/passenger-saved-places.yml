@@ -16,6 +16,8 @@ on:
       - "scripts/validate_dashboard_ux.mjs"
       - "scripts/test_pwa_installability.mjs"
       - "scripts/test_core_trip_flow_contract.mjs"
+      - "scripts/test_profile_persistence.mjs"
+      - "scripts/test_profile_save_handler.mjs"
       - ".github/workflows/passenger-saved-places.yml"
   pull_request:
     paths:
@@ -28,6 +30,8 @@ on:
       - "scripts/test_private_parcel_evidence.mjs"
       - "scripts/test_structured_parcel_claims.mjs"
       - "scripts/test_safety_compliance_readiness.mjs"
+      - "scripts/test_profile_persistence.mjs"
+      - "scripts/test_profile_save_handler.mjs"
       - ".github/workflows/passenger-saved-places.yml"
 
 permissions:
@@ -74,6 +78,10 @@ jobs:
         run: node scripts/test_structured_parcel_claims.mjs
       - name: Test safety and service-area compliance readiness
         run: node scripts/test_safety_compliance_readiness.mjs
+      - name: Test profile persistence contract
+        run: node scripts/test_profile_persistence.mjs
+      - name: Exercise profile save and reload handlers
+        run: node scripts/test_profile_save_handler.mjs
       - name: Test saved-place database security contract
         run: python scripts/test_passenger_saved_places_migration.py
       - name: Create isolated Auth and profile fixture
