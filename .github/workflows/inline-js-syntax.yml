@@ -20,6 +20,11 @@ on:
       - 'scripts/test_structured_parcel_claims.mjs'
       - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
       - 'scripts/test_pwa_installability.mjs'
+      - 'scripts/test_native_app_build_config.mjs'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'www/**'
+      - '.github/workflows/native-app-build.yml'
       - 'manifests.webmanifest'
       - 'timovo-app-icon.svg'
       - 'supabase/migrations/20261223130000_admin_safety_triage_acknowledgement.sql'
@@ -112,6 +117,8 @@ jobs:
           node-version: '22'
       - name: Syntax-check inline JavaScript
         run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Verify native Android and iOS app build configuration
+        run: node scripts/test_native_app_build_config.mjs
       - name: Verify installable TIMOVO app configuration
         run: node scripts/test_pwa_installability.mjs
       - name: Verify production headers and service-worker caching
