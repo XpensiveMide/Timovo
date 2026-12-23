@@ -10320,6 +10320,20 @@ async function loadBookingsInternal(loadId){
   }
   history.appendChild(div);
  }
+ // Show live counts so passengers can see which booking groups need attention.
+ const bookingCards=[...history.querySelectorAll("[data-booking-id]")];
+ const activeBookingStates=["accepted","arrived","in_progress"];
+ const bookingCounts={
+  all:bookingCards.length,
+  pending:bookingCards.filter(card=>card.dataset.tripStatus==="pending").length,
+  active:bookingCards.filter(card=>activeBookingStates.includes(card.dataset.tripStatus)).length,
+  completed:bookingCards.filter(card=>card.dataset.tripStatus==="completed").length,
+  cancelled:bookingCards.filter(card=>card.dataset.tripStatus==="cancelled").length
+ };
+ filterBar.querySelectorAll("button[data-filter]").forEach(button=>{
+  const filter=bookingFilters.find(item=>item.key===button.dataset.filter);
+  if(filter)button.textContent=filter.label+" ("+bookingCounts[filter.key]+")";
+ });
  // Fetch the latest trip locations as soon as booking cards exist instead of
  // making passengers wait for the periodic 15-second refresh.
  void refreshPassengerTripLocations();
