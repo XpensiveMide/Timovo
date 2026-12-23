@@ -89,6 +89,8 @@ def main():
     run_tag = uuid.uuid4().hex[:12]
     password = "T!movo-CI-" + uuid.uuid4().hex + "aA9"
     users = {}
+    parcel_booking_id = None
+    parcel_evidence_path = None
     for role in ("admin", "driver", "other", "observer", "session"):
         email = f"{role}-{run_tag}@timovo.invalid"
         try:
@@ -918,6 +920,198 @@ def main():
     storage_read(None, False, "Anonymous user")
     print("PASS: private Storage object is readable by its owner and AAL2 admin only")
 
+    # End-to-end motorcycle parcel delivery and proof release, entirely in this
+    # disposable local Supabase stack using synthetic Auth users and a fake PNG.
+    parcel_create_payload = {
+        "p_pickup": "TIMOVO CI parcel pickup",
+        "p_destination": "TIMOVO CI parcel destination",
+        "p_city": "Igbara-Odo",
+        "p_state": "Ekiti",
+        "p_pickup_latitude": 7.51,
+        "p_pickup_longitude": 5.06,
+        "p_destination_latitude": 7.52,
+        "p_destination_longitude": 5.07,
+        "p_scheduled_at": None,
+        "p_category": "documents",
+        "p_description": "Synthetic parcel used only by disposable CI",
+        "p_weight_kg": 0.5,
+        "p_length_cm": 20,
+        "p_width_cm": 15,
+        "p_height_cm": 2,
+        "p_declared_value_ngn": 1000,
+        "p_is_fragile": False,
+        "p_handling_instructions": "Synthetic CI fixture",
+        "p_restricted_items_acknowledged": True,
+        "p_recipient_name": "CI Recipient",
+        "p_recipient_phone": "+2348012345678",
+    }
+    _, parcel_booking_id, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_create_motorcycle_parcel_booking",
+        {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
+        parcel_create_payload, expected={200}
+    )
+    if not isinstance(parcel_booking_id, str) or not parcel_booking_id:
+        fail(f"Passenger parcel booking RPC did not return a booking ID: {parcel_booking_id!r}")
+
+    # Seed only the synthetic assignment; then exercise every delivery state
+    # transition through the actual authenticated driver RPC.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+         f"UPDATE public.bookings SET driver_id='{driver_id}',status='accepted' WHERE id='{parcel_booking_id}'; "
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; "
+         "UPDATE private.parcel_delivery_state SET driver_id='" + driver_id + "',delivery_status='rider_assigned' "
+         f"WHERE booking_id='{parcel_booking_id}'; COMMIT;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    _, parcel_status_before, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_get_parcel_delivery_status",
+        {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
+        {"p_booking_id": parcel_booking_id}, expected={200}
+    )
+    if parcel_status_before.get("status") != "rider_assigned" or not parcel_status_before.get("deliveryPin"):
+        fail("Passenger could not read its assigned parcel status and recipient PIN")
+
+    def parcel_driver_update(next_status, pin=None):
+        return request(
+            "POST", f"{api}/rest/v1/rpc/driver_update_parcel_delivery",
+            {**anon_headers, "Authorization": f"Bearer {users['driver']['token']}"},
+            {"p_booking_id": parcel_booking_id, "p_next_status": next_status,
+             "p_delivery_pin": pin}, expected={200}
+        )[1]
+
+    picked_up = parcel_driver_update("picked_up")
+    in_transit = parcel_driver_update("in_transit")
+    if picked_up.get("status") != "picked_up" or in_transit.get("status") != "in_transit":
+        fail("Assigned driver could not advance the parcel through pickup and transit")
+
+    # A correct recipient PIN is not sufficient: the assigned driver must first
+    # record the final recipient-handover photo.
+    proof_missing = parcel_driver_update("delivered", parcel_status_before["deliveryPin"])
+    if proof_missing.get("ok") is not False or proof_missing.get("code") != "PROOF_REQUIRED":
+        fail(f"Delivery was not blocked when recipient handover proof was missing: {proof_missing!r}")
+
+    parcel_evidence_path = f"{parcel_booking_id}/{driver_id}/{uuid.uuid4().hex}.png"
+    fake_png = b"\\x89PNG\\r\\n\\x1a\\nTIMOVO disposable parcel proof"
+    request(
+        "POST", f"{api}/storage/v1/object/parcel-delivery-evidence/{parcel_evidence_path}",
+        {**anon_headers, "Authorization": f"Bearer {users['driver']['token']}",
+         "Content-Type": "image/png", "x-upsert": "false"},
+        fake_png, expected={200}
+    )
+    _, evidence_insert, _ = rest(
+        "POST", "parcel_delivery_evidence", users["driver"]["token"],
+        {"booking_id": parcel_booking_id, "uploaded_by": driver_id,
+         "evidence_type": "recipient_handover", "object_path": parcel_evidence_path,
+         "mime_type": "image/png", "file_size_bytes": len(fake_png),
+         "sha256_hex": hashlib.sha256(fake_png).hexdigest()},
+        expected={201}, prefer="return=representation"
+    )
+    if not isinstance(evidence_insert, list) or len(evidence_insert) != 1:
+        fail("Assigned driver could not record the uploaded recipient handover proof")
+
+    _, pre_delivery_metadata, _ = rest(
+        "GET", "parcel_delivery_evidence", users["other"]["token"],
+        query=f"booking_id=eq.{parcel_booking_id}&select=id,object_path", expected={200}
+    )
+    if pre_delivery_metadata != []:
+        fail("Passenger could read parcel proof metadata before delivery was confirmed")
+
+    pre_delivery_object_url = f"{api}/storage/v1/object/parcel-delivery-evidence/{parcel_evidence_path}"
+    pre_delivery_code, _, _ = request(
+        "GET", pre_delivery_object_url,
+        {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
+        expected=None
+    )
+    if 200 <= pre_delivery_code < 300:
+        fail("Passenger could download the proof image before delivery was confirmed")
+    pre_delivery_sign_code, _, _ = request(
+        "POST", f"{api}/storage/v1/object/sign/parcel-delivery-evidence/{urllib.parse.quote(parcel_evidence_path, safe='/')}",
+        {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
+        {"expiresIn": 300}, expected=None
+    )
+    if 200 <= pre_delivery_sign_code < 300:
+        fail("Passenger could create a signed proof link before delivery was confirmed")
+
+    delivered = parcel_driver_update("delivered", parcel_status_before["deliveryPin"])
+    if delivered.get("ok") is not True or delivered.get("status") != "delivered":
+        fail(f"Driver could not confirm delivery after proof upload and valid recipient PIN: {delivered!r}")
+
+    _, parcel_status_after, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_get_parcel_delivery_status",
+        {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
+        {"p_booking_id": parcel_booking_id}, expected={200}
+    )
+    if (parcel_status_after.get("status") != "delivered"
+        or parcel_status_after.get("deliveryPin") is not None
+        or not parcel_status_after.get("pickedUpAt")
+        or not parcel_status_after.get("inTransitAt")
+        or not parcel_status_after.get("deliveredAt")):
+        fail(f"Passenger parcel timeline or PIN redaction is incomplete: {parcel_status_after!r}")
+
+    event_order = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT string_agg(event_type, ',' ORDER BY created_at,id) "
+         f"FROM private.parcel_delivery_events WHERE booking_id='{parcel_booking_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if event_order != "picked_up,in_transit,delivered":
+        fail(f"Parcel delivery event timeline is incomplete or out of order: {event_order!r}")
+
+    _, passenger_evidence, _ = rest(
+        "GET", "parcel_delivery_evidence", users["other"]["token"],
+        query=f"booking_id=eq.{parcel_booking_id}&select=id,evidence_type,object_path", expected={200}
+    )
+    if not isinstance(passenger_evidence, list) or len(passenger_evidence) != 1:
+        fail("Passenger could not read the proof metadata after confirmed delivery")
+
+    signed_code, signed_result, _ = request(
+        "POST", f"{api}/storage/v1/object/sign/parcel-delivery-evidence/{urllib.parse.quote(parcel_evidence_path, safe='/')}",
+        {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
+        {"expiresIn": 300}, expected={200}
+    )
+    signed_path = signed_result.get("signedURL") or signed_result.get("signedUrl")
+    if not signed_path:
+        fail(f"Passenger could not create a five-minute private proof link: {signed_result!r}")
+    signed_url = signed_path if signed_path.startswith("http") else api + signed_path
+    parsed_signed = urllib.parse.urlparse(signed_url)
+    signed_token = urllib.parse.parse_qs(parsed_signed.query).get("token", [None])[0]
+    if not signed_token:
+        fail("Private proof link did not include a signed access token")
+    try:
+        token_payload = json.loads(base64.urlsafe_b64decode(signed_token.split(".")[1] + "==="))
+        seconds_left = int(token_payload["exp"] - time.time())
+    except Exception:
+        fail("Private proof link token did not contain a readable expiry claim")
+    if not 240 <= seconds_left <= 310:
+        fail(f"Private proof link expiry is not approximately five minutes: {seconds_left}s")
+    _, signed_image, _ = request("GET", signed_url, {"apikey": anon}, expected={200})
+    if signed_image != fake_png:
+        fail("Unauthenticated temporary proof link did not return the recorded private image")
+
+    _, unrelated_metadata, _ = rest(
+        "GET", "parcel_delivery_evidence", users["observer"]["token"],
+        query=f"booking_id=eq.{parcel_booking_id}&select=id", expected={200}
+    )
+    if unrelated_metadata != []:
+        fail("Unrelated account could read parcel proof metadata after delivery")
+    unrelated_sign_code, _, _ = request(
+        "POST", f"{api}/storage/v1/object/sign/parcel-delivery-evidence/{urllib.parse.quote(parcel_evidence_path, safe='/')}",
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        {"expiresIn": 300}, expected=None
+    )
+    if 200 <= unrelated_sign_code < 300:
+        fail("Unrelated account could create a signed proof link after delivery")
+    unrelated_read_code, _, _ = request(
+        "GET", pre_delivery_object_url,
+        {**anon_headers, "Authorization": f"Bearer {users['observer']['token']}"},
+        expected=None
+    )
+    if 200 <= unrelated_read_code < 300:
+        fail("Unrelated account could directly download parcel proof after delivery")
+    print("PASS: local motorcycle parcel booking, pickup/transit/delivery timeline, proof-required handover, pre-delivery passenger denial, five-minute signed proof link and unrelated-account denial")
+
     # Remove the synthetic object and users from the local disposable stack.
     request(
         "DELETE", f"{api}/storage/v1/object/driver-documents",
@@ -927,6 +1121,18 @@ def main():
         "DELETE", f"{api}/storage/v1/object/profile-photos",
         {**service_headers}, {"prefixes": [profile_avatar_path]}, expected={200}
     )
+    if parcel_evidence_path:
+        request(
+            "DELETE", f"{api}/storage/v1/object/parcel-delivery-evidence",
+            {**service_headers}, {"prefixes": [parcel_evidence_path]}, expected={200}
+        )
+    if parcel_booking_id:
+        subprocess.run(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+             f"DELETE FROM public.parcel_delivery_evidence WHERE booking_id='{parcel_booking_id}'"],
+            check=True, capture_output=True, text=True, timeout=20
+        )
+
     # Remove synthetic booking dependants before deleting Auth users.
     # The profiles.customer_id foreign key intentionally protects booking history.
     synthetic_ids = ", ".join(
