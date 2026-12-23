@@ -16,4 +16,5 @@ assert.match(filter,/card\.hidden=!visible/,"Filtering must hide nonmatching boo
 assert.match(filter,/if\(!isBookingActionCurrent\(\)\)return/,"Filter changes must remain scoped to the current passenger session");
 assert.match(filter,/aria-pressed/,"Filter selection must be exposed accessibly");
 assert.match(filter,/applyBookingFilter\("all"\)/,"All bookings must be shown by default");
+assert.match(filter,/button\.addEventListener\("click",\(\)=>applyBookingFilter\(filter\.key\)\)/,"Each filter must respond to a direct user selection");
 console.log("Passenger booking history filters and session isolation contract passed.");
