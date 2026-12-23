@@ -1,5 +1,6 @@
 import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getPaystackKeyMode, paystackDomainMatches } from "../_shared/paystack-mode.ts";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
 async function hmacSha512(secret: string, message: Uint8Array) {
@@ -23,7 +24,8 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!secretKey || !supabaseUrl || !serviceKey) return new Response("Not configured", { status: 503 });
-  if (!/^sk_(test|live)_/.test(secretKey) || (secretKey.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response("Payments are locked until live launch is approved.", { status: 503 });
+  const keyMode = getPaystackKeyMode(secretKey);
+  if (!keyMode || (keyMode === "live" && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response("Payments are locked until live launch is approved.", { status: 503 });
 
   const raw = new Uint8Array(await req.arrayBuffer());
   const newSignature = req.headers.get("Paystack-Signature");
@@ -63,8 +65,8 @@ Deno.serve(async (req) => {
       .select("reference,amount_kobo,currency,status,purpose,compensation_id,driver_id").eq("reference", reference).maybeSingle();
     if (transferError || !transfer) return new Response("Unknown driver transfer reference", { status: 404 });
     const { data: recipient, error: recipientError } = await admin.from("driver_payout_recipients")
-      .select("recipient_code,status").eq("driver_id", transfer.driver_id).maybeSingle();
-    if (recipientError || !recipient || recipient.status !== "active") return new Response("Verified payout recipient unavailable", { status: 409 });
+      .select("recipient_code,status,currency,provider").eq("driver_id", transfer.driver_id).maybeSingle();
+    if (recipientError || !recipient || recipient.status !== "active" || recipient.currency !== "NGN" || recipient.provider !== "paystack") return new Response("An active NGN Paystack payout recipient is required", { status: 409 });
     const verifyResponse = await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${secretKey}` },
       signal: AbortSignal.timeout(10000),
@@ -73,12 +75,11 @@ Deno.serve(async (req) => {
     const verification = await verifyResponse.json().catch(() => ({}));
     const tx = verification?.data;
     const expectedStatus = transferEvents[event.event];
-    const expectedDomain = secretKey.startsWith("sk_live_") ? "live" : "test";
     if (!verifyResponse.ok || verification?.status !== true ||
       tx?.reference !== reference || tx?.status !== expectedStatus ||
       tx?.currency !== transfer.currency || Number(tx?.amount) !== Number(transfer.amount_kobo) ||
       tx?.recipient?.recipient_code !== recipient.recipient_code ||
-      (tx?.domain && tx.domain !== expectedDomain)) {
+      !paystackDomainMatches(tx?.domain, keyMode)) {
       return new Response("Paystack transfer verification mismatch", { status: 409 });
     }
     const { error: recordError } = await admin.rpc("record_paystack_driver_transfer_event", {
