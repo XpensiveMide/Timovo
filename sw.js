@@ -24,11 +24,9 @@ self.addEventListener('fetch',event=>{
   })());return;
  }
  if(STATIC_ASSET.test(url.pathname)){
-  event.respondWith((async()=>{
-   const cache=await caches.open(CACHE),cached=await cache.match(request);
-   const update=fetch(request).then(response=>{if(response.ok)void cache.put(request,response.clone());return response;}).catch(()=>null);
-   if(cached){event.waitUntil(update);return cached;}
-   return (await update)||Response.error();
-  })());
+  const cachePromise=caches.open(CACHE);
+  const updatePromise=cachePromise.then(cache=>fetch(request).then(response=>{if(response.ok)void cache.put(request,response.clone());return response;}).catch(()=>null));
+  event.waitUntil(updatePromise.then(()=>{},()=>{}));
+  event.respondWith(cachePromise.then(async cache=>(await cache.match(request))||(await updatePromise)||Response.error()));
  }
 });
