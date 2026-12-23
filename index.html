@@ -11485,6 +11485,17 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
   if(!isCurrent())return;
   if(activeLocationError){area.textContent="Your active trips loaded, but location-sharing status could not be checked. Refresh before changing sharing settings.";return;}
   const locationByTrip=new Map((locationRows||[]).map(row=>[row.booking_id,row]));
+  const expressTripIds=data.filter(trip=>trip.service_type==="express").map(trip=>trip.id);
+  let parcelRecipientByTrip=new Map(),parcelSpecByTrip=new Map();
+  if(expressTripIds.length){
+    const [recipientResult,specResult]=await Promise.all([
+      db.from("booking_parcel_recipient_contacts").select("booking_id,recipient_name,recipient_phone").in("booking_id",expressTripIds),
+      db.from("booking_parcel_specs").select("booking_id,parcel_category,parcel_description,weight_kg,length_cm,width_cm,height_cm,declared_value_ngn,is_fragile,handling_instructions").in("booking_id",expressTripIds)
+    ]);
+    if(!isCurrent())return;
+    if(!recipientResult.error)parcelRecipientByTrip=new Map((recipientResult.data||[]).map(row=>[row.booking_id,row]));
+    if(!specResult.error)parcelSpecByTrip=new Map((specResult.data||[]).map(row=>[row.booking_id,row]));
+  }
   data.forEach(trip => {
     const card = document.createElement("div");
     card.className = "driverjob";
@@ -11495,6 +11506,23 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
     const route = document.createElement("p");
     route.textContent = (trip.journey_type==="intercity"?"INTERCITY · ":"") + trip.pickup + " → " + trip.destination + (trip.journey_type==="intercity"&&trip.destination_city?", "+trip.destination_city+", "+trip.destination_state:" · "+trip.city+(trip.state?", "+trip.state:""));
     card.append(heading, route);
+    if(trip.service_type==="express"){
+      const spec=parcelSpecByTrip.get(trip.id),recipient=parcelRecipientByTrip.get(trip.id);
+      const parcelLine=document.createElement("p");parcelLine.className="muted";
+      parcelLine.textContent=spec
+        ?"Parcel: "+spec.parcel_category+" · "+spec.weight_kg+" kg · "+spec.length_cm+"×"+spec.width_cm+"×"+spec.height_cm+" cm"+(spec.is_fragile?" · FRAGILE":"")+" · Declared value ₦"+Number(spec.declared_value_ngn).toLocaleString("en-NG")+". "+spec.parcel_description+(spec.handling_instructions?" · "+spec.handling_instructions:"")
+        :"Parcel specifications are unavailable. Contact TIMOVO support before proceeding.";
+      card.appendChild(parcelLine);
+      const recipientLine=document.createElement("p");recipientLine.className="muted";
+      if(recipient){
+        recipientLine.textContent="Recipient: "+recipient.recipient_name+" · "+recipient.recipient_phone;
+        const call=document.createElement("a");call.href="tel:"+recipient.recipient_phone.replace(/[^+0-9]/g,"");call.textContent="Call recipient";call.style.cssText="display:inline-block;margin:4px 0 8px;color:#735b2d;font-weight:700";
+        card.append(recipientLine,call);
+      }else{
+        recipientLine.textContent="Recipient contact details are not available yet. Refresh or contact TIMOVO support.";
+        card.appendChild(recipientLine);
+      }
+    }
     const tripTiming=document.createElement("p");
     tripTiming.className="muted";
     const timingParts=[];
