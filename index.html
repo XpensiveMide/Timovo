@@ -10311,6 +10311,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
   <div id="driverWeeklyGoals"></div>
+  <div id="driverDemandInsights" aria-live="polite"></div>
   <div id="driverOpenBookings" role="region" aria-label="Available driver booking requests" aria-live="polite" aria-atomic="false"></div>
   <div id="driverActiveTrips" role="region" aria-label="Driver active trips" aria-live="polite" aria-atomic="false"></div>
   <div id="driverCompletedTrips"></div>
@@ -10593,6 +10594,29 @@ async function loadDriverDashboard() {
   document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
   await loadDriverWeeklyGoals();
   if(!dashboardIsCurrent())return;
+  const demandPanel=document.getElementById("driverDemandInsights");
+  if(demandPanel){
+    demandPanel.innerHTML="";
+    const {data:demand,error:demandError}=await db.rpc("driver_get_local_demand_pulse");
+    if(!dashboardIsCurrent())return;
+    const card=document.createElement("section");
+    card.className="bookingitem";
+    card.style.cssText="margin:10px 0;padding:13px;border:1px solid #dce5df;border-radius:13px;background:#fbfdf9";
+    const title=document.createElement("strong");title.textContent="Local demand pulse";card.appendChild(title);
+    const detail=document.createElement("p");detail.className="muted";
+    if(demandError){detail.textContent="Local demand is temporarily unavailable. Refresh to try again.";}
+    else if(!demand?.available){detail.textContent=demand?.reason||"Set your operating town to see local demand.";}
+    else{
+      const labels={insufficient:"Not enough recent requests to show a reliable demand level",steady:"Steady local demand",busy:"Busy local demand",high:"High local demand"};
+      detail.textContent=demand.city+", "+demand.state+" · "+(labels[demand.demand_level]||"Demand information available")+" · Last "+Number(demand.window_hours||6)+" hours";
+      if(demand.total_requests!==null&&demand.total_requests!==undefined)detail.textContent+=" · "+demand.total_requests+" requests";
+      const privacy=document.createElement("small");privacy.className="muted";privacy.textContent="Area-level estimates only. Passenger names, pickup pins and individual trip locations are never shown here.";card.appendChild(detail);card.appendChild(privacy);
+      if(demand.car_ride_requests!==null&&demand.car_ride_requests!==undefined){const car=document.createElement("p");car.className="muted";car.textContent="Car ride requests: "+demand.car_ride_requests;card.appendChild(car);}
+      if(demand.motorcycle_parcel_requests!==null&&demand.motorcycle_parcel_requests!==undefined){const parcel=document.createElement("p");parcel.className="muted";parcel.textContent="Motorcycle parcel requests: "+demand.motorcycle_parcel_requests;card.appendChild(parcel);}
+    }
+    if(demandError||!demand?.available)card.appendChild(detail);
+    demandPanel.appendChild(card);
+  }
 
   application.innerHTML = `
     <h3 class="driver-section-title"><img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=180&q=80" alt="" loading="lazy">Your operating location</h3>
