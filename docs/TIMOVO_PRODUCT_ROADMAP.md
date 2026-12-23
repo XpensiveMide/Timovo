@@ -12,8 +12,8 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 
 ## Product principles
 
-1. Passenger and driver choice must coexist with intelligent matching.
-2. Drivers set an initial fare; passengers may counteroffer; drivers may respond. The driver minimum fare remains private and protected.
+1. Passenger choice among eligible driver-set fares must coexist with intelligent matching.
+2. Drivers set their route fare; passengers compare offers and accept or decline. Do not introduce passenger-first counteroffers. The driver minimum fare remains private and protected.
 3. Only verified, eligible drivers and currently approved vehicles may receive dispatch opportunities or start trips.
 4. AI may interpret and prepare requests, but must not invent availability, prices, routes, drivers or confirmations, and must never silently book or dispatch.
 5. Safety, privacy, consent and clear human escalation take priority over growth.
@@ -25,7 +25,7 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 
 ### Implemented
 - Passenger booking and driver fare offers.
-- Passenger counteroffers and driver counter-responses.
+- Driver-set fare offers; passengers compare eligible offers and accept or decline.
 - Driver minimum-fare protection in private database storage.
 - Driver, vehicle, service-area and document eligibility checks before dispatch.
 - Scheduled booking windows and trip lifecycle controls.
@@ -176,3 +176,32 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 5. Complete courier, intercity and freight verticals.
 6. Build incident operations, lost-property and support tooling.
 7. Run full release tests before any public launch or live payment activation.
+
+
+## Release record — 23 December 2026
+
+- Fixed recipient parcel PIN attempt persistence. A wrong PIN now returns a structured `PIN_MISMATCH` response after incrementing the counter, allowing PostgreSQL to commit the failed attempt instead of rolling it back with an exception.
+- Five failed recipient PIN attempts now return `PIN_LOCKED` and require TIMOVO support intervention. The PIN is never returned to the driver.
+- Updated the driver handover UI to show remaining attempts and the lockout message.
+- Added the motorcycle parcel regression test to push and pull-request CI paths; the workflow now executes it.
+- CI run 2383 passed all checks, including inline-JavaScript syntax, infrastructure headers, driver supply readiness, launch readiness, city/service dispatch gates and parcel PIN lockout checks.
+- Applied the parcel PIN persistence migration to the production Supabase project and verified the live function returns JSONB with the structured mismatch/lockout branches.
+- Updated project documentation to reflect Cloudflare Pages + GitHub + Supabase. Netlify is not part of TIMOVO's deployment workflow.
+
+## Competitor parity work still required
+
+These are product gaps, not claims of shipped functionality:
+- Demand heat maps and safe driver repositioning suggestions based on real aggregated demand.
+- A full itemised driver ledger: gross fares, platform fees, tips, adjustments, refunds, payout batches and actual settlement reconciliation.
+- Funded driver incentives and transparent eligibility; fuel/maintenance partner offers only after real partners exist.
+- Women-for-women matching only where a sufficient verified driver cohort and privacy-safe matching controls exist.
+- Automated unusual-stop and route-deviation detection, safe SOS escalation, trusted-contact notifications and a genuinely staffed incident operation.
+- Complete courier operations: concurrent jobs, photo/signature proof, parcel condition evidence, claims/damage workflow and a verified courier support process.
+- Intercity routing and distance-based pricing, driver return-trip preferences and destination-market compliance.
+- Freight capacity, vehicle/fleet management and corporate accounts.
+- Passenger loyalty, referrals, service-recovery credits and family/group tools with funded rules and anti-fraud controls.
+- Scheduled-booking reminders, missed-pickup handling, rescheduling and fair cancellation/refund recovery.
+- Masked in-app calling, secure voice notes/video calls where feasible, accessibility, low-data resilience and Yoruba/Pidgin/local-language support.
+- Clear two-sided conduct rules, cancellation protections, case ownership and measurable support response times.
+
+The driver-set-fare model remains the product decision; inDrive-style passenger-first negotiation is not to be added without an explicit product change. Do not enable financial rewards without a funded budget and published terms. Do not claim 24/7 safety response until staffing and escalation are operational.
