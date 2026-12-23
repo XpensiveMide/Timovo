@@ -8,6 +8,7 @@ on:
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
       - 'scripts/test_fairfare_route_contract.mjs'
+      - 'supabase/functions/fairfare-quote-context/**'
       - '.github/workflows/fairfare-engine.yml'
   pull_request:
     paths:
@@ -34,6 +35,10 @@ jobs:
         run: |
           node --check fairfare-engine.js
           node --check fairfare-route-contract.js
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+      - name: Type-check authenticated FairFare Edge Function
+        run: deno check supabase/functions/fairfare-quote-context/index.ts
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs
       - name: Run provider-neutral route contract tests
