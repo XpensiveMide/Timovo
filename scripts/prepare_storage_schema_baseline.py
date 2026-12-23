@@ -112,6 +112,7 @@ for policy in snapshot["policies"]:
     statements.append(f"DROP POLICY IF EXISTS {ident(policy['name'])} ON {ident(policy['schema'])}.{ident(policy['table'])};")
     statements.append(statement + ";")
 
+statements.append("COMMIT;")
 out = Path(os.environ.get("TIMOVO_STORAGE_BASELINE_OUTPUT", "/tmp/timovo-storage-baseline.sql"))
 out.write_text("\n".join(statements) + "\n", encoding="utf-8")
 print(
