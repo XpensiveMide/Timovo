@@ -151,6 +151,35 @@ jobs:
               -f "supabase/migrations/$migration"
           done
 
+      - name: Verify duplicate Paystack refund submissions are reconcile-only
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            fn text;
+          BEGIN
+            SELECT lower(pg_get_functiondef('public.admin_claim_trip_refund_submission(uuid)'::regprocedure)) INTO fn;
+            IF position('private.timovo_session_is_active()' in fn) = 0
+              OR position('aal2' in fn) = 0
+              OR position('public.admin_users' in fn) = 0
+              OR position('for update' in fn) = 0 THEN
+              RAISE EXCEPTION 'Refund claim must retain active-session, administrator MFA, and row-lock protections';
+            END IF;
+            IF position('v_request.provider_refund_id is not null' in fn) = 0
+              OR position("then 'reconcile' else 'submit' end" in fn) = 0 THEN
+              RAISE EXCEPTION 'An existing provider refund ID must force reconciliation instead of another provider submission';
+            END IF;
+            IF position("v_request.status in ('processing','needs_attention','processed')" in fn) = 0
+              OR position("v_action := 'reconcile'" in fn) = 0 THEN
+              RAISE EXCEPTION 'In-flight and completed refund states must remain reconciliation-only';
+            END IF;
+          END
+          $check$;
+          SQL
+
       - name: Apply and validate single-active-session security on full schema
         if: steps.source.outputs.available == 'true'
         shell: bash
