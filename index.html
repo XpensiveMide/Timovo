@@ -12005,7 +12005,8 @@ async function loadDriverOpenBookings() {
         send.disabled = true;
         send.textContent = "Checking driver-protection estimate…";
         try {
-          const { data: quote, error: quoteError } = await db.functions.invoke("fairfare-quote", {
+          const quoteFunction=job.service_type==="express"&&String(job.vehicle_type||"").toLowerCase()==="motorcycle"?"fairfare-motorcycle-quote":"fairfare-quote";
+          const { data: quote, error: quoteError } = await db.functions.invoke(quoteFunction, {
             body: { bookingId: job.id, vehicleId: vehicleSelect.value }
           });
           if(!isCurrent())return;
@@ -12024,7 +12025,7 @@ async function loadDriverOpenBookings() {
             " · TIMOVO fee at minimum "+money(quote.platformFeeAtMinimum)+
             " · Driver net at minimum "+money(quote.driverNetAtMinimum)+
             " · Protected minimum "+money(minimum)+
-            " · Route "+quote.route.distanceKm+" km / "+quote.route.durationMinutes+" min, plus your "+quote.driverTimeBufferMinutes+" min time buffer and "+quote.driverFuelBufferPercent+"% extra-fuel allowance. No live traffic feed."
+            " · Route "+quote.route.distanceKm+" km / "+quote.route.durationMinutes+" min, plus your "+(quote.driverTimeBufferMinutes??0)+" min time buffer and "+(quote.fuelBufferPercent??quote.driverFuelBufferPercent??0)+"% extra-fuel allowance."+(quote.parcelHandlingMinutes?" Parcel handling: "+quote.parcelHandlingMinutes+" min.":"")+" "+(quote.route.betaWarning||"No live traffic feed.");
           if(amount+0.001<minimum){
             statusMessage("Your fare is below the protected minimum of "+money(minimum)+". Increase it to protect your estimated operating costs and target earnings.");
             fare.min=String(minimum);
@@ -12044,6 +12045,7 @@ async function loadDriverOpenBookings() {
             "Driver net at minimum: "+money(quote.driverNetAtMinimum),
             "Protected minimum fare: "+money(minimum),
             "Route estimate: "+quote.route.distanceKm+" km · "+quote.route.durationMinutes+" minutes",
+            ...(quote.parcelHandlingMinutes?["Parcel handling allowance: "+quote.parcelHandlingMinutes+" minutes","Motorcycle route warning: "+quote.route.betaWarning]:[]),
             "Your traffic / pickup-wait buffer: "+quote.driverTimeBufferMinutes+" minutes",
             "Your extra-fuel allowance: "+quote.driverFuelBufferPercent+"%",
             "Estimated driving time with your buffer: "+quote.estimatedDurationWithBufferMinutes+" minutes",
@@ -12344,7 +12346,8 @@ async function loadDriverVehiclesInternal() {
       ["vehicle_access_cost_per_trip","Rental, finance or vehicle-owner charge per trip (₦)",1],
       ["target_driver_earnings","Target earnings for a trip (₦)",1],
       ["trip_time_buffer_minutes","Extra traffic / pickup-wait time per trip (minutes, 0–180)",1],
-      ["fuel_buffer_percent","Extra fuel allowance for congestion / idling (%, 0–100)",1]
+      ["fuel_buffer_percent","Extra fuel allowance for congestion / idling (%, 0–100)",1],
+      ["parcel_handling_minutes","Parcel loading / handover time (motorcycle delivery only, minutes)",1]
     ];
     const costControls={};
     costFields.forEach(([key,label,step])=>{
@@ -12371,7 +12374,7 @@ async function loadDriverVehiclesInternal() {
     (async()=>{
       const profileOwner=currentUser?.id||null;
       const {data:profile,error:profileError}=await db.from("vehicle_cost_profiles")
-        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,fuel_type")
+        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,parcel_handling_minutes,fuel_type")
         .eq("vehicle_id",v.id).maybeSingle();
       if(!isCurrent()||currentUser?.id!==profileOwner||!costDetails.isConnected)return;
       if(profileError){costStatus.textContent="Saved cost data could not be loaded. Check your connection; no values were changed.";costSave.disabled=true;return;}
@@ -12387,7 +12390,7 @@ async function loadDriverVehiclesInternal() {
           const raw=costControls[key].value.trim();
           const value=Number(raw);
           if(raw===""||!Number.isFinite(value)||value<0||((key==="litres_per_100km"||key==="driver_time_value_per_hour"||key==="target_driver_earnings")&&value<=0)||(key==="trip_time_buffer_minutes"&&value>180)||(key==="fuel_buffer_percent"&&value>100)){
-            costStatus.textContent="Enter every value. Fuel consumption, time value and target earnings must be positive; time buffer must be 0–180 minutes and fuel buffer 0–100%.";return;
+            costStatus.textContent="Enter every value. Fuel consumption, time value and target earnings must be positive; time buffer must be 0–180 minutes, fuel buffer 0–100%, and parcel handling time 0–120 minutes (enter a positive value for motorcycle delivery).";return;
           }
           values[key]=value;
         }
