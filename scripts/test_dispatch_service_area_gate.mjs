@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const root=new URL("../",import.meta.url);
+const migration=fs.readFileSync(new URL("supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql",root),"utf8");
+const report=fs.readFileSync(new URL("docs/market-research-launch-readiness-2026-12-23.md",root),"utf8");
+assert.match(migration,/private\.timovo_service_area_compliance_snapshot/);
+assert.match(migration,/create trigger timovo_guard_driver_offer_service_area[\s\S]*before insert on public\.driver_offers/i);
+assert.match(migration,/create trigger timovo_guard_booking_assignment_service_area[\s\S]*before update of driver_id,vehicle_id,status on public\.bookings/i);
+assert.match(migration,/old\.driver_id is not null or new\.driver_id is null/);
+assert.match(migration,/all local legal, permit, insurance, safety and support evidence is verified/i);
+assert.match(migration,/car_ride/);
+assert.match(migration,/motorcycle_parcel/);
+assert.match(migration,/revoke all on function private\.timovo_service_area_dispatch_approved\(text,text,text\)\s+from public,anon,authenticated/i);
+assert.match(migration,/revoke all on function private\.timovo_guard_driver_offer_service_area\(\)\s+from public,anon,authenticated/i);
+assert.match(migration,/revoke all on function private\.timovo_guard_booking_assignment_service_area\(\)\s+from public,anon,authenticated/i);
+assert.match(report,/dispatch is blocked until the relevant city\/service approvals are recorded/i);
+console.log("TIMOVO city/service dispatch approval gates passed.");
