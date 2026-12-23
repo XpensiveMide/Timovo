@@ -181,6 +181,23 @@ jobs:
               IF to_regprocedure('public.customer_get_assigned_vehicle_decision(uuid)') IS NULL THEN
                 RAISE EXCEPTION 'Missing customer_get_assigned_vehicle_decision RPC';
               END IF;
+              IF to_regprocedure('public.timovo_require_passenger_vehicle_approval()') IS NULL THEN
+                RAISE EXCEPTION 'Missing passenger vehicle approval trip-start guard';
+              END IF;
+              IF has_table_privilege('anon','public.booking_vehicle_approvals','SELECT')
+                OR has_table_privilege('anon','public.booking_vehicle_approvals','INSERT')
+                OR has_table_privilege('authenticated','public.booking_vehicle_approvals','SELECT')
+                OR has_table_privilege('authenticated','public.booking_vehicle_approvals','INSERT')
+                OR has_table_privilege('authenticated','public.booking_vehicle_approvals','UPDATE')
+                OR has_table_privilege('authenticated','public.booking_vehicle_approvals','DELETE') THEN
+                RAISE EXCEPTION 'Passenger vehicle decisions must be accessed only through the guarded RPCs';
+              END IF;
+              IF has_function_privilege('anon','public.customer_review_assigned_vehicle(uuid,text)','EXECUTE')
+                OR has_function_privilege('anon','public.customer_get_assigned_vehicle_decision(uuid)','EXECUTE')
+                OR NOT has_function_privilege('authenticated','public.customer_review_assigned_vehicle(uuid,text)','EXECUTE')
+                OR NOT has_function_privilege('authenticated','public.customer_get_assigned_vehicle_decision(uuid)','EXECUTE') THEN
+                RAISE EXCEPTION 'Passenger vehicle approval RPC permissions are incorrect';
+              END IF;
               IF to_regclass('public.vehicles') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.vehicles';
               END IF;
