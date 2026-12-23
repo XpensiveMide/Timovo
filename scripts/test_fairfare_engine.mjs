@@ -25,7 +25,7 @@ const result = calculate({
     tripOverhead: 100
   },
   market: {
-    fuel: { pricePerLitre: 1000, updatedAt: new Date(now - 3600000).toISOString() },
+    fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() },
     maintenanceIndex: { multiplier: 1.25, updatedAt: new Date(now - 3600000).toISOString() },
     fuelFallbackPerLitre: 900
   },
@@ -60,7 +60,7 @@ const delivery = calculate({
     targetDriverEarnings: 500,
     tripOverhead: 0
   },
-  market: { fuel: { pricePerLitre: 950, updatedAt: new Date(now - 3600000).toISOString() } },
+  market: { fuel: { pricePerLitre: 950, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } },
   delivery: { handlingCost: 100, sizeWeightSurcharge: 150 },
   commissionRate: 0.08
 });
@@ -86,11 +86,83 @@ const incompleteProfile = calculate({
     tripOverhead: 0,
     targetDriverEarnings: 0
   },
-  market: { fuel: { pricePerLitre: 1000, updatedAt: new Date(now - 3600000).toISOString() } }
+  market: { fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } }
 });
 assert.equal(incompleteProfile.fareFloorReady, false);
 assert.equal(incompleteProfile.protectsDriverFloor, false);
 
 assert.throws(() => calculate({ serviceType: "unknown", route: { distanceKm: 1 } }));
 assert.throws(() => calculate({ serviceType: "car_ride", route: { distanceKm: 0 } }));
+
+const invalidMissingCost = calculate({
+  serviceType: "car_ride",
+  now,
+  route: {
+    source: "test-routing-provider",
+    updatedAt: new Date(now - 5 * 60000).toISOString(),
+    distanceKm: 5,
+    durationMin: 20
+  },
+  vehicle: { litresPer100Km: 8 },
+  costs: {
+    maintenancePerKm: null,
+    depreciationPerKm: "",
+    driverTimeValuePerHour: 1000,
+    tripOverhead: 0,
+    targetDriverEarnings: 1000
+  },
+  market: { fuel: { pricePerLitre: 1000, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() } }
+});
+assert.equal(invalidMissingCost.fareFloorReady, false);
+assert.equal(invalidMissingCost.protectsDriverFloor, false);
+
+const unsourcedFuel = calculate({
+  serviceType: "car_ride",
+  now,
+  route: {
+    source: "test-routing-provider",
+    updatedAt: new Date(now - 5 * 60000).toISOString(),
+    distanceKm: 5,
+    durationMin: 20
+  },
+  vehicle: { litresPer100Km: 8 },
+  costs: {
+    maintenancePerKm: 10,
+    depreciationPerKm: 10,
+    driverTimeValuePerHour: 1000,
+    tripOverhead: 0,
+    targetDriverEarnings: 1000
+  },
+  market: { fuel: { pricePerLitre: 1000, updatedAt: new Date(now - 3600000).toISOString() } }
+});
+assert.equal(unsourcedFuel.fareFloorReady, false);
+assert.equal(unsourcedFuel.protectsDriverFloor, false);
+
+for (const commissionRate of [0, 0.08, 0.2, 0.25]) {
+  const protectedFare = calculate({
+    serviceType: "car_ride",
+    now,
+    route: {
+      source: "test-routing-provider",
+      updatedAt: new Date(now - 5 * 60000).toISOString(),
+      distanceKm: 7.3,
+      durationMin: 31
+    },
+    vehicle: { litresPer100Km: 8.4 },
+    costs: {
+      maintenancePerKm: 17.25,
+      depreciationPerKm: 22.15,
+      driverTimeValuePerHour: 1350,
+      tripOverhead: 33.33,
+      targetDriverEarnings: 1777.77
+    },
+    market: {
+      fuel: { pricePerLitre: 1234.56, currency: "NGN", source: "verified test source", updatedAt: new Date(now - 3600000).toISOString() }
+    },
+    commissionRate
+  });
+  assert.equal(protectedFare.fareFloorReady, true);
+  assert.ok(protectedFare.driverNetAtFloor + 1e-9 >= protectedFare.driverRequiredNet);
+}
+
 console.log("FairFare engine tests passed.");
