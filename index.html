@@ -12872,6 +12872,9 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <h3 style="margin-top:24px">Passenger and driver safety reports</h3>
   <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
   <div id="adminSafetyReports"></div>
+  <h3 style="margin-top:24px">Legal & safety launch approvals</h3>
+  <p class="muted">Track each city's legal, insurance, driver, vehicle, safety, emergency and support checks separately for car rides and motorcycle parcels. An approval requires evidence or a written reason. This register does not itself grant a government permit or switch services on.</p>
+  <div id="adminAreaCompliance"></div>
   <h3 style="margin-top:24px">Nationwide service areas</h3>
   <p class="muted">Activate an area only when local drivers and support are ready. Deactivating an area takes its regist
 }
@@ -13419,6 +13422,63 @@ document.getElementById("securityChecklistButton")?.addEventListener("click", ()
     details.hidden ? "Show security review checklist" : "Hide security review checklist";
 });
 
+async function loadAdminAreaCompliance(messageBox){
+ const area=document.getElementById("adminAreaCompliance"),adminId=currentUser?.id||null,loadId=adminDashboardLoadSequence;
+ const isCurrent=()=>!!adminId&&currentUser?.id===adminId&&window.timovoAccountRole==="admin"&&loadId===adminDashboardLoadSequence&&area?.isConnected;
+ if(!isCurrent())return;
+ area.textContent="Loading MFA-protected legal and safety approvals...";
+ const {data:rows,error}=await db.rpc("admin_list_service_area_compliance");
+ if(!isCurrent())return;
+ if(error||!Array.isArray(rows)){area.textContent="Compliance register unavailable. Complete administrator MFA and refresh.";return;}
+ const details=document.createElement("details");details.className="bookingitem";details.style.margin="8px 0";
+ const summary=document.createElement("summary");summary.textContent="Open city-by-city compliance register · "+rows.length+" service checks";summary.style.cursor="pointer";summary.style.fontWeight="800";
+ const body=document.createElement("div");body.style.cssText="display:grid;gap:10px;margin-top:12px";
+ const citySelect=document.createElement("select");citySelect.setAttribute("aria-label","Compliance city");
+ const cities=[...new Map(rows.map(x=>[x.city_id,{id:x.city_id,city:x.city,state:x.state}])).values()];
+ cities.forEach(city=>{const o=document.createElement("option");o.value=city.id;o.textContent=city.city+", "+city.state;citySelect.appendChild(o);});
+ const modeSelect=document.createElement("select");modeSelect.setAttribute("aria-label","Compliance service type");
+ [["car_ride","Car ride-hailing"],["motorcycle_parcel","Motorcycle parcel delivery"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;modeSelect.appendChild(o);});
+ const checks=[["legal_authority","Legal authority and regulatory review"],["local_permits","State and local permits / operating approvals"],["insurance_liability","Passenger, driver and third-party insurance / liability"],["driver_verification","Driver identity, licence and background checks"],["vehicle_roadworthiness","Vehicle registration, insurance and roadworthiness"],["safety_plan","Operational safety plan and incident handling"],["emergency_response","Emergency escalation and response procedures"],["customer_support","Customer support coverage and complaint handling"]];
+ const fields=document.createElement("div");fields.style.cssText="display:grid;gap:9px";
+ const noteInputs=new Map(),statusInputs=new Map();
+ checks.forEach(([key,label])=>{
+  const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.55fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #e5e9e4";
+  const name=document.createElement("strong");name.textContent=label;name.style.fontSize="12px";
+  const select=document.createElement("select");select.setAttribute("aria-label",label+" status");
+  [["pending","Pending"],["approved","Approved with evidence"],["not_required","Not required · justify"],["rejected","Rejected / blocked"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;select.appendChild(o);});
+  const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Evidence reference or reason (required for approved / not required)";note.setAttribute("aria-label",label+" evidence or reason");note.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";
+  row.append(name,select,note);fields.appendChild(row);statusInputs.set(key,select);noteInputs.set(key,note);
+ });
+ const generalNotes=document.createElement("textarea");generalNotes.rows=2;generalNotes.maxLength=3000;generalNotes.placeholder="Additional city/service notes, official contact, regulator correspondence reference...";
+ const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="Save compliance review";
+ const status=document.createElement("p");status.className="muted";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+ const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px";controls.append(citySelect,modeSelect);
+ body.append(controls,fields,generalNotes,save,status);details.append(summary,body);area.innerHTML="";area.appendChild(details);
+ const loadSelected=()=>{
+  const row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value),saved=row?.checks||{};
+  checks.forEach(([key])=>{statusInputs.get(key).value=saved[key]?.status||"pending";noteInputs.get(key).value=saved[key]?.note||"";});
+  generalNotes.value=row?.notes||"";
+  status.textContent=row?.updated_at?"Last saved: "+new Date(row.updated_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"No review saved. All checks start as pending.";
+ };
+ citySelect.addEventListener("change",loadSelected);modeSelect.addEventListener("change",loadSelected);
+ save.onclick=async()=>{
+  if(!isCurrent()||save.disabled)return;
+  const checksPayload={};checks.forEach(([key])=>{checksPayload[key]={status:statusInputs.get(key).value,note:noteInputs.get(key).value.trim()};});
+  save.disabled=true;save.textContent="Saving...";status.textContent="Verifying administrator session and saving audit record...";
+  try{
+   const {data,error}=await db.rpc("admin_upsert_service_area_compliance",{p_city_id:citySelect.value,p_service_mode:modeSelect.value,p_checks:checksPayload,p_notes:generalNotes.value.trim()});
+   if(!isCurrent())return;
+   if(error){status.textContent="Not saved: "+error.message;return;}
+   const row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value);
+   if(row){row.checks=checksPayload;row.notes=generalNotes.value.trim();row.updated_at=data?.updated_at||new Date().toISOString();}
+   status.textContent="Compliance review saved to the restricted audit register. This is an internal record, not regulatory approval.";
+   summary.textContent="Open city-by-city compliance register · "+rows.length+" service checks · saved";
+   if(messageBox)messageBox.textContent="City compliance review saved.";
+  }catch(_){status.textContent="Save could not be confirmed. Refresh the register before retrying.";}
+  finally{if(isCurrent()){save.disabled=false;save.textContent="Save compliance review";}}
+ };
+ loadSelected();
+}
 async function loadAdminServiceAreas(messageBox) {
   const area = document.getElementById("adminServiceAreas");
   area.textContent = "Loading Nigerian service areas...";
@@ -14702,6 +14762,7 @@ async function loadAdminDashboard() {
   await loadAdminVehicleReviews(messageBox);
   await loadAdminSafetyReports(messageBox);
   await loadAdminServiceAreas(messageBox);
+  await loadAdminAreaCompliance(messageBox);
 
   const { data: drivers, error } = await db
     .from("drivers")
