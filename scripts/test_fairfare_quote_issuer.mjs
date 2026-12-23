@@ -111,3 +111,8 @@ for(const part of ['const isMotorcycle=["motorcycle","bike"]','const requiredCos
 
 const readinessTightening=readFileSync("supabase/migrations/20261223072000_tighten_motorcycle_fairfare_readiness.sql","utf8").toLowerCase();
 assert.ok(readinessTightening.includes("p.parcel_handling_minutes > 0")&&readinessTightening.includes("p.parcel_handling_minutes <= 120"),"Readiness must not count motorcycle profiles without valid positive parcel-handling time");
+
+const bufferReadiness=readFileSync("supabase/migrations/20261223073000_require_fare_buffers_in_readiness.sql","utf8").toLowerCase();
+assert.ok(bufferReadiness.includes("p.trip_time_buffer_minutes is not null")&&bufferReadiness.includes("p.trip_time_buffer_minutes between 0 and 180"),"Readiness must require the same valid driver time buffer as the quote issuer");
+assert.ok(bufferReadiness.includes("p.fuel_buffer_percent is not null")&&bufferReadiness.includes("p.fuel_buffer_percent between 0 and 100"),"Readiness must require the same valid fuel buffer as the quote issuer");
+assert.ok(bufferReadiness.includes("p.vehicle_access_cost_per_trip is not null"),"Readiness must require a stored per-trip vehicle access cost");
