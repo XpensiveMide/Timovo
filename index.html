@@ -11603,7 +11603,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       const deliveredButton=document.createElement("button");deliveredButton.type="button";deliveredButton.className="primary";deliveredButton.textContent="Confirm recipient handover";
       const pinInput=document.createElement("input");pinInput.inputMode="numeric";pinInput.maxLength=6;pinInput.placeholder="6-digit recipient PIN";pinInput.setAttribute("aria-label","Recipient delivery PIN");
       deliveredButton.onclick=async()=>{if(!isCurrent()||deliveredButton.disabled)return;if(!/^\\d{6}$/.test(pinInput.value.trim())){deliveryStatus.textContent="Enter the six-digit PIN supplied by the recipient.";return;}deliveredButton.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:"delivered",p_delivery_pin:pinInput.value.trim()});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Handover not confirmed. Check the recipient PIN and try again.";return;}deliveryStatus.textContent="Recipient PIN verified. Parcel delivery confirmed.";pinInput.disabled=true;deliveredButton.remove();}finally{if(isCurrent()&&deliveredButton.isConnected)deliveredButton.disabled=false;}};
-      if(trip.status!=="completed"){deliveryPanel.append(deliveryStatus,deliveryActions,pinInput,deliveredButton);card.appendChild(deliveryPanel);}
+      deliveryPanel.append(deliveryStatus,deliveryActions,pinInput,deliveredButton);card.appendChild(deliveryPanel);
     }
     const passengerCheck=document.createElement("p");passengerCheck.className="muted";
     passengerCheck.style.cssText="margin:8px 0;padding:10px;border-radius:10px;background:#f4f6f8";
