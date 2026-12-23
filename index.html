@@ -12452,6 +12452,14 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
     <p class="muted" id="adminRefundStatus" aria-live="polite">Waiting for administrator verification...</p>
     <div id="adminRefundList"></div>
   </section>
+  <details class="bookingitem" id="adminDriverProtectionQueue" style="margin:14px 0">
+    <summary style="cursor:pointer;font-weight:850">Driver protection reviews · cancellations and payment disputes</summary>
+    <p class="muted">MFA-protected review queue. A driver cancellation is not automatically treated as driver fault. A dispute can only be marked paid when a transfer reference is supplied.</p>
+    <button class="secondary" id="refreshAdminDriverProtection" type="button">Refresh driver protection queue</button>
+    <p class="muted" id="adminDriverProtectionStatus" aria-live="polite">Waiting for administrator verification...</p>
+    <div id="adminDriverCancellationReviews"></div>
+    <div id="adminDriverPaymentDisputes"></div>
+  </details>
   <section class="bookingitem" id="adminAiPanel" style="display:none;margin:14px 0;border:1px solid rgba(198,243,106,.25)">
     <h3>Administrator AI operations aide</h3>
     <p class="muted">MFA-protected guidance for recruitment, service readiness, safety procedures and operations planning. It cannot access private records or execute admin actions.</p>
