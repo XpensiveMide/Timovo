@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/20261223043500_support_case_audit_and_admin_triage.sql"
       - "supabase/migrations/20261223043600_support_case_admin_activity_timeline.sql"
       - "supabase/migrations/20261223043700_preserve_support_internal_notes_after_admin_deletion.sql"
+      - "supabase/migrations/20261223043800_support_case_high_priority_tier.sql"
       - "supabase/tests/support_case_triage_test.sql"
       - ".github/workflows/support-case-triage-regression.yml"
   pull_request:
@@ -65,6 +66,7 @@ jobs:
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223043500_support_case_audit_and_admin_triage.sql
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223043600_support_case_admin_activity_timeline.sql
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223043700_preserve_support_internal_notes_after_admin_deletion.sql
+          psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223043800_support_case_high_priority_tier.sql
       - name: Verify customer isolation and support lifecycle
         env:
           PGPASSWORD: postgres
