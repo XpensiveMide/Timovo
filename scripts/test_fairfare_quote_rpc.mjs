@@ -29,3 +29,7 @@ for (const fragment of required) {
 }
 assert.ok(!/grant execute on function[^;]+to anon/i.test(migration), "Anonymous users must not execute quote submission.");
 console.log("FairFare quote-enforced offer RPC contract tests passed.");
+
+const serviceMatchMigration=readFileSync("supabase/migrations/20261223054500_match_fairfare_quote_to_booking_service.sql","utf8").toLowerCase();
+for(const fragment of ["v_booking.service_type = 'ride'","v_quote.service_type = 'car_ride'","v_booking.service_type = 'express'","v_booking.vehicle_type)) = 'motorcycle'","v_quote.service_type = 'motorcycle_delivery'","fairfare quote service does not match"])
+ assert.ok(serviceMatchMigration.includes(fragment),"Missing quote-to-service binding: "+fragment);
