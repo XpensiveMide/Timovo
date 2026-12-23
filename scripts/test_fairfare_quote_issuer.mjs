@@ -29,7 +29,7 @@ for (const part of [
 assert.ok(!source.includes("admin.schema(\"private\")"), "Private schema must not be accessed through exposed PostgREST schema.");
 console.log("FairFare quote issuer contract tests passed.");
 
-const quoteOfferMigration=readFileSync("supabase/migrations/20261223015100_fairfare_quote_enforced_offer_rpc.sql","utf8").toLowerCase();
+const quoteOfferMigration=readFileSync("supabase/migrations/20261223070000_bind_fairfare_quote_to_booking_service.sql","utf8").toLowerCase();
 assert.ok(quoteOfferMigration.includes("v_booking.service_type = 'ride' and v_quote.service_type <> 'car_ride'"),"Car quotes must only authorize car ride bookings.");
 assert.ok(quoteOfferMigration.includes("v_booking.service_type = 'express' and v_quote.service_type <> 'motorcycle_delivery'"),"Motorcycle quotes must only authorize express parcel bookings.");
 assert.ok(quoteOfferMigration.includes("v_booking.service_type not in ('ride', 'express')"),"Unknown service types must fail closed.");
