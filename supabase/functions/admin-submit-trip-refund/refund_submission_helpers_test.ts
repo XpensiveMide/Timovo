@@ -35,7 +35,7 @@ Deno.test("authoritative refund total requires two identical scans and uses obse
  let refundCalls=0;
  const fake:typeof fetch=async(input)=>{
   const u=String(input);
-  if(u.includes("/transaction/verify/"))return Response.json({status:true,data:{id:77,reference:claim.payment_reference,amount:100000,currency:"NGN",status:"success"}});
+  if(u.includes("/transaction/verify/"))return Response.json({status:true,data:{id:77,reference:claim.payment_reference,amount:100000,currency:"NGN",status:"success",domain:"test"}});
   refundCalls++;
   return Response.json({status:true,data:[{id:91,transaction:77,amount:25000,currency:"NGN",status:"processed",updatedAt:"2026-01-01T10:00:00Z"}]});
  };
@@ -47,7 +47,7 @@ Deno.test("authoritative refund total rejects changing paginated history",async(
  let refundCalls=0;
  const fake:typeof fetch=async(input)=>{
   const u=String(input);
-  if(u.includes("/transaction/verify/"))return Response.json({status:true,data:{id:77,reference:claim.payment_reference,amount:100000,currency:"NGN",status:"success"}});
+  if(u.includes("/transaction/verify/"))return Response.json({status:true,data:{id:77,reference:claim.payment_reference,amount:100000,currency:"NGN",status:"success",domain:"test"}});
   refundCalls++;
   return Response.json({status:true,data:[{id:91,transaction:77,amount:refundCalls===1?25000:30000,currency:"NGN",status:"processed",updatedAt:"2026-01-01T10:00:00Z"}]});
  };
