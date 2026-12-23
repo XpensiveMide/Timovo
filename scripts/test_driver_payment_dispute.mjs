@@ -169,10 +169,10 @@ for(const part of [
  'TIMOVO verified driver trip earnings'
 ]) assert.ok(payoutInitiation.includes(part),"Missing trip-earnings initiation safeguard: "+part);
 
-const app=readFileSync("index.html","utf8");
+const appHtml=readFileSync("index.html","utf8");
 for(const part of [
  'admin_list_trip_earnings_payout_candidates',
  'admin_prepare_trip_earnings_payout',
  'adminTripEarningsCandidateRows',
  'Cash trips are deliberately excluded'
-]) assert.ok(app.includes(part),"Missing admin earnings payout queue UI: "+part);
+]) assert.ok(appHtml.includes(part),"Missing admin earnings payout queue UI: "+part);
