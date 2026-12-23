@@ -12,6 +12,8 @@ on:
       - 'supabase/migrations/*fairfare*'
       - 'supabase/functions/fairfare-route/**'
       - 'supabase/functions/fairfare-quote-context/**'
+      - 'supabase/functions/fairfare-quote/**'
+      - 'scripts/test_fairfare_quote_issuer.mjs'
       - 'index.html'
       - '.github/workflows/fairfare-engine.yml'
   pull_request:
@@ -46,6 +48,7 @@ jobs:
       - name: Type-check authenticated FairFare Edge Function
         run: |
           deno check supabase/functions/fairfare-quote-context/index.ts
+          deno check supabase/functions/fairfare-quote/index.ts
           deno check supabase/functions/fairfare-route/index.ts
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs
@@ -53,3 +56,5 @@ jobs:
         run: node scripts/test_fairfare_route_contract.mjs
       - name: Run server-issued quote RPC contract tests
         run: node scripts/test_fairfare_quote_rpc.mjs
+      - name: Run server-issued quote endpoint contract tests
+        run: node scripts/test_fairfare_quote_issuer.mjs
