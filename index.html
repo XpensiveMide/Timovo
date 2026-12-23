@@ -14146,6 +14146,58 @@ async function loadAdminVehicleReviews(messageBox){
  }
 }
 
+async function loadAdminNoShowReports(container,adminId,loadId){
+ const current=()=>!!adminId&&currentUser?.id===adminId&&window.timovoAccountRole==="admin"&&loadId===adminDashboardLoadSequence&&container?.isConnected;
+ if(!current())return;
+ const title=document.createElement("h3");title.textContent="Trip no-show disputes";
+ const intro=document.createElement("p");intro.className="muted";intro.textContent="Evidence-based reports from passengers and drivers. Review each case fairly. No automatic fees or penalties are applied.";
+ const status=document.createElement("p");status.className="muted";status.textContent="Loading dispute reports…";
+ const list=document.createElement("div");
+ const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh no-show reports";
+ refresh.onclick=()=>void loadAdminNoShowReports(container,adminId,loadId);
+ container.append(title,intro,refresh,status,list);
+ try{
+  const {data,error}=await db.rpc("admin_list_trip_no_show_reports");
+  if(!current())return;
+  if(error){status.textContent="No-show dispute queue is unavailable. Confirm your admin MFA session and refresh.";return;}
+  const reports=Array.isArray(data)?data:[];
+  status.textContent=reports.length?reports.length+" no-show report(s) loaded.":"No no-show disputes have been submitted.";
+  reports.forEach(report=>{
+   const card=document.createElement("article");card.className="bookingitem";card.style.margin="10px 0";
+   const heading=document.createElement("strong");heading.textContent=(report.status==="open"?"OPEN · ":"REVIEWED · ")+(report.reporter_role==="driver"?"Driver reported passenger":"Passenger reported driver");
+   const meta=document.createElement("p");meta.className="muted";meta.textContent="Trip "+String(report.booking_id)+" · Submitted "+new Date(report.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});
+   const statement=document.createElement("p");statement.textContent=String(report.statement||"");
+   const evidence=document.createElement("details");const summary=document.createElement("summary");summary.textContent="View arrival and location evidence";const evidenceText=document.createElement("pre");evidenceText.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px";evidenceText.textContent=JSON.stringify(report.evidence||{},null,2);evidence.append(summary,evidenceText);
+   card.append(heading,meta,statement,evidence);
+   if(report.status==="open"){
+    const outcome=document.createElement("select");outcome.setAttribute("aria-label","No-show review outcome");
+    [["confirmed","Confirmed"],["not_confirmed","Not confirmed"],["inconclusive","Inconclusive"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;outcome.appendChild(option);});
+    const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Record a fair review note (10–2,000 characters).";note.style.cssText="display:block;width:100%;margin:8px 0;padding:10px;border:1px solid #dce2e9;border-radius:10px";
+    const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="Save review outcome";
+    const result=document.createElement("p");result.className="muted";
+    save.onclick=async()=>{
+     if(!current()){result.textContent="Admin session changed. Refresh the Control Tower.";return;}
+     if(note.value.trim().length<10){result.textContent="Add a review note of at least 10 characters.";return;}
+     if(!confirm("Save this review outcome? This records the decision but does not apply an automatic fee or penalty."))return;
+     save.disabled=true;result.textContent="Saving review…";
+     try{
+      const {data:resolved,error:resolveError}=await db.rpc("admin_resolve_trip_no_show_report",{p_report_id:report.id,p_outcome:outcome.value,p_admin_note:note.value.trim()});
+      if(!current())return;
+      if(resolveError){result.textContent=resolveError.message||"Review could not be saved. Refresh and verify.";return;}
+      result.textContent="Review saved: "+String(resolved?.outcome||outcome.value)+". Participants have been notified.";
+      await loadAdminNoShowReports(container,adminId,loadId);
+     }catch(_){result.textContent="Connection interrupted. Refresh and verify the report status before retrying.";}
+     finally{if(current())save.disabled=false;}
+    };
+    card.append(outcome,note,save,result);
+   }else{
+    const reviewed=document.createElement("p");reviewed.className="muted";reviewed.textContent="Outcome: "+String(report.outcome||"—")+(report.admin_note?" · "+String(report.admin_note):"");card.appendChild(reviewed);
+   }
+   list.appendChild(card);
+  });
+ }catch(_){if(current())status.textContent="Could not load the no-show dispute queue. Refresh to try again.";}
+}
+
 async function loadAdminSafetyReports(messageBox){
  const loadId=adminDashboardLoadSequence;
  const adminId=currentUser?.id||null;
@@ -14166,6 +14218,7 @@ async function loadAdminSafetyReports(messageBox){
   return aOpen?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at);
  });
  area.innerHTML="";
+ const noShowPanel=document.createElement("section");noShowPanel.className="ct-module";noShowPanel.style.margin="14px 0";area.appendChild(noShowPanel);void loadAdminNoShowReports(noShowPanel,adminId,loadId);
  if(!reports||!reports.length){
   const empty=document.createElement("div");empty.className="ct-module-note";
   empty.innerHTML="<b>No safety reports yet</b>New passenger or driver reports will appear here for confidential review.";
