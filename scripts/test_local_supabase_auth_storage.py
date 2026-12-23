@@ -907,9 +907,12 @@ def main():
         headers = {"apikey": anon}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        code, _, _ = request("GET", upload_url, headers, expected=None)
+        code, payload, raw_payload = request("GET", upload_url, headers, expected=None)
         if expected_success and not (200 <= code < 300):
-            fail(f"{label} could not read its permitted private object (HTTP {code})")
+            fail(
+                f"{label} could not read its permitted private object "
+                f"(HTTP {code}; response={raw_payload[:400]!r})"
+            )
         if not expected_success and 200 <= code < 300:
             fail(f"{label} unexpectedly read another user's private object")
 
