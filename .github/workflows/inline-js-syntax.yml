@@ -19,6 +19,9 @@ on:
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
       - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
+      - 'scripts/test_pwa_installability.mjs'
+      - 'manifests.webmanifest'
+      - 'timovo-app-icon.svg'
       - 'supabase/migrations/20261223130000_admin_safety_triage_acknowledgement.sql'
       - 'supabase/migrations/20261223120000_structured_parcel_claims.sql'
       - 'supabase/migrations/20261223121000_revoke_direct_parcel_claim_writes.sql'
@@ -56,6 +59,9 @@ on:
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
       - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
+      - 'scripts/test_pwa_installability.mjs'
+      - 'manifests.webmanifest'
+      - 'timovo-app-icon.svg'
       - 'supabase/migrations/20261223130000_admin_safety_triage_acknowledgement.sql'
       - 'supabase/migrations/20261223120000_structured_parcel_claims.sql'
       - 'supabase/migrations/20261223121000_revoke_direct_parcel_claim_writes.sql'
@@ -106,6 +112,8 @@ jobs:
           node-version: '22'
       - name: Syntax-check inline JavaScript
         run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Verify installable TIMOVO app configuration
+        run: node scripts/test_pwa_installability.mjs
       - name: Verify production headers and service-worker caching
         run: node scripts/test_infrastructure_headers.mjs
       - name: Verify driver supply and operating coverage
