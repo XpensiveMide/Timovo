@@ -300,7 +300,7 @@ function makeHarness(overrides = {}) {
   const navButton={classList:{remove(){this.removed=true;}}};
   const context={
     latestProfileLoad:0,profilePhotoUploadGeneration:0,latestNotificationsLoad:0,latestChatLoad:0,latestPassengerBookingsLoad:0,
-    latestDriverDashboardLoad:0,latestDriverActiveTripsLoad:0,latestDriverOpenBookingsLoad:0,
+    latestDriverDashboardLoad:0,latestDriverCancellationReviewLoad:0,latestDriverActiveTripsLoad:0,latestDriverOpenBookingsLoad:0,
     latestDriverVerificationDocumentRequest:0,latestDriverVehicleListRequest:0,latestDriverVehicleDocumentRequest:0,
     latestTrustedContactsLoad:0,timovoTrustedContacts:["old"],currentProfileAvatarUrl:"https://old-account.invalid/avatar.jpg",
     profileLoadedUserId:"old-user",sharedLocationBookingIds:new Set(["old"]),
