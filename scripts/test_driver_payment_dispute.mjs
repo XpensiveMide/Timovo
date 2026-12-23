@@ -64,3 +64,7 @@ for(const part of ['"transfer.success": "success"','"transfer.failed": "failed"'
 const reversalMigration=readFileSync("supabase/migrations/20261223043500_reconcile_reversed_driver_transfers.sql","utf8").toLowerCase();
 assert.ok(reversalMigration.includes("p_status='reversed' and v_transfer.purpose='cancellation_compensation'"),"Reversed compensation transfers must be reconciled.");
 assert.ok(reversalMigration.includes("decision_status='approved'"),"A reversed payout must no longer be marked paid.");
+
+assert.ok(app.includes('admin_list_driver_payout_transfers'),"Admin Control Tower must load the payout transfer queue.");
+assert.ok(app.includes("Prepare transfer reference (does not send money)"),"Admin UI must not imply preparing a transfer sends money.");
+assert.ok(app.includes("No funds have been sent."),"Transfer preparation must be distinguished from payment.");
