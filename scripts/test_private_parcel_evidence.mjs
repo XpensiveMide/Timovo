@@ -31,6 +31,8 @@ assert.match(deliveryGate,/s\.delivery_status='delivered'/);
 assert.match(deliveryGate,/e\.evidence_type='recipient_handover'/);
 assert.match(deliveryGate,/join storage\.objects o/);
 assert.match(deliveryGate,/o\.owner_id=v_driver::text/);
+assert.match(deliveryGate,/extensions\.gen_random_bytes\(4\)/);
+assert.match(deliveryGate,/private\.initialize_parcel_delivery_state/);
 assert.match(deliveryGate,/PROOF_REQUIRED/);
 assert.match(deliveryGate,/revoke all on function public\.driver_update_parcel_delivery/);
 assert.match(html,/Parcel delivery timeline/);
