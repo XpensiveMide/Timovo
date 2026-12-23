@@ -23,11 +23,11 @@ assert.match(report,/Special SME licence[\s\S]*does not authorise paid third-par
 assert.match(report,/Ado-Ekiti[\s\S]*Akure[\s\S]*Abuja[\s\S]*Lagos/);
 assert.match(report,/https:\/\/clrd\.nipost\.gov\.ng\/license-categories/);
 assert.match(report,/No compliance evidence has yet been recorded/);
-assert.match(pilotGate,/private\\.timovo_pilot_driver_vehicle_setup_ready/);
-assert.match(pilotGate,/public\\.vehicle_cost_profiles/);
-assert.match(pilotGate,/public\\.driver_payout_recipients/);
-assert.match(pilotGate,/public\\.fairfare_fuel_prices/);
-assert.match(pilotGate,/public\\.driver_has_current_license/);
-assert.match(pilotGate,/public\\.vehicle_has_current_documents/);
-assert.match(pilotGate,/revoke all on function private\\.timovo_pilot_driver_vehicle_setup_ready\\(text,text,text\\) from public,anon,authenticated/i);
+assert.match(pilotGate,/private\.timovo_pilot_driver_vehicle_setup_ready/);
+assert.match(pilotGate,/public\.vehicle_cost_profiles/);
+assert.match(pilotGate,/public\.driver_payout_recipients/);
+assert.match(pilotGate,/public\.fairfare_fuel_prices/);
+assert.match(pilotGate,/public\.driver_has_current_license/);
+assert.match(pilotGate,/public\.vehicle_has_current_documents/);
+assert.match(pilotGate,/revoke all on function private\.timovo_pilot_driver_vehicle_setup_ready\(text,text,text\) from public,anon,authenticated/i);
 console.log("TIMOVO launch readiness, four-market coverage and regulatory research checks passed.");
