@@ -80,17 +80,17 @@ jobs:
             python3 scripts/prepare_auth_trigger_baseline.py
           TIMOVO_BACKUP_DB_URL="$DB_URL" \
             python3 scripts/prepare_cron_backup.py /tmp/timovo-backup/timovo-cron-schedules.sql
-          supabase functions list --project-ref "$TIMOVO_PROJECT_REF" \
+          supabase functions list --remote="$TIMOVO_PROJECT_REF" \
             > /tmp/timovo-backup/timovo-edge-functions-inventory.txt
-          supabase secrets list --project-ref "$TIMOVO_PROJECT_REF" \
+          supabase secrets list --remote="$TIMOVO_PROJECT_REF" \
             > /tmp/timovo-backup/timovo-edge-secrets-inventory.txt
           mkdir -p /tmp/timovo-edge-functions
           (cd /tmp/timovo-edge-functions && supabase init --force)
           (cd /tmp/timovo-edge-functions && supabase functions download \
-            --project-ref "$TIMOVO_PROJECT_REF" --use-api)
+            --remote="$TIMOVO_PROJECT_REF" --use-api)
           # Preserve the exact main-branch source/config as a recovery reference too.
           # Supabase's download omits deno.json and import maps, so keep both snapshots.
-          git fetch origin main --depth=1
+          git fetch origin main:refs/remotes/origin/main --depth=1
           mkdir -p /tmp/timovo-edge-functions/repository-main
           git archive origin/main supabase/config.toml supabase/functions | \
             tar -x -C /tmp/timovo-edge-functions/repository-main
@@ -156,6 +156,56 @@ jobs:
           gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --decrypt /tmp/timovo-backup/timovo-edge-functions-source.tar.gz.gpg | tar -tzf - > /tmp/edge-functions-archive-list.txt
           test -s /tmp/edge-functions-archive-list.txt
+          grep -q '^repository-main/supabase/config.toml
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+            --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
+            /tmp/timovo-backup/timovo-storage.tar.gz
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+            --decrypt /tmp/timovo-backup/timovo-storage.tar.gz.gpg | tar -tzf - > /tmp/storage-archive-list.txt
+          test -s /tmp/storage-archive-list.txt
+          rm -f /tmp/timovo-backup/passphrase /tmp/timovo-backup/roles.sql /tmp/timovo-backup/schema.sql \
+            /tmp/timovo-backup/data.sql /tmp/timovo-backup/timovo-storage.tar.gz \
+            /tmp/timovo-backup/timovo-storage-policies.sql /tmp/timovo-backup/timovo-auth-triggers.sql \
+            /tmp/timovo-backup/timovo-cron-schedules.sql \
+            /tmp/timovo-backup/timovo-edge-functions-inventory.txt \
+            /tmp/timovo-backup/timovo-edge-secrets-inventory.txt \
+            /tmp/timovo-backup/timovo-edge-functions-source.tar.gz \
+            /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt
+
+      - name: Upload encrypted archives directly to Dropbox
+        env:
+          DROPBOX_TOKEN: ${{ secrets.TIMOVO_DROPBOX_ACCESS_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in roles schema data; do
+            python3 scripts/upload_encrypted_backup_to_dropbox.py "/tmp/timovo-backup/timovo-$name.sql.gpg" \
+              "/TIMOVO-BACKUP-2026-12-08/01-DATABASE/timovo-$name-${GITHUB_RUN_ID}.sql.gpg"
+          done
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
+            /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-${GITHUB_RUN_ID}.tar.gz.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage-policies.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-policies-${GITHUB_RUN_ID}.sql.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-auth-triggers.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/02-AUTHENTICATION/timovo-auth-triggers-${GITHUB_RUN_ID}.sql.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-cron-schedules.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-cron-schedules-${GITHUB_RUN_ID}.sql.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-edge-functions-source.tar.gz.gpg \
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-edge-functions-source-${GITHUB_RUN_ID}.tar.gz.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt.gpg \
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-edge-functions-recovery-notes-${GITHUB_RUN_ID}.txt.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-edge-functions-inventory.txt.gpg \
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-edge-functions-inventory-${GITHUB_RUN_ID}.txt.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-edge-secrets-inventory.txt.gpg \
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-edge-secrets-inventory-${GITHUB_RUN_ID}.txt.gpg
+          rm -rf /tmp/timovo-backup
+
+      - name: Remove temporary exports even after failure
+        if: always()
+        run: rm -rf /tmp/timovo-backup
+ /tmp/edge-functions-archive-list.txt
+          grep -q '^repository-main/supabase/functions/' /tmp/edge-functions-archive-list.txt
+          grep -q '^supabase/functions/' /tmp/edge-functions-archive-list.txt
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
             /tmp/timovo-backup/timovo-storage.tar.gz
