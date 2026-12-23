@@ -40,7 +40,8 @@ jobs:
       - name: Set up Deno
         uses: denoland/setup-deno@v2
       - name: Type-check authenticated FairFare Edge Function
-        run: deno check supabase/functions/fairfare-quote-context/index.ts
+        run: |
+          deno check supabase/functions/fairfare-quote-context/index.ts
           deno check supabase/functions/fairfare-route/index.ts
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs
