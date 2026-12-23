@@ -38,11 +38,9 @@ begin
   if not found or v_quote.consumed_at is not null or v_quote.expires_at <= pg_catalog.now() then
     raise exception 'Your FairFare quote has expired or is no longer valid. Refresh the fare estimate.';
   end if;
-  if v_quote.service_type is distinct from case
-      when v_booking.service_type = 'ride' then 'car_ride'
-      when v_booking.service_type = 'express' then 'motorcycle_delivery'
-      else null
-    end then
+  if (v_booking.service_type = 'ride' and v_quote.service_type <> 'car_ride')
+     or (v_booking.service_type = 'express' and v_quote.service_type <> 'motorcycle_delivery')
+     or v_booking.service_type not in ('ride', 'express') then
     raise exception 'This FairFare quote does not match the booking service. Refresh the fare estimate.';
   end if;
   if p_offered_fare < v_quote.minimum_passenger_fare then
