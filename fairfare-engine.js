@@ -165,6 +165,8 @@
         fuel: round(fuelCost),
         trafficFuelMultiplier,
         roadFuelMultiplier,
+        driverFuelBufferMultiplier,
+        driverTimeBufferMinutes,
         maintenanceIndex,
         maintenanceAndDepreciation: round(tyreAndWearCost),
         driverTime: round(timeCost),
