@@ -14154,7 +14154,7 @@ async function loadAdminNoShowReports(container,adminId,loadId){
  const status=document.createElement("p");status.className="muted";status.textContent="Loading dispute reports…";
  const list=document.createElement("div");
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Refresh no-show reports";
- refresh.onclick=()=>void loadAdminNoShowReports(container,adminId,loadId);
+ refresh.onclick=()=>{container.replaceChildren();void loadAdminNoShowReports(container,adminId,loadId);};
  container.append(title,intro,refresh,status,list);
  try{
   const {data,error}=await db.rpc("admin_list_trip_no_show_reports");
