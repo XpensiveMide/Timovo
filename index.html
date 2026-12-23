@@ -4898,12 +4898,10 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <body>
 <header class="top">
 <div class="brand brand-lockup">
-<svg class="brand-mark" viewBox="0 0 512 512" role="img" aria-label="TIMOVO orbit motion mark">
-<g fill="none" stroke="#d9b76b" stroke-linecap="round" stroke-linejoin="round">
-<path d="M337 112A174 174 0 1 0 405 256" stroke-width="34"/>
-<path d="M145 321c48-79 117-132 220-151" stroke-width="34"/>
-<path d="M298 116l67 54-76 40" stroke-width="28"/>
-</g><circle cx="405" cy="256" r="18" fill="#d9b76b"/>
+<svg class="brand-mark" viewBox="0 0 512 512" role="img" aria-label="TIMOVO custom T monogram">
+<defs><linearGradient id="brandGold" x1="110" y1="105" x2="390" y2="410" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f4dfa1"/><stop offset=".52" stop-color="#d9b76b"/><stop offset="1" stop-color="#b8893d"/></linearGradient></defs>
+<path d="M119 116H393L365 177H289V353L256 398L223 353V177H147Z" fill="url(#brandGold)"/>
+<path d="M147 177H365" stroke="#fff1c8" stroke-width="5" stroke-linecap="round" opacity=".38"/>
 </svg><span>TIMOVO<small>MOBILITY & LOGISTICS</small></span></div>
 <div style="display:flex;align-items:center;gap:14px"><div style="font-size:11px;color:#d9b76b">EVERY MOVE, ELEVATED.</div><button type="button" class="secondary" id="publicSignIn" onclick="setAuthMode('login');document.querySelector('.timovo-landing-account').classList.add('is-open');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'start'})" style="padding:8px 13px;font-size:11px">Sign in</button></div>
 </header>
