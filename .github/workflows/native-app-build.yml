@@ -7,6 +7,8 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'www/**'
+      - 'timovo-app-icon.svg'
+      - 'manifests.webmanifest'
       - '.github/workflows/native-app-build.yml'
   workflow_dispatch:
 
@@ -32,7 +34,7 @@ jobs:
         run: npx cap add android
       - name: Sync TIMOVO app
         run: npx cap sync android
-      - name: Build Android APK
+      - name: Build Android app
         working-directory: android
         run: ./gradlew assembleDebug
       - name: Upload Android APK
