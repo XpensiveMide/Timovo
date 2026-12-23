@@ -22,5 +22,5 @@ const apply = html.match(/function applySavedPlace\([\s\S]*?\n\}/)?.[0] || "";
 assert.ok(apply, "Saved place application handler must exist");
 assert.doesNotMatch(apply,/requestSubmit\(|\.submit\(/,"Applying a saved place must never submit a booking automatically");
 assert.match(apply,/Review the booking details before requesting a ride/);
-assert.match(html,/Saved places ·/,"Saved places should no longer be advertised as unavailable");
+assert.doesNotMatch(html,/Payments · Saved places ·/,"Saved places should not be listed as an unavailable future feature");
 console.log("Passenger saved places UI and account-isolation contract passed.");
