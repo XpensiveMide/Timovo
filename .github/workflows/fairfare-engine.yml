@@ -9,6 +9,7 @@ on:
       - 'scripts/test_fairfare_engine.mjs'
       - 'scripts/test_fairfare_route_contract.mjs'
       - 'supabase/functions/fairfare-quote-context/**'
+      - 'index.html'
       - '.github/workflows/fairfare-engine.yml'
   pull_request:
     paths:
