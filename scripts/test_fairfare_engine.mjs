@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { calculate } = require("../fairfare-engine.js");
+
+const now = Date.now();
+const result = calculate({
+  serviceType: "car_ride",
+  now,
+  route: {
+    distanceKm: 20,
+    durationMin: 60,
+    traffic: { updatedAt: new Date(now - 5 * 60000).toISOString() },
+    roadCondition: { updatedAt: new Date(now - 5 * 60000).toISOString(), costMultiplier: 1.2 },
+    tollsAndFees: 100
+  },
+  vehicle: { litresPer100Km: 10 },
+  costs: {
+    maintenancePerKm: 25,
+    depreciationPerKm: 20,
+    driverTimeValuePerHour: 1500,
+    targetDriverEarnings: 2500,
+    tripOverhead: 100
+  },
+  market: {
+    fuel: { pricePerLitre: 1000, updatedAt: new Date(now - 3600000).toISOString() },
+    fuelFallbackPerLitre: 900
+  },
+  commissionRate: 0.08
+});
+
+assert.equal(result.currency, "NGN");
+assert.equal(result.protectsDriverFloor, true);
+assert.ok(result.driverNetAtMinimum >= result.driverRequiredNet);
+assert.ok(result.costBreakdown.fuel > 0);
+assert.equal(result.warnings.length, 0);
+
+const delivery = calculate({
+  serviceType: "motorcycle_delivery",
+  now,
+  route: { distanceKm: 5, durationMin: 25 },
+  vehicle: { litresPer100Km: 3 },
+  costs: {
+    maintenancePerKm: 12,
+    depreciationPerKm: 8,
+    driverTimeValuePerHour: 800,
+    targetDriverEarnings: 500
+  },
+  market: { fuelFallbackPerLitre: 950 },
+  delivery: { handlingCost: 100, sizeWeightSurcharge: 150 },
+  commissionRate: 0.08
+});
+assert.equal(delivery.protectsDriverFloor, true);
+assert.equal(delivery.costBreakdown.deliveryHandling, 250);
+assert.ok(delivery.warnings.length >= 2);
+
+assert.throws(() => calculate({ serviceType: "unknown", route: { distanceKm: 1 } }));
+assert.throws(() => calculate({ serviceType: "car_ride", route: { distanceKm: 0 } }));
+console.log("FairFare engine tests passed.");
