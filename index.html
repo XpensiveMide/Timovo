@@ -11692,6 +11692,9 @@ async function loadDriverOpenBookings() {
       fare.min = "100";
       fare.step = "50";
       fare.placeholder = "Your fare quote (₦)";
+      const fairnessSummary=document.createElement("p");
+      fairnessSummary.className="muted";
+      fairnessSummary.textContent="FairFare will check verified route, local fuel and your vehicle costs before any offer is sent. No offer is sent if the protective estimate is unavailable.";
       const send = document.createElement("button");
       send.className = "primary";
       send.type = "button";
@@ -11711,31 +11714,63 @@ async function loadDriverOpenBookings() {
         const pickupSummary=job.journey_type==="intercity"?job.pickup+", "+job.city+", "+job.state:job.pickup+", "+job.city+", "+job.state;
         const destinationSummary=job.journey_type==="intercity"?job.destination+", "+job.destination_city+", "+job.destination_state:job.destination+", "+job.city+", "+job.state;
         const scheduledSummary=job.scheduled_at?new Date(job.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"AS SOON AS ACCEPTED";
-        const fareReview=[
-          "REVIEW YOUR FARE OFFER",
-          "",
-          "Service: "+String(job.service_type||"Ride").toUpperCase()+" · "+(job.journey_type==="intercity"?"INTERCITY":"LOCAL"),
-          "Pickup: "+pickupSummary,
-          "Destination: "+destinationSummary,
-          "Pickup timing: "+scheduledSummary,
-          "Vehicle you selected: "+(vehicleSummary||"Approved vehicle selected"),
-          "Your quoted fare: ₦"+amount.toLocaleString("en-NG"),
-          "",
-          "The passenger will see your selected vehicle and quoted fare.",
-          "Sending this offer does not assign the trip. Assignment happens only after passenger acceptance.",
-          "",
-          "Send this fare offer?"
-        ].join("\\n");
-        if(!window.confirm(fareReview))return;
         if(send.disabled)return;
         send.disabled = true;
-        send.textContent = "Sending offer…";
+        send.textContent = "Checking driver-protection estimate…";
         try {
-          const { error: insertError } = await db.rpc("driver_submit_fare_offer", {
+          const { data: quote, error: quoteError } = await db.functions.invoke("fairfare-quote", {
+            body: { bookingId: job.id, vehicleId: vehicleSelect.value }
+          });
+          if(!isCurrent())return;
+          if(quoteError || !quote || quote.status!=="quote_ready" || !quote.quoteId){
+            const reason=quote?.error||quoteError?.message||"A verified FairFare estimate is not available for this request yet.";
+            statusMessage(reason+" Your fare has not been sent.");
+            return;
+          }
+          const minimum=Number(quote.minimumPassengerFare);
+          if(!Number.isFinite(minimum)||minimum<100){
+            statusMessage("The protected minimum could not be verified. Your fare has not been sent.");
+            return;
+          }
+          const money=value=>"₦"+Number(value).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+          fairnessSummary.textContent="FairFare estimate · Operating cost "+money(quote.estimatedOperatingCost)+
+            " · TIMOVO fee at minimum "+money(quote.platformFeeAtMinimum)+
+            " · Driver net at minimum "+money(quote.driverNetAtMinimum)+
+            " · Protected minimum "+money(minimum)+
+            " · Route "+quote.route.distanceKm+" km / "+quote.route.durationMinutes+" min. No live traffic adjustment.";
+          if(amount+0.001<minimum){
+            statusMessage("Your fare is below the protected minimum of "+money(minimum)+". Increase it to protect your estimated operating costs and target earnings.");
+            fare.min=String(minimum);
+            return;
+          }
+          const fareReview=[
+            "REVIEW YOUR FARE OFFER",
+            "",
+            "Service: "+String(job.service_type||"Ride").toUpperCase()+" · "+(job.journey_type==="intercity"?"INTERCITY":"LOCAL"),
+            "Pickup: "+pickupSummary,
+            "Destination: "+destinationSummary,
+            "Pickup timing: "+scheduledSummary,
+            "Vehicle you selected: "+(vehicleSummary||"Approved vehicle selected"),
+            "Your quoted fare: "+money(amount),
+            "Estimated operating cost: "+money(quote.estimatedOperatingCost),
+            "TIMOVO fee at minimum: "+money(quote.platformFeeAtMinimum),
+            "Driver net at minimum: "+money(quote.driverNetAtMinimum),
+            "Protected minimum fare: "+money(minimum),
+            "Route estimate: "+quote.route.distanceKm+" km · "+quote.route.durationMinutes+" minutes",
+            "",
+            "The passenger will see your selected vehicle and quoted fare.",
+            "Your fare is above the cost-protection floor. The estimate does not guarantee daily profit or account for live traffic.",
+            "Sending this offer does not assign the trip. Assignment happens only after passenger acceptance.",
+            "",
+            "Send this fare offer?"
+          ].join("\\n");
+          if(!window.confirm(fareReview))return;
+          send.textContent = "Sending protected offer…";
+          const { error: insertError } = await db.rpc("driver_submit_fare_offer_with_quote", {
             p_booking_id: job.id,
             p_offered_fare: amount,
-            p_minimum_fare: amount,
-            p_vehicle_id: vehicleSelect.value
+            p_vehicle_id: vehicleSelect.value,
+            p_quote_id: quote.quoteId
           });
           if(!isCurrent())return;
           if (insertError) {
@@ -11760,7 +11795,7 @@ async function loadDriverOpenBookings() {
           }
         }
       };
-      if(compatibleVehicles.length) card.append(vehicleSelect, fare, send);
+      if(compatibleVehicles.length) card.append(vehicleSelect, fare, fairnessSummary, send);
     }
     area.appendChild(card);
   });
