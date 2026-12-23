@@ -550,3 +550,5 @@ jobs:
         run: supabase stop || true
 
 # Replay rerun after correcting parcel trigger function delimiters.
+
+# Rerun to capture the exact private Storage integration failure response.
