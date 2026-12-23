@@ -147,8 +147,7 @@ jobs:
           done
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-edge-functions-source.tar.gz.gpg \
-            /tmp/timovo-backup/timovo-edge-functions-source.tar.gz \
-            /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt
+            /tmp/timovo-backup/timovo-edge-functions-source.tar.gz
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt.gpg \
             /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt
