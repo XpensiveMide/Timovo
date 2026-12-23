@@ -18,6 +18,8 @@ on:
       - 'scripts/test_passenger_rewards_summary.mjs'
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
+      - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
+      - 'supabase/migrations/20261223130000_admin_safety_triage_acknowledgement.sql'
       - 'supabase/migrations/20261223120000_structured_parcel_claims.sql'
       - 'supabase/migrations/20261223121000_revoke_direct_parcel_claim_writes.sql'
       - 'supabase/migrations/20261223122000_align_parcel_claims_to_delivery_lifecycle.sql'
@@ -53,6 +55,8 @@ on:
       - 'scripts/test_passenger_rewards_summary.mjs'
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
+      - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
+      - 'supabase/migrations/20261223130000_admin_safety_triage_acknowledgement.sql'
       - 'supabase/migrations/20261223120000_structured_parcel_claims.sql'
       - 'supabase/migrations/20261223121000_revoke_direct_parcel_claim_writes.sql'
       - 'supabase/migrations/20261223122000_align_parcel_claims_to_delivery_lifecycle.sql'
@@ -128,3 +132,5 @@ jobs:
         run: node scripts/test_private_parcel_evidence.mjs
       - name: Verify structured parcel claims and support linkage
         run: node scripts/test_structured_parcel_claims.mjs
+      - name: Verify MFA-gated urgent safety triage acknowledgement
+        run: node scripts/test_admin_safety_triage_acknowledgement.mjs
