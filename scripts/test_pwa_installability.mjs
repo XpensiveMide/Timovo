@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync('index.html','utf8');
+const manifest=JSON.parse(fs.readFileSync('manifests.webmanifest','utf8'));
+const sw=fs.readFileSync('sw.js','utf8');
+const icon=fs.readFileSync('timovo-app-icon.svg','utf8');
+assert.match(html,/<link rel="manifest" href="manifests\\.webmanifest">/);
+assert.match(html,/apple-mobile-web-app-capable/);
+assert.match(html,/timovo-installable-app-v1/);
+assert.match(html,/navigator\\.serviceWorker\\.register/);
+assert.match(html,/beforeinstallprompt/);
+assert.match(html,/Add to Home Screen/);
+assert.equal(manifest.display,'standalone');
+assert.ok(manifest.icons.some(item=>item.src==='./timovo-app-icon.svg'));
+assert.match(sw,/timovo-app-v8/);
+assert.match(sw,/timovo-app-icon\\.svg/);
+assert.match(icon,/<svg[\\s>]/);
+console.log('TIMOVO installable app checks passed.');
