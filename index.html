@@ -5118,13 +5118,26 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
   <a id="quickDriverRecruitment" class="timovo-account-tile" href="#driveSection" onclick="document.getElementById(&quot;driveSection&quot;).open=true"><span class="timovo-account-symbol">05</span><strong>Earn with TIMOVO</strong><small>Driver and courier registration</small></a>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('communicationSettingsPanel')"><span class="timovo-account-symbol">06</span><strong>Communication settings</strong><small>Choose how TIMOVO may send offers</small></button>
   <button type="button" class="timovo-account-tile" onclick="openAccountSection('privacyControlsPanel')"><span class="timovo-account-symbol">07</span><strong>Privacy & account controls</strong><small>Request a copy, correction or account closure</small></button>
+  <button type="button" class="timovo-account-tile" onclick="openAccountSection('savedPlacesPanel')"><span class="timovo-account-symbol">08</span><strong>Saved places</strong><small>Keep your regular pickup and destination locations</small></button>
  </div>
  </details>
- <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Saved places · Promotions · Family & work</small><em>COMING SOON</em></div>
+ <div class="timovo-account-coming"><strong>More features are on the way</strong><small>Payments · Promotions · Family & work</small><em>COMING SOON</em></div>
  <p class="timovo-account-note">TIMOVO will only activate new account features when they are ready to use.</p>
 
  <div class="timovo-account-subsections" aria-label="TIMOVO account services">
   <div class="timovo-account-subsection-heading"><small>YOUR ACCOUNT SERVICES</small><h4>Safety, support & updates</h4></div>
+  <section id="savedPlacesPanel" class="offeritem hidden" style="margin:10px 0" aria-labelledby="savedPlacesHeading">
+   <h3 id="savedPlacesHeading">Saved places</h3>
+   <p class="muted">Save up to 10 private locations for faster bookings. Only your signed-in passenger account can access them.</p>
+   <form id="savedPlaceForm">
+    <label for="savedPlaceLabel">Place name</label><input id="savedPlaceLabel" maxlength="40" required autocomplete="off" placeholder="Home, Work, School...">
+    <label for="savedPlaceAddress">Address or landmark</label><input id="savedPlaceAddress" maxlength="180" required autocomplete="street-address" placeholder="Street, estate, landmark or venue">
+    <div class="row"><div class="field"><label for="savedPlaceState">State</label><input id="savedPlaceState" maxlength="100" required autocomplete="address-level1" placeholder="State"></div><div class="field"><label for="savedPlaceCity">City / town</label><input id="savedPlaceCity" maxlength="100" required autocomplete="address-level2" placeholder="City"></div></div>
+    <button class="primary" id="saveSavedPlaceButton" type="submit">Save place</button>
+   </form>
+   <p id="savedPlacesStatus" class="muted" aria-live="polite"></p>
+   <div id="savedPlacesList" aria-live="polite"><p class="muted">Your saved places will appear here.</p></div>
+  </section>
   <section id="safetySupportPanel" class="offeritem hidden timovo-safety-panel" style="margin:10px 0">
  <div class="timovo-safety-intro">
   <div><small>HELP & PROTECTION</small><h3>TIMOVO Safety & Support</h3></div>
@@ -6568,10 +6581,70 @@ function toggleSignInMethods(){
  document.querySelectorAll(".timovo-settings-nav button").forEach(item=>item.classList.toggle("is-active",item===button&&details.open));
  if(details.open)document.getElementById("linkedAuthMethods")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
 }
+let savedPlacesRequest=0;
+async function loadSavedPlaces(){
+ const status=document.getElementById("savedPlacesStatus"),list=document.getElementById("savedPlacesList");
+ const userId=currentUser?.id||null,role=window.timovoAccountRole||null,requestId=++savedPlacesRequest;
+ const isCurrent=()=>requestId===savedPlacesRequest&&!!userId&&currentUser?.id===userId&&window.timovoAccountRole===role;
+ if(!userId||role!=="passenger"){if(status)status.textContent="Saved places are available only in your passenger account.";if(list)list.textContent="";return;}
+ if(status)status.textContent="Loading your saved places…";if(list)list.textContent="";
+ try{
+  const {data,error}=await db.from("passenger_saved_places").select("id,label,address,city,state,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(10);
+  if(!isCurrent())return;if(error)throw error;
+  if(status)status.textContent=(data?.length||0)+" of 10 saved places";if(!list)return;
+  if(!data?.length){list.textContent="No saved places yet. Add your home, work or favourite locations above.";return;}
+  data.forEach(place=>{
+   const card=document.createElement("article");card.className="offeritem";card.style.margin="10px 0";
+   const heading=document.createElement("strong");heading.textContent=place.label;
+   const address=document.createElement("p");address.className="muted";address.textContent=place.address+" · "+place.city+", "+place.state;
+   const actions=document.createElement("div");actions.className="row";
+   [["Use as pickup","pickup"],["Use as destination","destination"]].forEach(([label,target])=>{const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=label;button.addEventListener("click",()=>applySavedPlace(place,target));actions.appendChild(button);});
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.addEventListener("click",()=>deleteSavedPlace(place.id));
+   card.append(heading,address,actions,remove);list.appendChild(card);
+  });
+ }catch(error){if(isCurrent()&&status)status.textContent="Saved places could not be loaded. Refresh and try again.";}
+}
+function applySavedPlace(place,target){
+ if(!currentUser?.id||window.timovoAccountRole!=="passenger"||!place)return;
+ const addressInput=document.getElementById(target==="pickup"?"pickup":"destination");
+ if(addressInput)addressInput.value=place.address;
+ let locationApplied=true;
+ const findOption=(select,value)=>select&&[...select.options].find(option=>option.value.trim().toLowerCase()===String(value||"").trim().toLowerCase()||option.textContent.trim().toLowerCase()===String(value||"").trim().toLowerCase());
+ if(target==="pickup"){
+  const stateSelect=document.getElementById("state"),stateOption=findOption(stateSelect,place.state);
+  if(stateOption){stateSelect.value=stateOption.value;populateCities(stateOption.value);const citySelect=document.getElementById("city"),cityOption=findOption(citySelect,place.city);if(cityOption){citySelect.value=cityOption.value;updateCoverageNote();}else locationApplied=false;}else locationApplied=false;
+ }else if(document.getElementById("journeyType")?.value==="intercity"){
+  const stateSelect=document.getElementById("destinationState"),stateOption=findOption(stateSelect,place.state);
+  if(stateOption){stateSelect.value=stateOption.value;populateDestinationCities(stateOption.value);const citySelect=document.getElementById("destinationCity"),cityOption=findOption(citySelect,place.city);if(cityOption){citySelect.value=cityOption.value;updateDestinationCoverageNote();}else locationApplied=false;}else locationApplied=false;
+ }
+ const status=document.getElementById("savedPlacesStatus");
+ if(status)status.textContent=place.label+" added as "+target+(locationApplied?". Review the booking details before requesting a ride.":". The address was added, but the state or town needs manual confirmation.");
+ document.getElementById("bookingForm")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function deleteSavedPlace(placeId){
+ const userId=currentUser?.id||null,role=window.timovoAccountRole||null,status=document.getElementById("savedPlacesStatus");
+ if(!userId||role!=="passenger"||!placeId)return;
+ if(status)status.textContent="Removing saved place…";
+ try{const {error}=await db.from("passenger_saved_places").delete().eq("id",placeId).eq("user_id",userId);if(currentUser?.id!==userId||window.timovoAccountRole!==role)return;if(error)throw error;await loadSavedPlaces();}
+ catch(error){if(currentUser?.id===userId&&window.timovoAccountRole===role&&status)status.textContent="The place could not be removed. Please retry.";}
+}
+async function saveSavedPlace(event){
+ event.preventDefault();
+ const userId=currentUser?.id||null,role=window.timovoAccountRole||null,status=document.getElementById("savedPlacesStatus"),button=document.getElementById("saveSavedPlaceButton");
+ if(!userId||role!=="passenger"){if(status)status.textContent="Sign in with your passenger account first.";return;}
+ const value=id=>document.getElementById(id)?.value.trim()||"",place={user_id:userId,label:value("savedPlaceLabel"),address:value("savedPlaceAddress"),state:value("savedPlaceState"),city:value("savedPlaceCity")};
+ if(!place.label||!place.address||!place.state||!place.city){if(status)status.textContent="Complete all place details.";return;}
+ if(button)button.disabled=true;if(status)status.textContent="Saving your place…";
+ try{const {error}=await db.from("passenger_saved_places").insert(place);if(currentUser?.id!==userId||window.timovoAccountRole!==role)return;if(error)throw error;document.getElementById("savedPlaceForm")?.reset();if(status)status.textContent="Place saved to your account.";await loadSavedPlaces();}
+ catch(error){if(currentUser?.id===userId&&window.timovoAccountRole===role&&status)status.textContent=error?.message?.includes("up to 10")?"You can save up to 10 places. Remove one before adding another.":"Could not save this place. Check the details and try again.";}
+ finally{if(currentUser?.id===userId&&window.timovoAccountRole===role&&button)button.disabled=false;}
+}
+document.getElementById("savedPlaceForm")?.addEventListener("submit",saveSavedPlace);
+
 function openAccountSection(id){
  const target=document.getElementById(id);
  if(!target){message("authMessage","That account section is not available yet.");return;}
- const settingsIds=["profilePanel","privacyControlsPanel","communicationSettingsPanel"];
+ const settingsIds=["profilePanel","privacyControlsPanel","communicationSettingsPanel","savedPlacesPanel"];
  const isSettingsPanel=settingsIds.includes(id);
  const alreadyOpen=!target.classList.contains("hidden");
  if(isSettingsPanel){
@@ -6579,6 +6652,7 @@ function openAccountSection(id){
   if(!alreadyOpen){
    target.classList.remove("hidden");
    if(id==="privacyControlsPanel")void loadPrivacyRequests();
+   if(id==="savedPlacesPanel")void loadSavedPlaces();
   }
   document.querySelectorAll(".timovo-settings-nav button").forEach(button=>{
    const active=id==="privacyControlsPanel"?button.id==="togglePrivacySettings":id==="communicationSettingsPanel"?button.id==="openCommunicationSettings":false;
