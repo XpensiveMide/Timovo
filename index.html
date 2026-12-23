@@ -8104,6 +8104,20 @@ async function loadDriverCompletedTrips(){
   if(!paymentStatusError&&Array.isArray(paymentStatusRows)){
    paymentStatusRows.forEach(row=>paymentStatusByBooking.set(row.booking_id,row));
   }
+  const {data:cancellationReviews,error:cancellationReviewError}=await db.from("driver_cancellation_reviews")
+   .select("booking_id,review_status,trip_status_before_cancel,created_at")
+   .eq("driver_id",driverId).order("created_at",{ascending:false}).limit(50);
+  if(!isCurrent())return;
+  const cancellationReviewByBooking=new Map();
+  if(!cancellationReviewError&&Array.isArray(cancellationReviews))
+   cancellationReviews.forEach(row=>cancellationReviewByBooking.set(row.booking_id,row));
+  const {data:paymentDisputes,error:paymentDisputeError}=await db.from("driver_payment_disputes")
+   .select("booking_id,issue_type,status,created_at,resolution_note")
+   .eq("driver_id",driverId).order("created_at",{ascending:false}).limit(50);
+  if(!isCurrent())return;
+  const paymentDisputeByBooking=new Map();
+  if(!paymentDisputeError&&Array.isArray(paymentDisputes))
+   paymentDisputes.forEach(row=>paymentDisputeByBooking.set(row.booking_id,row));
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Showing your latest 50 completed trips. The 30-day activity summary above is calculated separately.</p>";
   const {data:summary,error:summaryError}=await db.rpc("get_my_trip_rating_summary");
   if(!isCurrent())return;
@@ -8238,6 +8252,29 @@ async function loadDriverCompletedTrips(){
     }
    });
    card.append(disputeToggle,disputePanel);
+   const cancellationReview=cancellationReviewByBooking.get(trip.id);
+   if(cancellationReview){
+    const reviewLine=document.createElement("p");reviewLine.className="muted";
+    const reviewLabels={pending:"Cancellation review: awaiting TIMOVO review",reviewed_driver_protected:"Cancellation review: driver protection recorded",reviewed_no_compensation:"Cancellation review: closed without compensation",needs_more_information:"Cancellation review: more information required"};
+    reviewLine.textContent=reviewLabels[cancellationReview.review_status]||"Cancellation review: "+String(cancellationReview.review_status).replaceAll("_"," ");
+    card.appendChild(reviewLine);
+   }else if(cancellationReviewError){
+    const reviewLine=document.createElement("p");reviewLine.className="muted";
+    reviewLine.textContent="Cancellation review status is temporarily unavailable.";
+    card.appendChild(reviewLine);
+   }
+   const existingDispute=paymentDisputeByBooking.get(trip.id);
+   if(existingDispute){
+    const disputeLine=document.createElement("p");disputeLine.className="muted";
+    const disputeLabels={open:"Payment issue: received",investigating:"Payment issue: under review",resolved_driver_paid:"Payment issue: resolved with driver payment",resolved_no_adjustment:"Payment issue: reviewed, no adjustment",needs_information:"Payment issue: TIMOVO needs more information"};
+    disputeLine.textContent=disputeLabels[existingDispute.status]||"Payment issue: "+String(existingDispute.status).replaceAll("_"," ");
+    if(existingDispute.resolution_note)disputeLine.textContent+=" · "+existingDispute.resolution_note;
+    card.appendChild(disputeLine);
+   }else if(paymentDisputeError){
+    const disputeLine=document.createElement("p");disputeLine.className="muted";
+    disputeLine.textContent="Payment issue status is temporarily unavailable.";
+    card.appendChild(disputeLine);
+   }
    // Keep confidential incident reporting available to drivers after a trip is completed.
    addTripSafetyReport(card,trip.id);
    area.appendChild(card);
