@@ -11,6 +11,7 @@ on:
       - 'scripts/test_driver_supply_readiness.mjs'
       - 'scripts/test_launch_readiness.mjs'
       - 'supabase/migrations/20261223110000_timovo_launch_readiness_snapshot.sql'
+      - 'supabase/migrations/20261223111000_tighten_launch_readiness_driver_fare_profile_gate.sql'
       - 'docs/market-research-launch-readiness-2026-12-23.md'
       - '_headers'
       - 'sw.js'
