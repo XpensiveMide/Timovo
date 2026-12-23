@@ -10,7 +10,7 @@ create table if not exists private.timovo_advanced_feature_gates (
     'trip_anomaly_detection','demand_heatmap','driver_incentives',
     'women_for_women_matching','parcel_multi_stop','intercity_fares'
   )),
-  enabled boolean not null default false check (enabled = false),
+  enabled boolean not null default false,
   updated_at timestamptz not null default now()
 );
 insert into private.timovo_advanced_feature_gates(feature_key,enabled) values
