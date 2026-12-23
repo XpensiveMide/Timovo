@@ -12626,7 +12626,11 @@ function enhanceTimovoControlTower(){
  '<label>SOURCE URL (HTTPS)<input id="ffFuelSourceUrl" type="url" maxlength="500" placeholder="https://…"></label></div>'+
  '<button id="ffFuelSave" class="primary" type="button">Save verified fuel price</button>'+
  '<p id="ffFuelStatus" class="muted" aria-live="polite">Fuel records have not been loaded.</p>'+
- '<div id="ffFuelRecords" style="display:grid;gap:8px;margin-top:10px"></div>';
+ '<div id="ffFuelRecords" style="display:grid;gap:8px;margin-top:10px"></div>'+
+ '<details id="ffFuelHistoryPanel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Fuel price change history</summary>'+
+ '<button id="ffFuelHistoryRefresh" class="secondary" type="button" style="margin-top:8px">Load audit history</button>'+
+ '<p id="ffFuelHistoryStatus" class="muted" aria-live="polite">History is hidden until requested.</p>'+
+ '<div id="ffFuelHistoryRecords" style="display:grid;gap:8px"></div></details>';
  let ffFuelLoaded=false,ffFuelBusy=false,ffFuelCities=[];
  const ffFuelState=document.getElementById("ffFuelState"),ffFuelCity=document.getElementById("ffFuelCity");
  const ffFuelStatus=document.getElementById("ffFuelStatus"),ffFuelRecords=document.getElementById("ffFuelRecords");
@@ -12657,6 +12661,29 @@ function enhanceTimovoControlTower(){
   });
   ffFuelLoaded=true;
  }
+ async function loadFairFareFuelHistory(){
+  const status=document.getElementById("ffFuelHistoryStatus"),container=document.getElementById("ffFuelHistoryRecords"),button=document.getElementById("ffFuelHistoryRefresh");
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){status.textContent="Active administrator MFA is required to view audit history.";return;}
+  button.disabled=true;status.textContent="Loading protected audit history…";container.innerHTML="";
+  const {data,error}=await db.from("fairfare_fuel_price_history").select("id,fuel_price_id,action,old_record,new_record,changed_by,actor_aal,occurred_at").order("occurred_at",{ascending:false}).limit(100);
+  button.disabled=false;
+  if(error){status.textContent="Audit history could not be loaded. Confirm active administrator MFA and retry.";return;}
+  if(!data?.length){status.textContent="No fuel-price changes have been recorded yet.";return;}
+  status.textContent="Showing the latest "+data.length+" audit events. History is restricted to active MFA-protected administrators.";
+  data.forEach(entry=>{
+   const card=document.createElement("article");card.className="bookingitem";card.style.margin="0";card.style.padding="10px";
+   const title=document.createElement("strong");title.textContent=entry.action+" · "+new Date(entry.occurred_at).toLocaleString("en-NG");
+   const actor=document.createElement("p");actor.className="muted";actor.textContent="Administrator: "+(entry.changed_by||"Unavailable")+" · MFA level: "+(entry.actor_aal||"Not recorded");
+   const oldValue=entry.old_record,newValue=entry.new_record;
+   const describe=(record)=>record?[(record.city||"")+" / "+(record.state||""),(record.fuel_type||"").toUpperCase(),"₦"+Number(record.price_per_litre||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" per litre","Source: "+(record.source_name||"Not recorded"),"Observed: "+(record.observed_at?new Date(record.observed_at).toLocaleString("en-NG"):"Not recorded")].join(" · "):"—";
+   const before=document.createElement("p");before.textContent="Before: "+describe(oldValue);
+   const after=document.createElement("p");after.textContent="After: "+describe(newValue);
+   [before,after].forEach(p=>{p.style.margin="6px 0";p.style.fontSize="0.9em";});
+   card.append(title,actor,before,after);container.appendChild(card);
+  });
+ }
+ document.getElementById("ffFuelHistoryRefresh").addEventListener("click",()=>void loadFairFareFuelHistory());
+ document.getElementById("ffFuelHistoryPanel").addEventListener("toggle",event=>{if(event.target.open)void loadFairFareFuelHistory();});
  async function initializeFairFareFuel(){
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Complete administrator MFA to manage fuel prices.";return;}
   const {data,error}=await db.from("service_cities").select("state,city,is_active").eq("country","Nigeria").order("state").order("city");
