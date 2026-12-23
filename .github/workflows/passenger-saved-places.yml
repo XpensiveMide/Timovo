@@ -9,9 +9,17 @@ on:
       - "scripts/test_passenger_saved_places.mjs"
       - "scripts/test_passenger_booking_filters.mjs"
       - "scripts/test_passenger_saved_places_migration.py"
+      - "scripts/test_motorcycle_parcel_delivery.mjs"
+      - "scripts/test_private_parcel_evidence.mjs"
+      - "scripts/test_structured_parcel_claims.mjs"
+      - "scripts/test_safety_compliance_readiness.mjs"
       - "scripts/validate_dashboard_ux.mjs"
       - "scripts/test_pwa_installability.mjs"
       - "scripts/test_core_trip_flow_contract.mjs"
+      - "scripts/test_motorcycle_parcel_delivery.mjs"
+      - "scripts/test_private_parcel_evidence.mjs"
+      - "scripts/test_structured_parcel_claims.mjs"
+      - "scripts/test_safety_compliance_readiness.mjs"
       - ".github/workflows/passenger-saved-places.yml"
   pull_request:
     paths:
@@ -58,6 +66,14 @@ jobs:
         run: node scripts/test_passenger_saved_places.mjs
       - name: Test passenger booking history filters
         run: node scripts/test_passenger_booking_filters.mjs
+      - name: Test motorcycle parcel delivery and recipient PIN lockout
+        run: node scripts/test_motorcycle_parcel_delivery.mjs
+      - name: Test private parcel evidence security
+        run: node scripts/test_private_parcel_evidence.mjs
+      - name: Test structured parcel claims and delivery lifecycle
+        run: node scripts/test_structured_parcel_claims.mjs
+      - name: Test safety and service-area compliance readiness
+        run: node scripts/test_safety_compliance_readiness.mjs
       - name: Test saved-place database security contract
         run: python scripts/test_passenger_saved_places_migration.py
       - name: Create isolated Auth and profile fixture
