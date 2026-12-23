@@ -14,3 +14,6 @@ for(const part of ["new.cancelled_by=old.customer_id","new.cancelled_by=old.driv
 assert.ok(app.includes('id="adminDriverProtection"'),"Admin driver protection review queue must exist.");
 assert.ok(app.includes('db.from("driver_cancellation_reviews").update'),"Admins must be able to record cancellation review outcomes.");
 assert.ok(app.includes('db.from("driver_payment_disputes").update'),"Admins must be able to resolve payment disputes.");
+
+const mfaMigration=readFileSync("supabase/migrations/20261223032000_require_admin_mfa_for_driver_protection_reviews.sql","utf8").toLowerCase();
+assert.ok((mfaMigration.match(/auth\.jwt\(\)->>'aal'/g)||[]).length>=2,"Admin review policies must require MFA AAL2.");
