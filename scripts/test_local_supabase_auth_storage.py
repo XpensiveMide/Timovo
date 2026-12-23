@@ -1074,7 +1074,7 @@ def main():
     signed_path = signed_result.get("signedURL") or signed_result.get("signedUrl")
     if not signed_path:
         fail(f"Passenger could not create a five-minute private proof link: {signed_result!r}")
-    signed_url = signed_path if signed_path.startswith("http") else api + signed_path
+    signed_url = signed_path if signed_path.startswith("http") else api + (signed_path if signed_path.startswith("/storage/v1/") else "/storage/v1" + signed_path)
     parsed_signed = urllib.parse.urlparse(signed_url)
     signed_token = urllib.parse.parse_qs(parsed_signed.query).get("token", [None])[0]
     if not signed_token:
