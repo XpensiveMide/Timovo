@@ -26,6 +26,8 @@ begin
  select is_nullable into v_author_nullable from information_schema.columns
   where table_schema='public' and table_name='support_case_internal_notes' and column_name='author_id';
  if v_author_nullable<>'YES' then raise exception 'Internal notes must survive author deletion'; end if;
+ select pg_get_constraintdef(oid) into v_def from pg_constraint where conrelid='public.support_cases'::regclass and conname='support_cases_priority_check';
+ if position('high' in v_def)=0 then raise exception 'High priority tier is missing'; end if;
  select pg_get_functiondef('public.admin_list_support_cases(integer)'::regprocedure) into v_def;
  if position('audit_events' in v_def)=0 or position('internal_notes' in v_def)=0 then
   raise exception 'Admin support queue must expose private notes and audit timeline';
