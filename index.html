@@ -9567,6 +9567,51 @@ async function loadBookingsInternal(loadId){
     const warning=document.createElement("small");warning.textContent="Share this code with your recipient only. The rider must enter it to confirm handover.";
     deliveryCard.append(pin,warning);
    }
+   const deliveryTimeline=[
+    ["Parcel collected",delivery?.pickedUpAt],
+    ["In transit",delivery?.inTransitAt],
+    ["Delivered",delivery?.deliveredAt]
+   ];
+   const timeline=document.createElement("ol");timeline.className="muted";timeline.setAttribute("aria-label","Parcel delivery timeline");timeline.style.cssText="margin:8px 0 0;padding-left:20px;font-size:12px";
+   deliveryTimeline.forEach(([label,timestamp])=>{
+    if(!timestamp)return;
+    const entry=document.createElement("li");const parsed=new Date(timestamp);
+    entry.textContent=label+": "+(Number.isNaN(parsed.getTime())?"time unavailable":parsed.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    timeline.appendChild(entry);
+   });
+   if(timeline.childElementCount)deliveryCard.appendChild(timeline);
+   if(delivery?.status==="delivered"){
+    const proofPanel=document.createElement("div");proofPanel.style.cssText="display:grid;gap:7px;margin-top:10px";
+    const proofStatus=document.createElement("p");proofStatus.className="muted";proofStatus.setAttribute("aria-live","polite");proofStatus.textContent="Recipient handover proof is available through a private five-minute link.";
+    proofPanel.appendChild(proofStatus);
+    const proofResult=await db.from("parcel_delivery_evidence").select("id,evidence_type,object_path,created_at").eq("booking_id",item.id).order("created_at",{ascending:true});
+    if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
+    if(proofResult.error){
+     proofStatus.textContent="Delivery proof is temporarily unavailable. Refresh this booking to try again.";
+    }else if(!proofResult.data?.length){
+     proofStatus.textContent="No recipient handover photo has been recorded for this delivery.";
+    }else{
+     proofResult.data.forEach(evidence=>{
+      const viewProof=document.createElement("button");viewProof.type="button";viewProof.className="secondary";viewProof.textContent=evidence.evidence_type==="recipient_handover"?"View recipient handover proof (5-minute link)":"View parcel evidence (5-minute link)";
+      viewProof.onclick=async()=>{
+       if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||viewProof.disabled)return;
+       const proofWindow=window.open("about:blank","_blank");
+       if(!proofWindow){proofStatus.textContent="Allow pop-ups to open the private proof image.";return;}
+       proofWindow.opener=null;viewProof.disabled=true;proofStatus.textContent="Creating a secure five-minute proof link…";
+       try{
+        const signed=await db.storage.from("parcel-delivery-evidence").createSignedUrl(String(evidence.object_path),300);
+        if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId){proofWindow.close();return;}
+        if(signed.error||!signed.data?.signedUrl){proofWindow.close();proofStatus.textContent="A private proof link could not be created. Refresh and try again.";return;}
+        proofWindow.location.replace(signed.data.signedUrl);
+        proofStatus.textContent="Private proof opened. This link expires after five minutes; do not share it.";
+       }catch(error){proofWindow.close();proofStatus.textContent="A private proof link could not be created. Check your connection and retry.";}
+       finally{viewProof.disabled=false;}
+      };
+      proofPanel.appendChild(viewProof);
+     });
+    }
+    deliveryCard.appendChild(proofPanel);
+   }
    div.appendChild(deliveryCard);
   }
   const mapActions=document.createElement("div");
@@ -11918,7 +11963,7 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       });
       const deliveredButton=document.createElement("button");deliveredButton.type="button";deliveredButton.className="primary";deliveredButton.textContent="Confirm recipient handover";
       const pinInput=document.createElement("input");pinInput.inputMode="numeric";pinInput.maxLength=6;pinInput.placeholder="6-digit recipient PIN";pinInput.setAttribute("aria-label","Recipient delivery PIN");
-      deliveredButton.onclick=async()=>{if(!isCurrent()||deliveredButton.disabled)return;if(!/^\\d{6}$/.test(pinInput.value.trim())){deliveryStatus.textContent="Enter the six-digit PIN supplied by the recipient.";return;}deliveredButton.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:"delivered",p_delivery_pin:pinInput.value.trim()});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Handover could not be confirmed. Please refresh and try again.";return;}if(result.data?.ok===false){deliveryStatus.textContent=result.data.code==="PIN_LOCKED"?"Delivery PIN locked after five failed attempts. Contact TIMOVO support.":`Incorrect recipient PIN. ${result.data.attemptsRemaining} attempt(s) remaining.`;return;}deliveryStatus.textContent="Recipient PIN verified. Parcel delivery confirmed.";pinInput.disabled=true;deliveredButton.remove();}finally{if(isCurrent()&&deliveredButton.isConnected)deliveredButton.disabled=false;}};
+      deliveredButton.onclick=async()=>{if(!isCurrent()||deliveredButton.disabled)return;if(!/^\\d{6}$/.test(pinInput.value.trim())){deliveryStatus.textContent="Enter the six-digit PIN supplied by the recipient.";return;}deliveredButton.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:"delivered",p_delivery_pin:pinInput.value.trim()});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Handover could not be confirmed. Please refresh and try again.";return;}if(result.data?.ok===false){deliveryStatus.textContent=result.data.code==="PROOF_REQUIRED"?"Upload a recipient handover proof photo before confirming delivery.":result.data.code==="PIN_LOCKED"?"Delivery PIN locked after five failed attempts. Contact TIMOVO support.":`Incorrect recipient PIN. ${result.data.attemptsRemaining} attempt(s) remaining.`;return;}deliveryStatus.textContent="Recipient PIN verified. Parcel delivery confirmed.";pinInput.disabled=true;deliveredButton.remove();}finally{if(isCurrent()&&deliveredButton.isConnected)deliveredButton.disabled=false;}};
       const evidenceHeading=document.createElement("strong");evidenceHeading.textContent="Private parcel evidence";
       const evidenceHelp=document.createElement("p");evidenceHelp.className="muted";evidenceHelp.textContent="Capture the parcel condition or handover photo when appropriate. Evidence is private to this trip's participants and authorised support staff.";
       const evidenceType=document.createElement("select");evidenceType.setAttribute("aria-label","Parcel evidence type");
