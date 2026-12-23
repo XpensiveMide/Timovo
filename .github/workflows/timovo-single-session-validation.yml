@@ -9,6 +9,10 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/**"
       - "supabase/functions/**"
+      - "supabase/tests/scheduled_trip_reminders_*.sql"
+      - "supabase/migrations/20261223141000_scheduled_trip_participant_reminders.sql"
+      - "supabase/migrations/20261223142000_lock_scheduled_trip_reminder_runs.sql"
+      - "supabase/migrations/20261223143000_improve_scheduled_reminder_reliability.sql"
       - "scripts/test_local_supabase_auth_storage.py"
       - ".github/workflows/timovo-single-session-validation.yml"
   push:
@@ -92,6 +96,15 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/admin-submit-trip-refund/index.ts
       - name: Install SQL parser
         run: python -m pip install --disable-pip-version-check pglast
+      - name: Test scheduled passenger and driver reminders in isolated PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_trip_reminders_setup.sql
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261223141000_scheduled_trip_participant_reminders.sql
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261223142000_lock_scheduled_trip_reminder_runs.sql
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261223143000_improve_scheduled_reminder_reliability.sql
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/scheduled_trip_reminders_test.sql
       - name: Parse the live-session RLS migration
         run: |
           python - <<'PY'
