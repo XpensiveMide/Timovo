@@ -60,3 +60,7 @@ for(const part of ["create table if not exists public.driver_payout_transfers","
  assert.ok(transferMigration.includes(part),"Missing driver transfer safeguard: "+part);
 for(const part of ['"transfer.success": "success"','"transfer.failed": "failed"','"transfer.reversed": "reversed"','/transfer/verify/','tx?.reference !== reference','Number(tx?.amount) !== Number(transfer.amount_kobo)','record_paystack_driver_transfer_event'])
  assert.ok(transferWebhook.includes(part),"Missing Paystack transfer webhook validation: "+part);
+
+const reversalMigration=readFileSync("supabase/migrations/20261223043500_reconcile_reversed_driver_transfers.sql","utf8").toLowerCase();
+assert.ok(reversalMigration.includes("p_status='reversed' and v_transfer.purpose='cancellation_compensation'"),"Reversed compensation transfers must be reconciled.");
+assert.ok(reversalMigration.includes("decision_status='approved'"),"A reversed payout must no longer be marked paid.");
