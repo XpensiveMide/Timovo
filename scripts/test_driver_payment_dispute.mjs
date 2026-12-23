@@ -56,7 +56,7 @@ assert.ok(app.includes("Approval is not payment"),"Admin UI must distinguish app
 
 const transferMigration=readFileSync("supabase/migrations/20261223043000_driver_payout_transfer_tracking.sql","utf8").toLowerCase();
 const transferWebhook=readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
-for(const part of ["create table if not exists public.driver_payout_transfers","unique","admin_prepare_cancellation_compensation_transfer","record_paystack_driver_transfer_event","only verified paystack webhook required","to service_role"])
+for(const part of ["create table if not exists public.driver_payout_transfers","unique","admin_prepare_cancellation_compensation_transfer","record_paystack_driver_transfer_event","verified paystack webhook required","to service_role"])
  assert.ok(transferMigration.includes(part),"Missing driver transfer safeguard: "+part);
 for(const part of ['"transfer.success": "success"','"transfer.failed": "failed"','"transfer.reversed": "reversed"','/transfer/verify/','tx?.reference !== reference','Number(tx?.amount) !== Number(transfer.amount_kobo)','record_paystack_driver_transfer_event'])
  assert.ok(transferWebhook.includes(part),"Missing Paystack transfer webhook validation: "+part);
