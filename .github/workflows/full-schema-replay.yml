@@ -548,3 +548,5 @@ jobs:
       - name: Stop disposable local Supabase stack
         if: always()
         run: supabase stop || true
+
+# Replay rerun after correcting parcel trigger function delimiters.
