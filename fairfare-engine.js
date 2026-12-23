@@ -49,7 +49,8 @@
     const roadFreshness = freshness(route.roadCondition, now, 24);
     const requiredCostFields = [
       "maintenancePerKm", "depreciationPerKm", "driverTimeValuePerHour",
-      "tripOverhead", "vehicleAccessCostPerTrip", "targetDriverEarnings"
+      "tripOverhead", "vehicleAccessCostPerTrip", "targetDriverEarnings",
+      "tripTimeBufferMinutes", "fuelBufferPercent"
     ];
     const hasNumericValue = value =>
       (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
@@ -92,8 +93,9 @@
     const roadFuelMultiplier = roadFreshness.fresh
       ? clamp(number(route.roadCondition.fuelMultiplier, route.roadCondition.costMultiplier || 1), 1, 1.35)
       : 1;
+    const driverFuelBufferMultiplier = 1 + Math.max(0, number(costs.fuelBufferPercent)) / 100;
     const effectiveLitresPer100Km = litresPer100Km *
-      trafficFuelMultiplier * roadFuelMultiplier;
+      trafficFuelMultiplier * roadFuelMultiplier * driverFuelBufferMultiplier;
     const fuelCost = distanceKm * effectiveLitresPer100Km / 100 * fuelPricePerLitre;
 
     // Road multiplier is deliberately bounded to prevent untrusted data from
@@ -117,7 +119,8 @@
     // Traffic is represented through actual expected duration. The routing
     // provider should return traffic-aware duration when available.
     const timeCostPerHour = Math.max(0, number(costs.driverTimeValuePerHour));
-    const timeCost = durationMin / 60 * timeCostPerHour;
+    const driverTimeBufferMinutes = Math.max(0, number(costs.tripTimeBufferMinutes));
+    const timeCost = (durationMin + driverTimeBufferMinutes) / 60 * timeCostPerHour;
     const operatingOverhead = Math.max(0, number(costs.tripOverhead));
     // Rental, lease, financed-vehicle or partner-owner charges allocated to this trip.
     const vehicleAccessCost = Math.max(0, number(costs.vehicleAccessCostPerTrip));
