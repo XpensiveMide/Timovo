@@ -13,6 +13,8 @@ on:
       - 'supabase/functions/fairfare-route/**'
       - 'supabase/functions/fairfare-quote-context/**'
       - 'supabase/functions/fairfare-quote/**'
+      - 'supabase/functions/fairfare-motorcycle-quote/**'
+      - 'supabase/migrations/*motorcycle*'
       - 'scripts/test_fairfare_quote_issuer.mjs'
       - 'scripts/test_driver_payment_dispute.mjs'
       - 'scripts/test_admin_driver_protection.mjs'
@@ -29,6 +31,9 @@ on:
       - 'scripts/test_fairfare_route_contract.mjs'
       - 'supabase/functions/fairfare-quote-context/**'
       - 'supabase/functions/fairfare-route/**'
+      - 'supabase/functions/fairfare-motorcycle-quote/**'
+      - 'supabase/migrations/*motorcycle*'
+      - 'scripts/test_fairfare_quote_issuer.mjs'
       - '.github/workflows/fairfare-engine.yml'
 
 permissions:
