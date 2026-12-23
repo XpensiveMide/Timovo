@@ -9405,6 +9405,39 @@ async function loadBookingsInternal(loadId){
  }));
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!==userRole)return;
  history.innerHTML="";
+ const filterBar=document.createElement("div");
+ filterBar.id="passengerBookingFilters";
+ filterBar.setAttribute("role","group");
+ filterBar.setAttribute("aria-label","Filter your bookings");
+ filterBar.style.cssText="display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px";
+ const bookingFilters=[
+  {label:"All",key:"all"},
+  {label:"Waiting",key:"pending"},
+  {label:"Active",key:"active"},
+  {label:"Completed",key:"completed"},
+  {label:"Cancelled",key:"cancelled"}
+ ];
+ const applyBookingFilter=key=>{
+  if(!isBookingActionCurrent())return;
+  filterBar.querySelectorAll("button").forEach(button=>{
+   const selected=button.dataset.filter===key;
+   button.setAttribute("aria-pressed",String(selected));
+   button.style.cssText="padding:7px 11px;border-radius:999px;font-size:11px;border:1px solid "+(selected?"#b9955c":"#e4ded2")+";background:"+(selected?"#f5eddd":"#fffefa")+";color:#26384a";
+  });
+  history.querySelectorAll("[data-booking-id]").forEach(card=>{
+   const status=card.dataset.tripStatus||"";
+   const visible=key==="all"||(key==="active"?["accepted","arrived","in_progress"].includes(status):status===key);
+   card.hidden=!visible;
+  });
+ };
+ bookingFilters.forEach(filter=>{
+  const button=document.createElement("button");
+  button.type="button";button.dataset.filter=filter.key;button.textContent=filter.label;
+  button.addEventListener("click",()=>applyBookingFilter(filter.key));
+  filterBar.appendChild(button);
+ });
+ history.appendChild(filterBar);
+ applyBookingFilter("all");
  for(const item of data){
   if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
   const div=document.createElement("div");div.className="bookingitem";div.dataset.bookingId=item.id;div.dataset.tripStatus=item.status;
