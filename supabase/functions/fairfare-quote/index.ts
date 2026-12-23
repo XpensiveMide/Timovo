@@ -148,7 +148,9 @@ Deno.serve(async (req: Request) => {
   const { data: profile, error: profileError } = await admin.from("vehicle_cost_profiles")
     .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,vehicle_access_type,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,fuel_type,currency,updated_at")
     .eq("driver_id", userId).eq("vehicle_id", vehicle.id).maybeSingle();
-  if (profileError || !profile || profile.currency !== "NGN" ||
+  const validVehicleAccessType = !!profile && ["owned","rented","financed","leased"].includes(profile.vehicle_access_type);
+  if (profileError || !profile || profile.currency !== "NGN" || !validVehicleAccessType ||
+      (profile.vehicle_access_type !== "owned" && Number(profile.vehicle_access_cost_per_trip) <= 0) ||
       !["petrol","diesel"].includes(profile.fuel_type) ||
       !Number.isFinite(Number(profile.litres_per_100km)) || Number(profile.litres_per_100km) <= 0 ||
       Number(profile.litres_per_100km) > 100 ||
