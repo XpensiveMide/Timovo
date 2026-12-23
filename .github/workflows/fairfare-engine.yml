@@ -1,0 +1,32 @@
+name: TIMOVO FairFare engine tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fairfare-engine.js'
+      - 'scripts/test_fairfare_engine.mjs'
+      - '.github/workflows/fairfare-engine.yml'
+  pull_request:
+    paths:
+      - 'fairfare-engine.js'
+      - 'scripts/test_fairfare_engine.mjs'
+      - '.github/workflows/fairfare-engine.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fairfare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check pricing engine
+        run: node --check fairfare-engine.js
+      - name: Run FairFare calculation tests
+        run: node scripts/test_fairfare_engine.mjs
