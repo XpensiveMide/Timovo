@@ -15,6 +15,7 @@ assert.match(migration, /a\.decision = 'approved'/i);
 assert.match(migration, /revoke all on public\.booking_vehicle_approvals from public, anon, authenticated/i);
 assert.match(html, /TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true/);
 assert.match(html, /customer_get_assigned_vehicle_decision/);
+assert.match(html, /customer_get_assigned_vehicle_decision/);
 assert.match(html, /customer_review_assigned_vehicle/);
 assert.match(html, /I approve this vehicle/);
 assert.match(html, /Details do not match — cancel trip/);
