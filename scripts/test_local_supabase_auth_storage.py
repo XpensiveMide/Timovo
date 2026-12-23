@@ -944,6 +944,16 @@ def main():
          f"OR driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
+    # Remove synthetic driver/vehicle compliance rows before deleting Auth
+    # users: these intentionally restrictive foreign keys preserve real audit
+    # history, so the disposable test must clean its own fixtures explicitly.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.vehicle_verification_documents WHERE driver_id IN ({synthetic_ids}); "
+         f"DELETE FROM public.driver_verification_documents WHERE driver_id IN ({synthetic_ids}); "
+         f"DELETE FROM public.driver_presence WHERE driver_id IN ({synthetic_ids});"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     for role in ("admin", "driver", "other", "observer", "session"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
