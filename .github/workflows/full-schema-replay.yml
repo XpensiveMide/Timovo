@@ -554,3 +554,5 @@ jobs:
 # Rerun to capture the exact private Storage integration failure response.
 
 # Rerun after correcting the private-bucket authenticated download endpoint in the disposable integration test.
+
+# Rerun after restoring the standard private Storage upload endpoint; authenticated is for downloads only.
