@@ -4,6 +4,10 @@ import assert from "node:assert/strict";
 const migration = fs.readFileSync("supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
+assert.match(migration, /create table if not exists private\.timovo_feature_flags/i);
+assert.match(migration, /values \('passenger_vehicle_approval',false\)/i);
+assert.match(migration, /private\.timovo_passenger_vehicle_approval_enabled\(\)/i);
+assert.match(migration, /if not private\.timovo_passenger_vehicle_approval_enabled\(\) then\s+return new;/i);
 assert.match(migration, /create table if not exists public\.booking_vehicle_approvals/i);
 assert.match(migration, /customer_review_assigned_vehicle\s*\(/i);
 assert.match(migration, /customer_get_assigned_vehicle_decision\s*\(/i);
