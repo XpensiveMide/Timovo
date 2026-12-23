@@ -24,6 +24,17 @@ verify = load("timovo_storage_verify", "verify_storage_backup.py")
 
 
 class StorageBackupTest(unittest.TestCase):
+    def test_rejects_paths_that_escape_or_normalize(self):
+        for name in ("../escape.png", "/absolute.png", "folder//file.png",
+                     "folder/./file.png", "folder/../file.png", ""):
+            with self.subTest(name=name):
+                with self.assertRaises(RuntimeError):
+                    backup.validate_storage_name(name)
+        self.assertEqual(
+            backup.validate_storage_name("user-1/photo.png"),
+            ("user-1", "photo.png"),
+        )
+
     def test_exports_and_verifies_every_expected_bucket(self):
         buckets = list(backup.BUCKETS)
         payload = b"synthetic-storage-object"
