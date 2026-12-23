@@ -5279,6 +5279,30 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <label>PHONE NUMBER</label>
 <input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" required placeholder="08012345678">
 </div>
+<div id="parcelDetails" class="panel hidden" style="margin:8px 0;padding:14px;border:1px solid #dce4df">
+ <h3 style="margin:0 0 5px">Motorcycle parcel details</h3>
+ <p class="muted">TIMOVO Express is for eligible parcels carried by an approved motorcycle rider. Maximum 20 kg and 60 cm per side. Declared value is not an insurance guarantee. Restricted or dangerous items are not accepted.</p>
+ <div class="row">
+  <div class="field"><label for="parcelRecipientName">RECIPIENT NAME</label><input id="parcelRecipientName" maxlength="80" autocomplete="name" placeholder="Who will receive it?"></div>
+  <div class="field"><label for="parcelRecipientPhone">RECIPIENT PHONE</label><input id="parcelRecipientPhone" type="tel" maxlength="18" inputmode="tel" autocomplete="tel" placeholder="08012345678"></div>
+ </div>
+ <div class="row">
+  <div class="field"><label for="parcelCategory">PARCEL CATEGORY</label><select id="parcelCategory"><option value="">Choose category</option><option value="documents">Documents</option><option value="clothing">Clothing</option><option value="food">Food (properly sealed)</option><option value="electronics">Electronics</option><option value="household">Household items</option><option value="other">Other permitted item</option></select></div>
+  <div class="field"><label for="parcelWeight">WEIGHT (KG · MAX 20)</label><input id="parcelWeight" type="number" min="0.1" max="20" step="0.1" inputmode="decimal" placeholder="e.g. 2.5"></div>
+ </div>
+ <div class="field"><label for="parcelDescription">WHAT IS INSIDE?</label><input id="parcelDescription" maxlength="300" placeholder="Describe the parcel clearly"></div>
+ <div class="row">
+  <div class="field"><label for="parcelLength">LENGTH (CM · MAX 60)</label><input id="parcelLength" type="number" min="1" max="60" step="0.5" inputmode="decimal"></div>
+  <div class="field"><label for="parcelWidth">WIDTH (CM · MAX 60)</label><input id="parcelWidth" type="number" min="1" max="60" step="0.5" inputmode="decimal"></div>
+  <div class="field"><label for="parcelHeight">HEIGHT (CM · MAX 60)</label><input id="parcelHeight" type="number" min="1" max="60" step="0.5" inputmode="decimal"></div>
+ </div>
+ <div class="row">
+  <div class="field"><label for="parcelDeclaredValue">DECLARED VALUE (₦)</label><input id="parcelDeclaredValue" type="number" min="0" max="10000000" step="100" inputmode="decimal" placeholder="0 if none"></div>
+  <div class="field"><label for="parcelInstructions">HANDLING INSTRUCTIONS (OPTIONAL)</label><input id="parcelInstructions" maxlength="300" placeholder="e.g. Keep upright"></div>
+ </div>
+ <label style="display:flex;gap:9px;align-items:flex-start;margin:8px 0"><input id="parcelFragile" type="checkbox" style="width:auto;margin:2px 0"><span>Handle as fragile</span></label>
+ <label style="display:flex;gap:9px;align-items:flex-start;margin:8px 0"><input id="parcelRestrictedAck" type="checkbox" style="width:auto;margin:2px 0"><span>I confirm this parcel contains no prohibited, dangerous, illegal or restricted items, and the description and declared value are accurate.</span></label>
+</div>
 <div class="field">
 <label for="scheduledAt">Pickup date and time (Nigeria time · WAT · optional)</label>
 <input id="scheduledAt" type="datetime-local" step="60" autocomplete="off">
@@ -7121,6 +7145,11 @@ document.querySelectorAll(".service").forEach(button=>{
   button.classList.add("active");
   selectedService=button.dataset.service;
   document.getElementById("formTitle").textContent=messages[selectedService];
+  const parcelFields=document.getElementById("parcelDetails");
+  const vehicleField=document.getElementById("vehicle");
+  const isMotorcycleParcel=selectedService==="express";
+  parcelFields?.classList.toggle("hidden",!isMotorcycleParcel);
+  if(vehicleField){vehicleField.disabled=isMotorcycleParcel;if(isMotorcycleParcel)vehicleField.value="Motorcycle";}
   updateCoverageNote();
  });
 });
@@ -7560,6 +7589,16 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    return;
   }
  }
+ if(selectedService==="express"){
+  const recipientName=document.getElementById("parcelRecipientName").value.trim();
+  const recipientPhone=document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,"");
+  const weight=Number(document.getElementById("parcelWeight").value);
+  const length=Number(document.getElementById("parcelLength").value),width=Number(document.getElementById("parcelWidth").value),height=Number(document.getElementById("parcelHeight").value);
+  const declaredValue=Number(document.getElementById("parcelDeclaredValue").value||0);
+  if(!selectedPickupCoordinates||!selectedDestinationCoordinates){message("bookingMessage","For a protected motorcycle parcel request, add both pickup and destination map pins.");return;}
+  if(recipientName.length<2||recipientName.length>80||! /^(?:\\+?234|0)[789]\\d{9}$/.test(recipientPhone)){message("bookingMessage","Enter the recipient's name and a valid Nigerian mobile number.");document.getElementById("parcelRecipientName").focus();return;}
+  if(!["documents","clothing","food","electronics","household","other"].includes(document.getElementById("parcelCategory").value)||document.getElementById("parcelDescription").value.trim().length<5||document.getElementById("parcelDescription").value.trim().length>300||!Number.isFinite(weight)||weight<=0||weight>20||![length,width,height].every(v=>Number.isFinite(v)&&v>0&&v<=60)||!Number.isFinite(declaredValue)||declaredValue<0||declaredValue>10000000||!document.getElementById("parcelRestrictedAck").checked){message("bookingMessage","Complete the parcel description, category, weight, dimensions, declared value and restricted-items confirmation. Motorcycle limits: 20 kg and 60 cm per side.");return;}
+ }
  const selectedArea=nationalLocations.find(item=>item.state===document.getElementById("state").value&&item.city===document.getElementById("city").value);
  if(!selectedArea||!selectedArea.is_active){
   message("bookingMessage","TIMOVO is not accepting bookings in this area yet. Choose an active city to continue.");
@@ -7587,6 +7626,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   "Pickup town: "+document.getElementById("city").value+", "+document.getElementById("state").value,
   ...(journeyType==="intercity"?["Destination town: "+destinationCity+", "+destinationState]:[]),
   "Vehicle: "+document.getElementById("vehicle").value,
+  ...(selectedService==="express"?["Parcel: "+document.getElementById("parcelCategory").value+" · "+document.getElementById("parcelWeight").value+" kg · "+document.getElementById("parcelLength").value+"×"+document.getElementById("parcelWidth").value+"×"+document.getElementById("parcelHeight").value+" cm","Recipient: "+document.getElementById("parcelRecipientName").value.trim()+" · phone ending "+document.getElementById("parcelRecipientPhone").value.replace(/[\\s().-]/g,"").slice(-4)]:[]),
   "Pickup time: "+(scheduledAt?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"}).format(new Date(scheduledAt))+" WAT":"As soon as an eligible driver accepts"),
   "Phone ending: "+normalizedPhone.slice(-4),
   "Pickup pin: "+(selectedPickupCoordinates?"Attached":"Not attached"),
@@ -7633,7 +7673,23 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    destination_latitude:selectedDestinationCoordinates?.latitude??null,
    destination_longitude:selectedDestinationCoordinates?.longitude??null
   };
-  const {error}=await db.from("bookings").insert(booking);
+  let error=null;
+  if(selectedService==="express"){
+   const result=await db.rpc("customer_create_motorcycle_parcel_booking",{
+    p_pickup:cleanedPickup,p_destination:cleanedDestination,p_city:booking.city,p_state:booking.state,
+    p_pickup_latitude:selectedPickupCoordinates.latitude,p_pickup_longitude:selectedPickupCoordinates.longitude,
+    p_destination_latitude:selectedDestinationCoordinates.latitude,p_destination_longitude:selectedDestinationCoordinates.longitude,
+    p_scheduled_at:scheduledAt,p_category:document.getElementById("parcelCategory").value,
+    p_description:document.getElementById("parcelDescription").value.trim(),p_weight_kg:Number(document.getElementById("parcelWeight").value),
+    p_length_cm:Number(document.getElementById("parcelLength").value),p_width_cm:Number(document.getElementById("parcelWidth").value),p_height_cm:Number(document.getElementById("parcelHeight").value),
+    p_declared_value_ngn:Number(document.getElementById("parcelDeclaredValue").value||0),p_is_fragile:document.getElementById("parcelFragile").checked,
+    p_handling_instructions:document.getElementById("parcelInstructions").value.trim()||null,p_restricted_items_acknowledged:document.getElementById("parcelRestrictedAck").checked,
+    p_recipient_name:document.getElementById("parcelRecipientName").value.trim(),p_recipient_phone:document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,"")
+   });
+   error=result.error;
+  }else{
+   const result=await db.from("bookings").insert(booking);error=result.error;
+  }
   if(!isBookingSessionCurrent())return;
   if(error){
    message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
