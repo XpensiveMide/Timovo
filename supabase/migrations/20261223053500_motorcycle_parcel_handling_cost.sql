@@ -1,0 +1,1 @@
+alter table public.vehicle_cost_profiles add column if not exists parcel_handling_minutes numeric(6,2) not null default 0 check (parcel_handling_minutes >= 0 and parcel_handling_minutes <= 120);
