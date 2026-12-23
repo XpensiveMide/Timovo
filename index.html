@@ -8706,6 +8706,7 @@ function addTripSafetyReport(container,bookingId){
 }
 
 async function addTripNoShowReport(container,bookingId){
+ if(window.TIMOVO_NO_SHOW_DISPUTES_ENABLED!==true)return;
  const reporterId=currentUser?.id||null,role=window.timovoAccountRole;
  if(!reporterId||!["passenger","driver"].includes(role))return;
  try{
@@ -14147,6 +14148,7 @@ async function loadAdminVehicleReviews(messageBox){
 }
 
 async function loadAdminNoShowReports(container,adminId,loadId){
+ if(window.TIMOVO_NO_SHOW_DISPUTES_ENABLED!==true)return;
  const current=()=>!!adminId&&currentUser?.id===adminId&&window.timovoAccountRole==="admin"&&loadId===adminDashboardLoadSequence&&container?.isConnected;
  if(!current())return;
  const title=document.createElement("h3");title.textContent="Trip no-show disputes";
@@ -14218,7 +14220,7 @@ async function loadAdminSafetyReports(messageBox){
   return aOpen?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at);
  });
  area.innerHTML="";
- const noShowPanel=document.createElement("section");noShowPanel.className="ct-module";noShowPanel.style.margin="14px 0";area.appendChild(noShowPanel);void loadAdminNoShowReports(noShowPanel,adminId,loadId);
+ if(window.TIMOVO_NO_SHOW_DISPUTES_ENABLED===true){const noShowPanel=document.createElement("section");noShowPanel.className="ct-module";noShowPanel.style.margin="14px 0";area.appendChild(noShowPanel);void loadAdminNoShowReports(noShowPanel,adminId,loadId);}
  if(!reports||!reports.length){
   const empty=document.createElement("div");empty.className="ct-module-note";
   empty.innerHTML="<b>No safety reports yet</b>New passenger or driver reports will appear here for confidential review.";
