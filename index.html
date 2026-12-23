@@ -11813,7 +11813,7 @@ async function loadDriverOpenBookings() {
             " · TIMOVO fee at minimum "+money(quote.platformFeeAtMinimum)+
             " · Driver net at minimum "+money(quote.driverNetAtMinimum)+
             " · Protected minimum "+money(minimum)+
-            " · Route "+quote.route.distanceKm+" km / "+quote.route.durationMinutes+" min. No live traffic adjustment.";
+            " · Route "+quote.route.distanceKm+" km / "+quote.route.durationMinutes+" min, plus your "+quote.driverTimeBufferMinutes+" min time buffer and "+quote.driverFuelBufferPercent+"% extra-fuel allowance. No live traffic feed."
           if(amount+0.001<minimum){
             statusMessage("Your fare is below the protected minimum of "+money(minimum)+". Increase it to protect your estimated operating costs and target earnings.");
             fare.min=String(minimum);
@@ -11833,6 +11833,9 @@ async function loadDriverOpenBookings() {
             "Driver net at minimum: "+money(quote.driverNetAtMinimum),
             "Protected minimum fare: "+money(minimum),
             "Route estimate: "+quote.route.distanceKm+" km · "+quote.route.durationMinutes+" minutes",
+            "Your traffic / pickup-wait buffer: "+quote.driverTimeBufferMinutes+" minutes",
+            "Your extra-fuel allowance: "+quote.driverFuelBufferPercent+"%",
+            "Estimated driving time with your buffer: "+quote.estimatedDurationWithBufferMinutes+" minutes",
             "",
             "The passenger will see your selected vehicle and quoted fare.",
             "Your fare is above the cost-protection floor. The estimate does not guarantee daily profit or account for live traffic.",
