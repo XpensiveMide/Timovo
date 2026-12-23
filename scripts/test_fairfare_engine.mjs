@@ -162,7 +162,7 @@ for (const commissionRate of [0, 0.08, 0.2, 0.25]) {
     commissionRate
   });
   assert.equal(protectedFare.fareFloorReady, true);
-  assert.ok(protectedFare.driverNetAtFloor + 1e-9 >= protectedFare.driverRequiredNet, JSON.stringify({ commissionRate, driverNetAtFloor: protectedFare.driverNetAtFloor, driverRequiredNet: protectedFare.driverRequiredNet, minimumPassengerFare: protectedFare.minimumPassengerFare, platformFeeAtMinimum: protectedFare.platformFeeAtMinimum }));
+  assert.ok(protectedFare.driverNetAtMinimum + 1e-9 >= protectedFare.driverRequiredNet, JSON.stringify({ commissionRate, driverNetAtFloor: protectedFare.driverNetAtMinimum, driverRequiredNet: protectedFare.driverRequiredNet, minimumPassengerFare: protectedFare.minimumPassengerFare, platformFeeAtMinimum: protectedFare.platformFeeAtMinimum }));
 }
 
 console.log("FairFare engine tests passed.");
