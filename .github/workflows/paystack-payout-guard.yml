@@ -1,0 +1,28 @@
+name: TIMOVO Paystack payout safety guards
+on:
+  push:
+    branches:
+      - fix/paystack-live-payout-lock-and-verification
+    paths:
+      - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/driver-payout-account/**"
+      - "supabase/functions/_shared/paystack-mode*"
+      - ".github/workflows/paystack-payout-guard.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test key-mode, live-mutation and domain guards
+        run: deno test supabase/functions/_shared/paystack-mode_test.ts
+      - name: Type-check payout Edge Functions
+        run: |
+          deno check supabase/functions/admin-initiate-driver-payout/index.ts
+          deno check supabase/functions/admin-finalize-driver-payout/index.ts
+          deno check supabase/functions/driver-payout-account/index.ts
