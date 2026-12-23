@@ -8199,6 +8199,45 @@ async function loadDriverCompletedTrips(){
     payment.textContent=details.join(" · ");
    }
    card.appendChild(payment);
+   const disputeToggle=document.createElement("button");
+   disputeToggle.type="button";disputeToggle.className="secondary";
+   disputeToggle.textContent="Report a payment issue";
+   const disputePanel=document.createElement("div");
+   disputePanel.className="offeritem";disputePanel.hidden=true;
+   disputePanel.style.marginTop="10px";
+   const issueLabel=document.createElement("label");issueLabel.textContent="PAYMENT ISSUE";
+   const issueType=document.createElement("select");
+   [["fare_not_received","Fare not received"],["amount_mismatch","Amount mismatch"],["platform_fee_mismatch","Platform fee mismatch"],["cash_payment_dispute","Cash payment dispute"],["refund_or_deduction_dispute","Refund or deduction dispute"],["other","Other"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;issueType.appendChild(option);});
+   const amountLabel=document.createElement("label");amountLabel.textContent="DISPUTED AMOUNT (₦, OPTIONAL)";
+   const disputedAmount=document.createElement("input");disputedAmount.type="number";disputedAmount.min="0.01";disputedAmount.step="0.01";disputedAmount.placeholder="Enter amount if known";
+   const detailLabel=document.createElement("label");detailLabel.textContent="EXPLAIN THE ISSUE";
+   const detail=document.createElement("textarea");detail.rows=3;detail.maxLength=1500;detail.placeholder="Tell us what happened. Do not include passwords or card details.";
+   const submitDispute=document.createElement("button");submitDispute.type="button";submitDispute.className="primary";submitDispute.textContent="Submit payment issue";
+   const disputeStatus=document.createElement("p");disputeStatus.className="muted";disputeStatus.setAttribute("aria-live","polite");
+   issueLabel.appendChild(issueType);amountLabel.appendChild(disputedAmount);detailLabel.appendChild(detail);
+   disputePanel.append(issueLabel,amountLabel,detailLabel,submitDispute,disputeStatus);
+   disputeToggle.addEventListener("click",()=>{disputePanel.hidden=!disputePanel.hidden;disputeToggle.textContent=disputePanel.hidden?"Report a payment issue":"Close payment issue form";});
+   submitDispute.addEventListener("click",async()=>{
+    const description=detail.value.trim();
+    const amountValue=disputedAmount.value.trim();
+    if(description.length<10){disputeStatus.textContent="Please explain the issue in at least 10 characters.";return;}
+    if(amountValue&&(!Number.isFinite(Number(amountValue))||Number(amountValue)<=0)){disputeStatus.textContent="Enter a valid positive amount, or leave it blank.";return;}
+    submitDispute.disabled=true;submitDispute.textContent="Submitting…";
+    try{
+     const {data:disputeId,error:disputeError}=await db.rpc("driver_open_payment_dispute",{
+      p_booking_id:trip.id,p_issue_type:issueType.value,
+      p_disputed_amount:amountValue?Number(amountValue):null,p_description:description
+     });
+     if(disputeError)throw disputeError;
+     disputeStatus.textContent="Payment issue submitted. Reference: "+String(disputeId||"received")+". TIMOVO support will review it.";
+     submitDispute.textContent="Submitted";
+     disputeToggle.disabled=true;
+    }catch(error){
+     disputeStatus.textContent=error?.message||"Could not submit this issue. Please try again.";
+     submitDispute.disabled=false;submitDispute.textContent="Submit payment issue";
+    }
+   });
+   card.append(disputeToggle,disputePanel);
    // Keep confidential incident reporting available to drivers after a trip is completed.
    addTripSafetyReport(card,trip.id);
    area.appendChild(card);
