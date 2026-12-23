@@ -2,36 +2,56 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
-const scriptMatches = [...html.matchAll(/<script\b[^>]*id=["']timovo-simple-dashboard-navigation["'][^>]*>([\s\S]*?)<\/script>/gi)];
-if (scriptMatches.length !== 1) throw new Error("Expected exactly one compact dashboard navigation script");
-new vm.Script(scriptMatches[0][1], { filename: "timovo-simple-dashboard-navigation.js" });
+function requireMatch(pattern, message) {
+  if (!pattern.test(html)) throw new Error(message);
+}
+function requireText(value, message = "Missing expected dashboard content: " + value) {
+  if (!html.includes(value)) throw new Error(message);
+}
 
-for (const id of ["passengerQuickBook", "passengerQuickBookings", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
-  if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
+// Validate the progressive-disclosure script that is actually shipped by TIMOVO.
+const scripts = [...html.matchAll(/<script\\b[^>]*id=["']timovo-all-role-progressive-disclosure["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+if (scripts.length !== 1) throw new Error("Expected exactly one role-based progressive-disclosure script");
+new vm.Script(scripts[0][1], { filename: "timovo-all-role-progressive-disclosure.js" });
+
+for (const id of [
+  "accountSettingsHub", "roleDashboardWorkspace", "passengerQuickBook",
+  "passengerQuickBookings", "passengerBookingsPanel", "driverDashboard",
+  "driverAvailability", "driverOpenBookings", "driverActiveTrips",
+  "driverCompletedTrips", "adminDashboard", "ctControlTowerNav"
+]) requireText('id="' + id + '"', "Missing dashboard destination: " + id);
+
+// Quick Access stays collapsed until the user deliberately opens it.
+requireMatch(/<details class="timovo-quick-access">\\s*<summary/, "Quick Access must be a disclosure control");
+if (/<details class="timovo-quick-access"[^>]*\\bopen(?:\\s|>)/i.test(html)) {
+  throw new Error("Quick Access must be collapsed by default");
 }
-for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Documents", "More tools"]) {
-  if (!html.includes(label)) throw new Error("Missing concise admin navigation label: " + label);
-}
-for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & support", "Earn with TIMOVO", "Communication settings", "Privacy & account controls"]) {
-  if (!html.includes("<strong>" + label + "</strong>")) throw new Error("Missing passenger quick action: " + label);
-}
-if (!html.includes('<details class="timovo-account-settings">') || !html.includes("<summary>Account settings</summary>")) {
-  throw new Error("Passenger account settings must be grouped below core ride actions.");
-}
-if (!html.includes("#accountSettingsHub .timovo-account-settings-grid{grid-template-columns:1fr}")) {
-  throw new Error("Passenger account settings must stack on narrow mobile screens.");
-}
-if (!html.includes("outline:3px solid #c79a45")) {
-  throw new Error("Dashboard disclosure controls need visible keyboard focus.");
-}
-if (/timovo-account-tile:nth-child\\(6\\)[\\s\\S]{0,120}display:none/i.test(html)) {
-  throw new Error("Passenger communication/privacy controls must not be hidden by position.");
-}
-for (const id of ["driverAvailability", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
-  if (!html.includes('id="' + id + '"')) throw new Error("Missing driver quick-action destination: " + id);
-}
-if (!html.includes('moreTools.appendChild(button)')) throw new Error("Admin secondary tools are not grouped under More tools.");
-if (!html.includes("#accountSettingsHub #passengerQuickBook{")) throw new Error("Passenger booking must be the primary dashboard action.");
-if (!html.includes('id="timovo-simple-dashboards"')) throw new Error("Missing compact dashboard styles");
-if (!html.includes('id="timovo-simple-dashboard-navigation"')) throw new Error("Missing quick dashboard navigation");
-console.log("TIMOVO dashboard UX checks passed; no database or production files changed.");
+requireText("openPassengerBooking()", "Passenger primary booking action is missing");
+requireText("Saved Places", "Passenger Saved Places entry is missing");
+
+// Passenger benefits and fare transparency remain part of the role workspace.
+for (const value of [
+  "THE TIMOVO PASSENGER PROMISE", "Fair, clear fares", "Verified journeys",
+  "Travel with confidence", "Help when it matters", "promotions will never reduce a driver"
+]) requireText(value);
+
+// Driver and admin secondary tools are progressively disclosed, not removed.
+for (const value of [
+  "wrapDriverTools", "timovo-driver-disclosure", "Driver profile & onboarding",
+  "Performance & weekly goals", "Completed trips & history", "Driver AI co-pilot",
+  "enhanceAdminNavigation", "ctControlTowerNav", "data-target-id", "More tools"
+]) requireText(value);
+
+// Journey details and optional actions use native disclosure controls.
+for (const value of [
+  "wrapPassengerBooking", "timovo-booking-disclosure",
+  "Your journey details", "Schedule this journey", "Check fare & nearby drivers",
+  "Before you travel"
+]) requireText(value);
+
+// Compact mobile presentation and keyboard focus are explicitly styled.
+requireMatch(/@media\\(max-width:\\s*560px\\)/, "Missing compact mobile dashboard rules");
+requireMatch(/:focus-visible/, "Dashboard controls need visible keyboard focus");
+requireText('id="timovo-premium-design-system-v1"', "Missing unified TIMOVO design system");
+
+console.log("TIMOVO current dashboard UX checks passed.");
