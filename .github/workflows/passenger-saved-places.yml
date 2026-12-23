@@ -18,6 +18,8 @@ on:
       - "scripts/test_core_trip_flow_contract.mjs"
       - "scripts/test_profile_persistence.mjs"
       - "scripts/test_profile_save_handler.mjs"
+      - "scripts/check_auth_reliability.py"
+      - "scripts/check_unified_account.py"
       - ".github/workflows/passenger-saved-places.yml"
   pull_request:
     paths:
@@ -81,6 +83,10 @@ jobs:
         run: node scripts/test_structured_parcel_claims.mjs
       - name: Test safety and service-area compliance readiness
         run: node scripts/test_safety_compliance_readiness.mjs
+      - name: Test authentication and recovery reliability
+        run: python scripts/check_auth_reliability.py
+      - name: Test unified role-based account workspace
+        run: python scripts/check_unified_account.py
       - name: Test profile persistence contract
         run: node scripts/test_profile_persistence.mjs
       - name: Exercise profile save and reload handlers
