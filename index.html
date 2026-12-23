@@ -9405,6 +9405,7 @@ async function loadBookingsInternal(loadId){
  }));
  if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!==userRole)return;
  history.innerHTML="";
+ // Filter cards in place; never mutate booking records or trigger booking actions.
  const filterBar=document.createElement("div");
  filterBar.id="passengerBookingFilters";
  filterBar.setAttribute("role","group");
