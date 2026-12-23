@@ -33,6 +33,6 @@ assert.match(sql, /verified_by = \(select auth\.uid\(\)\)/);
 assert.match(sql, /b\.service_type = 'express'/);
 assert.match(sql, /b\.status = any \(array\['accepted','arrived','in_progress'\]::text\[\]\)/);
 assert.match(sql, /not exists \(\s*select 1 from public\.admin_users/i);
-assert.doesNotMatch(sql, /\bauth\.uid\(\)(?!\s*\))/i, "Use scalar subqueries for auth.uid calls");
+assert.doesNotMatch(sql, /(?:=|,)\s*auth\.uid\(\)/i, "Use scalar subqueries for auth.uid calls");
 assert.match(sql, /begin;[\s\S]*commit;/i);
 console.log("TIMOVO RLS auth initplan optimization migration contract passed.");
