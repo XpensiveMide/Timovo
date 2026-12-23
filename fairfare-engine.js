@@ -119,6 +119,8 @@
     const timeCostPerHour = Math.max(0, number(costs.driverTimeValuePerHour));
     const timeCost = durationMin / 60 * timeCostPerHour;
     const operatingOverhead = Math.max(0, number(costs.tripOverhead));
+    // Rental, lease, financed-vehicle or partner-owner charges allocated to this trip.
+    const vehicleAccessCost = Math.max(0, number(costs.vehicleAccessCostPerTrip));
     const waitingMinutes = Math.max(0, number(route.expectedWaitingMinutes));
     const waitingCost = waitingMinutes / 60 * timeCostPerHour;
 
@@ -129,7 +131,7 @@
 
     const tollsAndFees = Math.max(0, number(route.tollsAndFees));
     const operatingCost = fuelCost + tyreAndWearCost + timeCost +
-      waitingCost + operatingOverhead + deliveryHandling + tollsAndFees;
+      waitingCost + operatingOverhead + vehicleAccessCost + deliveryHandling + tollsAndFees;
 
     const targetEarnings = Math.max(0, number(costs.targetDriverEarnings));
     const commissionRate = clamp(number(input.commissionRate, 0.08), 0, 0.25);
@@ -165,6 +167,7 @@
         driverTime: round(timeCost),
         waiting: round(waitingCost),
         tripOverhead: round(operatingOverhead),
+        vehicleAccess: round(vehicleAccessCost),
         deliveryHandling: round(deliveryHandling),
         tollsAndFees: round(tollsAndFees)
       },
