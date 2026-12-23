@@ -125,6 +125,32 @@ jobs:
           GRANT EXECUTE ON FUNCTION public.get_public_trip_share(text) TO anon;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
             REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon;
+
+          -- The live project grants no direct client access to RLS-enabled
+          -- public tables that have no policies. Remove disposable-stack
+          -- defaults for those tables to reproduce the live ACL contract.
+          DO $normalize$
+          DECLARE
+            target record;
+          BEGIN
+            FOR target IN
+              SELECT c.oid::regclass AS relation_name
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE n.nspname = 'public'
+                AND c.relkind IN ('r', 'p')
+                AND c.relrowsecurity
+                AND NOT EXISTS (
+                  SELECT 1 FROM pg_policy pol WHERE pol.polrelid = c.oid
+                )
+            LOOP
+              EXECUTE format(
+                'REVOKE ALL PRIVILEGES ON TABLE %s FROM PUBLIC, anon, authenticated',
+                target.relation_name
+              );
+            END LOOP;
+          END
+          $normalize$;
           SQL
 
       - name: Replay only feature migrations not present in live schema
