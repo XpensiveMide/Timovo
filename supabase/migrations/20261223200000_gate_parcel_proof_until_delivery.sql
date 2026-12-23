@@ -11,7 +11,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare
   v_driver uuid;
   v_pin text;
@@ -45,7 +45,7 @@ begin
 
   return new;
 end
-$;
+$$;
 
 drop policy if exists parcel_evidence_participants_read on public.parcel_delivery_evidence;
 create policy parcel_evidence_participants_read
