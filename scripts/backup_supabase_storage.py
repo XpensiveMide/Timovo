@@ -82,6 +82,17 @@ def main():
     manifest = {"format": 1, "buckets": {}, "objects": []}
     with tempfile.TemporaryDirectory(prefix="timovo-storage-") as tmp:
         root = Path(tmp)
+        live_buckets = json.loads(request(f"{base}/storage/v1/bucket", key))
+        if not isinstance(live_buckets, list):
+            raise RuntimeError("Could not verify live Storage bucket inventory")
+        live_names = {item.get("name") for item in live_buckets if isinstance(item, dict)}
+        if live_names != set(BUCKETS):
+            missing = sorted(set(BUCKETS) - live_names)
+            additional = sorted(live_names - set(BUCKETS))
+            raise RuntimeError(
+                f"Storage bucket inventory changed (missing={missing}, additional={additional}); "
+                "update the allow-list before exporting"
+            )
         for bucket in BUCKETS:
             entries = list(list_folder(base, key, bucket, ""))
             bucket_count = 0
