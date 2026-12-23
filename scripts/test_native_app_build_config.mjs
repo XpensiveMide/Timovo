@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
+const config=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));
+const workflow=fs.readFileSync('.github/workflows/native-app-build.yml','utf8');
+assert.equal(config.appId,'com.timovo.app');
+assert.equal(config.appName,'TIMOVO');
+assert.equal(config.server.url,'https://timovo.pages.dev');
+assert.equal(config.server.cleartext,false);
+assert.ok(pkg.dependencies['@capacitor/android']);
+assert.ok(pkg.dependencies['@capacitor/ios']);
+assert.ok(workflow.includes('assembleDebug'));
+assert.ok(workflow.includes('iphonesimulator'));
+assert.ok(workflow.includes('upload-artifact@v4'));
+console.log('TIMOVO Android and iOS native build configuration checks passed.');
