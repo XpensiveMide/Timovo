@@ -1,6 +1,13 @@
 name: TIMOVO profile-save refresh regression
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "scripts/test_profile_save_handler.mjs"
+      - ".github/workflows/profile-save-refresh-regression.yml"
   pull_request:
     branches:
       - main
