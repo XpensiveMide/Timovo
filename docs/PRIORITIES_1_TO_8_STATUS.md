@@ -24,5 +24,11 @@ Added private multi-stop manifest foundations (up to ten stops) while preserving
 ## 8. Intercity fares
 Existing intercity booking destination foundation remains in place. Added itemized NGN fare quote storage with computed totals and expiry. This does not activate dispatch or imply origin/destination licensing, insurance, route approval or driver coverage.
 
+## 9. Live service-area audit (2026-12-23)
+Read-only audit of the production Supabase project found 31 city entries currently marked active. The database dispatch approval function returned `false` for all 31 city entries for both `car_ride` and `motorcycle_parcel` (62 blocked city/service combinations; zero approved). The readiness function returned all eight checks as missing for each sampled city/service combination because no compliance evidence record had been entered. The actual driver-offer and first-assignment triggers remain the enforcement boundary. An active city directory entry is not regulatory approval and must never be treated as permission to dispatch.
+ 
+## 10. FairFare rate-limit table RLS finding
+Supabase's table inventory reports RLS disabled on `private.fairfare_route_rate_limits`. A read-only privilege audit confirmed: no direct SELECT/INSERT/UPDATE/DELETE grants to `anon` or `authenticated`; `anon` has no `private` schema USAGE; `authenticated` has schema USAGE but no table privileges; the table has no RLS policies. Therefore ordinary client roles currently lack direct table access, but the RLS-disabled warning remains a defence-in-depth issue. Do not enable RLS without agreeing the intended access model; enabling it without a service-role-only or narrowly scoped policy could break legitimate server-side operations.
+
 ## Release rule
 All six new feature gates are seeded OFF and constrained OFF. Browser roles have no direct access to the new private tables. Production migrations remain blocked until the hosted restore requirement is met. No production data, active bookings, user accounts, or existing features are altered by this repository-only change.
