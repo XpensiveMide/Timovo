@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data: profile, error: profileError } = await client.from("vehicle_cost_profiles")
-    .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,target_driver_earnings,currency,updated_at")
+    .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,fuel_type,currency,updated_at")
     .eq("vehicle_id", vehicleId)
     .eq("driver_id", userId)
     .maybeSingle();
@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
     .select("state,city,fuel_type,price_per_litre,currency,source_name,source_url,observed_at,verified_at")
     .eq("state", state)
     .eq("city", city)
-    .eq("fuel_type", fuelType)
+    .eq("fuel_type", profile?.fuel_type || fuelType)
     .eq("currency", "NGN")
     .gte("observed_at", freshnessCutoff)
     .lte("observed_at", now.toISOString())
@@ -144,12 +144,16 @@ Deno.serve(async (req: Request) => {
 
   const costProfileComplete = !!profile &&
     profile.currency === "NGN" &&
+    ["petrol", "diesel"].includes(String(profile.fuel_type)) &&
+    String(profile.fuel_type) === String(fuelType) &&
     Number.isFinite(Number(profile.litres_per_100km)) &&
     Number(profile.litres_per_100km) > 0 &&
     Number(profile.litres_per_100km) <= 100 &&
     ["maintenance_per_km", "depreciation_per_km", "driver_time_value_per_hour", "trip_overhead", "target_driver_earnings"]
       .every((key) => Number.isFinite(Number(profile[key as keyof typeof profile])) &&
-        Number(profile[key as keyof typeof profile]) >= 0);
+        Number(profile[key as keyof typeof profile]) >= 0) &&
+    Number(profile.driver_time_value_per_hour) > 0 &&
+    Number(profile.target_driver_earnings) > 0;
   const fuelReady = !!fuel &&
     Number.isFinite(Number(fuel.price_per_litre)) &&
     Number(fuel.price_per_litre) > 0 &&
@@ -168,6 +172,7 @@ Deno.serve(async (req: Request) => {
       driverLicenseCurrent: true,
       vehicleDocumentsCurrent: true,
       costProfileComplete,
+      vehicleFuelTypeMatchesRequest: !!profile && profile.fuel_type === fuelType,
       verifiedFuelPriceAvailable: fuelReady,
       trustedRouteProviderConfigured: false,
       fareFloorReady: false,
