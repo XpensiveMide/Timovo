@@ -85,3 +85,9 @@ for(const part of ["private.timovo_session_is_active()","public.admin_users","aa
  assert.ok(readinessMigration.includes(part),"FairFare readiness RPC must preserve admin MFA and accurate operating-cost checks: "+part);
 for(const part of ['id="ffReadinessPanel"','id="ffReadinessRefresh"','db.rpc("admin_get_fairfare_readiness")','complete_approved_driver_cost_profiles','fresh_verified_fuel_price_records','external coordinate routing remains disabled'])
  assert.ok(app.includes(part),"Admin FairFare readiness panel is missing: "+part);
+
+const fuelCoverageMigration=readFileSync("supabase/migrations/20261223040500_fairfare_readiness_fuel_coverage_gaps.sql","utf8").toLowerCase();
+for(const part of ["fuel_coverage_gaps","cross join (values ('petrol'::text),('diesel'::text))","p.observed_at>=now()-interval '72 hours'","p.verified_at>=now()-interval '72 hours'","public.service_cities","aal2"])
+ assert.ok(fuelCoverageMigration.includes(part),"FairFare readiness must identify city-level stale or missing fuel data: "+part);
+for(const part of ["data.fuel_coverage_gaps","active-city fuel coverage gaps","missing fresh:","google routes coordinate/privacy"])
+ assert.ok(app.toLowerCase().includes(part.toLowerCase()),"Admin readiness must expose actionable city fuel gaps and provider gates: "+part);
