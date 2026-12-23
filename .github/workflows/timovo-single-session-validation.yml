@@ -112,6 +112,8 @@ jobs:
           createdb -h localhost -U postgres timovo_expiry_test
           psql -h localhost -U postgres -d timovo_expiry_test -v ON_ERROR_STOP=1 -f supabase/tests/unassigned_booking_expiry_setup.sql
           psql -h localhost -U postgres -d timovo_expiry_test -v ON_ERROR_STOP=1 -f supabase/tests/unassigned_booking_expiry_test.sql
+      - name: Test cancelled-booking refund visibility
+        run: node scripts/test_cancelled_booking_refund_visibility.mjs
       - name: Parse the live-session RLS migration
         run: |
           python - <<'PY'
