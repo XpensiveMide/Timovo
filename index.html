@@ -12456,13 +12456,28 @@ async function loadDriverVehiclesInternal() {
           costStatus.textContent="Sign in to your driver account again before saving.";return;
         }
         const values={};
-        for(const [key,label] of costFields){
+        const isMotorcycle=["motorcycle","bike"].includes(String(v.vehicle_type||"").toLowerCase());
+        const requiredCostKeys=["litres_per_100km","maintenance_per_km","depreciation_per_km","driver_time_value_per_hour","trip_overhead","vehicle_access_cost_per_trip","target_driver_earnings","trip_time_buffer_minutes","fuel_buffer_percent"];
+        const parcelCostKeys=["parcel_handling_minutes","parcel_cost_per_kg","parcel_cost_per_litre_volume","fragile_parcel_surcharge"];
+        for(const [key] of costFields){
           const raw=costControls[key].value.trim();
+          if(!isMotorcycle&&parcelCostKeys.includes(key)){values[key]=null;continue;}
           const value=Number(raw);
-          if(raw===""||!Number.isFinite(value)||value<0||((key==="litres_per_100km"||key==="driver_time_value_per_hour"||key==="target_driver_earnings")&&value<=0)||(key==="trip_time_buffer_minutes"&&value>180)||(key==="fuel_buffer_percent"&&value>100)){
-            costStatus.textContent="Enter every value. Fuel consumption, time value and target earnings must be positive; time buffer must be 0–180 minutes, fuel buffer 0–100%, and parcel handling time 0–120 minutes (enter a positive value for motorcycle delivery).";return;
+          const required=requiredCostKeys.includes(key)||(isMotorcycle&&parcelCostKeys.includes(key));
+          if((required&&raw==="")||(!required&&raw!==""&&!Number.isFinite(value))||(raw!==""&&(!Number.isFinite(value)||value<0))||
+             ((key==="litres_per_100km"||key==="driver_time_value_per_hour"||key==="target_driver_earnings")&&value<=0)||
+             (key==="trip_time_buffer_minutes"&&value>180)||(key==="fuel_buffer_percent"&&value>100)||
+             (key==="parcel_handling_minutes"&&(value<=0||value>120))||
+             (key==="vehicle_access_cost_per_trip"&&costControls.vehicle_access_type.value!=="owned"&&value<=0)){
+            costStatus.textContent=isMotorcycle
+              ?"Complete every required cost, including positive parcel-handling time (1–120 minutes). Use positive fuel consumption, time value and target earnings; time buffer 0–180 minutes and fuel buffer 0–100%. Rented, financed or leased vehicles need a positive per-trip access cost."
+              :"Complete the operating costs. Fuel consumption, time value and target earnings must be positive; time buffer 0–180 minutes and fuel buffer 0–100%. Rented, financed or leased vehicles need a positive per-trip access cost.";
+            return;
           }
-          values[key]=value;
+          values[key]=raw===""?null:value;
+        }
+        if(!["owned","rented","financed","leased"].includes(costControls.vehicle_access_type.value)||!["petrol","diesel"].includes(costControls.fuel_type.value)){
+          costStatus.textContent="Choose a valid vehicle access type and fuel type.";return;
         }
         values.fuel_type=costControls.fuel_type.value;
         values.vehicle_access_type=costControls.vehicle_access_type.value;
