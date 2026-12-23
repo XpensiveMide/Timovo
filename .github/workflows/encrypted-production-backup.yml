@@ -168,13 +168,13 @@ jobs:
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-auth-triggers.sql.gpg \
             /TIMOVO-BACKUP-2026-12-08/02-AUTHENTICATION/timovo-auth-triggers-${GITHUB_RUN_ID}.sql.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-cron-schedules.sql.gpg \
-            /TIMOVO-BACKUP-2026-12-08/04-APPLICATION-CONFIG/timovo-cron-schedules-${GITHUB_RUN_ID}.sql.gpg
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-cron-schedules-${GITHUB_RUN_ID}.sql.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-edge-functions-source.tar.gz.gpg \
-            /TIMOVO-BACKUP-2026-12-08/04-APPLICATION-CONFIG/timovo-edge-functions-source-${GITHUB_RUN_ID}.tar.gz.gpg
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-edge-functions-source-${GITHUB_RUN_ID}.tar.gz.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-edge-functions-inventory.txt.gpg \
-            /TIMOVO-BACKUP-2026-12-08/04-APPLICATION-CONFIG/timovo-edge-functions-inventory-${GITHUB_RUN_ID}.txt.gpg
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-edge-functions-inventory-${GITHUB_RUN_ID}.txt.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-edge-secrets-inventory.txt.gpg \
-            /TIMOVO-BACKUP-2026-12-08/04-APPLICATION-CONFIG/timovo-edge-secrets-inventory-${GITHUB_RUN_ID}.txt.gpg
+            /TIMOVO-BACKUP-2026-12-08/04-CONFIGURATION/timovo-edge-secrets-inventory-${GITHUB_RUN_ID}.txt.gpg
           rm -rf /tmp/timovo-backup
 
       - name: Remove temporary exports even after failure
