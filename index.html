@@ -9524,7 +9524,7 @@ async function loadBookingsInternal(loadId){
    div.appendChild(tripNotice);
   }
   const refund=refundByBooking.get(item.id);
-  if(item.status==="cancelled"&&["succeeded","partially_refunded"].includes(paymentByBooking.get(item.id)?.status)){
+  if(item.status==="cancelled"&&["succeeded","partially_refunded","refunded"].includes(paymentByBooking.get(item.id)?.status)){
    if(refund){
     const refundState=document.createElement("p");refundState.className="muted";
     const refundLabels={
