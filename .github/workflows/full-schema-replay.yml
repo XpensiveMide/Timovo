@@ -216,11 +216,11 @@ jobs:
             END IF;
 
             SELECT lower(pg_get_functiondef('public.get_public_trip_share(text)'::regprocedure)) INTO share_def;
-            IF position('set search_path to ''''' in share_def) = 0
-              OR position('token_hash=extensions.digest(p_token,''sha256'')' in share_def) = 0
-              OR position('t.revoked_at is null' in share_def) = 0
-              OR position('t.expires_at>pg_catalog.now()' in share_def) = 0
-              OR position('b.status in (''accepted'',''arrived'',''in_progress'')' in share_def) = 0 THEN
+            IF position($needle$set search_path to ''$needle$ in share_def) = 0
+              OR position($needle$token_hash=extensions.digest(p_token,'sha256')$needle$ in share_def) = 0
+              OR position($needle$t.revoked_at is null$needle$ in share_def) = 0
+              OR position($needle$t.expires_at>pg_catalog.now()$needle$ in share_def) = 0
+              OR position($needle$b.status in ('accepted','arrived','in_progress')$needle$ in share_def) = 0 THEN
               RAISE EXCEPTION 'Public trip-share RPC must retain empty search_path, hashed bearer tokens, expiry, revocation and active-trip checks';
             END IF;
 
