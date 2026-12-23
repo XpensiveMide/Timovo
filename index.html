@@ -11210,10 +11210,11 @@ async function loadDriverDashboard() {
     availability.innerHTML = `
       <h3>Driver readiness and availability</h3>
       <p class="muted">${canGoOnline ? "Your core driver and vehicle checks are complete. You can go online when ready." : readinessMessage}</p>
-      <div class="bookingitem" id="driverReadinessChecklist" style="margin:10px 0">
-        <strong>Before accepting your first trip</strong>
-        <ul style="padding-left:20px;margin-bottom:0"></ul>
-      </div>
+      <details class="bookingitem" id="driverReadinessChecklist" style="margin:10px 0">
+        <summary style="cursor:pointer;font-weight:850">First-trip readiness · ${readinessItems.filter(item=>item.ready).length}/${readinessItems.length} checks complete</summary>
+        <p class="muted" style="margin:8px 0 4px">Open to see exactly what remains before you can safely receive trips.</p>
+        <ul style="padding-left:20px;margin:8px 0 0"></ul>
+      </details>
       <button class="secondary" type="button" id="toggleDriverAvailability" ${!driver.is_available && !canGoOnline ? "disabled" : ""}>${driver.is_available ? "Go offline" : "Go online"}</button>
       ${driver.is_available ? '<div class="bookingitem" style="margin-top:10px"><strong>Online status and live location</strong><p class="muted">Online means you have enabled availability; TIMOVO only routes new requests while your GPS location is fresh and your approved driver documents, vehicle, service area and trip status remain eligible. If location sharing stops or GPS becomes stale, you will not receive new requests until fresh location resumes. Passengers can see your live map position only while location sharing is active. Turning sharing off does not automatically take you offline.</p><button class="secondary" type="button" id="toggleDriverLocationSharing" aria-pressed="false">Share live location</button><p class="muted" id="driverLocationStatus" aria-live="polite">You are online. Live location sharing is currently off.</p></div>' : ""}
     `;
