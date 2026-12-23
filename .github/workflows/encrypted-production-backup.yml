@@ -68,13 +68,10 @@ jobs:
           supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/schema.sql
           supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/data.sql --use-copy --data-only \
             -x storage.buckets_vectors -x storage.vector_indexes
-          pg_dump --dbname="$DB_URL" --data-only --table=auth.users \
-            --no-owner --no-privileges --file=/tmp/timovo-backup/auth-users.sql
           python3 scripts/verify_supabase_cli_backup.py \
             /tmp/timovo-backup/roles.sql \
             /tmp/timovo-backup/schema.sql \
-            /tmp/timovo-backup/data.sql \
-            /tmp/timovo-backup/auth-users.sql
+            /tmp/timovo-backup/data.sql
           python3 scripts/backup_supabase_storage.py /tmp/timovo-backup/timovo-storage.tar.gz
           python3 scripts/verify_storage_backup.py /tmp/timovo-backup/timovo-storage.tar.gz
           TIMOVO_BACKUP_DB_URL="$DB_URL" TIMOVO_STORAGE_BASELINE_OUTPUT=/tmp/timovo-backup/timovo-storage-policies.sql \
@@ -110,7 +107,7 @@ jobs:
           umask 077
           printf '%s' "$PASSPHRASE" > /tmp/timovo-backup/passphrase
           chmod 600 /tmp/timovo-backup/passphrase
-          for name in roles schema data auth-users; do
+          for name in roles schema data; do
             gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
               --symmetric --cipher-algo AES256 \
               --output "/tmp/timovo-backup/timovo-$name.sql.gpg" \
@@ -147,7 +144,7 @@ jobs:
             --decrypt /tmp/timovo-backup/timovo-storage.tar.gz.gpg | tar -tzf - > /tmp/storage-archive-list.txt
           test -s /tmp/storage-archive-list.txt
           rm -f /tmp/timovo-backup/passphrase /tmp/timovo-backup/roles.sql /tmp/timovo-backup/schema.sql \
-            /tmp/timovo-backup/data.sql /tmp/timovo-backup/auth-users.sql /tmp/timovo-backup/timovo-storage.tar.gz \
+            /tmp/timovo-backup/data.sql /tmp/timovo-backup/timovo-storage.tar.gz \
             /tmp/timovo-backup/timovo-storage-policies.sql /tmp/timovo-backup/timovo-auth-triggers.sql \
             /tmp/timovo-backup/timovo-cron-schedules.sql \
             /tmp/timovo-backup/timovo-edge-functions-inventory.txt \
@@ -164,8 +161,6 @@ jobs:
             python3 scripts/upload_encrypted_backup_to_dropbox.py "/tmp/timovo-backup/timovo-$name.sql.gpg" \
               "/TIMOVO-BACKUP-2026-12-08/01-DATABASE/timovo-$name-${GITHUB_RUN_ID}.sql.gpg"
           done
-          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-auth-users.sql.gpg \
-            /TIMOVO-BACKUP-2026-12-08/02-AUTHENTICATION/timovo-auth-users-${GITHUB_RUN_ID}.sql.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
             /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-${GITHUB_RUN_ID}.tar.gz.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-storage-policies.sql.gpg \
