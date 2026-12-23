@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getPaystackKeyMode, livePaystackMutationsAllowed, paystackDomainMatches } from "../_shared/paystack-mode.ts";
 import { fetchAuthoritativeProcessedRefundTotal, findExistingRefund, validateRefundMatch } from "./refund_submission_helpers.ts";
 
 const cors = {
@@ -22,7 +23,8 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!secret || !url || !anon || !service) return new Response(JSON.stringify({ error: "Refund service is not configured." }), { status: 503, headers });
-  if (!/^sk_(test|live)_/.test(secret) || (secret.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response(JSON.stringify({ error: "Refunds are locked until live payments are approved." }), { status: 503, headers });
+  const keyMode = getPaystackKeyMode(secret);
+  if (!keyMode || !livePaystackMutationsAllowed(keyMode, Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS"))) return new Response(JSON.stringify({ error: "Refunds are locked until live payments are approved." }), { status: 503, headers });
 
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
@@ -106,7 +108,7 @@ Deno.serve(async (req) => {
   const txResult = txResponse ? await txResponse.json().catch(() => ({})) : {};
   const tx = txResult?.data;
   if (!txResponse?.ok || !txResult?.status || tx?.reference !== claim.payment_reference
-    || tx?.currency !== claim.currency || !Number.isSafeInteger(Number(tx?.id))
+    || tx?.currency !== claim.currency || !paystackDomainMatches(tx?.domain, keyMode) || !Number.isSafeInteger(Number(tx?.id))
     || !Number.isSafeInteger(Number(tx?.amount)) || Number(tx.amount) < Number(claim.amount_kobo)
     || !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase())
     || !validateRefundMatch(refundData, Number(tx.id), claim)) {
