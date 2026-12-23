@@ -1,0 +1,173 @@
+# TIMOVO — Market Research & Launch Readiness
+**Research snapshot:** 23 December 2026  
+**Scope:** Ekiti, Lagos, Ondo and Abuja; first controlled pilot proposed for Ado-Ekiti.  
+**Status:** **NO-GO for public launch today.** Product foundations exist, but operational, regulatory and supply evidence is not yet sufficient.
+
+> This is a desk-research and live-system snapshot, not legal advice, a market survey, a government approval or proof of demand. Public business listings and media reports must be independently verified before commercial decisions.
+
+## 1. Executive decision
+
+Keep TIMOVO's four-market strategy, but roll out sequentially:
+
+1. Ado-Ekiti (Ekiti) — first controlled car-ride pilot candidate.
+2. Akure (Ondo) — second, subject to Ondo's vehicle and commercial-motorcycle rules.
+3. Abuja (FCT) — third, after FCT operator, vehicle and driver certification checks.
+4. Lagos — fourth, after the more extensive e-hailing, driver-training, vehicle-inspection and permit requirements are completed.
+
+Do not announce a launch date or accept public bookings until the relevant city/service-mode gates are evidenced. Motorcycle parcel delivery remains a core TIMOVO service, but it must not be activated before courier licensing, rider registration, insurance, safety, route and proof-of-delivery controls are verified.
+
+## 2. Local competition and market signals
+
+### Ado-Ekiti
+
+Public business listings show a real local transport and delivery ecosystem, including:
+
+- **Transporta** — local transportation service, Adebayo Street.
+- **Kwikky Cab** — locally listed cab/transport service, Fayose Ultramodern Market.
+- **Wise Ride Executive Corporate Ride** — local transport listing.
+- **Millennium Logistics & Transport Services** — courier/delivery listing at the Central Bus Terminal near Oja Oba.
+- **Ojistle Logistics Service** — delivery/logistics listing around New King's Market / Ado–Ikere Road.
+- **Evergreen Global Logistics** — courier/logistics listing around Oja Oba.
+- **Kwikky Errands** — local dispatch/errand listing around Fayose Market.
+
+These listings are competitor leads, not verified operating audits. Their published ratings and phone numbers can change. No reliable current public price list was located for like-for-like local rides or same-day parcels. Do not invent a TIMOVO fare or claim it is cheaper from this desk review.
+
+A 2024 article described a gap in app-based ride-hailing in Ekiti, but it is too old to establish the current competitive position. Confirm current app availability and actual driver coverage directly before using that claim in marketing.
+
+### Competitive positioning TIMOVO can credibly build
+
+- FairFare cost floors to prevent knowingly uneconomic driver offers.
+- Driver-set fares with no passenger counteroffer loop; accepted price stays locked.
+- Clear passenger comparison of verified driver, vehicle, colour and plate details.
+- Live trip updates, trip sharing, safety reporting and structured support.
+- Motorcycle parcel tracking, recipient PIN and proof of handover once legally activated.
+- Clear driver net, platform fee and payout reconciliation.
+
+Do not advertise these as a guarantee of perfect safety, guaranteed driver profit, instant pickup or nationwide coverage.
+
+## 3. Regulatory findings that affect launch
+
+### Motorcycle parcel delivery — NIPOST CLRD
+
+NIPOST's Courier & Logistics Regulatory Department says courier, express-delivery and logistics operators require a valid CLRD licence, regardless of company size or transport mode. Its published categories distinguish:
+
+- Regional licence: operation within a geopolitical zone; published service-level fee ₦2,000,000.
+- National licence: nationwide operations; published service-level fee ₦3,000,000.
+- Special SME licence: up to five motorbikes for a business delivering its **own customers'** goods; it does not authorise paid third-party courier services. Published fee ₦250,000.
+
+TIMOVO's proposed third-party parcel marketplace should not assume it qualifies for the Special SME category. Ekiti, Lagos and Ondo are in the South-West; Abuja is in the North-Central. Obtain written CLRD confirmation on the exact licence category and geographic scope before budgeting or taking third-party parcel orders. The current published SLA says 30 days from a complete application; confirm the current fees and requirements with CLRD before payment.
+
+Official sources:
+- https://clrd.nipost.gov.ng/courier-license
+- https://clrd.nipost.gov.ng/license-categories
+- https://clrd.nipost.gov.ng/license-application
+- https://clrd.nipost.gov.ng/sla
+- https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
+
+### Ekiti — commercial motorcycles
+
+Ekiti State's July 2026 government bulletin said private and commercial motorcycle riders and tricycle operators were directed to register and undergo biometric capture, with a riding permit after screening. The announced registration window began 6 July and the stated deadline was 18 July 2026. TIMOVO must obtain confirmation of the current registration process and evidence of each rider's valid state permit before motorcycle parcel activation.
+
+Source: https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
+
+### Ondo — commercial motorcycles and vehicle inspection
+
+A March 2026 report described an Ondo commercial-motorcycle restriction from 7 p.m. to 6 a.m. and rider registration/certification requirements. Treat the restriction as a serious operating constraint, but confirm the current written order, scope and exceptions directly with the Ondo Ministry of Transport / relevant security authority before configuring dispatch hours. Do not assume parcel riders are exempt.
+
+Ondo's official vehicle-inspection procedure requires vehicles to pass inspection and receive a roadworthiness certificate. The state lists its Akure VIO inspection centre along Ijapo Road.
+
+Sources:
+- https://gazettengr.com/insecurity-ondo-bans-commercial-motorcyclists-from-night-operation/
+- https://ondostate.gov.ng/documents/page/vehicle-inspection-procedure
+
+### Lagos
+
+Lagos has specific e-hailing oversight. Government reporting and official services identify driver certification through LASDRI, vehicle registration, inspections/roadworthiness and commercial hackney-carriage permits as relevant compliance areas. TIMOVO must confirm the current platform/entity permit requirements with the Lagos Ministry of Transportation and complete driver and vehicle certification before operating there.
+
+Sources:
+- https://www.channelstv.com/2025/08/10/lagos-orders-mandatory-checks-for-e-hailing-drivers/
+- https://numberplates.mvaa.lagosstate.gov.ng/services
+- https://lagosstate.gov.ng/transport
+
+### Abuja / FCT
+
+FCT driver guidance published by Bolt identifies a hybrid vehicle licence for e-hailing, a driver certification card and a hackney permit. The FCTA has also reaffirmed its transportation enforcement authority. TIMOVO must confirm the current requirements directly with the FCT Transportation Secretariat / DRTS, including any service-support-entity/operator approval and fleet conditions, rather than relying solely on another platform's guidance.
+
+Sources:
+- https://sites.google.com/bolt.eu/bolt-nigeria/ng-drivers-fct-ride-hailing-regulations
+- https://von.gov.ng/fcta-reaffirms-traffic-enforcement-warns-illegal-operators/
+
+## 4. Live TIMOVO readiness snapshot
+
+Queried the production Supabase project on 23 December 2026:
+
+| Readiness measure | Live result |
+|---|---:|
+| Active Nigerian service-town directory entries | 31 |
+| Driver applicants | 1 |
+| Approved drivers | 0 |
+| Pending drivers | 1 |
+| Registered vehicles | 1 |
+| Approved vehicles | 0 |
+| Fresh verified FairFare fuel records | 0 |
+| City/service-mode compliance reviews | 0 |
+| Compliance audit events | 0 |
+| Active confirmed NGN payout recipients | 0 |
+| Completed trips | 0 |
+| Bookings | 1 cancelled |
+| Support cases | 0 |
+
+**Important:** the 31 active service-town records are directory entries, not evidence that 31 markets are legally approved or operationally staffed. The first four markets need separate car-ride and motorcycle-parcel approvals. No compliance evidence has yet been recorded.
+
+## 5. Launch gates — required before accepting real trips
+
+### Car ride-hailing, per city
+
+- Written confirmation of applicable platform/entity, driver and vehicle permits.
+- Passenger, driver and third-party insurance/liability coverage verified.
+- Approved driver identity, current driving licence and background/safety checks.
+- Approved vehicle registration, roadworthiness and insurance documents.
+- Complete driver cost profiles and fresh, independently verified local fuel prices for FairFare.
+- Route-provider coordinate/privacy/licence approvals and production configuration.
+- Paystack business activation, verified webhook, successful sandbox payment and payout reconciliation; confirmed driver payout accounts.
+- Live support staffing, escalation coverage, incident procedures and emergency contacts.
+- Controlled end-to-end tests for booking, assignment, trip tracking, cancellation, payment, refunds and payouts.
+
+### Motorcycle parcel delivery, per city
+
+All car/driver safeguards that apply, plus:
+
+- Written CLRD licence category and territorial scope for third-party courier services.
+- State/FCT rider registration, permits and any local operating-hour restrictions.
+- Motorcycle-specific insurance and goods-in-transit/liability cover.
+- Approved rider, current licence, approved motorcycle and required documents.
+- Prohibited/restricted-items policy, parcel acceptance checks and declared-value limits.
+- Recipient contact privacy, cryptographic PIN handover, failed-PIN lockout and proof-of-delivery audit.
+- Motorcycle route provider approval, billing, privacy notice and safe operating procedures.
+
+### Security and infrastructure
+
+- Enable Supabase leaked-password protection before public launch.
+- Verify backup and restoration procedure, webhook retry/reconciliation, rate limits, monitoring and incident response.
+- Keep route-provider approval flags disabled until privacy, licensing and billing reviews are completed.
+- Confirm production and preview secrets are scoped correctly without exposing secret values.
+
+## 6. Controlled pilot design
+
+Once Ado-Ekiti's car-ride gates are evidenced, run an invite-only pilot before public launch:
+
+- Recruit and fully verify a small initial cohort of drivers; do not count applicants as available supply.
+- Invite a limited passenger cohort and restrict service hours/coverage to the approved operating area.
+- Test real pickup reliability, route accuracy, fare-floor accuracy, cancellations, support response, payment reconciliation and driver net earnings.
+- Review incidents and complaints daily; pause immediately for unresolved serious safety or payment issues.
+- Expand to Akure, Abuja and Lagos only after separate market sign-off.
+
+Suggested pilot scorecard (targets to agree before pilot, not claims about current performance): 100% verified drivers and vehicles; 100% payment/payout reconciliation; 100% parcel handover proof; at least 90% on-time pickups; and no unresolved serious safety incident.
+
+## 7. Final recommendation
+
+**Current decision: NO-GO for public launch.**
+
+Ado-Ekiti remains the most practical first pilot candidate, but there are no approved drivers, approved vehicles, fresh verified fuel records, confirmed payout recipients or completed compliance reviews in the live project. Parcel delivery also has a material NIPOST licensing question and state-specific rider requirements. The published NIPOST licence fees make this a real funding and legal-planning item, not a software task.
+
+Keep building and recruiting, but do not activate public bookings or advertise parcel delivery as available until the evidence-backed city/service-mode checklist is complete. TIMOVO's app being deployed is not the same as a transport operation being ready.
