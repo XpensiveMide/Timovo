@@ -54,6 +54,7 @@ jobs:
         run: |
           deno check supabase/functions/fairfare-quote-context/index.ts
           deno check supabase/functions/fairfare-quote/index.ts
+          deno check supabase/functions/fairfare-motorcycle-quote/index.ts
           deno check supabase/functions/fairfare-route/index.ts
           deno check supabase/functions/paystack-webhook/index.ts
           deno check supabase/functions/driver-payout-account/index.ts
