@@ -8545,7 +8545,11 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
  identityCheck.style.cssText="margin:8px 0 0;padding:10px;border-radius:10px;background:#fff8e8;border:1px solid #ead7aa";
  identityCheck.textContent="Before boarding: match the driver's face to the TIMOVO profile and check the vehicle colour, make/model and number plate against these details. Do not enter a different vehicle or share your pickup code if anything does not match. Use the in-app safety report or contact TIMOVO support.";
  card.appendChild(identityCheck);
+ let savedVehicleDecision=null;
  if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&["accepted","arrived"].includes(bookingStatus)&&data.vehicle_verified===true){
+  try{const {data:decisionData,error:decisionReadError}=await db.rpc("customer_get_assigned_vehicle_decision",{p_booking_id:bookingId});if(!decisionReadError)savedVehicleDecision=decisionData;}catch(_){}
+ }
+ if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&["accepted","arrived"].includes(bookingStatus)&&data.vehicle_verified===true&&![ "approved","rejected" ].includes(savedVehicleDecision?.decision)){
   const approvalPanel=document.createElement("section");
   approvalPanel.className="offeritem";
   approvalPanel.style.cssText="margin-top:10px;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px";
@@ -8586,6 +8590,11 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
   };
   approvalPanel.append(approvalTitle,approvalCopy,approveVehicle,rejectVehicle,approvalStatus);
   card.appendChild(approvalPanel);
+ }
+ if(savedVehicleDecision?.decision==="approved"){
+  const approvedNote=document.createElement("p");approvedNote.className="muted";approvedNote.textContent="You approved this exact vehicle for this booking. TIMOVO will still recheck vehicle approval and current documents before the trip starts.";card.appendChild(approvedNote);
+ }else if(savedVehicleDecision?.decision==="rejected"){
+  const rejectedNote=document.createElement("p");rejectedNote.className="muted";rejectedNote.textContent="You recorded a vehicle identity mismatch. Do not board this vehicle. Check cancellation status or contact TIMOVO support.";card.appendChild(rejectedNote);
  }
  if(data.driver_phone){
   const safePhone=String(data.driver_phone).replace(/[^+0-9]/g,"");
