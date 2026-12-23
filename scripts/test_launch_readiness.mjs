@@ -18,6 +18,7 @@ assert.match(html,/<div id="adminLaunchReadiness"><\/div>/);
 assert.match(html,/db\.rpc\("admin_get_launch_readiness"\)/);
 assert.match(html,/loadAdminLaunchReadiness\(messageBox\)/);
 assert.match(html,/31 active service-town entries are a location directory/);
+assert.match(html,/data checks complete · external approval still required/);
 assert.match(report,/\*\*NO-GO for public launch today\.\*\*/);
 assert.match(report,/Special SME licence[\s\S]*does not authorise paid third-party courier services/);
 assert.match(report,/Ado-Ekiti[\s\S]*Akure[\s\S]*Abuja[\s\S]*Lagos/);
