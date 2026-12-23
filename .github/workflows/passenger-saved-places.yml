@@ -9,6 +9,9 @@ on:
       - "scripts/test_passenger_saved_places.mjs"
       - "scripts/test_passenger_booking_filters.mjs"
       - "scripts/test_passenger_saved_places_migration.py"
+      - "scripts/validate_dashboard_ux.mjs"
+      - "scripts/test_pwa_installability.mjs"
+      - "scripts/test_core_trip_flow_contract.mjs"
       - ".github/workflows/passenger-saved-places.yml"
   pull_request:
     paths:
