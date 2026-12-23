@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const migration=fs.readFileSync(new URL("../supabase/migrations/20261223160000_evidence_based_trip_no_show_disputes.sql",import.meta.url),"utf8");
+assert.match(migration,/create table if not exists public\.trip_no_show_reports/);
+assert.match(migration,/private\.timovo_session_is_active\(\)/);
+assert.match(migration,/driver_arrived_at\+interval '5 minutes'/);
+assert.match(migration,/interval '15 minutes'/);
+assert.match(migration,/distance_to_pickup_m/);
+assert.match(migration,/location_updated_at/);
+assert.match(migration,/admin_list_trip_no_show_reports/);
+assert.match(migration,/admin_resolve_trip_no_show_report/);
+assert.match(migration,/public\.assert_admin_mfa\(\)/);
+assert.match(migration,/automatic_penalty',false/);
+assert.match(migration,/automatic_cancellation',false/);
+assert.match(migration,/revoke all on public\.trip_no_show_reports from public,anon,authenticated/i);
+assert.match(migration,/grant execute on function public\.submit_trip_no_show_report\(uuid,text\) to authenticated/i);
+console.log("Evidence-based no-show reporting, arrival proof, MFA review and no-automatic-penalty checks passed.");
