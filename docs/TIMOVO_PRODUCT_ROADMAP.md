@@ -167,6 +167,40 @@ Build a stronger, fairer and safer alternative by combining useful strengths fou
 - Automated inline-JavaScript syntax workflow passed for the driver fare-summary commit `b16858881d492004e5114c026302e6fccab082cf`.
 - Pickup-code storage was verified in the private schema with RLS enabled and no direct authenticated table SELECT privilege.
 
+
+## Market rollout decision — 23 December 2026
+
+### First-wave markets
+
+TIMOVO's first launch wave is limited to three Nigerian markets:
+
+1. **Ekiti State — first controlled pilot, beginning in Ado-Ekiti.**
+2. **Ondo State — second rollout, beginning in Akure.**
+3. **Lagos State — third rollout, beginning with a deliberately limited operating area.**
+
+These three states are the first-wave market priorities for both core product lines: car ride-hailing and motorcycle parcel delivery. Product, onboarding, operational playbooks and market-readiness work should be prepared for all three; actual public service activation is sequential, not simultaneous. Expand from each starting city only after its service-level readiness is demonstrated.
+
+### Later expansion
+
+- **Abuja FCT** moves to the next expansion wave. Keep its existing city directory, recruitment records and historical data intact; do not delete or deactivate the Abuja location merely because it is no longer in the first wave.
+- Other existing directory locations remain available for recruitment/planning as currently configured. A directory entry or is_active flag is not proof that rides or parcel delivery are approved or live.
+
+### Non-negotiable activation gates
+
+- Do not change service-area compliance records to approved without genuine, documented evidence and authorized review.
+- Keep server-side dispatch gates in force. No new driver offers or first trip assignments until the specific city and service mode pass the compliance snapshot.
+- Car rides and motorcycle parcel delivery require separate readiness checks in each market, including applicable state/local permissions, insurance, driver/rider and vehicle verification, safety procedures, customer support and incident handling.
+- Confirm NIPOST's written position on courier licensing for the three-state plan before enabling third-party parcel delivery. Do not infer that a regional licence alone satisfies every other state or local requirement.
+- Keep payments and payouts in test/disabled mode until the full payment, refund, reconciliation and settlement controls are verified and explicitly approved.
+- The Control Tower must report each city/service independently. A first-wave label is a planning priority, not a launch approval or promise of availability.
+
+### Execution order
+
+1. Prepare Ado-Ekiti's car-ride and motorcycle-parcel operating packs; validate driver supply, documents, vehicles, support and local approvals.
+2. Complete a controlled Ado-Ekiti pilot only after all relevant gates pass; review reliability, safety, support outcomes and driver economics.
+3. Repeat the readiness process in Akure, then a bounded Lagos operating area. Do not assume evidence or approvals transfer automatically between states.
+4. Bring Abuja into a later wave after the first three markets have stable operations and Abuja-specific approvals and supply are ready.
+
 ## Next build order
 
 1. Validate pickup PIN, live-trip link and payment visibility end-to-end with separate passenger/driver accounts and test payment events.
