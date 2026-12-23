@@ -47,6 +47,7 @@ button,input,select{font:inherit}
 .top{background:var(--navy);color:white;padding:19px 5%;display:flex;justify-content:space-between;align-items:center}
 .brand{font-weight:900;letter-spacing:3px;font-size:22px}
 .brand small{display:block;color:var(--gold);font-size:10px;letter-spacing:2px;margin-top:5px}
+.brand-lockup{display:flex;align-items:center;gap:10px;letter-spacing:3px}.brand-mark{width:38px;height:38px;flex:0 0 38px;display:block}.brand-lockup span{display:block}
 .wrap{max-width:1050px;margin:auto;padding:25px 17px}
 .hero{background:linear-gradient(115deg,#101b2a,#263d55);color:white;padding:32px;border-radius:22px}
 .hero small{color:var(--gold);letter-spacing:2px}
@@ -4896,7 +4897,13 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 </head>
 <body>
 <header class="top">
-<div class="brand">TIMOVO<small>MOBILITY & LOGISTICS</small></div>
+<div class="brand brand-lockup">
+<svg class="brand-mark" viewBox="0 0 512 512" role="img" aria-label="TIMOVO route symbol">
+<g fill="none" stroke="#d9b76b" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+<path d="M142 177 Q256 116 370 177"/><path d="M256 166 V292"/>
+<path d="M256 292 C256 339 218 370 165 398"/><path d="M256 292 C256 339 294 370 347 398"/>
+</g><circle cx="154" cy="404" r="12" fill="#d9b76b"/><circle cx="358" cy="404" r="12" fill="#d9b76b"/>
+</svg><span>TIMOVO<small>MOBILITY & LOGISTICS</small></span></div>
 <div style="display:flex;align-items:center;gap:14px"><div style="font-size:11px;color:#d9b76b">EVERY MOVE, ELEVATED.</div><button type="button" class="secondary" id="publicSignIn" onclick="setAuthMode('login');document.querySelector('.timovo-landing-account').classList.add('is-open');document.getElementById('account').scrollIntoView({behavior:'smooth',block:'start'})" style="padding:8px 13px;font-size:11px">Sign in</button></div>
 </header>
 
