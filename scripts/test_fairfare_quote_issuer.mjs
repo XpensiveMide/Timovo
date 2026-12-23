@@ -43,3 +43,7 @@ for(const part of ["parcelDetails","customer_create_motorcycle_parcel_booking","
 
 const recipientPhoneMigration=readFileSync("supabase/migrations/20261223054000_validate_nigerian_parcel_recipient_phone.sql","utf8");
 assert.ok(recipientPhoneMigration.includes("booking_parcel_recipient_phone_ng"),"Recipient phone must be validated as a Nigerian mobile number.");
+
+assert.ok(app.includes("booking_parcel_recipient_contacts"),"Assigned delivery rider must receive recipient contact details.");
+assert.ok(app.includes("expressTripIds"),"Recipient contact reads must be limited to assigned Express trips.");
+assert.ok(parcelMigration.toLowerCase().includes("parcel_recipient_visible_to_customer_or_assigned_driver"),"Recipient contact RLS must restrict access to the customer and assigned driver.");
