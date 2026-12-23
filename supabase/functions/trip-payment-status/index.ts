@@ -81,13 +81,16 @@ Deno.serve(async (req) => {
 
   const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${paystackSecret}` },
+    signal: AbortSignal.timeout(10000),
   });
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
+  const expectedDomain = paystackSecret.startsWith("sk_live_") ? "live" : "test";
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
   if (!verifyResponse.ok || !verification.status ||
       tx?.reference !== reference || tx?.currency !== attempt.currency ||
       Number(tx?.amount) !== expectedKobo ||
+      (tx?.domain && tx.domain !== expectedDomain) ||
       String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) {
     return reply({ status: "pending", reference, message: "Paystack has not verified a matching final payment status yet." }, 200, origin);
   }
