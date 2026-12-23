@@ -12651,12 +12651,38 @@ async function loadDriverVehicleDocuments(){
  }
 }
 
+async function loadPassengerRewardsSummary(){
+ const host=document.getElementById("passengerRewardsSummary");
+ if(!host||!currentUser||window.timovoAccountRole!=="passenger")return;
+ const expectedUser=currentUser.id;
+ host.innerHTML="";
+ const heading=document.createElement("strong");heading.textContent="Your passenger rewards";host.appendChild(heading);
+ const note=document.createElement("span");note.textContent="Checking programme status…";host.appendChild(note);
+ try{
+  const {data,error}=await db.rpc("passenger_get_rewards_summary");
+  if(currentUser?.id!==expectedUser||window.timovoAccountRole!=="passenger")return;
+  host.innerHTML="";
+  const title=document.createElement("strong");title.textContent=data?.enabled?"Your points balance":"Rewards programme not yet active";host.appendChild(title);
+  const message=document.createElement("span");message.textContent=error?"Your rewards status is temporarily unavailable. Refresh to try again.":(data?.message||"Passenger rewards are being prepared.");host.appendChild(message);
+  if(!error&&data?.enabled){
+   const balance=document.createElement("div");balance.style.cssText="margin-top:8px;font-size:24px;font-weight:900;color:#203a33";balance.textContent=Number(data.balance||0).toLocaleString("en-NG")+" points";host.appendChild(balance);
+   const totals=document.createElement("span");totals.textContent="Lifetime earned: "+Number(data.lifetime_earned||0).toLocaleString("en-NG")+" · Redeemed: "+Number(data.lifetime_redeemed||0).toLocaleString("en-NG");host.appendChild(totals);
+   const rows=Array.isArray(data.recent_activity)?data.recent_activity:[];
+   rows.forEach(row=>{const line=document.createElement("span");line.style.cssText="display:block;margin-top:5px";line.textContent=(row.created_at?new Date(row.created_at).toLocaleDateString("en-NG",{dateStyle:"medium"}):"Recent")+" · "+String(row.description||row.entry_type||"Rewards activity")+" · "+(Number(row.points_delta)>0?"+":"")+Number(row.points_delta||0)+" points";host.appendChild(line);});
+  }
+ }catch(error){
+  if(currentUser?.id===expectedUser){host.innerHTML="";const title=document.createElement("strong");title.textContent="Your passenger rewards";const message=document.createElement("span");message.textContent="Your rewards status is temporarily unavailable. Refresh to try again.";host.append(title,message);}
+ }
+}
+
 // Refresh driver information whenever the account refreshes.
 const originalRefreshAccount = refreshAccount;
 let latestExtendedAccountRefresh = 0;
 refreshAccount = async function (knownUser = null) {
   const refreshSequence = ++latestExtendedAccountRefresh;
   await originalRefreshAccount(knownUser);
+  if (refreshSequence !== latestExtendedAccountRefresh) return;
+  if(window.timovoAccountRole==="passenger")await loadPassengerRewardsSummary();
   if (refreshSequence !== latestExtendedAccountRefresh) return;
   const expectedUserId = currentUser?.id || null;
   const isCurrentExtendedRefresh = () =>
@@ -16558,7 +16584,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   const host=document.getElementById("roleDashboardWorkspace");
   if(!host||document.getElementById("passengerBenefitsPanel"))return;
   const panel=document.createElement("section");panel.id="passengerBenefitsPanel";panel.className="panel hidden";
-  panel.innerHTML='<div class="timovo-benefits-head"><small>THE TIMOVO PASSENGER PROMISE</small><h2>Your journey should give you more.</h2><p class="muted">Clear journeys, safer travel and support that stays with you.</p></div><div class="timovo-benefits-grid"><article><b>01</b><strong>Fair, clear fares</strong><span>Review the driver\'s final fare before you decide. No passenger counter-offers.</span></article><article><b>02</b><strong>Verified journeys</strong><span>Check the driver identity, vehicle details and number plate before boarding.</span></article><article><b>03</b><strong>Travel with confidence</strong><span>Use trip sharing, trusted contacts and trip reporting when you need them.</span></article><article><b>04</b><strong>Help when it matters</strong><span>Access trip support for safety concerns, lost items, cancellations and fare disputes.</span></article></div><div class="timovo-benefits-roadmap"><strong>Passenger rewards are being prepared</strong><span>Planned benefits include welcome credits, points, referrals, repeat-traveller rewards, birthday and family offers, student and group promotions, scheduled-ride savings and parcel discounts. These will activate only after secure rewards accounting, eligibility and fraud protection are ready. No credits or points are being issued yet.</span></div><p class="timovo-benefits-feedback">Your ratings and feedback help improve service quality. Passenger and driver rewards remain separate, and promotions will never reduce a driver&#39;s agreed fare.</p>';
+  panel.innerHTML='<div class="timovo-benefits-head"><small>THE TIMOVO PASSENGER PROMISE</small><h2>Your journey should give you more.</h2><p class="muted">Clear journeys, safer travel and support that stays with you.</p></div><div class="timovo-benefits-grid"><article><b>01</b><strong>Fair, clear fares</strong><span>Review the driver\'s final fare before you decide. No passenger counter-offers.</span></article><article><b>02</b><strong>Verified journeys</strong><span>Check the driver identity, vehicle details and number plate before boarding.</span></article><article><b>03</b><strong>Travel with confidence</strong><span>Use trip sharing, trusted contacts and trip reporting when you need them.</span></article><article><b>04</b><strong>Help when it matters</strong><span>Access trip support for safety concerns, lost items, cancellations and fare disputes.</span></article></div><div id="passengerRewardsSummary" class="timovo-benefits-roadmap" aria-live="polite"><strong>Checking your rewards status…</strong><span>Passenger rewards are being prepared.</span></div><div class="timovo-benefits-roadmap"><strong>Passenger rewards roadmap</strong><span>Planned benefits include welcome credits, points, referrals, repeat-traveller rewards, birthday and family offers, student and group promotions, scheduled-ride savings and parcel discounts. These will activate only after secure rewards accounting, eligibility and fraud protection are ready. No credits or points are being issued yet.</span></div><p class="timovo-benefits-feedback">Your ratings and feedback help improve service quality. Passenger and driver rewards remain separate, and promotions will never reduce a driver&#39;s agreed fare.</p>';
   host.appendChild(panel);
  }
  function wrapDriverTools(){
