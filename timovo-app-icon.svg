@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TIMOVO custom T monogram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TIMOVO forward route symbol">
   <defs>
-    <linearGradient id="gold" x1="110" y1="105" x2="390" y2="410" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#f4dfa1"/>
+    <linearGradient id="gold" x1="104" y1="390" x2="408" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b8893d"/>
       <stop offset=".52" stop-color="#d9b76b"/>
-      <stop offset="1" stop-color="#b8893d"/>
+      <stop offset="1" stop-color="#f4dfa1"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="#101b2a"/>
-  <path d="M119 116H393L365 177H289V353L256 398L223 353V177H147Z" fill="url(#gold)"/>
-  <path d="M147 177H365" stroke="#fff1c8" stroke-width="5" stroke-linecap="round" opacity=".38"/>
-  <path d="M256 213V351" stroke="#fff1c8" stroke-width="4" stroke-linecap="round" opacity=".22"/>
+  <path d="M112 348 224 236 300 312 410 202" fill="none" stroke="url(#gold)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m326 202 84 0 0 84" fill="none" stroke="url(#gold)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M112 410 190 332" fill="none" stroke="#f4dfa1" stroke-width="12" stroke-linecap="round" opacity=".8"/>
 </svg>
