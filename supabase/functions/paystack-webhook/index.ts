@@ -205,12 +205,14 @@ Deno.serve(async (req) => {
   // not the local timeout label, is authoritative for whether money was captured.
   if (!["pending", "failed"].includes(attempt.status)) return new Response("Payment is not eligible for recovery", { status: 409 });
 
-  const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secretKey}` } });
+  const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secretKey}` }, signal: AbortSignal.timeout(10000) });
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
+  const expectedDomain = secretKey.startsWith("sk_live_") ? "live" : "test";
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
   if (!verifyResponse.ok || !verification.status || tx?.status !== "success" || tx?.reference !== reference ||
       tx?.currency !== attempt.currency || Number(tx?.amount) !== expectedKobo ||
+      (tx?.domain && tx.domain !== expectedDomain) ||
       String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) return new Response("Payment verification mismatch", { status: 409 });
 
   const { data: recorded, error: updateError } = await admin.rpc("record_verified_paystack_success", {
