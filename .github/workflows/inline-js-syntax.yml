@@ -17,6 +17,8 @@ on:
       - 'scripts/test_driver_local_demand_pulse.mjs'
       - 'scripts/test_passenger_rewards_summary.mjs'
       - 'scripts/test_private_parcel_evidence.mjs'
+      - 'scripts/test_structured_parcel_claims.mjs'
+      - 'supabase/migrations/20261223120000_structured_parcel_claims.sql'
       - 'supabase/migrations/20261223110000_private_parcel_delivery_evidence.sql'
       - 'supabase/migrations/20261223111000_fix_parcel_evidence_metadata_insert_policy.sql'
       - 'supabase/migrations/20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql'
@@ -48,6 +50,8 @@ on:
       - 'scripts/test_driver_local_demand_pulse.mjs'
       - 'scripts/test_passenger_rewards_summary.mjs'
       - 'scripts/test_private_parcel_evidence.mjs'
+      - 'scripts/test_structured_parcel_claims.mjs'
+      - 'supabase/migrations/20261223120000_structured_parcel_claims.sql'
       - 'supabase/migrations/20261223110000_private_parcel_delivery_evidence.sql'
       - 'supabase/migrations/20261223111000_fix_parcel_evidence_metadata_insert_policy.sql'
       - 'supabase/migrations/20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql'
@@ -118,3 +122,5 @@ jobs:
         run: node scripts/test_passenger_rewards_summary.mjs
       - name: Verify private parcel evidence access and integrity controls
         run: node scripts/test_private_parcel_evidence.mjs
+      - name: Verify structured parcel claims and support linkage
+        run: node scripts/test_structured_parcel_claims.mjs
