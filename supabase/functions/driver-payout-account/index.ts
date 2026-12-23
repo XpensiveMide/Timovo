@@ -31,7 +31,7 @@ Deno.serve(async (req: Request) => {
   const account=String(body.accountNumber??"").replace(/\s/g,"");
   const bankCode=String(body.bankCode??"").trim();
   const action=String(body.action??"");
-  if(!["resolve","register"].includes(action)) return response({error:"Invalid action"},400,origin);
+  if(!["banks","resolve","register"].includes(action)) return response({error:"Invalid action"},400,origin);
   if(!/^\d{10}$/.test(account)||!/^[A-Za-z0-9_-]{2,20}$/.test(bankCode)) return response({error:"Enter a valid 10-digit Nigerian account number and bank code"},400,origin);
   const bearer=req.headers.get("Authorization")??"";
   const token=bearer.match(/^Bearer\s+(.+)$/i)?.[1];
