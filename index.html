@@ -12461,7 +12461,7 @@ async function loadDriverVehiclesInternal() {
         const parcelCostKeys=["parcel_handling_minutes","parcel_cost_per_kg","parcel_cost_per_litre_volume","fragile_parcel_surcharge"];
         for(const [key] of costFields){
           const raw=costControls[key].value.trim();
-          if(!isMotorcycle&&parcelCostKeys.includes(key)){values[key]=null;continue;}
+          if(!isMotorcycle&&parcelCostKeys.includes(key)){values[key]=0;continue;}
           const value=Number(raw);
           const required=requiredCostKeys.includes(key)||(isMotorcycle&&parcelCostKeys.includes(key));
           if((required&&raw==="")||(!required&&raw!==""&&!Number.isFinite(value))||(raw!==""&&(!Number.isFinite(value)||value<0))||
