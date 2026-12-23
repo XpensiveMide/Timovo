@@ -16,6 +16,7 @@ on:
     paths:
       - "scripts/test_local_supabase_auth_storage.py"
       - "scripts/test_passenger_vehicle_approval.mjs"
+      - "scripts/test_trip_no_show_disputes.mjs"
       - ".github/workflows/full-schema-replay.yml"
       - "supabase/migrations/**"
       - "scripts/dump_public_schema.py"
@@ -265,6 +266,10 @@ jobs:
       - name: Test passenger vehicle approval UI and security contract
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_passenger_vehicle_approval.mjs
+
+      - name: Test evidence-based trip no-show disputes
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_trip_no_show_disputes.mjs
 
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
