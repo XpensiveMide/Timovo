@@ -12565,6 +12565,7 @@ function enhanceTimovoControlTower(){
   ["Compliance","shield","adminDriverDocuments"],
   ["Vendors","vendor","ctVendors"],
   ["FairFare fuel","fuel","adminFairFareFuel"],
+  ["Driver protection","shield","adminDriverProtection"],
   ["Reports","report","adminOverviewCards"],
   ["Settings","settings","timovoSecurityCentre"],
   ["Support Inbox","support","supportCasesPanel"],
@@ -12581,6 +12582,7 @@ function enhanceTimovoControlTower(){
   shield:"M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M8.5 12l2.2 2.2 4.8-5",
   vendor:"M3 7l9-4 9 4-9 4-9-4z M3 7v10l9 4 9-4V7 M12 11v10",
   fuel:"M4 21h16M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M9 7h6M9 11h6M9 15h3",
+  shield:"M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M8.5 12l2.2 2.2 4.8-5",
   report:"M4 20V10m6 10V4m6 16v-7m6 7V7",
   settings:"M4 6h16M4 12h16M4 18h16 M8 4v4m8 2v4m-5 2v4",
   support:"M4 5h16v11H8l-4 4V5z M8 9h8M8 12h5",
@@ -12590,6 +12592,9 @@ function enhanceTimovoControlTower(){
  modules.forEach(([label,symbol,target],idx)=>{
   const btn=document.createElement("button");btn.type="button";btn.innerHTML='<svg class="ct-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+iconPaths[symbol]+'"></path></svg><span>'+label+'</span>';btn.dataset.symbol=symbol;btn.dataset.targetId=target;
   btn.addEventListener("click",()=>{
+   if(target==="adminDriverProtection"){
+    void loadDriverProtectionQueues();
+   }
    if(target==="supportCasesPanel"){
     void openSupportCases();
     nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
@@ -12858,11 +12863,80 @@ function enhanceTimovoControlTower(){
  const compliance=document.getElementById("adminDriverDocuments");if(compliance)compliance.classList.add("ct-section");
  const applications=document.getElementById("adminApplications");if(applications)applications.classList.add("ct-section");
  const settings=document.getElementById("timovoSecurityCentre");if(settings)settings.classList.add("ct-section");
+ const driverProtection=document.createElement("section");
+ driverProtection.id="adminDriverProtection";driverProtection.className="bookingitem ct-section";
+ driverProtection.innerHTML='<div class="ct-module-heading"><div><h3>Driver protection reviews</h3><p class="muted">Review assigned-trip cancellations and completed-trip payment disputes. Do not apply automatic penalties or deductions.</p></div><span class="ct-status-pill">ADMIN MFA REQUIRED</span></div>'+
+ '<div class="ct-module-note"><b>Fair review, not automatic punishment</b>Check the evidence and circumstances before deciding whether the driver should be protected or whether a payment adjustment is due.</div>'+
+ '<details open style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Assigned-trip cancellations</summary><button id="adminCancelReviewRefresh" class="secondary" type="button">Refresh cancellation reviews</button><p id="adminCancelReviewStatus" class="muted" aria-live="polite">Open this section to load reviews.</p><div id="adminCancelReviewRows" style="display:grid;gap:9px"></div></details>'+
+ '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Driver payment disputes</summary><button id="adminPaymentDisputeRefresh" class="secondary" type="button">Refresh payment disputes</button><p id="adminPaymentDisputeStatus" class="muted" aria-live="polite">Open this section to load disputes.</p><div id="adminPaymentDisputeRows" style="display:grid;gap:9px"></div></details>';
+ async function loadDriverProtectionQueues(){
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized"))return;
+  const cancelStatus=document.getElementById("adminCancelReviewStatus"),cancelRows=document.getElementById("adminCancelReviewRows");
+  const disputeStatus=document.getElementById("adminPaymentDisputeStatus"),disputeRows=document.getElementById("adminPaymentDisputeRows");
+  cancelStatus.textContent="Loading cancellation reviews…";disputeStatus.textContent="Loading payment disputes…";
+  const [cancellations,disputes]=await Promise.all([
+   db.from("driver_cancellation_reviews").select("id,booking_id,driver_id,cancelled_by,cancelled_by_role,cancellation_reason,trip_status_before_cancel,review_status,admin_note,created_at").order("created_at",{ascending:false}).limit(100),
+   db.from("driver_payment_disputes").select("id,booking_id,driver_id,issue_type,disputed_amount,description,status,resolution_note,created_at").order("created_at",{ascending:false}).limit(100)
+  ]);
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized"))return;
+  cancelRows.innerHTML="";
+  if(cancellations.error)cancelStatus.textContent="Cancellation reviews could not be loaded. Confirm administrator MFA.";
+  else{
+   cancelStatus.textContent=(cancellations.data||[]).length+" assigned-trip cancellation review(s).";
+   (cancellations.data||[]).forEach(row=>{
+    const card=document.createElement("article");card.className="bookingitem";card.style.margin="0";
+    const title=document.createElement("strong");title.textContent="Booking "+row.booking_id+" · "+String(row.cancelled_by_role||"unknown").toUpperCase()+" cancelled";
+    const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver: "+row.driver_id+" · Before cancellation: "+row.trip_status_before_cancel+" · Reason: "+row.cancellation_reason;
+    const status=document.createElement("select");
+    [["pending","Pending review"],["reviewed_driver_protected","Driver protected"],["reviewed_no_compensation","Reviewed · no compensation"],["needs_more_information","More information needed"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;status.appendChild(o);});
+    status.value=row.review_status||"pending";
+    const note=document.createElement("textarea");note.rows=2;note.maxLength=1500;note.placeholder="Internal review note";note.value=row.admin_note||"";
+    const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save review";
+    const feedback=document.createElement("small");feedback.className="muted";
+    save.addEventListener("click",async()=>{
+     if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){feedback.textContent="Administrator MFA is required.";return;}
+     save.disabled=true;
+     const next=status.value;
+     const {error}=await db.from("driver_cancellation_reviews").update({review_status:next,admin_note:note.value.trim()||null,reviewed_by:currentUser.id,reviewed_at:next==="pending"?null:new Date().toISOString()}).eq("id",row.id);
+     save.disabled=false;feedback.textContent=error?"Review could not be saved. Confirm administrator MFA.":"Review saved.";
+    });
+    card.append(title,detail,status,note,save,feedback);cancelRows.appendChild(card);
+   });
+  }
+  disputeRows.innerHTML="";
+  if(disputes.error)disputeStatus.textContent="Payment disputes could not be loaded. Confirm administrator MFA.";
+  else{
+   disputeStatus.textContent=(disputes.data||[]).length+" payment dispute(s).";
+   (disputes.data||[]).forEach(row=>{
+    const card=document.createElement("article");card.className="bookingitem";card.style.margin="0";
+    const title=document.createElement("strong");title.textContent=String(row.issue_type).replaceAll("_"," ").toUpperCase()+" · Booking "+row.booking_id;
+    const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver: "+row.driver_id+" · Disputed amount: "+(row.disputed_amount===null?"Not stated":"₦"+Number(row.disputed_amount).toLocaleString("en-NG"))+" · "+row.description;
+    const status=document.createElement("select");
+    [["open","Open"],["investigating","Investigating"],["resolved_driver_paid","Resolved · driver paid"],["resolved_no_adjustment","Resolved · no adjustment"],["needs_information","Needs information"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;status.appendChild(o);});
+    status.value=row.status||"open";
+    const note=document.createElement("textarea");note.rows=2;note.maxLength=1500;note.placeholder="Resolution note visible to the driver";note.value=row.resolution_note||"";
+    const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save dispute update";
+    const feedback=document.createElement("small");feedback.className="muted";
+    save.addEventListener("click",async()=>{
+     if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){feedback.textContent="Administrator MFA is required.";return;}
+     if(status.value.startsWith("resolved_")&&!note.value.trim()){feedback.textContent="Add a resolution note before closing a dispute.";return;}
+     save.disabled=true;
+     const next=status.value;
+     const {error}=await db.from("driver_payment_disputes").update({status:next,resolution_note:note.value.trim()||null,resolved_by:next.startsWith("resolved_")?currentUser.id:null,resolved_at:next.startsWith("resolved_")?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",row.id);
+     save.disabled=false;feedback.textContent=error?"Dispute update could not be saved. Confirm administrator MFA.":"Dispute update saved.";
+    });
+    card.append(title,detail,status,note,save,feedback);disputeRows.appendChild(card);
+   });
+  }
+ }
+ document.getElementById("adminCancelReviewRefresh").addEventListener("click",()=>void loadDriverProtectionQueues());
+ document.getElementById("adminPaymentDisputeRefresh").addEventListener("click",()=>void loadDriverProtectionQueues());
  main.insertBefore(tracking,document.getElementById("adminBookingMonitor")||null);
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
  main.insertBefore(records,document.getElementById("adminServiceAreas")||null);
  main.insertBefore(vendors,document.getElementById("adminServiceAreas")||null);
  main.insertBefore(fuelPanel,document.getElementById("adminServiceAreas")||null);
+ main.insertBefore(driverProtection,document.getElementById("adminServiceAreas")||null);
  const fuelNavButton=targets.adminFairFareFuel;
  if(fuelNavButton)fuelNavButton.addEventListener("click",()=>{if(!ffFuelLoaded)void initializeFairFareFuel();else void loadFairFareFuelRecords();});
  layout.append(sidebar,main);root.appendChild(layout);
