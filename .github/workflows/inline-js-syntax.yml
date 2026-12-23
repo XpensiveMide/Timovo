@@ -15,6 +15,8 @@ on:
       - 'scripts/test_parcel_pin_lockout.sql'
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
+      - 'scripts/test_passenger_rewards_summary.mjs'
+      - 'supabase/migrations/20261223103000_passenger_rewards_summary_read_model.sql'
       - 'supabase/migrations/20261223100000_driver_local_demand_pulse.sql'
       - 'supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql'
       - 'supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql'
@@ -40,6 +42,8 @@ on:
       - 'scripts/test_parcel_pin_lockout.sql'
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
+      - 'scripts/test_passenger_rewards_summary.mjs'
+      - 'supabase/migrations/20261223103000_passenger_rewards_summary_read_model.sql'
       - 'supabase/migrations/20261223100000_driver_local_demand_pulse.sql'
       - 'supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql'
       - 'supabase/migrations/20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql'
@@ -102,3 +106,5 @@ jobs:
         run: node scripts/test_driver_earnings_statement.mjs
       - name: Verify driver local demand pulse privacy and access
         run: node scripts/test_driver_local_demand_pulse.mjs
+      - name: Verify passenger rewards ownership and inactive-program safeguards
+        run: node scripts/test_passenger_rewards_summary.mjs
