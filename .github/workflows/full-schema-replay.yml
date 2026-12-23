@@ -203,6 +203,7 @@ jobs:
             public_unprotected_count integer;
             share_def text;
             anon_definer_names text;
+            public_unprotected_names text;
           BEGIN
             SELECT count(*) INTO no_search_path_count
             FROM pg_proc p
@@ -255,8 +256,23 @@ jobs:
                 OR has_table_privilege('authenticated',c.oid,'UPDATE')
                 OR has_table_privilege('authenticated',c.oid,'DELETE')
               );
+            SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO public_unprotected_names
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public' AND c.relkind='r' AND c.relrowsecurity
+              AND NOT EXISTS (SELECT 1 FROM pg_policy pol WHERE pol.polrelid=c.oid)
+              AND (
+                has_table_privilege('anon',c.oid,'SELECT')
+                OR has_table_privilege('anon',c.oid,'INSERT')
+                OR has_table_privilege('anon',c.oid,'UPDATE')
+                OR has_table_privilege('anon',c.oid,'DELETE')
+                OR has_table_privilege('authenticated',c.oid,'SELECT')
+                OR has_table_privilege('authenticated',c.oid,'INSERT')
+                OR has_table_privilege('authenticated',c.oid,'UPDATE')
+                OR has_table_privilege('authenticated',c.oid,'DELETE')
+              );
             IF public_unprotected_count <> 0 THEN
-              RAISE EXCEPTION 'Public RLS tables without policies must not grant direct client table access';
+              RAISE EXCEPTION 'Public RLS tables without policies grant direct client access: %', public_unprotected_names;
             END IF;
           END
           $check$;
