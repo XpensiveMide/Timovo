@@ -9,6 +9,9 @@ on:
       - 'scripts/check_inline_js.py'
       - 'scripts/test_infrastructure_headers.mjs'
       - 'scripts/test_driver_supply_readiness.mjs'
+      - 'scripts/test_launch_readiness.mjs'
+      - 'supabase/migrations/20261223110000_timovo_launch_readiness_snapshot.sql'
+      - 'docs/market-research-launch-readiness-2026-12-23.md'
       - '_headers'
       - 'sw.js'
       - '.github/workflows/inline-js-syntax.yml'
@@ -46,3 +49,5 @@ jobs:
         run: node scripts/test_infrastructure_headers.mjs
       - name: Verify driver supply and operating coverage
         run: node scripts/test_driver_supply_readiness.mjs
+      - name: Verify launch readiness and market research
+        run: node scripts/test_launch_readiness.mjs
