@@ -7,6 +7,7 @@ on:
       - "supabase/functions/admin-initiate-driver-payout/**"
       - "supabase/functions/admin-finalize-driver-payout/**"
       - "supabase/functions/driver-payout-account/**"
+      - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/migrations/20261223193000_prevent_duplicate_paystack_refund_submission.sql"
       - "supabase/functions/_shared/paystack-mode*"
@@ -23,9 +24,12 @@ jobs:
           deno-version: v2.x
       - name: Test key-mode, live-mutation and domain guards
         run: deno test supabase/functions/_shared/paystack-mode_test.ts
-      - name: Type-check payout Edge Functions
+      - name: Test refund reconciliation helpers
+        run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
+      - name: Type-check payout and refund Edge Functions
         run: |
           deno check --node-modules-dir=auto supabase/functions/admin-initiate-driver-payout/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-finalize-driver-payout/index.ts
-          deno check supabase/functions/driver-payout-account/index.ts
-          deno check supabase/functions/paystack-webhook/index.ts
+          deno check --node-modules-dir=auto supabase/functions/driver-payout-account/index.ts
+          deno check --node-modules-dir=auto supabase/functions/paystack-webhook/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-submit-trip-refund/index.ts
