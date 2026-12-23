@@ -13987,7 +13987,7 @@ document.getElementById("refreshAdminBookings")?.addEventListener("click", () =>
 
 
 function clearAdminPrivatePanels() {
-  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas","adminDriverCancellationReviews","adminDriverPaymentDisputes"].forEach(id => {
+  ["adminApplications","adminOverviewCards","adminBookingStatusTotals","adminBookingMonitorList","adminDriverDocuments","adminVehicleReviews","adminSafetyReports","adminServiceAreas","adminCancelReviewRows","adminPaymentDisputeRows"].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.innerHTML = "";
   });
