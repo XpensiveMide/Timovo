@@ -19,5 +19,5 @@ assert.ok(icon.includes('stop-color="#d9b76b"'),'The app icon must use the appro
 assert.ok(icon.includes('<path'));
 assert.ok(icon.includes('aria-label="TIMOVO forward route symbol"'));
 assert.ok(icon.includes('M112 348 224 236 300 312 410 202'),'The forward-route symbol must be present.');
-assert.ok(html.includes('TIMOVO custom T monogram'),'The header mark must match the app icon.');
+assert.ok(html.includes('aria-label="TIMOVO forward route symbol"'),'The header mark must use the approved forward-route symbol.');
 console.log('TIMOVO installable app checks passed.');
