@@ -12,6 +12,9 @@ function response(body: unknown, status = 200, origin = "") {
 function normalizedName(value: string) {
   return value.normalize("NFKC").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 }
+function comparableName(value: string) {
+  return normalizedName(value).split(" ").filter(Boolean).sort().join(" ");
+}
 Deno.serve(async (req: Request) => {
   const origin=req.headers.get("origin")??"";
   if(req.method==="OPTIONS") {
@@ -64,9 +67,13 @@ Deno.serve(async (req: Request) => {
     return response({error:"The bank could not verify those account details. Check the bank and account number."},422,origin);
   }
   const accountName=String(resolved.data.account_name).trim();
-  if(action==="resolve") return response({status:"account_resolved",accountName,bankCode,accountNumberLast4:account.slice(-4),message:"Confirm that this is the correct account name before registration."},200,origin);
+  const {data:profile,error:profileError}=await admin.from("profiles").select("full_name").eq("id",userId).maybeSingle();
+  if(profileError||!profile?.full_name||comparableName(String(profile.full_name))!==comparableName(accountName)) {
+    return response({error:"The bank account name must match the name on your TIMOVO profile. Update your profile through the approved identity process or contact support if your bank uses a different legal-name format. No payout account was saved."},409,origin);
+  }
+  if(action==="resolve") return response({status:"account_resolved",accountName,bankCode,accountNumberLast4:account.slice(-4),message:"The bank account name matches your TIMOVO profile. Confirm the account is yours before registration."},200,origin);
   const confirmed=String(body.confirmAccountName??"").trim();
-  if(body.confirmed!==true||normalizedName(confirmed)!==normalizedName(accountName)) {
+  if(body.confirmed!==true||comparableName(confirmed)!==comparableName(accountName)) {
     return response({error:"Confirm the exact account name returned by the bank before saving this payout account."},409,origin);
   }
   const recipientResponse=await fetch("https://api.paystack.co/transferrecipient",{method:"POST",headers,body:JSON.stringify({
