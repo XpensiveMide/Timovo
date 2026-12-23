@@ -22,6 +22,6 @@ assert.match(html,/void addTripNoShowReport\(container,bookingId\)/);
 assert.match(html,/async function loadAdminNoShowReports\\(container,adminId,loadId\\)/);
 assert.match(html,/admin_list_trip_no_show_reports/);
 assert.match(html,/admin_resolve_trip_no_show_report/);
-assert.match(html,/noShowPanel,adminId,loadId/);
-assert.match(html,/View arrival and location evidence/);
+assert.ok(html.includes("loadAdminNoShowReports(noShowPanel,adminId,loadId)"));
+assert.ok(html.includes("View arrival and location evidence"));
 console.log("Evidence-based no-show reporting, trip-screen wiring, arrival proof, MFA review and no-automatic-penalty checks passed.");
