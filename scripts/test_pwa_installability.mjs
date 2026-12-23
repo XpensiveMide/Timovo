@@ -12,7 +12,7 @@ assert.ok(html.includes('beforeinstallprompt'));
 assert.ok(html.includes('Add to Home Screen'));
 assert.equal(manifest.display,'standalone');
 assert.ok(manifest.icons.some(item=>item.src==='./timovo-app-icon.svg'));
-assert.match(sw,/timovo-app-v\\d+/);
+assert.match(sw,/timovo-app-v[0-9]+/);
 assert.ok(sw.includes('timovo-app-icon.svg'));
 assert.ok(icon.includes('<svg'));
 assert.ok(icon.includes('stroke="#d9b76b"'));
