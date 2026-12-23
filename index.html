@@ -11817,6 +11817,11 @@ async function loadDriverOpenBookings() {
   }
   const jobs=jobsWithDistance;
   const ids = jobs.map(job => job.id);
+  const {data:parcelSpecRows,error:parcelSpecError}=await db.from("booking_parcel_specs")
+    .select("booking_id,parcel_category,parcel_description,weight_kg,length_cm,width_cm,height_cm,declared_value_ngn,is_fragile,handling_instructions")
+    .in("booking_id",ids);
+  if(!isCurrent())return;
+  const parcelSpecsByBooking=new Map((parcelSpecRows||[]).map(row=>[row.booking_id,row]));
   const { data: offers, error: offerError } = await db.from("driver_offers")
     .select("id,booking_id,offered_fare,status,vehicle_id,created_at")
     .eq("driver_id", driverId)
@@ -11897,6 +11902,15 @@ async function loadDriverOpenBookings() {
     const requestAgeMinutes=Math.max(0,Math.floor((Date.now()-new Date(job.created_at).getTime())/60000));
     requestAge.textContent="Request received "+(requestAgeMinutes<1?"just now":requestAgeMinutes<60?requestAgeMinutes+" min ago":Math.floor(requestAgeMinutes/60)+" hr "+(requestAgeMinutes%60)+" min ago");
     card.append(journeyBadge,title,route,requestDetails,requestAge);
+    if(job.service_type==="express"){
+      const parcelSpec=parcelSpecsByBooking.get(job.id);
+      const parcelNote=document.createElement("p");parcelNote.className="muted";
+      parcelNote.style.cssText="margin:7px 0;padding:9px 10px;border-radius:9px;background:#fff8e8;line-height:1.6";
+      parcelNote.textContent=parcelSpec
+        ?"PARCEL · "+parcelSpec.parcel_category.toUpperCase()+" · "+parcelSpec.weight_kg+" kg · "+parcelSpec.length_cm+"×"+parcelSpec.width_cm+"×"+parcelSpec.height_cm+" cm · Declared value ₦"+Number(parcelSpec.declared_value_ngn).toLocaleString("en-NG")+(parcelSpec.is_fragile?" · FRAGILE":"")+"\n"+parcelSpec.parcel_description+(parcelSpec.handling_instructions?"\nHandling: "+parcelSpec.handling_instructions:"")
+        :"Parcel specifications could not be loaded. Do not send a fare offer.";
+      parcelNote.style.whiteSpace="pre-line";card.appendChild(parcelNote);
+    }
     if(job.pickupDistanceMeters!==null){
       const distanceNote=document.createElement("p");distanceNote.className="muted";
       distanceNote.textContent="Approx. "+(job.pickupDistanceMeters<1000?Math.round(job.pickupDistanceMeters)+" m":(job.pickupDistanceMeters/1000).toFixed(1)+" km")+" straight-line distance from your last live location · not road distance.";
@@ -11989,6 +12003,7 @@ async function loadDriverOpenBookings() {
       send.onclick = async () => {
         if(!isCurrent())return;
         if(!compatibleVehicles.length){statusMessage("You need an approved "+requestedCategory+" vehicle for this request.");return;}
+        if(job.service_type==="express"&&!parcelSpecsByBooking.has(job.id)){statusMessage("Parcel specifications are unavailable. No offer has been sent.");return;}
         const amount = Number(fare.value);
         if(!vehicleSelect.value){statusMessage("Choose the approved vehicle you will use for this trip.");return;}
         if (!Number.isFinite(amount) || amount < 100) {
