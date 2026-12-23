@@ -20,6 +20,7 @@ on:
       - "scripts/test_advanced_platform_foundations.mjs"
       - "scripts/test_profile_persistence.mjs"
       - "scripts/test_core_trip_flow_contract.mjs"
+      - "scripts/test_trip_share_security_contract.mjs"
       - "scripts/test_dispatch_service_area_gate.mjs"
       - "scripts/test_safety_compliance_readiness.mjs"
       - "scripts/test_launch_readiness.mjs"
@@ -475,6 +476,10 @@ jobs:
       - name: Test passenger booking, driver availability, FairFare and trip chat
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_core_trip_flow_contract.mjs
+
+      - name: Test expiring and revocable public trip-share security
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_trip_share_security_contract.mjs
 
       - name: Test motorcycle parcel PIN lockout, private evidence and claims
         if: steps.source.outputs.available == 'true'
