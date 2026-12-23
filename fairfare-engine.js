@@ -51,14 +51,24 @@
       "maintenancePerKm", "depreciationPerKm", "driverTimeValuePerHour",
       "tripOverhead", "targetDriverEarnings"
     ];
+    const hasNumericValue = value =>
+      (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
+      Number.isFinite(Number(value));
     const costProfileComplete =
-      Number.isFinite(Number(vehicle.litresPer100Km)) && Number(vehicle.litresPer100Km) > 0 &&
+      hasNumericValue(vehicle.litresPer100Km) &&
+      Number(vehicle.litresPer100Km) > 0 &&
+      Number(vehicle.litresPer100Km) <= 100 &&
       requiredCostFields.every(key =>
-        costs[key] !== undefined && Number.isFinite(Number(costs[key])) && Number(costs[key]) >= 0
-      );
+        hasNumericValue(costs[key]) && Number(costs[key]) >= 0
+      ) &&
+      Number(costs.driverTimeValuePerHour) > 0 &&
+      Number(costs.targetDriverEarnings) > 0;
     const fuelPriceReady = fuelFreshness.fresh &&
-      Number.isFinite(Number(market.fuel && market.fuel.pricePerLitre)) &&
-      Number(market.fuel.pricePerLitre) > 0;
+      hasNumericValue(market.fuel && market.fuel.pricePerLitre) &&
+      Number(market.fuel.pricePerLitre) > 0 &&
+      market.fuel.currency === "NGN" &&
+      typeof market.fuel.source === "string" &&
+      market.fuel.source.trim().length >= 2;
     const routeDataReady = routeFreshness.fresh &&
       typeof route.source === "string" && route.source.trim().length > 0 && durationMin > 0;
     const fareFloorReady = routeDataReady && costProfileComplete && fuelPriceReady;
@@ -127,9 +137,11 @@
 
     // Gross fare is solved so the driver retains the required net after the
     // platform fee. Commission is shown separately, never hidden.
-    const minimumFare = driverRequiredNet / (1 - commissionRate);
-    const commissionAtFloor = minimumFare * commissionRate;
-    const driverNetAtFloor = minimumFare - commissionAtFloor;
+    // Round the gross fare upward to the smallest kobo amount that still
+    // leaves the driver at or above the required net after rounded commission.
+    const minimumFare = minimumGrossFare(driverRequiredNet, commissionRate);
+    const commissionAtFloor = round(minimumFare * commissionRate);
+    const driverNetAtFloor = round(minimumFare - commissionAtFloor);
 
     const marketAdjustment = market.demandAdjustmentFresh
       ? clamp(number(market.demandAdjustment, 1), 0.9, 1.15)
@@ -178,6 +190,17 @@
 
   function round(value) {
     return Math.round((value + Number.EPSILON) * 100) / 100;
+  }
+
+  function minimumGrossFare(requiredNet, commissionRate) {
+    let gross = Math.ceil((requiredNet / (1 - commissionRate) - 1e-9) * 100) / 100;
+    // A bounded correction handles commission rounding at the kobo boundary.
+    for (let i = 0; i < 1000; i += 1) {
+      const net = round(gross - round(gross * commissionRate));
+      if (net + 1e-9 >= requiredNet) return round(gross);
+      gross = round(gross + 0.01);
+    }
+    throw new RangeError("Unable to calculate a driver-protective fare floor");
   }
 
   const api = Object.freeze({ calculate });
