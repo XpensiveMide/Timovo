@@ -8,6 +8,7 @@ on:
       - 'trip-share.html'
       - 'scripts/check_inline_js.py'
       - 'scripts/test_infrastructure_headers.mjs'
+      - 'scripts/test_driver_supply_readiness.mjs'
       - '_headers'
       - 'sw.js'
       - '.github/workflows/inline-js-syntax.yml'
@@ -42,3 +43,5 @@ jobs:
         run: python scripts/check_inline_js.py index.html trip-share.html
       - name: Verify production headers and service-worker caching
         run: node scripts/test_infrastructure_headers.mjs
+      - name: Verify driver supply and operating coverage
+        run: node scripts/test_driver_supply_readiness.mjs
