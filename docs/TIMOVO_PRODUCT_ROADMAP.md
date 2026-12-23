@@ -205,3 +205,10 @@ These are product gaps, not claims of shipped functionality:
 - Clear two-sided conduct rules, cancellation protections, case ownership and measurable support response times.
 
 The driver-set-fare model remains the product decision; inDrive-style passenger-first negotiation is not to be added without an explicit product change. Do not enable financial rewards without a funded budget and published terms. Do not claim 24/7 safety response until staffing and escalation are operational.
+
+## Driver earnings statement release — 23 December 2026
+
+- Added a driver-only earnings statement RPC. It returns only the signed-in driver's payout ledger and trip-earnings transfer activity; anonymous execution is revoked.
+- Driver dashboard now separates verified gross fares, platform fees and confirmed net payouts. Prepared, pending, failed and reversed transfers are labelled as activity, not money paid.
+- The statement reads verified payout records from the Paystack reconciliation ledger. No fabricated earnings, tips, bonuses, rewards or pending payouts are counted as paid.
+- This improves payout transparency but does not activate Paystack transfers or create an operational payout promise. The live transfer process remains subject to verified funding, recipient checks and admin controls.
