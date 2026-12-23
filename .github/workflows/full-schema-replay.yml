@@ -19,6 +19,7 @@ on:
       - "scripts/test_trip_no_show_disputes.mjs"
       - "scripts/test_advanced_platform_foundations.mjs"
       - "scripts/test_profile_persistence.mjs"
+      - "scripts/test_core_trip_flow_contract.mjs"
       - ".github/workflows/full-schema-replay.yml"
       - "supabase/migrations/**"
       - "scripts/dump_public_schema.py"
@@ -464,6 +465,10 @@ jobs:
       - name: Test advanced platform privacy and safe-off contracts
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_advanced_platform_foundations.mjs
+
+      - name: Test passenger booking, driver availability, FairFare and trip chat
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_core_trip_flow_contract.mjs
 
       - name: Stop disposable local Supabase stack
         if: always()
