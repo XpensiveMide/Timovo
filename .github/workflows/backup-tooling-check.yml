@@ -37,7 +37,8 @@ jobs:
           printf 'CREATE ROLE timovo_restore_test;\n' > "$tmp/roles.sql"
           printf 'CREATE TABLE public.restore_test(id integer);\n' > "$tmp/schema.sql"
           printf 'COPY auth.users (id) FROM stdin;\n00000000-0000-0000-0000-000000000000\n\\.\n' > "$tmp/data.sql"
-          python3 scripts/verify_supabase_cli_backup.py "$tmp/roles.sql" "$tmp/schema.sql" "$tmp/data.sql"
+          printf 'COPY auth.users (id) FROM stdin;\\n00000000-0000-0000-0000-000000000000\\n\\\\.\\n' > "$tmp/auth-users.sql"
+          python3 scripts/verify_supabase_cli_backup.py "$tmp/roles.sql" "$tmp/schema.sql" "$tmp/data.sql" "$tmp/auth-users.sql"
       - name: Verify synthetic Storage archive and SHA-256 manifest
         shell: bash
         run: |
