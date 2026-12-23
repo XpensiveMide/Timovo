@@ -1,0 +1,39 @@
+name: TIMOVO passenger saved places checks
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261223190000_passenger_saved_places.sql"
+      - "scripts/test_passenger_saved_places.mjs"
+      - "scripts/test_passenger_saved_places_migration.py"
+      - ".github/workflows/passenger-saved-places.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261223190000_passenger_saved_places.sql"
+      - "scripts/test_passenger_saved_places.mjs"
+      - "scripts/test_passenger_saved_places_migration.py"
+      - ".github/workflows/passenger-saved-places.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  passenger-saved-places:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate inline JavaScript
+        run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Test saved-place UI and account isolation
+        run: node scripts/test_passenger_saved_places.mjs
+      - name: Test saved-place database security contract
+        run: python scripts/test_passenger_saved_places_migration.py
