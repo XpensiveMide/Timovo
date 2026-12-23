@@ -227,3 +227,12 @@ The driver-set-fare model remains the product decision; inDrive-style passenger-
 - The passenger dashboard now shows programme status and, only if the programme is enabled, the passenger's own points balance, lifetime totals and recent ledger activity.
 - The programme remains disabled. While disabled, the UI explicitly states that no points or credits are issued or redeemable; it does not show a fabricated balance or promise monetary value.
 - The read model returns only the current passenger's records, and anonymous execution is revoked. Rewards activation still requires approved programme rules, funding, redemption controls and fraud safeguards.
+
+## Private parcel evidence and chain of custody — 23 December 2026
+
+- Added a private-only storage bucket for parcel evidence photos (JPEG, PNG, WebP and HEIC; maximum 5 MB). It is not publicly readable.
+- Assigned drivers can record collection, parcel-condition and recipient-handover evidence while their express booking is assigned and in an active handover/travel state.
+- Each evidence record stores the booking, uploader, evidence type, private object path, MIME type, byte size, SHA-256 digest and timestamp.
+- Trip participants can read evidence for their own booking. Administrator access to stored photos requires an allow-listed admin account, an active TIMOVO session and MFA (AAL2).
+- The driver dashboard now supports taking/selecting a photo, hashing it locally and uploading it to private storage before recording metadata. If metadata recording fails, the client attempts to remove the just-uploaded object.
+- This is evidence capture, not a complete claims adjudication, recipient signature, insurer integration or guaranteed chain-of-custody service. Public parcel dispatch remains blocked pending required local approvals and operational readiness.
