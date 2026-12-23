@@ -12016,6 +12016,7 @@ async function loadDriverVehiclesInternal() {
       ["depreciation_per_km","Tyres and depreciation per km (₦)",1],
       ["driver_time_value_per_hour","Your time value per hour (₦)",1],
       ["trip_overhead","Other trip overhead (₦)",1],
+      ["vehicle_access_cost_per_trip","Rental, finance or vehicle-owner charge per trip (₦)",1],
       ["target_driver_earnings","Target earnings for a trip (₦)",1]
     ];
     const costControls={};
@@ -12036,7 +12037,7 @@ async function loadDriverVehiclesInternal() {
     (async()=>{
       const profileOwner=currentUser?.id||null;
       const {data:profile,error:profileError}=await db.from("vehicle_cost_profiles")
-        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,target_driver_earnings")
+        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,fuel_type")
         .eq("vehicle_id",v.id).maybeSingle();
       if(!isCurrent()||currentUser?.id!==profileOwner||!costDetails.isConnected)return;
       if(profileError){costStatus.textContent="Saved cost data could not be loaded. Check your connection; no values were changed.";costSave.disabled=true;return;}
@@ -12050,8 +12051,8 @@ async function loadDriverVehiclesInternal() {
         for(const [key,label] of costFields){
           const raw=costControls[key].value.trim();
           const value=Number(raw);
-          if(raw===""||!Number.isFinite(value)||value<0||(key==="litres_per_100km"&&value<=0)){
-            costStatus.textContent="Enter a valid non-negative value for every field. Fuel consumption must be greater than zero.";return;
+          if(raw===""||!Number.isFinite(value)||value<0||((key==="litres_per_100km"||key==="driver_time_value_per_hour"||key==="target_driver_earnings")&&value<=0)){
+            costStatus.textContent="Enter a valid non-negative value for every field. Fuel consumption, time value and target earnings must be greater than zero.";return;
           }
           values[key]=value;
         }
