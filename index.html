@@ -12391,7 +12391,10 @@ async function loadDriverVehiclesInternal() {
       ["target_driver_earnings","Target earnings for a trip (₦)",1],
       ["trip_time_buffer_minutes","Extra traffic / pickup-wait time per trip (minutes, 0–180)",1],
       ["fuel_buffer_percent","Extra fuel allowance for congestion / idling (%, 0–100)",1],
-      ["parcel_handling_minutes","Parcel loading / handover time (motorcycle delivery only, minutes)",1]
+      ["parcel_handling_minutes","Parcel loading / handover time (motorcycle delivery only, minutes)",1],
+      ["parcel_cost_per_kg","Motorcycle parcel cost per kg (₦)",1],
+      ["parcel_cost_per_litre_volume","Motorcycle parcel cost per litre of volume (₦)",1],
+      ["fragile_parcel_surcharge","Extra fragile-parcel handling cost (₦)",1]
     ];
     const costControls={};
     costFields.forEach(([key,label,step])=>{
@@ -12418,7 +12421,7 @@ async function loadDriverVehiclesInternal() {
     (async()=>{
       const profileOwner=currentUser?.id||null;
       const {data:profile,error:profileError}=await db.from("vehicle_cost_profiles")
-        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,parcel_handling_minutes,fuel_type")
+        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,parcel_handling_minutes,parcel_cost_per_kg,parcel_cost_per_litre_volume,fragile_parcel_surcharge,fuel_type")
         .eq("vehicle_id",v.id).maybeSingle();
       if(!isCurrent()||currentUser?.id!==profileOwner||!costDetails.isConnected)return;
       if(profileError){costStatus.textContent="Saved cost data could not be loaded. Check your connection; no values were changed.";costSave.disabled=true;return;}
