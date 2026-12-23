@@ -120,9 +120,12 @@ Deno.serve(async (req: Request) => {
   const { data: vehicle, error: vehicleError } = await admin.from("vehicles")
     .select("id,driver_id,vehicle_type,verification_status")
     .eq("id", body.vehicleId).eq("driver_id", userId).maybeSingle();
-  if (vehicleError || !vehicle || vehicle.verification_status !== "approved" ||
-      vehicle.vehicle_type !== "car" || !(await admin.rpc("vehicle_has_current_documents", { p_vehicle_id: vehicle.id })).data) {
-    return reply({ error: "Choose your own approved car with current vehicle documents" }, 403, origin);
+  if (vehicleError || !vehicle || vehicle.verification_status !== "approved" || vehicle.vehicle_type !== "car") {
+    return reply({ error: "Choose your own approved car" }, 403, origin);
+  }
+  const { data: documentsOk, error: documentsError } = await admin.rpc("vehicle_has_current_documents", { p_vehicle_id: vehicle.id });
+  if (documentsError || documentsOk !== true) {
+    return reply({ error: "Current vehicle documents are required" }, 403, origin);
   }
   const { data: licenceOk, error: licenceError } = await admin.rpc("driver_has_current_license", { p_driver_id: userId });
   if (licenceError || licenceOk !== true) return reply({ error: "A current approved driver licence is required" }, 403, origin);
@@ -199,16 +202,16 @@ Deno.serve(async (req: Request) => {
     estimatedOperatingCost:operatingCost, requiredDriverNet:requiredNet, commissionRate,
     minimumPassengerFare:minimumFare, platformFeeAtMinimum:platformFee, driverNetAtMinimum:driverNet,
     trafficDataAvailable:false, roadConditionAdjustment:1, routeSource:"heigit-openrouteservice" };
-  const { data: quote, error: insertError } = await admin.schema("private").from("fairfare_quotes").insert({
+  const { data: quoteId, error: insertError } = await admin.rpc("fairfare_store_quote", { p_quote: {
     booking_id:booking.id,driver_id:userId,vehicle_id:vehicle.id,service_type:"car_ride",currency:"NGN",
     minimum_passenger_fare:minimumFare,estimated_operating_cost:operatingCost,required_driver_net:requiredNet,
     platform_fee_at_minimum:platformFee,driver_net_at_minimum:driverNet,commission_rate:commissionRate,
     route_distance_km:distanceKm,route_duration_minutes:durationMinutes,route_provider:"heigit-openrouteservice",
     route_attribution:ATTRIBUTION,fuel_price_id:fuel.id,fuel_price_per_litre:Number(fuel.price_per_litre),
     cost_profile_snapshot:costSnapshot,calculation_snapshot:calculation,expires_at:expiresAt,
-  }).select("id").single();
-  if (insertError || !quote) return reply({ error: "Secure quote could not be saved. No fare was issued." }, 503, origin);
-  return reply({ status:"quote_ready", quoteId:quote.id, currency:"NGN", serviceType:"car_ride",
+  }});
+  if (insertError || !quoteId) return reply({ error: "Secure quote could not be saved. No fare was issued." }, 503, origin);
+  return reply({ status:"quote_ready", quoteId, currency:"NGN", serviceType:"car_ride",
     route:{ distanceKm:Number(distanceKm.toFixed(2)),durationMinutes:Number(durationMinutes.toFixed(1)),provider:"HeiGIT OpenRouteService",attribution:ATTRIBUTION,trafficAvailable:false },
     estimatedOperatingCost:operatingCost,requiredDriverNet:requiredNet,minimumPassengerFare:minimumFare,
     platformFeeAtMinimum:platformFee,driverNetAtMinimum:driverNet,commissionRate,expiresAt,
