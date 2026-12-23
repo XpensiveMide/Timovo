@@ -28,7 +28,7 @@ assert.match(html,/Claim submitted\. Support case/);
 assert.match(accessFix,/revoke all on public\.parcel_delivery_claims from public,anon,authenticated/i);
 assert.match(accessFix,/grant select on public\.parcel_delivery_claims to authenticated/i);
 assert.match(lifecycleFix,/private\.parcel_delivery_state/);
-assert.match(lifecycleFix,/v_delivery\.delivery_status in \('rider_assigned','picked_up','in_transit','delivered'\)/);
+assert.match(lifecycleFix,/v_delivery\.delivery_status not in \('rider_assigned','picked_up','in_transit','delivered'\)/);
 assert.match(lifecycleFix,/v_delivery\.delivered_at<now\(\)-interval '14 days'/);
 assert.doesNotMatch(lifecycleFix,/v_booking\.trip_completed_at/);
 console.log("Parcel claims ownership, delivery-state eligibility, 14-day window, RPC-only writes, support linkage and UI checks passed.");
