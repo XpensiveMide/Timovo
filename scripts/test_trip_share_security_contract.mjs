@@ -10,7 +10,7 @@ const sql = fs.readFileSync(new URL(name, migrations), "utf8");
 
 // The passenger alone can create/revoke a link for their assigned active trip.
 assert.match(sql, /b\.customer_id\s*=\s*v_user/);
-assert.match(sql, /b\.status\s+not\s+in\s*\('accepted','arrived','in_progress'\)/i);
+assert.match(sql, /v_booking\.status\s+not\s+in\s*\('accepted','arrived','in_progress'\)/i);
 assert.match(sql, /p_duration_minutes\s*<\s*15/);
 assert.match(sql, /p_duration_minutes\s*>\s*120/);
 assert.match(sql, /v_recent\s*>=\s*20/);
