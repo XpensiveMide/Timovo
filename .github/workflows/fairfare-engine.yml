@@ -8,6 +8,8 @@ on:
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
       - 'scripts/test_fairfare_route_contract.mjs'
+      - 'scripts/test_fairfare_quote_rpc.mjs'
+      - 'supabase/migrations/*fairfare*'
       - 'supabase/functions/fairfare-route/**'
       - 'supabase/functions/fairfare-quote-context/**'
       - 'index.html'
@@ -49,3 +51,5 @@ jobs:
         run: node scripts/test_fairfare_engine.mjs
       - name: Run provider-neutral route contract tests
         run: node scripts/test_fairfare_route_contract.mjs
+      - name: Run server-issued quote RPC contract tests
+        run: node scripts/test_fairfare_quote_rpc.mjs
