@@ -1,0 +1,63 @@
+name: TIMOVO backup tooling checks
+
+on:
+  push:
+    branches:
+      - "fix/paystack-live-payout-lock-and-verification"
+    paths:
+      - "scripts/backup_supabase_storage.py"
+      - "scripts/verify_storage_backup.py"
+      - "scripts/verify_supabase_cli_backup.py"
+      - "scripts/upload_encrypted_backup_to_dropbox.py"
+      - ".github/workflows/backup-tooling-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-tooling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile backup scripts
+        run: python3 -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py
+      - name: Verify synthetic database exports
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf 'CREATE ROLE timovo_restore_test;\n' > "$tmp/roles.sql"
+          printf 'CREATE TABLE public.restore_test(id integer);\n' > "$tmp/schema.sql"
+          printf 'COPY auth.users (id) FROM stdin;\n00000000-0000-0000-0000-000000000000\n\\.\n' > "$tmp/data.sql"
+          python3 scripts/verify_supabase_cli_backup.py "$tmp/roles.sql" "$tmp/schema.sql" "$tmp/data.sql"
+      - name: Verify synthetic Storage archive and SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/archive/profile-photos"
+          printf 'synthetic-only-object' > "$tmp/archive/profile-photos/test.png"
+          python3 - "$tmp/archive" <<'PY'
+          import hashlib, json, pathlib, sys, tarfile
+          root = pathlib.Path(sys.argv[1])
+          buckets = ["driver-documents", "parcel-delivery-evidence", "profile-photos", "trip-voice-notes", "vehicle-documents"]
+          payload = (root / "profile-photos/test.png").read_bytes()
+          manifest = {
+              "format": 1,
+              "buckets": {name: {"objects": 1 if name == "profile-photos" else 0} for name in buckets},
+              "objects": [{
+                  "bucket": "profile-photos", "name": "test.png", "size": len(payload),
+                  "sha256": hashlib.sha256(payload).hexdigest(), "content_type": "image/png"
+              }]
+          }
+          (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+          with tarfile.open(pathlib.Path(sys.argv[1]).parent / "synthetic.tar.gz", "w:gz") as archive:
+              for path in root.rglob("*"):
+                  if path.is_file():
+                      archive.add(path, arcname=path.relative_to(root).as_posix())
+          PY
+          python3 scripts/verify_storage_backup.py "$tmp/synthetic.tar.gz"
