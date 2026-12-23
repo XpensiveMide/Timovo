@@ -172,6 +172,14 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "
             DO \$\$
             BEGIN
+              IF to_regclass('private.timovo_feature_flags') IS NULL
+                OR to_regprocedure('private.timovo_passenger_vehicle_approval_enabled()') IS NULL THEN
+                RAISE EXCEPTION 'Missing private passenger vehicle approval feature gate';
+              END IF;
+              IF coalesce((SELECT enabled FROM private.timovo_feature_flags
+                WHERE feature_key='passenger_vehicle_approval'),true) THEN
+                RAISE EXCEPTION 'Passenger vehicle approval must default to disabled';
+              END IF;
               IF to_regclass('public.booking_vehicle_approvals') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.booking_vehicle_approvals';
               END IF;
