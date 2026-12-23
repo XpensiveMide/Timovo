@@ -12080,7 +12080,7 @@ async function loadDriverOpenBookings() {
           const money=value=>"₦"+Number(value).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
           fairnessSummary.textContent="FairFare estimate · Operating cost "+money(quote.estimatedOperatingCost)+
             " · TIMOVO fee on your fare "+money(actualPlatformFee)+
-            " · Your estimated net "+money(actualDriverNet)+
+            " · Your estimated driver net "+money(actualDriverNet)+
             " · Protected minimum "+money(minimum)+
             (quote.parcelCostBreakdown?" · Parcel weight/volume charge "+money(quote.parcelCostBreakdown.capacityCharge)+" · Fragile surcharge "+money(quote.parcelCostBreakdown.fragileSurcharge):"")+
             " · Route "+quote.route.distanceKm+" km / "+quote.route.durationMinutes+" min, plus your "+(quote.driverTimeBufferMinutes??0)+" min time buffer and "+(quote.fuelBufferPercent??quote.driverFuelBufferPercent??0)+"% extra-fuel allowance."+(quote.parcelHandlingMinutes?" Parcel handling: "+quote.parcelHandlingMinutes+" min.":"")+" "+(quote.route.betaWarning||"No live traffic feed.");
