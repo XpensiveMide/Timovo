@@ -29,7 +29,7 @@ assert.ok(!source.includes("admin.schema(\"private\")"), "Private schema must no
 console.log("FairFare quote issuer contract tests passed.");
 
 const motorcycleSource=readFileSync("supabase/functions/fairfare-motorcycle-quote/index.ts","utf8");
-for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
+for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","fairfare_consume_route_quota","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
  assert.ok(motorcycleSource.includes(part),"Missing motorcycle quote safeguard: "+part);
 assert.ok(!motorcycleSource.includes("driving-car"),"Motorcycle pricing must not use car routing.");
 const parcelMigration=readFileSync("supabase/migrations/20261223053000_motorcycle_parcel_booking_protection.sql","utf8").toLowerCase();
@@ -40,3 +40,6 @@ assert.ok(handlingMigration.includes("parcel_handling_minutes"),"Driver-declared
 const app=readFileSync("index.html","utf8");
 for(const part of ["parcelDetails","customer_create_motorcycle_parcel_booking","fairfare-motorcycle-quote","booking_parcel_specs","parcelRecipientPhone","parcelRestrictedAck","parcel_handling_minutes"])
  assert.ok(app.includes(part),"Missing motorcycle parcel UI integration: "+part);
+
+const recipientPhoneMigration=readFileSync("supabase/migrations/20261223054000_validate_nigerian_parcel_recipient_phone.sql","utf8");
+assert.ok(recipientPhoneMigration.includes("booking_parcel_recipient_phone_ng"),"Recipient phone must be validated as a Nigerian mobile number.");
