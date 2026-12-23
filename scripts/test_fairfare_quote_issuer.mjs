@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const source = readFileSync("supabase/functions/fairfare-quote/index.ts","utf8");
+const app=readFileSync("index.html","utf8");
 for (const part of [
   "ORS_USER_COORDINATES_APPROVED",
   "ORS_LICENSE_APPROVED",
@@ -43,7 +44,6 @@ for(const part of ["booking_parcel_specs","booking_parcel_recipient_contacts","c
  assert.ok(parcelMigration.includes(part),"Missing parcel booking safeguard: "+part);
 const handlingMigration=readFileSync("supabase/migrations/20261223053500_motorcycle_parcel_handling_cost.sql","utf8").toLowerCase();
 assert.ok(handlingMigration.includes("parcel_handling_minutes"),"Driver-declared parcel handling time must be stored.");
-const app=readFileSync("index.html","utf8");
 for(const part of ["parcelDetails","customer_create_motorcycle_parcel_booking","fairfare-motorcycle-quote","booking_parcel_specs","parcelRecipientPhone","parcelRestrictedAck","parcel_handling_minutes"])
  assert.ok(app.includes(part),"Missing motorcycle parcel UI integration: "+part);
 
