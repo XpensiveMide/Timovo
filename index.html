@@ -8094,7 +8094,7 @@ async function loadDriverCancellationReviews(){
  if(!isCurrent())return;
  status.textContent="Loading your cancellation reviews…";list.innerHTML="";
  const {data,error}=await db.from("driver_cancellation_reviews")
-  .select("booking_id,cancellation_reason,trip_status_before_cancel,review_status,admin_note,created_at,reviewed_at")
+  .select("booking_id,cancelled_by_role,cancellation_reason,trip_status_before_cancel,review_status,admin_note,created_at,reviewed_at")
   .eq("driver_id",driverId).order("created_at",{ascending:false}).limit(50);
  if(!isCurrent())return;
  if(error){status.textContent="Your cancellation review history is temporarily unavailable. Refresh and try again.";return;}
@@ -8104,7 +8104,7 @@ async function loadDriverCancellationReviews(){
  for(const item of data){
   const card=document.createElement("article");card.className="bookingitem";card.style.margin="8px 0";
   const title=document.createElement("strong");title.textContent=labels[item.review_status]||String(item.review_status).replaceAll("_"," ");
-  const meta=document.createElement("p");meta.className="muted";meta.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · Trip status before cancellation: "+item.trip_status_before_cancel;
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · Cancelled by: "+String(item.cancelled_by_role||"unknown").replaceAll("_"," ")+" · Trip status before cancellation: "+item.trip_status_before_cancel;
   const reason=document.createElement("p");reason.textContent="Recorded reason: "+item.cancellation_reason;
   card.append(title,meta,reason);
   if(item.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="TIMOVO review note: "+item.admin_note;card.appendChild(note);}
@@ -12933,7 +12933,7 @@ function enhanceTimovoControlTower(){
    rows.forEach(row=>{
     const card=document.createElement("article");card.className="bookingitem";card.style.margin="0";
     const title=document.createElement("strong");title.textContent="Booking "+String(row.booking_id).slice(0,8).toUpperCase()+" · "+String(row.review_status||"pending").replaceAll("_"," ").toUpperCase();
-    const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver: "+String(row.driver_id).slice(0,8)+" · Cancelled by: "+String(row.cancelled_by||"not recorded").slice(0,8)+" · Before cancellation: "+row.trip_status_before_cancel+" · Reason: "+row.cancellation_reason;
+    const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver: "+String(row.driver_id).slice(0,8)+" · "+String(row.cancelled_by_role||"unknown").replaceAll("_"," ")+" cancelled · Before cancellation: "+row.trip_status_before_cancel+" · Reason: "+row.cancellation_reason;
     card.append(title,detail);
     if(["pending","needs_more_information"].includes(row.review_status)){
      const outcome=document.createElement("select");
