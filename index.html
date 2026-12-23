@@ -8084,6 +8084,7 @@ async function loadDriverWeeklyGoals(notice=""){
 }
 
 let latestDriverCancellationReviewLoad=0;
+let latestDriverDisputeLoad=0;
 async function loadDriverCancellationReviews(){
  const panel=document.getElementById("driverCancellationReviewPanel");
  const status=document.getElementById("driverCancellationReviewStatus");
@@ -8112,6 +8113,34 @@ async function loadDriverCancellationReviews(){
   list.appendChild(card);
  }
 }
+async function loadDriverDisputes(){
+ const panel=document.getElementById("driverDisputePanel");
+ const status=document.getElementById("driverDisputeStatus");
+ const list=document.getElementById("driverDisputeList");
+ const loadId=++latestDriverDisputeLoad;
+ const driverId=currentUser?.id||null;
+ const isCurrent=()=>loadId===latestDriverDisputeLoad&&!!driverId&&currentUser?.id===driverId&&window.timovoAccountRole==="driver"&&panel?.isConnected&&status?.isConnected&&list?.isConnected;
+ if(!isCurrent())return;
+ status.textContent="Loading your payment disputes…";list.replaceChildren();
+ const {data,error}=await db.from("driver_payment_disputes")
+  .select("booking_id,issue_type,status,created_at,resolution_note")
+  .eq("driver_id",driverId).order("created_at",{ascending:false}).limit(50);
+ if(!isCurrent())return;
+ if(error){status.textContent="Payment disputes are temporarily unavailable. Close and reopen to retry.";return;}
+ if(!data?.length){status.textContent="No payment disputes recorded for your account.";return;}
+ status.textContent="Showing the latest "+data.length+" payment dispute(s).";
+ const labels={open:"Open",investigating:"Under investigation",needs_information:"More information requested",resolved_no_adjustment:"Resolved · no adjustment",resolved_driver_paid:"Paid status recorded"};
+ for(const item of data){
+  const card=document.createElement("article");card.className="bookingitem";card.style.margin="8px 0";
+  const title=document.createElement("strong");title.textContent=labels[item.status]||String(item.status).replaceAll("_"," ");
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · "+String(item.issue_type).replaceAll("_"," ");
+  card.append(title,meta);
+  if(item.resolution_note){const note=document.createElement("p");note.textContent=item.resolution_note;card.appendChild(note);}
+  list.appendChild(card);
+ }
+}
+const driverDisputePanel=document.getElementById("driverDisputePanel");
+driverDisputePanel?.addEventListener("toggle",()=>{if(driverDisputePanel.open)void loadDriverDisputes();});
 const driverCancellationReviewPanel=document.getElementById("driverCancellationReviewPanel");
 driverCancellationReviewPanel?.addEventListener("toggle",()=>{if(driverCancellationReviewPanel.open)void loadDriverCancellationReviews();});
 
@@ -9985,6 +10014,9 @@ db.auth.onAuthStateChange((event,session)=>{
   latestDriverActiveTripsLoad++;
   latestDriverCompletedTripsLoad++;
   latestDriverCancellationReviewLoad++;
+  latestDriverDisputeLoad++;
+  document.getElementById("driverDisputeList")?.replaceChildren();
+  const disputeStatus=document.getElementById("driverDisputeStatus");if(disputeStatus)disputeStatus.textContent="Open to load your payment disputes.";
   latestDriverWeeklyGoalsLoad++;
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
@@ -10156,6 +10188,12 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverOpenBookings" role="region" aria-label="Available driver booking requests" aria-live="polite" aria-atomic="false"></div>
   <div id="driverActiveTrips" role="region" aria-label="Driver active trips" aria-live="polite" aria-atomic="false"></div>
   <div id="driverCompletedTrips"></div>
+  <details class="bookingitem" id="driverDisputePanel" style="margin:12px 0">
+    <summary style="cursor:pointer;font-weight:850">My payment disputes</summary>
+    <p class="muted">Track payment issues reported for your trips. A review status is not confirmation of a payout.</p>
+    <p class="muted" id="driverDisputeStatus" aria-live="polite">Open to load your payment disputes.</p>
+    <div id="driverDisputeList"></div>
+  </details>
   <details class="bookingitem" id="driverCancellationReviewPanel" style="margin:12px 0">
     <summary style="cursor:pointer;font-weight:850">My cancellation reviews</summary>
     <p class="muted">See the outcome of any review involving a trip assigned to you. A cancellation is not automatically treated as driver fault.</p>
