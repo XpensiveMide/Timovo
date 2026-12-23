@@ -13,7 +13,7 @@ using (
     select 1
     from public.bookings b
     join private.parcel_delivery_state s on s.booking_id=b.id
-    where b.id=e.booking_id
+    where b.id=parcel_delivery_evidence.booking_id
       and s.delivery_status='delivered'
       and (b.customer_id=auth.uid() or b.driver_id=auth.uid())
   )
