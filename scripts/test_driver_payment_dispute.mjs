@@ -39,3 +39,17 @@ assert.ok(app.includes('async function loadDriverDisputes()'),"Dispute history m
 assert.ok(app.includes('loadId===latestDriverDisputeLoad'),"Stale dispute responses must be discarded.");
 assert.ok(app.includes('latestDriverDisputeLoad++;'),"Account cleanup must invalidate dispute requests.");
 assert.ok(app.includes('A review status is not confirmation of a payout.'),"Review status must not imply settlement.");
+
+const compensation=readFileSync("supabase/migrations/20261223040000_driver_cancellation_compensation_ledger.sql","utf8").toLowerCase();
+const compensationFix=readFileSync("supabase/migrations/20261223040500_fix_declined_compensation_amount.sql","utf8").toLowerCase();
+const compensationAdmin=readFileSync("supabase/migrations/20261223041000_admin_list_cancellation_compensations.sql","utf8").toLowerCase();
+for(const part of ["create table if not exists public.driver_cancellation_compensations","unique references public.driver_cancellation_reviews","administrator mfa required","decision_status='approved'","decision_status='declined'","only verified payment webhook may record compensation","to service_role"])
+ assert.ok(compensation.includes(part),"Missing cancellation compensation ledger safeguard: "+part);
+assert.ok(compensationFix.includes("decision_status='declined' and amount is null"),"Declined decisions must not create a fake amount.");
+assert.ok(compensationAdmin.includes("coalesce(auth.jwt()->>'aal','aal1')<>'aal2'"),"Admin compensation history must require MFA.");
+assert.ok(compensationAdmin.includes("admin_list_driver_cancellation_compensations"),"Admin compensation history RPC is missing.");
+assert.ok(app.includes('db.rpc("admin_decide_driver_cancellation_compensation"'),"Admin dashboard must save audited compensation decisions.");
+assert.ok(app.includes('db.rpc("admin_list_driver_cancellation_compensations"'),"Admin dashboard must display compensation ledger.");
+assert.ok(app.includes('from("driver_cancellation_compensations")'),"Drivers must see their own compensation status.");
+assert.ok(app.includes("Approve compensation"),"Admin dashboard must expose the compensation decision.");
+assert.ok(app.includes("Approval is not payment"),"Admin UI must distinguish approval from successful payout.");
