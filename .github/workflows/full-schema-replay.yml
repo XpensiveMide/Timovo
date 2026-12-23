@@ -13,6 +13,7 @@ on:
       - test/profile-persistence-trip-messaging
       - test/profile-avatar-phone-persistence
       - test/profile-two-stage-save
+      - fix/paystack-live-payout-lock-and-verification
     paths:
       - "scripts/test_local_supabase_auth_storage.py"
       - "scripts/test_passenger_vehicle_approval.mjs"
@@ -142,7 +143,8 @@ jobs:
             20261223150000_passenger_vehicle_approval_gate.sql \
             20261223160000_evidence_based_trip_no_show_disputes.sql \
             20261223170000_advanced_platform_foundations.sql \
-            20261223180000_optimize_auth_rls_initplans.sql
+            20261223180000_optimize_auth_rls_initplans.sql \
+            20261223193000_prevent_duplicate_paystack_refund_submission.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
