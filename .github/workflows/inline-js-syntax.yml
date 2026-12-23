@@ -14,6 +14,8 @@ on:
       - 'scripts/test_motorcycle_parcel_delivery.mjs'
       - 'scripts/test_parcel_pin_lockout.sql'
       - 'scripts/test_driver_earnings_statement.mjs'
+      - 'scripts/test_driver_local_demand_pulse.mjs'
+      - 'supabase/migrations/20261223100000_driver_local_demand_pulse.sql'
       - 'supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql'
       - 'supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql'
       - 'supabase/migrations/20261223044810_timovo_launch_readiness_snapshot.sql'
@@ -37,6 +39,8 @@ on:
       - 'scripts/test_motorcycle_parcel_delivery.mjs'
       - 'scripts/test_parcel_pin_lockout.sql'
       - 'scripts/test_driver_earnings_statement.mjs'
+      - 'scripts/test_driver_local_demand_pulse.mjs'
+      - 'supabase/migrations/20261223100000_driver_local_demand_pulse.sql'
       - 'supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql'
       - 'supabase/migrations/20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql'
       - 'supabase/migrations/20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql'
@@ -96,3 +100,5 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/test_parcel_pin_lockout.sql
       - name: Verify driver earnings statement and privacy controls
         run: node scripts/test_driver_earnings_statement.mjs
+      - name: Verify driver local demand pulse privacy and access
+        run: node scripts/test_driver_local_demand_pulse.mjs
