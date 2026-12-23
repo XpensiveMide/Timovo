@@ -11,6 +11,8 @@ on:
       - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "scripts/prepare_cron_backup.py"
       - "scripts/test_backup_supabase_storage.py"
+      - "scripts/test_storage_schema_baseline.py"
+      - "scripts/test_auth_trigger_baseline.py"
       - "scripts/prepare_storage_schema_baseline.py"
       - "scripts/prepare_auth_trigger_baseline.py"
       - ".github/workflows/encrypted-production-backup.yml"
@@ -30,7 +32,7 @@ jobs:
         run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/encrypted-production-backup.yml")'
 
       - name: Compile backup scripts
-        run: python3 -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py scripts/prepare_cron_backup.py scripts/prepare_storage_schema_baseline.py scripts/prepare_auth_trigger_baseline.py scripts/test_backup_supabase_storage.py scripts/test_dropbox_backup_uploader.py scripts/test_cron_backup.py
+        run: python3 -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/upload_encrypted_backup_to_dropbox.py scripts/prepare_cron_backup.py scripts/prepare_storage_schema_baseline.py scripts/prepare_auth_trigger_baseline.py scripts/test_backup_supabase_storage.py scripts/test_dropbox_backup_uploader.py scripts/test_cron_backup.py scripts/test_storage_schema_baseline.py scripts/test_auth_trigger_baseline.py
       - name: Test Storage exporter offline
         run: python3 scripts/test_backup_supabase_storage.py
       - name: Test Dropbox uploader offline
@@ -38,6 +40,10 @@ jobs:
 
       - name: Test pg_cron restore SQL offline
         run: python3 scripts/test_cron_backup.py
+      - name: Test Storage metadata recovery offline
+        run: python3 scripts/test_storage_schema_baseline.py
+      - name: Test Auth trigger recovery offline
+        run: python3 scripts/test_auth_trigger_baseline.py
 
       - name: Verify synthetic database exports
         shell: bash
