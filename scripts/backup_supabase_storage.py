@@ -13,7 +13,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 BUCKETS = (
     "driver-documents",
@@ -43,6 +43,16 @@ def request(url, key, method="GET", body=None):
         raise RuntimeError(f"Supabase Storage request failed with HTTP {exc.code}") from None
 
 
+def validate_storage_name(name):
+    """Return safe POSIX components; reject names that normalize or escape."""
+    if not isinstance(name, str) or not name or name.startswith("/") or "\\x00" in name:
+        raise RuntimeError("Unsafe object path returned by Storage API")
+    parts = name.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise RuntimeError("Unsafe object path returned by Storage API")
+    return tuple(parts)
+
+
 def list_folder(base, key, bucket, prefix):
     offset = 0
     while True:
@@ -57,8 +67,8 @@ def list_folder(base, key, bucket, prefix):
             break
         for row in rows:
             name = row.get("name")
-            if not isinstance(name, str) or not name or name in (".", ".."):
-                continue
+            if not isinstance(name, str) or not name or name in (".", "..") or "/" in name or "\\x00" in name:
+                raise RuntimeError(f"Unsafe Storage entry name in bucket {bucket}")
             full = f"{prefix}/{name}" if prefix else name
             # Folder entries have no object id; recurse to discover their files.
             if row.get("id") is None and row.get("metadata") is None:
@@ -93,14 +103,16 @@ def main():
                 f"Storage bucket inventory changed (missing={missing}, additional={additional}); "
                 "update the allow-list before exporting"
             )
+        written_paths = set()
         for bucket in BUCKETS:
-            entries = list(list_folder(base, key, bucket, ""))
             bucket_count = 0
-            for name, metadata in entries:
-                relative = PurePosixPath(bucket) / PurePosixPath(name)
-                if relative.is_absolute() or ".." in relative.parts:
-                    raise RuntimeError("Unsafe object path returned by Storage API")
-                destination = root.joinpath(*relative.parts)
+            for name, metadata in list_folder(base, key, bucket, ""):
+                parts = validate_storage_name(name)
+                relative_parts = (bucket, *parts)
+                if relative_parts in written_paths:
+                    raise RuntimeError("Duplicate normalized Storage object path")
+                written_paths.add(relative_parts)
+                destination = root.joinpath(*relative_parts)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 encoded = "/".join(urllib.parse.quote(part, safe="") for part in name.split("/"))
                 raw = request(f"{base}/storage/v1/object/{urllib.parse.quote(bucket)}/{encoded}", key)
