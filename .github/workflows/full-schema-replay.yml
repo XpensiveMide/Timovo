@@ -193,6 +193,7 @@ jobs:
             no_search_path_count integer;
             public_unprotected_count integer;
             share_def text;
+            anon_definer_names text;
           BEGIN
             SELECT count(*) INTO no_search_path_count
             FROM pg_proc p
@@ -211,9 +212,14 @@ jobs:
             JOIN pg_namespace n ON n.oid=p.pronamespace
             WHERE n.nspname='public' AND p.prosecdef
               AND has_function_privilege('anon',p.oid,'EXECUTE');
+            SELECT string_agg(p.oid::regprocedure::text, ', ' ORDER BY p.oid::regprocedure::text)
+              INTO anon_definer_names
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='public' AND p.prosecdef
+              AND has_function_privilege('anon',p.oid,'EXECUTE');
             IF anon_definer_count <> 1
               OR NOT has_function_privilege('anon','public.get_public_trip_share(text)','EXECUTE') THEN
-              RAISE EXCEPTION 'Only the explicitly designed public trip-share SECURITY DEFINER RPC may be executable by anon';
+              RAISE EXCEPTION 'Unexpected anon-executable SECURITY DEFINER functions: %', anon_definer_names;
             END IF;
 
             SELECT lower(pg_get_functiondef('public.get_public_trip_share(text)'::regprocedure)) INTO share_def;
