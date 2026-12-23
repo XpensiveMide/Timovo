@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 const root=new URL("../",import.meta.url);
 const html=fs.readFileSync(new URL("index.html",root),"utf8");
 const migration=fs.readFileSync(new URL("supabase/migrations/20261223110000_timovo_launch_readiness_snapshot.sql",root),"utf8");
+const pilotGate=fs.readFileSync(new URL("supabase/migrations/20261223111000_tighten_launch_readiness_driver_fare_profile_gate.sql",root),"utf8");
 const report=fs.readFileSync(new URL("docs/market-research-launch-readiness-2026-12-23.md",root),"utf8");
 assert.match(migration,/create or replace function public\.admin_get_launch_readiness\(\)/i);
 assert.match(migration,/private\.timovo_session_is_active\(\)/);
