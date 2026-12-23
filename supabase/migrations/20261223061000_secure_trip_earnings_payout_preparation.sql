@@ -75,6 +75,7 @@ begin
   if not found or v_booking.status<>'completed'
      or v_booking.driver_id is null
      or v_booking.agreed_fare is null
+     or v_booking.trip_completed_at is null
      or v_booking.currency<>'NGN' then
     raise exception 'Only a completed NGN trip with an assigned driver and agreed fare can be prepared';
   end if;
@@ -139,7 +140,9 @@ begin
   for update;
   if not found
      or v_payment.amount<>v_booking.agreed_fare
-     or v_payment.amount_refunded<>0 then
+     or v_payment.amount_refunded<>0
+     or v_payment.paid_at is null
+     or nullif(btrim(v_payment.provider_reference),'') is null then
     raise exception 'Passenger payment must exactly match the agreed fare and have no refunds';
   end if;
 
