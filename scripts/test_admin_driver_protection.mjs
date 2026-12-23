@@ -24,3 +24,8 @@ assert.ok(cancellationFix.includes("old.driver_id is not null"),"Cancellation ca
 assert.ok(!cancellationFix.includes("new.driver_id is not null"),"Cancellation capture must still work if cancellation clears the assignment.");
 assert.ok(cancellationFix.includes("new.cancelled_by"),"Cancellation actor must not be guessed from the passenger account.");
 assert.ok(cancellationFix.includes("alter column cancelled_by drop not null"),"Unknown cancellation actor must not block cancellation.");
+
+assert.ok(app.includes('id="driverCancellationReviewPanel"'),"Drivers need their own cancellation review history.");
+assert.ok(app.includes('db.from("driver_cancellation_reviews")'),"Driver cancellation history must load from its own RLS-protected records.");
+assert.ok(app.includes("latestDriverCancellationReviewLoad++"),"Account changes must invalidate pending cancellation-history reads.");
+assert.ok(app.includes('"driverCancellationReviewList","driverCancellationReviewStatus"'),"Account changes must clear cancellation-history content.");
