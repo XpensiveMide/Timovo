@@ -33,3 +33,9 @@ const actorNormalize=readFileSync("supabase/migrations/20261223032000_normalize_
 assert.ok(actorNormalize.includes("update public.driver_cancellation_reviews set cancelled_by_role='unknown'"),"Existing missing actor values must be normalized.");
 assert.ok(actorNormalize.includes("alter column cancelled_by_role set not null"),"Cancellation actor classification must be non-null.");
 assert.ok(actorNormalize.includes("'admin_or_system'"),"Admin/system cancellations must be a valid recorded actor type.");
+
+assert.ok(app.includes('id="driverDisputePanel"'),"Drivers need a collapsed payment dispute history.");
+assert.ok(app.includes('async function loadDriverDisputes()'),"Dispute history must load on demand.");
+assert.ok(app.includes('loadId===latestDriverDisputeLoad'),"Stale dispute responses must be discarded.");
+assert.ok(app.includes('latestDriverDisputeLoad++;'),"Account cleanup must invalidate dispute requests.");
+assert.ok(app.includes('A review status is not confirmation of a payout.'),"Review status must not imply settlement.");
