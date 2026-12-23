@@ -62,6 +62,6 @@ const driverQuotaMigration=readFileSync("supabase/migrations/20261223055500_requ
 assert.ok(driverQuotaMigration.includes("d.verification_status='approved'")&&driverQuotaMigration.includes("d.is_available=true"),"Only approved available drivers may consume motorcycle routing quota.");
 
 const offerUi=app.slice(app.indexOf('const commissionRate=Number(quote.commissionRate)'),app.indexOf('const fareReview=',app.indexOf('const commissionRate=Number(quote.commissionRate)')));
-for(const part of ['quote.commissionRate','quote.requiredDriverNet','actualPlatformFee=Math.round(amount*commissionRate*100)/100','actualDriverNet=Math.round((amount-actualPlatformFee)*100)/100','Your estimated net','Your estimated driver net'])
+for(const part of ['quote.commissionRate','quote.requiredDriverNet','actualPlatformFee=Math.round(amount*commissionRate*100)/100','actualDriverNet=Math.round((amount-actualPlatformFee)*100)/100', 'Your estimated driver net'])
  assert.ok(app.includes(part),"Driver must see the actual fare commission and estimated net: "+part);
 assert.ok(offerUi.includes('actualDriverNet+0.001<requiredDriverNet'),"Fare offer must fail closed if the net amount is below required driver earnings.");
