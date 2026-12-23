@@ -60,9 +60,17 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid body");
-  } catch {
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+      return response({ error: "Request too large" }, 413, origin);
+    }
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid body");
+    body = parsed as Record<string, unknown>;
+  } catch (error) {
+    if (error instanceof Error && error.message === "Request too large") {
+      return response({ error: "Request too large" }, 413, origin);
+    }
     return response({ error: "Invalid request body." }, 400, origin);
   }
 
@@ -124,19 +132,30 @@ Deno.serve(async (req: Request) => {
     .eq("state", state)
     .eq("city", city)
     .eq("fuel_type", fuelType)
+    .eq("currency", "NGN")
     .gte("observed_at", freshnessCutoff)
     .lte("observed_at", now.toISOString())
+    .gte("verified_at", freshnessCutoff)
+    .lte("verified_at", now.toISOString())
     .order("observed_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (fuelError) return response({ error: "Verified market fuel data could not be loaded." }, 503, origin);
 
   const costProfileComplete = !!profile &&
+    profile.currency === "NGN" &&
+    Number.isFinite(Number(profile.litres_per_100km)) &&
     Number(profile.litres_per_100km) > 0 &&
+    Number(profile.litres_per_100km) <= 100 &&
     ["maintenance_per_km", "depreciation_per_km", "driver_time_value_per_hour", "trip_overhead", "target_driver_earnings"]
       .every((key) => Number.isFinite(Number(profile[key as keyof typeof profile])) &&
         Number(profile[key as keyof typeof profile]) >= 0);
-  const fuelReady = !!fuel;
+  const fuelReady = !!fuel &&
+    Number.isFinite(Number(fuel.price_per_litre)) &&
+    Number(fuel.price_per_litre) > 0 &&
+    fuel.currency === "NGN" &&
+    typeof fuel.source_name === "string" &&
+    fuel.source_name.trim().length >= 2;
   return response({
     status: "inputs_checked",
     serviceType,
