@@ -98,3 +98,23 @@ assert.ok(app.includes("admin-finalize-driver-payout"),"Admin dashboard must pro
 const paystackWebhook=readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
 assert.ok(paystackWebhook.includes('tx?.recipient?.recipient_code !== recipient.recipient_code'),"Paystack webhook must verify that payout went to the driver's registered recipient.");
 assert.ok(paystackWebhook.includes('signal: AbortSignal.timeout(10000)'),"Paystack webhook verification must have a timeout.");
+
+const tripEarningsMigration=readFileSync("supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql","utf8").toLowerCase();
+for(const part of [
+ "payment_attempt_id uuid references public.trip_payment_attempts",
+ "fare_quote_id uuid references private.fairfare_quotes",
+ "create unique index if not exists driver_payout_transfers_trip_earnings_booking_uidx",
+ "create unique index if not exists driver_payout_transfers_payment_attempt_uidx",
+ "public.admin_prepare_trip_earnings_payout",
+ "coalesce(auth.jwt()->>'aal','aal1')<>'aal2'",
+ "b.status<>'completed'",
+ "o.status='accepted'",
+ "q.consumed_offer_id=v_offer.id",
+ "p.status='succeeded'",
+ "p.amount_refunded<>0",
+ "v_payment.amount<>v_booking.agreed_fare",
+ "r.status='active'",
+ "v_net<v_quote.required_driver_net",
+ "round(v_net*100)::bigint",
+ "revoke all on function public.admin_prepare_trip_earnings_payout"
+]) assert.ok(tripEarningsMigration.includes(part),"Missing trip-earnings payout safeguard: "+part);
