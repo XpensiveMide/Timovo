@@ -142,7 +142,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data: profile, error: profileError } = await admin.from("vehicle_cost_profiles")
-    .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,fuel_type,currency,updated_at")
+    .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,fuel_type,currency,updated_at")
     .eq("driver_id", userId).eq("vehicle_id", vehicle.id).maybeSingle();
   if (profileError || !profile || profile.currency !== "NGN" ||
       !["petrol","diesel"].includes(profile.fuel_type) ||
@@ -150,7 +150,9 @@ Deno.serve(async (req: Request) => {
       Number(profile.litres_per_100km) > 100 ||
       !["maintenance_per_km","depreciation_per_km","driver_time_value_per_hour","trip_overhead","vehicle_access_cost_per_trip","target_driver_earnings"]
         .every((k) => Number.isFinite(Number(profile[k as keyof typeof profile])) && Number(profile[k as keyof typeof profile]) >= 0) ||
-      Number(profile.driver_time_value_per_hour) <= 0 || Number(profile.target_driver_earnings) <= 0) {
+      Number(profile.driver_time_value_per_hour) <= 0 || Number(profile.target_driver_earnings) <= 0 ||
+      !Number.isFinite(Number(profile.trip_time_buffer_minutes)) || Number(profile.trip_time_buffer_minutes) < 0 || Number(profile.trip_time_buffer_minutes) > 180 ||
+      !Number.isFinite(Number(profile.fuel_buffer_percent)) || Number(profile.fuel_buffer_percent) < 0 || Number(profile.fuel_buffer_percent) > 100) {
     return reply({ error: "Complete your vehicle operating-cost profile before requesting a protected fare" }, 422, origin);
   }
   const freshness = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
@@ -183,9 +185,13 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Route response was invalid. No protected fare was issued." }, 502, origin);
   }
 
-  const fuelCost = distanceKm * Number(profile.litres_per_100km) / 100 * Number(fuel.price_per_litre);
+  const driverTimeBufferMinutes = Number(profile.trip_time_buffer_minutes);
+  const driverFuelBufferPercent = Number(profile.fuel_buffer_percent);
+  const bufferedFuelConsumption = Number(profile.litres_per_100km) * (1 + driverFuelBufferPercent / 100);
+  const estimatedDurationWithBuffer = durationMinutes + driverTimeBufferMinutes;
+  const fuelCost = distanceKm * bufferedFuelConsumption / 100 * Number(fuel.price_per_litre);
   const wearCost = distanceKm * (Number(profile.maintenance_per_km) + Number(profile.depreciation_per_km));
-  const timeCost = durationMinutes / 60 * Number(profile.driver_time_value_per_hour);
+  const timeCost = estimatedDurationWithBuffer / 60 * Number(profile.driver_time_value_per_hour);
   const operatingCost = round(fuelCost + wearCost + timeCost + Number(profile.trip_overhead) + Number(profile.vehicle_access_cost_per_trip));
   const requiredNet = roundUp(operatingCost + Number(profile.target_driver_earnings));
   const minimumFare = minGross(requiredNet, commissionRate);
@@ -215,5 +221,6 @@ Deno.serve(async (req: Request) => {
     route:{ distanceKm:Number(distanceKm.toFixed(2)),durationMinutes:Number(durationMinutes.toFixed(1)),provider:"HeiGIT OpenRouteService",attribution:ATTRIBUTION,trafficAvailable:false },
     estimatedOperatingCost:operatingCost,requiredDriverNet:requiredNet,minimumPassengerFare:minimumFare,
     platformFeeAtMinimum:platformFee,driverNetAtMinimum:driverNet,commissionRate,expiresAt,
-    message:"Estimate only: no live traffic adjustment. The driver remains free to quote above this minimum." },200,origin);
+    driverTimeBufferMinutes,driverFuelBufferPercent,estimatedDurationWithBufferMinutes:Number(estimatedDurationWithBuffer.toFixed(1)),
+    message:"Estimate only: live traffic is unavailable. This estimate includes the driver-declared traffic, pickup-wait and extra-fuel buffers; actual conditions may still vary." },200,origin);
 });
