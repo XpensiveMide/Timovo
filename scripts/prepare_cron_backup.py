@@ -28,14 +28,25 @@ def build_restore_sql(rows):
     statements = [
         "-- TIMOVO pg_cron restore statements.",
         "-- Run only after database functions and required extensions are restored.",
+        "-- Refuses to overwrite any existing job with a matching name.",
         "BEGIN;",
     ]
+    seen_names = set()
     for row in rows:
         required = ("jobname", "schedule", "command", "database", "username")
         if not isinstance(row, dict) or any(
             not isinstance(row.get(key), str) or not row[key] for key in required
         ):
             raise RuntimeError("Incomplete pg_cron job metadata")
+        if row["jobname"] in seen_names:
+            raise RuntimeError("Duplicate pg_cron job name in backup inventory")
+        seen_names.add(row["jobname"])
+        statements.append(
+            "DO $timovo_restore$ BEGIN "
+            "IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = " + literal(row["jobname"]) + ") "
+            "THEN RAISE EXCEPTION 'TIMOVO restore stopped: pg_cron job name already exists'; "
+            "END IF; END $timovo_restore$;"
+        )
         statements.append(
             "SELECT cron.schedule_in_database("
             + ", ".join(literal(row[key]) for key in required)
