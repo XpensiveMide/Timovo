@@ -403,6 +403,32 @@ def main():
          "ON CONFLICT (city,state,country) DO UPDATE SET is_active=true"],
         check=True, capture_output=True, text=True, timeout=20
     )
+    # Mark only this disposable CI city/service pair ready with explicit
+    # synthetic fixture notes. This never touches live TIMOVO compliance rows.
+    compliance_checks = {
+        key: {
+            "status": "approved",
+            "note": "Synthetic CI fixture only; not a real-world approval."
+        }
+        for key in (
+            "legal_authority", "local_permits", "insurance_liability",
+            "driver_verification", "vehicle_roadworthiness", "safety_plan",
+            "emergency_response", "customer_support"
+        )
+    }
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "INSERT INTO public.service_area_compliance "
+         "(service_city_id,service_mode,checks,notes) "
+         "SELECT id,'car_ride',"
+         f"'{json.dumps(compliance_checks).replace(chr(39), chr(39)+chr(39))}'::jsonb,"
+         "'Synthetic CI fixture only; not a real-world approval.' "
+         "FROM public.service_cities WHERE city='Igbara-Odo' AND state='Ekiti' "
+         "AND country='Nigeria' "
+         "ON CONFLICT (service_city_id,service_mode) DO UPDATE "
+         "SET checks=excluded.checks,notes=excluded.notes,updated_at=now()"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     passenger_id = users["other"]["id"]
     booking_payload = {
         "customer_id": passenger_id, "service_type": "ride",
