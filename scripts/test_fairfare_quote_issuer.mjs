@@ -12,6 +12,8 @@ for (const part of [
   "booking.pickup_latitude",
   "booking.destination_latitude",
   "vehicle_cost_profiles",
+  "trip_time_buffer_minutes === null",
+  "fuel_buffer_percent === null",
   "trip_time_buffer_minutes",
   "fuel_buffer_percent",
   "estimatedDurationWithBuffer",
