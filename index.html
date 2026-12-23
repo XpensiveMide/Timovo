@@ -7590,6 +7590,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   }
  }
  if(selectedService==="express"){
+  if(journeyType!=="local"){message("bookingMessage","TIMOVO Express motorcycle parcels currently support local deliveries only. Choose a local pickup area.");document.getElementById("journeyType")?.focus();return;}
   const recipientName=document.getElementById("parcelRecipientName").value.trim();
   const recipientPhone=document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,"");
   const weight=Number(document.getElementById("parcelWeight").value);
