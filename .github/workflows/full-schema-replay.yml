@@ -117,6 +117,15 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "CREATE SCHEMA IF NOT EXISTS private;"
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-public-private-schema.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          -- Supabase's disposable stack can have broader built-in function
+          -- defaults than the live project's captured ACLs. Normalize client
+          -- execution to the live contract before replaying new migrations.
+          REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon;
+          GRANT EXECUTE ON FUNCTION public.get_public_trip_share(text) TO anon;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon;
+          SQL
 
       - name: Replay only feature migrations not present in live schema
         if: steps.source.outputs.available == 'true'
