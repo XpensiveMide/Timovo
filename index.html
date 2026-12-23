@@ -17809,3 +17809,90 @@ footer{background:#101b2a!important;color:#c2c8ca!important;border-top:1px solid
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+
+<style id="timovo-role-workspaces-unified-v1">
+/* Shared design language across passenger, driver and operations workspaces. Visual-only: no workflow, data or permission changes. */
+#roleDashboardWorkspace{gap:12px!important}
+#roleDashboardWorkspace>.panel,
+#roleDashboardWorkspace>#driverDashboard,
+#roleDashboardWorkspace>#passengerBookingsPanel,
+#roleDashboardWorkspace>#supportCasesPanel{
+ border:1px solid #e7e1d6!important;border-radius:17px!important;
+ background:#fffefa!important;box-shadow:0 8px 24px rgba(17,31,44,.045)!important
+}
+#roleDashboardWorkspace h2,#roleDashboardWorkspace h3{color:#192a39}
+#roleDashboardWorkspace .muted{color:#707d88}
+#roleDashboardWorkspace .bookingitem,
+#driverDashboard .bookingitem{
+ border-color:#e8e3da!important;border-radius:13px!important;background:#fbfaf7!important
+}
+#roleDashboardWorkspace .status,#driverDashboard .status{
+ border:1px solid #e9e0ce!important;border-radius:11px!important;
+ background:#f8f4eb!important;color:#344252!important
+}
+#roleDashboardWorkspace input,#roleDashboardWorkspace select,#roleDashboardWorkspace textarea,
+#driverDashboard input,#driverDashboard select,#driverDashboard textarea{
+ border-color:#ddd9cf!important;border-radius:10px!important;background:#fffefa!important;color:#172839!important
+}
+#roleDashboardWorkspace input:focus,#roleDashboardWorkspace select:focus,#roleDashboardWorkspace textarea:focus,
+#driverDashboard input:focus,#driverDashboard select:focus,#driverDashboard textarea:focus{
+ border-color:#bd9b63!important;box-shadow:0 0 0 3px rgba(201,169,110,.15)!important
+}
+#roleDashboardWorkspace .primary,#driverDashboard .primary{
+ background:linear-gradient(115deg,#e2cfaa,#c5a36a)!important;color:#172638!important;
+ box-shadow:0 5px 14px rgba(154,119,62,.13)!important
+}
+#roleDashboardWorkspace .secondary,#driverDashboard .secondary{
+ background:#17283a!important;color:#f8f5ed!important;border:1px solid rgba(201,169,110,.34)!important
+}
+#roleDashboardWorkspace #passengerBenefitsPanel{
+ background:linear-gradient(145deg,#fffefa,#f7f5ef)!important;border-color:#e5dccb!important
+}
+#passengerBenefitsPanel .timovo-benefits-head small,
+#passengerBenefitsPanel .timovo-benefits-grid article b{color:#9a7948!important}
+#passengerBenefitsPanel .timovo-benefits-grid article{border-color:#e8e1d5!important;background:#fffefa!important}
+#passengerBenefitsPanel .timovo-benefits-grid article strong{color:#233548!important}
+#passengerBenefitsPanel .timovo-benefits-roadmap{background:#f5f1e8!important;border-color:#e8dfce!important}
+#passengerBenefitsPanel .timovo-benefits-roadmap strong{color:#725a35!important}
+#driverDashboard{padding:clamp(14px,2.5vw,24px)!important}
+#driverDashboard .driver-dashboard-heading{color:#1a2b3b!important}
+#driverDashboard .driver-visual-banner{
+ position:relative!important;overflow:hidden!important;border:1px solid rgba(201,169,110,.32)!important;
+ border-radius:17px!important;background:#101b2a!important;box-shadow:0 12px 26px rgba(13,28,41,.12)!important
+}
+#driverDashboard .driver-visual-banner:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,rgba(8,19,31,.88),rgba(8,19,31,.48) 58%,rgba(8,19,31,.08))
+}
+#driverDashboard .driver-visual-copy{position:relative;z-index:1;color:#fff!important}
+#driverDashboard .driver-visual-copy span{color:#e0c48d!important;letter-spacing:.16em!important}
+#driverDashboard .driver-visual-copy strong{color:#fff!important}
+#driverDashboard .timovo-driver-disclosure{
+ overflow:hidden!important;border:1px solid #e7e0d4!important;border-radius:13px!important;
+ background:#fffefa!important;box-shadow:0 4px 12px rgba(17,31,44,.035)!important
+}
+#driverDashboard .timovo-driver-disclosure>summary{
+ min-height:48px!important;padding:13px 15px!important;color:#213448!important;font-weight:800!important
+}
+#driverDashboard .timovo-driver-disclosure>summary:after{color:#a17d48!important}
+#driverDashboard .timovo-driver-disclosure[open]>summary{border-bottom:1px solid #eee8de!important;background:#faf8f3!important}
+#driverDashboard #driverMessage{border-left:3px solid #c5a36a!important}
+#adminDashboard{border-color:rgba(201,169,110,.38)!important}
+#adminDashboard .ct-topline small{color:#dfc48f!important}
+#adminDashboard .ct-live{border-color:rgba(201,169,110,.4)!important;color:#e6d1a7!important}
+#adminDashboard .ct-nav button[aria-current="page"],
+#adminDashboard .ct-nav button.active{border-color:rgba(201,169,110,.55)!important;background:rgba(201,169,110,.13)!important;color:#f0dfbd!important}
+#adminDashboard .ct-section{border-color:rgba(201,169,110,.18)!important}
+#adminDashboard .bookingitem{border-color:rgba(201,169,110,.2)!important}
+#adminDashboard button.secondary{border-color:rgba(201,169,110,.34)!important}
+@media(max-width:700px){
+ #roleDashboardWorkspace{gap:9px!important}
+ #roleDashboardWorkspace>.panel,#driverDashboard{border-radius:14px!important}
+ #driverDashboard{padding:12px!important}
+ #driverDashboard .driver-visual-banner{min-height:150px!important}
+ #driverDashboard .timovo-driver-disclosure>summary{padding:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #roleDashboardWorkspace *,#driverDashboard *,#adminDashboard *{transition:none!important;animation:none!important}
+}
+</style>
