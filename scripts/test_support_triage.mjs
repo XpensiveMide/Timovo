@@ -8,7 +8,7 @@ assert.match(migrations,/support_case_audit_events/);
 assert.match(migrations,/audit_support_case_activity/);
 assert.match(migrations,/admin_triage_support_case/);
 assert.match(migrations,/assert_admin_mfa/);
-assert.match(migrations,/internal_note_added/);
+assert.match(migrations,/internal_note_added/);\nassert.match(migrations,/audit_events/);\nassert.match(html,/Audit timeline/);
 assert.match(html,/admin_triage_support_case/);
 assert.match(html,/Internal triage notes/);
 assert.match(html,/ADMIN ONLY/);
