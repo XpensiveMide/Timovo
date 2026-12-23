@@ -27,3 +27,16 @@ for (const part of [
 ]) assert.ok(source.includes(part), `Missing quote issuer safeguard: ${part}`);
 assert.ok(!source.includes("admin.schema(\"private\")"), "Private schema must not be accessed through exposed PostgREST schema.");
 console.log("FairFare quote issuer contract tests passed.");
+
+const motorcycleSource=readFileSync("supabase/functions/fairfare-motorcycle-quote/index.ts","utf8");
+for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
+ assert.ok(motorcycleSource.includes(part),"Missing motorcycle quote safeguard: "+part);
+assert.ok(!motorcycleSource.includes("driving-car"),"Motorcycle pricing must not use car routing.");
+const parcelMigration=readFileSync("supabase/migrations/20261223053000_motorcycle_parcel_booking_protection.sql","utf8").toLowerCase();
+for(const part of ["booking_parcel_specs","booking_parcel_recipient_contacts","customer_create_motorcycle_parcel_booking","restricted_items_acknowledged","20","60","private.timovo_session_is_active()","grant execute"])
+ assert.ok(parcelMigration.includes(part),"Missing parcel booking safeguard: "+part);
+const handlingMigration=readFileSync("supabase/migrations/20261223053500_motorcycle_parcel_handling_cost.sql","utf8").toLowerCase();
+assert.ok(handlingMigration.includes("parcel_handling_minutes"),"Driver-declared parcel handling time must be stored.");
+const app=readFileSync("index.html","utf8");
+for(const part of ["parcelDetails","customer_create_motorcycle_parcel_booking","fairfare-motorcycle-quote","booking_parcel_specs","parcelRecipientPhone","parcelRestrictedAck","parcel_handling_minutes"])
+ assert.ok(app.includes(part),"Missing motorcycle parcel UI integration: "+part);
