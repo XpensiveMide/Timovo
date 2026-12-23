@@ -10205,6 +10205,20 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverOpenBookings" role="region" aria-label="Available driver booking requests" aria-live="polite" aria-atomic="false"></div>
   <div id="driverActiveTrips" role="region" aria-label="Driver active trips" aria-live="polite" aria-atomic="false"></div>
   <div id="driverCompletedTrips"></div>
+  <details class="bookingitem" id="driverPayoutAccountPanel" style="margin:12px 0">
+    <summary style="cursor:pointer;font-weight:850">Driver payout account</summary>
+    <p class="muted">Register the bank account where approved TIMOVO payouts should go. Paystack verifies the account name first. TIMOVO stores the Paystack recipient code and last four digits only; the full account number is not stored in TIMOVO.</p>
+    <p class="muted" id="driverPayoutAccountStatus" aria-live="polite">Open to check your payout setup.</p>
+    <label for="driverPayoutBank">Bank</label><select id="driverPayoutBank"><option value="">Loading banks…</option></select>
+    <label for="driverPayoutAccountNumber">10-digit account number</label><input id="driverPayoutAccountNumber" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Enter account number">
+    <button class="secondary" id="driverPayoutResolve" type="button">Verify bank account</button>
+    <div id="driverPayoutConfirmation" hidden>
+      <p>Bank account name returned by Paystack:</p><strong id="driverPayoutResolvedName"></strong>
+      <label><input id="driverPayoutConfirmName" type="checkbox"> I confirm this is my correct payout account.</label>
+      <button id="driverPayoutRegister" type="button">Confirm and save payout account</button>
+    </div>
+    <p class="muted">Registration does not send money. Payouts are only made after TIMOVO approval and Paystack processing.</p>
+  </details>
   <details class="bookingitem" id="driverDisputePanel" style="margin:12px 0">
     <summary style="cursor:pointer;font-weight:850">My payment disputes</summary>
     <p class="muted">Track payment issues reported for your trips. A review status is not confirmation of a payout.</p>
@@ -10231,6 +10245,53 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 `);
 moveTimovoRolePanelsIntoAccount();
 
+let resolvedDriverPayoutAccount=null;
+let driverPayoutBanksLoaded=false;
+const driverPayoutPanel=document.getElementById("driverPayoutAccountPanel");
+const driverPayoutStatus=document.getElementById("driverPayoutAccountStatus");
+const driverPayoutBank=document.getElementById("driverPayoutBank");
+const driverPayoutNumber=document.getElementById("driverPayoutAccountNumber");
+const driverPayoutConfirmation=document.getElementById("driverPayoutConfirmation");
+const driverPayoutResolvedName=document.getElementById("driverPayoutResolvedName");
+const driverPayoutConfirmName=document.getElementById("driverPayoutConfirmName");
+async function loadDriverPayoutBanks(){
+ if(driverPayoutBanksLoaded||!driverPayoutBank)return;
+ driverPayoutBank.innerHTML='<option value="">Loading banks…</option>';
+ const {data,error}=await db.functions.invoke("driver-payout-account",{body:{action:"banks"}});
+ if(error||!Array.isArray(data?.banks)){driverPayoutBank.innerHTML='<option value="">Bank list unavailable</option>';driverPayoutStatus.textContent="Payout account setup is unavailable until Paystack is configured.";return;}
+ driverPayoutBank.innerHTML='<option value="">Select your bank</option>';
+ data.banks.forEach(bank=>{const option=document.createElement("option");option.value=bank.code;option.textContent=bank.name;driverPayoutBank.appendChild(option);});
+ driverPayoutBanksLoaded=true;
+}
+async function loadDriverPayoutRecipient(){
+ if(!driverPayoutStatus||!currentUser?.id)return;
+ const {data,error}=await db.from("driver_payout_recipients").select("bank_name,account_name,account_number_last4,status").eq("driver_id",currentUser.id).maybeSingle();
+ if(error){driverPayoutStatus.textContent="Could not load payout account status.";return;}
+ if(data)driverPayoutStatus.textContent="Registered: "+data.bank_name+" · "+data.account_name+" · •••• "+data.account_number_last4+" · "+data.status;
+ else driverPayoutStatus.textContent="No payout account registered yet.";
+}
+driverPayoutPanel?.addEventListener("toggle",async()=>{if(!driverPayoutPanel.open)return;await loadDriverPayoutBanks();await loadDriverPayoutRecipient();});
+document.getElementById("driverPayoutResolve")?.addEventListener("click",async()=>{
+ const button=document.getElementById("driverPayoutResolve");const bankCode=driverPayoutBank?.value;const accountNumber=driverPayoutNumber?.value.replace(/\D/g,"");
+ if(!bankCode||!/^\d{10}$/.test(accountNumber)){driverPayoutStatus.textContent="Select your bank and enter a valid 10-digit account number.";return;}
+ button.disabled=true;driverPayoutStatus.textContent="Verifying account details with Paystack…";driverPayoutConfirmation.hidden=true;resolvedDriverPayoutAccount=null;
+ const {data,error}=await db.functions.invoke("driver-payout-account",{body:{action:"resolve",bankCode,accountNumber}});
+ button.disabled=false;
+ if(error||data?.status!=="account_resolved"){driverPayoutStatus.textContent=data?.error||error?.message||"Account verification failed.";return;}
+ resolvedDriverPayoutAccount={bankCode,accountNumber,accountName:data.accountName};
+ driverPayoutResolvedName.textContent=data.accountName;driverPayoutConfirmName.checked=false;driverPayoutConfirmation.hidden=false;
+ driverPayoutStatus.textContent="Confirm the returned account name carefully before saving.";
+});
+document.getElementById("driverPayoutRegister")?.addEventListener("click",async()=>{
+ const button=document.getElementById("driverPayoutRegister");
+ if(!resolvedDriverPayoutAccount||!driverPayoutConfirmName?.checked){driverPayoutStatus.textContent="Confirm the exact bank account name before continuing.";return;}
+ button.disabled=true;driverPayoutStatus.textContent="Registering verified Paystack recipient…";
+ const {data,error}=await db.functions.invoke("driver-payout-account",{body:{action:"register",bankCode:resolvedDriverPayoutAccount.bankCode,accountNumber:resolvedDriverPayoutAccount.accountNumber,confirmAccountName:resolvedDriverPayoutAccount.accountName,confirmed:true}});
+ button.disabled=false;
+ if(error||data?.status!=="recipient_registered"){driverPayoutStatus.textContent=data?.error||error?.message||"Payout recipient could not be registered.";return;}
+ driverPayoutNumber.value="";resolvedDriverPayoutAccount=null;driverPayoutConfirmation.hidden=true;
+ driverPayoutStatus.textContent="Payout account registered: "+data.bankName+" · "+data.accountName+" · •••• "+data.accountNumberLast4+". No money has been sent.";
+});
 let latestDriverDashboardLoad=0;
 function driverChecklistTarget(label){
   const value=String(label||"").toLowerCase();
