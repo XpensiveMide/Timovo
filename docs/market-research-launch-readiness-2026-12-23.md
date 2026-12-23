@@ -194,3 +194,14 @@ The published application requirements include CAC incorporation with courier/lo
 **Dispatch enforcement is now implemented in Supabase:** driver fare-offer insertion and the first driver assignment are blocked unless the matching city is active and all eight compliance checks for that exact service mode have been marked approved/not-required with supporting notes. Car rides and motorcycle parcels are checked separately. Existing assigned trips are not stranded by a later compliance-record change. The current compliance table contains zero reviewed city/service rows, so new driver offers and assignments are blocked in every city until an authorised administrator records real evidence. Passenger requests can still be created; no false availability is shown as approval.
 
 This database gate is a software control, not a substitute for the actual NIPOST licence or state/FCT permits. Motorcycle parcel delivery remains unavailable until the relevant CLRD authority and local approvals are documented.
+
+
+## 10. Engineering security fix — parcel recipient PIN lockout (23 December 2026)
+
+A transaction-semantics defect was found in the original delivery RPC: it incremented `pin_attempts` and then raised an uncaught exception. PostgreSQL rolled back the update with the statement, so the intended five-attempt lockout could be bypassed by repeated wrong PIN submissions.
+
+**Correction deployed to the database:** the RPC now returns a structured JSON result for wrong PINs and locked PINs instead of raising after the counter update. The row is locked while checking attempts, each invalid six-digit PIN (including malformed or missing values) increments the counter, the fifth failure leaves the record locked, and the driver UI displays remaining attempts. Authentication, assignment and invalid state-transition failures still raise permission/transition errors. The recipient PIN remains private and is masked after successful handover.
+
+The regression test is now part of the GitHub Actions workflow on both pushes and pull requests. Workflow run 2383 completed successfully, including the parcel delivery PIN test.
+
+This is a software control only; it does not authorise parcel operations. City/service compliance reviews remain empty, so new parcel driver offers and assignments remain blocked until real NIPOST and local regulatory, rider, insurance, safety and support evidence is recorded.
