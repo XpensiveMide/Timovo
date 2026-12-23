@@ -247,3 +247,10 @@ The driver-set-fare model remains the product decision; inDrive-style passenger-
 - This creates an auditable intake and support workflow, not an automatic refund, insurance payout, liability decision or guarantee of staffed 24/7 response.
 
 - Eligibility is checked against the authoritative private parcel delivery state, not a guessed or lagging booking status. Claims may be opened once a rider is assigned and while pickup/transit is in progress; the 14-day limit runs from the confirmed `delivered_at` timestamp.
+
+## Accountable urgent safety triage — 23 December 2026
+
+- Added an explicit acknowledgement timestamp and administrator identity for open trip-safety reports marked immediate danger.
+- An MFA-verified, allow-listed administrator can acknowledge an open urgent report through a server-side function. Acknowledgement is idempotent and does not resolve or dismiss the report.
+- The Control Tower now shows the count of urgent reports awaiting acknowledgement and provides an acknowledgement action on each urgent open report.
+- This is an internal accountability marker only. It does not contact emergency services, dispatch responders, guarantee a human response time, or create a staffed 24/7 safety operation. The dashboard continues to direct active emergencies to Nigeria's 112 emergency number.
