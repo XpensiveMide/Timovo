@@ -29,7 +29,7 @@ def main():
     for label, sql in (("roles", roles), ("schema", schema), ("data", data)):
         if "\x00" in sql:
             raise RuntimeError(f"{label} export contains invalid NUL bytes")
-    print("Supabase CLI exports passed structural checks (roles, schema, auth.users, application data).")
+    print("Supabase CLI exports passed structural checks (roles, schema, auth.users, authentication data).")
 
 
 if __name__ == "__main__":
