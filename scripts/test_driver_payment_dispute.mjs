@@ -94,3 +94,7 @@ const finalizeFn=readFileSync("supabase/functions/admin-finalize-driver-payout/i
 for(const part of ["admin_list_driver_payout_transfers","transfer/finalize_transfer","transfer/verify/","tx?.reference!==row.reference","tx?.recipient?.recipient_code!==recipient.recipient_code","record_paystack_driver_transfer_event"])
  assert.ok(finalizeFn.includes(part),"Missing OTP payout safeguard: "+part);
 assert.ok(app.includes("admin-finalize-driver-payout"),"Admin dashboard must provide OTP transfer approval.");
+
+const paystackWebhook=readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
+assert.ok(paystackWebhook.includes('tx?.recipient?.recipient_code !== recipient.recipient_code'),"Paystack webhook must verify that payout went to the driver's registered recipient.");
+assert.ok(paystackWebhook.includes('signal: AbortSignal.timeout(10000)'),"Paystack webhook verification must have a timeout.");
