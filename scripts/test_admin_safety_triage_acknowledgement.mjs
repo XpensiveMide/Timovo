@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const migration=fs.readFileSync(new URL("../supabase/migrations/20261223130000_admin_safety_triage_acknowledgement.sql",import.meta.url),"utf8");
+assert.match(migration,/triage_acknowledged_at timestamptz/);
+assert.match(migration,/triage_acknowledged_by uuid references auth\.users/);
+assert.match(migration,/immediate_danger=true and status not in \('resolved','dismissed'\) and triage_acknowledged_at is null/);
+assert.match(migration,/public\.assert_admin_mfa\(\)/);
+assert.match(migration,/exists\(select 1 from public\.admin_users/);
+assert.match(migration,/admin_acknowledge_trip_safety_report/);
+assert.match(migration,/revoke all on function public\.admin_acknowledge_trip_safety_report\(uuid\) from public,anon/i);
+assert.match(migration,/grant execute on function public\.admin_acknowledge_trip_safety_report\(uuid\) to authenticated/i);
+assert.match(html,/triage_acknowledged_at,triage_acknowledged_by/);
+assert.match(html,/Urgent not acknowledged/);
+assert.match(html,/Acknowledge urgent report/);
+assert.match(html,/admin_acknowledge_trip_safety_report/);
+assert.match(html,/awaiting administrator acknowledgement/);
+console.log("Safety triage acknowledgement, MFA gate and urgent queue checks passed.");
