@@ -89,8 +89,6 @@ begin
    if p_resolution_reference is not null and btrim(p_resolution_reference)<>v_payout.provider_reference then
      raise exception 'Payout reference does not match the verified ledger';
    end if;
- else
-   v_payout := null;
  end if;
  update public.driver_payment_disputes
  set status=p_status,resolution_note=btrim(p_resolution_note),
