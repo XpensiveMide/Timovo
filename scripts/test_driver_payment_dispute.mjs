@@ -68,3 +68,18 @@ assert.ok(reversalMigration.includes("decision_status='approved'"),"A reversed p
 assert.ok(app.includes('admin_list_driver_payout_transfers'),"Admin Control Tower must load the payout transfer queue.");
 assert.ok(app.includes("Prepare transfer reference (does not send money)"),"Admin UI must not imply preparing a transfer sends money.");
 assert.ok(app.includes("No funds have been sent."),"Transfer preparation must be distinguished from payment.");
+
+const recipientMigration=readFileSync("supabase/migrations/20261223045000_driver_payout_recipient_onboarding.sql","utf8").toLowerCase();
+const claimMigration=readFileSync("supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql","utf8").toLowerCase();
+const recipientFn=readFileSync("supabase/functions/driver-payout-account/index.ts","utf8");
+const initiateFn=readFileSync("supabase/functions/admin-initiate-driver-payout/index.ts","utf8");
+for(const part of ["driver_payout_recipients","recipient_code text not null unique","account_number_last4","store_paystack_driver_recipient","to service_role"])
+ assert.ok(recipientMigration.includes(part),"Missing payout recipient safeguard: "+part);
+for(const part of ["admin_claim_driver_payout_transfer","status='initiating'","administrator mfa required","status in ('prepared'"])
+ assert.ok(claimMigration.includes(part),"Missing transfer initiation claim safeguard: "+part);
+for(const part of ['"banks","resolve","register"','/bank/resolve','/transferrecipient','confirmaccountname','confirmed!==true','account_number_last4','only approved drivers','timovo_validate_active_session'])
+ assert.ok(recipientFn.toLowerCase().includes(part),"Missing driver payout onboarding safeguard: "+part);
+for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient.recipient_code','admin_claim','status:"initiating"','no transfer was initiated'])
+ assert.ok(initiateFn.toLowerCase().includes(part.toLowerCase()),"Missing admin transfer initiation safeguard: "+part);
+for(const part of ["driverPayoutAccountPanel","driver-payout-account","driverPayoutConfirmName","admin-initiate-driver-payout","window.confirm"])
+ assert.ok(app.includes(part),"Missing payout dashboard control: "+part);
