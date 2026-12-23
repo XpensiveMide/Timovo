@@ -1,7 +1,7 @@
 # TIMOVO priorities 1–8 implementation status
 
 ## 1. Schema replay
-The disposable full-schema replay passed on 2026-12-23 (GitHub Actions run 51280988223). This validates migration replay in a disposable environment only; it is not a hosted restore.
+The latest disposable full-schema replay passed on 2026-12-23 against `main` commit `ef4b88137b64eb601db868d899c18b93386175b5` (GitHub Actions run 51284265240). All replay steps passed: schema-only baseline restore, feature migration replay, single-active-session validation, expected-object checks, passenger vehicle approval, evidence-based no-show disputes and RLS/RPC permissions, driver location privacy, final driver-set fare permissions and invariants, local Auth/TOTP MFA/private Storage tests, and advanced-platform privacy/default-off checks. This validates replay in a disposable environment only; it is not a separate hosted restore.
 
 ## 2. Hosted restore
 Still a hard production gate. No second hosted Supabase project has been provisioned and restored. Do not run production migrations or enable feature flags until a separate hosted project is available, a schema+Auth+private Storage restore is verified, and a documented recovery test passes. Keep the production backup-approval gate disabled. Do not copy production user data into an unapproved environment.
