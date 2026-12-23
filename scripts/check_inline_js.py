@@ -48,7 +48,7 @@ def check_file(html_path):
         onboarding_safety_checks = {
             "new driver applications start pending": 'verification_status: "pending"',
             "new driver applications start offline": "is_available: false",
-            "driver fare submission uses the guarded database RPC": 'db.rpc("driver_submit_fare_offer"',
+            "driver fare submission uses the quote-enforced database RPC": 'db.rpc("driver_submit_fare_offer_with_quote"',
             "passenger offer acceptance uses the guarded database RPC": 'db.rpc("customer_accept_driver_offer"',
         }
         for label, marker in onboarding_safety_checks.items():
