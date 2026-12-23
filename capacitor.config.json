@@ -1,0 +1,17 @@
+{
+  "appId": "com.timovo.app",
+  "appName": "TIMOVO",
+  "webDir": "www",
+  "server": {
+    "url": "https://timovo.pages.dev",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#101b2a"
+  },
+  "android": {
+    "backgroundColor": "#101b2a"
+  }
+}
