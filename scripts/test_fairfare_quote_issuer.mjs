@@ -51,3 +51,6 @@ assert.ok(parcelMigration.toLowerCase().includes("parcel_recipient_visible_to_cu
 const motorcycleQuotaMigration=readFileSync("supabase/migrations/20261223055000_fairfare_motorcycle_monthly_quota.sql","utf8").toLowerCase();
 for(const part of ["fairfare_motorcycle_route_monthly_usage","request_count <= 700","fairfare_consume_motorcycle_route_monthly_quota","request_count<700","grant execute","to authenticated"])
  assert.ok(motorcycleQuotaMigration.includes(part),"Missing motorcycle monthly cost-control safeguard: "+part);
+
+const driverQuotaMigration=readFileSync("supabase/migrations/20261223055500_require_approved_driver_for_motorcycle_route_quota.sql","utf8").toLowerCase();
+assert.ok(driverQuotaMigration.includes("d.verification_status='approved'")&&driverQuotaMigration.includes("d.is_available=true"),"Only approved available drivers may consume motorcycle routing quota.");
