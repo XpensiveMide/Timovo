@@ -74,6 +74,7 @@ def ident(value):
 
 statements = [
     "-- TIMOVO Storage metadata only; no object rows or file contents.",
+    "BEGIN;",
 ]
 for bucket in snapshot["buckets"]:
     mime = bucket["allowed_mime_types"]
@@ -108,6 +109,7 @@ for policy in snapshot["policies"]:
         statement += f" USING ({policy['using']})"
     if policy["check"] is not None:
         statement += f" WITH CHECK ({policy['check']})"
+    statements.append(f"DROP POLICY IF EXISTS {ident(policy['name'])} ON {ident(policy['schema'])}.{ident(policy['table'])};")
     statements.append(statement + ";")
 
 out = Path(os.environ.get("TIMOVO_STORAGE_BASELINE_OUTPUT", "/tmp/timovo-storage-baseline.sql"))
