@@ -14008,6 +14008,7 @@ function clearAccountScopedWorkspace() {
   latestChatLoad++;
   latestPassengerBookingsLoad++;
   latestDriverDashboardLoad++;
+  latestDriverCancellationReviewLoad++;
   latestDriverActiveTripsLoad++;
   latestDriverOpenBookingsLoad++;
   latestDriverVerificationDocumentRequest++;
@@ -14034,7 +14035,7 @@ function clearAccountScopedWorkspace() {
   [
     "bookingHistory","notificationList","notificationActions",
     "driverVehicles","driverAvailability","driverOpenBookings",
-    "driverActiveTrips","driverCompletedTrips","driverVerificationDocuments",
+    "driverActiveTrips","driverCompletedTrips","driverCancellationReviewList","driverCancellationReviewStatus","driverVerificationDocuments",
     "driverVehicleDocuments","trustedContactsList"
   ].forEach(id => {
     const element = document.getElementById(id);
