@@ -301,6 +301,25 @@ def main():
     )
     print("PASS: driver application ownership is enforced; unrelated user cannot read or register as another driver")
 
+    # A driver with no vehicle must explicitly record a legitimate access
+    # arrangement before registering one. Use the same owner-authenticated RPC
+    # as the product UI; do not bypass the trigger or RLS in this test.
+    _, arrangement_result, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_set_vehicle_arrangement",
+        {**anon_headers, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_arrangement": "own_vehicle"}, expected={200}
+    )
+    if not isinstance(arrangement_result, dict) or arrangement_result.get("vehicle_arrangement") != "own_vehicle":
+        fail(f"Driver could not save its own-vehicle arrangement before registration: {arrangement_result!r}")
+    _, arrangement_readback, _ = rest(
+        "GET", "drivers", users["driver"]["token"],
+        query=f"id=eq.{driver_id}&select=id,vehicle_arrangement", expected={200}
+    )
+    if (not isinstance(arrangement_readback, list) or len(arrangement_readback) != 1
+        or arrangement_readback[0].get("vehicle_arrangement") != "own_vehicle"):
+        fail("Own-vehicle arrangement did not persist for the authenticated driver")
+    print("PASS: driver records and reloads a valid vehicle-access arrangement before vehicle registration")
+
     # Diagnose the exact INSERT policy inputs under the driver's real JWT claims.
     driver_claims = json.loads(base64.urlsafe_b64decode(users["driver"]["token"].split(".")[1] + "==="))
     claims_json = json.dumps({
