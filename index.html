@@ -12029,6 +12029,13 @@ async function loadDriverVehiclesInternal() {
       input.style.cssText="display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px";
       wrap.appendChild(input);costDetails.appendChild(wrap);costControls[key]=input;
     });
+    const fuelWrap=document.createElement("label");fuelWrap.className="field";
+    fuelWrap.style.cssText="display:block;margin:8px 0;font-size:10px;font-weight:750;color:#506257";
+    fuelWrap.textContent="Vehicle fuel type";
+    const fuelSelect=document.createElement("select");
+    fuelSelect.style.cssText="display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px";
+    [["petrol","Petrol"],["diesel","Diesel"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;fuelSelect.appendChild(option);});
+    fuelWrap.appendChild(fuelSelect);costDetails.appendChild(fuelWrap);costControls.fuel_type=fuelSelect;
     const costStatus=document.createElement("p");costStatus.className="muted";costStatus.setAttribute("aria-live","polite");
     costStatus.textContent="Loading saved cost profile…";costDetails.appendChild(costStatus);
     const costSave=document.createElement("button");costSave.type="button";costSave.className="secondary";
@@ -12042,6 +12049,7 @@ async function loadDriverVehiclesInternal() {
       if(!isCurrent()||currentUser?.id!==profileOwner||!costDetails.isConnected)return;
       if(profileError){costStatus.textContent="Saved cost data could not be loaded. Check your connection; no values were changed.";costSave.disabled=true;return;}
       costFields.forEach(([key])=>{costControls[key].value=profile?.[key]??"";});
+      costControls.fuel_type.value=profile?.fuel_type||"petrol";
       costStatus.textContent=profile?"Saved profile loaded. Update it whenever your real operating costs change.":"No profile saved yet. Add your vehicle's real costs to begin.";
       costSave.onclick=async()=>{
         if(!profileOwner||currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver"){
@@ -12056,6 +12064,7 @@ async function loadDriverVehiclesInternal() {
           }
           values[key]=value;
         }
+        values.fuel_type=costControls.fuel_type.value;
         costSave.disabled=true;costSave.textContent="Saving…";
         try{
           if(currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver")return;
