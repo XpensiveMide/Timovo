@@ -44,10 +44,14 @@ console.log("FairFare route-contract tests passed.");
 
 import { readFileSync } from "node:fs";
 const adapter = readFileSync(new URL("../supabase/functions/fairfare-route/index.ts", import.meta.url), "utf8");
-const privacyGate = adapter.indexOf('Deno.env.get("ORS_USER_COORDINATES_APPROVED") !== "true"');
+const coordinateGate = adapter.indexOf('Deno.env.get("ORS_USER_COORDINATES_APPROVED") === "true"');
+const licenseGate = adapter.indexOf('Deno.env.get("ORS_LICENSE_APPROVED") === "true"');
+const noticeGate = adapter.indexOf('Deno.env.get("ORS_PRIVACY_NOTICE_PUBLISHED") === "true"');
 const providerFetch = adapter.indexOf('providerResponse = await fetch(API_URL');
-assert.ok(privacyGate >= 0, "Live user-coordinate routing must have an explicit privacy approval switch");
-assert.ok(providerFetch > privacyGate, "The privacy approval switch must run before any provider request");
+assert.ok(coordinateGate >= 0, "Coordinate and data-transfer review must have an explicit approval switch");
+assert.ok(licenseGate > coordinateGate, "Route-results licensing must have a separate approval switch");
+assert.ok(noticeGate > licenseGate, "Privacy notice publication must have a separate approval switch");
+assert.ok(providerFetch > noticeGate, "All approval switches must run before any provider request");
 assert.match(adapter, /https:\/\/api\.heigit\.org\/openrouteservice\/v2\/directions\/driving-car\/json/);
 assert.match(adapter, /timovo_validate_active_session/);
 assert.match(adapter, /verification_status/);
