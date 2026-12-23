@@ -177,3 +177,20 @@ Keep building and recruiting, but do not activate public bookings or advertise p
 The Admin Control Tower now has a live, MFA-protected four-market launch snapshot. It displays car and motorcycle compliance separately, counts approved drivers and vehicles, current licence/document status, fresh target-market fuel coverage, confirmed payout recipients, completed trips and compliance audit activity. The Ado-Ekiti pilot candidate checks now require the same driver/vehicle to have current documents, a complete FairFare cost profile, a fresh local fuel record and an active confirmed NGN payout recipient. Missing evidence remains a blocker; the dashboard cannot manufacture approvals.
 
 The snapshot is deliberately a **NO-GO / review aid**, not a dispatch switch or substitute for external approvals. Route-provider privacy/licensing/billing gates, NIPOST licensing, Paystack activation and Supabase leaked-password protection remain explicit external checks.
+
+## 9. NIPOST licensing clarification and dispatch enforcement
+
+Current CLRD guidance (checked 23 December 2026) defines regional licences by geopolitical zone. Ekiti, Lagos and Ondo are in the South-West; Abuja FCT is in the North-Central zone. The published fee schedule lists Regional at ₦2,000,000, National at ₦3,000,000 and Special SME at ₦250,000. The SME category is restricted to a business delivering its own customers' goods, not a courier platform offering third-party delivery for a fee. A national licence also carries a six-state office/infrastructure footprint requirement across all six geopolitical zones. The likely categories for TIMOVO's four-market courier scope therefore need written CLRD confirmation; do not assume two regional licences or pay any fee before the regulator confirms the category and documentary requirements.
+
+Official CLRD enquiry channel:
+- Email: clrd@nipost.gov.ng
+- Phone: 08149322933, 09152384417 or 08097136584
+- Contact page: https://clrd.nipost.gov.ng/contact
+- Licence categories: https://clrd.nipost.gov.ng/license-categories
+- SLA and fee schedule: https://clrd.nipost.gov.ng/sla
+
+The published application requirements include CAC incorporation with courier/logistics business objects, office evidence, a business plan, goods-in-transit insurance, evidence of prescribed minimum share capital or bond, and other supporting materials. The CLRD site currently states a 30-day service timeline for a complete application. Confirm current requirements directly before spending.
+
+**Dispatch enforcement is now implemented in Supabase:** driver fare-offer insertion and the first driver assignment are blocked unless the matching city is active and all eight compliance checks for that exact service mode have been marked approved/not-required with supporting notes. Car rides and motorcycle parcels are checked separately. Existing assigned trips are not stranded by a later compliance-record change. The current compliance table contains zero reviewed city/service rows, so new driver offers and assignments are blocked in every city until an authorised administrator records real evidence. Passenger requests can still be created; no false availability is shown as approval.
+
+This database gate is a software control, not a substitute for the actual NIPOST licence or state/FCT permits. Motorcycle parcel delivery remains unavailable until the relevant CLRD authority and local approvals are documented.
