@@ -236,3 +236,12 @@ The driver-set-fare model remains the product decision; inDrive-style passenger-
 - Trip participants can read evidence for their own booking. Administrator access to stored photos requires an allow-listed admin account, an active TIMOVO session and MFA (AAL2).
 - The driver dashboard now supports taking/selecting a photo, hashing it locally and uploading it to private storage before recording metadata. If metadata recording fails, the client attempts to remove the just-uploaded object.
 - This is evidence capture, not a complete claims adjudication, recipient signature, insurer integration or guaranteed chain-of-custody service. Public parcel dispatch remains blocked pending required local approvals and operational readiness.
+
+## Structured parcel claims — 23 December 2026
+
+- Added a structured claims record for missing parcels, damage, wrong recipient, late delivery, handover disputes and other parcel issues.
+- A passenger or assigned driver can open a claim only for an Express booking involving their own account. Cancelled bookings are excluded; completed deliveries have a 14-day claim window.
+- Claim creation opens a linked TIMOVO support case, records the claim type and description, and raises priority for missing, damaged, wrong-recipient and handover-dispute cases.
+- A claimant can have only one unresolved claim per delivery. Updates and replies continue through the existing support case thread; case status changes synchronise to the structured claim status.
+- Claim records are readable only by the involved trip participants and an allow-listed administrator with MFA. Direct client-side claim insertion is not granted; creation is through the ownership-checking RPC.
+- This creates an auditable intake and support workflow, not an automatic refund, insurance payout, liability decision or guarantee of staffed 24/7 response.
