@@ -30,6 +30,21 @@ class CronBackupTests(unittest.TestCase):
         self.assertTrue(sql.startswith("-- TIMOVO pg_cron restore statements.\n"))
         self.assertTrue(sql.endswith("COMMIT;\n"))
 
+    def test_restore_refuses_existing_job_names_and_duplicate_inventory(self):
+        row = {
+            "jobname": "timovo-reminder",
+            "schedule": "* * * * *",
+            "command": "select 1;",
+            "database": "postgres",
+            "username": "postgres",
+            "active": True,
+        }
+        sql = CRON.build_restore_sql([row])
+        self.assertIn("IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'timovo-reminder')", sql)
+        self.assertIn("RAISE EXCEPTION 'TIMOVO restore stopped: pg_cron job name already exists'", sql)
+        with self.assertRaises(RuntimeError):
+            CRON.build_restore_sql([row, row])
+
     def test_rejects_incomplete_job_metadata(self):
         with self.assertRaises(RuntimeError):
             CRON.build_restore_sql([{"jobname": "incomplete"}])
