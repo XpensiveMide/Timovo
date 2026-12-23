@@ -156,7 +156,9 @@ jobs:
           gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --decrypt /tmp/timovo-backup/timovo-edge-functions-source.tar.gz.gpg | tar -tzf - > /tmp/edge-functions-archive-list.txt
           test -s /tmp/edge-functions-archive-list.txt
-          grep -q '^repository-main/supabase/config.toml
+          grep -q '^repository-main/supabase/config.toml$' /tmp/edge-functions-archive-list.txt
+          grep -q '^repository-main/supabase/functions/' /tmp/edge-functions-archive-list.txt
+          grep -q '^supabase/functions/' /tmp/edge-functions-archive-list.txt
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-storage.tar.gz.gpg \
             /tmp/timovo-backup/timovo-storage.tar.gz
