@@ -934,6 +934,9 @@ def main():
     )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.trip_messages WHERE booking_id IN "
+         f"(SELECT id FROM public.bookings WHERE customer_id IN ({synthetic_ids}) "
+         f"OR driver_id IN ({synthetic_ids})); "
          f"DELETE FROM public.driver_offers WHERE booking_id IN "
          f"(SELECT id FROM public.bookings WHERE customer_id IN ({synthetic_ids}) "
          f"OR driver_id IN ({synthetic_ids})); "
