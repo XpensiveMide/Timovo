@@ -139,3 +139,40 @@ for(const part of [
  "insert into public.driver_payout_reversals",
  "revoke all on function public.record_paystack_driver_transfer_event"
 ]) assert.ok(tripEarningsReconcile.includes(part),"Missing verified payout reconciliation safeguard: "+part);
+
+const tripEarningsCandidates=readFileSync("supabase/migrations/20261223064000_admin_trip_earnings_payout_candidates.sql","utf8").toLowerCase();
+for(const part of [
+ "public.admin_list_trip_earnings_payout_candidates",
+ "coalesce(auth.jwt()->>'aal','aal1')<>'aal2'",
+ "b.status='completed'",
+ "q.consumed_offer_id=o.id",
+ "p.status='succeeded'",
+ "p.amount_refunded=0",
+ "r.status='active'",
+ "t.purpose='trip_earnings'",
+ "l.booking_id=b.id"
+]) assert.ok(tripEarningsCandidates.includes(part),"Missing eligible earnings queue safeguard: "+part);
+
+const tripEarningsIdempotency=readFileSync("supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql","utf8").toLowerCase();
+assert.ok(tripEarningsIdempotency.includes("l.provider_reference=p_reference and l.provider_status='success'"),"Successful earnings webhook must be idempotent");
+assert.ok(tripEarningsIdempotency.includes("where r.transfer_reference=p_reference"),"Reversal webhook must be idempotent");
+
+const payoutInitiation=readFileSync("supabase/functions/admin-initiate-driver-payout/index.ts","utf8");
+for(const part of [
+ 'transfer.purpose==="trip_earnings"',
+ 'transfer.payment_attempt_id',
+ 'transfer.fare_quote_id',
+ 'booking.status!=="completed"',
+ 'payment.status!=="succeeded"',
+ 'Number(payment.amount_refunded)!==0',
+ 'recipient.status!=="active"',
+ 'TIMOVO verified driver trip earnings'
+]) assert.ok(payoutInitiation.includes(part),"Missing trip-earnings initiation safeguard: "+part);
+
+const app=readFileSync("index.html","utf8");
+for(const part of [
+ 'admin_list_trip_earnings_payout_candidates',
+ 'admin_prepare_trip_earnings_payout',
+ 'adminTripEarningsCandidateRows',
+ 'Cash trips are deliberately excluded'
+]) assert.ok(app.includes(part),"Missing admin earnings payout queue UI: "+part);
