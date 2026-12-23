@@ -15,7 +15,7 @@ assert.ok(manifest.icons.some(item=>item.src==='./timovo-app-icon.svg'));
 assert.match(sw,/timovo-app-v[0-9]+/);
 assert.ok(sw.includes('timovo-app-icon.svg'));
 assert.ok(icon.includes('<svg'));
-assert.ok(icon.includes('stroke="#d9b76b"'));
+assert.ok(icon.includes('stop-color="#d9b76b"'),'The app icon must use the approved champagne-gold gradient.');
 assert.ok(icon.includes('<path'));
 assert.ok(icon.includes('aria-label="TIMOVO custom T monogram"'));
 assert.ok(icon.includes('M119 116H393L365 177H289V353L256 398L223 353V177H147Z'),'The custom T monogram must be present.');
