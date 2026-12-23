@@ -8112,6 +8112,23 @@ async function loadDriverCancellationReviews(){
   if(item.reviewed_at){const reviewed=document.createElement("p");reviewed.className="muted";reviewed.textContent="Reviewed: "+new Date(item.reviewed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});card.appendChild(reviewed);}
   list.appendChild(card);
  }
+ const {data:compensations,error:compError}=await db.from("driver_cancellation_compensations")
+  .select("booking_id,amount,currency,decision_status,decision_note,provider_reference,paid_at,created_at")
+  .eq("driver_id",driverId).order("created_at",{ascending:false}).limit(50);
+ if(!isCurrent())return;
+ if(compError){const note=document.createElement("p");note.className="muted";note.textContent="Compensation payment details are temporarily unavailable.";list.appendChild(note);}
+ else if(compensations?.length){
+  for(const payment of compensations){
+   const card=document.createElement("article");card.className="bookingitem";
+   const title=document.createElement("strong");title.textContent="Compensation · "+String(payment.decision_status).toUpperCase();
+   const detail=document.createElement("p");detail.className="muted";detail.textContent="Booking "+String(payment.booking_id).slice(0,8).toUpperCase()+" · "+(payment.amount===null?"No payment approved":"₦"+Number(payment.amount).toLocaleString("en-NG"));
+   card.append(title,detail);
+   if(payment.decision_note){const note=document.createElement("p");note.textContent=payment.decision_note;card.appendChild(note);}
+   if(payment.provider_reference){const ref=document.createElement("p");ref.className="muted";ref.textContent="Verified payment reference: "+payment.provider_reference;card.appendChild(ref);}
+   if(payment.paid_at){const paid=document.createElement("p");paid.className="muted";paid.textContent="Paid: "+new Date(payment.paid_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});card.appendChild(paid);}
+   list.appendChild(card);
+  }
+ }
 }
 async function loadDriverDisputes(){
  const panel=document.getElementById("driverDisputePanel");
@@ -12949,7 +12966,7 @@ function enhanceTimovoControlTower(){
  driverProtection.id="adminDriverProtection";driverProtection.className="bookingitem ct-section";
  driverProtection.innerHTML='<div class="ct-module-heading"><div><h3>Driver protection reviews</h3><p class="muted">Review assigned-trip cancellations and completed-trip payment disputes. Do not apply automatic penalties or deductions.</p></div><span class="ct-status-pill">ADMIN MFA REQUIRED</span></div>'+
  '<div class="ct-module-note"><b>Fair review, not automatic punishment</b>Check the evidence and circumstances before deciding whether the driver should be protected or whether a payment adjustment is due.</div>'+
- '<details open style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Assigned-trip cancellations</summary><button id="adminCancelReviewRefresh" class="secondary" type="button">Refresh cancellation reviews</button><p id="adminCancelReviewStatus" class="muted" aria-live="polite">Open this section to load reviews.</p><div id="adminCancelReviewRows" style="display:grid;gap:9px"></div></details>'+
+ '<details open style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Assigned-trip cancellations and compensation</summary><p class="muted">Approve a documented amount only after reviewing evidence. Approval is not payment; the payment system must verify a successful transfer separately.</p><button id="adminCancelReviewRefresh" class="secondary" type="button">Refresh cancellation reviews</button><p id="adminCancelReviewStatus" class="muted" aria-live="polite">Open this section to load reviews.</p><div id="adminCancelReviewRows" style="display:grid;gap:9px"></div><h4>Compensation decisions and payment records</h4><p id="adminCompensationStatus" class="muted" aria-live="polite">Loading is restricted to administrators with MFA.</p><div id="adminCompensationRows" style="display:grid;gap:9px"></div></details>'+
  '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Driver payment disputes</summary><button id="adminPaymentDisputeRefresh" class="secondary" type="button">Refresh payment disputes</button><p id="adminPaymentDisputeStatus" class="muted" aria-live="polite">Open this section to load disputes.</p><div id="adminPaymentDisputeRows" style="display:grid;gap:9px"></div></details>';
  async function loadDriverProtectionQueues(){
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized"))return;
@@ -12957,9 +12974,11 @@ function enhanceTimovoControlTower(){
   const disputeStatus=document.getElementById("adminPaymentDisputeStatus"),disputeRows=document.getElementById("adminPaymentDisputeRows");
   if(!cancelStatus||!cancelRows||!disputeStatus||!disputeRows)return;
   cancelStatus.textContent="Loading cancellation reviews…";disputeStatus.textContent="Loading payment disputes…";
-  const [cancellations,disputes]=await Promise.all([
+  const compensationStatus=document.getElementById("adminCompensationStatus"),compensationRows=document.getElementById("adminCompensationRows");
+  const [cancellations,disputes,compensations]=await Promise.all([
    db.rpc("admin_list_driver_cancellation_reviews",{p_limit:100}),
-   db.rpc("admin_list_driver_payment_disputes",{p_limit:100})
+   db.rpc("admin_list_driver_payment_disputes",{p_limit:100}),
+   db.rpc("admin_list_driver_cancellation_compensations",{p_limit:100})
   ]);
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized"))return;
   cancelRows.innerHTML="";
@@ -12975,23 +12994,41 @@ function enhanceTimovoControlTower(){
     card.append(title,detail);
     if(["pending","needs_more_information"].includes(row.review_status)){
      const outcome=document.createElement("select");
-     [["reviewed_driver_protected","Driver protected"],["reviewed_no_compensation","Reviewed · no compensation"],["needs_more_information","More information needed"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;outcome.appendChild(o);});
-     const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Review note required (5–500 characters)";
-     const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save review";
+     [["approved","Approve compensation"],["declined","No compensation"],["needs_more_information","Request more information"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;outcome.appendChild(o);});
+     const amount=document.createElement("input");amount.type="number";amount.min="1";amount.max="10000000";amount.step="0.01";amount.placeholder="Approved amount in NGN";
+     const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Evidence-based decision note (5–500 characters)";
+     const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save compensation decision";
      const feedback=document.createElement("small");feedback.className="muted";
      save.addEventListener("click",async()=>{
       if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){feedback.textContent="Administrator MFA is required.";return;}
       if(note.value.trim().length<5){note.focus();return;}
+      if(outcome.value==="approved"&&(!Number.isFinite(Number(amount.value))||Number(amount.value)<=0)){amount.focus();feedback.textContent="Enter a valid approved amount.";return;}
       save.disabled=true;
-      const {error}=await db.rpc("admin_review_driver_cancellation",{p_booking_id:row.booking_id,p_review_status:outcome.value,p_admin_note:note.value.trim()});
+      let error=null;
+      if(outcome.value==="needs_more_information"){
+       ({error}=await db.rpc("admin_review_driver_cancellation",{p_booking_id:row.booking_id,p_review_status:"needs_more_information",p_admin_note:note.value.trim()}));
+      }else{
+       ({error}=await db.rpc("admin_decide_driver_cancellation_compensation",{p_review_id:row.id,p_amount:outcome.value==="approved"?Number(amount.value):null,p_decision:outcome.value,p_note:note.value.trim()}));
+      }
       save.disabled=false;
-      if(error){feedback.textContent="Review could not be saved: "+error.message;return;}
+      if(error){feedback.textContent="Decision could not be saved: "+error.message;return;}
       await loadDriverProtectionQueues();
      });
-     card.append(outcome,note,save,feedback);
+     const updateAmount=()=>{amount.hidden=outcome.value!=="approved";};
+     outcome.addEventListener("change",updateAmount);updateAmount();
+     card.append(outcome,amount,note,save,feedback);
     }else if(row.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="Review note: "+row.admin_note;card.appendChild(note);}
     cancelRows.appendChild(card);
    });
+  }
+  if(compensationStatus&&compensationRows){
+   compensationRows.replaceChildren();
+   if(compensations.error)compensationStatus.textContent="Compensation ledger could not be loaded. Confirm administrator MFA.";
+   else{
+    const records=compensations.data||[];compensationStatus.textContent=records.length+" compensation record(s).";
+    if(!records.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No compensation decisions recorded.";compensationRows.appendChild(empty);}
+    records.forEach(item=>{const card=document.createElement("article");card.className="bookingitem";const heading=document.createElement("strong");heading.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · "+String(item.decision_status).toUpperCase();const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver "+String(item.driver_id).slice(0,8)+" · "+(item.amount===null?"No amount":"₦"+Number(item.amount).toLocaleString("en-NG"))+" · "+item.decision_note;card.append(heading,detail);if(item.provider_reference){const paid=document.createElement("p");paid.className="muted";paid.textContent="Verified payment "+item.provider_reference+" · "+(item.paid_at?new Date(item.paid_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"");card.appendChild(paid);}compensationRows.appendChild(card);});
+   }
   }
   disputeRows.innerHTML="";
   if(disputes.error)disputeStatus.textContent="Payment disputes could not be loaded. Confirm administrator MFA.";
