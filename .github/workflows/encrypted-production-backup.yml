@@ -75,9 +75,12 @@ jobs:
             python3 scripts/prepare_storage_schema_baseline.py
           TIMOVO_BACKUP_DB_URL="$DB_URL" TIMOVO_AUTH_TRIGGER_BASELINE_OUTPUT=/tmp/timovo-backup/timovo-auth-triggers.sql \
             python3 scripts/prepare_auth_trigger_baseline.py
+          TIMOVO_BACKUP_DB_URL="$DB_URL" \
+            python3 scripts/prepare_cron_backup.py /tmp/timovo-backup/timovo-cron-schedules.sql
           test -s /tmp/timovo-backup/timovo-storage.tar.gz
           test -s /tmp/timovo-backup/timovo-storage-policies.sql
           test -s /tmp/timovo-backup/timovo-auth-triggers.sql
+          test -s /tmp/timovo-backup/timovo-cron-schedules.sql
 
       - name: Encrypt and verify exports before transfer
         env:
@@ -96,7 +99,7 @@ jobs:
             gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
               --decrypt "/tmp/timovo-backup/timovo-$name.sql.gpg" | cmp - "/tmp/timovo-backup/$name.sql"
           done
-          for name in storage-policies auth-triggers; do
+          for name in storage-policies auth-triggers cron-schedules; do
             gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
               --symmetric --cipher-algo AES256 \
               --output "/tmp/timovo-backup/timovo-$name.sql.gpg" \
@@ -112,7 +115,8 @@ jobs:
           test -s /tmp/storage-archive-list.txt
           rm -f /tmp/timovo-backup/passphrase /tmp/timovo-backup/roles.sql /tmp/timovo-backup/schema.sql \
             /tmp/timovo-backup/data.sql /tmp/timovo-backup/timovo-storage.tar.gz \
-            /tmp/timovo-backup/timovo-storage-policies.sql /tmp/timovo-backup/timovo-auth-triggers.sql
+            /tmp/timovo-backup/timovo-storage-policies.sql /tmp/timovo-backup/timovo-auth-triggers.sql \
+            /tmp/timovo-backup/timovo-cron-schedules.sql
 
       - name: Upload encrypted archives directly to Dropbox
         env:
@@ -130,6 +134,8 @@ jobs:
             /TIMOVO-BACKUP-2026-12-08/03-STORAGE-FILES/timovo-storage-policies-${GITHUB_RUN_ID}.sql.gpg
           python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-auth-triggers.sql.gpg \
             /TIMOVO-BACKUP-2026-12-08/02-AUTHENTICATION/timovo-auth-triggers-${GITHUB_RUN_ID}.sql.gpg
+          python3 scripts/upload_encrypted_backup_to_dropbox.py /tmp/timovo-backup/timovo-cron-schedules.sql.gpg \
+            /TIMOVO-BACKUP-2026-12-08/04-APPLICATION-CONFIG/timovo-cron-schedules-${GITHUB_RUN_ID}.sql.gpg
           rm -rf /tmp/timovo-backup
 
       - name: Remove temporary exports even after failure
