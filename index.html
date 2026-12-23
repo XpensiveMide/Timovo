@@ -5133,7 +5133,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
     <label for="savedPlaceLabel">Place name</label><input id="savedPlaceLabel" maxlength="40" required autocomplete="off" placeholder="Home, Work, School...">
     <label for="savedPlaceAddress">Address or landmark</label><input id="savedPlaceAddress" maxlength="180" required autocomplete="street-address" placeholder="Street, estate, landmark or venue">
     <div class="row"><div class="field"><label for="savedPlaceState">State</label><input id="savedPlaceState" maxlength="100" required autocomplete="address-level1" placeholder="State"></div><div class="field"><label for="savedPlaceCity">City / town</label><input id="savedPlaceCity" maxlength="100" required autocomplete="address-level2" placeholder="City"></div></div>
-    <button class="primary" id="saveSavedPlaceButton" type="submit">Save place</button>
+    <div class="inlineactions"><button class="primary" id="saveSavedPlaceButton" type="submit">Save place</button><button class="secondary hidden" id="cancelSavedPlaceEdit" type="button" onclick="cancelSavedPlaceEdit()">Cancel edit</button></div>
    </form>
    <p id="savedPlacesStatus" class="muted" aria-live="polite"></p>
    <div id="savedPlacesList" aria-live="polite"><p class="muted">Your saved places will appear here.</p></div>
@@ -6582,6 +6582,21 @@ function toggleSignInMethods(){
  if(details.open)document.getElementById("linkedAuthMethods")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
 }
 let savedPlacesRequest=0;
+let editingSavedPlaceId=null;
+function cancelSavedPlaceEdit(){
+ editingSavedPlaceId=null;
+ const form=document.getElementById("savedPlaceForm"),button=document.getElementById("saveSavedPlaceButton"),cancel=document.getElementById("cancelSavedPlaceEdit");
+ form?.reset();if(button)button.textContent="Save place";cancel?.classList.add("hidden");
+ const status=document.getElementById("savedPlacesStatus");if(status)status.textContent="Place editing cancelled.";
+}
+function editSavedPlace(place){
+ if(!currentUser?.id||window.timovoAccountRole!=="passenger"||!place?.id)return;
+ editingSavedPlaceId=place.id;
+ for(const [id,value] of [["savedPlaceLabel",place.label],["savedPlaceAddress",place.address],["savedPlaceState",place.state],["savedPlaceCity",place.city]]){const field=document.getElementById(id);if(field)field.value=value||"";}
+ const button=document.getElementById("saveSavedPlaceButton"),cancel=document.getElementById("cancelSavedPlaceEdit"),status=document.getElementById("savedPlacesStatus");
+ if(button)button.textContent="Update place";cancel?.classList.remove("hidden");if(status)status.textContent="Editing "+place.label+". Save your changes when ready.";
+ document.getElementById("savedPlaceForm")?.scrollIntoView({behavior:"smooth",block:"center"});
+}
 async function loadSavedPlaces(){
  const status=document.getElementById("savedPlacesStatus"),list=document.getElementById("savedPlacesList");
  const userId=currentUser?.id||null,role=window.timovoAccountRole||null,requestId=++savedPlacesRequest;
@@ -6599,8 +6614,10 @@ async function loadSavedPlaces(){
    const address=document.createElement("p");address.className="muted";address.textContent=place.address+" · "+place.city+", "+place.state;
    const actions=document.createElement("div");actions.className="row";
    [["Use as pickup","pickup"],["Use as destination","destination"]].forEach(([label,target])=>{const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=label;button.addEventListener("click",()=>applySavedPlace(place,target));actions.appendChild(button);});
+   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>editSavedPlace(place));
    const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.addEventListener("click",()=>deleteSavedPlace(place.id));
-   card.append(heading,address,actions,remove);list.appendChild(card);
+   const management=document.createElement("div");management.className="inlineactions";management.append(edit,remove);
+   card.append(heading,address,actions,management);list.appendChild(card);
   });
  }catch(error){if(isCurrent()&&status)status.textContent="Saved places could not be loaded. Refresh and try again.";}
 }
@@ -6632,11 +6649,11 @@ async function saveSavedPlace(event){
  event.preventDefault();
  const userId=currentUser?.id||null,role=window.timovoAccountRole||null,status=document.getElementById("savedPlacesStatus"),button=document.getElementById("saveSavedPlaceButton");
  if(!userId||role!=="passenger"){if(status)status.textContent="Sign in with your passenger account first.";return;}
- const value=id=>document.getElementById(id)?.value.trim()||"",place={user_id:userId,label:value("savedPlaceLabel"),address:value("savedPlaceAddress"),state:value("savedPlaceState"),city:value("savedPlaceCity")};
+ const value=id=>document.getElementById(id)?.value.trim()||"",place={user_id:userId,label:value("savedPlaceLabel"),address:value("savedPlaceAddress"),state:value("savedPlaceState"),city:value("savedPlaceCity")},editingId=editingSavedPlaceId;
  if(!place.label||!place.address||!place.state||!place.city){if(status)status.textContent="Complete all place details.";return;}
  if(button)button.disabled=true;if(status)status.textContent="Saving your place…";
- try{const {error}=await db.from("passenger_saved_places").insert(place);if(currentUser?.id!==userId||window.timovoAccountRole!==role)return;if(error)throw error;document.getElementById("savedPlaceForm")?.reset();if(status)status.textContent="Place saved to your account.";await loadSavedPlaces();}
- catch(error){if(currentUser?.id===userId&&window.timovoAccountRole===role&&status)status.textContent=error?.message?.includes("up to 10")?"You can save up to 10 places. Remove one before adding another.":"Could not save this place. Check the details and try again.";}
+ try{const query=editingId?db.from("passenger_saved_places").update(place).eq("id",editingId).eq("user_id",userId):db.from("passenger_saved_places").insert(place);const {error}=await query;if(currentUser?.id!==userId||window.timovoAccountRole!==role)return;if(error)throw error;if(editingSavedPlaceId===editingId)editingSavedPlaceId=null;document.getElementById("savedPlaceForm")?.reset();const cancel=document.getElementById("cancelSavedPlaceEdit");cancel?.classList.add("hidden");if(button)button.textContent="Save place";if(status)status.textContent=editingId?"Saved place updated.":"Place saved to your account.";await loadSavedPlaces();}
+ catch(error){if(currentUser?.id===userId&&window.timovoAccountRole===role&&status)status.textContent=error?.message?.includes("up to 10")?"You can save up to 10 places. Remove one before adding another.":"Could not save your changes. Check the details and try again.";}
  finally{if(currentUser?.id===userId&&window.timovoAccountRole===role&&button)button.disabled=false;}
 }
 document.getElementById("savedPlaceForm")?.addEventListener("submit",saveSavedPlace);
