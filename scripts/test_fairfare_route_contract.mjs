@@ -41,3 +41,23 @@ const futureTraffic = normalizeRoute({ ...valid, traffic: { updatedAt: new Date(
 assert.equal(futureTraffic.traffic, null);
 assert.equal(futureTraffic.durationMin, 30);
 console.log("FairFare route-contract tests passed.");
+
+import { readFileSync } from "node:fs";
+const adapter = readFileSync(new URL("../supabase/functions/fairfare-route/index.ts", import.meta.url), "utf8");
+const privacyGate = adapter.indexOf('Deno.env.get("ORS_USER_COORDINATES_APPROVED") !== "true"');
+const providerFetch = adapter.indexOf('providerResponse = await fetch(API_URL');
+assert.ok(privacyGate >= 0, "Live user-coordinate routing must have an explicit privacy approval switch");
+assert.ok(providerFetch > privacyGate, "The privacy approval switch must run before any provider request");
+assert.match(adapter, /https:\/\/api\.heigit\.org\/openrouteservice\/v2\/directions\/driving-car\/json/);
+assert.match(adapter, /timovo_validate_active_session/);
+assert.match(adapter, /verification_status/);
+assert.match(adapter, /fairfare_consume_route_quota/);
+assert.match(adapter, /body\.serviceType !== "car_ride"/, "Motorcycle delivery must not use the car route profile");
+assert.match(adapter, /No fare floor was issued/, "Provider failures must not produce a fare floor");
+const outboundStart = adapter.indexOf('body: JSON.stringify({', providerFetch);
+const outboundEnd = adapter.indexOf('}),', outboundStart);
+const outboundBody = adapter.slice(outboundStart, outboundEnd);
+assert.match(outboundBody, /body\.origin\.longitude/);
+assert.match(outboundBody, /body\.destination\.latitude/);
+assert.doesNotMatch(outboundBody, /email|phone|user_id|account|name/i, "No direct account identifiers may be sent to the routing provider");
+console.log("FairFare HeiGIT privacy and provider-adapter checks passed.");
