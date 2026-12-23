@@ -8083,6 +8083,38 @@ async function loadDriverWeeklyGoals(notice=""){
  }
 }
 
+let latestDriverCancellationReviewLoad=0;
+async function loadDriverCancellationReviews(){
+ const panel=document.getElementById("driverCancellationReviewPanel");
+ const status=document.getElementById("driverCancellationReviewStatus");
+ const list=document.getElementById("driverCancellationReviewList");
+ const loadId=++latestDriverCancellationReviewLoad;
+ const driverId=currentUser?.id||null;
+ const isCurrent=()=>loadId===latestDriverCancellationReviewLoad&&!!driverId&&currentUser?.id===driverId&&window.timovoAccountRole==="driver"&&panel?.isConnected&&status?.isConnected&&list?.isConnected;
+ if(!isCurrent())return;
+ status.textContent="Loading your cancellation reviews…";list.innerHTML="";
+ const {data,error}=await db.from("driver_cancellation_reviews")
+  .select("booking_id,cancellation_reason,trip_status_before_cancel,review_status,admin_note,created_at,reviewed_at")
+  .eq("driver_id",driverId).order("created_at",{ascending:false}).limit(50);
+ if(!isCurrent())return;
+ if(error){status.textContent="Your cancellation review history is temporarily unavailable. Refresh and try again.";return;}
+ if(!data?.length){status.textContent="No assigned-trip cancellation reviews have been recorded for your account.";return;}
+ status.textContent=data.length+" cancellation review(s).";
+ const labels={pending:"Awaiting TIMOVO review",reviewed_driver_protected:"Driver protection recorded",reviewed_no_compensation:"Reviewed · no compensation recorded",needs_more_information:"More information requested"};
+ for(const item of data){
+  const card=document.createElement("article");card.className="bookingitem";card.style.margin="8px 0";
+  const title=document.createElement("strong");title.textContent=labels[item.review_status]||String(item.review_status).replaceAll("_"," ");
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · Trip status before cancellation: "+item.trip_status_before_cancel;
+  const reason=document.createElement("p");reason.textContent="Recorded reason: "+item.cancellation_reason;
+  card.append(title,meta,reason);
+  if(item.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="TIMOVO review note: "+item.admin_note;card.appendChild(note);}
+  if(item.reviewed_at){const reviewed=document.createElement("p");reviewed.className="muted";reviewed.textContent="Reviewed: "+new Date(item.reviewed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"});card.appendChild(reviewed);}
+  list.appendChild(card);
+ }
+}
+const driverCancellationReviewPanel=document.getElementById("driverCancellationReviewPanel");
+driverCancellationReviewPanel?.addEventListener("toggle",()=>{if(driverCancellationReviewPanel.open)void loadDriverCancellationReviews();});
+
 let latestDriverCompletedTripsLoad=0;
 async function loadDriverCompletedTrips(){
  const area=document.getElementById("driverCompletedTrips");
@@ -9952,6 +9984,7 @@ db.auth.onAuthStateChange((event,session)=>{
   passengerLocationRefreshSequence++;
   latestDriverActiveTripsLoad++;
   latestDriverCompletedTripsLoad++;
+  latestDriverCancellationReviewLoad++;
   latestDriverWeeklyGoalsLoad++;
   for(const channel of tripChatChannels.values()) void db.removeChannel(channel);
   tripChatChannels.clear();
