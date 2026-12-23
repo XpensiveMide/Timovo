@@ -18,4 +18,7 @@ assert.ok(icon.includes('<svg'));
 assert.ok(icon.includes('stroke="#d9b76b"'));
 assert.ok(icon.includes('<path'));
 assert.ok(!icon.includes('>T</text>'),'The old plain-T icon must not return.');
+assert.ok(icon.includes('aria-label="TIMOVO orbit motion mark"'));
+assert.ok(icon.includes('M337 112A174 174 0 1 0 405 256'),'The current orbit emblem must be present.');
+assert.ok(html.includes('TIMOVO orbit motion mark'),'The header mark must match the app icon.');
 console.log('TIMOVO installable app checks passed.');
