@@ -245,3 +245,5 @@ The driver-set-fare model remains the product decision; inDrive-style passenger-
 - A claimant can have only one unresolved claim per delivery. Updates and replies continue through the existing support case thread; case status changes synchronise to the structured claim status.
 - Claim records are readable only by the involved trip participants and an allow-listed administrator with MFA. Direct client-side claim insertion is not granted; creation is through the ownership-checking RPC.
 - This creates an auditable intake and support workflow, not an automatic refund, insurance payout, liability decision or guarantee of staffed 24/7 response.
+
+- Eligibility is checked against the authoritative private parcel delivery state, not a guessed or lagging booking status. Claims may be opened once a rider is assigned and while pickup/transit is in progress; the 14-day limit runs from the confirmed `delivered_at` timestamp.
