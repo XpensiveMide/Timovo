@@ -20,6 +20,12 @@ on:
       - "scripts/test_advanced_platform_foundations.mjs"
       - "scripts/test_profile_persistence.mjs"
       - "scripts/test_core_trip_flow_contract.mjs"
+      - "scripts/test_dispatch_service_area_gate.mjs"
+      - "scripts/test_safety_compliance_readiness.mjs"
+      - "scripts/test_launch_readiness.mjs"
+      - "scripts/test_structured_parcel_claims.mjs"
+      - "scripts/test_private_parcel_evidence.mjs"
+      - "scripts/test_motorcycle_parcel_delivery.mjs"
       - ".github/workflows/full-schema-replay.yml"
       - "supabase/migrations/**"
       - "scripts/dump_public_schema.py"
@@ -469,6 +475,20 @@ jobs:
       - name: Test passenger booking, driver availability, FairFare and trip chat
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_core_trip_flow_contract.mjs
+
+      - name: Test motorcycle parcel PIN lockout, private evidence and claims
+        if: steps.source.outputs.available == 'true'
+        run: |
+          node scripts/test_motorcycle_parcel_delivery.mjs
+          node scripts/test_private_parcel_evidence.mjs
+          node scripts/test_structured_parcel_claims.mjs
+
+      - name: Test launch readiness, safety compliance and dispatch gates
+        if: steps.source.outputs.available == 'true'
+        run: |
+          node scripts/test_launch_readiness.mjs
+          node scripts/test_safety_compliance_readiness.mjs
+          node scripts/test_dispatch_service_area_gate.mjs
 
       - name: Stop disposable local Supabase stack
         if: always()
