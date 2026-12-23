@@ -80,14 +80,24 @@ Deno.serve(async (req: Request) => {
     }, 400, origin);
   }
 
-  // HeiGIT's terms prohibit transmitting personal data (other than account-management data).
-  // HeiGIT has stated it cannot determine whether user coordinates are personal data.
-  // Keep this hard-off until TIMOVO obtains written clarification and completes its privacy review.
-  if (Deno.env.get("ORS_USER_COORDINATES_APPROVED") !== "true") {
+  // Fail closed until three separate launch approvals exist:
+  // (1) coordinate/data-transfer privacy assessment and lawful-basis approval,
+  // (2) written licensing review for the provider's CC-BY-SA route results,
+  // (3) publication of the updated notice and applicable user-facing disclosure.
+  // These are independent gates; enabling one must never enable the others.
+  const coordinateApproval = Deno.env.get("ORS_USER_COORDINATES_APPROVED") === "true";
+  const licenseApproval = Deno.env.get("ORS_LICENSE_APPROVED") === "true";
+  const noticeApproval = Deno.env.get("ORS_PRIVACY_NOTICE_PUBLISHED") === "true";
+  if (!coordinateApproval || !licenseApproval || !noticeApproval) {
     return response({
-      status: "privacy_review_required",
+      status: "provider_approval_required",
       provider: "HeiGIT OpenRouteService",
-      message: "Live user-coordinate routing is disabled pending written provider clarification and TIMOVO privacy review.",
+      approvals: {
+        coordinateAndDataTransferReview: coordinateApproval,
+        routeResultsLicenseReview: licenseApproval,
+        privacyNoticePublication: noticeApproval,
+      },
+      message: "Live user-coordinate routing remains disabled until all privacy, licensing and notice approvals are completed.",
     }, 503, origin);
   }
 
