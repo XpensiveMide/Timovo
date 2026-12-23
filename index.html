@@ -13043,6 +13043,10 @@ function enhanceTimovoControlTower(){
  '<label>SOURCE URL (HTTPS)<input id="ffFuelSourceUrl" type="url" maxlength="500" placeholder="https://…"></label></div>'+
  '<button id="ffFuelSave" class="primary" type="button">Save verified fuel price</button>'+
  '<p id="ffFuelStatus" class="muted" aria-live="polite">Fuel records have not been loaded.</p>'+
+ '<details id="ffReadinessPanel" style="margin:14px 0"><summary style="cursor:pointer;font-weight:700">FairFare operational readiness</summary>'+
+ '<button id="ffReadinessRefresh" class="secondary" type="button" style="margin-top:8px">Refresh readiness snapshot</button>'+
+ '<p id="ffReadinessStatus" class="muted" aria-live="polite">Readiness is loaded only when requested.</p>'+
+ '<div id="ffReadinessRecords" style="display:grid;gap:7px"></div></details>'+
  '<div id="ffFuelRecords" style="display:grid;gap:8px;margin-top:10px"></div>'+
  '<details id="ffFuelHistoryPanel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Fuel price change history</summary>'+
  '<button id="ffFuelHistoryRefresh" class="secondary" type="button" style="margin-top:8px">Load audit history</button>'+
@@ -13099,6 +13103,34 @@ function enhanceTimovoControlTower(){
    card.append(title,actor,before,after);container.appendChild(card);
   });
  }
+ async function loadFairFareReadiness(){
+  const status=document.getElementById("ffReadinessStatus"),container=document.getElementById("ffReadinessRecords"),button=document.getElementById("ffReadinessRefresh");
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){status.textContent="Active administrator MFA is required to view readiness.";return;}
+  button.disabled=true;status.textContent="Checking protected operational readiness…";container.innerHTML="";
+  try{
+   const {data,error}=await db.rpc("admin_get_fairfare_readiness");
+   if(error||!data){status.textContent="Readiness could not be loaded. Confirm administrator MFA and retry.";return;}
+   const items=[
+    ["Approved drivers",data.approved_drivers,"At least one fully verified driver is needed for live quote testing."],
+    ["Pending driver applications",data.pending_drivers,"Review applications only after completing identity, licence and safety checks."],
+    ["Complete approved-driver vehicle cost profiles",data.complete_approved_driver_cost_profiles,"Each operating vehicle needs a complete, realistic cost profile."],
+    ["Fresh verified Nigerian fuel-price records",data.fresh_verified_fuel_price_records,"Prices must be independently checked and no older than 72 hours."],
+    ["Active confirmed NGN payout recipients",data.active_confirmed_ngn_payout_recipients,"Drivers must confirm their own payout destination before payouts."],
+    ["Active Nigerian service cities",data.active_nigerian_service_cities,"A city being active in the database does not mean operations are launch-ready."]
+   ];
+   items.forEach(([label,value,detail])=>{
+    const row=document.createElement("article");row.className="bookingitem";row.style.margin="0";row.style.padding="9px";
+    const heading=document.createElement("strong");heading.textContent=label+": "+Number(value||0).toLocaleString("en-NG");
+    const note=document.createElement("p");note.className="muted";note.style.margin="4px 0 0";note.textContent=detail;
+    row.append(heading,note);container.appendChild(row);
+   });
+   const route=document.createElement("p");route.className="muted";route.textContent="Route-provider status: external coordinate routing remains disabled until the required privacy, licensing, billing and notice approvals and server secrets are independently completed. No approval is inferred here.";
+   container.appendChild(route);
+   status.textContent="Protected snapshot checked "+new Date(data.checked_at||Date.now()).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+". Counts are operational indicators, not launch approval.";
+  }catch(error){status.textContent="Readiness check failed safely. No operational settings were changed.";}
+  finally{button.disabled=false;}
+ }
+ document.getElementById("ffReadinessRefresh").addEventListener("click",()=>void loadFairFareReadiness());
  document.getElementById("ffFuelHistoryRefresh").addEventListener("click",()=>void loadFairFareFuelHistory());
  document.getElementById("ffFuelHistoryPanel").addEventListener("toggle",event=>{if(event.target.open)void loadFairFareFuelHistory();});
  async function initializeFairFareFuel(){
