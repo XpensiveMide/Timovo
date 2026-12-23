@@ -169,11 +169,11 @@ jobs:
               RAISE EXCEPTION 'Refund claim must retain active-session, administrator MFA, and row-lock protections';
             END IF;
             IF position('v_request.provider_refund_id is not null' in fn) = 0
-              OR position("then 'reconcile' else 'submit' end" in fn) = 0 THEN
+              OR position($needle$then 'reconcile' else 'submit' end$needle$ in fn) = 0 THEN
               RAISE EXCEPTION 'An existing provider refund ID must force reconciliation instead of another provider submission';
             END IF;
-            IF position("v_request.status in ('processing','needs_attention','processed')" in fn) = 0
-              OR position("v_action := 'reconcile'" in fn) = 0 THEN
+            IF position($needle$v_request.status in ('processing','needs_attention','processed')$needle$ in fn) = 0
+              OR position($needle$v_action := 'reconcile'$needle$ in fn) = 0 THEN
               RAISE EXCEPTION 'In-flight and completed refund states must remain reconciliation-only';
             END IF;
           END
