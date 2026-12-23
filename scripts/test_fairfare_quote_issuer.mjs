@@ -32,6 +32,12 @@ const motorcycleSource=readFileSync("supabase/functions/fairfare-motorcycle-quot
 for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","fairfare_consume_route_quota","fairfare_consume_motorcycle_route_monthly_quota","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
  assert.ok(motorcycleSource.includes(part),"Missing motorcycle quote safeguard: "+part);
 assert.ok(!motorcycleSource.includes("driving-car"),"Motorcycle pricing must not use car routing.");
+
+for(const part of ["parcel_cost_per_kg","parcel_cost_per_litre_volume","fragile_parcel_surcharge","parcelVolumeLitres","weightBasedParcelCost","volumeBasedParcelCost","Math.max(weightBasedParcelCost,volumeBasedParcelCost)","fragileParcelCost","parcelCostBreakdown"])
+ assert.ok(motorcycleSource.includes(part),"Missing parcel-size/weight cost protection: "+part);
+for(const part of ["parcel_cost_per_kg","parcel_cost_per_litre_volume","fragile_parcel_surcharge"])
+ assert.ok(app.includes(part),"Driver cost profile is missing parcel cost control: "+part);
+
 const parcelMigration=readFileSync("supabase/migrations/20261223053000_motorcycle_parcel_booking_protection.sql","utf8").toLowerCase();
 for(const part of ["booking_parcel_specs","booking_parcel_recipient_contacts","customer_create_motorcycle_parcel_booking","restricted_items_acknowledged","20","60","private.timovo_session_is_active()","grant execute"])
  assert.ok(parcelMigration.includes(part),"Missing parcel booking safeguard: "+part);
