@@ -8,6 +8,7 @@ on:
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
       - 'scripts/test_fairfare_route_contract.mjs'
+      - 'supabase/functions/fairfare-route/**'
       - 'supabase/functions/fairfare-quote-context/**'
       - 'supabase/functions/fairfare-route/**'
       - 'index.html'
