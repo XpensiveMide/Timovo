@@ -78,3 +78,23 @@ It applies migration `202612100003_scheduled_bookings_foundation.sql` to a minim
 - Passenger acceptance binding the exact driver and vehicle, agreeing the offered fare, taking the driver offline, rejecting competing offers, and refusing a second acceptance.
 
 This fixture is intentionally **not** a full Supabase migration-chain integration test. It uses minimal tables and simplified boolean readiness helpers instead of real Auth, Storage, document rows, RLS policies on every related table, and the full existing trigger stack. A separate two-session CI race now verifies that two simultaneous passenger acceptance calls for one booking serialize correctly: exactly one succeeds, the other is rejected after it acquires the booking lock, and the two offers finish as one accepted/one rejected. Push run `48618124468` and PR run `48618124468` passed the scheduled-booking fixture including this race. Full Supabase staging remains mandatory before release. Acceptance-versus-vehicle-edit and admin-review-versus-driver-edit races are now covered by separate focused two-session PostgreSQL CI fixtures; see `docs/CONCURRENCY_TEST_RESULTS.md`.
+
+
+## Scheduled passenger and driver reminder reliability — production
+
+The scheduled participant reminder function is deployed to the production Supabase project. Its migrations are:
+
+- `20261223141000_scheduled_trip_participant_reminders.sql`
+- `20261223142000_lock_scheduled_trip_reminder_runs.sql`
+- `20261223143000_improve_scheduled_reminder_reliability.sql`
+
+The active cron job is `timovo-scheduled-trip-participant-reminders`, scheduled every minute. It sends separate in-app reminders to the passenger and assigned driver for accepted/arrived scheduled bookings, targeting approximately 24 hours, 1 hour and 15 minutes before pickup. Wider catch windows tolerate scheduler jitter. A transaction-scoped advisory lock prevents overlapping executions; notification-type and booking/recipient checks prevent repeat reminders. Pending, unassigned and unscheduled bookings are excluded. The function does not change booking status, assign drivers, or bypass market compliance gates.
+
+A focused disposable PostgreSQL regression fixture is maintained in:
+
+- `supabase/tests/scheduled_trip_reminders_setup.sql`
+- `supabase/tests/scheduled_trip_reminders_test.sql`
+
+The fixture executes the three production migration definitions in order, checks that all six passenger/driver notifications are inserted across the three reminder windows, checks that pending/unassigned/unscheduled bookings are excluded, and reruns the function to prove idempotency. It is wired into `.github/workflows/timovo-single-session-validation.yml`.
+
+GitHub Actions push run `51270975089` passed, including the isolated reminder regression test, inline JavaScript parsing, Edge Function type checks, SQL parsing and isolated session-migration checks. Production cron execution was also observed succeeding on consecutive minute runs. The live project currently has no assigned or pending scheduled bookings, so there are no live reminder recipients to demonstrate; this is not a scheduler failure.
