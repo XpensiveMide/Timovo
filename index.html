@@ -12421,6 +12421,13 @@ async function loadDriverVehiclesInternal() {
       input.style.cssText="display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px";
       wrap.appendChild(input);costDetails.appendChild(wrap);costControls[key]=input;
     });
+    const accessWrap=document.createElement("label");accessWrap.className="field";
+    accessWrap.style.cssText="display:block;margin:8px 0;font-size:10px;font-weight:750;color:#506257";
+    accessWrap.textContent="How you access this vehicle";
+    const accessSelect=document.createElement("select");
+    accessSelect.style.cssText="display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px";
+    [["owned","Owned (including fully paid-off)"],["rented","Rented / daily or weekly hire"],["financed","Financed / loan repayment"],["leased","Leased"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;accessSelect.appendChild(option);});
+    accessWrap.appendChild(accessSelect);costDetails.appendChild(accessWrap);costControls.vehicle_access_type=accessSelect;
     const fuelWrap=document.createElement("label");fuelWrap.className="field";
     fuelWrap.style.cssText="display:block;margin:8px 0;font-size:10px;font-weight:750;color:#506257";
     fuelWrap.textContent="Vehicle fuel type";
@@ -12436,12 +12443,13 @@ async function loadDriverVehiclesInternal() {
     (async()=>{
       const profileOwner=currentUser?.id||null;
       const {data:profile,error:profileError}=await db.from("vehicle_cost_profiles")
-        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,parcel_handling_minutes,parcel_cost_per_kg,parcel_cost_per_litre_volume,fragile_parcel_surcharge,fuel_type")
+        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,vehicle_access_cost_per_trip,vehicle_access_type,target_driver_earnings,trip_time_buffer_minutes,fuel_buffer_percent,parcel_handling_minutes,parcel_cost_per_kg,parcel_cost_per_litre_volume,fragile_parcel_surcharge,fuel_type")
         .eq("vehicle_id",v.id).maybeSingle();
       if(!isCurrent()||currentUser?.id!==profileOwner||!costDetails.isConnected)return;
       if(profileError){costStatus.textContent="Saved cost data could not be loaded. Check your connection; no values were changed.";costSave.disabled=true;return;}
       costFields.forEach(([key])=>{costControls[key].value=profile?.[key]??"";});
       costControls.fuel_type.value=profile?.fuel_type||"petrol";
+      costControls.vehicle_access_type.value=profile?.vehicle_access_type||"owned";
       costStatus.textContent=profile?"Saved profile loaded. Update it whenever your real operating costs change.":"No profile saved yet. Add your vehicle's real costs to begin.";
       costSave.onclick=async()=>{
         if(!profileOwner||currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver"){
@@ -12457,6 +12465,7 @@ async function loadDriverVehiclesInternal() {
           values[key]=value;
         }
         values.fuel_type=costControls.fuel_type.value;
+        values.vehicle_access_type=costControls.vehicle_access_type.value;
         costSave.disabled=true;costSave.textContent="Saving…";
         try{
           if(currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver")return;
