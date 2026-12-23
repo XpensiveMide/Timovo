@@ -171,3 +171,9 @@ Suggested pilot scorecard (targets to agree before pilot, not claims about curre
 Ado-Ekiti remains the most practical first pilot candidate, but there are no approved drivers, approved vehicles, fresh verified fuel records, confirmed payout recipients or completed compliance reviews in the live project. Parcel delivery also has a material NIPOST licensing question and state-specific rider requirements. The published NIPOST licence fees make this a real funding and legal-planning item, not a software task.
 
 Keep building and recruiting, but do not activate public bookings or advertise parcel delivery as available until the evidence-backed city/service-mode checklist is complete. TIMOVO's app being deployed is not the same as a transport operation being ready.
+
+## 8. Implemented launch-readiness control
+
+The Admin Control Tower now has a live, MFA-protected four-market launch snapshot. It displays car and motorcycle compliance separately, counts approved drivers and vehicles, current licence/document status, fresh target-market fuel coverage, confirmed payout recipients, completed trips and compliance audit activity. The Ado-Ekiti pilot candidate checks now require the same driver/vehicle to have current documents, a complete FairFare cost profile, a fresh local fuel record and an active confirmed NGN payout recipient. Missing evidence remains a blocker; the dashboard cannot manufacture approvals.
+
+The snapshot is deliberately a **NO-GO / review aid**, not a dispatch switch or substitute for external approvals. Route-provider privacy/licensing/billing gates, NIPOST licensing, Paystack activation and Supabase leaked-password protection remain explicit external checks.
