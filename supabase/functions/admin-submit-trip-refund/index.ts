@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   let refundData: any = null;
   if (claim.action === "reconcile") {
-    refundData = await findExistingRefund(fetch, secret, claim);
+    refundData = await findExistingRefund(fetch, secret, claim, keyMode);
     if (!refundData) {
       await admin.from("trip_refund_requests").update({
         status: "needs_attention", provider_status: "reconciliation_not_confirmed",
@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
     const { data: paymentAttempt, error: paymentLookupError } = await admin.from("trip_payment_attempts").select("amount,currency").eq("id", paymentAttemptId).maybeSingle();
     if (paymentLookupError || !paymentAttempt) return new Response(JSON.stringify({ error: "Refund was processed but payment details need reconciliation.", reference: claim.refund_reference }), { status: 202, headers });
     let providerTotals;
-    try { providerTotals = await fetchAuthoritativeProcessedRefundTotal(fetch, secret, claim.payment_reference, paymentAttempt.currency, Math.round(Number(paymentAttempt.amount) * 100)); }
+    try { providerTotals = await fetchAuthoritativeProcessedRefundTotal(fetch, secret, claim.payment_reference, paymentAttempt.currency, Math.round(Number(paymentAttempt.amount) * 100), keyMode); }
     catch { return new Response(JSON.stringify({ error: "Refund was processed but Paystack refund history could not be reconciled.", reference: claim.refund_reference }), { status: 202, headers }); }
     const { error: reconcileError } = await admin.rpc("reconcile_paystack_refund_totals", {
       p_provider_reference: claim.payment_reference, p_amount_refunded_kobo: providerTotals.processedRefundKobo,
