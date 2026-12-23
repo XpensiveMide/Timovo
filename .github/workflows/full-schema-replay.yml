@@ -1,5 +1,6 @@
 name: TIMOVO custom schema replay (feature branch only)
 # Re-run after aligning the location fixture with the enforced three-second write interval.
+# Includes the recipient-proof delivery gate and parcel PIN trigger regression test.
 
 on:
   push:
