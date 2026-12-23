@@ -83,3 +83,9 @@ for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"ba
  assert.ok(initiateFn.toLowerCase().includes(part.toLowerCase()),"Missing admin transfer initiation safeguard: "+part);
 for(const part of ["driverPayoutAccountPanel","driver-payout-account","driverPayoutConfirmName","admin-initiate-driver-payout","window.confirm"])
  assert.ok(app.includes(part),"Missing payout dashboard control: "+part);
+
+const payoutReadLock=readFileSync("supabase/migrations/20261223050000_require_mfa_rpc_for_admin_payout_reads.sql","utf8").toLowerCase();
+assert.ok(payoutReadLock.includes("drop policy if exists admin_reads_payout_transfers"),"Admin transfer reads must use MFA-protected RPCs.");
+assert.ok(payoutReadLock.includes("drop policy if exists admin_reads_payout_recipients"),"Admin bank-recipient reads must not bypass MFA.");
+assert.ok(!recipientMigration.toLowerCase().includes("account_number text"),"Do not store full bank account numbers in TIMOVO.");
+assert.ok(recipientFn.includes("accountNumberLast4")&&recipientFn.includes("account.slice(-4)"),"Only masked bank account details should be returned to the client.");
