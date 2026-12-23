@@ -14064,7 +14064,7 @@ async function loadAdminSafetyReports(messageBox){
  if(!isCurrent()||!area?.isConnected)return;
  area.textContent="Loading confidential safety reports...";
  const {data:reports,error}=await db.from("trip_safety_reports")
-  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at")
+  .select("id,booking_id,reporter_id,reported_user_id,category,description,status,admin_note,immediate_danger,created_at,triage_acknowledged_at,triage_acknowledged_by")
   .order("created_at",{ascending:false}).limit(100);
  if(!isCurrent()||!area.isConnected)return;
  if(error){area.textContent="Confidential safety reports are temporarily unavailable. Refresh the Control Tower and try again.";return;}
@@ -14084,6 +14084,7 @@ async function loadAdminSafetyReports(messageBox){
  const openCount=reports.filter(r=>!["resolved","dismissed"].includes(r.status)).length;
  const reviewCount=reports.filter(r=>r.status==="under_review").length;
  const urgentCount=reports.filter(r=>r.immediate_danger&&!["resolved","dismissed"].includes(r.status)).length;
+ const urgentUnacknowledgedCount=reports.filter(r=>r.immediate_danger&&!["resolved","dismissed"].includes(r.status)&&!r.triage_acknowledged_at).length;
  const resolvedCount=reports.filter(r=>r.status==="resolved").length;
  const triageNotice=document.createElement("div");
  triageNotice.className="ct-module-note";
@@ -14091,7 +14092,7 @@ async function loadAdminSafetyReports(messageBox){
  triageNotice.textContent="URGENT REPORTS: A reporter's immediate-danger flag requests priority human review; it is not independently verified evidence or an emergency-service alert. Follow approved contact procedures. For an active emergency, call 112. This dashboard does not dispatch responders.";
  area.appendChild(triageNotice);
  const summary=document.createElement("div");summary.className="ct-metrics-grid";
- [[ "Open reports",openCount ],[ "Immediate danger",urgentCount ],[ "Under review",reviewCount ],[ "Resolved",resolvedCount ],[ "Loaded",reports.length ]].forEach(([label,value])=>{
+ [[ "Open reports",openCount ],[ "Immediate danger",urgentCount ],[ "Urgent not acknowledged",urgentUnacknowledgedCount ],[ "Under review",reviewCount ],[ "Resolved",resolvedCount ],[ "Loaded",reports.length ]].forEach(([label,value])=>{
   const tile=document.createElement("div");tile.className="ct-metric-card";
   const number=document.createElement("strong");number.textContent=String(value);
   const caption=document.createElement("span");caption.textContent=label;
@@ -14133,6 +14134,27 @@ async function loadAdminSafetyReports(messageBox){
    const parties=document.createElement("p");parties.className="muted";parties.textContent="Reporter: "+report.reporter_id+" · Reported account: "+report.reported_user_id;
    const body=document.createElement("p");body.textContent=report.description||"No description supplied.";
    card.append(title,meta,parties,body);
+   if(report.immediate_danger&&isOpen){
+    const ackLine=document.createElement("p");ackLine.className="muted";
+    if(report.triage_acknowledged_at){ackLine.textContent="Triage acknowledged by administrator "+String(report.triage_acknowledged_by||"")+" at "+new Date(report.triage_acknowledged_at).toLocaleString()+".";card.appendChild(ackLine);}
+    else{
+     ackLine.textContent="URGENT: awaiting administrator acknowledgement.";
+     const ack=document.createElement("button");ack.type="button";ack.className="primary";ack.textContent="Acknowledge urgent report";
+     ack.onclick=async()=>{
+      if(!isCurrent()||!ack.isConnected||ack.disabled)return;
+      ack.disabled=true;ack.textContent="Acknowledging…";
+      try{
+       const {error:ackError}=await db.rpc("admin_acknowledge_trip_safety_report",{p_report_id:report.id});
+       if(!isCurrent())return;
+       if(ackError){ackLine.textContent="Acknowledgement could not be confirmed. Refresh and verify the report.";return;}
+       if(messageBox)messageBox.textContent="Urgent safety report acknowledgement recorded.";
+       await loadAdminSafetyReports(messageBox);
+      }catch(_){if(isCurrent())ackLine.textContent="Connection interrupted. Refresh and verify acknowledgement status.";}
+      finally{if(isCurrent()&&ack.isConnected){ack.disabled=false;ack.textContent="Acknowledge urgent report";}}
+     };
+     card.append(ackLine,ack);
+    }
+   }
    if(report.admin_note){const note=document.createElement("p");note.className="muted";note.textContent="Internal review note: "+report.admin_note;card.appendChild(note);}
    if(!["resolved","dismissed"].includes(report.status)){
     const actions=document.createElement("div");actions.className="inlineactions";
