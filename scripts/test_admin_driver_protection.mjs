@@ -14,3 +14,7 @@ assert.ok(app.includes('db.rpc("admin_review_driver_payment_dispute"'),"Admin pa
 assert.ok(app.includes("adminDriverProtectionDetails?.addEventListener"),"Queue should load on deliberate expansion.");
 assert.ok(app.includes("driverProtectionStatus.textContent=\"Administrator MFA verification required.\""),"Admin private review queue must clear when access locks.");
 console.log("Admin driver protection review contract tests passed.");
+
+const paidGuard=readFileSync("supabase/migrations/20261223030500_block_paid_dispute_closure_without_payout_ledger.sql","utf8").toLowerCase();
+assert.ok(paidGuard.includes("driver-paid closure is unavailable until timovo has a verified payout record"),"Do not allow a paid closure without a verified payout ledger.");
+assert.ok(!app.includes('["resolved_driver_paid","Resolved · driver paid (reference required)"]'),"Admin UI must not offer unverified paid closure.");
