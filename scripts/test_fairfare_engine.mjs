@@ -23,7 +23,7 @@ const result = calculate({
     driverTimeValuePerHour: 1500,
     targetDriverEarnings: 2500,
     tripOverhead: 100,
-    vehicleAccessCostPerTrip: 0
+    vehicleAccessCostPerTrip: 0,
     tripTimeBufferMinutes: 15,
     fuelBufferPercent: 10,
   },
@@ -65,7 +65,7 @@ const delivery = calculate({
     driverTimeValuePerHour: 800,
     targetDriverEarnings: 500,
     tripOverhead: 0,
-    vehicleAccessCostPerTrip: 350
+    vehicleAccessCostPerTrip: 350,
     tripTimeBufferMinutes: 15,
     fuelBufferPercent: 10,
   },
