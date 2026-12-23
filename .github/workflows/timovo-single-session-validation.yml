@@ -14,6 +14,7 @@ on:
       - "supabase/migrations/20261223142000_lock_scheduled_trip_reminder_runs.sql"
       - "supabase/migrations/20261223143000_improve_scheduled_reminder_reliability.sql"
       - "scripts/test_local_supabase_auth_storage.py"
+      - "scripts/test_profile_save_handler.mjs"
       - ".github/workflows/timovo-single-session-validation.yml"
   push:
     branches: [main, feature/timovo-single-active-session]
@@ -22,6 +23,7 @@ on:
       - "docs/SECURITY_SINGLE_SESSION.md"
       - "supabase/migrations/**"
       - "supabase/tests/**"
+      - "scripts/test_profile_save_handler.mjs"
       - ".github/workflows/timovo-single-session-validation.yml"
 
 jobs:
@@ -114,6 +116,8 @@ jobs:
           psql -h localhost -U postgres -d timovo_expiry_test -v ON_ERROR_STOP=1 -f supabase/tests/unassigned_booking_expiry_test.sql
       - name: Test cancelled-booking refund visibility
         run: node scripts/test_cancelled_booking_refund_visibility.mjs
+      - name: Test profile save and refresh persistence
+        run: node scripts/test_profile_save_handler.mjs
       - name: Parse the live-session RLS migration
         run: |
           python - <<'PY'
