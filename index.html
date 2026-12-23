@@ -8522,7 +8522,7 @@ async function renderTripCounterpartProfile(container,bookingId){
  }
 }
 
-async function renderAssignedDriverIdentity(container,bookingId,identityResult){
+async function renderAssignedDriverIdentity(container,bookingId,identityResult,bookingStatus){
  const card=document.createElement("div");
  card.className="offeritem";
  card.setAttribute("aria-live","polite");
@@ -8545,6 +8545,48 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult){
  identityCheck.style.cssText="margin:8px 0 0;padding:10px;border-radius:10px;background:#fff8e8;border:1px solid #ead7aa";
  identityCheck.textContent="Before boarding: match the driver's face to the TIMOVO profile and check the vehicle colour, make/model and number plate against these details. Do not enter a different vehicle or share your pickup code if anything does not match. Use the in-app safety report or contact TIMOVO support.";
  card.appendChild(identityCheck);
+ if(["accepted","arrived"].includes(bookingStatus)&&data.vehicle_verified===true){
+  const approvalPanel=document.createElement("section");
+  approvalPanel.className="offeritem";
+  approvalPanel.style.cssText="margin-top:10px;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px";
+  const approvalTitle=document.createElement("strong");
+  approvalTitle.textContent="Confirm this exact vehicle before the trip starts";
+  const approvalCopy=document.createElement("p");
+  approvalCopy.className="muted";
+  approvalCopy.textContent="Check the driver's identity, vehicle colour, make, model and number plate. Approving records your confirmation for this booking only.";
+  const approveVehicle=document.createElement("button");
+  approveVehicle.type="button";approveVehicle.className="primary";approveVehicle.textContent="I approve this vehicle";
+  const rejectVehicle=document.createElement("button");
+  rejectVehicle.type="button";rejectVehicle.className="secondary";rejectVehicle.textContent="Details do not match — cancel trip";
+  const approvalStatus=document.createElement("p");approvalStatus.className="muted";approvalStatus.setAttribute("aria-live","polite");
+  const isApprovalCurrent=()=>currentUser?.id===passengerId&&window.timovoAccountRole==="passenger"&&container.isConnected;
+  approveVehicle.onclick=async()=>{
+   if(!isApprovalCurrent()||approveVehicle.disabled)return;
+   if(!confirm("Have you personally checked that the driver and the vehicle shown here match what is physically at your pickup point?"))return;
+   approveVehicle.disabled=true;rejectVehicle.disabled=true;approvalStatus.textContent="Recording your approval…";
+   try{
+    const {data:decision,error:decisionError}=await db.rpc("customer_review_assigned_vehicle",{p_booking_id:bookingId,p_decision:"approved"});
+    if(!isApprovalCurrent())return;
+    if(decisionError||decision?.decision!=="approved"){approvalStatus.textContent=decisionError?.message||"Approval could not be confirmed. Do not start the trip; refresh and try again.";approveVehicle.disabled=false;rejectVehicle.disabled=false;return;}
+    approvalStatus.textContent="Vehicle approved for this booking. The driver can start only while this exact vehicle remains approved and its documents are current.";
+   }catch(_){if(isApprovalCurrent()){approvalStatus.textContent="Connection interrupted. Refresh this booking and check the approval status before proceeding.";approveVehicle.disabled=false;rejectVehicle.disabled=false;}}
+  };
+  rejectVehicle.onclick=async()=>{
+   if(!isApprovalCurrent()||rejectVehicle.disabled)return;
+   if(!confirm("If the driver or vehicle details do not match, do not board. Record the mismatch and cancel this assigned trip?"))return;
+   approveVehicle.disabled=true;rejectVehicle.disabled=true;approvalStatus.textContent="Recording the mismatch…";
+   try{
+    const {data:decision,error:decisionError}=await db.rpc("customer_review_assigned_vehicle",{p_booking_id:bookingId,p_decision:"rejected"});
+    if(!isApprovalCurrent())return;
+    if(decisionError||decision?.decision!=="rejected"){approvalStatus.textContent=decisionError?.message||"The mismatch could not be recorded. Do not board; contact support.";approveVehicle.disabled=false;rejectVehicle.disabled=false;return;}
+    const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:bookingId,p_reason:"Passenger rejected assigned vehicle identity or details"});
+    if(!isApprovalCurrent())return;
+    approvalStatus.textContent=cancelError?"Mismatch recorded. Cancellation needs attention: "+(cancelError.message||"contact support"):"Mismatch recorded and trip cancellation submitted. Check the booking and refund status in your history.";
+   }catch(_){if(isApprovalCurrent())approvalStatus.textContent="Connection interrupted. Do not board. Contact TIMOVO support and quote this booking.";}
+  };
+  approvalPanel.append(approvalTitle,approvalCopy,approveVehicle,rejectVehicle,approvalStatus);
+  card.appendChild(approvalPanel);
+ }
  if(data.driver_phone){
   const safePhone=String(data.driver_phone).replace(/[^+0-9]/g,"");
   const digitCount=safePhone.replace(/\D/g,"").length;
@@ -9812,7 +9854,7 @@ async function loadBookingsInternal(loadId){
   if(item.driver_id && ["accepted","arrived","in_progress","completed"].includes(item.status)){
    void renderTripCounterpartProfile(div,item.id);
    if(["accepted","arrived","in_progress"].includes(item.status)){
-    void renderAssignedDriverIdentity(div,item.id,driverIdentityByBooking.get(item.id));
+    void renderAssignedDriverIdentity(div,item.id,driverIdentityByBooking.get(item.id),item.status);
     addEmergencyAssistance(div);
    }
    // Keep completed-trip chat and voice notes available as read-only history.
