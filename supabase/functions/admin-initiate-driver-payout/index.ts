@@ -16,15 +16,17 @@ Deno.serve(async(req:Request)=>{
  const {data:authData,error:authError}=await user.auth.getUser(token);if(authError||!authData.user)return reply({error:"Session could not be verified"},401,origin);
  const {data:sessionOk,error:sessionError}=await user.rpc("timovo_validate_active_session");if(sessionError||sessionOk!==true)return reply({error:"Sign in again on this device"},401,origin);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:claim,error:claimError}=await user.rpc("admin_claim_driver_payout_transfer",{p_transfer_id:transferId});
- if(claimError||!claim?.length)return reply({error:claimError?.message??"Transfer could not be claimed"},403,origin);
- const item=claim[0];
  const {data:transfer,error:transferError}=await admin.from("driver_payout_transfers").select("id,reference,amount_kobo,currency,status,purpose,compensation_id,driver_id").eq("id",transferId).maybeSingle();
- if(transferError||!transfer||transfer.status!=="initiating"||transfer.reference!==item.transfer_reference)return reply({error:"Transfer claim could not be verified"},409,origin);
+ if(transferError||!transfer||transfer.status!=="prepared")return reply({error:"Transfer is not prepared or has already been claimed"},409,origin);
  if(transfer.purpose!=="cancellation_compensation"||!transfer.compensation_id)return reply({error:"This transfer purpose is not enabled yet"},409,origin);
  const {data:comp,error:compError}=await admin.from("driver_cancellation_compensations").select("id,decision_status,amount,driver_id").eq("id",transfer.compensation_id).maybeSingle();
  const {data:recipient,error:recipientError}=await admin.from("driver_payout_recipients").select("recipient_code,status").eq("driver_id",transfer.driver_id).maybeSingle();
  if(compError||!comp||comp.decision_status!=="approved"||comp.driver_id!==transfer.driver_id||Math.round(Number(comp.amount)*100)!==Number(transfer.amount_kobo)||recipientError||!recipient||recipient.status!=="active")return reply({error:"Approved compensation and verified payout recipient must match before transfer"},409,origin);
+ const {data:claim,error:claimError}=await user.rpc("admin_claim_driver_payout_transfer",{p_transfer_id:transferId});
+ if(claimError||!claim?.length)return reply({error:claimError?.message??"Transfer could not be claimed"},403,origin);
+ const item=claim[0];
+ const {data:claimed,error:claimedError}=await admin.from("driver_payout_transfers").select("status,reference,amount_kobo").eq("id",transferId).maybeSingle();
+ if(claimedError||!claimed||claimed.status!=="initiating"||claimed.reference!==item.transfer_reference||Number(claimed.amount_kobo)!==Number(item.amount_kobo))return reply({error:"Transfer claim could not be verified"},409,origin);
  const transferResponse=await fetch("https://api.paystack.co/transfer",{method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},body:JSON.stringify({source:"balance",amount:Number(transfer.amount_kobo),recipient:recipient.recipient_code,reference:transfer.reference,currency:"NGN",reason:"TIMOVO approved driver cancellation compensation"}),signal:AbortSignal.timeout(12000)}).catch(()=>null);
  if(!transferResponse)return reply({status:"initiating",message:"Paystack response timed out. This reference is locked against duplicate initiation; reconcile it in Paystack before retrying."},202,origin);
  const provider=await transferResponse.json().catch(()=>({}));
@@ -32,9 +34,15 @@ Deno.serve(async(req:Request)=>{
   await admin.rpc("record_paystack_driver_transfer_event",{p_reference:transfer.reference,p_status:"rejected",p_transfer_code:String(provider.data?.transfer_code??""),p_verified_at:new Date().toISOString(),p_failure_reason:String(provider.message??"Paystack rejected transfer").slice(0,500)});
   return reply({error:"Paystack rejected the transfer request. No paid status was recorded.",providerMessage:String(provider.message??"Transfer rejected")},502,origin);
  }
- const providerStatus=String(provider.data?.status??"").toLowerCase();
- if(!["pending","otp","success"].includes(providerStatus))return reply({status:"initiating",message:"Paystack accepted the request but returned a status requiring reconciliation. No paid status was recorded."},202,origin);
- const {error:recordError}=await admin.rpc("record_paystack_driver_transfer_event",{p_reference:transfer.reference,p_status:providerStatus,p_transfer_code:String(provider.data?.transfer_code??""),p_verified_at:providerStatus==="success"?new Date().toISOString():null,p_failure_reason:null});
- if(recordError)return reply({status:"initiating",message:"Paystack accepted the transfer but TIMOVO could not reconcile the response. The same reference is locked; check Paystack before any retry."},202,origin);
- return reply({status:providerStatus,reference:transfer.reference,amountKobo:transfer.amount_kobo,message:providerStatus==="success"?"Paystack reports success; the verified payout ledger is being reconciled.":providerStatus==="otp"?"Paystack requires administrator OTP approval.":"Transfer initiated and awaiting final Paystack confirmation."},200,origin);
+ const verifyResponse=await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(transfer.reference)}`,{headers:{Authorization:`Bearer ${paystack}`},signal:AbortSignal.timeout(10000)}).catch(()=>null);
+ if(!verifyResponse)return reply({status:"initiating",message:"Paystack accepted the transfer but verification timed out. The reference is locked; reconcile it in Paystack before retrying."},202,origin);
+ const verified=await verifyResponse.json().catch(()=>({}));const tx=verified.data;
+ const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
+ if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||(tx?.domain&&tx.domain!==expectedDomain))
+  return reply({status:"initiating",message:"Paystack verification did not match the submitted transfer. The reference is locked for manual reconciliation; no paid status was recorded."},202,origin);
+ const providerStatus=String(tx?.status??"").toLowerCase();
+ if(!["pending","otp","success","failed","reversed"].includes(providerStatus))return reply({status:"initiating",message:"Paystack returned a status requiring manual reconciliation. No paid status was recorded."},202,origin);
+ const {error:recordError}=await admin.rpc("record_paystack_driver_transfer_event",{p_reference:transfer.reference,p_status:providerStatus,p_transfer_code:String(tx?.transfer_code??provider.data?.transfer_code??""),p_verified_at:["success","failed","reversed"].includes(providerStatus)?new Date().toISOString():null,p_failure_reason:providerStatus==="failed"?String(tx?.failures?.message??"Transfer failed"):null});
+ if(recordError)return reply({status:"initiating",message:"Paystack verification succeeded but TIMOVO could not reconcile the response. The same reference is locked; check Paystack before any retry."},202,origin);
+ return reply({status:providerStatus,reference:transfer.reference,amountKobo:transfer.amount_kobo,message:providerStatus==="success"?"Paystack verified the transfer as successful.":providerStatus==="otp"?"Paystack requires administrator OTP approval.":providerStatus==="pending"?"Transfer initiated and awaiting final Paystack confirmation.":"Paystack reports "+providerStatus+"; no paid status was recorded."},200,origin);
 });
