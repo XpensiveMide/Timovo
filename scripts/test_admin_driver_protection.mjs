@@ -29,3 +29,6 @@ assert.ok(app.includes('id="driverCancellationReviewPanel"'),"Drivers need their
 assert.ok(app.includes('db.from("driver_cancellation_reviews")'),"Driver cancellation history must load from its own RLS-protected records.");
 assert.ok(app.includes("latestDriverCancellationReviewLoad++"),"Account changes must invalidate pending cancellation-history reads.");
 assert.ok(app.includes('"driverCancellationReviewList","driverCancellationReviewStatus"'),"Account changes must clear cancellation-history content.");
+
+assert.ok(!app.includes('from("driver_cancellation_reviews").update'),"Admin cancellation changes must not bypass the MFA-checked RPC.");
+assert.ok(!app.includes('from("driver_payment_disputes").update'),"Admin payment changes must not bypass the MFA-checked RPC.");
