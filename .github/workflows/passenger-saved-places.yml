@@ -37,6 +37,8 @@ on:
       - "scripts/test_core_trip_flow_contract.mjs"
       - "scripts/test_profile_persistence.mjs"
       - "scripts/test_profile_save_handler.mjs"
+      - "scripts/check_auth_reliability.py"
+      - "scripts/check_unified_account.py"
       - ".github/workflows/passenger-saved-places.yml"
 
 permissions:
