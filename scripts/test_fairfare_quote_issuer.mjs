@@ -101,3 +101,7 @@ for(const part of ["on public.fairfare_fuel_prices as restrictive for all to aut
 const mfaFuelWriteMigration=readFileSync("supabase/migrations/20261223040800_restore_mfa_gated_fairfare_fuel_admin_writes.sql","utf8").toLowerCase();
 for(const part of ["as permissive for insert to authenticated","as permissive for update to authenticated","as permissive for delete to authenticated","auth.jwt()->>'aal','aal1')='aal2'","verified_by=auth.uid()","public.admin_users","private.timovo_session_is_active()"])
  assert.ok(mfaFuelWriteMigration.includes(part),"FairFare fuel writes must require an active MFA admin session: "+part);
+
+const motorcycleQuoteSource=readFileSync("supabase/functions/fairfare-motorcycle-quote/index.ts","utf8");
+assert.ok(motorcycleQuoteSource.includes('typeof fuel.source_name!=="string"||fuel.source_name.trim().length<2'),"Motorcycle FairFare must reject missing or uncredible fuel source names");
+assert.ok(motorcycleQuoteSource.includes('!/^https:\\/\\//i.test(fuel.source_url)'),"Motorcycle FairFare must reject non-HTTPS fuel source URLs");
