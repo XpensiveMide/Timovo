@@ -5157,6 +5157,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <section class="panel hidden" id="passengerBookingsPanel">
  <h2>My bookings</h2>
  <button class="secondary" type="button" onclick="loadBookings()">Refresh bookings</button>
+ <p id="bookingRealtimeStatus" class="muted" role="status" aria-live="polite" style="margin:8px 0 0;font-size:11px">Checking live trip updates…</p>
  <div id="bookingHistory" class="muted" role="region" aria-label="Passenger booking history" aria-live="polite" aria-atomic="false" style="margin-top:12px">Your booking history will appear here.</div>
 </section>
 <section class="panel hidden" id="supportCasesPanel" style="margin-top:14px">
@@ -7917,9 +7918,15 @@ async function syncDispatchRealtime(){
  const subscribed=channel.subscribe(status=>{
   if(syncId!==dispatchRealtimeSyncSequence||currentUser?.id!==userId||window.timovoAccountRole!==role)return;
   const note=document.getElementById(role==="passenger"?"bookingMessage":"driverMessage");
-  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){if(note)note.dataset.realtime="disconnected";}
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+   if(note)note.dataset.realtime="disconnected";
+   const liveStatus=role==="passenger"?document.getElementById("bookingRealtimeStatus"):null;
+   if(liveStatus)liveStatus.textContent="Live updates are temporarily interrupted. TIMOVO will check for booking and fare changes automatically; you can also refresh manually.";
+  }
   else if(status==="SUBSCRIBED"){
    if(note)delete note.dataset.realtime;
+   const liveStatus=role==="passenger"?document.getElementById("bookingRealtimeStatus"):null;
+   if(liveStatus)liveStatus.textContent="Live booking and driver-offer updates connected.";
    // Reconcile immediately after reconnect in case events were missed offline.
    queueDispatchRealtimeRefresh(userId,role);
   }
