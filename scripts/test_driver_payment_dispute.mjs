@@ -112,7 +112,7 @@ for(const part of [
  "o.status='accepted'",
  "q.consumed_offer_id=v_offer.id",
  "p.status='succeeded'",
- "p.amount_refunded<>0",
+ "v_payment.amount_refunded<>0",
  "v_payment.paid_at is null",
  "v_payment.provider_reference",
  "v_payment.amount<>v_booking.agreed_fare",
