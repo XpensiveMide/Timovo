@@ -10,7 +10,7 @@ const result = calculate({
   route: {
     distanceKm: 20,
     durationMin: 60,
-    traffic: { updatedAt: new Date(now - 5 * 60000).toISOString() },
+    traffic: { updatedAt: new Date(now - 5 * 60000).toISOString(), fuelMultiplier: 1.1 },
     roadCondition: { updatedAt: new Date(now - 5 * 60000).toISOString(), costMultiplier: 1.2 },
     tollsAndFees: 100
   },
@@ -24,6 +24,7 @@ const result = calculate({
   },
   market: {
     fuel: { pricePerLitre: 1000, updatedAt: new Date(now - 3600000).toISOString() },
+    maintenanceIndex: { multiplier: 1.25, updatedAt: new Date(now - 3600000).toISOString() },
     fuelFallbackPerLitre: 900
   },
   commissionRate: 0.08
@@ -32,7 +33,11 @@ const result = calculate({
 assert.equal(result.currency, "NGN");
 assert.equal(result.protectsDriverFloor, true);
 assert.ok(result.driverNetAtMinimum >= result.driverRequiredNet);
-assert.ok(result.costBreakdown.fuel > 0);
+assert.equal(result.costBreakdown.fuel, 2640);
+assert.equal(result.costBreakdown.trafficFuelMultiplier, 1.1);
+assert.equal(result.costBreakdown.roadFuelMultiplier, 1.2);
+assert.equal(result.costBreakdown.maintenanceIndex, 1.25);
+assert.equal(result.costBreakdown.maintenanceAndDepreciation, 1350);
 assert.equal(result.warnings.length, 0);
 
 const delivery = calculate({
