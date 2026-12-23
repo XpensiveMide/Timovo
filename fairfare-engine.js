@@ -54,7 +54,17 @@
       fuelFreshness.fresh ? market.fuel.pricePerLitre : market.fuelFallbackPerLitre
     ));
     const litresPer100Km = Math.max(0, number(vehicle.litresPer100Km));
-    const fuelCost = distanceKm * litresPer100Km / 100 * fuelPricePerLitre;
+    // Traffic and difficult roads can increase real fuel consumption. These
+    // multipliers must come from a timestamped route provider, never guesses.
+    const trafficFuelMultiplier = trafficFreshness.fresh
+      ? clamp(number(route.traffic.fuelMultiplier, 1), 1, 1.6)
+      : 1;
+    const roadFuelMultiplier = roadFreshness.fresh
+      ? clamp(number(route.roadCondition.fuelMultiplier, route.roadCondition.costMultiplier || 1), 1, 1.35)
+      : 1;
+    const effectiveLitresPer100Km = litresPer100Km *
+      trafficFuelMultiplier * roadFuelMultiplier;
+    const fuelCost = distanceKm * effectiveLitresPer100Km / 100 * fuelPricePerLitre;
 
     // Road multiplier is deliberately bounded to prevent untrusted data from
     // producing extreme fare spikes. A neutral 1.0 is used when data is stale.
@@ -62,9 +72,17 @@
       ? clamp(number(route.roadCondition.costMultiplier, 1), 1, 1.35)
       : 1;
 
+    const maintenanceIndexFreshness = freshness(market.maintenanceIndex, now, 168);
+    if (!maintenanceIndexFreshness.fresh) {
+      warnings.push("Maintenance-cost index missing or older than 7 days; using the driver's saved cost profile without an inflation adjustment.");
+    }
+    const maintenanceIndex = maintenanceIndexFreshness.fresh
+      ? clamp(number(market.maintenanceIndex.multiplier, 1), 0.8, 1.5)
+      : 1;
     const maintenancePerKm = Math.max(0, number(costs.maintenancePerKm));
     const depreciationPerKm = Math.max(0, number(costs.depreciationPerKm));
-    const tyreAndWearCost = distanceKm * (maintenancePerKm + depreciationPerKm) * roadMultiplier;
+    const tyreAndWearCost = distanceKm *
+      (maintenancePerKm + depreciationPerKm) * roadMultiplier * maintenanceIndex;
 
     // Traffic is represented through actual expected duration. The routing
     // provider should return traffic-aware duration when available.
@@ -107,6 +125,9 @@
       estimatedOperatingCost: round(operatingCost),
       costBreakdown: {
         fuel: round(fuelCost),
+        trafficFuelMultiplier,
+        roadFuelMultiplier,
+        maintenanceIndex,
         maintenanceAndDepreciation: round(tyreAndWearCost),
         driverTime: round(timeCost),
         waiting: round(waitingCost),
