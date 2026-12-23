@@ -3,6 +3,50 @@
 -- complete delivery. Passenger access is via a short-lived signed Storage URL.
 begin;
 
+-- Supabase installs pgcrypto in the extensions schema. The original function
+-- had an empty search_path but called gen_random_bytes without qualification,
+-- which prevented every new parcel booking from creating its delivery PIN.
+create or replace function private.initialize_parcel_delivery_state()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $
+declare
+  v_driver uuid;
+  v_pin text;
+begin
+  if not exists(
+    select 1 from public.bookings b
+    where b.id=new.booking_id
+      and b.service_type='express'
+      and b.vehicle_type='Motorcycle'
+  ) then
+    raise exception 'Parcel delivery state requires a motorcycle express booking';
+  end if;
+
+  select b.driver_id into v_driver
+  from public.bookings b
+  where b.id=new.booking_id;
+
+  v_pin:=lpad(
+    ((('x'||substr(encode(extensions.gen_random_bytes(4),'hex'),1,8))::bit(32)::bigint % 1000000))::text,
+    6,'0'
+  );
+
+  insert into private.parcel_delivery_state(
+    booking_id,customer_id,driver_id,delivery_pin,delivery_status
+  )
+  values(
+    new.booking_id,new.customer_id,v_driver,v_pin,
+    case when v_driver is null then 'awaiting_rider' else 'rider_assigned' end
+  )
+  on conflict(booking_id) do nothing;
+
+  return new;
+end
+$;
+
 drop policy if exists parcel_evidence_participants_read on public.parcel_delivery_evidence;
 create policy parcel_evidence_participants_read
 on public.parcel_delivery_evidence
