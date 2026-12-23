@@ -13449,7 +13449,7 @@ async function loadAdminLaunchReadiness(messageBox){
  body.style.cssText="display:grid;gap:12px;margin-top:12px";
  const headline=document.createElement("p");
  headline.style.cssText="font-weight:800;margin:0";
- headline.textContent="Ado-Ekiti first pilot: car rides "+(data.pilot_car_ride_ready?"ready for final human review":"blocked")+" · motorcycle parcels "+(data.pilot_motorcycle_parcel_ready?"ready for final human review":"blocked");
+ headline.textContent="Ado-Ekiti first pilot: car rides "+(data.pilot_car_ride_ready?"data checks complete · external approval still required":"NO-GO")+" · motorcycle parcels "+(data.pilot_motorcycle_parcel_ready?"data checks complete · external approval still required":"NO-GO");
  const metricGrid=document.createElement("div");
  metricGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px";
  const metricItems=[
