@@ -1,5 +1,34 @@
 begin;
 
+-- Keep the database gate closed by default. Installing this migration must
+-- never strand existing trips while the passenger UI is still feature-flagged off.
+create table if not exists private.timovo_feature_flags (
+  feature_key text primary key,
+  enabled boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table private.timovo_feature_flags enable row level security;
+revoke all on table private.timovo_feature_flags from public, anon, authenticated, service_role;
+insert into private.timovo_feature_flags(feature_key,enabled)
+values ('passenger_vehicle_approval',false)
+on conflict (feature_key) do nothing;
+
+create or replace function private.timovo_passenger_vehicle_approval_enabled()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select coalesce((
+    select f.enabled
+    from private.timovo_feature_flags f
+    where f.feature_key='passenger_vehicle_approval'
+  ),false);
+$function$;
+revoke all on function private.timovo_passenger_vehicle_approval_enabled()
+  from public,anon,authenticated,service_role;
+
 create table if not exists public.booking_vehicle_approvals (
   booking_id uuid primary key references public.bookings(id) on delete cascade,
   customer_id uuid not null references auth.users(id) on delete cascade,
@@ -31,6 +60,9 @@ declare
   v_booking public.bookings%rowtype;
   v_vehicle public.vehicles%rowtype;
 begin
+  if not private.timovo_passenger_vehicle_approval_enabled() then
+    raise exception 'Passenger vehicle confirmation is not enabled yet';
+  end if;
   if v_user is null or not private.timovo_session_is_active() then
     raise exception 'Sign in with your active TIMOVO session to review this vehicle'
       using errcode = '42501';
@@ -104,6 +136,9 @@ declare
   v_booking public.bookings%rowtype;
   v_decision public.booking_vehicle_approvals%rowtype;
 begin
+  if not private.timovo_passenger_vehicle_approval_enabled() then
+    raise exception 'Passenger vehicle confirmation is not enabled yet';
+  end if;
   if v_user is null or not private.timovo_session_is_active() then
     raise exception 'Sign in with your active TIMOVO session to view vehicle approval'
       using errcode = '42501';
@@ -141,6 +176,9 @@ security definer
 set search_path = pg_catalog
 as $function$
 begin
+  if not private.timovo_passenger_vehicle_approval_enabled() then
+    return new;
+  end if;
   if old.status = 'arrived' and new.status = 'in_progress' then
     if new.vehicle_id is null or not exists (
       select 1
