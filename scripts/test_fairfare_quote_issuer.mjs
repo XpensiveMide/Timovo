@@ -79,3 +79,9 @@ const offerUi=app.slice(app.indexOf('const commissionRate=Number(quote.commissio
 for(const part of ['quote.commissionRate','quote.requiredDriverNet','actualPlatformFee=Math.round(amount*commissionRate*100)/100','actualDriverNet=Math.round((amount-actualPlatformFee)*100)/100', 'Your estimated driver net'])
  assert.ok(app.includes(part),"Driver must see the actual fare commission and estimated net: "+part);
 assert.ok(offerUi.includes('actualDriverNet+0.001<requiredDriverNet'),"Fare offer must fail closed if the net amount is below required driver earnings.");
+
+const readinessMigration=readFileSync("supabase/migrations/20261223040430_tighten_fairfare_readiness_cost_profile_checks.sql","utf8").toLowerCase();
+for(const part of ["private.timovo_session_is_active()","public.admin_users","aal2","join public.vehicles","vehicle_access_type in ('owned','rented','financed','leased')","p.parcel_cost_per_kg","interval '72 hours'","revoke all on function public.admin_get_fairfare_readiness() from public, anon","grant execute on function public.admin_get_fairfare_readiness() to authenticated"])
+ assert.ok(readinessMigration.includes(part),"FairFare readiness RPC must preserve admin MFA and accurate operating-cost checks: "+part);
+for(const part of ['id="ffReadinessPanel"','id="ffReadinessRefresh"','db.rpc("admin_get_fairfare_readiness")','complete_approved_driver_cost_profiles','fresh_verified_fuel_price_records','external coordinate routing remains disabled'])
+ assert.ok(app.includes(part),"Admin FairFare readiness panel is missing: "+part);
