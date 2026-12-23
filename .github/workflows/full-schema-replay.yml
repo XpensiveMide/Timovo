@@ -129,7 +129,7 @@ jobs:
             20261216042651_enforce_driver_set_fares_only.sql \
             20261216043206_driver_quotes_are_single_final_fares.sql \
             20261223150000_passenger_vehicle_approval_gate.sql \
-            20261223160000_evidence_based_trip_no_show_disputes.sql \\
+            20261223160000_evidence_based_trip_no_show_disputes.sql \
             20261223170000_advanced_platform_foundations.sql
           do
             echo "Applying $migration to disposable local database"
