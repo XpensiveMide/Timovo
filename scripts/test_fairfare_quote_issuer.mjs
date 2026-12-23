@@ -39,6 +39,7 @@ assert.ok(quoteOfferMigration.includes("v_booking.service_type not in ('ride', '
 const accessMigration=readFileSync("supabase/migrations/20261223071000_vehicle_access_type_fairfare.sql","utf8").toLowerCase();
 for(const part of ["vehicle_access_type","owned","rented","financed","leased","check (vehicle_access_type in"]) assert.ok(accessMigration.includes(part),"Missing vehicle access classification: "+part);
 for(const part of ["How you access this vehicle","Owned (including fully paid-off)","Rented / daily or weekly hire","Financed / loan repayment","Leased","values.vehicle_access_type=costControls.vehicle_access_type.value"]) assert.ok(app.includes(part),"Missing driver vehicle access profile control: "+part);
+for(const part of ["Avoid double-counting","if that charge already covers wear or depreciation","Keep your time value separate from your additional target earnings"]) assert.ok(app.includes(part),"Missing FairFare cost-entry guidance: "+part);
 
 const motorcycleSource=readFileSync("supabase/functions/fairfare-motorcycle-quote/index.ts","utf8");
 for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","fairfare_consume_route_quota","fairfare_consume_motorcycle_route_monthly_quota","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
