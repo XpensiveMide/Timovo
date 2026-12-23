@@ -180,6 +180,72 @@ jobs:
           $check$;
           SQL
 
+      - name: Verify SECURITY DEFINER search paths and public RPC exposure
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            anon_definer_count integer;
+            no_search_path_count integer;
+            public_unprotected_count integer;
+            share_def text;
+          BEGIN
+            SELECT count(*) INTO no_search_path_count
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='public' AND p.prosecdef
+              AND NOT EXISTS (
+                SELECT 1 FROM unnest(coalesce(p.proconfig,'{}'::text[])) setting
+                WHERE setting LIKE 'search_path=%'
+              );
+            IF no_search_path_count <> 0 THEN
+              RAISE EXCEPTION 'Every public SECURITY DEFINER function must pin its search_path';
+            END IF;
+
+            SELECT count(*) INTO anon_definer_count
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='public' AND p.prosecdef
+              AND has_function_privilege('anon',p.oid,'EXECUTE');
+            IF anon_definer_count <> 1
+              OR NOT has_function_privilege('anon','public.get_public_trip_share(text)','EXECUTE') THEN
+              RAISE EXCEPTION 'Only the explicitly designed public trip-share SECURITY DEFINER RPC may be executable by anon';
+            END IF;
+
+            SELECT lower(pg_get_functiondef('public.get_public_trip_share(text)'::regprocedure)) INTO share_def;
+            IF position('set search_path to ''''' in share_def) = 0
+              OR position('token_hash=extensions.digest(p_token,''sha256'')' in share_def) = 0
+              OR position('t.revoked_at is null' in share_def) = 0
+              OR position('t.expires_at>pg_catalog.now()' in share_def) = 0
+              OR position('b.status in (''accepted'',''arrived'',''in_progress'')' in share_def) = 0 THEN
+              RAISE EXCEPTION 'Public trip-share RPC must retain empty search_path, hashed bearer tokens, expiry, revocation and active-trip checks';
+            END IF;
+
+            SELECT count(*) INTO public_unprotected_count
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public' AND c.relkind='r' AND c.relrowsecurity
+              AND NOT EXISTS (SELECT 1 FROM pg_policy pol WHERE pol.polrelid=c.oid)
+              AND (
+                has_table_privilege('anon',c.oid,'SELECT')
+                OR has_table_privilege('anon',c.oid,'INSERT')
+                OR has_table_privilege('anon',c.oid,'UPDATE')
+                OR has_table_privilege('anon',c.oid,'DELETE')
+                OR has_table_privilege('authenticated',c.oid,'SELECT')
+                OR has_table_privilege('authenticated',c.oid,'INSERT')
+                OR has_table_privilege('authenticated',c.oid,'UPDATE')
+                OR has_table_privilege('authenticated',c.oid,'DELETE')
+              );
+            IF public_unprotected_count <> 0 THEN
+              RAISE EXCEPTION 'Public RLS tables without policies must not grant direct client table access';
+            END IF;
+          END
+          $check$;
+          SQL
+
       - name: Apply and validate single-active-session security on full schema
         if: steps.source.outputs.available == 'true'
         shell: bash
