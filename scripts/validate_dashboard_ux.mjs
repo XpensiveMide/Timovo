@@ -44,7 +44,7 @@ for (const value of [
 for (const value of [
   "wrapDriverTools", "timovo-driver-disclosure", "Driver profile & onboarding",
   "Performance & weekly goals", "Completed trips & history", "Driver AI co-pilot",
-  "enhanceAdminNavigation", "ctControlTowerNav", "data-target-id", "More tools"
+  "enhanceAdminNavigation", "ctControlTowerNav", "data-target-id", "AI Operations", "Support Inbox"
 ]) requireText(value);
 
 // Journey details and optional actions use native disclosure controls.
