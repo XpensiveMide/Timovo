@@ -29,6 +29,11 @@ for (const part of [
 assert.ok(!source.includes("admin.schema(\"private\")"), "Private schema must not be accessed through exposed PostgREST schema.");
 console.log("FairFare quote issuer contract tests passed.");
 
+const quoteOfferMigration=readFileSync("supabase/migrations/20261223015100_fairfare_quote_enforced_offer_rpc.sql","utf8").toLowerCase();
+assert.ok(quoteOfferMigration.includes("v_quote.service_type is distinct from case"),"The offer RPC must bind quote service type to the booking.");
+assert.ok(quoteOfferMigration.includes("when v_booking.service_type = 'ride' then 'car_ride'"),"Car quotes must only authorize car ride bookings.");
+assert.ok(quoteOfferMigration.includes("when v_booking.service_type = 'express' then 'motorcycle_delivery'"),"Motorcycle quotes must only authorize express parcel bookings.");
+
 const motorcycleSource=readFileSync("supabase/functions/fairfare-motorcycle-quote/index.ts","utf8");
 for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","fairfare_consume_route_quota","fairfare_consume_motorcycle_route_monthly_quota","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
  assert.ok(motorcycleSource.includes(part),"Missing motorcycle quote safeguard: "+part);
