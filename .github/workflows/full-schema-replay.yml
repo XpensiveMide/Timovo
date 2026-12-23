@@ -13,6 +13,7 @@ on:
       - test/profile-persistence-trip-messaging
       - test/profile-avatar-phone-persistence
       - test/profile-two-stage-save
+      - feat/passenger-saved-places-mainline
     paths:
       - "scripts/test_local_supabase_auth_storage.py"
       - "scripts/test_passenger_vehicle_approval.mjs"
@@ -32,6 +33,9 @@ on:
       - "supabase/migrations/**"
       - "scripts/dump_public_schema.py"
       - "scripts/prepare_storage_schema_baseline.py"
+      - "scripts/test_passenger_saved_places_migration.py"
+      - "scripts/test_passenger_saved_places.mjs"
+      - "supabase/migrations/20261223190000_passenger_saved_places.sql"
   workflow_dispatch:
 
 permissions:
@@ -142,7 +146,8 @@ jobs:
             20261223150000_passenger_vehicle_approval_gate.sql \
             20261223160000_evidence_based_trip_no_show_disputes.sql \
             20261223170000_advanced_platform_foundations.sql \
-            20261223180000_optimize_auth_rls_initplans.sql
+            20261223180000_optimize_auth_rls_initplans.sql \\
+            20261223190000_passenger_saved_places.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
