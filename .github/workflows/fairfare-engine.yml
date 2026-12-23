@@ -1,16 +1,20 @@
-name: TIMOVO FairFare engine tests
+name: TIMOVO FairFare engine and route contract tests
 
 on:
   push:
     branches: [main]
     paths:
       - 'fairfare-engine.js'
+      - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
+      - 'scripts/test_fairfare_route_contract.mjs'
       - '.github/workflows/fairfare-engine.yml'
   pull_request:
     paths:
       - 'fairfare-engine.js'
+      - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
+      - 'scripts/test_fairfare_route_contract.mjs'
       - '.github/workflows/fairfare-engine.yml'
 
 permissions:
@@ -26,7 +30,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Syntax-check pricing engine
-        run: node --check fairfare-engine.js
+      - name: Syntax-check pricing and route modules
+        run: |
+          node --check fairfare-engine.js
+          node --check fairfare-route-contract.js
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs
+      - name: Run provider-neutral route contract tests
+        run: node scripts/test_fairfare_route_contract.mjs
