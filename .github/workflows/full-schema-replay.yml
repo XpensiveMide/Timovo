@@ -4,6 +4,7 @@ name: TIMOVO custom schema replay (feature branch only)
 on:
   push:
     branches:
+      - main
       - feat/vehicle-verification-foundation
       - release/safe-driver-discovery
       - feature/fair-fare-negotiation-mainline
@@ -12,6 +13,12 @@ on:
       - test/profile-persistence-trip-messaging
       - test/profile-avatar-phone-persistence
       - test/profile-two-stage-save
+    paths:
+      - "scripts/test_local_supabase_auth_storage.py"
+      - ".github/workflows/full-schema-replay.yml"
+      - "supabase/migrations/**"
+      - "scripts/dump_public_schema.py"
+      - "scripts/prepare_storage_schema_baseline.py"
   workflow_dispatch:
 
 permissions:
