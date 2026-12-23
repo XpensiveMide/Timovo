@@ -11996,6 +11996,77 @@ async function loadDriverVehiclesInternal() {
       }
     };
     edit.appendChild(save);item.appendChild(edit);
+
+    // FairFare vehicle operating-cost profile. Values are driver-entered;
+    // market prices and route conditions remain separately sourced inputs.
+    const costDetails=document.createElement("details");
+    costDetails.style.cssText="margin-top:2px;padding:10px 11px;border:1px solid #e2e8df;border-radius:11px;background:#f9faf6";
+    const costSummary=document.createElement("summary");
+    costSummary.textContent="FairFare · Vehicle operating costs";
+    costSummary.style.cssText="min-height:34px;display:flex;align-items:center;color:#315442;font-size:11px;font-weight:850;cursor:pointer";
+    costDetails.appendChild(costSummary);
+    const costIntro=document.createElement("p");
+    costIntro.className="muted";
+    costIntro.textContent="Enter realistic costs for this exact vehicle. These figures help TIMOVO estimate a protective fare floor; they do not change your approved vehicle status.";
+    costDetails.appendChild(costIntro);
+    const costFields=[
+      ["litres_per_100km","Fuel consumption (litres / 100 km)",0.1],
+      ["maintenance_per_km","Maintenance cost per km (₦)",1],
+      ["depreciation_per_km","Tyres and depreciation per km (₦)",1],
+      ["driver_time_value_per_hour","Your time value per hour (₦)",1],
+      ["trip_overhead","Other trip overhead (₦)",1],
+      ["target_driver_earnings","Target earnings for a trip (₦)",1]
+    ];
+    const costControls={};
+    costFields.forEach(([key,label,step])=>{
+      const wrap=document.createElement("label");wrap.className="field";
+      wrap.style.cssText="display:block;margin:8px 0;font-size:10px;font-weight:750;color:#506257";
+      wrap.textContent=label;
+      const input=document.createElement("input");input.type="number";input.min="0";input.step=String(step);
+      input.inputMode="decimal";input.autocomplete="off";input.placeholder=key==="litres_per_100km"?"e.g. 8.5":"Enter amount";
+      input.style.cssText="display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px";
+      wrap.appendChild(input);costDetails.appendChild(wrap);costControls[key]=input;
+    });
+    const costStatus=document.createElement("p");costStatus.className="muted";costStatus.setAttribute("aria-live","polite");
+    costStatus.textContent="Loading saved cost profile…";costDetails.appendChild(costStatus);
+    const costSave=document.createElement("button");costSave.type="button";costSave.className="secondary";
+    costSave.textContent="Save operating-cost profile";costSave.style.width="100%";
+    costDetails.appendChild(costSave);item.appendChild(costDetails);
+    (async()=>{
+      const profileOwner=currentUser?.id||null;
+      const {data:profile,error:profileError}=await db.from("vehicle_cost_profiles")
+        .select("litres_per_100km,maintenance_per_km,depreciation_per_km,driver_time_value_per_hour,trip_overhead,target_driver_earnings")
+        .eq("vehicle_id",v.id).maybeSingle();
+      if(!isCurrent()||currentUser?.id!==profileOwner||!costDetails.isConnected)return;
+      if(profileError){costStatus.textContent="Saved cost data could not be loaded. Check your connection; no values were changed.";costSave.disabled=true;return;}
+      costFields.forEach(([key])=>{costControls[key].value=profile?.[key]??"";});
+      costStatus.textContent=profile?"Saved profile loaded. Update it whenever your real operating costs change.":"No profile saved yet. Add your vehicle's real costs to begin.";
+      costSave.onclick=async()=>{
+        if(!profileOwner||currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver"){
+          costStatus.textContent="Sign in to your driver account again before saving.";return;
+        }
+        const values={};
+        for(const [key,label] of costFields){
+          const raw=costControls[key].value.trim();
+          const value=Number(raw);
+          if(raw===""||!Number.isFinite(value)||value<0||(key==="litres_per_100km"&&value<=0)){
+            costStatus.textContent="Enter a valid non-negative value for every field. Fuel consumption must be greater than zero.";return;
+          }
+          values[key]=value;
+        }
+        costSave.disabled=true;costSave.textContent="Saving…";
+        try{
+          if(currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver")return;
+          const {error:saveError}=await db.from("vehicle_cost_profiles").upsert({
+            driver_id:profileOwner,vehicle_id:v.id,...values,currency:"NGN",updated_at:new Date().toISOString()
+          },{onConflict:"vehicle_id"});
+          if(currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver")return;
+          if(saveError){costStatus.textContent="Profile was not saved. Check your connection and try again.";return;}
+          costStatus.textContent="Operating-cost profile saved for this vehicle.";
+        }catch(_){costStatus.textContent="Save could not be confirmed. Refresh and check before trying again.";}
+        finally{costSave.disabled=false;costSave.textContent="Save operating-cost profile";}
+      };
+    })();
     if(v.review_note){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+v.review_note;item.appendChild(note);}
     area.appendChild(item);
   });
