@@ -29,7 +29,7 @@ assert.ok(!source.includes("admin.schema(\"private\")"), "Private schema must no
 console.log("FairFare quote issuer contract tests passed.");
 
 const motorcycleSource=readFileSync("supabase/functions/fairfare-motorcycle-quote/index.ts","utf8");
-for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","fairfare_consume_route_quota","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
+for(const part of ["GOOGLE_ROUTES_COORDINATES_APPROVED","GOOGLE_ROUTES_BILLING_APPROVED","GOOGLE_ROUTES_NOTICE_PUBLISHED","GOOGLE_MAPS_ROUTES_API_KEY","fairfare_consume_route_quota","fairfare_consume_motorcycle_route_monthly_quota","travelMode:\"TWO_WHEELER\"","booking.service_type!==\"express\"","booking.journey_type!==\"local\"","booking_parcel_specs","parcel_handling_minutes","fairfare_fuel_prices","fairfare_store_quote","motorcycle_delivery","betaWarning","No fare was issued"])
  assert.ok(motorcycleSource.includes(part),"Missing motorcycle quote safeguard: "+part);
 assert.ok(!motorcycleSource.includes("driving-car"),"Motorcycle pricing must not use car routing.");
 const parcelMigration=readFileSync("supabase/migrations/20261223053000_motorcycle_parcel_booking_protection.sql","utf8").toLowerCase();
@@ -47,3 +47,7 @@ assert.ok(recipientPhoneMigration.includes("booking_parcel_recipient_phone_ng"),
 assert.ok(app.includes("booking_parcel_recipient_contacts"),"Assigned delivery rider must receive recipient contact details.");
 assert.ok(app.includes("expressTripIds"),"Recipient contact reads must be limited to assigned Express trips.");
 assert.ok(parcelMigration.toLowerCase().includes("parcel_recipient_visible_to_customer_or_assigned_driver"),"Recipient contact RLS must restrict access to the customer and assigned driver.");
+
+const motorcycleQuotaMigration=readFileSync("supabase/migrations/20261223055000_fairfare_motorcycle_monthly_quota.sql","utf8").toLowerCase();
+for(const part of ["fairfare_motorcycle_route_monthly_usage","request_count <= 700","fairfare_consume_motorcycle_route_monthly_quota","request_count<700","grant execute","to authenticated"])
+ assert.ok(motorcycleQuotaMigration.includes(part),"Missing motorcycle monthly cost-control safeguard: "+part);
