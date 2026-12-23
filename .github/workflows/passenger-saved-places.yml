@@ -23,6 +23,22 @@ permissions:
 jobs:
   passenger-saved-places:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,3 +53,9 @@ jobs:
         run: node scripts/test_passenger_saved_places.mjs
       - name: Test saved-place database security contract
         run: python scripts/test_passenger_saved_places_migration.py
+      - name: Create isolated Auth and profile fixture
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f scripts/test_passenger_saved_places_fixture.sql
+      - name: Apply saved-place migration to disposable PostgreSQL
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261223190000_passenger_saved_places.sql
+      - name: Verify saved-place RLS, role and ten-place limit
+        run: psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f scripts/test_passenger_saved_places_rls.sql
