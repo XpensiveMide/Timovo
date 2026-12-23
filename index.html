@@ -11655,6 +11655,40 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       const deliveredButton=document.createElement("button");deliveredButton.type="button";deliveredButton.className="primary";deliveredButton.textContent="Confirm recipient handover";
       const pinInput=document.createElement("input");pinInput.inputMode="numeric";pinInput.maxLength=6;pinInput.placeholder="6-digit recipient PIN";pinInput.setAttribute("aria-label","Recipient delivery PIN");
       deliveredButton.onclick=async()=>{if(!isCurrent()||deliveredButton.disabled)return;if(!/^\\d{6}$/.test(pinInput.value.trim())){deliveryStatus.textContent="Enter the six-digit PIN supplied by the recipient.";return;}deliveredButton.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:"delivered",p_delivery_pin:pinInput.value.trim()});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Handover could not be confirmed. Please refresh and try again.";return;}if(result.data?.ok===false){deliveryStatus.textContent=result.data.code==="PIN_LOCKED"?"Delivery PIN locked after five failed attempts. Contact TIMOVO support.":`Incorrect recipient PIN. ${result.data.attemptsRemaining} attempt(s) remaining.`;return;}deliveryStatus.textContent="Recipient PIN verified. Parcel delivery confirmed.";pinInput.disabled=true;deliveredButton.remove();}finally{if(isCurrent()&&deliveredButton.isConnected)deliveredButton.disabled=false;}};
+      const evidenceHeading=document.createElement("strong");evidenceHeading.textContent="Private parcel evidence";
+      const evidenceHelp=document.createElement("p");evidenceHelp.className="muted";evidenceHelp.textContent="Capture the parcel condition or handover photo when appropriate. Evidence is private to this trip's participants and authorised support staff.";
+      const evidenceType=document.createElement("select");evidenceType.setAttribute("aria-label","Parcel evidence type");
+      [["parcel_pickup","Parcel collected"],["parcel_condition","Parcel condition"],["recipient_handover","Recipient handover"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;evidenceType.appendChild(option);});
+      const evidenceFile=document.createElement("input");evidenceFile.type="file";evidenceFile.accept="image/jpeg,image/png,image/webp,image/heic";evidenceFile.setAttribute("aria-label","Take or choose parcel evidence photo");evidenceFile.setAttribute("capture","environment");
+      const evidenceUpload=document.createElement("button");evidenceUpload.type="button";evidenceUpload.className="secondary";evidenceUpload.textContent="Upload private evidence photo";
+      const evidenceStatus=document.createElement("p");evidenceStatus.className="muted";evidenceStatus.setAttribute("aria-live","polite");
+      evidenceUpload.onclick=async()=>{
+       if(!isCurrent()||evidenceUpload.disabled)return;
+       const file=evidenceFile.files?.[0];
+       if(!file){evidenceStatus.textContent="Choose or take a parcel photo first.";return;}
+       if(!["image/jpeg","image/png","image/webp","image/heic"].includes(file.type)||file.size<1||file.size>5242880){evidenceStatus.textContent="Use a JPEG, PNG, WebP or HEIC image up to 5 MB.";return;}
+       if(!window.crypto?.subtle){evidenceStatus.textContent="Secure evidence hashing is unavailable on this device. Try again in a supported secure browser.";return;}
+       evidenceUpload.disabled=true;evidenceStatus.textContent="Securing and uploading evidence…";
+       let uploadedPath=null;
+       try{
+        const digest=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
+        if(!isCurrent())return;
+        const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+        const path=trip.id+"/"+driverId+"/"+crypto.randomUUID();
+        const {data:uploadData,error:uploadError}=await db.storage.from("parcel-delivery-evidence").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        uploadedPath=uploadData.path;
+        if(!isCurrent())return;
+        const {error:recordError}=await db.from("parcel_delivery_evidence").insert({booking_id:trip.id,uploaded_by:driverId,evidence_type:evidenceType.value,object_path:uploadedPath,mime_type:file.type,file_size_bytes:file.size,sha256_hex:hash});
+        if(recordError)throw recordError;
+        evidenceStatus.textContent="Private evidence securely recorded for this trip.";
+        evidenceFile.value="";
+       }catch(error){
+        if(uploadedPath){try{await db.storage.from("parcel-delivery-evidence").remove([uploadedPath]);}catch(cleanupError){}}
+        if(isCurrent())evidenceStatus.textContent="Evidence could not be saved. Check your connection and assigned-trip status, then retry.";
+       }finally{if(isCurrent()&&evidenceUpload.isConnected)evidenceUpload.disabled=false;}
+      };
+      deliveryPanel.append(evidenceHeading,evidenceHelp,evidenceType,evidenceFile,evidenceUpload,evidenceStatus);
       deliveryPanel.append(deliveryStatus,deliveryActions,pinInput,deliveredButton);card.appendChild(deliveryPanel);
     }
     const passengerCheck=document.createElement("p");passengerCheck.className="muted";
