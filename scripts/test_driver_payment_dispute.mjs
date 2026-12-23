@@ -89,3 +89,8 @@ assert.ok(payoutReadLock.includes("drop policy if exists admin_reads_payout_tran
 assert.ok(payoutReadLock.includes("drop policy if exists admin_reads_payout_recipients"),"Admin bank-recipient reads must not bypass MFA.");
 assert.ok(!recipientMigration.toLowerCase().includes("account_number text"),"Do not store full bank account numbers in TIMOVO.");
 assert.ok(recipientFn.includes("accountNumberLast4")&&recipientFn.includes("account.slice(-4)"),"Only masked bank account details should be returned to the client.");
+
+const finalizeFn=readFileSync("supabase/functions/admin-finalize-driver-payout/index.ts","utf8");
+for(const part of ["admin_list_driver_payout_transfers","transfer/finalize_transfer","transfer/verify/","tx?.reference!==row.reference","tx?.recipient?.recipient_code!==recipient.recipient_code","record_paystack_driver_transfer_event"])
+ assert.ok(finalizeFn.includes(part),"Missing OTP payout safeguard: "+part);
+assert.ok(app.includes("admin-finalize-driver-payout"),"Admin dashboard must provide OTP transfer approval.");
