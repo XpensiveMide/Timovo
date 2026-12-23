@@ -8702,6 +8702,32 @@ function addTripSafetyReport(container,bookingId){
  panel.append(heading,emergency,note,category,description,dangerWrap,submit,status,history);
  container.appendChild(panel);
  void loadHistory();
+ void addTripNoShowReport(container,bookingId);
+}
+
+async function addTripNoShowReport(container,bookingId){
+ const reporterId=currentUser?.id||null,role=window.timovoAccountRole;
+ if(!reporterId||!["passenger","driver"].includes(role))return;
+ try{
+  const {data:booking,error}=await db.from("bookings").select("id,status,driver_id,customer_id,driver_arrived_at,created_at,scheduled_at").eq("id",bookingId).maybeSingle();
+  if(error||!booking||currentUser?.id!==reporterId)return;
+  const now=Date.now();
+  const passengerEligible=role==="passenger"&&booking.customer_id===reporterId&&booking.driver_id&&booking.status==="accepted"&&!booking.driver_arrived_at&&now>=new Date(booking.scheduled_at||booking.created_at).getTime()+15*60*1000;
+  const driverEligible=role==="driver"&&booking.driver_id===reporterId&&booking.status==="arrived"&&booking.driver_arrived_at&&now>=new Date(booking.driver_arrived_at).getTime()+5*60*1000;
+  if(!passengerEligible&&!driverEligible)return;
+  const panel=document.createElement("div");panel.className="offeritem";panel.style.margin="10px 0";
+  const title=document.createElement("strong");title.textContent="Report a trip no-show";
+  const note=document.createElement("p");note.className="muted";
+  note.textContent=passengerEligible?"Your assigned driver has not marked arrival after the 15-minute arrival window.":"You have marked arrival and waited at least five minutes. A recent location update near pickup is required.";
+  const details=document.createElement("textarea");details.rows=2;details.maxLength=1200;details.placeholder="Briefly describe what happened (10–1,200 characters).";details.style.cssText="width:100%;padding:10px;border:1px solid #dce2e9;border-radius:10px";
+  const submit=document.createElement("button");submit.type="button";submit.className="secondary";submit.textContent="Submit no-show report";
+  const status=document.createElement("p");status.className="muted";
+  const history=document.createElement("p");history.className="muted";
+  const refreshHistory=async()=>{const result=await db.rpc("get_my_trip_no_show_reports");if(result.error||currentUser?.id!==reporterId)return;const rows=(Array.isArray(result.data)?result.data:[]).filter(row=>row.booking_id===bookingId);history.textContent=rows.length?"Report status: "+rows.map(row=>String(row.status||"open").toUpperCase()+(row.outcome?" · "+row.outcome:" ")).join("; "):"No report history yet.";};
+  submit.onclick=async()=>{if(currentUser?.id!==reporterId){status.textContent="Your account changed. Refresh before submitting.";return;}const statement=details.value.trim();if(statement.length<10||statement.length>1200){status.textContent="Please enter at least 10 characters.";return;}if(!confirm("Submit this no-show report for review? No automatic fee, cancellation or penalty will be applied."))return;submit.disabled=true;status.textContent="Submitting report…";try{const {data,error}=await db.rpc("submit_trip_no_show_report",{p_booking_id:bookingId,p_statement:statement});if(currentUser?.id!==reporterId)return;if(error){status.textContent=error.message||"The report could not be submitted.";return;}status.textContent="Report received. Reference: "+data.report_id+". It will be reviewed; no automatic fee or penalty is applied.";details.value="";await refreshHistory();}catch(_){status.textContent="We could not confirm the report. Check report history before retrying.";}finally{if(currentUser?.id===reporterId)submit.disabled=false;}};
+  await refreshHistory();if(currentUser?.id!==reporterId)return;
+  panel.append(title,note,details,submit,status,history);container.appendChild(panel);
+ }catch(_){/* Preserve trip usability when eligibility cannot be checked. */}
 }
 
 function requestCancellationReason(role){
