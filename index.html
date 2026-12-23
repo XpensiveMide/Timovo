@@ -12975,10 +12975,12 @@ function enhanceTimovoControlTower(){
   if(!cancelStatus||!cancelRows||!disputeStatus||!disputeRows)return;
   cancelStatus.textContent="Loading cancellation reviews…";disputeStatus.textContent="Loading payment disputes…";
   const compensationStatus=document.getElementById("adminCompensationStatus"),compensationRows=document.getElementById("adminCompensationRows");
-  const [cancellations,disputes,compensations]=await Promise.all([
+  const payoutTransferStatus=document.getElementById("adminPayoutTransferStatus"),payoutTransferRows=document.getElementById("adminPayoutTransferRows");
+  const [cancellations,disputes,compensations,payoutTransfers]=await Promise.all([
    db.rpc("admin_list_driver_cancellation_reviews",{p_limit:100}),
    db.rpc("admin_list_driver_payment_disputes",{p_limit:100}),
-   db.rpc("admin_list_driver_cancellation_compensations",{p_limit:100})
+   db.rpc("admin_list_driver_cancellation_compensations",{p_limit:100}),
+   db.rpc("admin_list_driver_payout_transfers",{p_limit:100})
   ]);
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized"))return;
   cancelRows.innerHTML="";
@@ -13027,9 +13029,11 @@ function enhanceTimovoControlTower(){
    else{
     const records=compensations.data||[];compensationStatus.textContent=records.length+" compensation record(s).";
     if(!records.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No compensation decisions recorded.";compensationRows.appendChild(empty);}
-    records.forEach(item=>{const card=document.createElement("article");card.className="bookingitem";const heading=document.createElement("strong");heading.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · "+String(item.decision_status).toUpperCase();const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver "+String(item.driver_id).slice(0,8)+" · "+(item.amount===null?"No amount":"₦"+Number(item.amount).toLocaleString("en-NG"))+" · "+item.decision_note;card.append(heading,detail);if(item.provider_reference){const paid=document.createElement("p");paid.className="muted";paid.textContent="Verified payment "+item.provider_reference+" · "+(item.paid_at?new Date(item.paid_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"");card.appendChild(paid);}compensationRows.appendChild(card);});
+    const transferRecords=payoutTransfers.data||[];
+    records.forEach(item=>{const card=document.createElement("article");card.className="bookingitem";const heading=document.createElement("strong");heading.textContent="Booking "+String(item.booking_id).slice(0,8).toUpperCase()+" · "+String(item.decision_status).toUpperCase();const detail=document.createElement("p");detail.className="muted";detail.textContent="Driver "+String(item.driver_id).slice(0,8)+" · "+(item.amount===null?"No amount":"₦"+Number(item.amount).toLocaleString("en-NG"))+" · "+item.decision_note;card.append(heading,detail);if(item.provider_reference){const paid=document.createElement("p");paid.className="muted";paid.textContent="Verified payment "+item.provider_reference+" · "+(item.paid_at?new Date(item.paid_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"");card.appendChild(paid);}if(item.decision_status==="approved"&&!transferRecords.some(t=>t.compensation_id===item.id)){const prepare=document.createElement("button");prepare.type="button";prepare.className="secondary";prepare.textContent="Prepare transfer reference (does not send money)";prepare.addEventListener("click",async()=>{prepare.disabled=true;const {data,error}=await db.rpc("admin_prepare_cancellation_compensation_transfer",{p_compensation_id:item.id});prepare.disabled=false;if(error){compensationStatus.textContent="Could not prepare transfer: "+error.message;return;}const ref=data?.[0]?.transfer_reference||data?.transfer_reference||"Prepared";compensationStatus.textContent="Transfer reference prepared: "+ref+". No funds have been sent.";await loadDriverProtectionQueues();});card.appendChild(prepare);}compensationRows.appendChild(card);});
    }
   }
+  if(payoutTransferStatus&&payoutTransferRows){payoutTransferRows.replaceChildren();if(payoutTransfers.error)payoutTransferStatus.textContent="Transfer queue unavailable. Confirm administrator MFA.";else{const items=payoutTransfers.data||[];payoutTransferStatus.textContent=items.length+" transfer request(s). Preparing a reference does not initiate a payment.";if(!items.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No transfer requests prepared.";payoutTransferRows.appendChild(empty);}items.forEach(t=>{const card=document.createElement("article");card.className="bookingitem";const title=document.createElement("strong");title.textContent=String(t.purpose).replaceAll("_"," ")+" · "+String(t.status).toUpperCase();const detail=document.createElement("p");detail.className="muted";detail.textContent="₦"+(Number(t.amount_kobo)/100).toLocaleString("en-NG")+" · "+t.reference;card.append(title,detail);payoutTransferRows.appendChild(card);});}}
   disputeRows.innerHTML="";
   if(disputes.error)disputeStatus.textContent="Payment disputes could not be loaded. Confirm administrator MFA.";
   else{
