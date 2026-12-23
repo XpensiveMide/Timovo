@@ -112,7 +112,7 @@ create table if not exists private.parcel_delivery_stops (
  booking_id uuid not null references public.bookings(id) on delete cascade,
  stop_number smallint not null check(stop_number between 1 and 10),
  recipient_name text not null check(char_length(btrim(recipient_name)) between 2 and 100),
- recipient_phone text not null check(recipient_phone ~ '^\\+[1-9][0-9]{7,14}$'),
+ recipient_phone text not null check(recipient_phone ~ '^\+[1-9][0-9]{7,14}$'),
  address_text text not null check(char_length(btrim(address_text)) between 5 and 300),
  stop_status text not null default 'pending' check(stop_status in ('pending','picked_up','delivered','failed','skipped')),
  proof_reference uuid,
