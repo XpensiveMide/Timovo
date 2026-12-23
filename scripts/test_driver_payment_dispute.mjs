@@ -121,3 +121,21 @@ for(const part of [
  "round(v_net*100)::bigint",
  "revoke all on function public.admin_prepare_trip_earnings_payout"
 ]) assert.ok(tripEarningsMigration.includes(part),"Missing trip-earnings payout safeguard: "+part);
+
+const tripEarningsReconcile=readFileSync("supabase/migrations/20261223062000_reconcile_trip_earnings_payouts.sql","utf8").toLowerCase();
+for(const part of [
+ "create table if not exists public.driver_payout_reversals",
+ "alter table public.driver_payout_ledger",
+ "check (provider_status in ('success','reversed'))",
+ "revoke all on public.driver_payout_reversals from public,anon,authenticated",
+ "coalesce(auth.role(),'')<>'service_role'",
+ "v_transfer.purpose='trip_earnings'",
+ "v_booking.status<>'completed'",
+ "v_payment.status<>'succeeded'",
+ "v_payment.amount_refunded<>0",
+ "v_transfer.amount_kobo<>round(v_transfer.driver_net*100)::bigint",
+ "insert into public.driver_payout_ledger",
+ "set provider_status='reversed'",
+ "insert into public.driver_payout_reversals",
+ "revoke all on function public.record_paystack_driver_transfer_event"
+]) assert.ok(tripEarningsReconcile.includes(part),"Missing verified payout reconciliation safeguard: "+part);
