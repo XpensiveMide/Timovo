@@ -60,11 +60,16 @@ Deno.serve(async (req) => {
     const reference = String(data.reference ?? "");
     if (!/^[a-z0-9_-]{16,50}$/.test(reference)) return new Response("Invalid transfer reference", { status: 400 });
     const { data: transfer, error: transferError } = await admin.from("driver_payout_transfers")
-      .select("reference,amount_kobo,currency,status,purpose,compensation_id").eq("reference", reference).maybeSingle();
+      .select("reference,amount_kobo,currency,status,purpose,compensation_id,driver_id").eq("reference", reference).maybeSingle();
     if (transferError || !transfer) return new Response("Unknown driver transfer reference", { status: 404 });
+    const { data: recipient, error: recipientError } = await admin.from("driver_payout_recipients")
+      .select("recipient_code,status").eq("driver_id", transfer.driver_id).maybeSingle();
+    if (recipientError || !recipient || recipient.status !== "active") return new Response("Verified payout recipient unavailable", { status: 409 });
     const verifyResponse = await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${secretKey}` },
-    });
+      signal: AbortSignal.timeout(10000),
+    }).catch(() => null);
+    if (!verifyResponse) return new Response("Paystack verification unavailable", { status: 503 });
     const verification = await verifyResponse.json().catch(() => ({}));
     const tx = verification?.data;
     const expectedStatus = transferEvents[event.event];
@@ -72,6 +77,7 @@ Deno.serve(async (req) => {
     if (!verifyResponse.ok || verification?.status !== true ||
       tx?.reference !== reference || tx?.status !== expectedStatus ||
       tx?.currency !== transfer.currency || Number(tx?.amount) !== Number(transfer.amount_kobo) ||
+      tx?.recipient?.recipient_code !== recipient.recipient_code ||
       (tx?.domain && tx.domain !== expectedDomain)) {
       return new Response("Paystack transfer verification mismatch", { status: 409 });
     }
