@@ -11,7 +11,7 @@ assert.match(migration,/operating_state/);
 assert.match(migration,/interval '6 hours'/);
 assert.match(migration,/privacy_threshold',3/);
 assert.match(migration,/case when v_total<3 then 'insufficient'/);
-assert.match(migration,/pickup|latitude|longitude/i);
+assert.doesNotMatch(migration,/pickup_latitude|pickup_longitude|destination_latitude|destination_longitude/);
 assert.match(migration,/revoke all on function public\.driver_get_local_demand_pulse\(\) from public,anon/i);
 assert.match(migration,/grant execute on function public\.driver_get_local_demand_pulse\(\) to authenticated/i);
 assert.match(html,/id="driverDemandInsights"/);
