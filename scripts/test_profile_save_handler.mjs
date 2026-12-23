@@ -302,7 +302,7 @@ function makeHarness(overrides = {}) {
     latestProfileLoad:0,profilePhotoUploadGeneration:0,latestNotificationsLoad:0,latestChatLoad:0,latestPassengerBookingsLoad:0,
     latestDriverDashboardLoad:0,latestDriverActiveTripsLoad:0,latestDriverOpenBookingsLoad:0,
     latestDriverVerificationDocumentRequest:0,latestDriverVehicleListRequest:0,latestDriverVehicleDocumentRequest:0,
-    timovoTrustedContacts:["old"],currentProfileAvatarUrl:"https://old-account.invalid/avatar.jpg",
+    latestTrustedContactsLoad:0,timovoTrustedContacts:["old"],currentProfileAvatarUrl:"https://old-account.invalid/avatar.jpg",
     profileLoadedUserId:"old-user",sharedLocationBookingIds:new Set(["old"]),
     document:{
       getElementById(id){return nodes.get(id)||null;},
