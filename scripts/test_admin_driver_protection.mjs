@@ -18,3 +18,9 @@ console.log("Admin driver protection review contract tests passed.");
 const paidGuard=readFileSync("supabase/migrations/20261223030500_block_paid_dispute_closure_without_payout_ledger.sql","utf8").toLowerCase();
 assert.ok(paidGuard.includes("driver-paid closure is unavailable until timovo has a verified payout record"),"Do not allow a paid closure without a verified payout ledger.");
 assert.ok(!app.includes('["resolved_driver_paid","Resolved · driver paid (reference required)"]'),"Admin UI must not offer unverified paid closure.");
+
+const cancellationFix=readFileSync("supabase/migrations/20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql","utf8").toLowerCase();
+assert.ok(cancellationFix.includes("old.driver_id is not null"),"Cancellation capture must use the pre-cancellation assigned driver.");
+assert.ok(!cancellationFix.includes("new.driver_id is not null"),"Cancellation capture must still work if cancellation clears the assignment.");
+assert.ok(cancellationFix.includes("new.cancelled_by"),"Cancellation actor must not be guessed from the passenger account.");
+assert.ok(cancellationFix.includes("alter column cancelled_by drop not null"),"Unknown cancellation actor must not block cancellation.");
