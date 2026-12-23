@@ -15,6 +15,9 @@ on:
       - 'supabase/functions/fairfare-quote/**'
       - 'scripts/test_fairfare_quote_issuer.mjs'
       - 'scripts/test_driver_payment_dispute.mjs'
+      - 'scripts/test_admin_driver_protection.mjs'
+      - 'supabase/migrations/*driver_protection*'
+      - 'supabase/migrations/*driver_payment*'
       - 'supabase/migrations/*driver*'
       - 'index.html'
       - '.github/workflows/fairfare-engine.yml'
@@ -62,3 +65,5 @@ jobs:
         run: node scripts/test_fairfare_quote_issuer.mjs
       - name: Run driver payment dispute contract tests
         run: node scripts/test_driver_payment_dispute.mjs
+      - name: Run admin driver protection contract tests
+        run: node scripts/test_admin_driver_protection.mjs
