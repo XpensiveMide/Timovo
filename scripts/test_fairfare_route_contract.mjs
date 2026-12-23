@@ -37,5 +37,7 @@ assert.throws(() => normalizeRoute({ ...valid, distanceMeters: 0 }, now), /posit
 assert.throws(() => normalizeRoute({ ...valid, updatedAt: new Date(now - 25 * 3600000).toISOString() }, now), /stale/);
 assert.throws(() => normalizeRoute({ ...valid, origin: { latitude: 200, longitude: 5 } }, now), /coordinates/);
 assert.throws(() => normalizeRoute({ ...valid, source: "" }, now), /source identifier/);
-assert.throws(() => normalizeRoute({ ...valid, traffic: { updatedAt: new Date(now + 1000).toISOString(), durationSeconds: 1 } }, now), /never/);
+const futureTraffic = normalizeRoute({ ...valid, traffic: { updatedAt: new Date(now + 1000).toISOString(), durationSeconds: 1 } }, now);
+assert.equal(futureTraffic.traffic, null);
+assert.equal(futureTraffic.durationMin, 30);
 console.log("FairFare route-contract tests passed.");
