@@ -14841,6 +14841,70 @@ async function loadAdminDashboard() {
 
   area.innerHTML = "";
 
+  // City-by-city driver supply control: recruitment counts are separated from
+  // drivers who have actually cleared every operational readiness check.
+  const supplyPanel = document.createElement("section");
+  supplyPanel.className = "panel";
+  supplyPanel.style.margin = "12px 0";
+  const supplyTitle = document.createElement("h3");
+  supplyTitle.textContent = "Driver supply & operating coverage";
+  const supplyIntro = document.createElement("p");
+  supplyIntro.className = "muted";
+  supplyIntro.textContent = "Recruitment is not the same as dispatch capacity. Only approved drivers with current identity, licence, approved insured vehicle and an active operating town count as ready.";
+  const supplyGrid = document.createElement("div");
+  supplyGrid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:12px 0";
+  const readyDrivers = drivers.filter(driver => {
+    const r = readinessByDriver.get(driver.id);
+    return !!r && r.application && r.identity && r.licence && r.vehicle && r.arrangement &&
+      r.location && !r.vehicleArrangementConflict;
+  });
+  const supplyMetrics = [
+    ["Applicants", drivers.length],
+    ["Approved", drivers.filter(driver => driver.verification_status === "approved").length],
+    ["Pending review", drivers.filter(driver => driver.verification_status === "pending").length],
+    ["Ready for dispatch", readyDrivers.length],
+    ["Online now", drivers.filter(driver => driver.is_available && readyDrivers.some(ready => ready.id === driver.id)).length]
+  ];
+  supplyMetrics.forEach(([label,value]) => {
+    const tile = document.createElement("div");
+    tile.style.cssText = "padding:12px;border:1px solid #e3e9e5;border-radius:12px;background:#f8faf7";
+    const number = document.createElement("strong");
+    number.style.cssText = "display:block;font-size:22px;color:#10232d";
+    number.textContent = String(value);
+    const caption = document.createElement("small");
+    caption.className = "muted";
+    caption.textContent = label;
+    tile.append(number,caption);
+    supplyGrid.appendChild(tile);
+  });
+  const areaDetails = document.createElement("details");
+  areaDetails.className = "bookingitem";
+  areaDetails.style.margin = "8px 0";
+  const areaSummary = document.createElement("summary");
+  const activeSupplyAreas = (nationalLocations || []).filter(location => location.is_active);
+  areaSummary.textContent = "Active service-town supply map · " + activeSupplyAreas.length + " towns";
+  areaSummary.style.cssText = "cursor:pointer;font-weight:800";
+  const areaList = document.createElement("div");
+  areaList.style.cssText = "display:grid;gap:7px;margin-top:12px";
+  activeSupplyAreas.slice().sort((a,b) => a.state.localeCompare(b.state) || a.city.localeCompare(b.city)).forEach(location => {
+    const localApplicants = drivers.filter(driver => driver.operating_state === location.state && driver.operating_city === location.city);
+    const localReady = localApplicants.filter(driver => readyDrivers.some(ready => ready.id === driver.id)).length;
+    const line = document.createElement("div");
+    line.style.cssText = "display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;border:1px solid #edf0ed;border-radius:9px";
+    const place = document.createElement("span");
+    place.textContent = location.city + ", " + location.state;
+    const count = document.createElement("strong");
+    count.textContent = localReady + " ready · " + localApplicants.length + " applicant(s)";
+    line.append(place,count);
+    areaList.appendChild(line);
+  });
+  const supplyFootnote = document.createElement("p");
+  supplyFootnote.className = "muted";
+  supplyFootnote.textContent = "Zero-ready towns remain recruitment or service-planning priorities. Do not activate rides or parcel dispatch solely because a town appears in this directory; confirm legal approvals, insurance, fuel data, rider/driver coverage, support and emergency arrangements first.";
+  areaDetails.append(areaSummary,areaList);
+  supplyPanel.append(supplyTitle,supplyIntro,supplyGrid,areaDetails,supplyFootnote);
+  area.appendChild(supplyPanel);
+
   if (!drivers.length) {
     const emptyPanel = document.createElement("section");
     emptyPanel.className = "panel";
