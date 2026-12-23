@@ -91,3 +91,13 @@ for(const part of ["fuel_coverage_gaps","cross join (values ('petrol'::text),('d
  assert.ok(fuelCoverageMigration.includes(part),"FairFare readiness must identify city-level stale or missing fuel data: "+part);
 for(const part of ["data.fuel_coverage_gaps","active-city fuel coverage gaps","missing fresh:","google routes coordinate/privacy"])
  assert.ok(app.toLowerCase().includes(part.toLowerCase()),"Admin readiness must expose actionable city fuel gaps and provider gates: "+part);
+
+const fuelWritePolicyMigration=readFileSync("supabase/migrations/20261223040600_remove_legacy_non_mfa_fairfare_fuel_write_policies.sql","utf8").toLowerCase();
+for(const weakPolicy of ['timovo admins can insert fairfare fuel prices','timovo admins can update fairfare fuel prices','timovo admins can delete fairfare fuel prices'])
+ assert.ok(fuelWritePolicyMigration.includes('drop policy if exists "'+weakPolicy+'"'),"Legacy non-MFA FairFare fuel write policy must be removed: "+weakPolicy);
+const restrictiveSessionMigration=readFileSync("supabase/migrations/20261223040700_make_fairfare_session_policies_restrictive.sql","utf8").toLowerCase();
+for(const part of ["on public.fairfare_fuel_prices as restrictive for all to authenticated","on public.vehicle_cost_profiles as restrictive for all to authenticated","private.timovo_session_is_active()"])
+ assert.ok(restrictiveSessionMigration.includes(part),"FairFare session protection must be restrictive rather than permissive: "+part);
+const mfaFuelWriteMigration=readFileSync("supabase/migrations/20261223040800_restore_mfa_gated_fairfare_fuel_admin_writes.sql","utf8").toLowerCase();
+for(const part of ["as permissive for insert to authenticated","as permissive for update to authenticated","as permissive for delete to authenticated","auth.jwt()->>'aal','aal1')='aal2'","verified_by=auth.uid()","public.admin_users","private.timovo_session_is_active()"])
+ assert.ok(mfaFuelWriteMigration.includes(part),"FairFare fuel writes must require an active MFA admin session: "+part);
