@@ -20,4 +20,5 @@ assert.ok(icon.includes('<path'));
 assert.ok(icon.includes('aria-label="TIMOVO forward route symbol"'));
 assert.ok(icon.includes('M112 348 224 236 300 312 410 202'),'The forward-route symbol must be present.');
 assert.ok(html.includes('aria-label="TIMOVO forward route symbol"'),'The header mark must use the approved forward-route symbol.');
+assert.ok(html.includes('M112 348 224 236 300 312 410 202'),'The website header must use the same forward-route geometry as the app icon.');
 console.log('TIMOVO installable app checks passed.');
