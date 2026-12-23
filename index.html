@@ -12394,7 +12394,7 @@ async function loadDriverVehiclesInternal() {
     costDetails.appendChild(costSummary);
     const costIntro=document.createElement("p");
     costIntro.className="muted";
-    costIntro.textContent="Enter realistic costs for this exact vehicle, including your own traffic, pickup-wait and extra-fuel buffers. TIMOVO does not pretend to have live traffic data; these buffers are your estimates and can be updated as conditions change."
+    costIntro.textContent="Enter realistic costs for this exact vehicle. Avoid double-counting: include the per-trip rental, lease, finance or owner charge in vehicle access cost; if that charge already covers wear or depreciation, do not add the same amount again under tyres and depreciation. For an owned vehicle, include a fair per-km allowance for tyres and loss of vehicle value. Keep your time value separate from your additional target earnings. Add your own traffic, pickup-wait and extra-fuel buffers; TIMOVO does not claim to have live traffic data."
     costDetails.appendChild(costIntro);
     const costFields=[
       ["litres_per_100km","Fuel consumption (litres / 100 km)",0.1],
