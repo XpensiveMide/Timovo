@@ -49,6 +49,12 @@ Deno.serve(async (req: Request) => {
   const paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY");
   if(!paystackKey) return response({error:"Paystack payout service is not configured. No bank details were saved."},503,origin);
   const headers={Authorization:`Bearer ${paystackKey}`,"Content-Type":"application/json"};
+  if(action==="banks"){
+    const banksResponse=await fetch("https://api.paystack.co/bank?currency=NGN&perPage=100",{headers:{Authorization:`Bearer ${paystackKey}`},signal:AbortSignal.timeout(10000)});
+    const banksData=await banksResponse.json().catch(()=>({}));
+    if(!banksResponse.ok||banksData.status!==true||!Array.isArray(banksData.data)) return response({error:"Bank list is temporarily unavailable"},502,origin);
+    return response({banks:banksData.data.filter((b:Record<string,unknown>)=>b.active!==false&&b.code&&b.name).map((b:Record<string,unknown>)=>({code:String(b.code),name:String(b.name)}))},200,origin);
+  }
   const resolveUrl=new URL("https://api.paystack.co/bank/resolve");
   resolveUrl.searchParams.set("account_number",account);
   resolveUrl.searchParams.set("bank_code",bankCode);
