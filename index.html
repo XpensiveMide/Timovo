@@ -13124,9 +13124,20 @@ function enhanceTimovoControlTower(){
     const note=document.createElement("p");note.className="muted";note.style.margin="4px 0 0";note.textContent=detail;
     row.append(heading,note);container.appendChild(row);
    });
-   const route=document.createElement("p");route.className="muted";route.textContent="Route-provider status: external coordinate routing remains disabled until the required privacy, licensing, billing and notice approvals and server secrets are independently completed. No approval is inferred here.";
+   const gaps=Array.isArray(data.fuel_coverage_gaps)?data.fuel_coverage_gaps:[];
+   const gapTitle=document.createElement("strong");gapTitle.textContent="Active-city fuel coverage gaps: "+gaps.length;
+   container.appendChild(gapTitle);
+   if(!gaps.length){const ok=document.createElement("p");ok.className="muted";ok.textContent="Every active city has a fresh verified petrol and diesel record.";container.appendChild(ok);}
+   else{
+    gaps.slice(0,40).forEach(gap=>{
+     const row=document.createElement("p");row.className="muted";row.style.margin="2px 0";
+     row.textContent=String(gap.city)+", "+String(gap.state)+" · Missing fresh: "+(Array.isArray(gap.missing_fuel_types)?gap.missing_fuel_types.map(x=>String(x).toUpperCase()).join(", "):"fuel record");
+     container.appendChild(row);
+    });
+   }
+   const route=document.createElement("p");route.className="muted";route.textContent="Route-provider status: car routing requires the ORS privacy, licensing and notice approvals plus its server key. Motorcycle routing separately requires Google Routes coordinate/privacy, billing and notice approvals plus its server key. Both remain disabled until every required gate is completed; no approval is inferred here.";
    container.appendChild(route);
-   status.textContent="Protected snapshot checked "+new Date(data.checked_at||Date.now()).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+". Counts are operational indicators, not launch approval.";
+   status.textContent="Protected snapshot checked "+new Date(data.checked_at||Date.now()).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+". Counts and coverage gaps are operational indicators, not launch approval.";
   }catch(error){status.textContent="Readiness check failed safely. No operational settings were changed.";}
   finally{button.disabled=false;}
  }
