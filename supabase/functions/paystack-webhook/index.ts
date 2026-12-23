@@ -50,6 +50,42 @@ Deno.serve(async (req) => {
   try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response("Invalid JSON", { status: 400 }); }
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  const transferEvents: Record<string, string> = {
+    "transfer.success": "success",
+    "transfer.failed": "failed",
+    "transfer.reversed": "reversed",
+  };
+  if (transferEvents[event?.event]) {
+    const data = event.data ?? {};
+    const reference = String(data.reference ?? "");
+    if (!/^[a-z0-9_-]{16,50}$/.test(reference)) return new Response("Invalid transfer reference", { status: 400 });
+    const { data: transfer, error: transferError } = await admin.from("driver_payout_transfers")
+      .select("reference,amount_kobo,currency,status,purpose,compensation_id").eq("reference", reference).maybeSingle();
+    if (transferError || !transfer) return new Response("Unknown driver transfer reference", { status: 404 });
+    const verifyResponse = await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`, {
+      headers: { Authorization: `Bearer ${secretKey}` },
+    });
+    const verification = await verifyResponse.json().catch(() => ({}));
+    const tx = verification?.data;
+    const expectedStatus = transferEvents[event.event];
+    const expectedDomain = secretKey.startsWith("sk_live_") ? "live" : "test";
+    if (!verifyResponse.ok || verification?.status !== true ||
+      tx?.reference !== reference || tx?.status !== expectedStatus ||
+      tx?.currency !== transfer.currency || Number(tx?.amount) !== Number(transfer.amount_kobo) ||
+      (tx?.domain && tx.domain !== expectedDomain)) {
+      return new Response("Paystack transfer verification mismatch", { status: 409 });
+    }
+    const { error: recordError } = await admin.rpc("record_paystack_driver_transfer_event", {
+      p_reference: reference,
+      p_status: expectedStatus,
+      p_transfer_code: String(tx?.transfer_code ?? data.transfer_code ?? ""),
+      p_verified_at: new Date().toISOString(),
+      p_failure_reason: expectedStatus === "failed" ? String(tx?.failures?.message ?? tx?.reason ?? "Transfer failed") : null,
+    });
+    if (recordError) return new Response("Verified transfer could not be reconciled", { status: 500 });
+    return new Response("OK", { status: 200 });
+  }
+
   const refundEvents: Record<string, string> = {
     "refund.pending": "pending",
     "refund.processing": "processing",
