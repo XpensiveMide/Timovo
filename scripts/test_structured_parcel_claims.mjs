@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const migration=fs.readFileSync(new URL("../supabase/migrations/20261223120000_structured_parcel_claims.sql",import.meta.url),"utf8");
+const accessFix=fs.readFileSync(new URL("../supabase/migrations/20261223121000_revoke_direct_parcel_claim_writes.sql",import.meta.url),"utf8");
 assert.match(migration,/create table if not exists public\.parcel_delivery_claims/);
 assert.match(migration,/support_case_id uuid not null unique references public\.support_cases/);
 assert.match(migration,/claimant_role in \('passenger','driver'\)/);
