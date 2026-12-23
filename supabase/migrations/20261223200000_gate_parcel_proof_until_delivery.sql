@@ -85,7 +85,12 @@ begin
       where booking_id=p_booking_id;
   elsif p_next_status='delivered' and v_state.delivery_status in ('picked_up','in_transit') then
     if not exists(
-      select 1 from public.parcel_delivery_evidence e
+      select 1
+      from public.parcel_delivery_evidence e
+      join storage.objects o
+        on o.bucket_id='parcel-delivery-evidence'
+       and o.name=e.object_path
+       and o.owner_id=v_driver::text
       where e.booking_id=p_booking_id
         and e.uploaded_by=v_driver
         and e.evidence_type='recipient_handover'
