@@ -24,4 +24,6 @@ assert.match(html,/submitParcelClaim\(\)/);
 assert.match(html,/customer_open_parcel_claim/);
 assert.match(html,/14 days of completion/);
 assert.match(html,/Claim submitted\. Support case/);
-console.log("Parcel claims ownership, 14-day window, support linkage and UI checks passed.");
+assert.match(accessFix,/revoke all on public\\.parcel_delivery_claims from public,anon,authenticated/i);
+assert.match(accessFix,/grant select on public\\.parcel_delivery_claims to authenticated/i);
+console.log("Parcel claims ownership, 14-day window, RPC-only writes, support linkage and UI checks passed.");
