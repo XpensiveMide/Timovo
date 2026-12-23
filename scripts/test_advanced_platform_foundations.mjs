@@ -4,7 +4,7 @@ const sql=fs.readFileSync('supabase/migrations/20261223170000_advanced_platform_
 for (const key of ['trip_anomaly_detection','demand_heatmap','driver_incentives','women_for_women_matching','parcel_multi_stop','intercity_fares']) assert(sql.includes(`('${key}',false)`),`missing safe-off gate ${key}`);
 for (const table of ['trip_anomaly_signals','driver_demand_cells','driver_incentive_campaigns','driver_incentive_entries','women_driver_matching_optins','passenger_matching_preferences','parcel_delivery_stops','intercity_fare_quotes']) {
  assert(sql.includes(`alter table private.${table} enable row level security`),`RLS missing: ${table}`);
- const revokeStatements=[...sql.matchAll(/revoke\s+all\s+on\s+([^;]+);/gi)].map(m=>m[1].split(',').map(x=>x.trim()));
+ const revokeStatements=sql.split(';').filter(statement=>statement.toLowerCase().includes('revoke all on'));
  assert(revokeStatements.some(group=>group.includes(`private.${table}`)),`browser privileges not revoked: ${table}`);
 }
 assert(sql.includes('request_count integer not null check(request_count >= 5)'),'demand heatmap k-anonymity threshold missing');
