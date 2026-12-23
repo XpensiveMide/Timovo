@@ -220,3 +220,10 @@ The driver-set-fare model remains the product decision; inDrive-style passenger-
 - The driver dashboard now shows this area-level pulse, with separate car-ride and motorcycle-parcel request counts only when each category meets the minimum threshold.
 - The response deliberately excludes passenger names, pickup/destination text, exact coordinates and individual booking identifiers. It is an aggregate indicator, not a live heat map or guaranteed demand forecast.
 - The RPC requires an authenticated registered driver, excludes administrator accounts, and is not executable by anon.
+
+## Passenger rewards account visibility — 23 December 2026
+
+- Added an authenticated passenger-only rewards summary. It verifies the signed-in account is a customer profile and rejects driver and administrator accounts.
+- The passenger dashboard now shows programme status and, only if the programme is enabled, the passenger's own points balance, lifetime totals and recent ledger activity.
+- The programme remains disabled. While disabled, the UI explicitly states that no points or credits are issued or redeemable; it does not show a fabricated balance or promise monetary value.
+- The read model returns only the current passenger's records, and anonymous execution is revoked. Rewards activation still requires approved programme rules, funding, redemption controls and fraud safeguards.
