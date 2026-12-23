@@ -32,7 +32,7 @@ if (html.slice(quickAccessStart, quickAccessBody).includes(" open")) {
   throw new Error("Quick Access must be collapsed by default");
 }
 requireText("openPassengerBooking", "Passenger primary booking action is missing");
-requireText("Saved Places", "Passenger Saved Places entry is missing");
+requireText("Saved places", "Passenger Saved Places entry is missing");
 
 // Passenger benefits and fare transparency remain part of the role workspace.
 for (const value of [
