@@ -28,3 +28,8 @@ assert.ok(actorMigration.includes("new.cancelled_by=old.driver_id"),"Cancellatio
 assert.ok(actorMigration.includes("new.cancelled_by=old.customer_id"),"Cancellation actor must be classified as the passenger when matched.");
 assert.ok(actorMigration.includes("'admin_or_system'"),"Other actor IDs must be classified without assuming driver or passenger fault.");
 assert.ok(app.includes('cancelled_by_role'),"Driver and admin cancellation views must display actor classification.");
+
+const actorNormalize=readFileSync("supabase/migrations/20261223032000_normalize_driver_cancellation_actor_classification.sql","utf8").toLowerCase();
+assert.ok(actorNormalize.includes("update public.driver_cancellation_reviews set cancelled_by_role='unknown'"),"Existing missing actor values must be normalized.");
+assert.ok(actorNormalize.includes("alter column cancelled_by_role set not null"),"Cancellation actor classification must be non-null.");
+assert.ok(actorNormalize.includes("'admin_or_system'"),"Admin/system cancellations must be a valid recorded actor type.");
