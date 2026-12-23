@@ -51,6 +51,9 @@ Deno.serve(async(req:Request)=>{
  const freshness=new Date(Date.now()-72*60*60*1000).toISOString();
  const {data:fuel,error:fuelError}=await admin.from("fairfare_fuel_prices").select("id,price_per_litre,currency,source_name,source_url,observed_at,verified_at").eq("country","Nigeria").eq("state",booking.state).eq("city",booking.city).eq("fuel_type",profile.fuel_type).eq("currency","NGN").gte("observed_at",freshness).lte("observed_at",new Date().toISOString()).gte("verified_at",freshness).lte("verified_at",new Date().toISOString()).order("observed_at",{ascending:false}).limit(1).maybeSingle();
  if(fuelError||!fuel||Number(fuel.price_per_litre)<=0||!fuel.source_name)return reply({error:"A fresh verified local fuel price is not available. No motorcycle fare was issued."},503,origin);
+ const {data:monthlyQuota,error:monthlyQuotaError}=await user.rpc("fairfare_consume_motorcycle_route_monthly_quota");
+ if(monthlyQuotaError)return reply({error:"Motorcycle routing monthly cost-control limit could not be checked. No route request was sent."},503,origin);
+ if(monthlyQuota!==true)return reply({error:"TIMOVO's conservative monthly motorcycle-routing allowance has been reached. No paid route request was sent."},429,origin);
  const routeResponse=await fetch(ROUTES_URL,{method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":apiKey,"X-Goog-FieldMask":"routes.distanceMeters,routes.duration"},body:JSON.stringify({origin:{location:{latLng:{latitude:coords[0],longitude:coords[1]}}},destination:{location:{latLng:{latitude:coords[2],longitude:coords[3]}}},travelMode:"TWO_WHEELER"}),signal:AbortSignal.timeout(12000)}).catch(()=>null);
  if(!routeResponse)return reply({error:"Motorcycle routing provider timed out. No fare was issued."},503,origin);
  if(!routeResponse.ok)return reply({error:"A motorcycle-specific road route could not be verified. No fare was issued."},503,origin);
