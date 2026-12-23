@@ -12442,6 +12442,7 @@ function enhanceTimovoControlTower(){
   ["Alerts & SOS","alert","adminSafetyReports"],
   ["Compliance","shield","adminDriverDocuments"],
   ["Vendors","vendor","ctVendors"],
+  ["FairFare fuel","fuel","adminFairFareFuel"],
   ["Reports","report","adminOverviewCards"],
   ["Settings","settings","timovoSecurityCentre"],
   ["Support Inbox","support","supportCasesPanel"],
@@ -12457,6 +12458,7 @@ function enhanceTimovoControlTower(){
   alert:"M12 3 22 20H2L12 3z M12 9v5m0 3h.01",
   shield:"M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M8.5 12l2.2 2.2 4.8-5",
   vendor:"M3 7l9-4 9 4-9 4-9-4z M3 7v10l9 4 9-4V7 M12 11v10",
+  fuel:"M4 21h16M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M9 7h6M9 11h6M9 15h3",
   report:"M4 20V10m6 10V4m6 16v-7m6 7V7",
   settings:"M4 6h16M4 12h16M4 18h16 M8 4v4m8 2v4m-5 2v4",
   support:"M4 5h16v11H8l-4 4V5z M8 9h8M8 12h5",
@@ -12611,6 +12613,82 @@ function enhanceTimovoControlTower(){
  recordMore.addEventListener("click",()=>void loadPlatformRecords(false));
  recordType.addEventListener("change",()=>{loadedRecordRows=[];recordOffset=0;recordHasMore=false;recordMore.style.display="none";recordResults.innerHTML="";recordStatus.textContent="Tap Refresh records to retrieve this category.";});
  recordSearch.addEventListener("input",renderPlatformRecords);
+ const fuelPanel=document.createElement("section");fuelPanel.id="adminFairFareFuel";fuelPanel.className="bookingitem ct-section";
+ fuelPanel.innerHTML='<div class="ct-module-heading"><div><h3>FairFare verified fuel prices</h3><p class="muted">Admin-managed market inputs for driver cost estimates. Every entry must be checked against a credible local source.</p></div><span class="ct-status-pill">MFA REQUIRED</span></div>'+
+ '<div class="ct-module-note"><b>Do not enter guessed prices</b>Record the observed price, source and observation time. Updates affect new estimates only; this tool does not change accepted fares or activate fare-floor enforcement.</div>'+
+ '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:12px 0">'+
+ '<label>STATE<select id="ffFuelState" aria-label="Fuel price state"><option value="">Loading states…</option></select></label>'+
+ '<label>CITY<select id="ffFuelCity" aria-label="Fuel price city" disabled><option value="">Choose state first</option></select></label>'+
+ '<label>FUEL TYPE<select id="ffFuelType" aria-label="Fuel type"><option value="petrol">Petrol</option><option value="diesel">Diesel</option></select></label>'+
+ '<label>PRICE PER LITRE (₦)<input id="ffFuelPrice" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="Verified price"></label>'+
+ '<label>OBSERVED AT<input id="ffFuelObservedAt" type="datetime-local"></label>'+
+ '<label>SOURCE NAME<input id="ffFuelSource" type="text" maxlength="120" placeholder="e.g. named station / published source"></label>'+
+ '<label>SOURCE URL (HTTPS)<input id="ffFuelSourceUrl" type="url" maxlength="500" placeholder="https://…"></label></div>'+
+ '<button id="ffFuelSave" class="primary" type="button">Save verified fuel price</button>'+
+ '<p id="ffFuelStatus" class="muted" aria-live="polite">Fuel records have not been loaded.</p>'+
+ '<div id="ffFuelRecords" style="display:grid;gap:8px;margin-top:10px"></div>';
+ let ffFuelLoaded=false,ffFuelBusy=false,ffFuelCities=[];
+ const ffFuelState=document.getElementById("ffFuelState"),ffFuelCity=document.getElementById("ffFuelCity");
+ const ffFuelStatus=document.getElementById("ffFuelStatus"),ffFuelRecords=document.getElementById("ffFuelRecords");
+ function renderFuelCities(){
+  const state=ffFuelState.value;ffFuelCity.innerHTML="";
+  const options=ffFuelCities.filter(x=>x.state===state);
+  const first=document.createElement("option");first.value="";first.textContent=options.length?"Choose city":"No listed cities for this state";ffFuelCity.appendChild(first);
+  options.forEach(city=>{const option=document.createElement("option");option.value=city.city;option.textContent=city.city+(city.is_active?"":" · Coming soon");ffFuelCity.appendChild(option);});
+  ffFuelCity.disabled=!options.length;
+ }
+ async function loadFairFareFuelRecords(){
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Complete administrator MFA to manage fuel prices.";return;}
+  if(ffFuelBusy)return;ffFuelBusy=true;ffFuelStatus.textContent="Loading verified market prices…";
+  const {data,error}=await db.from("fairfare_fuel_prices").select("id,state,city,fuel_type,price_per_litre,currency,source_name,source_url,observed_at,verified_at,updated_at").order("state").order("city").order("fuel_type");
+  ffFuelBusy=false;
+  if(error){ffFuelStatus.textContent="Fuel records could not be loaded. Confirm administrator MFA and retry.";return;}
+  ffFuelRecords.innerHTML="";
+  if(!data?.length){ffFuelStatus.textContent="No verified fuel prices recorded yet. FairFare will correctly remain unready for fuel-based floor calculations.";ffFuelLoaded=true;return;}
+  ffFuelStatus.textContent=data.length+" verified market records · prices older than 72 hours are not used by the quote-context service.";
+  data.forEach(row=>{
+   const card=document.createElement("article");card.className="bookingitem";card.style.margin="0";card.style.padding="10px";
+   const heading=document.createElement("strong");heading.textContent=row.city+", "+row.state+" · "+row.fuel_type.toUpperCase();
+   const price=document.createElement("p");price.textContent="₦"+Number(row.price_per_litre).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" / litre";
+   const source=document.createElement("p");source.className="muted";source.textContent="Source: "+row.source_name+" · Observed: "+new Date(row.observed_at).toLocaleString("en-NG")+" · Verified: "+new Date(row.verified_at).toLocaleString("en-NG");
+   card.append(heading,price,source);
+   if(row.source_url){const link=document.createElement("a");link.href=row.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open source";link.style.color="#c6f36a";card.appendChild(link);}
+   ffFuelRecords.appendChild(card);
+  });
+  ffFuelLoaded=true;
+ }
+ async function initializeFairFareFuel(){
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Complete administrator MFA to manage fuel prices.";return;}
+  const {data,error}=await db.from("service_cities").select("state,city,is_active").eq("country","Nigeria").order("state").order("city");
+  if(error){ffFuelStatus.textContent="Nigerian service cities could not be loaded.";return;}
+  ffFuelCities=data||[];
+  const states=[...new Set(ffFuelCities.map(x=>x.state).filter(Boolean))].sort();
+  ffFuelState.innerHTML='<option value="">Choose state</option>';
+  states.forEach(state=>{const option=document.createElement("option");option.value=state;option.textContent=state;ffFuelState.appendChild(option);});
+  ffFuelState.addEventListener("change",renderFuelCities);
+  const observed=document.getElementById("ffFuelObservedAt");
+  const localNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  observed.value=localNow;
+  await loadFairFareFuelRecords();
+ }
+ document.getElementById("ffFuelSave").addEventListener("click",async()=>{
+  if(ffFuelBusy)return;
+  if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Administrator MFA is required.";return;}
+  const state=ffFuelState.value,city=ffFuelCity.value,type=document.getElementById("ffFuelType").value;
+  const price=Number(document.getElementById("ffFuelPrice").value),observedValue=document.getElementById("ffFuelObservedAt").value;
+  const source= document.getElementById("ffFuelSource").value.trim(),url=document.getElementById("ffFuelSourceUrl").value.trim();
+  const observedAt=observedValue?new Date(observedValue):null;
+  if(!state||!city||!["petrol","diesel"].includes(type)||!Number.isFinite(price)||price<=0||price>100000||!observedAt||Number.isNaN(observedAt.getTime())||observedAt.getTime()>Date.now()+5*60*1000||source.length<2||source.length>120||(url&&(!/^https:\/\//i.test(url)||url.length>500))){
+   ffFuelStatus.textContent="Complete every required field. Use a credible source, valid HTTPS link if supplied, and an observation time no more than five minutes in the future.";return;
+  }
+  ffFuelBusy=true;const button=document.getElementById("ffFuelSave");button.disabled=true;button.textContent="Saving…";ffFuelStatus.textContent="Verifying administrator permissions and saving…";
+  const {error}=await db.from("fairfare_fuel_prices").upsert({country:"Nigeria",state,city,fuel_type:type,price_per_litre:price,currency:"NGN",source_name:source,source_url:url||null,observed_at:observedAt.toISOString(),verified_at:new Date().toISOString(),verified_by:currentUser.id},{onConflict:"country,state,city,fuel_type"});
+  ffFuelBusy=false;button.disabled=false;button.textContent="Save verified fuel price";
+  if(error){ffFuelStatus.textContent="Price was not saved. Confirm MFA, check the source and try again.";return;}
+  ffFuelStatus.textContent="Verified market price saved. It will be eligible only while its observation remains within the freshness window.";
+  document.getElementById("ffFuelPrice").value="";document.getElementById("ffFuelSource").value="";document.getElementById("ffFuelSourceUrl").value="";
+  await loadFairFareFuelRecords();
+ });
  const vendors=document.createElement("section");vendors.id="ctVendors";vendors.className="bookingitem ct-section";
  vendors.innerHTML='<div class="ct-module-heading"><div><h3>Partner network & vendor readiness</h3><p class="muted">A controlled onboarding workspace for the organisations that will support safe, reliable journeys across Nigeria.</p></div><span class="ct-status-pill">ONBOARDING NOT OPEN</span></div>'+
  '<div class="ct-module-note"><b>No vendor partners are registered yet</b>This is an honest readiness view, not a list of active partners. No company names, service coverage, contracts, prices or performance figures are being invented.</div>'+
@@ -12635,6 +12713,9 @@ function enhanceTimovoControlTower(){
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
  main.insertBefore(records,document.getElementById("adminServiceAreas")||null);
  main.insertBefore(vendors,document.getElementById("adminServiceAreas")||null);
+ main.insertBefore(fuelPanel,document.getElementById("adminServiceAreas")||null);
+ const fuelNavButton=targets.adminFairFareFuel;
+ if(fuelNavButton)fuelNavButton.addEventListener("click",()=>{if(!ffFuelLoaded)void initializeFairFareFuel();else void loadFairFareFuelRecords();});
  layout.append(sidebar,main);root.appendChild(layout);
  // Keep the section highlight synchronized with the content currently on screen.
  if("IntersectionObserver" in window){
