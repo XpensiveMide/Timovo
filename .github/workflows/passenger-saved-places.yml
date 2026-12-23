@@ -6,7 +6,8 @@ on:
     paths:
       - "index.html"
       - "supabase/migrations/20261223190000_passenger_saved_places.sql"
-      - "scripts/test_passenger_saved_places.mjs"\n      - "scripts/test_passenger_booking_filters.mjs"
+      - "scripts/test_passenger_saved_places.mjs"
+      - "scripts/test_passenger_booking_filters.mjs"
       - "scripts/test_passenger_saved_places_migration.py"
       - ".github/workflows/passenger-saved-places.yml"
   pull_request:
