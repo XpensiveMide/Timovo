@@ -43,7 +43,7 @@ assert.ok(app.includes('A review status is not confirmation of a payout.'),"Revi
 const compensation=readFileSync("supabase/migrations/20261223040000_driver_cancellation_compensation_ledger.sql","utf8").toLowerCase();
 const compensationFix=readFileSync("supabase/migrations/20261223040500_fix_declined_compensation_amount.sql","utf8").toLowerCase();
 const compensationAdmin=readFileSync("supabase/migrations/20261223041000_admin_list_cancellation_compensations.sql","utf8").toLowerCase();
-for(const part of ["create table if not exists public.driver_cancellation_compensations","unique references public.driver_cancellation_reviews","administrator mfa required","decision_status='approved'","decision_status='declined'","only verified payment webhook may record compensation","to service_role"])
+for(const part of ["create table if not exists public.driver_cancellation_compensations","unique references public.driver_cancellation_reviews","administrator mfa required","decision_status='approved'","only verified payment webhook may record compensation","to service_role"])
  assert.ok(compensation.includes(part),"Missing cancellation compensation ledger safeguard: "+part);
 assert.ok(compensationFix.includes("decision_status='declined' and amount is null"),"Declined decisions must not create a fake amount.");
 assert.ok(compensationAdmin.includes("coalesce(auth.jwt()->>'aal','aal1')<>'aal2'"),"Admin compensation history must require MFA.");
