@@ -45,7 +45,7 @@ assert.ok(!motorcycleSource.includes("driving-car"),"Motorcycle pricing must not
 
 for(const part of ["parcel_cost_per_kg","parcel_cost_per_litre_volume","fragile_parcel_surcharge","parcelVolumeLitres","weightBasedParcelCost","volumeBasedParcelCost","Math.max(weightBasedParcelCost,volumeBasedParcelCost)","fragileParcelCost","parcelCostBreakdown"])
  assert.ok(motorcycleSource.includes(part),"Missing parcel-size/weight cost protection: "+part);
-for(const part of ["requiredCostValues","profile.parcel_cost_per_kg","profile.parcel_cost_per_litre_volume","profile.fragile_parcel_surcharge","v===null","v===undefined","validAccessType","vehicle_access_type!==\"owned\"","typeof parcel.is_fragile!==\"boolean\"","parcel_category!=="string""])
+for(const part of ["requiredCostValues","profile.parcel_cost_per_kg","profile.parcel_cost_per_litre_volume","profile.fragile_parcel_surcharge","v===null","v===undefined","validAccessType","vehicle_access_type!==\"owned\"","typeof parcel.is_fragile!==\"boolean\"",'parcel_category!=="string"'])
  assert.ok(motorcycleSource.includes(part),"Motorcycle quote must reject incomplete cost and parcel data: "+part);
 for(const part of ["parcel_cost_per_kg","parcel_cost_per_litre_volume","fragile_parcel_surcharge"])
  assert.ok(app.includes(part),"Driver cost profile is missing parcel cost control: "+part);
