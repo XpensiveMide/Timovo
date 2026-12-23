@@ -133,7 +133,8 @@
 
     const targetEarnings = Math.max(0, number(costs.targetDriverEarnings));
     const commissionRate = clamp(number(input.commissionRate, 0.08), 0, 0.25);
-    const driverRequiredNet = operatingCost + targetEarnings;
+    // The required net is a monetary amount: round it upward, never downward.
+    const driverRequiredNet = roundUpToCent(operatingCost + targetEarnings);
 
     // Gross fare is solved so the driver retains the required net after the
     // platform fee. Commission is shown separately, never hidden.
@@ -192,8 +193,12 @@
     return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
+  function roundUpToCent(value) {
+    return Math.ceil((value - 1e-9) * 100) / 100;
+  }
+
   function minimumGrossFare(requiredNet, commissionRate) {
-    let gross = Math.ceil((requiredNet / (1 - commissionRate) - 1e-9) * 100) / 100;
+    let gross = roundUpToCent(requiredNet / (1 - commissionRate));
     // A bounded correction handles commission rounding at the kobo boundary.
     for (let i = 0; i < 1000; i += 1) {
       const net = round(gross - round(gross * commissionRate));
