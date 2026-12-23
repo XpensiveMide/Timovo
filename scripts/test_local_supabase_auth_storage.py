@@ -993,7 +993,7 @@ def main():
         fail(f"Delivery was not blocked when recipient handover proof was missing: {proof_missing!r}")
 
     parcel_evidence_path = f"{parcel_booking_id}/{driver_id}/{uuid.uuid4().hex}.png"
-    fake_png = b"\\x89PNG\\r\\n\\x1a\\nTIMOVO disposable parcel proof"
+    fake_png = b"\x89PNG\r\n\x1a\nTIMOVO disposable parcel proof"
     request(
         "POST", f"{api}/storage/v1/object/parcel-delivery-evidence/{parcel_evidence_path}",
         {**anon_headers, "Authorization": f"Bearer {users['driver']['token']}",
