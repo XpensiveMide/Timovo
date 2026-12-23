@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const migration=fs.readFileSync(new URL("../supabase/migrations/20261223110000_private_parcel_delivery_evidence.sql",import.meta.url),"utf8");
 const fix=fs.readFileSync(new URL("../supabase/migrations/20261223111000_fix_parcel_evidence_metadata_insert_policy.sql",import.meta.url),"utf8");
+const cleanup=fs.readFileSync(new URL("../supabase/migrations/20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql",import.meta.url),"utf8");
 assert.match(migration,/parcel-delivery-evidence/);
 assert.match(migration,/values\('parcel-delivery-evidence','parcel-delivery-evidence',false/);
 assert.match(migration,/file_size_bytes between 1 and 5242880/);
