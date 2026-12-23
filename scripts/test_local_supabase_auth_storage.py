@@ -895,7 +895,7 @@ def main():
         fail("driver-documents bucket is missing or not private in the disposable stack")
 
     object_path = f"{users['driver']['id']}/{run_tag}-proof.pdf"
-    upload_url = f"{api}/storage/v1/object/authenticated/driver-documents/{object_path}"
+    upload_url = f"{api}/storage/v1/object/driver-documents/{object_path}"
     fake_pdf = b"%PDF-1.4\n% TIMOVO disposable CI evidence\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
     request(
         "POST", upload_url,
