@@ -144,7 +144,8 @@ jobs:
             20261223160000_evidence_based_trip_no_show_disputes.sql \
             20261223170000_advanced_platform_foundations.sql \
             20261223180000_optimize_auth_rls_initplans.sql \
-            20261223193000_prevent_duplicate_paystack_refund_submission.sql \\\n            20261223200000_restrict_scheduled_booking_reminder_rpc.sql
+            20261223193000_prevent_duplicate_paystack_refund_submission.sql \
+            20261223200000_restrict_scheduled_booking_reminder_rpc.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
