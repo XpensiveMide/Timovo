@@ -212,3 +212,11 @@ The driver-set-fare model remains the product decision; inDrive-style passenger-
 - Driver dashboard now separates verified gross fares, platform fees and confirmed net payouts. Prepared, pending, failed and reversed transfers are labelled as activity, not money paid.
 - The statement reads verified payout records from the Paystack reconciliation ledger. No fabricated earnings, tips, bonuses, rewards or pending payouts are counted as paid.
 - This improves payout transparency but does not activate Paystack transfers or create an operational payout promise. The live transfer process remains subject to verified funding, recipient checks and admin controls.
+
+## Driver local demand pulse — 23 December 2026
+
+- Added a driver-only local demand RPC based on recent booking volume in the driver's saved operating city and state.
+- Demand is grouped into broad levels over a six-hour window. Counts below three are suppressed to reduce the risk of identifying an individual passenger from sparse demand.
+- The driver dashboard now shows this area-level pulse, with separate car-ride and motorcycle-parcel request counts only when each category meets the minimum threshold.
+- The response deliberately excludes passenger names, pickup/destination text, exact coordinates and individual booking identifiers. It is an aggregate indicator, not a live heat map or guaranteed demand forecast.
+- The RPC requires an authenticated registered driver, excludes administrator accounts, and is not executable by anon.
