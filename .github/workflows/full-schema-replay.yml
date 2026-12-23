@@ -271,6 +271,48 @@ jobs:
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_trip_no_show_disputes.mjs
 
+      - name: Verify no-show dispute RLS and RPC privileges
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            table_rls boolean;
+          BEGIN
+            SELECT c.relrowsecurity INTO table_rls
+            FROM pg_class c WHERE c.oid='public.trip_no_show_reports'::regclass;
+            IF table_rls IS DISTINCT FROM true THEN
+              RAISE EXCEPTION 'trip_no_show_reports must have RLS enabled';
+            END IF;
+            IF has_table_privilege('anon','public.trip_no_show_reports','SELECT')
+              OR has_table_privilege('authenticated','public.trip_no_show_reports','SELECT')
+              OR has_table_privilege('authenticated','public.trip_no_show_reports','INSERT')
+              OR has_table_privilege('authenticated','public.trip_no_show_reports','UPDATE')
+              OR has_table_privilege('authenticated','public.trip_no_show_reports','DELETE') THEN
+              RAISE EXCEPTION 'Direct access to no-show reports must remain revoked';
+            END IF;
+            IF has_function_privilege('anon','public.submit_trip_no_show_report(uuid,text)','EXECUTE')
+              OR has_function_privilege('anon','public.get_my_trip_no_show_reports()','EXECUTE')
+              OR has_function_privilege('anon','public.admin_list_trip_no_show_reports()','EXECUTE')
+              OR has_function_privilege('anon','public.admin_resolve_trip_no_show_report(uuid,text,text)','EXECUTE') THEN
+              RAISE EXCEPTION 'Anonymous users must not execute no-show report RPCs';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.submit_trip_no_show_report(uuid,text)','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.get_my_trip_no_show_reports()','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.admin_list_trip_no_show_reports()','EXECUTE')
+              OR NOT has_function_privilege('authenticated','public.admin_resolve_trip_no_show_report(uuid,text,text)','EXECUTE') THEN
+              RAISE EXCEPTION 'Authenticated RPC grants are incomplete';
+            END IF;
+            IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.admin_list_trip_no_show_reports()'::regprocedure)
+              OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.admin_resolve_trip_no_show_report(uuid,text,text)'::regprocedure) THEN
+              RAISE EXCEPTION 'Admin no-show RPCs must remain security definer with internal MFA checks';
+            END IF;
+          END
+          $check$;
+          SQL
+
       - name: Verify driver location privacy and RPC permissions
         if: steps.source.outputs.available == 'true'
         shell: bash
