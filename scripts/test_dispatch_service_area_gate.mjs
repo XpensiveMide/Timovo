@@ -13,5 +13,5 @@ assert.match(migration,/motorcycle_parcel/);
 assert.match(migration,/revoke all on function private\.timovo_service_area_dispatch_approved\(text,text,text\)\s+from public,anon,authenticated/i);
 assert.match(migration,/revoke all on function private\.timovo_guard_driver_offer_service_area\(\)\s+from public,anon,authenticated/i);
 assert.match(migration,/revoke all on function private\.timovo_guard_booking_assignment_service_area\(\)\s+from public,anon,authenticated/i);
-assert.match(report,/dispatch is blocked until the relevant city\/service approvals are recorded/i);
+assert.match(report,/new driver offers and assignments are blocked in every city/i);
 console.log("TIMOVO city/service dispatch approval gates passed.");
