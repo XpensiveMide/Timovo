@@ -57,15 +57,15 @@ jobs:
         uses: denoland/setup-deno@v2
       - name: Type-check authenticated FairFare Edge Function
         run: |
-          deno check supabase/functions/fairfare-quote-context/index.ts
-          deno check supabase/functions/fairfare-quote/index.ts
-          deno check supabase/functions/fairfare-motorcycle-quote/index.ts
-          deno check supabase/functions/fairfare-route/index.ts
-          deno check supabase/functions/paystack-webhook/index.ts
-          deno check supabase/functions/driver-payout-account/index.ts
-          deno check supabase/functions/admin-initiate-driver-payout/index.ts
-          deno check supabase/functions/admin-finalize-driver-payout/index.ts
-          deno test supabase/functions/paystack-webhook/helpers_test.ts
+          deno check --node-modules-dir=auto supabase/functions/fairfare-quote-context/index.ts
+          deno check --node-modules-dir=auto supabase/functions/fairfare-quote/index.ts
+          deno check --node-modules-dir=auto supabase/functions/fairfare-motorcycle-quote/index.ts
+          deno check --node-modules-dir=auto supabase/functions/fairfare-route/index.ts
+          deno check --node-modules-dir=auto supabase/functions/paystack-webhook/index.ts
+          deno check --node-modules-dir=auto supabase/functions/driver-payout-account/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-initiate-driver-payout/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-finalize-driver-payout/index.ts
+          deno test --node-modules-dir=auto supabase/functions/paystack-webhook/helpers_test.ts
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs
       - name: Run provider-neutral route contract tests
