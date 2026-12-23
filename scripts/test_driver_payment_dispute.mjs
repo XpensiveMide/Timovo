@@ -107,7 +107,7 @@ for(const part of [
  "create unique index if not exists driver_payout_transfers_payment_attempt_uidx",
  "public.admin_prepare_trip_earnings_payout",
  "coalesce(auth.jwt()->>'aal','aal1')<>'aal2'",
- "b.status<>'completed'",
+ "v_booking.status<>'completed'",
  "v_booking.trip_completed_at is null",
  "o.status='accepted'",
  "q.consumed_offer_id=v_offer.id",
