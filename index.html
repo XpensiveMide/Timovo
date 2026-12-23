@@ -4913,7 +4913,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <small>THE NEXT MOVEMENT STARTS HERE</small>
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
-<div id="timovo-prelaunch-notice" role="status" style="margin:16px 0;padding:13px 15px;border:1px solid rgba(198,243,106,.35);border-radius:13px;background:rgba(3,15,24,.58);color:#f2f5ed;font-size:12px;line-height:1.65"><strong style="display:block;color:#d7f58c;letter-spacing:1.2px;font-size:10px;margin-bottom:4px">EARLY ACCESS · PRE-LAUNCH</strong>Create your TIMOVO account and register your interest. Rides and parcel deliveries will become available only when each service is approved and activated in your area.</div>
+<div id="timovo-prelaunch-notice" role="status" style="margin:16px 0;padding:13px 15px;border:1px solid rgba(198,243,106,.35);border-radius:13px;background:rgba(3,15,24,.58);color:#f2f5ed;font-size:12px;line-height:1.65"><strong style="display:block;color:#d7f58c;letter-spacing:1.2px;font-size:10px;margin-bottom:4px">EARLY ACCESS · PRE-LAUNCH</strong>Create your TIMOVO account and register your interest across every state/FCT with towns listed in our directory. Rides and parcel deliveries open area by area only after the required approvals and operational checks.</div>
 <div class="timovo-public-actions" aria-label="TIMOVO public actions">
  <button class="primary" type="button" id="publicBookRide" onclick="openEarlyAccess()">Join early access</button>
  <button class="secondary" type="button" id="publicApplyDriver">Apply to become a driver</button>
@@ -7011,7 +7011,7 @@ function renderUniversityTownDirectory(){
  const groups=new Map();
  nationalLocations.forEach(item=>{
   if(!groups.has(item.state))groups.set(item.state,[]);
-  groups.get(item.state).push(item.city+(item.is_active?"":" · recruitment / coming soon"));
+  groups.get(item.state).push(item.city+(item.is_active?"":" · early access / rides coming soon"));
  });
  target.innerHTML="";
  [...groups.keys()].sort((a,b)=>a.localeCompare(b)).forEach(state=>{
@@ -7056,7 +7056,7 @@ async function loadCitiesInternal(){
   const activeAreas=nationalLocations.filter(item=>item.is_active);
   const recruitmentAreas=nationalLocations.filter(item=>!item.is_active);
   const activeRegionCount=new Set(activeAreas.map(item=>item.state)).size;
-  coverageSummary.textContent=activeAreas.length+" towns currently accepting ride requests across "+activeRegionCount+" Nigerian state/FCT areas · "+recruitmentAreas.length+" additional towns are recruitment-only and not yet open for rides. Driver recruitment is nationwide; passenger rides activate area by area.";
+  coverageSummary.textContent="EARLY ACCESS OPEN · "+new Set(nationalLocations.map(item=>item.state)).size+" Nigerian state/FCT areas and "+nationalLocations.length+" listed towns. "+activeAreas.length+" towns currently accept ride requests across "+activeRegionCount+" areas; "+recruitmentAreas.length+" towns remain pre-launch. Registration and driver interest are open in listed areas; rides and parcel dispatch remain gated by local approval and operational readiness.";
  }
  renderUniversityTownDirectory();
  const states=[...new Set(nationalLocations.map(x=>x.state))].sort((a,b)=>a.localeCompare(b));
