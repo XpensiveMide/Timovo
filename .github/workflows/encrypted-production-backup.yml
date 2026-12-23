@@ -152,6 +152,8 @@ jobs:
             --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt.gpg \
             /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt
           gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+            --decrypt /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt.gpg | cmp - /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --decrypt /tmp/timovo-backup/timovo-edge-functions-source.tar.gz.gpg | tar -tzf - > /tmp/edge-functions-archive-list.txt
           test -s /tmp/edge-functions-archive-list.txt
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
@@ -166,7 +168,8 @@ jobs:
             /tmp/timovo-backup/timovo-cron-schedules.sql \
             /tmp/timovo-backup/timovo-edge-functions-inventory.txt \
             /tmp/timovo-backup/timovo-edge-secrets-inventory.txt \
-            /tmp/timovo-backup/timovo-edge-functions-source.tar.gz
+            /tmp/timovo-backup/timovo-edge-functions-source.tar.gz \
+            /tmp/timovo-backup/timovo-edge-functions-recovery-notes.txt
 
       - name: Upload encrypted archives directly to Dropbox
         env:
