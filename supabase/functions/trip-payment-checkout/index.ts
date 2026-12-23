@@ -95,12 +95,15 @@ Deno.serve(async (req) => {
     // checkout while the first transaction is still payable.
     const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(existingPending.provider_reference)}`, {
       headers: { Authorization: `Bearer ${paystackSecret}` },
+      signal: AbortSignal.timeout(10000),
     });
     const verification = await verifyResponse.json().catch(() => ({}));
     const tx = verification?.data;
+    const expectedDomain = paystackSecret.startsWith("sk_live_") ? "live" : "test";
     const expectedKobo = Math.round(Number(booking.agreed_fare) * 100);
     if (!verifyResponse.ok || !verification.status || tx?.reference !== existingPending.provider_reference ||
         tx?.currency !== booking.currency || Number(tx?.amount) !== expectedKobo ||
+        (tx?.domain && tx.domain !== expectedDomain) ||
         String(tx?.metadata?.booking_id ?? "") !== String(booking.id)) {
       return reply({ error: "We could not safely verify the previous payment attempt. No second checkout was started. Please contact TIMOVO support if this continues." }, 409, origin);
     }
@@ -163,6 +166,7 @@ Deno.serve(async (req) => {
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
     headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({ email: userData.user.email, amount: amountKobo, currency: "NGN", reference, callback_url: callbackUrl, metadata: { booking_id: booking.id, timovo_payment_reference: reference } }),
   });
   const result = await response.json().catch(() => ({}));
