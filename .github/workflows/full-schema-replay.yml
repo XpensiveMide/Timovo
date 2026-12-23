@@ -17,6 +17,7 @@ on:
       - "scripts/test_local_supabase_auth_storage.py"
       - "scripts/test_passenger_vehicle_approval.mjs"
       - "scripts/test_trip_no_show_disputes.mjs"
+      - "scripts/test_advanced_platform_foundations.mjs"
       - ".github/workflows/full-schema-replay.yml"
       - "supabase/migrations/**"
       - "scripts/dump_public_schema.py"
