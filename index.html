@@ -4900,8 +4900,9 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <small>THE NEXT MOVEMENT STARTS HERE</small>
 <h1>Move beyond<br>the ordinary.<br><span>Every Move, Elevated.</span></h1>
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
+<div id="timovo-prelaunch-notice" role="status" style="margin:16px 0;padding:13px 15px;border:1px solid rgba(198,243,106,.35);border-radius:13px;background:rgba(3,15,24,.58);color:#f2f5ed;font-size:12px;line-height:1.65"><strong style="display:block;color:#d7f58c;letter-spacing:1.2px;font-size:10px;margin-bottom:4px">EARLY ACCESS · PRE-LAUNCH</strong>Create your TIMOVO account and register your interest. Rides and parcel deliveries will become available only when each service is approved and activated in your area.</div>
 <div class="timovo-public-actions" aria-label="TIMOVO public actions">
- <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
+ <button class="primary" type="button" id="publicBookRide" onclick="openEarlyAccess()">Join early access</button>
  <button class="secondary" type="button" id="publicApplyDriver">Apply to become a driver</button>
 </div>
 <details class="panel drive-opportunities-wrap" id="driveSection">
@@ -6574,6 +6575,15 @@ function openAccountSection(id){
  if(alreadyOpen){target.classList.add("hidden");return;}
  target.classList.remove("hidden");
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+}
+
+function openEarlyAccess(){
+ const account=document.getElementById("account");
+ document.querySelector(".timovo-landing-account")?.classList.add("is-open");
+ if(!currentUser)setAuthMode("signup");
+ account?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ message("authMessage",currentUser?"Your TIMOVO account is ready. Service access will open when your area is activated.":"Create your TIMOVO account to register your interest. This does not book a ride or delivery.");
+ if(!currentUser)document.getElementById("email")?.focus({preventScroll:true});
 }
 
 function openPublicBooking(){
