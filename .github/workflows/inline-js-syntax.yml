@@ -12,6 +12,7 @@ on:
       - 'scripts/test_launch_readiness.mjs'
       - 'scripts/test_dispatch_service_area_gate.mjs'
       - 'scripts/test_motorcycle_parcel_delivery.mjs'
+      - 'scripts/test_parcel_pin_lockout.sql'
       - 'supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql'
       - 'supabase/migrations/20261223044810_timovo_launch_readiness_snapshot.sql'
       - 'supabase/migrations/20261223045056_tighten_launch_readiness_driver_fare_profile_gate.sql'
@@ -32,6 +33,7 @@ on:
       - 'scripts/test_launch_readiness.mjs'
       - 'scripts/test_dispatch_service_area_gate.mjs'
       - 'scripts/test_motorcycle_parcel_delivery.mjs'
+      - 'scripts/test_parcel_pin_lockout.sql'
       - 'supabase/migrations/20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql'
       - 'supabase/migrations/20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql'
       - 'supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql'
@@ -45,6 +47,20 @@ permissions:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -68,3 +84,9 @@ jobs:
         run: node scripts/test_dispatch_service_area_gate.mjs
       - name: Verify motorcycle parcel PIN attempts and lockout
         run: node scripts/test_motorcycle_parcel_delivery.mjs
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Exercise parcel PIN attempts against PostgreSQL
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/timovo_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/test_parcel_pin_lockout.sql
