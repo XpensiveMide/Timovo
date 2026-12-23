@@ -30,7 +30,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") {
     if (origin && !allowedOrigin(origin)) return new Response("Forbidden origin", { status: 403 });
-    return new Response("ok", { status: 204, headers: {
+    return new Response(null, { status: 204, headers: {
       ...(allowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
       "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
