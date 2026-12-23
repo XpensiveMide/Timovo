@@ -4,13 +4,15 @@ const app=readFileSync("index.html","utf8");
 const dispute=readFileSync("supabase/migrations/20261223024500_driver_payment_dispute_intake.sql","utf8").toLowerCase();
 const cancellation=readFileSync("supabase/migrations/20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql","utf8").toLowerCase();
 const admin=readFileSync("supabase/migrations/20261223025500_admin_mfa_driver_protection_review_workflow.sql","utf8").toLowerCase();
+const adminPayment=readFileSync("supabase/migrations/20261223030000_store_driver_payment_resolution_reference.sql","utf8").toLowerCase();
 const paidGuard=readFileSync("supabase/migrations/20261223030500_block_paid_dispute_closure_without_payout_ledger.sql","utf8").toLowerCase();
 for(const part of ["private.timovo_session_is_active()","b.status='completed'","b.driver_id=v_driver","p_issue_type not in","char_length(btrim(coalesce(p_description,''))) not between 10 and 1500","revoke all on function public.driver_open_payment_dispute","to authenticated"])
  assert.ok(dispute.includes(part),"Missing payment dispute safeguard: "+part);
 for(const part of ["old.driver_id is not null","new.cancelled_by","alter column cancelled_by drop not null","revoke all on function public.record_driver_cancellation_review"])
  assert.ok(cancellation.includes(part),"Missing cancellation capture safeguard: "+part);
-for(const part of ["coalesce(auth.jwt()->>'aal','aal1')<>'aal2'","public.admin_users","admin_list_driver_cancellation_reviews","admin_review_driver_cancellation","admin_list_driver_payment_disputes","admin_review_driver_payment_dispute"])
+for(const part of ["coalesce(auth.jwt()->>'aal','aal1')<>'aal2'","public.admin_users","admin_list_driver_cancellation_reviews","admin_review_driver_cancellation","admin_list_driver_payment_disputes"])
  assert.ok(admin.includes(part),"Missing MFA-protected admin review: "+part);
+assert.ok(adminPayment.includes("admin_review_driver_payment_dispute"),"Missing MFA-protected payment dispute review function.");
 assert.ok(paidGuard.includes("driver-paid closure is unavailable until timovo has a verified payout record"),"Disputes cannot be marked paid without a verified payout ledger.");
 assert.ok(app.includes('db.rpc("driver_open_payment_dispute"'),"Driver completed-trip screen must submit disputes through the guarded RPC.");
 assert.ok(app.includes("Report a payment issue"),"Driver must have a visible payment issue action.");
