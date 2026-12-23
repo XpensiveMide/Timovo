@@ -26,6 +26,6 @@ jobs:
       - name: Type-check payout Edge Functions
         run: |
           deno check --node-modules-dir=auto supabase/functions/admin-initiate-driver-payout/index.ts
-          deno check supabase/functions/admin-finalize-driver-payout/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-finalize-driver-payout/index.ts
           deno check supabase/functions/driver-payout-account/index.ts
           deno check supabase/functions/paystack-webhook/index.ts
