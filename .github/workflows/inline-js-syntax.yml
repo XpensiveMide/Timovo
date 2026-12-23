@@ -16,6 +16,9 @@ on:
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
       - 'scripts/test_passenger_rewards_summary.mjs'
+      - 'scripts/test_private_parcel_evidence.mjs'
+      - 'supabase/migrations/20261223110000_private_parcel_delivery_evidence.sql'
+      - 'supabase/migrations/20261223111000_fix_parcel_evidence_metadata_insert_policy.sql'
       - 'supabase/migrations/20261223103000_passenger_rewards_summary_read_model.sql'
       - 'supabase/migrations/20261223100000_driver_local_demand_pulse.sql'
       - 'supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql'
@@ -43,6 +46,9 @@ on:
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
       - 'scripts/test_passenger_rewards_summary.mjs'
+      - 'scripts/test_private_parcel_evidence.mjs'
+      - 'supabase/migrations/20261223110000_private_parcel_delivery_evidence.sql'
+      - 'supabase/migrations/20261223111000_fix_parcel_evidence_metadata_insert_policy.sql'
       - 'supabase/migrations/20261223103000_passenger_rewards_summary_read_model.sql'
       - 'supabase/migrations/20261223100000_driver_local_demand_pulse.sql'
       - 'supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql'
@@ -108,3 +114,5 @@ jobs:
         run: node scripts/test_driver_local_demand_pulse.mjs
       - name: Verify passenger rewards ownership and inactive-program safeguards
         run: node scripts/test_passenger_rewards_summary.mjs
+      - name: Verify private parcel evidence access and integrity controls
+        run: node scripts/test_private_parcel_evidence.mjs
