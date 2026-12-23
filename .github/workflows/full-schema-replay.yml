@@ -192,6 +192,43 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "
             DO \$\$
             BEGIN
+              IF to_regclass('public.passenger_saved_places') IS NULL THEN
+                RAISE EXCEPTION 'Missing public.passenger_saved_places';
+              END IF;
+              IF NOT (SELECT relrowsecurity FROM pg_class
+                WHERE oid='public.passenger_saved_places'::regclass) THEN
+                RAISE EXCEPTION 'Passenger saved places must have RLS enabled';
+              END IF;
+              IF has_table_privilege('anon','public.passenger_saved_places','SELECT')
+                OR has_table_privilege('anon','public.passenger_saved_places','INSERT')
+                OR has_table_privilege('anon','public.passenger_saved_places','UPDATE')
+                OR has_table_privilege('anon','public.passenger_saved_places','DELETE')
+                OR NOT has_table_privilege('authenticated','public.passenger_saved_places','SELECT')
+                OR NOT has_table_privilege('authenticated','public.passenger_saved_places','INSERT')
+                OR NOT has_table_privilege('authenticated','public.passenger_saved_places','UPDATE')
+                OR NOT has_table_privilege('authenticated','public.passenger_saved_places','DELETE') THEN
+                RAISE EXCEPTION 'Passenger saved-place table grants are incorrect';
+              END IF;
+              IF (SELECT count(*) FROM pg_policies
+                WHERE schemaname='public' AND tablename='passenger_saved_places'
+                  AND policyname IN (
+                    'passenger_saved_places_select_own',
+                    'passenger_saved_places_insert_own',
+                    'passenger_saved_places_update_own',
+                    'passenger_saved_places_delete_own'
+                  )) <> 4 THEN
+                RAISE EXCEPTION 'Passenger saved-place owner policies are incomplete';
+              END IF;
+              IF to_regprocedure('public.timovo_limit_saved_places()') IS NULL
+                OR NOT EXISTS (SELECT 1 FROM pg_trigger
+                  WHERE tgrelid='public.passenger_saved_places'::regclass
+                    AND tgname='passenger_saved_places_limit' AND NOT tgisinternal) THEN
+                RAISE EXCEPTION 'Passenger saved-place limit trigger is missing';
+              END IF;
+              IF has_function_privilege('anon','public.timovo_limit_saved_places()','EXECUTE')
+                OR has_function_privilege('authenticated','public.timovo_limit_saved_places()','EXECUTE') THEN
+                RAISE EXCEPTION 'Saved-place trigger function must not be client executable';
+              END IF;
               IF to_regclass('private.timovo_feature_flags') IS NULL
                 OR to_regprocedure('private.timovo_passenger_vehicle_approval_enabled()') IS NULL THEN
                 RAISE EXCEPTION 'Missing private passenger vehicle approval feature gate';
