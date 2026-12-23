@@ -34,9 +34,10 @@ jobs:
           SERVICE_ROLE_KEY: ${{ secrets.TIMOVO_SUPABASE_SERVICE_ROLE_KEY }}
           PASSPHRASE: ${{ secrets.TIMOVO_BACKUP_PASSPHRASE }}
           DROPBOX_TOKEN: ${{ secrets.TIMOVO_DROPBOX_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.TIMOVO_SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
-          for name in DB_URL SUPABASE_URL SERVICE_ROLE_KEY PASSPHRASE DROPBOX_TOKEN; do
+          for name in DB_URL SUPABASE_URL SERVICE_ROLE_KEY PASSPHRASE DROPBOX_TOKEN SUPABASE_ACCESS_TOKEN; do
             if [ -z "${!name}" ]; then echo "Missing required secret: $name"; exit 1; fi
           done
           if [ "${#PASSPHRASE}" -lt 32 ]; then echo "Passphrase must be at least 32 characters."; exit 1; fi
@@ -56,6 +57,7 @@ jobs:
           TIMOVO_SUPABASE_URL: ${{ secrets.TIMOVO_SUPABASE_URL }}
           TIMOVO_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TIMOVO_SUPABASE_SERVICE_ROLE_KEY }}
           TIMOVO_PROJECT_REF: xgtqeoeuxlvqwyqyolki
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.TIMOVO_SUPABASE_ACCESS_TOKEN }}
           SUPABASE_TELEMETRY_DISABLED: "true"
         shell: bash
         run: |
@@ -113,13 +115,21 @@ jobs:
             gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
               --decrypt "/tmp/timovo-backup/timovo-$name.sql.gpg" | cmp - "/tmp/timovo-backup/$name.sql"
           done
-          for name in storage-policies auth-triggers cron-schedules edge-functions-inventory edge-secrets-inventory; do
+          for name in storage-policies auth-triggers cron-schedules; do
             gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
               --symmetric --cipher-algo AES256 \
               --output "/tmp/timovo-backup/timovo-$name.sql.gpg" \
               "/tmp/timovo-backup/timovo-$name.sql"
             gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
               --decrypt "/tmp/timovo-backup/timovo-$name.sql.gpg" | cmp - "/tmp/timovo-backup/timovo-$name.sql"
+          done
+          for name in edge-functions-inventory edge-secrets-inventory; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --symmetric --cipher-algo AES256 \
+              --output "/tmp/timovo-backup/timovo-$name.txt.gpg" \
+              "/tmp/timovo-backup/timovo-$name.txt"
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
+              --decrypt "/tmp/timovo-backup/timovo-$name.txt.gpg" | cmp - "/tmp/timovo-backup/timovo-$name.txt"
           done
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/timovo-backup/passphrase \
             --symmetric --cipher-algo AES256 --output /tmp/timovo-backup/timovo-edge-functions-source.tar.gz.gpg \
