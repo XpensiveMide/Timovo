@@ -22,3 +22,9 @@ assert.ok(!app.includes('from("driver_cancellation_reviews").update'),"Admin can
 assert.ok(!app.includes('from("driver_payment_disputes").update'),"Admin payment changes must not bypass RPC.");
 assert.ok(app.includes('id="driverCancellationReviewPanel"'),"Drivers need their own cancellation review history.");
 console.log("Driver cancellation and payment protection contract tests passed.");
+
+const actorMigration=readFileSync("supabase/migrations/20261223031500_classify_driver_cancellation_actor.sql","utf8").toLowerCase();
+assert.ok(actorMigration.includes("new.cancelled_by=old.driver_id"),"Cancellation actor must be classified as the previously assigned driver.");
+assert.ok(actorMigration.includes("new.cancelled_by=old.customer_id"),"Cancellation actor must be classified as the passenger when matched.");
+assert.ok(actorMigration.includes("'admin_or_system'"),"Other actor IDs must be classified without assuming driver or passenger fault.");
+assert.ok(app.includes('cancelled_by_role'),"Driver and admin cancellation views must display actor classification.");
