@@ -24,5 +24,5 @@ assert.match(html,/Urgent priority/);
 assert.match(html,/admin_list_support_cases/);
 assert.match(html,/admin_reply_support_case/);
 assert.match(html,/customer_send_support_message/);
-assert.match(html,/window\\.timovoAccountRole===\"admin\"/);
+assert.ok(html.includes('window.timovoAccountRole===\"admin\"'));
 console.log("TIMOVO support queue, private triage, audit and reply checks passed.");
