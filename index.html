@@ -14246,19 +14246,17 @@ async function loadAdminDriverProtectionQueue(){
   card.append(title,meta,detail);
   if(["open","investigating","needs_information"].includes(item.status)){
    const outcome=document.createElement("select");
-   [["investigating","Under investigation"],["needs_information","Request more information"],["resolved_no_adjustment","Reviewed · no adjustment"],["resolved_driver_paid","Resolved · driver paid (reference required)"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;outcome.appendChild(o);});
+   [["investigating","Under investigation"],["needs_information","Request more information"],["resolved_no_adjustment","Reviewed · no adjustment"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;outcome.appendChild(o);});
    const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Decision or investigation note (5–500 characters)";
-   const reference=document.createElement("input");reference.type="text";reference.maxLength=160;reference.placeholder="Verified transfer / payout reference (required only if marked paid)";
    const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="Save dispute review";
    save.onclick=async()=>{
     if(note.value.trim().length<5){note.focus();return;}
-    if(outcome.value==="resolved_driver_paid"&&reference.value.trim().length<5){reference.focus();return;}
     save.disabled=true;
-    const {error}=await db.rpc("admin_review_driver_payment_dispute",{p_dispute_id:item.id,p_status:outcome.value,p_resolution_note:note.value.trim(),p_resolution_reference:reference.value.trim()||null});
+    const {error}=await db.rpc("admin_review_driver_payment_dispute",{p_dispute_id:item.id,p_status:outcome.value,p_resolution_note:note.value.trim(),p_resolution_reference:null});
     if(error){status.textContent="Payment dispute review not saved: "+error.message;save.disabled=false;return;}
     await loadAdminDriverProtectionQueue();
    };
-   card.append(outcome,note,reference,save);
+   card.append(outcome,note,save);
   }else{
    if(item.resolution_note){const note=document.createElement("p");note.className="muted";note.textContent="Resolution: "+item.resolution_note;card.appendChild(note);}
    if(item.resolution_reference){const ref=document.createElement("p");ref.className="muted";ref.textContent="Transfer reference: "+item.resolution_reference;card.appendChild(ref);}
