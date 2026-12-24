@@ -556,3 +556,5 @@ jobs:
 # Rerun after correcting the private-bucket authenticated download endpoint in the disposable integration test.
 
 # Rerun after restoring the standard private Storage upload endpoint; authenticated is for downloads only.
+
+# Re-run after correcting the driver-owned private Storage upload authorization header.
