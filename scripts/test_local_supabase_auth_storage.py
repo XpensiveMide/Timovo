@@ -915,6 +915,28 @@ def main():
     )
     print("PRIVATE STORAGE OWNER/POLICY DIAGNOSTIC:\\n" + storage_diag.stdout.strip())
 
+    # Evaluate the driver's exact SELECT policy as the authenticated database role.
+    # This distinguishes a policy/session predicate failure from an HTTP route issue.
+    driver_claims = json.loads(base64.urlsafe_b64decode(users["driver"]["token"].split(".")[1] + "==="))
+    claims_sql = json.dumps(driver_claims, separators=(",", ":")).replace("'", "''")
+    path_sql = object_path.replace("'", "''")
+    rls_diag_sql = (
+        "BEGIN; SET LOCAL ROLE authenticated; "
+        "SELECT set_config('request.jwt.claims','" + claims_sql + "',true); "
+        "SELECT auth.uid() AS auth_uid, auth.jwt()->>'session_id' AS jwt_session_id, "
+        "storage.foldername('" + path_sql + "') AS path_folders, "
+        "private.timovo_session_is_active() AS session_active, "
+        "EXISTS (SELECT 1 FROM auth.sessions s WHERE s.id=(auth.jwt()->>'session_id')::uuid "
+        "AND s.user_id=auth.uid()) AS session_row_exists, "
+        "EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id='driver-documents' "
+        "AND o.name='" + path_sql + "') AS owner_select_visible; ROLLBACK;"
+    )
+    rls_diag = subprocess.run(
+        ["psql", db_url, "-X", "-A", "-F", "|", "-v", "ON_ERROR_STOP=1", "-c", rls_diag_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PRIVATE STORAGE AUTHENTICATED SELECT DIAGNOSTIC:\\n" + rls_diag.stdout.strip())
+
     def storage_read(token, expected_success, label):
         headers = {"apikey": anon}
         if token:
