@@ -56,7 +56,7 @@ language sql
 stable
 security definer
 set search_path=''
-as $
+as $$
   select private.timovo_session_is_active()
     and exists (
       select 1
@@ -66,7 +66,7 @@ as $
         and s.delivery_status='delivered'
         and (b.customer_id=auth.uid() or b.driver_id=auth.uid())
     );
-$;
+$$;
 
 revoke all on function private.timovo_parcel_delivery_participant_can_view(uuid) from public,anon;
 grant execute on function private.timovo_parcel_delivery_participant_can_view(uuid) to authenticated;
