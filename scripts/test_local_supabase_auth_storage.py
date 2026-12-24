@@ -899,7 +899,7 @@ def main():
     fake_pdf = b"%PDF-1.4\n% TIMOVO disposable CI evidence\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
     request(
         "POST", upload_url,
-        {**service_headers, "Content-Type": "application/pdf", "x-upsert": "false"},
+        {**anon_headers(users["driver"]["token"]), "Content-Type": "application/pdf", "x-upsert": "false"},
         fake_pdf, expected={200}
     )
 
