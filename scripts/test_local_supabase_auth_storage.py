@@ -923,8 +923,6 @@ def main():
     rls_diag_sql = (
         "BEGIN; "
         "SELECT set_config('request.jwt.claims','" + claims_sql + "',true); "
-        "SELECT EXISTS (SELECT 1 FROM auth.sessions s WHERE s.id=(current_setting('request.jwt.claims',true)::jsonb->>'session_id')::uuid "
-        "AND s.user_id=(current_setting('request.jwt.claims',true)::jsonb->>'sub')::uuid) AS session_row_exists; "
         "SET LOCAL ROLE authenticated; "
         "SELECT auth.uid() AS auth_uid, auth.jwt()->>'session_id' AS jwt_session_id, "
         "storage.foldername('" + path_sql + "') AS path_folders, "
