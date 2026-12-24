@@ -919,7 +919,8 @@ def main():
         headers = {"apikey": anon}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        code, payload, raw_payload = request("GET", upload_url, headers, expected=None)
+        private_read_url = f"{api}/storage/v1/object/authenticated/driver-documents/{object_path}"
+        code, payload, raw_payload = request("GET", private_read_url, headers, expected=None)
         if expected_success and not (200 <= code < 300):
             fail(
                 f"{label} could not read its permitted private object "
@@ -1033,7 +1034,7 @@ def main():
     if pre_delivery_metadata != []:
         fail("Passenger could read parcel proof metadata before delivery was confirmed")
 
-    pre_delivery_object_url = f"{api}/storage/v1/object/parcel-delivery-evidence/{parcel_evidence_path}"
+    pre_delivery_object_url = f"{api}/storage/v1/object/authenticated/parcel-delivery-evidence/{parcel_evidence_path}"
     pre_delivery_code, _, _ = request(
         "GET", pre_delivery_object_url,
         {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
