@@ -47,20 +47,36 @@ begin
 end
 $$;
 
+-- Keep private delivery-state rows inaccessible to client roles. A narrowly
+-- scoped SECURITY DEFINER predicate exposes only the delivered/participant
+-- decision needed by the evidence RLS policies.
+create or replace function private.timovo_parcel_delivery_participant_can_view(p_booking_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path=''
+as $
+  select private.timovo_session_is_active()
+    and exists (
+      select 1
+      from public.bookings b
+      join private.parcel_delivery_state s on s.booking_id=b.id
+      where b.id=p_booking_id
+        and s.delivery_status='delivered'
+        and (b.customer_id=auth.uid() or b.driver_id=auth.uid())
+    );
+$;
+
+revoke all on function private.timovo_parcel_delivery_participant_can_view(uuid) from public,anon;
+grant execute on function private.timovo_parcel_delivery_participant_can_view(uuid) to authenticated;
+
 drop policy if exists parcel_evidence_participants_read on public.parcel_delivery_evidence;
 create policy parcel_evidence_participants_read
 on public.parcel_delivery_evidence
 for select to authenticated
 using (
-  private.timovo_session_is_active()
-  and exists (
-    select 1
-    from public.bookings b
-    join private.parcel_delivery_state s on s.booking_id=b.id
-    where b.id=parcel_delivery_evidence.booking_id
-      and s.delivery_status='delivered'
-      and (b.customer_id=auth.uid() or b.driver_id=auth.uid())
-  )
+  private.timovo_parcel_delivery_participant_can_view(booking_id)
 );
 
 drop policy if exists parcel_evidence_storage_participant_read on storage.objects;
@@ -73,11 +89,8 @@ using (
   and exists (
     select 1
     from public.parcel_delivery_evidence e
-    join public.bookings b on b.id=e.booking_id
-    join private.parcel_delivery_state s on s.booking_id=b.id
     where e.object_path=storage.objects.name
-      and s.delivery_status='delivered'
-      and (b.customer_id=auth.uid() or b.driver_id=auth.uid())
+      and private.timovo_parcel_delivery_participant_can_view(e.booking_id)
   )
 );
 
