@@ -903,6 +903,18 @@ def main():
         fake_pdf, expected={200}
     )
 
+    # Diagnose only the synthetic object's metadata and the captured policy text
+    # when the owner-read contract is exercised; never dump object contents.
+    storage_diag = subprocess.run(
+        ["psql", db_url, "-X", "-A", "-F", "|", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT bucket_id,name,owner,owner_id FROM storage.objects "
+         "WHERE bucket_id='driver-documents' AND name='" + object_path.replace("'", "''") + "'; "
+         "SELECT policyname,cmd,roles,qual,with_check FROM pg_policies "
+         "WHERE schemaname='storage' AND tablename='objects' ORDER BY policyname;"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PRIVATE STORAGE OWNER/POLICY DIAGNOSTIC:\\n" + storage_diag.stdout.strip())
+
     def storage_read(token, expected_success, label):
         headers = {"apikey": anon}
         if token:
