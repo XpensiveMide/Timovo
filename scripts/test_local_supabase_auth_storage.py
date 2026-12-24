@@ -921,13 +921,14 @@ def main():
     claims_sql = json.dumps(driver_claims, separators=(",", ":")).replace("'", "''")
     path_sql = object_path.replace("'", "''")
     rls_diag_sql = (
-        "BEGIN; SET LOCAL ROLE authenticated; "
+        "BEGIN; "
         "SELECT set_config('request.jwt.claims','" + claims_sql + "',true); "
+        "SELECT EXISTS (SELECT 1 FROM auth.sessions s WHERE s.id=(current_setting('request.jwt.claims',true)::jsonb->>'session_id')::uuid "
+        "AND s.user_id=(current_setting('request.jwt.claims',true)::jsonb->>'sub')::uuid) AS session_row_exists; "
+        "SET LOCAL ROLE authenticated; "
         "SELECT auth.uid() AS auth_uid, auth.jwt()->>'session_id' AS jwt_session_id, "
         "storage.foldername('" + path_sql + "') AS path_folders, "
         "private.timovo_session_is_active() AS session_active, "
-        "EXISTS (SELECT 1 FROM auth.sessions s WHERE s.id=(auth.jwt()->>'session_id')::uuid "
-        "AND s.user_id=auth.uid()) AS session_row_exists, "
         "EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id='driver-documents' "
         "AND o.name='" + path_sql + "') AS owner_select_visible; ROLLBACK;"
     )
