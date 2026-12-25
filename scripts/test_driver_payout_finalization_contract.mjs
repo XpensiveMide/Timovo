@@ -10,7 +10,7 @@ const migrations = fs.readdirSync(new URL("supabase/migrations/", root))
   .join("\n");
 
 const checks = [
-  ["strict Paystack secret-key mode parser", /\/\^sk_\(test\|live\)_\[A-Za-z0-9\]\+\$\//.test(finalizer)],
+  ["strict Paystack secret-key mode parser", finalizer.includes("/^sk_(test|live)_[A-Za-z0-9]+$/")],
   ["explicit live-payment switch before live OTP finalization", /paystackKeyMode\s*===\s*"live"[\s\S]{0,180}PAYSTACK_ALLOW_LIVE_PAYMENTS/.test(finalizer)],
   ["present and exact Paystack transfer domain", /tx\?\.domain\s*!==\s*expectedDomain/.test(finalizer)],
   ["exact stored Paystack transfer-code match", /tx\?\.transfer_code\s*!==\s*row\.provider_transfer_code/.test(finalizer)],
