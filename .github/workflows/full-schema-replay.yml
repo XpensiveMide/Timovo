@@ -169,14 +169,25 @@ jobs:
         run: |
           set -euo pipefail
           BASELINE_MIGRATION_VERSION="20261223065554"
+          : > /tmp/timovo-migration-replay.log
           while IFS= read -r migration; do
             version="${migration%%_*}"
             if [[ "$version" > "$BASELINE_MIGRATION_VERSION" ]]; then
-              echo "Applying post-baseline migration $migration to disposable local database"
-              psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
-                -f "supabase/migrations/$migration"
+              echo "Applying post-baseline migration $migration to disposable local database" | tee -a /tmp/timovo-migration-replay.log
+              if ! psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration" 2>&1 | tee -a /tmp/timovo-migration-replay.log; then
+                echo "FAILED_MIGRATION=$migration" | tee -a /tmp/timovo-migration-replay.log
+                exit 1
+              fi
             fi
-          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)
+
+      - name: Preserve migration replay diagnostics
+        if: always() && steps.source.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: timovo-migration-replay-diagnostics
+          path: /tmp/timovo-migration-replay.log
+          if-no-files-found: ignore
 
       - name: Apply and validate single-active-session security on full schema
         if: steps.source.outputs.available == 'true'
