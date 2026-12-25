@@ -1291,6 +1291,15 @@ def main():
     request("GET", signed_url, {"apikey": anon}, expected={200})
     print("PASS: compliance evidence upload/read and five-minute signed review links require AAL2 administrator access")
 
+    restore_database_roundtrip(
+        db_url,
+        [users[key]["id"] for key in ("passenger", "driver", "other", "admin")],
+        admin_id,
+        [booking_id, stale_booking_id, race_booking_id, successful_parcel_id, locked_parcel_id],
+        object_path,
+        compliance_evidence_paths + parcel_compliance_evidence_paths + [admin_compliance_path]
+    )
+
     # Remove the synthetic object and users from the local disposable stack.
     request(
         "DELETE", f"{api}/storage/v1/object/driver-documents",
