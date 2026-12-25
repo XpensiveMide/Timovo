@@ -18,6 +18,8 @@ on:
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
       - 'scripts/test_passenger_rewards_summary.mjs'
+      - 'scripts/test_trip_voice_notes_privacy.mjs'
+      - 'scripts/test_communication_preferences_contract.mjs'
       - 'scripts/test_passenger_booking_filters.mjs'
       - 'scripts/test_passenger_saved_places.mjs'
       - 'scripts/test_profile_persistence.mjs'
@@ -155,6 +157,10 @@ jobs:
         run: node scripts/test_driver_local_demand_pulse.mjs
       - name: Verify passenger rewards ownership and inactive-program safeguards
         run: node scripts/test_passenger_rewards_summary.mjs
+      - name: Verify private trip voice-note recording and access contract
+        run: node scripts/test_trip_voice_notes_privacy.mjs
+      - name: Verify passenger communication consent and withdrawal
+        run: node scripts/test_communication_preferences_contract.mjs
       - name: Verify passenger booking history filters and account isolation
         run: node scripts/test_passenger_booking_filters.mjs
       - name: Verify passenger saved places and manual booking confirmation
