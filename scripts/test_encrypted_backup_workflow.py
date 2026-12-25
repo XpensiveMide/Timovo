@@ -35,7 +35,7 @@ def main() -> int:
     checks["runbook explicitly blocks production backup while helpers are missing"] = (
         "not operational" in runbook_text and "do not dispatch" in runbook_text
         and "no auth account-data archive is currently produced" in runbook_text
-        and "no storage object archive is currently produced" in runbook_text
+        and "no production storage archive has been created" in runbook_text
     )
     checks["runbook does not claim an Auth account export exists"] = (
         "a dedicated auth export is not implemented here" in runbook_text
