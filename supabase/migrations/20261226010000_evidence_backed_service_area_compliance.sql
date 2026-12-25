@@ -130,7 +130,7 @@ begin
       raise exception 'Missing compliance check: %',v_key;
     end if;
     v_status:=v_check->>'status';
-    if v_status is null or v_status not in ('pending','approved','not_required','rejected') then
+    if v_status is null or v_status not in ('pending','approved','not_required','rejected','suspended','revoked') then
       raise exception 'Invalid status for %',v_key;
     end if;
     if v_status in ('approved','not_required')
@@ -146,6 +146,8 @@ begin
       when v_status='approved' and v_prior_status='approved' then 'renewed'
       when v_status='approved' then 'approved'
       when v_status='rejected' then 'rejected'
+      when v_status='suspended' then 'suspended'
+      when v_status='revoked' then 'revoked'
       else 'reviewed'
     end;
     insert into public.service_area_compliance_events(
