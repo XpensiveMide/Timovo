@@ -1,7 +1,7 @@
 name: Support case triage security regression
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/passenger-saved-places-mainline']
     paths:
       - "index.html"
       - "scripts/test_support_triage.mjs"
