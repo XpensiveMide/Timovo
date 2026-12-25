@@ -14,7 +14,7 @@ assert.match(migration,/public\.admin_verify_service_area_compliance/);
 assert.match(migration,/private\.timovo_session_is_active\(\)/);
 assert.match(migration,/coalesce\(auth\.jwt\(\)->>'aal','aal1'\)<>'aal2'/);
 assert.match(migration,/v_review\.updated_by=auth\.uid\(\)/);
-assert.match(migration,/v_value->>'status' not in \('approved','not_required'\)/);
+assert.match(migration,/v_value->>'status' is null or v_value->>'status' not in \\('approved','not_required'\\)/);
 assert.match(migration,/insert into public\.service_area_compliance_verification_audit/);
 assert.match(migration,/'ready',coalesce\(bool_and\(e\.complete\),false\)[\s\S]*verified_by is not null and verified_at>=updated_at/);
 assert.match(migration,/revoke all on public\.service_area_compliance_verification_audit from public,anon,authenticated/i);
