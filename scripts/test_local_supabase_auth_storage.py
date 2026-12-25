@@ -1067,7 +1067,11 @@ def main():
     )
     if aal1_result is not False:
         fail(f"Admin at AAL1 unexpectedly passed is_admin_aal2: {aal1_result!r}")
-    print("PASS: real AAL1 admin session is not treated as MFA-verified")
+    _, aal1_readiness, _ = request(
+        "POST", f"{api}/rest/v1/rpc/admin_get_launch_readiness",
+        rpc_headers, {}, expected={400, 401, 403}
+    )
+    print("PASS: real AAL1 admin session is not treated as MFA-verified, including launch readiness")
 
     # Enrol and verify a real local TOTP factor, then inspect the signed JWT assurance claim.
     _, enrolled, _ = request(
@@ -1110,7 +1114,18 @@ def main():
     )
     if aal2_result is not True:
         fail(f"Real AAL2 admin session failed is_admin_aal2: {aal2_result!r}")
-    print("PASS: GoTrue TOTP enrollment/challenge/verification issued AAL2 and admin RPC accepted it")
+    _, readiness, _ = request(
+        "POST", f"{api}/rest/v1/rpc/admin_get_launch_readiness",
+        {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
+        {}, expected={200}
+    )
+    if readiness.get("overall_status") != "NO_GO" or readiness.get("pilot_car_ride_ready") is not False or readiness.get("pilot_motorcycle_parcel_ready") is not False:
+        fail(f"Launch readiness did not fail closed without verified pilot gates: {readiness!r}")
+    external_gates = " ".join(readiness.get("external_gates", [] )).lower()
+    for required_gate in ("cac certificate", "nipost clrd classification", "driver payout finalization security contract", "encrypted database, auth and storage backup restoration"):
+        if required_gate not in external_gates:
+            fail(f"Launch readiness omitted the external blocker: {required_gate}")
+    print("PASS: GoTrue TOTP AAL2 admin can read launch readiness; both core services remain NO_GO and regulatory, payout and recovery blockers are visible")
 
     # Verify private-bucket metadata, then seed one fake object with the local service key.
     bucket_query = subprocess.run(
