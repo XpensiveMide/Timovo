@@ -6,12 +6,12 @@ import sys
 
 MAX_FILE_BYTES = 20 * 1024 * 1024 * 1024
 PATTERNS = {
-    "roles": re.compile(r"(?im)^\\s*(?:CREATE|ALTER)\\s+ROLE\\b"),
-    "schema": re.compile(r"(?im)^\\s*CREATE\\s+(?:TABLE|FUNCTION|SCHEMA|VIEW|TYPE|SEQUENCE|INDEX|TRIGGER|POLICY)\\b"),
-    "data": re.compile(r"(?im)^\\s*(?:COPY\\s+|INSERT\\s+INTO\\b|SELECT\\s+pg_catalog\\.setval\\s*\\()"),
+    "roles": re.compile(r"(?im)^\s*(?:CREATE|ALTER)\s+ROLE\b"),
+    "schema": re.compile(r"(?im)^\s*CREATE\s+(?:TABLE|FUNCTION|SCHEMA|VIEW|TYPE|SEQUENCE|INDEX|TRIGGER|POLICY)\b"),
+    "data": re.compile(r"(?im)^\s*(?:COPY\s+|INSERT\s+INTO\b|SELECT\s+pg_catalog\.setval\s*\()"),
 }
-CONNECTION_URI = re.compile(r"(?i)postgres(?:ql)?://[^\\s'\"]+")
-SECRET_ASSIGNMENT = re.compile(r"(?i)\\b(?:service_role_key|supabase_service_role_key|paystack_secret_key|dropbox_access_token)\\s*[:=]")
+CONNECTION_URI = re.compile(r"(?i)postgres(?:ql)?://[^\s'"]+")
+SECRET_ASSIGNMENT = re.compile(r"(?i)\b(?:service_role_key|supabase_service_role_key|paystack_secret_key|dropbox_access_token)\s*[:=]")
 
 
 class BackupVerificationError(RuntimeError):
@@ -30,7 +30,7 @@ def inspect_export(path: Path, kind: str) -> int:
         content = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
         raise BackupVerificationError(f"{kind} export is not readable UTF-8 SQL") from None
-    if "\\x00" in content:
+    if "\x00" in content:
         raise BackupVerificationError(f"{kind} export contains binary data")
     if CONNECTION_URI.search(content) or SECRET_ASSIGNMENT.search(content):
         raise BackupVerificationError(f"{kind} export appears to contain credentials")
