@@ -18,6 +18,7 @@ on:
     paths:
       - "scripts/test_local_supabase_auth_storage.py"
       - "scripts/test_local_auth_archive_restore.py"
+      - "scripts/test_local_storage_archive_restore.py"
       - "scripts/test_passenger_vehicle_approval.mjs"
       - "scripts/test_trip_no_show_disputes.mjs"
       - "scripts/test_advanced_platform_foundations.mjs"
@@ -703,6 +704,10 @@ jobs:
         env:
           LOCAL_DB_URL: ${{ env.LOCAL_DB_URL }}
         run: python3 scripts/test_local_supabase_auth_storage.py
+
+      - name: Prove encrypted Storage archive restore with a synthetic private object
+        if: steps.source.outputs.available == 'true'
+        run: python3 scripts/test_local_storage_archive_restore.py
 
       - name: Prove encrypted Auth archive restore with synthetic account and TOTP
         if: steps.source.outputs.available == 'true'
