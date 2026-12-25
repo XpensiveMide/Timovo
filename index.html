@@ -13969,14 +13969,15 @@ async function loadAdminAreaCompliance(messageBox){
  });
  const generalNotes=document.createElement("textarea");generalNotes.rows=2;generalNotes.maxLength=3000;generalNotes.placeholder="Additional city/service notes, official contact, regulator correspondence reference...";
  const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="Save compliance review";
+ const verify=document.createElement("button");verify.type="button";verify.className="secondary";verify.textContent="Record independent verification";
  const status=document.createElement("p");status.className="muted";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px";controls.append(citySelect,modeSelect);
- body.append(controls,fields,generalNotes,save,status);details.append(summary,body);area.innerHTML="";area.appendChild(details);
+ body.append(controls,fields,generalNotes,save,verify,status);details.append(summary,body);area.innerHTML="";area.appendChild(details);
  const loadSelected=()=>{
   const row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value),saved=row?.checks||{};
   checks.forEach(([key])=>{statusInputs.get(key).value=saved[key]?.status||"pending";noteInputs.get(key).value=saved[key]?.note||"";});
   generalNotes.value=row?.notes||"";
-  status.textContent=row?.updated_at?"Last saved: "+new Date(row.updated_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"No review saved. All checks start as pending.";
+  status.textContent=row?.updated_at?"Last saved: "+new Date(row.updated_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+(row?.verified_by&&row?.verified_at?" · Independently verified: "+new Date(row.verified_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):" · Awaiting a different MFA-authenticated administrator's independent verification."):"No review saved. All checks start as pending.";
  };
  citySelect.addEventListener("change",loadSelected);modeSelect.addEventListener("change",loadSelected);
  save.onclick=async()=>{
@@ -13994,6 +13995,19 @@ async function loadAdminAreaCompliance(messageBox){
    if(messageBox)messageBox.textContent="City compliance review saved.";
   }catch(_){status.textContent="Save could not be confirmed. Refresh the register before retrying.";}
   finally{if(isCurrent()){save.disabled=false;save.textContent="Save compliance review";}}
+ };
+ verify.onclick=async()=>{
+  if(!isCurrent()||verify.disabled)return;
+  verify.disabled=true;verify.textContent="Verifying...";status.textContent="Independent verification requires a different administrator with an active MFA session.";
+  try{
+   const {data,error}=await db.rpc("admin_verify_service_area_compliance",{p_city_id:citySelect.value,p_service_mode:modeSelect.value});
+   if(!isCurrent())return;
+   if(error){status.textContent="Not verified: "+error.message;return;}
+   status.textContent="Independent verification recorded. Dispatch remains subject to every other launch gate.";
+   if(messageBox)messageBox.textContent="Independent service-area compliance verification recorded.";
+   await loadAdminAreaCompliance(messageBox);
+  }catch(_){status.textContent="Verification could not be confirmed. Refresh the register before retrying.";}
+  finally{if(isCurrent()){verify.disabled=false;verify.textContent="Record independent verification";}}
  };
  loadSelected();
 }
