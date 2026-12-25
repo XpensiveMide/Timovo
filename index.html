@@ -11537,6 +11537,9 @@ async function loadDriverDashboard() {
   if(!dashboardIsCurrent())return;
   await loadDriverVehicleDocuments();
   if(!dashboardIsCurrent())return;
+  // Server-derived, driver-scoped compliance status. Fail closed if it cannot be confirmed.
+  const {data:serviceAreaReadiness,error:serviceAreaReadinessError}=await db.rpc("driver_service_area_readiness");
+  if(!dashboardIsCurrent())return;
 
   const availability = document.getElementById("driverAvailability");
   const openJobs = document.getElementById("driverOpenBookings");
@@ -11559,7 +11562,10 @@ async function loadDriverDashboard() {
             ? "No vehicle arranged yet. You can continue preparing, but cannot go online until you arrange and verify one."
             : "Choose how you will access a vehicle.";
     const hasOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
-    const canGoOnline = driver.verification_status === "approved" && hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
+    const carServiceReady=serviceAreaReadiness?.car_ride?.ready===true;
+    const parcelServiceReady=serviceAreaReadiness?.motorcycle_parcel?.ready===true;
+    const hasIndependentlyApprovedService=carServiceReady||parcelServiceReady;
+    const canGoOnline = driver.verification_status === "approved" && hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense && !serviceAreaReadinessError && hasIndependentlyApprovedService;
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
       if(!dashboardIsCurrent())return;
@@ -11578,7 +11584,11 @@ async function loadDriverDashboard() {
           ? "Upload an identity document and wait for approval before going online."
           : !hasCurrentLicense
             ? "Upload a current driver's licence and wait for approval before going online."
-            : "At least one vehicle must have current, approved documents before you can go online.";
+            : serviceAreaReadinessError
+              ? "TIMOVO could not confirm your independent city and service approvals. Refresh before trying to go online."
+              : !hasIndependentlyApprovedService
+                ? "Your vehicle service must have independent city and service approval before you can go online. Car rides and motorcycle parcels are approved separately."
+                : "At least one vehicle must have current, approved documents before you can go online.";
     const driverDocumentReadinessDetail=(doc,label,expiryRequired)=>{
       if(!doc)return "Not submitted. Upload your "+label+" and await approval.";
       if(doc.review_status==="pending")return "Submitted and awaiting administrator review.";
@@ -11599,7 +11609,9 @@ async function loadDriverDashboard() {
       { label: "Current driver's licence", ready: hasCurrentLicense, detail: driverDocumentReadinessDetail(latestLicenseDocument,"driver's licence",true) },
       { label: "Vehicle access arrangement", ready: hasEligibleArrangement && hasArrangementDetails, detail: arrangementReadinessDetail },
       { label: "Approved vehicle and documents", ready: approvedVehicleCount > 0, detail: approvedVehicleCount > 0 ? approvedVehicleCount + " approved vehicle(s) available" : "Vehicle registration and insurance must be approved" },
-      { label: "Operating location", ready: hasOperatingLocation, detail: hasOperatingLocation ? driver.operating_city + ", " + driver.operating_state + " · rides enabled" : driver.operating_state && driver.operating_city ? driver.operating_city + ", " + driver.operating_state + " · area not active; choose an enabled town" : "Save your actual operating state and town" }
+      { label: "Operating location", ready: hasOperatingLocation, detail: hasOperatingLocation ? driver.operating_city + ", " + driver.operating_state + " · rides enabled" : driver.operating_state && driver.operating_city ? driver.operating_city + ", " + driver.operating_state + " · area not active; choose an enabled town" : "Save your actual operating state and town" },
+      { label: "Car ride service approval", ready: carServiceReady, detail: serviceAreaReadinessError ? "Could not confirm approval. Refresh to retry." : !serviceAreaReadiness?.car_ride?.has_approved_vehicle ? "No approved car with current documents is registered to this driver." : carServiceReady ? "Independently verified and approved for this city." : "Car rides are not independently approved in this city yet." },
+      { label: "Motorcycle parcel service approval", ready: parcelServiceReady, detail: serviceAreaReadinessError ? "Could not confirm approval. Refresh to retry." : !serviceAreaReadiness?.motorcycle_parcel?.has_approved_vehicle ? "No approved motorcycle with current documents is registered to this driver." : parcelServiceReady ? "Independently verified and approved for this city." : "Motorcycle parcel delivery is not independently approved in this city yet." }
     ];
     availability.innerHTML = `
       <h3>Driver readiness and availability</h3>
