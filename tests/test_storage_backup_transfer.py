@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts.backup_supabase_storage import StorageExporter, safe_path
@@ -95,17 +96,41 @@ class DropboxUploaderTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "safe absolute"):
                 upload(source, "/TIMOVO/../escape.gpg", "token")
 
+    def test_uploads_large_encrypted_archive_in_ordered_chunks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = self.make_file(temp, content=b"abcdefghijk")
+            requests = []
+            def opener(request, timeout=0):
+                requests.append(request)
+                if request.full_url.endswith("/upload_session/start"):
+                    return FakeResponse(json.dumps({"session_id": "synthetic-session"}).encode())
+                if request.full_url.endswith("/upload_session/append_v2"):
+                    return FakeResponse(b"")
+                if request.full_url.endswith("/upload_session/finish"):
+                    return FakeResponse(json.dumps({
+                        "path_lower": "/timovo/large.gpg", "size": 11
+                    }).encode())
+                raise AssertionError("Unexpected Dropbox endpoint")
+            with patch("scripts.upload_encrypted_backup_to_dropbox.CHUNK_SIZE", 4):
+                result = upload(source, "/TIMOVO/large.gpg", "synthetic-token", opener)
+            self.assertEqual(result, 11)
+            self.assertEqual(len(requests), 3)
+            self.assertTrue(requests[0].full_url.endswith("/upload_session/start"))
+            append_args = json.loads(requests[1].get_header("Dropbox-api-arg"))
+            self.assertEqual(append_args["cursor"]["offset"], 4)
+            finish_args = json.loads(requests[2].get_header("Dropbox-api-arg"))
+            self.assertEqual(finish_args["cursor"]["offset"], 8)
+            self.assertEqual(finish_args["commit"]["path"], "/TIMOVO/large.gpg")
+
     def test_rejects_empty_or_oversized_archive_before_network_call(self):
         with tempfile.TemporaryDirectory() as temp:
             empty = self.make_file(temp, "empty.gpg", b"")
-            with self.assertRaisesRegex(RuntimeError, "single-upload limit"):
+            with self.assertRaisesRegex(RuntimeError, "supported upload limit"):
                 upload(empty, "/TIMOVO/empty.gpg", "token")
-            large = self.make_file(temp, "large.gpg")
-            large.write_bytes(b"")
-            with large.open("wb") as handle:
-                handle.truncate(140 * 1024 * 1024 + 1)
-            with self.assertRaisesRegex(RuntimeError, "single-upload limit"):
-                upload(large, "/TIMOVO/large.gpg", "token")
+            large = self.make_file(temp, "large.gpg", b"01234567890")
+            with patch("scripts.upload_encrypted_backup_to_dropbox.MAX_UPLOAD_BYTES", 10):
+                with self.assertRaisesRegex(RuntimeError, "supported upload limit"):
+                    upload(large, "/TIMOVO/large.gpg", "token")
 
 
 if __name__ == "__main__":
