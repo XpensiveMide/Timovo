@@ -5,7 +5,11 @@ This checklist is for visual review of the current Cloudflare Pages feature prev
 Preview URL: https://feat-passenger-saved-places.timovo.pages.dev
 
 Source branch: `feat/passenger-saved-places-mainline`  
-Validated feature commit: `2cce1bdfe6fbe8dd730613a0aa821fdad2d2639e`
+Validated feature commit: `e72a57c98b5a9398ee406787de97204932e50b4c`
+
+## Latest verified preview deployment
+
+The feature branch commit above was deployed successfully to the Cloudflare Pages preview on 25 December 2026. The branch alias above resolves to the latest feature preview. This is a frontend preview only; it does not create an isolated Supabase backend or change production.
 
 ## Safe preview boundary
 
