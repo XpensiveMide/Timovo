@@ -32,7 +32,7 @@ def main() -> int:
 
     runbook = Path(__file__).resolve().parents[1] / "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
     runbook_text = runbook.read_text(encoding="utf-8").lower()
-    checks["runbook explicitly blocks production backup while helpers are missing"] = (
+    checks["runbook explicitly blocks production backup until Auth recovery is proven"] = (
         "not operational" in runbook_text and "do not dispatch" in runbook_text
         and "no auth account-data archive is currently produced" in runbook_text
         and "no production storage archive has been created" in runbook_text
