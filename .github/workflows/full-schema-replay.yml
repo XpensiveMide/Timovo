@@ -549,6 +549,18 @@ jobs:
           node scripts/test_safety_compliance_readiness.mjs
           node scripts/test_dispatch_service_area_gate.mjs
 
+      - name: Verify passenger and driver workspace UX and account handoffs
+        if: steps.source.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          node scripts/test_profile_save_handler.mjs
+          node scripts/test_passenger_booking_filters.mjs
+          node scripts/validate_dashboard_ux.mjs
+          node scripts/test_driver_supply_readiness.mjs
+          python3 scripts/check_unified_account.py
+          python3 scripts/check_auth_reliability.py
+          python3 scripts/check_inline_js.py index.html trip-share.html
+
       - name: Stop disposable local Supabase stack
         if: always()
         run: supabase stop || true
