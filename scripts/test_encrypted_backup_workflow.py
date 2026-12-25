@@ -43,7 +43,8 @@ def main() -> int:
     )
 
     checks["runbook identifies Auth export as an unintegrated prototype"] = (
-        "unintegrated prototype" in runbook_text
+        "the prototype" in runbook_text
+        and "remains unintegrated" in runbook_text
         and "not called by the production workflow" in runbook_text
         and "does not produce an auth account-data archive" in runbook_text
     )
