@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
       if ((fallback.data ?? []).length === 100) return new Response("Refund event is ambiguous", { status: 409 });
       const matched = matchUniqueRefundRequest(
         fallback.data ?? [], amountKobo, String(data.id), true,
-        ["processing", "pending", "needs_attention"],
+        ["processing", "pending", "needs_attention", "failed"],
       );
       requests = matched ? [matched] : [];
     }
