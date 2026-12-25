@@ -7823,7 +7823,7 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
     p_length_cm:Number(document.getElementById("parcelLength").value),p_width_cm:Number(document.getElementById("parcelWidth").value),p_height_cm:Number(document.getElementById("parcelHeight").value),
     p_declared_value_ngn:Number(document.getElementById("parcelDeclaredValue").value||0),p_is_fragile:document.getElementById("parcelFragile").checked,
     p_handling_instructions:document.getElementById("parcelInstructions").value.trim()||null,p_restricted_items_acknowledged:document.getElementById("parcelRestrictedAck").checked,
-    p_recipient_name:document.getElementById("parcelRecipientName").value.trim(),p_recipient_phone:document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,"")
+    p_recipient_name:document.getElementById("parcelRecipientName").value.trim(),p_recipient_phone:document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,""),p_policy_version:"TIMOVO-EXPRESS-PARCEL-2026-12-25-v1"
    });
    error=result.error;
   }else{
