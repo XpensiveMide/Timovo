@@ -83,6 +83,27 @@ begin
   select count(*) into events_count from public.service_area_compliance_events where new_status='suspended';
   if events_count<>1 then raise exception 'Suspension event was not recorded'; end if;
 
+  -- A documented exception may satisfy a check; a pending check must never do so.
+  checks:=jsonb_set(checks,'{local_permits,status}',to_jsonb('approved'::text));
+  checks:=jsonb_set(checks,'{local_permits,expires_at}',to_jsonb(to_char(now()+interval '30 days','YYYY-MM-DD"T"HH24:MI:SSOF')));
+  checks:=jsonb_set(checks,'{customer_support,status}',to_jsonb('not_required'::text));
+  checks:=jsonb_set(checks,'{customer_support,note}',to_jsonb('Not legally required for this pilot'::text));
+  perform public.admin_upsert_service_area_compliance(
+    '22222222-2222-4222-8222-222222222222','car_ride',checks,'documented exception regression'
+  );
+  select (private.timovo_service_area_compliance_snapshot(
+    '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
+  if ready is distinct from true then raise exception 'A properly documented not_required check should be accepted'; end if;
+
+  checks:=jsonb_set(checks,'{customer_support,status}',to_jsonb('pending'::text));
+  checks:=jsonb_set(checks,'{customer_support,note}',to_jsonb('Awaiting review'::text));
+  perform public.admin_upsert_service_area_compliance(
+    '22222222-2222-4222-8222-222222222222','car_ride',checks,'pending status regression'
+  );
+  select (private.timovo_service_area_compliance_snapshot(
+    '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
+  if ready is distinct from false then raise exception 'A pending check must fail closed'; end if;
+
   begin
     update public.service_area_compliance_events set reason='tampered' where check_key='legal_authority';
     raise exception 'Expected append-only mutation to be rejected';
