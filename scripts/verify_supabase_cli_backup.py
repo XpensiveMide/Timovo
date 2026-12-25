@@ -44,7 +44,7 @@ def verify_cli_backup(roles_path, schema_path, data_path):
 
     if re.search(r"(?im)^(?:CREATE TABLE|COPY)\s+auth\.", schema + chr(10) + data):
         raise RuntimeError("Managed Auth records or DDL must be handled by a separate supported recovery path")
-    if re.search(r"(?im)^(?:CREATE TABLE|COPY)\s+storage\.", schema + "\\n" + data):
+    if re.search(r"(?im)^(?:CREATE TABLE|COPY)\s+storage\.", schema + chr(10) + data):
         raise RuntimeError("Managed Storage records or DDL must be handled by a separate recovery path")
 
     return tuple(path.stat().st_size for path in paths)
