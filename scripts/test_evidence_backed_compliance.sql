@@ -3,6 +3,10 @@ create role anon;
 create role authenticated;
 create schema auth;
 create schema private;
+create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(bucket_id text not null,name text not null,metadata jsonb not null default '{}'::jsonb,primary key(bucket_id,name));
+alter table storage.objects enable row level security;
 create table auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
@@ -54,6 +58,13 @@ begin
   from unnest(array['legal_authority','local_permits','insurance_liability','driver_verification',
     'vehicle_roadworthiness','safety_plan','emergency_response','customer_support']) k;
 
+  insert into storage.objects(bucket_id,name,metadata)
+  select 'service-area-compliance-evidence',
+    '22222222-2222-4222-8222-222222222222/car_ride/'||k||'/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf',
+    '{"mimetype":"application/pdf","size":4096}'::jsonb
+  from unnest(array['legal_authority','local_permits','insurance_liability','driver_verification',
+    'vehicle_roadworthiness','safety_plan','emergency_response','customer_support']) k;
+
   result:=public.admin_upsert_service_area_compliance(
     '22222222-2222-4222-8222-222222222222','car_ride',checks,'test compliance register'
   );
@@ -63,6 +74,15 @@ begin
   if ready is distinct from true then raise exception 'Valid current evidence should make snapshot ready'; end if;
   select count(*) into events_count from public.service_area_compliance_events;
   if events_count<>8 then raise exception 'Expected eight audit events, got %',events_count; end if;
+
+  -- A metadata key without a real object must fail closed.
+  update storage.objects set name='missing-object.pdf'
+  where name='22222222-2222-4222-8222-222222222222/car_ride/local_permits/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf';
+  select (private.timovo_service_area_compliance_snapshot(
+    '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
+  if ready is distinct from false then raise exception 'Missing evidence object must fail closed'; end if;
+  update storage.objects set name='22222222-2222-4222-8222-222222222222/car_ride/local_permits/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf'
+  where name='missing-object.pdf';
 
   -- Simulate an authority record expiring after it was accepted. The admin
   -- RPC correctly refuses to save an already-expired approval, so age the
