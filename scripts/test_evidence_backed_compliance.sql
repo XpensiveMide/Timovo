@@ -12,10 +12,13 @@ create table auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
-create or replace function auth.jwt() returns jsonb language sql stable as $$
+create or replace function auth.jwt() returns jsonb language sql stable as $
   select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
-$$;
-create or replace function private.timovo_session_is_active() returns boolean language sql stable as $$ select true $$;
+$;
+grant usage on schema auth,storage to authenticated;
+grant execute on function auth.uid(),auth.jwt() to authenticated;
+grant select,insert,update,delete on storage.objects to authenticated;
+create or replace function private.timovo_session_is_active() returns boolean language sql stable as $ select current_setting('request.jwt.claim.session_active',true)='true' $;
 create table public.admin_users(user_id uuid primary key references auth.users(id));
 create table public.drivers(
  id uuid primary key,is_available boolean not null default false,operating_city text,operating_state text,
@@ -66,8 +69,61 @@ insert into public.admin_users values ('11111111-1111-4111-8111-111111111111');
 insert into public.service_cities values ('22222222-2222-4222-8222-222222222222','Nigeria','Ado-Ekiti','Ekiti',true);
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 select set_config('request.jwt.claims','{"aal":"aal2"}',false);
+select set_config('request.jwt.claim.session_active','true',false);
 
-do $$
+-- Exercise the actual Storage RLS policies under the authenticated role.
+set role authenticated;
+insert into storage.objects(bucket_id,name,metadata) values(
+ 'service-area-compliance-evidence',
+ '22222222-2222-4222-8222-222222222222/car_ride/legal_authority/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf',
+ '{"mimetype":"application/pdf","size":1024}'::jsonb
+);
+do $test$
+declare n integer;
+begin
+ select count(*) into n from storage.objects
+ where bucket_id='service-area-compliance-evidence'
+ and name='22222222-2222-4222-8222-222222222222/car_ride/legal_authority/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf';
+ if n<>1 then raise exception 'MFA administrator should read uploaded compliance evidence'; end if;
+ update storage.objects set metadata='{"mimetype":"application/pdf","size":2048}'::jsonb
+ where bucket_id='service-area-compliance-evidence'
+ and name='22222222-2222-4222-8222-222222222222/car_ride/legal_authority/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf';
+ get diagnostics n=row_count;
+ if n<>0 then raise exception 'Authenticated users must not replace evidence'; end if;
+ delete from storage.objects where bucket_id='service-area-compliance-evidence'
+ and name='22222222-2222-4222-8222-222222222222/car_ride/legal_authority/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf';
+ get diagnostics n=row_count;
+ if n<>0 then raise exception 'Authenticated users must not delete evidence'; end if;
+end $test$;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',false);
+do $test$
+begin
+ begin
+  insert into storage.objects(bucket_id,name,metadata) values(
+   'service-area-compliance-evidence',
+   '22222222-2222-4222-8222-222222222222/car_ride/legal_authority/cccccccc-cccc-4ccc-8ccc-cccccccccccc.pdf',
+   '{"mimetype":"application/pdf","size":1024}'::jsonb
+  );
+  raise exception 'Expected non-admin evidence upload to be denied';
+ exception when insufficient_privilege then null;
+ end;
+ if exists(select 1 from storage.objects where name like '%/cccccccc-cccc-4ccc-8ccc-cccccccccccc.pdf') then
+  raise exception 'Non-admin evidence upload unexpectedly succeeded';
+ end if;
+end $test$;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select set_config('request.jwt.claim.session_active','false',false);
+do $test$
+declare n integer;
+begin
+ select count(*) into n from storage.objects where bucket_id='service-area-compliance-evidence';
+ if n<>0 then raise exception 'Inactive administrator session must not read evidence'; end if;
+end $test$;
+reset role;
+select set_config('request.jwt.claim.session_active','true',false);
+delete from storage.objects where name='22222222-2222-4222-8222-222222222222/car_ride/legal_authority/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf';
+
+do $
 declare
   checks jsonb;
   result jsonb;
