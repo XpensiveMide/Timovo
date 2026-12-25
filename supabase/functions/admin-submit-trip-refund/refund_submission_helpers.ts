@@ -130,3 +130,61 @@ export async function fetchAuthoritativeProcessedRefundTotal(
   }
   return { processedRefundKobo: second.processedRefundKobo, observedAt };
 }
+
+
+export type RefundSubmissionOutcome = {
+  refundData: Record<string, unknown> | null;
+  mode: "submitted" | "reconciled" | "unconfirmed";
+  failure: "timeout" | "provider_response" | null;
+};
+
+/**
+ * Performs at most one provider submission. Any ambiguous result is resolved
+ * by a lookup using the stable refund reference; this helper never retries POST.
+ * A later invocation with action="reconcile" is lookup-only.
+ */
+export async function submitOrReconcileRefund(
+  fetcher: typeof fetch,
+  secretKey: string,
+  claim: RefundClaim,
+): Promise<RefundSubmissionOutcome> {
+  if (claim.action === "reconcile") {
+    return {
+      refundData: await findExistingRefund(fetcher, secretKey, claim),
+      mode: "reconciled",
+      failure: null,
+    };
+  }
+
+  let response: Response | null = null;
+  let result: any = {};
+  try {
+    response = await fetcher("https://api.paystack.co/refund", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        transaction: claim.payment_reference,
+        amount: Number(claim.amount_kobo),
+        currency: claim.currency,
+        reference: claim.refund_reference,
+        customer_note: "TIMOVO trip refund",
+        merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
+      }),
+    });
+    result = await response.json().catch(() => ({}));
+  } catch {
+    response = null;
+  }
+
+  if (response?.ok && result?.status === true && result?.data && typeof result.data === "object") {
+    return { refundData: result.data, mode: "submitted", failure: null };
+  }
+
+  const refundData = await findExistingRefund(fetcher, secretKey, claim);
+  if (refundData) return { refundData, mode: "reconciled", failure: null };
+  return {
+    refundData: null,
+    mode: "unconfirmed",
+    failure: response ? "provider_response" : "timeout",
+  };
+}
