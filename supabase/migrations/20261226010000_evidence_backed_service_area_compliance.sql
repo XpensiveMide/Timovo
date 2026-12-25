@@ -50,8 +50,8 @@ begin
      or char_length(btrim(coalesce(p_check->>'issuer','')))<2
      or char_length(btrim(coalesce(p_check->>'reference','')))<3
      or char_length(btrim(coalesce(p_check->>'evidence_object_key','')))<3
-     or coalesce(p_check->>'effective_at','') !~ '^\\d{4}-\\d{2}-\\d{2}T'
-     or coalesce(p_check->>'expires_at','') !~ '^\\d{4}-\\d{2}-\\d{2}T' then
+     or coalesce(p_check->>'effective_at','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T'
+     or coalesce(p_check->>'expires_at','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' then
     return false;
   end if;
   begin
