@@ -15,7 +15,7 @@ def main() -> int:
         "UTC date and run attempt are validated": 'date -u +%F' in source and '"$GITHUB_RUN_ID" =~ ^[0-9]+$' in source and '"$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$' in source,
         "destination is isolated per date, run and attempt": 'prefix="/TIMOVO-BACKUP-${date_utc}/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' in source,
         "legacy fixed destination is absent": "TIMOVO-BACKUP-2026-12-08" not in source,
-        "all six encrypted archives upload": source.count("upload_encrypted_backup_to_dropbox.py") == 6,
+        "all six encrypted archives upload via database loop and three explicit uploads": source.count("upload_encrypted_backup_to_dropbox.py") == 4 and "for name in roles schema data; do" in source,
         "temporary archive listing is cleaned unconditionally": "if: always()" in source and "/tmp/storage-archive-list.txt" in source,
         "no live backup approval is silently enabled": "TIMOVO_BACKUP_PIPELINE_APPROVED == 'true'" in source,
     }
