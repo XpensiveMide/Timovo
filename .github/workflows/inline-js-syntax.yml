@@ -53,6 +53,8 @@ on:
       - 'supabase/migrations/20261223100000_driver_local_demand_pulse.sql'
       - 'supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql'
       - 'supabase/migrations/20261225200000_require_independent_service_area_compliance_verification.sql'
+      - 'supabase/migrations/20261225230000_require_active_session_for_fairfare_route_quota.sql'
+      - 'scripts/test_fairfare_route_quota_session_guard.mjs'
       - 'supabase/migrations/20261223025500_admin_mfa_driver_protection_review_workflow.sql'
       - 'supabase/migrations/20261223030500_block_paid_dispute_closure_without_payout_ledger.sql'
       - 'supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql'
@@ -63,6 +65,8 @@ on:
       - 'supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql'
       - 'supabase/migrations/20261225210000_version_motorcycle_parcel_acceptance_policy.sql'
       - 'supabase/migrations/20261225220000_require_parcel_policy_version_at_booking.sql'
+      - 'supabase/migrations/20261225230000_require_active_session_for_fairfare_route_quota.sql'
+      - 'scripts/test_fairfare_route_quota_session_guard.mjs'
       - 'docs/market-research-launch-readiness-2026-12-23.md'
       - '_headers'
       - 'sw.js'
@@ -160,6 +164,8 @@ jobs:
         run: node scripts/test_service_area_compliance_dual_control.mjs
       - name: Verify administrator driver protection controls
         run: node scripts/test_admin_driver_protection.mjs
+      - name: Verify direct FairFare route quota active-session guard
+        run: node scripts/test_fairfare_route_quota_session_guard.mjs
       - name: Verify launch readiness and market research
         run: node scripts/test_launch_readiness.mjs
       - name: Verify city and service dispatch approval gates
