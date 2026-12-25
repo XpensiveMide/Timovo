@@ -1,37 +1,42 @@
 # TIMOVO phone preview checklist
 
-This checklist is for visual review of the Netlify Deploy Preview from a phone. It is not a live-service test.
+This checklist is for visual review of the current Cloudflare Pages feature preview from a phone. It is not a live-service or production test.
 
-Preview URL: https://deploy-preview-2--timovo.netlify.app
+Preview URL: https://feat-passenger-saved-places.timovo.pages.dev
+
+Source branch: `feat/passenger-saved-places-mainline`  
+Validated feature commit: `2cce1bdfe6fbe8dd730613a0aa821fdad2d2639e`
 
 ## Safe preview boundary
 
-- The Deploy Preview is for visual/code review only.
-- Do not create an account, sign in, request a password reset, upload a document, submit a booking, send a driver offer, or attempt a payment in this preview.
+- Use this preview for visual and navigation review only.
+- Do not create an account, sign in, request a password reset, upload a document, submit a booking, send a driver offer, or attempt a payment.
 - Do not enter real phone numbers, addresses, passwords, vehicle plates or identity details.
-- The preview uses the existing Supabase project with authentication and submission actions guarded off. Cloudflare/Netlify preview hosting does not deploy Supabase Edge Functions.
+- A Cloudflare Pages preview does not by itself provide an isolated Supabase staging database or deploy Supabase Edge Functions. Backend workflows require a separately provisioned and validated staging environment.
+- Do not treat a successful page deployment as proof that authentication, payments, dispatch, notifications or operational services are ready.
 
 ## Phone review
 
 1. Open the preview URL in Safari or Chrome on the phone.
 2. Confirm the page loads without a blank screen, broken layout or horizontal scrolling.
 3. Check the TIMOVO name, “Every Move, Elevated” message, typography, contrast and primary navigation.
-4. Scroll through the public landing page and check that sections are readable at phone width.
-5. Open and close the navigation/menu controls. Confirm they are easy to tap and do not cover important content.
-6. Inspect the ride, bike and delivery service descriptions. Confirm the wording does not imply nationwide live dispatch where a city is still coming soon.
+4. Review the public landing page at phone width; check that sections are readable and unnecessary whitespace is limited.
+5. Open and close navigation and Quick Access. Quick Access should be collapsed by default.
+6. Inspect ride, motorcycle parcel and delivery descriptions. Confirm the wording does not imply nationwide live dispatch where a city/service mode is not approved.
 7. Inspect the location directory. Confirm states and towns are grouped clearly and inactive locations are labelled as coming soon.
-8. Inspect the booking explanation and AI-assisted booking description. It must not claim that a request is dispatched or a driver is checked in real time unless those services are actually connected.
-9. Check footer, support information and policy links for missing or broken destinations.
+8. Inspect the booking explanation and AI-assisted booking description. It must not claim a request is dispatched or a driver is confirmed unless the backend actually confirms it.
+9. Check passenger and driver workspace navigation, saved places, booking-history filters and vehicle information display.
+10. Check footer, support information and policy links for missing or broken destinations.
 
 ## What this preview cannot prove
 
-- Passenger or driver sign-in and email confirmation.
-- Account recovery, profile persistence or role permissions.
-- Driver onboarding, document uploads, admin review or MFA.
+- Passenger or driver sign-in, email confirmation, account recovery or role permissions.
+- Driver onboarding, document uploads, administrator review or MFA.
 - Live driver availability, fare offers, passenger acceptance, vehicle binding or GPS tracking.
-- Phone/video calls, push notifications or automatic scheduled-ride reminders.
-- Paystack checkout, webhook processing or refunds.
-- Actual service coverage, driver supply, safety support or trip operations.
+- Secure in-app video calling or number-private calling.
+- Push notifications or automatic scheduled-ride reminders.
+- Paystack checkout, webhook processing, refunds, recipient registration or payouts.
+- Actual service coverage, driver supply, permits, insurance, safety support or trip operations.
 
 Those require an isolated hosted Supabase staging environment, test accounts, staging Edge Functions and Paystack test mode. Do not use the production database as staging.
 
