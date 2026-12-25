@@ -11,7 +11,7 @@ The workflow at `.github/workflows/encrypted-production-backup.yml` is manual-on
 The workflow currently:
 - Calls Supabase CLI `supabase db dump --remote="$DB_URL"` for role, schema, and application data exports.
 - Calls `verify_supabase_cli_backup.py`, now implemented as a structural checker for non-empty roles/schema/data SQL files, expected SQL statement types, UTF-8 readability, and obvious connection-string/secret assignments. It does not prove completeness or restoreability.
-- Three workflow helpers remain absent from `scripts/`: `backup_supabase_storage.py`, `verify_storage_backup.py`, and `upload_encrypted_backup_to_dropbox.py`.
+- Two workflow helpers remain absent from `scripts/`: `backup_supabase_storage.py` and `upload_encrypted_backup_to_dropbox.py`. The Storage archive verifier now exists, but it cannot replace the missing exporter.
 - Captures custom Storage policy/bucket configuration and custom `auth.users` trigger attachments using the two existing baseline scripts. These are configuration snapshots only; they are not Auth account exports or Storage object backups.
 - Encrypts and uploads expected files only after the missing Storage and Dropbox helpers. Since those helpers are absent, the job cannot complete as written.
 
