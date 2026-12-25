@@ -53,7 +53,7 @@ for (const term of [
 ]) assert.ok(expiry.includes(term), "expired-document offline safeguard missing: " + term);
 
 for (const term of [
-  "v_user_id := auth.uid()",
+  "v_user_id uuid := auth.uid()",
   "v_arrangement NOT IN ('own_vehicle','partner_vehicle','rented_leased','no_vehicle')",
   "p_partner_vehicle_permission IS DISTINCT FROM true",
   "v_rental_provider IS NULL",
