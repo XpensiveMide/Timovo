@@ -15,6 +15,7 @@ on:
       - "supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql"
       - "supabase/migrations/20261225280000_reconcile_existing_paystack_refund_ids.sql"
       - "supabase/tests/paystack_refund_webhook_transitions_test.sql"
+      - "supabase/tests/refund_claim_provider_id_test.sql"
       - "scripts/test_payment_integrity.mjs"
       - "scripts/test_driver_payout_finalization_contract.mjs"
       - "supabase/functions/admin-finalize-driver-payout/**"
@@ -36,6 +37,7 @@ on:
       - "supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql"
       - "supabase/migrations/20261225280000_reconcile_existing_paystack_refund_ids.sql"
       - "supabase/tests/paystack_refund_webhook_transitions_test.sql"
+      - "supabase/tests/refund_claim_provider_id_test.sql"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "scripts/test_payment_integrity.mjs"
       - "scripts/test_driver_payout_finalization_contract.mjs"
@@ -147,6 +149,12 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/paystack_refund_webhook_transitions_test.sql
+
+      - name: Test refund claim recovery when provider refund ID already exists
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/refund_claim_provider_id_test.sql
 
       # Keep the payout security gate last so independent payment/refund tests
       # still run and report their results when payout finalization is blocked.
