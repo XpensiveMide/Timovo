@@ -85,7 +85,25 @@ class RestoreSupabaseStorageTests(unittest.TestCase):
         self.assertEqual(requests[0].method, "POST")
         self.assertEqual(requests[1].method, "PUT")
         self.assertTrue(requests[1].full_url.endswith("/storage/v1/bucket/private-documents"))
+        self.assertEqual(
+            json.loads(requests[1].data.decode()),
+            {"public": False, "file_size_limit": 5242880, "allowed_mime_types": ["text/plain"]}
+        )
         self.assertEqual(requests[2].method, "POST")
+
+    def test_treats_bad_request_duplicate_bucket_as_updateable_conflict(self):
+        requests = []
+        def opener(request, timeout=0):
+            requests.append(request)
+            if request.full_url.endswith("/storage/v1/bucket") and request.method == "POST":
+                raise urllib.error.HTTPError(request.full_url, 400, "already exists", {}, None)
+            return FakeResponse()
+        result = restore_archive(
+            self.make_archive(), "http://127.0.0.1:54321", "synthetic-service-key", "YES", opener
+        )
+        self.assertEqual(result, {"buckets": 1, "objects": 1})
+        self.assertEqual(requests[1].method, "PUT")
+        self.assertTrue(requests[1].full_url.endswith("/storage/v1/bucket/private-documents"))
 
     def test_rejects_hosted_supabase_target(self):
         with self.assertRaisesRegex(RuntimeError, "loopback target"):
