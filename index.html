@@ -13783,15 +13783,15 @@ async function loadAdminAreaCompliance(messageBox){
   const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Verification notes or reason (required)";note.setAttribute("aria-label",label+" verification notes");note.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";
   const evidence={issuer:document.createElement("input"),reference:document.createElement("input"),evidence_object_key:document.createElement("input"),effective_at:document.createElement("input"),expires_at:document.createElement("input"),file:document.createElement("input")};
   evidence.issuer.placeholder="Issuing authority / insurer / responsible body";evidence.reference.placeholder="Permit, policy or verification reference";evidence.evidence_object_key.placeholder="Uploaded private evidence key";evidence.evidence_object_key.readOnly=true;evidence.effective_at.type="datetime-local";evidence.expires_at.type="datetime-local";
-  evidence.file.type="file";evidence.file.accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
+  evidence.file.type="file";evidence.file.accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif";
   Object.entries(evidence).forEach(([field,input])=>{input.setAttribute("aria-label",label+" "+field.replace(/_/g," "));input.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";});
   const hint=document.createElement("small");hint.className="muted";hint.textContent="Upload the supporting PDF or image (maximum 10 MB). Approval is accepted only when the matching file exists in private storage.";
   evidence.file.addEventListener("change",async()=>{
    const file=evidence.file.files&&evidence.file.files[0];if(!file)return;
-   const allowed={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"};
-   if(!allowed[file.type]||file.size<1||file.size>10485760){hint.textContent="Choose a PDF, JPEG or PNG file no larger than 10 MB.";evidence.file.value="";return;}
+   const allowed={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/heic":"heic","image/heif":"heif"};
+   if(!allowed[file.type]||file.size<1||file.size>10485760){hint.textContent="Choose a PDF, JPEG, PNG or iPhone HEIC/HEIF image no larger than 10 MB.";evidence.file.value="";return;}
    const ext=(file.name.split(".").pop()||"").toLowerCase();
-   if(!["pdf","jpg","jpeg","png"].includes(ext)){hint.textContent="The file extension must match PDF, JPEG or PNG.";evidence.file.value="";return;}
+   if(!["pdf","jpg","jpeg","png","heic","heif"].includes(ext)){hint.textContent="The file extension must match PDF, JPEG, PNG, HEIC or HEIF.";evidence.file.value="";return;}
    evidence.file.disabled=true;hint.textContent="Uploading securely...";
    try{
     const objectKey=citySelect.value+"/"+modeSelect.value+"/"+key+"/"+crypto.randomUUID()+"."+ext;
