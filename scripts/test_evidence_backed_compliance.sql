@@ -117,6 +117,14 @@ begin
   select (private.timovo_service_area_compliance_snapshot(
     '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
   if ready is distinct from false then raise exception 'Missing evidence object must fail closed'; end if;
+  update public.drivers set is_available=false where id='33333333-3333-4333-8333-333333333333';
+  begin
+    update public.drivers set is_available=true where id='33333333-3333-4333-8333-333333333333';
+    raise exception 'Expected driver-online compliance gate to reject missing evidence';
+  exception when others then
+    if sqlerrm='Expected driver-online compliance gate to reject missing evidence' then raise; end if;
+  end;
+  update public.bookings set status='completed' where id='55555555-5555-4555-8555-555555555555';
   insert into public.bookings(id,city,state,service_type,vehicle_type,status,driver_id,vehicle_id)
   values('66666666-6666-4666-8666-666666666666','Ado-Ekiti','Ekiti','ride','car','arrived',
     '33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444');
