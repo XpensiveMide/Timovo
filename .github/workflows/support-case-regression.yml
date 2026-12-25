@@ -9,6 +9,18 @@ on:
       - "supabase/migrations/20261220102000_accept_partnership_support_cases.sql"
       - "supabase/tests/support_case_*.sql"
       - ".github/workflows/support-case-regression.yml"
+  push:
+    branches:
+      - feat/passenger-saved-places-mainline
+    paths:
+      - "supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql"
+      - "supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql"
+      - "supabase/migrations/20261215190000_create_secure_support_case_center.sql"
+      - "supabase/migrations/20261220101500_allow_partnership_support_category.sql"
+      - "supabase/migrations/20261220102000_accept_partnership_support_cases.sql"
+      - "supabase/tests/support_case_*.sql"
+      - ".github/workflows/support-case-regression.yml"
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
