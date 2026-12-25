@@ -43,7 +43,7 @@ set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 
 do $transitions$
-declare v_result text; v_status text;
+declare v_result text;
 begin
   v_result := public.apply_verified_paystack_refund_event(
     '00000000-0000-0000-0000-000000000001','pending','pending',null,'refund-ref-1',null);
@@ -65,10 +65,6 @@ begin
     '00000000-0000-0000-0000-000000000001','failed','failed','rid-1','refund-ref-1',null);
   if v_result <> 'unchanged' then raise exception 'processed state must remain terminal: %',v_result; end if;
 
-  select status into v_status from public.trip_refund_requests
-   where id='00000000-0000-0000-0000-000000000001';
-  if v_status <> 'processed' then raise exception 'terminal processed state was overwritten: %',v_status; end if;
-
   v_result := public.apply_verified_paystack_refund_event(
     '00000000-0000-0000-0000-000000000002','processed','processed',null,null,now());
   if v_result <> 'updated' then raise exception 'late provider success after local failure must reconcile: %',v_result; end if;
@@ -80,4 +76,14 @@ end
 $transitions$;
 
 reset role;
+
+do $final_state$
+declare v_status text;
+begin
+  select status into v_status from public.trip_refund_requests
+   where id='00000000-0000-0000-0000-000000000001';
+  if v_status <> 'processed' then raise exception 'terminal processed state was overwritten: %',v_status; end if;
+end
+$final_state$;
+
 select 'PASS: atomic refund webhook transitions, stale-event rejection, terminal-state protection and service-role grants' as test_result;
