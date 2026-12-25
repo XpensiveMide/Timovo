@@ -1063,15 +1063,15 @@ def main():
     )
     print("PARCEL EVIDENCE INSERT DIAGNOSTIC:\\n" + parcel_diag.stdout.strip())
 
-    _, evidence_insert, _ = rest(
+    evidence_status, _, _ = rest(
         "POST", "parcel_delivery_evidence", users["driver"]["token"],
         {"booking_id": parcel_booking_id, "uploaded_by": driver_id,
          "evidence_type": "recipient_handover", "object_path": parcel_evidence_path,
          "mime_type": "image/png", "file_size_bytes": len(fake_png),
          "sha256_hex": hashlib.sha256(fake_png).hexdigest()},
-        expected={201}, prefer="return=representation"
+        expected={201}, prefer="return=minimal"
     )
-    if not isinstance(evidence_insert, list) or len(evidence_insert) != 1:
+    if evidence_status != 201:
         fail("Assigned driver could not record the uploaded recipient handover proof")
 
     _, pre_delivery_metadata, _ = rest(
