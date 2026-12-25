@@ -8,6 +8,15 @@ const webhook=read("supabase/functions/paystack-webhook/index.ts");
 const refund=read("supabase/functions/admin-submit-trip-refund/index.ts");
 const refundClaim=read("supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql");
 const refundWebhookTransition=read("supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql");
+const refundWebhookSqlTest=read("supabase/tests/paystack_refund_webhook_transitions_test.sql");
+assert.match(refundWebhookTransition,/for update/i,"Refund webhook transition must lock the request row");
+assert.match(refundWebhookTransition,/auth\.role\(\).*service_role/s,"Refund webhook transition must be service-role only");
+assert.match(refundWebhookTransition,/if not \(p_status=any\(v_allowed\)\) then return 'stale'/i,"Out-of-order refund events must be rejected");
+assert.match(refundWebhookTransition,/v_request\.status='processed' then return 'unchanged'/i,"Processed refunds must remain terminal");
+assert.match(refundWebhookSqlTest,/processing -> needs_attention/);
+assert.match(refundWebhookSqlTest,/processed state must remain terminal/);
+assert.match(refundWebhookSqlTest,/authenticated role must not execute refund webhook transition/);
+
 
 const payout=read("supabase/functions/admin-initiate-driver-payout/index.ts");
 const payoutAccount=read("supabase/functions/driver-payout-account/index.ts");
