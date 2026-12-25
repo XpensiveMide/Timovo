@@ -12,9 +12,9 @@ create table auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
-create or replace function auth.jwt() returns jsonb language sql stable as $
+create or replace function auth.jwt() returns jsonb language sql stable as $fn$
   select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
-$;
+$fn$;
 grant usage on schema auth,storage to authenticated;
 grant execute on function auth.uid(),auth.jwt() to authenticated;
 grant select,insert,update,delete on storage.objects to authenticated;
