@@ -15,3 +15,6 @@ assert.match(block, /Your mobile carrier may charge; your number may be visible 
 assert.match(html, /Call Nigeria's emergency number 112 first/);
 assert.match(html, /does not dispatch emergency responders/);
 console.log("Direct-call phone-number exposure requires explicit passenger confirmation.");
+
+assert.match(html, /Phone numbers are not verified by TIMOVO/);
+assert.match(html, /contacts are not automatically alerted/);
