@@ -33,7 +33,8 @@ Deno.serve(async (req) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!paystackSecret || !supabaseUrl || !anonKey || !serviceKey) return reply({ error: "Online payments are not configured yet. No charge has been made." }, 503, origin);
-  if (!/^sk_(test|live)_/.test(paystackSecret) || (paystackSecret.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return reply({ error: "Payments are locked to test mode until live launch is approved." }, 503, origin);
+  const paystackKeyMode = /^sk_(test|live)_[A-Za-z0-9]+$/.exec(paystackSecret)?.[1];
+  if (!paystackKeyMode || (paystackKeyMode === "live" && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return reply({ error: "Payments are locked to test mode until live launch is approved." }, 503, origin);
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
   if (!token || token === authHeader) return reply({ error: "Sign in required." }, 401, origin);
@@ -99,11 +100,11 @@ Deno.serve(async (req) => {
     });
     const verification = await verifyResponse.json().catch(() => ({}));
     const tx = verification?.data;
-    const expectedDomain = paystackSecret.startsWith("sk_live_") ? "live" : "test";
+    const expectedDomain = paystackKeyMode === "live" ? "live" : "test";
     const expectedKobo = Math.round(Number(booking.agreed_fare) * 100);
     if (!verifyResponse.ok || !verification.status || tx?.reference !== existingPending.provider_reference ||
         tx?.currency !== booking.currency || Number(tx?.amount) !== expectedKobo ||
-        (tx?.domain && tx.domain !== expectedDomain) ||
+        tx?.domain !== expectedDomain ||
         String(tx?.metadata?.booking_id ?? "") !== String(booking.id)) {
       return reply({ error: "We could not safely verify the previous payment attempt. No second checkout was started. Please contact TIMOVO support if this continues." }, 409, origin);
     }
