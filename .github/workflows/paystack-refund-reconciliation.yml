@@ -104,6 +104,9 @@ jobs:
       - name: Test Paystack webhook signature and refund helpers
         run: deno test supabase/functions/paystack-webhook/helpers_test.ts
 
+      - name: Test refund submission timeout recovery helpers
+        run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
+
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
