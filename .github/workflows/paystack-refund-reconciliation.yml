@@ -13,6 +13,7 @@ on:
       - "supabase/migrations/202612100002_prevent_duplicate_open_payments.sql"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql"
+      - "supabase/tests/paystack_refund_webhook_transitions_test.sql"
       - "scripts/test_payment_integrity.mjs"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "supabase/tests/payment_checkout_concurrency_test.sql"
@@ -130,3 +131,15 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/paystack_refund_reconciliation_test.sql
+
+      - name: Apply atomic refund webhook transition migration to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql
+
+      - name: Test atomic refund webhook transitions and permissions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/paystack_refund_webhook_transitions_test.sql
