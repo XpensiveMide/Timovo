@@ -73,7 +73,7 @@ for (const term of [
   "Ekiti — Ado-Ekiti", "Ondo — Akure", "Lagos — bounded pilot area only",
   "Abuja FCT — bounded pilot area only", "Common hard gates",
   "NIPOST CLRD", "FCTA Goods & Services", "business-premises permit",
-  "Vehicle Inspection Certificate", "home/shared/virtual addresses"
+  "vehicle-inspection certificate", "home/shared/virtual addresses"
 ]) assert.ok(runbook.toLowerCase().includes(term.toLowerCase()), "runbook coverage missing: " + term);
 
 console.log("TIMOVO driver onboarding, trip eligibility, expiry and independent market-compliance contract checks passed.");
