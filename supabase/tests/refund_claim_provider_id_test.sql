@@ -17,17 +17,12 @@ language sql stable
 as $$ select current_setting('request.jwt.claim.session_active',true)='true' $$;
 
 create table public.admin_users(user_id uuid primary key);
-create table public.trip_refund_requests (
-  id uuid primary key,
-  payment_attempt_id uuid not null references public.trip_payment_attempts(id),
-  amount numeric(12,2) not null,
-  passenger_reason text,
-  status text not null,
-  provider_refund_id text,
-  provider_refund_reference text,
-  provider_status text,
-  updated_at timestamptz not null default now()
-);
+-- The preceding webhook fixture creates a minimal refund table; extend it
+-- for the claim RPC contract without replacing its existing schema.
+alter table public.trip_refund_requests
+  add column if not exists amount numeric(12,2),
+  add column if not exists passenger_reason text;
+truncate table public.trip_refund_requests;
 
 insert into public.admin_users(user_id)
 values ('00000000-0000-0000-0000-000000000099');
