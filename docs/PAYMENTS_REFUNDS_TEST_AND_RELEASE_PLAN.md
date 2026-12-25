@@ -4,9 +4,10 @@ Status: preparation only. This document does not authorize production changes.
 
 ## Current release boundary
 
-- Keep all payment changes on `feat/vehicle-verification-foundation` until reviewed.
-- Do not merge PR #2, apply migrations, deploy Edge Functions, configure a live Paystack webhook, or initiate a refund without explicit approval.
-- TIMOVO currently has no dedicated Supabase staging project/branch. EquipMarket is a separate production project and must not be repurposed as staging.
+- The active engineering branch for this work is `feat/passenger-saved-places-mainline`; do not redirect work to the retired `feat/vehicle-verification-foundation` branch.
+- Continue implementing and validating safe changes directly on the active feature branch. Do not create routine review-stage handoffs or draft PRs.
+- Production migration application, Edge Function deployment, live Paystack webhook configuration, live payments and payouts remain separately gated until the isolated test environment and release checks are complete. Never infer approval for a live financial action from a successful CI run.
+- TIMOVO currently has no dedicated hosted Supabase staging project/branch. EquipMarket is a separate production project and must not be repurposed as staging.
 - The refund reconciliation migration `202612100014_paystack_refund_reconciliation.sql` must be tested against a non-production database before it is applied to production.
 - The webhook and migration are source changes only until those steps are deliberately completed.
 
@@ -81,7 +82,7 @@ These automated tests validate helper/API-response contracts; they do not execut
 
 ## Additional hard stop — driver payout finalization
 
-The current `admin-finalize-driver-payout` Edge Function is **not release-ready**. Keep live payouts disabled. The following source-level gaps must be corrected and independently tested before any payout finalization can be approved:
+The current `admin-finalize-driver-payout` Edge Function (source SHA `d67148e7f87a2274df8e896369b789ed870f0309` on the active feature branch) is **not release-ready**. Keep live payouts disabled. The following source-level gaps must be corrected and independently tested before any payout finalization can be approved:
 
 - The finalizer currently infers key mode with a `startsWith("sk_live_")` check instead of requiring the same strict `sk_(test|live)_[A-Za-z0-9]+` format used by recipient registration.
 - It does not enforce `PAYSTACK_ALLOW_LIVE_PAYMENTS === "true"` when a live key is present.
@@ -113,3 +114,16 @@ The feature branch now applies a strict secret-key format check (`sk_test_...` o
 Validation on commit `4eaa20f2953bc2d0f3a17bb063bf2e08038bebf7`: workflow `51751339083` completed successfully. Deno type-checks for webhook, payment status, payment checkout, refund and payout functions passed; payment integrity contracts and checkout/status/webhook helper tests passed; disposable PostgreSQL checkout-concurrency and refund-reconciliation tests passed. The separate full-schema replay workflow `51751339103` also completed successfully, including all 31 job steps. These CI results do not test the protected `admin-finalize-driver-payout` production function or replace hosted staging.
 
 These are source changes on `feat/passenger-saved-places-mainline` only. The connected production Edge Functions remain at their previously deployed versions; no Edge Function was deployed, no production secret was changed, and no real payment, refund or payout was initiated. Do not treat the Cloudflare frontend preview as a backend staging environment.
+
+
+### Payout finalizer audit boundary — 25 December 2026
+
+A fresh read-only inspection of `supabase/functions/admin-finalize-driver-payout/index.ts` confirmed the blocker remains in the active feature branch. The current implementation still:
+- determines key mode with `startsWith("sk_live_")`, so malformed or unexpected key formats are not rejected by a strict parser;
+- does not enforce `PAYSTACK_ALLOW_LIVE_PAYMENTS === "true"` before a live finalization request;
+- accepts a missing transfer `domain` because it only rejects a present value that mismatches;
+- has no atomic database claim that moves an OTP transfer into a single-claim `finalizing` lifecycle before the provider request;
+- verifies reference, amount, currency and recipient code, but does not explicitly bind the returned transfer code to the stored transfer code;
+- can receive a timeout after the provider accepted the OTP, so retries must be reconciled against authoritative provider status rather than blindly resubmitting.
+
+The current `scripts/test_payment_integrity.mjs` does not read or assert the finalizer source. The successful payment CI run therefore must not be interpreted as finalizer coverage. The protected source write was not attempted again, and no alternate write path will be used.
