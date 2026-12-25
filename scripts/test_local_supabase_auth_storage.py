@@ -1256,6 +1256,24 @@ def main():
          f"DELETE FROM public.driver_presence WHERE driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
+    # Compliance reviews intentionally retain administrator foreign keys.
+    # Remove only the synthetic Igbara-Odo CI review and its audit before Auth
+    # cleanup; never delete or rewrite any live market compliance record.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "DELETE FROM public.service_area_compliance_verification_audit "
+         "WHERE service_city_id=(SELECT id FROM public.service_cities "
+         "WHERE city='Igbara-Odo' AND state='Ekiti' AND country='Nigeria') "
+         "AND service_mode='car_ride' "
+         f"AND (review_updated_by IN ({synthetic_ids}) OR verified_by IN ({synthetic_ids})); "
+         "DELETE FROM public.service_area_compliance "
+         "WHERE service_city_id=(SELECT id FROM public.service_cities "
+         "WHERE city='Igbara-Odo' AND state='Ekiti' AND country='Nigeria') "
+         "AND service_mode='car_ride' "
+         f"AND (updated_by IN ({synthetic_ids}) OR verified_by IN ({synthetic_ids})); "
+         f"DELETE FROM public.admin_users WHERE user_id IN ({synthetic_ids});"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     for role in ("admin", "driver", "other", "observer", "session"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
