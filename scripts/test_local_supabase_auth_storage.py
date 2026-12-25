@@ -908,6 +908,10 @@ def main():
     # start, recipient PIN and delivery using local GoTrue passenger/driver JWTs.
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+         "UPDATE public.bookings SET status='completed' WHERE driver_id='" + driver_id + "' "
+         "AND status IN ('accepted','arrived','in_progress'); "
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT; "
          "UPDATE public.drivers SET is_available=true WHERE id='" + driver_id + "'; "
          "INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at) "
          "VALUES ('" + driver_id + "',7.51,5.06,now()) "
