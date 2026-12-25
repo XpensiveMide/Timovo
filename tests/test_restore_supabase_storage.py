@@ -5,6 +5,7 @@ import json
 import tarfile
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -69,6 +70,22 @@ class RestoreSupabaseStorageTests(unittest.TestCase):
         self.assertIn("/storage/v1/object/private-documents/test/user-proof.txt", requests[1].full_url)
         self.assertEqual(requests[1].get_header("X-upsert"), "true")
         self.assertEqual(requests[1].get_header("Content-type"), "text/plain")
+
+    def test_updates_existing_bucket_with_bucket_specific_endpoint(self):
+        requests = []
+        def opener(request, timeout=0):
+            requests.append(request)
+            if request.full_url.endswith("/storage/v1/bucket") and request.method == "POST":
+                raise urllib.error.HTTPError(request.full_url, 409, "already exists", {}, None)
+            return FakeResponse()
+        result = restore_archive(
+            self.make_archive(), "http://127.0.0.1:54321", "synthetic-service-key", "YES", opener
+        )
+        self.assertEqual(result, {"buckets": 1, "objects": 1})
+        self.assertEqual(requests[0].method, "POST")
+        self.assertEqual(requests[1].method, "PUT")
+        self.assertTrue(requests[1].full_url.endswith("/storage/v1/bucket/private-documents"))
+        self.assertEqual(requests[2].method, "POST")
 
     def test_rejects_hosted_supabase_target(self):
         with self.assertRaisesRegex(RuntimeError, "loopback target"):
