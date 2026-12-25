@@ -59,6 +59,8 @@ The recovery branch now includes `scripts/restore_supabase_storage.py`. It first
 
 This helper is only one part of a restore. It does not restore the database, Auth users, project configuration, every Storage bucket extension field, or guarantee preservation of original object IDs/timestamps/owners. Do not describe its success as a complete project restore. Run it only against a disposable local Supabase stack with synthetic archives and credentials.
 
+The full-schema replay workflow run `51793268234` completed successfully and exercised a real local Storage round-trip: it created a synthetic private bucket and object, exported them, encrypted the archive with AES-256 GPG, verified decryption, deleted the bucket/object, restored from the decrypted archive, compared the recovered object bytes, confirmed the bucket remained private, and verified anonymous access was denied. This proves the current helper can restore this synthetic private object and basic bucket privacy into the same disposable local Supabase Storage service. It does **not** prove restoration into a separate hosted project, full Storage metadata/ownership/timestamp fidelity, all bucket settings/policies, or a complete project recovery. The production backup workflow still does not invoke a complete tested restore pipeline.
+
 ## Safety rules
 
 - Never test restoration over the live TIMOVO project.
