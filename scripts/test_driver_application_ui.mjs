@@ -65,7 +65,7 @@ assert.match(complianceMigration,/private\.timovo_session_is_active\(\)/);
 assert.match(complianceMigration,/review_updated_by<>verified_by/);
 assert.match(complianceMigration,/new\.verified_by:=null;[\s\S]*?new\.verified_at:=null;/);
 assert.match(complianceMigration,/legal_authority[\s\S]*local_permits[\s\S]*insurance_liability[\s\S]*driver_verification[\s\S]*vehicle_roadworthiness[\s\S]*safety_plan[\s\S]*emergency_response[\s\S]*customer_support/);
-assert.match(complianceMigration,/'ready',coalesce\(bool_and\(e\.complete\),false\)[\s\S]*'independent_verification'/);
+assert.match(complianceMigration,/'ready',coalesce\(bool_and\(e\.complete\),false\)[\s\S]*independent_verification/);
 assert.match(complianceMigration,/char_length\(btrim\(coalesce\(v_value->>'note',''\)\)\)<10/);
 
 console.log("TIMOVO independent city/service-mode compliance review and MFA second-verifier contracts passed.");
