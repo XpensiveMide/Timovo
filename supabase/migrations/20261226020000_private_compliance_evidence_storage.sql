@@ -8,7 +8,7 @@ values(
   'service-area-compliance-evidence',
   false,
   10485760,
-  array['application/pdf','image/jpeg','image/png']::text[]
+  array['application/pdf','image/jpeg','image/png','image/heic','image/heif']::text[]
 )
 on conflict(id) do update set
   name=excluded.name,
@@ -33,7 +33,7 @@ begin
      or v_mode not in ('car_ride','motorcycle_parcel')
      or v_check not in ('legal_authority','local_permits','insurance_liability','driver_verification',
        'vehicle_roadworthiness','safety_plan','emergency_response','customer_support')
-     or v_file !~ '^[0-9a-fA-F-]{36}\.(pdf|jpg|jpeg|png)$' then
+     or v_file !~ '^[0-9a-fA-F-]{36}\.(pdf|jpg|jpeg|png|heic|heif)$' then
     return false;
   end if;
   return exists(select 1 from public.service_cities c where c.id::text=v_city and c.country='Nigeria');
@@ -141,7 +141,7 @@ begin
       and b.file_size_limit=10485760
       and b.allowed_mime_types @> array[coalesce(o.metadata->>'mimetype','')]::text[]
       and coalesce((o.metadata->>'size')::bigint,0) between 1 and 10485760
-      and coalesce(o.metadata->>'mimetype','') in ('application/pdf','image/jpeg','image/png')
+      and coalesce(o.metadata->>'mimetype','') in ('application/pdf','image/jpeg','image/png','image/heic','image/heif')
   );
 exception when others then
   return false;
