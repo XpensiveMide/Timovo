@@ -925,11 +925,11 @@ def main():
         fake_pdf, expected={200}
     )
 
-    def storage_read(token, expected_success, label):
+    def storage_read(token, expected_success, label, target_url=None):
         headers = {"apikey": anon}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        code, _, _ = request("GET", upload_url, headers, expected=None)
+        code, _, _ = request("GET", target_url or upload_url, headers, expected=None)
         if expected_success and not (200 <= code < 300):
             fail(f"{label} could not read its permitted private object (HTTP {code})")
         if not expected_success and 200 <= code < 300:
@@ -942,10 +942,42 @@ def main():
     storage_read(None, False, "Anonymous user")
     print("PASS: private Storage object is readable by its owner and AAL2 admin only")
 
+    # Exercise the new compliance-evidence bucket using real GoTrue sessions:
+    # only an allow-listed AAL2 administrator may upload/read or mint a short
+    # signed review link; ordinary users, AAL1 admins and anonymous users fail.
+    admin_compliance_path = f"{city_id}/car_ride/legal_authority/{uuid.uuid4()}.pdf"
+    admin_compliance_url = f"{api}/storage/v1/object/service-area-compliance-evidence/{admin_compliance_path}"
+    request(
+        "POST", admin_compliance_url,
+        {**anon_headers, "Authorization": f"Bearer {aal2_token}",
+         "Content-Type": "application/pdf", "x-upsert": "false"},
+        fake_compliance_pdf, expected={200}
+    )
+    storage_read(aal2_token, True, "AAL2 compliance administrator", admin_compliance_url)
+    storage_read(users["driver"]["token"], False, "Driver cannot read compliance evidence", admin_compliance_url)
+    storage_read(users["other"]["token"], False, "Unrelated user cannot read compliance evidence", admin_compliance_url)
+    storage_read(users["admin"]["token"], False, "AAL1 administrator cannot read compliance evidence", admin_compliance_url)
+    storage_read(None, False, "Anonymous user cannot read compliance evidence", admin_compliance_url)
+    _, signed_review, _ = request(
+        "POST", f"{api}/storage/v1/object/sign/service-area-compliance-evidence/{admin_compliance_path}",
+        {**anon_headers, "Authorization": f"Bearer {aal2_token}"},
+        {"expiresIn": 300}, expected={200}
+    )
+    signed_path = signed_review.get("signedURL") or signed_review.get("signedUrl")
+    if not signed_path:
+        fail("AAL2 administrator could not create a short-lived compliance evidence review link")
+    signed_url = urllib.parse.urljoin(api + "/", signed_path)
+    request("GET", signed_url, {"apikey": anon}, expected={200})
+    print("PASS: compliance evidence upload/read and five-minute signed review links require AAL2 administrator access")
+
     # Remove the synthetic object and users from the local disposable stack.
     request(
         "DELETE", f"{api}/storage/v1/object/driver-documents",
         {**service_headers}, {"prefixes": [object_path]}, expected={200}
+    )
+    request(
+        "DELETE", f"{api}/storage/v1/object/service-area-compliance-evidence",
+        {**service_headers}, {"prefixes": compliance_evidence_paths + [admin_compliance_path]}, expected={200}
     )
     request(
         "DELETE", f"{api}/storage/v1/object/profile-photos",
