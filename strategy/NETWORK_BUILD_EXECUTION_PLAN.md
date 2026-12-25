@@ -110,7 +110,7 @@ Acceptance:
 - City/service gate denies dispatch when licence, permit, rider, vehicle, insurance or support evidence is missing/expired.
 - Parcel workflow passes end-to-end simulations before public activation.
 
-**Regulatory note:** NIPOST CLRD's current published position says courier/logistics operators require a licence. The Special SME category is limited to own-customer deliveries and does not authorise third-party courier services for a fee. TIMOVO must obtain written classification for its exact platform, custody, payment and contracting model before paid parcel dispatch. Do not assume independent riders or a marketplace label avoids licensing.
+**Regulatory note:** NIPOST CLRD's current published position says courier/logistics operators require a licence. The Special SME category is limited to own-customer deliveries and does not authorise third-party courier services for a fee. TIMOVO must obtain written classification for its exact platform, custody, payment and contracting model before paid parcel dispatch. Do not assume independent riders or a marketplace label avoids licensing. The published Regional category is limited to one geopolitical zone. Ekiti, Ondo and Lagos are in the South-West, while Abuja/FCT is in the North-Central zone; a South-West Regional licence therefore must not be treated as coverage for Abuja. Ask CLRD in writing whether TIMOVO needs separate licences/categories for the phased geography and actual operator/agent model before committing to application costs.
 
 ### Track E — driver prosperity and passenger benefits
 **Objective:** Improve both sides without creating unfunded promises.
