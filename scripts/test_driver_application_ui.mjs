@@ -20,7 +20,7 @@ for(const phrase of [
 // prerequisites; no_vehicle is deliberately excluded from eligible arrangements.
 assert.match(html,/\["own_vehicle",\s*"partner_vehicle",\s*"rented_leased"\]\.includes\(driver\.vehicle_arrangement\)/);
 assert.match(html,/driver\.partner_vehicle_permission === true/);
-assert.match(html,/driver\\.rental_provider\\s*\\|\\|\\s*""/);
+assert.match(html,/driver\.rental_provider\s*\|\|\s*""/);
 assert.match(html,/approvedVehicleCount > 0/);
 assert.match(html,/hasApprovedIdentity && hasCurrentLicense/);
 assert.match(html,/nationalLocations\.some\(area=>area\.state===driver\.operating_state&&area\.city===driver\.operating_city&&area\.is_active\)/);
