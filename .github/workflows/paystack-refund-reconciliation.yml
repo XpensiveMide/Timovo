@@ -26,6 +26,7 @@ on:
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/functions/admin-initiate-driver-payout/**"
       - "scripts/test_payment_integrity.mjs"
+      - "deno.json"
 
 permissions:
   contents: read
