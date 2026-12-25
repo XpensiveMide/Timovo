@@ -9,7 +9,7 @@ on:
       - ".github/workflows/encrypted-backup-contract-tests.yml"
       - "scripts/test_encrypted_backup_workflow.py"
       - "scripts/prepare_auth_trigger_baseline.py"
-      - "scripts/prepare_storage_schema_baseline.py"
+      - "scripts/prepare_storage_schema_baseline.py"\n      - "scripts/verify_supabase_cli_backup.py"\n      - "scripts/test_verify_supabase_cli_backup.py"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
   workflow_dispatch:
 
