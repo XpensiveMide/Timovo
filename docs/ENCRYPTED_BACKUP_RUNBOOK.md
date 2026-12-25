@@ -11,11 +11,12 @@ The workflow at `.github/workflows/encrypted-production-backup.yml` is manual-on
 The workflow currently:
 - Calls Supabase CLI `supabase db dump --remote="$DB_URL"` for role, schema, and application data exports.
 - Calls `verify_supabase_cli_backup.py`, now implemented as a structural checker for non-empty roles/schema/data SQL files, expected SQL statement types, UTF-8 readability, and obvious connection-string/secret assignments. It does not prove completeness or restoreability.
-- Two workflow helpers remain absent from `scripts/`: `backup_supabase_storage.py` and `upload_encrypted_backup_to_dropbox.py`. The Storage archive verifier now exists, but it cannot replace the missing exporter.
-- Captures custom Storage policy/bucket configuration and custom `auth.users` trigger attachments using the two existing baseline scripts. These are configuration snapshots only; they are not Auth account exports or Storage object backups.
-- Encrypts and uploads expected files only after the missing Storage and Dropbox helpers. Since those helpers are absent, the job cannot complete as written.
+- `backup_supabase_storage.py` now exports current bucket settings and current object bytes through the Storage API into a versioned manifest archive. `verify_storage_backup.py` validates archive paths, manifest structure, object sizes, and SHA-256 hashes without extracting untrusted paths. Both have offline unit tests using mocked API responses and synthetic archives. The exporter does not preserve historical object versions or prove a complete restore.
+- One workflow helper remains absent from `scripts/`: `upload_encrypted_backup_to_dropbox.py`.
+- Captures custom Storage policy definitions and custom `auth.users` trigger attachments using the two existing baseline scripts. The Storage exporter separately captures current bucket settings and object bytes; the baseline scripts do not export Auth accounts.
+- The workflow now reaches the Storage export and archive-verification steps in source, but it cannot complete because the Dropbox uploader is absent. No production backup has been executed.
 
-No Auth account-data archive is currently produced. No Storage object archive is currently produced. No Dropbox upload helper is currently implemented. The workflow's static test is not an operational test and cannot establish backup or restore capability. The new SQL verifier has five passing offline unit tests, but is only a structural check.
+No Auth account-data archive is currently produced. No production Storage archive has been created. No Dropbox upload helper is currently implemented. The workflow's static test is not an operational test and cannot establish backup or restore capability. The SQL verifier has five passing offline unit tests. The Storage archive verifier has four passing offline tests, and the Storage exporter has mocked-API tests. These tests do not prove source completeness, provider-scale reliability, or restoreability.
 
 ## Supabase export boundaries
 
@@ -48,7 +49,7 @@ The restore must recreate buckets safely, restore objects, and verify counts and
 
 1. A verified application database export using the pinned Supabase CLI. The initial structural verifier exists and has five passing unit tests; stronger source-vs-export completeness checks and isolated restore proof are still required.
 2. A documented and tested Auth account export/import method supported by Supabase for the source and target versions. It must preserve account identifiers and prove password sign-in and MFA behavior in isolation.
-3. A Storage exporter for bucket configuration and object bytes, with a manifest and integrity checks.
+3. A Storage exporter and archive verifier now exist for current objects, bucket settings, and SHA-256 checks. Historical object versions, exact metadata restoration, and isolated restore proof remain open.
 4. A Dropbox uploader that accepts encrypted archives only, validates safe destination paths, handles large files through supported upload sessions, and verifies Dropbox's returned content hash and size.
 5. Encryption/decryption tests for every archive, with the passphrase kept separate from the backup storage and never printed or committed.
 6. A complete restore rehearsal into a genuinely isolated Supabase project, followed by passenger, driver, admin, booking, profile, and private-file access smoke tests.
