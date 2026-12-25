@@ -10,6 +10,7 @@ on:
       - "scripts/test_encrypted_backup_workflow.py"
       - "scripts/prepare_auth_trigger_baseline.py"
       - "scripts/prepare_storage_schema_baseline.py"
+      - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
   workflow_dispatch:
 
 permissions:
