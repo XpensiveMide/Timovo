@@ -8,6 +8,7 @@ on:
       - 'supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql'
       - 'scripts/test_passenger_vehicle_approval_contract.mjs'
       - 'scripts/test_booking_to_trip_lifecycle_contract.mjs'
+      - 'scripts/test_motorcycle_parcel_lifecycle_contract.mjs'
       - '.github/workflows/passenger-vehicle-approval-contract.yml'
   workflow_dispatch:
 
@@ -27,3 +28,4 @@ jobs:
         run: |
           node scripts/test_passenger_vehicle_approval_contract.mjs
           node scripts/test_booking_to_trip_lifecycle_contract.mjs
+          node scripts/test_motorcycle_parcel_lifecycle_contract.mjs
