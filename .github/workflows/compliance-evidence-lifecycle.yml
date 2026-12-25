@@ -5,6 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql'
+      - 'supabase/migrations/20261226020000_private_compliance_evidence_storage.sql'
       - 'scripts/test_evidence_backed_compliance.mjs'
       - 'scripts/test_evidence_backed_compliance.sql'
       - '.github/workflows/compliance-evidence-lifecycle.yml'
@@ -13,6 +14,7 @@ on:
       - 'index.html'
       - 'supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql'
       - 'scripts/test_evidence_backed_compliance.mjs'
+      - 'scripts/test_evidence_backed_compliance.sql'
       - '.github/workflows/compliance-evidence-lifecycle.yml'
 permissions:
   contents: read
