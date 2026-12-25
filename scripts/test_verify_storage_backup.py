@@ -12,7 +12,7 @@ from verify_storage_backup import StorageArchiveError, verify_archive
 
 
 class StorageArchiveTests(unittest.TestCase):
-    def build(self, root: Path, object_path="documents/sample.txt", content=b"timovo test bytes", declared_hash=None):
+    def build(self, root: Path, object_path="documents/sample.txt", content=b"timovo test bytes", declared_hash=None, include_unmanifested=False):
         archive_path = root / "storage.tar.gz"
         bucket = "private-documents"
         digest = declared_hash or hashlib.sha256(content).hexdigest()
@@ -29,6 +29,9 @@ class StorageArchiveTests(unittest.TestCase):
             archive.addfile(info, BytesIO(raw))
             info = tarfile.TarInfo(f"objects/{bucket}/{object_path}"); info.size = len(content)
             archive.addfile(info, BytesIO(content))
+            if include_unmanifested:
+                extra = tarfile.TarInfo("objects/unlisted.txt"); extra.size = 1
+                archive.addfile(extra, BytesIO(b"x"))
         return archive_path
 
     def test_valid_archive_and_hash(self):
@@ -50,10 +53,7 @@ class StorageArchiveTests(unittest.TestCase):
 
     def test_missing_object_rejected(self):
         with tempfile.TemporaryDirectory() as d:
-            archive = self.build(Path(d))
-            with tarfile.open(archive, "a:gz") as tar:
-                extra = tarfile.TarInfo("objects/unlisted.txt"); extra.size = 1
-                tar.addfile(extra, BytesIO(b"x"))
+            archive = self.build(Path(d), include_unmanifested=True)
             with self.assertRaises(StorageArchiveError):
                 verify_archive(str(archive))
 
