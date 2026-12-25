@@ -53,7 +53,7 @@ begin
   select jsonb_object_agg(k,jsonb_build_object(
     'status','approved','note','Verified by compliance reviewer',
     'issuer','Ekiti State authority','reference','PERMIT-2026-001',
-    'evidence_object_key','compliance/ado-ekiti/permit-001.pdf',
+    'evidence_object_key','22222222-2222-4222-8222-222222222222/car_ride/'||k||'/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf',
     'effective_at',to_char(now()-interval '1 day','YYYY-MM-DD"T"HH24:MI:SSOF'),
     'expires_at',to_char(now()+interval '30 days','YYYY-MM-DD"T"HH24:MI:SSOF')
   )) into checks
