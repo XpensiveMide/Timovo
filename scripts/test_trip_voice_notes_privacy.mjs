@@ -9,6 +9,6 @@ assert.match(html,/db\.storage\.from\("trip-voice-notes"\)\.upload\(objectPath,b
 assert.match(html,/db\.storage\.from\("trip-voice-notes"\)\.createSignedUrl\(path,300\)/);
 assert.match(html,/isChatCurrent\(\)/);
 assert.match(html,/voiceStream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
-assert.match(html,/blob\.size>5\*1024\*1024/);
+assert.ok(html.includes('blob.size>5242880'));
 assert.match(html,/active=\["accepted","arrived","in_progress"\]/);
 console.log("Trip voice notes use participant-scoped paths, short-lived signed links and active-trip upload guards.");
