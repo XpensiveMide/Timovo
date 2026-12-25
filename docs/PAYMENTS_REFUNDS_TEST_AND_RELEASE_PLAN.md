@@ -146,3 +146,13 @@ The atomic refund webhook transition migration and its isolated PostgreSQL fixtu
 - Atomic refund webhook transition tests passed, including service-role-only execution, stale-event rejection, allowed state transitions, terminal processed-state protection and idempotent duplicate handling.
 
 The isolated SQL test creates its own refund-request fixture before applying the atomic transition migration, and checks final state after returning to the fixture-owner role. This is test-database validation only. It does not apply the migration to production, deploy an Edge Function, configure Paystack, or authorize a live refund. The payout finalizer blocker above remains unchanged and continues to block payout release.
+
+### Repeated refund-claim regression and latest CI result — 25 December 2026
+
+The refund-claim SQL regression was extended to call the claim RPC again after the first approved submission claim. The repeat call must return `action = 'reconcile'`, retain `request_status = 'processing'`, and preserve the exact original stable `refund_reference`; it must not grant a second submission. The test also retains the existing-provider-refund-ID lookup-only case and the first-claim submit case.
+
+GitHub Actions runs `51800085112` (commit `66ca51f6502baa2830547132cdbb90c79caf44e3`) and `51800107623` (commit `2685041e8f7204af56ee08f88e1c5ce32252c533`) both completed the Deno checks, payment integrity checks, helper tests, checkout concurrency test, refund reconciliation SQL test, atomic refund webhook transition test, and the expanded refund-claim regression successfully. The expanded test explicitly reported: existing provider IDs and repeated claims are reconciliation-only; only the first approved claim may submit.
+
+Both workflow runs then failed at the final driver-payout OTP finalization security contract. The contract reports ten missing protections: strict Paystack key parsing; explicit live-payment switch; mandatory exact transfer domain; exact stored transfer-code match; atomic one-time finalization claim; persisted `finalizing` state; claim migration; administrator MFA enforcement; active administrator session enforcement; and timeout reconciliation without blind OTP resubmission. The separate assertion that the finalizer does not record paid status from OTP acceptance alone passed.
+
+This confirms the expanded refund-claim test is passing in the disposable PostgreSQL workflow, but the overall payment workflow remains failed and payout finalization remains blocked. Do not rerun by weakening the contract. The finalizer source-write safeguard remains in force; no bypass was attempted. No production migration, Edge Function deployment, Paystack setting, customer refund, or live payout was performed.
