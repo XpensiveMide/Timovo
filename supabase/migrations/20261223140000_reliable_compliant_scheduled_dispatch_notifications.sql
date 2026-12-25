@@ -83,10 +83,12 @@ BEGIN
 END;
 $function$;
 
-SELECT cron.alter_job(
-  5,
-  schedule := '* * * * *',
-  command := 'select private.notify_drivers_of_scheduled_bookings_entering_dispatch_window();'
+-- Use the stable job name rather than a deployment-specific numeric ID.
+-- cron.schedule upserts an existing job with the same name.
+SELECT cron.schedule(
+  'timovo-scheduled-booking-driver-notifications',
+  '* * * * *',
+  'select private.notify_drivers_of_scheduled_bookings_entering_dispatch_window();'
 );
 
 COMMIT;
