@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
 
-from verify_storage_backup import safe_bucket_id, safe_member, verify_archive
+try:\n    from .verify_storage_backup import safe_bucket_id, safe_member, verify_archive\nexcept ImportError:\n    from verify_storage_backup import safe_bucket_id, safe_member, verify_archive
 
 
 def require_local_target(base_url, allow_flag):
