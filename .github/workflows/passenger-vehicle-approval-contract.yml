@@ -25,7 +25,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify passenger exact-vehicle approval safety contract
+      - name: Verify passenger, trip, parcel and driver readiness contracts
         run: |
           node scripts/test_passenger_vehicle_approval_contract.mjs
           node scripts/test_booking_to_trip_lifecycle_contract.mjs
