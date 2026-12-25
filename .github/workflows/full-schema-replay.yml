@@ -233,9 +233,17 @@ jobs:
                 OR position('motorcycle_parcel' in lower(driver_readiness_def)) = 0 THEN
                 RAISE EXCEPTION 'Driver readiness RPC must return only own city and both service modes';
               END IF;
-              IF NOT (SELECT prosecdef AND 'search_path=""' = ANY(coalesce(proconfig, ARRAY[]::text[]))
-                FROM pg_proc WHERE oid=driver_readiness_oid) THEN
-                RAISE EXCEPTION 'Driver readiness RPC must be SECURITY DEFINER with an empty search_path';
+              IF NOT (
+                SELECT prosecdef AND EXISTS (
+                  SELECT 1
+                  FROM unnest(coalesce(proconfig, ARRAY[]::text[])) AS setting
+                  WHERE setting LIKE 'search_path=%'
+                    AND regexp_replace(setting, '^search_path=', '') IN ('', '""')
+                )
+                FROM pg_proc WHERE oid=driver_readiness_oid
+              ) THEN
+                RAISE EXCEPTION 'Driver readiness RPC must be SECURITY DEFINER with an empty search_path (proconfig=%)',
+                  (SELECT proconfig FROM pg_proc WHERE oid=driver_readiness_oid);
               END IF;
               IF has_function_privilege('anon',driver_readiness_oid,'EXECUTE')
                 OR NOT has_function_privilege('authenticated',driver_readiness_oid,'EXECUTE') THEN
