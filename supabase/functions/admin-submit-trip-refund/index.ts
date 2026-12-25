@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { fetchAuthoritativeProcessedRefundTotal, findExistingRefund, validateRefundMatch } from "./refund_submission_helpers.ts";
+import { fetchAuthoritativeProcessedRefundTotal, submitOrReconcileRefund, validateRefundMatch } from "./refund_submission_helpers.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://timovo.pages.dev",
@@ -49,54 +49,28 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  let refundData: any = null;
-  if (claim.action === "reconcile") {
-    refundData = await findExistingRefund(fetch, secret, claim);
-    if (!refundData) {
-      await admin.from("trip_refund_requests").update({
-        status: "needs_attention", provider_status: "reconciliation_not_confirmed",
-        updated_at: new Date().toISOString(),
-      }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
-      return new Response(JSON.stringify({
-        status: "needs_attention", reference: claim.refund_reference,
-        message: "No verifiable Paystack refund was found. TIMOVO has not resubmitted it; administrator review is required.",
-      }), { status: 202, headers });
-    }
-    if (claim.request_status === "processed" && String(refundData.status ?? "").toLowerCase() !== "processed") {
-      return new Response(JSON.stringify({
-        status: "needs_attention", reference: claim.refund_reference,
-        message: "TIMOVO already records this refund as processed, but Paystack did not confirm that same processed refund. No new refund was submitted; manual reconciliation is required.",
-      }), { status: 202, headers });
-    }
-  } else {
-    const paystackResponse = await fetch("https://api.paystack.co/refund", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        transaction: claim.payment_reference, amount: Number(claim.amount_kobo),
-        currency: claim.currency, reference: claim.refund_reference,
-        customer_note: "TIMOVO trip refund",
-        merchant_note: `Approved TIMOVO refund: ${claim.request_id}`,
-      }),
-    }).catch(() => null);
-    const result = paystackResponse ? await paystackResponse.json().catch(() => ({})) : {};
-    if (paystackResponse?.ok && result?.status && result?.data) {
-      refundData = result.data;
-    } else {
-      // Timeout, provider conflict and ambiguous errors are lookup-only from here.
-      refundData = await findExistingRefund(fetch, secret, claim);
-    }
-    if (!refundData) {
-      await admin.from("trip_refund_requests").update({
-        status: "needs_attention",
-        provider_status: paystackResponse ? "submission_outcome_unconfirmed" : "submission_timeout_unconfirmed",
-        updated_at: new Date().toISOString(),
-      }).eq("id", claim.request_id).eq("status", "processing");
-      return new Response(JSON.stringify({
-        status: "needs_attention", reference: claim.refund_reference,
-        message: "Paystack's response could not be verified. TIMOVO has paused further submissions to prevent duplication.",
-      }), { status: 202, headers });
-    }
+  const submission = await submitOrReconcileRefund(fetch, secret, claim);
+  const refundData = submission.refundData;
+  if (!refundData) {
+    await admin.from("trip_refund_requests").update({
+      status: "needs_attention",
+      provider_status: submission.failure === "timeout" ? "submission_timeout_unconfirmed" :
+        submission.failure === "provider_response" ? "submission_outcome_unconfirmed" :
+        "reconciliation_not_confirmed",
+      updated_at: new Date().toISOString(),
+    }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+    return new Response(JSON.stringify({
+      status: "needs_attention", reference: claim.refund_reference,
+      message: claim.action === "reconcile"
+        ? "No verifiable Paystack refund was found. TIMOVO has not resubmitted it; administrator review is required."
+        : "Paystack's response could not be verified. TIMOVO has paused further submissions to prevent duplication.",
+    }), { status: 202, headers });
+  }
+  if (claim.request_status === "processed" && String(refundData.status ?? "").toLowerCase() !== "processed") {
+    return new Response(JSON.stringify({
+      status: "needs_attention", reference: claim.refund_reference,
+      message: "TIMOVO already records this refund as processed, but Paystack did not confirm that same processed refund. No new refund was submitted; manual reconciliation is required.",
+    }), { status: 202, headers });
   }
 
   // Verify the exact charge and refund identity before persisting provider state.
