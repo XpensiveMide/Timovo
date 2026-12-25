@@ -1,5 +1,5 @@
 # TIMOVO first-wave market activation checklist
-Last reviewed: 23 December 2026
+Last reviewed: 25 December 2026
 
 This is an internal readiness checklist, not a licence, legal opinion, or permission to operate. Public rides and third-party parcel delivery remain disabled until the applicable approvals and evidence are verified and entered into the service-area compliance register.
 
@@ -19,13 +19,16 @@ Preparation for all markets can proceed in parallel, but operational activation 
 
 ### Confirmed public regulatory information
 - Ekiti State announced biometric registration for private and commercial motorcycles and tricycles in July 2026, with registration intended to support screening and issuance of valid riding permits. TIMOVO must require evidence of the applicable state registration/riding permit for every motorcycle courier before dispatch. Official state bulletin: https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
-- Ekiti's vehicle-inspection process lists vehicle registration, proof of identity, valid vehicle licence, updated insurance and proof of payment as supporting documents. Vehicle Licensing Office / EKIRS and the state vehicle inspection service are identified in the official process. Confirm the currently applicable inspection certificate and requirements for every car used for commercial passenger service. https://www.ekitistate.gov.ng/wp-content/uploads/saber/New/updated%20Regulatory%20process%20for%20registration%20for%20Vehicle%20Inspection%20Certificate.pdf
+- Ekiti's current Vehicle Inspection Certificate procedure says vehicles in the state, private and commercial, must obtain the certificate. Require a current certificate for each car and motorcycle used in Ekiti, and confirm the correct vehicle class/process with the authority. The published offices include the Vehicle Licensing Office at Revenue House, Fajuyi, Ado-Ekiti and the Computerised Vehicle Inspection Service office at Adehun, Adebayo, Iworoko Road. https://www.ekitistate.gov.ng/wp-content/uploads/saber/New/Regulatory_process_for_registration_for_Vehicle_Inspection_Certificate.pdf
+- EKIRS guidance says business premises in urban and rural areas are subject to registration and annual renewal. Confirm how the authority treats TIMOVO's actual operating address, including home/shared/virtual premises, before assuming any exemption. https://ekitistaterevenue.com/faq/bee.php
+- The Ekiti State Revenue Administration Law 2025 lists Okada hackney permit and relevant roadworthiness charges as “Per JRB”; do not use outdated fixed charges. Confirm the current rate and receipt process with EKIRS. https://ekitistaterevenue.com/files/ekirs_law.pdf
 - Ekiti government contact portal: https://www.ekitistate.gov.ng/contact-us-2
 
 ### Obtain written answers before launch
 - Ministry of Transportation: whether TIMOVO, as a platform connecting independent vehicle owners/drivers with passengers, needs a platform/operator permit, franchise, or other registration; applicable fee, application documents and minimum fleet conditions.
 - Vehicle Licensing Office / EKIRS: commercial passenger vehicle registration, inspection and operating permit requirements for app-dispatched cars.
-- Motorcycle registration authority: current biometric registration and riding permit process, rider eligibility, motorcycle identification and any courier-specific conditions.
+- Motorcycle registration authority: current biometric registration and riding permit process, rider eligibility, motorcycle identification and any courier-specific conditions. The 18 July 2026 registration deadline has passed; no official extension or late-registration process was identified in the 25 December 2026 review. Obtain written instructions for late registration and do not onboard an unpermitted rider.
+- Confirm business-premises permit applicability and registration process for TIMOVO's actual occupied/operating premises.
 - Confirm whether any local government or route/parking permissions apply in Ado-Ekiti.
 - Confirm applicable insurance: passenger/public liability, motor third-party/comprehensive, goods-in-transit/courier liability and employer/worker coverage where applicable.
 
@@ -33,7 +36,7 @@ Preparation for all markets can proceed in parallel, but operational activation 
 - Company incorporation and business objects appropriate to the intended activities.
 - Written regulatory determination and all applicable permits.
 - Verified driver/rider identity, valid licence, background/safety checks and required state registration.
-- Verified vehicle ownership/authority to operate, roadworthiness, registration, insurance and inspection.
+- Verified vehicle ownership/authority to operate, roadworthiness, registration, current Vehicle Inspection Certificate, insurance and any applicable hackney permit.
 - Driver training, incident escalation, emergency procedures, complaints and claims handling.
 - A real staffed support contact and tested incident workflow before accepting trips.
 - Separate sign-off for car rides and motorcycle parcels.
