@@ -11,6 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 
 def safe_path(value):
@@ -26,7 +27,12 @@ def safe_path(value):
 
 class StorageExporter:
     def __init__(self, base_url, service_key, opener=urllib.request.urlopen):
-        if not base_url.startswith("https://") or not service_key:
+        parsed = urlsplit(base_url)
+        secure_remote = parsed.scheme == "https" and bool(parsed.hostname)
+        safe_local = parsed.scheme == "http" and (parsed.hostname or "").lower() in {
+            "127.0.0.1", "localhost", "::1"
+        }
+        if not (secure_remote or safe_local) or not service_key:
             raise RuntimeError("Invalid Supabase Storage backup configuration")
         self.base_url = base_url.rstrip("/")
         self.service_key = service_key
