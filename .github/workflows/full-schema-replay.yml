@@ -31,6 +31,7 @@ on:
       - "scripts/test_motorcycle_parcel_delivery.mjs"
       - ".github/workflows/full-schema-replay.yml"
       - "supabase/migrations/**"
+      - "supabase/tests/compliance_evidence_schema_assertions.sql"
       - "scripts/dump_public_schema.py"
       - "scripts/prepare_storage_schema_baseline.py"
   workflow_dispatch:
