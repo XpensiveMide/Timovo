@@ -57,11 +57,18 @@ The discovery service only includes eligible drivers with fresh, opted-in locati
 - Record a concise reason for every rejection and tell the applicant exactly what replacement is needed.
 - Never change production rows manually to make an applicant appear approved or available.
 
-## 6. Current operational gate
+## 6. Current operational gate — 23 December 2026
 
-The production readiness check on 13 December 2026 found one registered driver (pending and offline), one registered vehicle (pending), and no submitted driver or vehicle verification-document records. Therefore there is currently no approved, dispatch-ready driver/vehicle pair.
+The latest available read-only operational review recorded:
 
-This is a point-in-time internal readiness observation, not a public claim about current demand or future capacity. Re-run a read-only readiness check before any launch decision.
+- Driver applicants: 1; approved drivers: 0; pending drivers: 1.
+- Registered vehicles: 1; approved vehicles: 0.
+- Completed trips: 0.
+- The city/service dispatch audit returned blocked for all 31 directory entries across both car rides and motorcycle parcels (62 blocked combinations; zero approved).
+
+There is therefore no approved, dispatch-ready driver/vehicle pair. The 31 directory entries marked active must not be described as operational coverage: the server-side compliance gate blocks dispatch until the required evidence is reviewed and recorded.
+
+These are the latest available figures from 23 December 2026, not a live query performed when this document was edited. See [the operational readiness report](OPERATIONS_READINESS.md) for the full snapshot and launch decision. Re-run a read-only readiness check before any launch decision.
 
 ## 7. Before opening passenger bookings
 
