@@ -65,3 +65,32 @@ assert.match(outboundBody, /body\.origin\.longitude/);
 assert.match(outboundBody, /body\.destination\.latitude/);
 assert.doesNotMatch(outboundBody, /email|phone|user_id|account|name/i, "No direct account identifiers may be sent to the routing provider");
 console.log("FairFare HeiGIT privacy and provider-adapter checks passed.");
+
+
+const carQuote = readFileSync(new URL("../supabase/functions/fairfare-quote/index.ts", import.meta.url), "utf8");
+const carCoordinateGate = carQuote.indexOf('Deno.env.get("ORS_USER_COORDINATES_APPROVED") === "true"');
+const carLicenseGate = carQuote.indexOf('Deno.env.get("ORS_LICENSE_APPROVED") === "true"');
+const carNoticeGate = carQuote.indexOf('Deno.env.get("ORS_PRIVACY_NOTICE_PUBLISHED") === "true"');
+const carProviderFetch = carQuote.indexOf('routeResponse = await fetch(API_URL');
+assert.ok(carCoordinateGate >= 0 && carLicenseGate > carCoordinateGate && carNoticeGate > carLicenseGate,
+  "Car fare quotes require three independent ORS approvals");
+assert.ok(carProviderFetch > carNoticeGate, "Car route provider must not be contacted before every approval");
+assert.ok(carQuote.indexOf('Deno.env.get("ORS_API_KEY")') > carNoticeGate,
+  "Car route API key is read only after approval");
+assert.match(carQuote, /booking\.service_type !== "ride"/);
+assert.match(carQuote, /No protected fare was issued/);
+
+const motorcycleQuote = readFileSync(new URL("../supabase/functions/fairfare-motorcycle-quote/index.ts", import.meta.url), "utf8");
+const motoCoordinateGate = motorcycleQuote.indexOf('Deno.env.get("GOOGLE_ROUTES_COORDINATES_APPROVED")==="true"');
+const motoBillingGate = motorcycleQuote.indexOf('Deno.env.get("GOOGLE_ROUTES_BILLING_APPROVED")==="true"');
+const motoNoticeGate = motorcycleQuote.indexOf('Deno.env.get("GOOGLE_ROUTES_NOTICE_PUBLISHED")==="true"');
+const motoProviderFetch = motorcycleQuote.indexOf('const routeResponse=await fetch(ROUTES_URL');
+assert.ok(motoCoordinateGate >= 0 && motoBillingGate > motoCoordinateGate && motoNoticeGate > motoBillingGate,
+  "Motorcycle quotes require separate coordinate, billing/terms and notice approvals");
+assert.ok(motoProviderFetch > motoNoticeGate, "Google Routes must not be contacted before every approval");
+assert.ok(motorcycleQuote.indexOf('Deno.env.get("GOOGLE_MAPS_ROUTES_API_KEY")') > motoNoticeGate,
+  "Google Routes API key is read only after approval");
+assert.match(motorcycleQuote, /travelMode:"TWO_WHEELER"/);
+assert.match(motorcycleQuote, /booking\.service_type!==\"express\"/);
+assert.match(motorcycleQuote, /No fare was issued/);
+console.log("FairFare car and motorcycle provider approval-gate checks passed.");
