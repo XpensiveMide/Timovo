@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 create role anon;
 create role authenticated;
 create schema auth;
@@ -29,7 +29,7 @@ create table public.service_area_compliance_audit(
  service_mode text not null,
  checks jsonb not null,notes text not null,changed_by uuid not null,changed_at timestamptz not null default now()
 );
-\\i supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql
+\i supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111');
 insert into public.admin_users values ('11111111-1111-4111-8111-111111111111');
