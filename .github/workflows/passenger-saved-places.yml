@@ -19,6 +19,10 @@ on:
       - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
       - "scripts/test_passenger_saved_places_migration.py"
       - "scripts/test_motorcycle_parcel_delivery.mjs"
+      - "scripts/test_parcel_acceptance_policy.mjs"
+      - "scripts/test_parcel_policy_version.mjs"
+      - "scripts/test_communication_preferences_contract.mjs"
+      - "scripts/test_driver_application_ui.mjs"
       - "scripts/test_private_parcel_evidence.mjs"
       - "scripts/test_structured_parcel_claims.mjs"
       - "scripts/test_safety_compliance_readiness.mjs"
@@ -103,6 +107,14 @@ jobs:
         run: node scripts/test_cancelled_booking_refund_visibility.mjs
       - name: Test motorcycle parcel delivery and recipient PIN lockout
         run: node scripts/test_motorcycle_parcel_delivery.mjs
+      - name: Test versioned parcel acceptance and prohibited-items acknowledgement
+        run: |
+          node scripts/test_parcel_acceptance_policy.mjs
+          node scripts/test_parcel_policy_version.mjs
+      - name: Test passenger communication preferences and driver readiness
+        run: |
+          node scripts/test_communication_preferences_contract.mjs
+          node scripts/test_driver_application_ui.mjs
       - name: Test private parcel evidence security
         run: node scripts/test_private_parcel_evidence.mjs
       - name: Test structured parcel claims and delivery lifecycle
