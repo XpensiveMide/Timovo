@@ -38,7 +38,8 @@ Deno.serve(async (req) => {
   if (!paystackSecret || !supabaseUrl || !anonKey || !serviceKey) {
     return reply({ error: "Payment verification is not configured yet." }, 503, origin);
   }
-  if (!/^sk_(test|live)_/.test(paystackSecret) || (paystackSecret.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return reply({ error: "Payments are locked to test mode until live launch is approved." }, 503, origin);
+  const paystackKeyMode = /^sk_(test|live)_[A-Za-z0-9]+$/.exec(paystackSecret)?.[1];
+  if (!paystackKeyMode || (paystackKeyMode === "live" && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return reply({ error: "Payments are locked to test mode until live launch is approved." }, 503, origin);
 
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
@@ -85,12 +86,12 @@ Deno.serve(async (req) => {
   });
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
-  const expectedDomain = paystackSecret.startsWith("sk_live_") ? "live" : "test";
+  const expectedDomain = paystackKeyMode === "live" ? "live" : "test";
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
   if (!verifyResponse.ok || !verification.status ||
       tx?.reference !== reference || tx?.currency !== attempt.currency ||
       Number(tx?.amount) !== expectedKobo ||
-      (tx?.domain && tx.domain !== expectedDomain) ||
+      tx?.domain !== expectedDomain ||
       String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) {
     return reply({ status: "pending", reference, message: "Paystack has not verified a matching final payment status yet." }, 200, origin);
   }
