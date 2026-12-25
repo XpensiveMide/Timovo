@@ -58,9 +58,11 @@ class StorageExporterTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     safe_path(value)
 
-    def test_rejects_non_https_storage_endpoint(self):
+    def test_allows_http_only_for_loopback_storage_endpoint(self):
+        exporter = StorageExporter("http://127.0.0.1:54321", "key")
+        self.assertEqual(exporter.base_url, "http://127.0.0.1:54321")
         with self.assertRaisesRegex(RuntimeError, "Invalid Supabase"):
-            StorageExporter("http://localhost:54321", "key")
+            StorageExporter("http://example.com", "key")
 
 
 class DropboxUploaderTests(unittest.TestCase):
