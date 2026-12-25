@@ -83,7 +83,7 @@ def download_object(base_url: str, service_key: str, bucket: str, path: str, des
 def normalized_name(prefix: str, name: str) -> str:
     if not isinstance(name, str) or not name:
         raise StorageExportError("Storage API returned an invalid object name")
-    if prefix and name.startswith(prefix):
+    if prefix and (name.startswith(prefix) or name == prefix.rstrip("/")):
         result = name
     else:
         result = prefix + name
