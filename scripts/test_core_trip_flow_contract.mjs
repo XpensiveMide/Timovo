@@ -54,22 +54,22 @@ console.log("TIMOVO passenger booking, driver availability, FairFare and two-way
 // Pickup PIN is private to the assigned passenger and is mandatory before a
 // driver can start an eligible trip; lockout is persisted in the private row.
 const pickup = read("20261214060000_trip_pickup_verification_pin.sql");
-assert.match(pickup, /create table if not exists private\\.timovo_booking_pickup_codes/i);
-assert.match(pickup, /revoke all on table private\\.timovo_booking_pickup_codes from public, anon, authenticated/i);
-assert.match(pickup, /b\\.customer_id = v_user/);
+assert.match(pickup, /create table if not exists private\.timovo_booking_pickup_codes/i);
+assert.match(pickup, /revoke all on table private\.timovo_booking_pickup_codes from public, anon, authenticated/i);
+assert.match(pickup, /b\.customer_id = v_user/);
 assert.match(pickup, /p_next_status = 'in_progress'/);
-assert.match(pickup, /v_pickup\\.locked_until is not null and v_pickup\\.locked_until > pg_catalog\\.now\\(\\)/);
-assert.match(pickup, /when v_attempts >= 5 then pg_catalog\\.now\\(\\) \\+ interval '15 minutes'/);
-assert.match(pickup, /set verified_at = pg_catalog\\.now\\(\\), attempt_count = 0, locked_until = null/);
+assert.match(pickup, /v_pickup\.locked_until is not null and v_pickup\.locked_until > pg_catalog\.now\(\)/);
+assert.match(pickup, /when v_attempts >= 5 then pg_catalog\.now\(\) \+ interval '15 minutes'/);
+assert.match(pickup, /set verified_at = pg_catalog\.now\(\), attempt_count = 0, locked_until = null/);
 assert.match(html, /customer_get_pickup_code/);
 assert.match(html, /driver_update_trip_status/);
 
 // Driver payment visibility is restricted to completed trips assigned to the
 // signed-in driver and returns no payer identity or payment reference.
 const driverPayment = read("20261214090000_driver_trip_payment_visibility.sql");
-assert.match(driverPayment, /v_driver uuid := auth\\.uid\\(\\)/);
-assert.match(driverPayment, /b\\.driver_id=v_driver/);
-assert.match(driverPayment, /b\\.status='completed'/);
-assert.match(driverPayment, /a\\.payer_id=b\\.customer_id/);
-assert.match(driverPayment, /revoke all on function public\\.driver_get_my_completed_trip_payment_statuses\\(uuid\\[\\]\\) from public,anon/i);
+assert.match(driverPayment, /v_driver uuid := auth\.uid\(\)/);
+assert.match(driverPayment, /b\.driver_id=v_driver/);
+assert.match(driverPayment, /b\.status='completed'/);
+assert.match(driverPayment, /a\.payer_id=b\.customer_id/);
+assert.match(driverPayment, /revoke all on function public\.driver_get_my_completed_trip_payment_statuses\(uuid\[\]\) from public,anon/i);
 assert.doesNotMatch(driverPayment, /payer_email|payer_phone|payment_reference|provider_reference/i);
