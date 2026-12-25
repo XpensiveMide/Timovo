@@ -49,13 +49,18 @@ def request_json(base_url, key, path, method, payload, opener):
             raw = response.read()
             return json.loads(raw.decode("utf-8")) if raw else {}
     except urllib.error.HTTPError as exc:
-        if exc.code == 409 and method == "POST" and path == "bucket":
+        if exc.code in (400, 409) and method == "POST" and path == "bucket":
             bucket_id = payload.get("id") if isinstance(payload, dict) else None
             if not isinstance(bucket_id, str) or not bucket_id:
                 raise RuntimeError("Local Storage bucket conflict has no valid bucket ID") from None
+            update_payload = {
+                field: payload[field]
+                for field in ("public", "file_size_limit", "allowed_mime_types")
+                if field in payload
+            }
             return request_json(
                 base_url, key, "bucket/" + urllib.parse.quote(bucket_id, safe=""),
-                "PUT", payload, opener
+                "PUT", update_payload, opener
             )
         raise RuntimeError("Local Storage bucket restore failed at " + method + " " + path + " with HTTP " + str(exc.code)) from None
 
