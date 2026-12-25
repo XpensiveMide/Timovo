@@ -22,7 +22,7 @@ assert.match(migration,/revoke all on function public\.admin_verify_service_area
 assert.match(migration,/grant execute on function public\.admin_verify_service_area_compliance\(uuid,text\) to authenticated/i);
 assert.match(html,/admin_verify_service_area_compliance/);
 assert.match(html,/Record independent verification/);
-assert.match(html,/different administrator's independent verification/);
+assert.match(html,/different MFA-authenticated administrator's independent verification/);
 assert.match(html,/written note alone is not proof/);
 assert.ok(html.includes("row?.verified_by&&row?.verified_at"));
 assert.match(migration,/independent_verification/);
