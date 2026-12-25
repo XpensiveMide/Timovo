@@ -1,5 +1,14 @@
 # TIMOVO encrypted production backups
 
+> **Current implementation status — NOT OPERATIONAL; DO NOT RUN.**
+>
+> The checked-in workflow at `.github/workflows/encrypted-production-backup.yml` currently runs Supabase CLI role/schema/data dumps, then invokes helper scripts that are not present in `scripts/`: `verify_supabase_cli_backup.py`, `backup_supabase_storage.py`, `verify_storage_backup.py`, and `upload_encrypted_backup_to_dropbox.py`. It does not create a separate Auth account-data export. The files `prepare_storage_schema_baseline.py` and `prepare_auth_trigger_baseline.py` exist, but they do not replace those missing components or constitute an Auth account export.
+>
+> Consequently, the workflow cannot complete as written, and its actual archive contents do not match several descriptions later in this document. In particular, do not rely on the claims below that an Auth account-data archive, Storage object archive, or Dropbox upload has been implemented. Those descriptions are requirements/previous design notes, not evidence of current functionality. Keep `TIMOVO_BACKUP_PIPELINE_APPROVED` unset and do not dispatch the workflow.
+>
+> A static safety-contract CI run does not prove export, encryption, upload, Auth continuity, or restore. Production backup approval requires implementation of the missing components, a supported Auth strategy, and a successful isolated restore with evidence.
+
+
 ## Critical restore-compatibility blocker — do not run
 
 The current workflow still uses raw `pg_dump` custom format. Supabase explicitly warns that raw `pg_dump` includes Supabase-managed internals and can cause permission errors during restore. This implementation is therefore **not approved for production export**.
