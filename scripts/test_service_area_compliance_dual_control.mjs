@@ -23,5 +23,7 @@ assert.match(migration,/grant execute on function public\.admin_verify_service_a
 assert.match(html,/admin_verify_service_area_compliance/);
 assert.match(html,/Record independent verification/);
 assert.match(html,/different administrator's independent verification/);
+assert.match(html,/written note alone is not proof/);
+assert.match(html,/row\\?\\.verified_by&&row\\?\\.verified_at/);
 assert.match(migration,/independent_verification/);
 console.log("Independent MFA service-area compliance review and dispatch-gate contracts passed.");
