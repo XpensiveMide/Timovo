@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -80,10 +81,24 @@ def verify_response(result, destination: str, expected_size: int, expected_hash:
     return result
 
 
+def verify_gpg_encrypted(path: Path) -> bool:
+    try:
+        result = subprocess.run(
+            ["gpg", "--batch", "--list-packets", str(path)],
+            check=False, capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    output = (result.stdout + "\n" + result.stderr).lower()
+    return result.returncode == 0 and "symkey enc packet" in output and "encrypted data packet" in output
+
+
 def upload_archive(local_path: Path, destination: str, token: str):
     destination = validate_destination(destination)
     if local_path.is_symlink() or not local_path.is_file() or local_path.suffix != ".gpg":
         raise DropboxUploadError("Upload source must be a regular encrypted .gpg file")
+    if not verify_gpg_encrypted(local_path):
+        raise DropboxUploadError("Upload source is not a verifiable GPG-encrypted archive")
     size = local_path.stat().st_size
     if size <= 0 or size > MAX_FILE_SIZE or not token:
         raise DropboxUploadError("Encrypted archive size or Dropbox credentials are invalid")
