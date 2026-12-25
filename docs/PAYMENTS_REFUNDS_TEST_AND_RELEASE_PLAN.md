@@ -80,6 +80,14 @@ These automated tests validate helper/API-response contracts; they do not execut
 - A processed refund is provider-confirmed as processed; customer bank posting may still take additional business days.
 - If provider history cannot be retrieved or conflicts with the database, preserve the last known payment record and escalate for manual reconciliation. Never guess a refund amount.
 
+## Latest automated refund-claim recovery result — 25 December 2026
+
+The active feature branch adds migration `20261225280000_reconcile_existing_paystack_refund_ids.sql` and isolated SQL regression test `supabase/tests/refund_claim_provider_id_test.sql`. An approved refund request that already has a Paystack provider refund ID is moved into lookup-only reconciliation; it must not issue a second provider refund submission. A first approved request with no provider refund ID is claimed once for submission. The claim RPC requires an active administrator session and AAL2 MFA.
+
+The regression test passed in GitHub Actions run `51795317206`, including the existing-provider-ID recovery path and the first-submission claim path. The same workflow still fails its final, intentionally strict driver-payout finalization contract because the ten payout protections listed below are not yet implemented. This refund test result does not authorize production migration, Edge Function deployment, customer refunds, or live payouts.
+
+The Cloudflare Pages feature preview for commit `e1f1770632d03a55f4d7b6ff5f02e940e6d2e619` deployed successfully at https://706d4a77.timovo.pages.dev. The production branch remains `main`; no production deployment or migration was performed.
+
 ## Additional hard stop — driver payout finalization
 
 The current `admin-finalize-driver-payout` Edge Function (source SHA `d67148e7f87a2274df8e896369b789ed870f0309` on the active feature branch) is **not release-ready**. Keep live payouts disabled. The following source-level gaps must be corrected and independently tested before any payout finalization can be approved:
