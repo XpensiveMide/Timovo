@@ -39,7 +39,7 @@ refund_helper = Path("supabase/functions/admin-submit-trip-refund/refund_submiss
 checks.update({
     "processed refunds can only be reclaimed for reconciliation": "v_request.status in ('processing','needs_attention','processed')" in refund_retry and "v_action := 'reconcile'" in refund_retry and "request_status" in refund_retry,
     "processed admin retries require Paystack to confirm processed status": 'claim.request_status === "processed"' in refund_edge and '!== "processed"' in refund_edge,
-    "duplicate processed webhooks retry authoritative reconciliation": "matchingCompleted.length === 1" in webhook and "requests = matchingCompleted" in webhook,
+    "duplicate processed webhooks retry authoritative reconciliation": "processed: []," in webhook and '.neq("status", "processed")' in webhook and webhook.index("if (refundStatus === \"processed\") {") < webhook.index("reconcile_paystack_refund_totals") and "p_observed_at: providerTotals.observedAt" in webhook,
     "refund claim records original request status": 'request_status:"approved"|"processing"|"needs_attention"|"processed"' in refund_helper,
 })
 
