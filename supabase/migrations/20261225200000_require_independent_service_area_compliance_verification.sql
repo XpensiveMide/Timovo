@@ -21,7 +21,10 @@ create or replace function private.timovo_clear_service_area_verification_on_cha
 returns trigger language plpgsql security definer set search_path=''
 as $$
 begin
-  if tg_op='INSERT' or new.checks is distinct from old.checks
+  if tg_op='INSERT' then
+    new.verified_by:=null;
+    new.verified_at:=null;
+  elsif new.checks is distinct from old.checks
      or new.notes is distinct from old.notes
      or new.updated_by is distinct from old.updated_by then
     new.verified_by:=null;
