@@ -12,6 +12,7 @@ on:
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/migrations/202612100002_prevent_duplicate_open_payments.sql"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
+      - "supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql"
       - "scripts/test_payment_integrity.mjs"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "supabase/tests/payment_checkout_concurrency_test.sql"
@@ -28,6 +29,8 @@ on:
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql"
+      - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "scripts/test_payment_integrity.mjs"
       - "deno.json"
 
