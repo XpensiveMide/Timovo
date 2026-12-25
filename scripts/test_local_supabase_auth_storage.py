@@ -904,6 +904,139 @@ def main():
     )
     print("PASS: approved driver location sharing, assigned-passenger privacy, active-trip visibility and stop-sharing RLS")
 
+    # Complete real motorcycle parcel journeys through booking, dispatch, trip
+    # start, recipient PIN and delivery using local GoTrue passenger/driver JWTs.
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "UPDATE public.drivers SET is_available=true WHERE id='" + driver_id + "'; "
+         "INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at) "
+         "VALUES ('" + driver_id + "',7.51,5.06,now()) "
+         "ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,updated_at=now();"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    def create_parcel_booking(label):
+        parcel_args = {
+            "p_pickup": f"TIMOVO CI {label} pickup",
+            "p_destination": f"TIMOVO CI {label} destination",
+            "p_city": "Igbara-Odo", "p_state": "Ekiti",
+            "p_pickup_latitude": 7.51, "p_pickup_longitude": 5.06,
+            "p_destination_latitude": 7.52, "p_destination_longitude": 5.07,
+            "p_scheduled_at": None, "p_category": "documents",
+            "p_description": f"Synthetic CI {label} parcel",
+            "p_weight_kg": 1, "p_length_cm": 20, "p_width_cm": 15, "p_height_cm": 2,
+            "p_declared_value_ngn": 1000, "p_is_fragile": False,
+            "p_handling_instructions": None, "p_restricted_items_acknowledged": True,
+            "p_recipient_name": "TIMOVO CI Recipient", "p_recipient_phone": "+2348012345678"
+        }
+        _, parcel_booking_id, _ = request(
+            "POST", f"{api}/rest/v1/rpc/customer_create_motorcycle_parcel_booking",
+            {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+            parcel_args, expected={200}
+        )
+        if not isinstance(parcel_booking_id, str):
+            fail(f"Passenger could not create {label} motorcycle parcel booking")
+        _, parcel_offer_id, _ = request(
+            "POST", f"{api}/rest/v1/rpc/driver_submit_fare_offer",
+            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+            {"p_booking_id": parcel_booking_id, "p_offered_fare": 2000,
+             "p_minimum_fare": 2000, "p_vehicle_id": motorcycle_vehicle_id},
+            expected={200}
+        )
+        if not isinstance(parcel_offer_id, str):
+            fail(f"Verified motorcycle driver could not submit {label} parcel fare")
+        request(
+            "POST", f"{api}/rest/v1/rpc/customer_accept_driver_offer",
+            {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+            {"p_offer_id": parcel_offer_id}, expected={200}
+        )
+        _, delivery_status, _ = request(
+            "POST", f"{api}/rest/v1/rpc/customer_get_parcel_delivery_status",
+            {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+            {"p_booking_id": parcel_booking_id}, expected={200}
+        )
+        if delivery_status.get("status") != "rider_assigned" or not delivery_status.get("deliveryPin"):
+            fail(f"{label} parcel did not enter rider_assigned with a recipient PIN")
+        return parcel_booking_id, delivery_status["deliveryPin"]
+
+    def start_parcel_trip(parcel_booking_id):
+        subprocess.run(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+             "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+             f"UPDATE public.bookings SET status='arrived' WHERE id='{parcel_booking_id}'; "
+             "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
+            check=True, capture_output=True, text=True, timeout=20
+        )
+        subprocess.run(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+             f"UPDATE public.bookings SET status='in_progress' WHERE id='{parcel_booking_id}';"],
+            check=True, capture_output=True, text=True, timeout=20
+        )
+
+    # First parcel: complete a successful recipient handover.
+    successful_parcel_id, successful_parcel_pin = create_parcel_booking("successful")
+    start_parcel_trip(successful_parcel_id)
+    for next_status in ("picked_up", "in_transit"):
+        request(
+            "POST", f"{api}/rest/v1/rpc/driver_update_parcel_delivery",
+            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+            {"p_booking_id": successful_parcel_id, "p_next_status": next_status},
+            expected={200}
+        )
+    _, delivered_result, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_update_parcel_delivery",
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_booking_id": successful_parcel_id, "p_next_status": "delivered",
+         "p_delivery_pin": successful_parcel_pin}, expected={200}
+    )
+    if delivered_result.get("ok") is not True or delivered_result.get("status") != "delivered":
+        fail("Correct recipient PIN did not complete the motorcycle parcel delivery")
+    _, delivered_status, _ = request(
+        "POST", f"{api}/rest/v1/rpc/customer_get_parcel_delivery_status",
+        {"apikey": anon, "Authorization": f"Bearer {users['other']['token']}"},
+        {"p_booking_id": successful_parcel_id}, expected={200}
+    )
+    if delivered_status.get("status") != "delivered" or delivered_status.get("deliveryPin") is not None:
+        fail("Delivered parcel did not hide the recipient PIN from the passenger status response")
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+         f"UPDATE public.bookings SET status='completed' WHERE id='{successful_parcel_id}'; "
+         "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT; "
+         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}';"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    # Second parcel: persist five wrong PIN attempts and lock even a later correct PIN.
+    locked_parcel_id, locked_parcel_pin = create_parcel_booking("lockout")
+    start_parcel_trip(locked_parcel_id)
+    for next_status in ("picked_up", "in_transit"):
+        request(
+            "POST", f"{api}/rest/v1/rpc/driver_update_parcel_delivery",
+            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+            {"p_booking_id": locked_parcel_id, "p_next_status": next_status},
+            expected={200}
+        )
+    for attempt in range(1, 6):
+        _, pin_result, _ = request(
+            "POST", f"{api}/rest/v1/rpc/driver_update_parcel_delivery",
+            {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+            {"p_booking_id": locked_parcel_id, "p_next_status": "delivered",
+             "p_delivery_pin": "999999" if locked_parcel_pin != "999999" else "888888"},
+            expected={200}
+        )
+        if pin_result.get("ok") is not False or pin_result.get("code") != "PIN_MISMATCH" or pin_result.get("attemptsRemaining") != 5-attempt:
+            fail(f"Wrong parcel PIN attempt {attempt} did not persist the expected lockout counter")
+    _, locked_result, _ = request(
+        "POST", f"{api}/rest/v1/rpc/driver_update_parcel_delivery",
+        {"apikey": anon, "Authorization": f"Bearer {users['driver']['token']}"},
+        {"p_booking_id": locked_parcel_id, "p_next_status": "delivered",
+         "p_delivery_pin": locked_parcel_pin}, expected={200}
+    )
+    if locked_result.get("ok") is not False or locked_result.get("code") != "PIN_LOCKED":
+        fail("Correct PIN bypassed the five-attempt parcel delivery lockout")
+    print("PASS: motorcycle parcel booking, motorcycle dispatch compliance, trip-start gate, pickup, in-transit, correct PIN delivery, masked PIN, persistent five-attempt lockout")
+
     # Add only the synthetic admin to the allow-list; no production identities/data exist here.
     admin_id = str(uuid.UUID(users["admin"]["id"]))
     subprocess.run(
