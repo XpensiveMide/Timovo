@@ -78,3 +78,30 @@ These automated tests validate helper/API-response contracts; they do not execut
 - A failed refund means the provider did not complete the customer refund; escalate for a safe retry/manual support process.
 - A processed refund is provider-confirmed as processed; customer bank posting may still take additional business days.
 - If provider history cannot be retrieved or conflicts with the database, preserve the last known payment record and escalate for manual reconciliation. Never guess a refund amount.
+
+## Additional hard stop — driver payout finalization
+
+The current `admin-finalize-driver-payout` Edge Function is **not release-ready**. Keep live payouts disabled. The following source-level gaps must be corrected and independently tested before any payout finalization can be approved:
+
+- The finalizer currently infers key mode with a `startsWith("sk_live_")` check instead of requiring the same strict `sk_(test|live)_[A-Za-z0-9]+` format used by recipient registration.
+- It does not enforce `PAYSTACK_ALLOW_LIVE_PAYMENTS === "true"` when a live key is present.
+- It accepts a missing Paystack transfer `domain`; the verified transfer domain must be present and exactly match the configured key mode.
+- It must re-check the exact recipient code, transfer reference, transfer code, NGN currency and amount against the stored payout record before recording any terminal result.
+- It reads a transfer in `otp` state but does not atomically claim it before calling Paystack. Two concurrent administrators or retries could attempt to finalize the same OTP. Add a database RPC that atomically changes `otp` to a short-lived `finalizing` state, binds the claim to the authenticated MFA administrator and an idempotency/claim token, and rejects a second claimant.
+- Define safe recovery for timeouts after Paystack may have accepted the OTP: do not blindly submit the OTP again; verify provider transfer status and reconcile the claim before permitting a retry.
+- Require an active MFA-authenticated admin session at the finalization RPC boundary, not merely a successful read of the payout queue.
+
+Required regression coverage after the implementation is permitted:
+
+1. Reject missing, malformed and unexpected Paystack secret-key formats.
+2. Reject live key mode unless the explicit live-payment switch is enabled.
+3. Reject a missing or mismatched transfer domain.
+4. Reject mismatched reference, transfer code, recipient code, NGN currency and exact amount.
+5. Prove a non-MFA session cannot finalize.
+6. Prove two concurrent finalize requests cannot both claim the same OTP transfer.
+7. Prove an expired claim can only be recovered after authoritative provider verification.
+8. Prove a timeout never writes `success` or a paid ledger entry without authoritative verification.
+9. Verify successful, pending, failed and reversed transfer outcomes are recorded idempotently.
+10. Exercise the complete flow in an isolated Supabase test project with Paystack test credentials before any production approval.
+
+**Implementation status:** This is a documented blocker, not a completed fix. The repository write safeguard previously prevented the required finalizer source change. Do not attempt to work around that safeguard or use another route to modify the protected function. Keep payouts and live payments disabled until the permitted change, tests and independent review are complete.
