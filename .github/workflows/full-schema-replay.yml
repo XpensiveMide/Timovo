@@ -168,7 +168,8 @@ jobs:
             20261225210000_version_motorcycle_parcel_acceptance_policy.sql \
             20261225220000_require_parcel_policy_version_at_booking.sql \
             20261225230000_require_active_session_for_fairfare_route_quota.sql \
-            20261225240000_fix_refund_claim_response_contract.sql
+            20261225240000_fix_refund_claim_response_contract.sql \
+            20261225260000_require_verified_service_area_before_driver_online.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
