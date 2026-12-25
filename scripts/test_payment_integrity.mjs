@@ -46,7 +46,7 @@ assert.match(payout,/admin_claim_driver_payout_transfer/);
 assert.match(payout,/PAYSTACK_ALLOW_LIVE_PAYMENTS/);
 assert.ok(payout.includes("/^sk_(test|live)_[A-Za-z0-9]+$/.test(paystack)"));
 assert.ok(payout.includes("tx?.domain!==expectedDomain"));
-assert.ok(payout.includes("tx?.domain!==expectedDomain"));
+assert.ok(payout.includes("provider.data?.domain&&provider.data.domain!==expectedDomain"));
 assert.match(migrations,/trip_payment_attempts_one_open_paystack_per_booking/);
 assert.match(migrations,/record_verified_paystack_success/);
 assert.match(migrations,/admin_prepare_trip_earnings_payout/);
