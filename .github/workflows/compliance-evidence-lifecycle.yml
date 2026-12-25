@@ -7,7 +7,11 @@ on:
       - 'supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql'
       - 'supabase/migrations/20261226020000_private_compliance_evidence_storage.sql'
       - 'supabase/migrations/20261226030000_recheck_compliance_at_online_and_trip_start.sql'
+      - 'supabase/migrations/20261226040000_qualify_parcel_pin_random_bytes.sql'
+      - 'supabase/migrations/20261226050000_fix_nigerian_parcel_recipient_phone_regex.sql'
+      - 'supabase/migrations/20261226060000_tighten_overall_pilot_readiness.sql'
       - 'scripts/test_evidence_backed_compliance.mjs'
+      - 'scripts/test_launch_readiness.mjs'
       - 'scripts/test_evidence_backed_compliance.sql'
       - '.github/workflows/compliance-evidence-lifecycle.yml'
   pull_request:
