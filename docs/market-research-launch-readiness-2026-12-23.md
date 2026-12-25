@@ -352,3 +352,16 @@ Official sources rechecked 25 December 2026:
 - Ekiti Ministry of Information rider biometric-registration notice: https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
 
 **Implementation consequence:** keep the Ekiti motorcycle-parcel dispatch gate closed until TIMOVO has written confirmation of the current rider registration route and each proposed rider's valid state permit, alongside the separate courier licence, vehicle, insurance and service-area approvals.
+
+### Ekiti additional operating requirements — business premises and vehicle inspection
+
+The current Ekiti State Internal Revenue Service regulatory pages state that business premises in urban and rural areas are subject to Business Premises Permit registration and annual renewal. This is relevant if TIMOVO occupies or operates from a physical business premises in Ekiti; confirm how the authority classifies a home office, shared office, registered address or virtual address before assuming an exemption. The permit process is published by the Ministry of Trade, Industry, Investment and Cooperatives / EKIRS.
+
+The Ekiti State Government's Vehicle Inspection Certificate procedure states that vehicles in the state, private and commercial, must obtain a Vehicle Inspection Certificate. The published process directs applicants to the Vehicle Licensing Office at Revenue House, Fajuyi, Ado-Ekiti or the Computerised Vehicle Inspection Service office at Adehun, Adebayo, Iworoko Road, Ado-Ekiti. TIMOVO should require a current certificate for each vehicle operating in Ekiti in addition to the vehicle's registration, roadworthiness evidence and insurance, and confirm any motorcycle-specific classification with the inspection authority.
+
+Official sources checked 25 December 2026:
+- EKIRS / Ministry of Trade — Business Premises Permit process: https://ekitistaterevenue.com/faq/bee.php
+- Ekiti State Government — Regulatory Process for Registration of Business Premises Permit: https://ekitistate.gov.ng/wp-content/uploads/saber/New/Application_Process_and_Guildelines_for_Business_premises_Permit.pdf
+- Ekiti State Government — Vehicle Inspection Certificate procedure: https://ekitistate.gov.ng/wp-content/uploads/saber/New/Regulatory_process_for_registration_for_Vehicle_Inspection_Certificate.pdf
+
+**Implementation consequence:** add a conditional Ekiti business-premises evidence item to TIMOVO's company compliance register, and make a current Ekiti Vehicle Inspection Certificate a required vehicle evidence item where applicable. Do not assume that CAC registration alone satisfies state premises or vehicle requirements.
