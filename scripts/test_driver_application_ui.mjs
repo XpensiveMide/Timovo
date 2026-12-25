@@ -28,6 +28,17 @@ assert.match(html,/if\(driver\.is_available&&!canGoOnline\)/);
 assert.match(html,/driver_set_availability/);
 assert.match(html,/You have been taken offline because a required driver check, approved vehicle document or active operating area is not ready/);
 
+// Driver dashboard must display and enforce separate server-derived approval
+// for car ride-hailing and motorcycle parcel delivery. Unknown RPC state fails closed.
+assert.match(html,/db\.rpc\("driver_service_area_readiness"\)/);
+assert.match(html,/serviceAreaReadinessError/);
+assert.match(html,/serviceAreaReadiness\?\.car_ride\?\.ready===true/);
+assert.match(html,/serviceAreaReadiness\?\.motorcycle_parcel\?\.ready===true/);
+assert.match(html,/!serviceAreaReadinessError && hasIndependentlyApprovedService/);
+assert.match(html,/Car ride service approval/);
+assert.match(html,/Motorcycle parcel service approval/);
+assert.match(html,/Car rides and motorcycle parcels are approved separately/);
+
 // Application submission and account-context guards must remain explicit.
 assert.match(html,/Submitting this application does not approve you or guarantee trips/);
 assert.match(html,/currentUser\?\.id===actionUserId&&window\.timovoAccountRole==="driver"/);
