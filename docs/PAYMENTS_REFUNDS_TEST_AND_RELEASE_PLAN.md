@@ -105,3 +105,11 @@ Required regression coverage after the implementation is permitted:
 10. Exercise the complete flow in an isolated Supabase test project with Paystack test credentials before any production approval.
 
 **Implementation status:** This is a documented blocker, not a completed fix. The repository write safeguard previously prevented the required finalizer source change. Do not attempt to work around that safeguard or use another route to modify the protected function. Keep payouts and live payments disabled until the permitted change, tests and independent review are complete.
+
+## Additional Paystack key-mode and response-domain hardening — 25 December 2026
+
+The feature branch now applies a strict secret-key format check (`sk_test_...` or `sk_live_...`, with an alphanumeric suffix) consistently in checkout, payment-status verification and webhook processing. All three retain the explicit `PAYSTACK_ALLOW_LIVE_PAYMENTS === "true"` gate for live keys. Paystack verification responses for charge checkout, charge status, webhook charge events and webhook transfer events must explicitly report the expected `domain` (`test` or `live`); a missing or mismatched domain is rejected. The feature-branch `scripts/test_payment_integrity.mjs` asserts these requirements.
+
+Validation on commit `4eaa20f2953bc2d0f3a17bb063bf2e08038bebf7`: Deno type-checks for webhook, payment status, payment checkout, refund and payout functions passed; payment integrity contracts and checkout/status/webhook helper tests passed; disposable PostgreSQL checkout-concurrency and refund-reconciliation tests passed. The workflow was still completing cleanup when this note was written. Re-check its final conclusion before treating the run as complete.
+
+These are source changes on `feat/passenger-saved-places-mainline` only. The connected production Edge Functions remain at their previously deployed versions; no Edge Function was deployed, no production secret was changed, and no real payment, refund or payout was initiated. Do not treat the Cloudflare frontend preview as a backend staging environment.
