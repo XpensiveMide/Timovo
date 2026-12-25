@@ -75,5 +75,50 @@ begin
 end
 $claims$;
 
+-- An AAL1 administrator and an inactive device session must not claim refunds.
+do $auth_guards$
+begin
+  perform set_config('request.jwt.claims','{"aal":"aal1","sub":"00000000-0000-0000-0000-000000000099"}',false);
+  begin
+    perform public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000001');
+    raise exception 'Expected AAL1 refund claim to be rejected';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  perform set_config('request.jwt.claims','{"aal":"aal2","sub":"00000000-0000-0000-0000-000000000099"}',false);
+  perform set_config('request.jwt.claim.session_active','false',false);
+  begin
+    perform public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000001');
+    raise exception 'Expected inactive-session refund claim to be rejected';
+  exception when insufficient_privilege then
+    null;
+  end;
+  perform set_config('request.jwt.claim.session_active','true',false);
+end
+$auth_guards$;
+
+-- A request larger than the remaining refundable balance must fail closed.
+insert into public.trip_payment_attempts(
+  id,booking_id,payer_id,provider,provider_reference,idempotency_key,amount,currency,status,amount_refunded
+) values (
+ '00000000-0000-0000-0000-000000000093','00000000-0000-0000-0000-000000000083',
+ '00000000-0000-0000-0000-000000000099','paystack','TIMOVO_TEST_CHARGE_93','test-refund-93',1000,'NGN','partially_refunded',800
+);
+insert into public.trip_refund_requests(id,payment_attempt_id,amount,passenger_reason,status,provider_refund_id)
+values ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000093',250,'synthetic exceeds remaining balance','approved',null);
+
+do $balance_guard$
+begin
+  begin
+    perform public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000003');
+    raise exception 'Expected refund above remaining balance to be rejected';
+  exception when others then
+    if sqlerrm = 'Expected refund above remaining balance to be rejected' then raise; end if;
+    if sqlerrm not like '%exceeds remaining paid amount%' then raise; end if;
+  end;
+end
+$balance_guard$;
+
 reset role;
-select 'PASS: existing provider IDs and repeated claims are reconciliation-only; only the first approved claim may submit' as test_result;
+select 'PASS: refund claims are single-use, provider-ID and repeat calls reconcile only, and MFA/session/balance guards hold' as test_result;
