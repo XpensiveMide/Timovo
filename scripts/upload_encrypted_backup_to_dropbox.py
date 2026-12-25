@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Upload an encrypted backup to Dropbox, using upload sessions for large files."""
+"""Upload an encrypted backup to Dropbox and verify its remote content hash."""
+import hashlib
 import json
 import os
 import pathlib
@@ -8,7 +9,19 @@ import urllib.error
 import urllib.request
 
 CHUNK_SIZE = 8 * 1024 * 1024
+DROPBOX_HASH_BLOCK_SIZE = 4 * 1024 * 1024
 MAX_UPLOAD_BYTES = 150 * 1000 * 1000 * 1000
+
+
+def dropbox_content_hash(source):
+    overall = hashlib.sha256()
+    with pathlib.Path(source).open("rb") as handle:
+        while True:
+            block = handle.read(DROPBOX_HASH_BLOCK_SIZE)
+            if not block:
+                break
+            overall.update(hashlib.sha256(block).digest())
+    return overall.hexdigest()
 
 
 def _request(url, token, body, headers, opener):
@@ -23,7 +36,7 @@ def _request(url, token, body, headers, opener):
         raise RuntimeError("Dropbox upload failed with HTTP " + str(exc.code)) from None
 
 
-def _metadata(raw, destination, expected_size):
+def _metadata(raw, destination, expected_size, expected_hash):
     try:
         result = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -35,6 +48,7 @@ def _metadata(raw, destination, expected_size):
         or isinstance(result.get("size"), bool)
         or result["size"] != expected_size
         or result["path_lower"].lower() != destination.lower()
+        or result.get("content_hash") != expected_hash
     ):
         raise RuntimeError("Dropbox returned metadata that did not match the uploaded archive")
     return expected_size
@@ -57,6 +71,7 @@ def upload(source, destination, token, opener=urllib.request.urlopen):
     size = source.stat().st_size
     if size <= 0 or size > MAX_UPLOAD_BYTES:
         raise RuntimeError("Archive is empty or exceeds Dropbox's supported upload limit")
+    expected_hash = dropbox_content_hash(source)
 
     with source.open("rb") as handle:
         if size <= CHUNK_SIZE:
@@ -71,7 +86,7 @@ def upload(source, destination, token, opener=urllib.request.urlopen):
                     }),
                 }, opener
             )
-            return _metadata(raw, destination, size)
+            return _metadata(raw, destination, size, expected_hash)
 
         first = handle.read(CHUNK_SIZE)
         start_raw = _request(
@@ -124,7 +139,7 @@ def upload(source, destination, token, opener=urllib.request.urlopen):
                 }),
             }, opener
         )
-        return _metadata(finish_raw, destination, size)
+        return _metadata(finish_raw, destination, size, expected_hash)
 
 
 def main():
@@ -135,7 +150,7 @@ def main():
     except Exception as exc:
         print("Dropbox upload failed: " + str(exc), file=sys.stderr)
         raise SystemExit(1) from None
-    print("Encrypted archive uploaded; Dropbox file size verified.")
+    print("Encrypted archive uploaded; Dropbox path, byte size and content hash verified.")
 
 
 if __name__ == "__main__":
