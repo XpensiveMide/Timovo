@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/20261220101500_allow_partnership_support_category.sql"
       - "supabase/migrations/20261220102000_accept_partnership_support_cases.sql"
       - "supabase/tests/support_case_*.sql"
+      - "scripts/test_support_case_security.mjs"
       - ".github/workflows/support-case-regression.yml"
   push:
     branches:
@@ -59,6 +60,8 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220102000_accept_partnership_support_cases.sql
           psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
           psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
+      - name: Verify Support Centre frontend category and security contracts
+        run: node scripts/test_support_case_security.mjs
       - name: Verify customer isolation, support lifecycle and admin MFA
         env:
           PGPASSWORD: postgres
