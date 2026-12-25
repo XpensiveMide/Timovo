@@ -45,7 +45,9 @@ def main() -> int:
     # The normal Supabase CLI application dump excludes managed Auth data.
     # Require a separate Auth export before claiming account recovery coverage.
     checks["workflow creates a separate Auth data export"] = (
-        "auth-data" in source.lower()
+        "backup_supabase_auth_data.py" in source
+        and "for name in roles schema data auth-data; do" in source
+        and "timovo-auth-data" in source.lower()
     )
 
     for label, passed in checks.items():
