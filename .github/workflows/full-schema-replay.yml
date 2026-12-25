@@ -149,7 +149,8 @@ jobs:
             20261223170000_advanced_platform_foundations.sql \
             20261223180000_optimize_auth_rls_initplans.sql \
             20261223190000_passenger_saved_places.sql \
-            20261223200000_gate_parcel_proof_until_delivery.sql
+            20261223200000_gate_parcel_proof_until_delivery.sql \
+            20261223210000_fix_parcel_recipient_phone_constraint.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
