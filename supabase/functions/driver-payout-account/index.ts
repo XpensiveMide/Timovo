@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
   const {data:driver,error:driverError}=await admin.from("drivers").select("id,verification_status").eq("id",userId).maybeSingle();
   if(driverError||!driver||driver.verification_status!=="approved") return response({error:"Only approved drivers can register a payout account"},403,origin);
   const paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY");
-  const keyMode=paystackKey.match(/^sk_(test|live)_[A-Za-z0-9]+$/)?.[1];
+  const keyMode=paystackKey?.match(/^sk_(test|live)_[A-Za-z0-9]+$/)?.[1];
   if(!keyMode) return response({error:"Paystack payout service is not configured with a valid secret key. No bank details were saved."},503,origin);
   const expectedDomain=keyMode;
   if(action==="register"&&expectedDomain==="live"&&Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS")!=="true") return response({error:"Live payout recipient registration is disabled until explicitly approved."},403,origin);
