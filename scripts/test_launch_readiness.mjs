@@ -28,7 +28,7 @@ assert.match(report,/## 10\. Regulatory source refresh — 25 December 2026/);
 assert.match(report,/Goods & Services Transport Providers/);
 assert.match(report,/Courier \/ Logistics Services/);
 assert.match(report,/Whether TIMOVO needs both the FCT Goods & Services Transport Operator/);
-assert.match(report,/written confirmation of the exact legal structure, territory and licence category/);
+assert.match(report,/obtain written CLRD confirmation of the exact legal structure, territory and licence category/);
 assert.match(report,/The new FCTA courier\/logistics operator-licence page adds a material Abuja compliance workstream/);
 assert.match(report,/Do not hard-code a curfew or assume an exemption for parcel riders/);
 assert.match(pilotGate,/private\.timovo_pilot_driver_vehicle_setup_ready/);
