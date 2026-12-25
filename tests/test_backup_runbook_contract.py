@@ -1,0 +1,41 @@
+"""Keep the encrypted-backup runbook aligned with the actual fail-closed workflow."""
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class BackupRunbookContractTests(unittest.TestCase):
+    def setUp(self):
+        self.workflow = (ROOT / ".github/workflows/encrypted-production-backup.yml").read_text()
+        self.runbook = (ROOT / "docs/ENCRYPTED_BACKUP_RUNBOOK.md").read_text()
+
+    def test_production_export_remains_double_gated(self):
+        self.assertIn("inputs.confirm_live_backup == true", self.workflow)
+        self.assertIn("vars.TIMOVO_BACKUP_PIPELINE_APPROVED == 'true'", self.workflow)
+        self.assertIn("TIMOVO_BACKUP_PIPELINE_APPROVED", self.runbook)
+        self.assertIn("Keep the repository variable unset", self.runbook)
+
+    def test_runbook_describes_actual_cli_export(self):
+        self.assertIn("supabase db dump", self.workflow)
+        for artifact in ("roles.sql", "schema.sql", "data.sql",
+                         "timovo-storage.tar.gz", "timovo-storage-policies.sql",
+                         "timovo-auth-triggers.sql"):
+            self.assertIn(artifact, self.workflow)
+            self.assertIn(artifact, self.runbook)
+
+    def test_runbook_does_not_claim_auth_account_data_is_exported(self):
+        self.assertIn("does not currently export", self.runbook)
+        self.assertIn("auth.users", self.runbook)
+        self.assertIn("auth.identities", self.runbook)
+        self.assertNotIn("The Auth archive contains data-only records", self.runbook)
+
+    def test_restore_is_not_misrepresented_as_complete(self):
+        self.assertIn("not a certified disaster-recovery system", self.runbook)
+        self.assertIn("actual encrypted archive format", self.runbook)
+        self.assertIn("Never test restoration over the live TIMOVO project", self.runbook)
+
+
+if __name__ == "__main__":
+    unittest.main()
