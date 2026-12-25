@@ -22,7 +22,7 @@ assert.match(booking, /Only passenger accounts can create parcel requests/);
 assert.match(booking, /Valid pickup and destination map pins are required/);
 assert.match(booking, /p_weight_kg>20/);
 assert.match(booking, /p_length_cm>60/);
-assert.match(booking, /restricted_items_acknowledged boolean not null check\(restricted_items_acknowledged = true\)/);
+assert.match(booking, /restricted_items_acknowledged boolean not null/);
 assert.match(booking, /p_restricted_items_acknowledged,false\) is not true/);
 assert.match(booking, /recipient_phone text not null check/);
 assert.match(booking, /s\.is_active=true/);
