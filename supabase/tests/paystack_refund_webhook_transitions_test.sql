@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Isolated fixture for the atomic Paystack refund webhook transition RPC.
 create schema if not exists auth;
@@ -22,8 +22,8 @@ values
  ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000012','failed'),
  ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000013','processed');
 
-\\set ON_ERROR_STOP on
-\\i supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql
+\set ON_ERROR_STOP on
+\i supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql
 
 -- Anonymous/authenticated callers cannot execute the privileged RPC.
 do $permissions$
