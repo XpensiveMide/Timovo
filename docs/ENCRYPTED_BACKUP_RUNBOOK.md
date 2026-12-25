@@ -22,7 +22,7 @@ The workflow encrypts these files with GnuPG AES-256, verifies decryption/conten
 **Important omissions and limits in the current workflow:**
 
 1. It does not currently export `auth.users`, `auth.identities`, MFA factors, refresh sessions, or password hashes. There is no Auth account-data archive in the current workflow. Do not claim that customer accounts or password continuity can be restored from these archives.
-2. It does not currently export Storage bucket metadata/settings as a complete independently restorable configuration set. Object bytes and custom policies alone are insufficient.
+2. It captures basic Storage bucket settings in the object manifest and a separate bucket/policy SQL baseline, but it does not yet prove a complete restore of every bucket setting, custom object metadata, object ownership/IDs/timestamps, and object bytes into a separate compatible project.
 3. It does not recreate project-level Auth settings/providers, signing keys, Edge Functions and secrets, Realtime configuration, Vault keys, or every scheduled job.
 4. The application schema/data export and managed-schema customizations have not yet been restored together into a clean compatible Supabase target.
 5. An archive validation pass only proves file structure/integrity checks; it does not prove a working project restore.
