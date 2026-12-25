@@ -92,7 +92,24 @@ Immediately pause new offers in the affected city/service mode if any of these o
 
 Preserve the incident record, protect affected people, follow emergency instructions and investigate before resuming. Do not automatically impose driver penalties or make unsupported safety guarantees.
 
-## 7. Evidence log — complete for each driver and market
+
+
+## 7. First-wave market evidence matrix
+
+Maintain separate evidence for each service mode in each market. A checked item means an authorised reviewer has inspected current documentary evidence and recorded its source, date, validity period and decision in the compliance register; it does not mean the item is approved merely because a document exists.
+
+| First-wave market | Car rides | Motorcycle parcels |
+|---|---|---|
+| Ekiti — Ado-Ekiti | [ ] Operator/platform requirements confirmed in writing. [ ] Driver and vehicle permits verified. [ ] Passenger/third-party insurance verified. [ ] Service-area compliance approved. | [ ] Current Ekiti rider biometric/permit process confirmed. [ ] Each rider's current permit verified. [ ] NIPOST CLRD licence scope confirmed and obtained where required. [ ] Motorcycle and goods-in-transit cover verified. [ ] Service-area compliance approved. |
+| Ondo — Akure | [ ] Operator/platform requirements confirmed in writing. [ ] Driver and vehicle permits verified. [ ] Passenger/third-party insurance verified. [ ] Service-area compliance approved. | [ ] Current motorcycle operating-hours directive confirmed in writing. [ ] Rider and motorcycle permits verified. [ ] NIPOST CLRD licence scope confirmed and obtained where required. [ ] Motorcycle and goods-in-transit cover verified. [ ] Service-area compliance approved. |
+| Lagos — bounded pilot area only | [ ] Operator-level e-hailing requirements confirmed in writing. [ ] Driver and commercial vehicle requirements verified. [ ] Passenger/third-party insurance verified. [ ] Exact bounded service-area compliance approved. | [ ] Courier/logistics operator and territory requirements confirmed. [ ] Applicable state/local rider and motorcycle permits verified. [ ] NIPOST CLRD licence scope confirmed and obtained where required. [ ] Goods-in-transit cover verified. [ ] Exact bounded service-area compliance approved. |
+| Abuja FCT — bounded pilot area only | [ ] FCTA e-hailing/passenger operator category confirmed and obtained. [ ] Driver and vehicle requirements verified. [ ] Passenger/third-party insurance verified. [ ] Exact bounded service-area compliance approved. | [ ] FCTA Goods & Services Courier/Logistics requirements confirmed and obtained. [ ] NIPOST CLRD scope and any dual-licence requirement confirmed in writing. [ ] Rider, motorcycle and operating-area conditions verified. [ ] Goods-in-transit cover verified. [ ] Exact bounded service-area compliance approved. |
+
+**Common hard gates for every market and mode:** CAC certificate issued and registered objects checked; service-specific insurance policy wording accepted; approved support and emergency coverage; verified cost inputs; safe booking/dispatch/incident tests; payment and payout controls independently signed off; written pilot authorization. No cross-market or cross-mode approval is implied.
+
+A missing, ambiguous, expired or disputed item remains unchecked and blocks that market/mode. The matrix is a tracking aid, not a legal opinion or regulatory approval.
+
+## 8. Evidence log — complete for each driver and market
 
 Record only the minimum operational evidence:
 
@@ -107,7 +124,7 @@ Record only the minimum operational evidence:
 
 Keep identity-document images and sensitive evidence in approved private storage with least-privilege access and retention rules. Never paste identity numbers, licence numbers, document images, access tokens or payment secrets into GitHub issues, public logs or ordinary chat.
 
-## 8. Current TIMOVO status
+## 9. Current TIMOVO status
 
 - Automated driver eligibility and vehicle-arrangement safeguards exist.
 - Admin driver-supply visibility distinguishes applicants, approved drivers, dispatch-ready drivers and online drivers.
