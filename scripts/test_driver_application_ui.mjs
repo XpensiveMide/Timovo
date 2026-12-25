@@ -45,3 +45,27 @@ assert.ok(assignedVehicleCard.includes("Before boarding:"),"Passenger must recei
 assert.ok(assignedVehicleCard.includes("Do not enter a different vehicle"),"Passenger must be warned against an unverified vehicle substitution");
 
 console.log("TIMOVO driver application UX, vehicle-access proof, passenger pickup vehicle identity, offline and online-readiness contracts passed.");
+
+
+// Market readiness: a live service city is not enough. Each city and service
+// mode needs a traceable compliance review and a different MFA administrator's
+// independent verification before its compliance snapshot can be ready.
+const complianceMigration=fs.readFileSync(new URL("../supabase/migrations/20261225200000_require_independent_service_area_compliance_verification.sql",import.meta.url),"utf8");
+for(const phrase of [
+  "admin_list_service_area_compliance",
+  "admin_upsert_service_area_compliance",
+  "admin_verify_service_area_compliance",
+  "Independent verification requires a different administrator with an active MFA session.",
+  "Independently verified:",
+  "Car ride-hailing",
+  "Motorcycle parcel delivery"
+]) assert.ok(html.includes(phrase),"Admin market-compliance interface is missing: "+phrase);
+assert.match(complianceMigration,/coalesce\(auth\.jwt\(\)->>'aal','aal1'\)<>'aal2'/);
+assert.match(complianceMigration,/private\.timovo_session_is_active\(\)/);
+assert.match(complianceMigration,/review_updated_by<>verified_by/);
+assert.match(complianceMigration,/new\.verified_by:=null;[\s\S]*?new\.verified_at:=null;/);
+assert.match(complianceMigration,/legal_authority[\s\S]*local_permits[\s\S]*insurance_liability[\s\S]*driver_verification[\s\S]*vehicle_roadworthiness[\s\S]*safety_plan[\s\S]*emergency_response[\s\S]*customer_support/);
+assert.match(complianceMigration,/'ready',coalesce\(bool_and\(e\.complete\),false\)[\s\S]*'independent_verification'/);
+assert.match(complianceMigration,/char_length\(btrim\(coalesce\(v_value->>'note',''\)\)\)<10/);
+
+console.log("TIMOVO independent city/service-mode compliance review and MFA second-verifier contracts passed.");
