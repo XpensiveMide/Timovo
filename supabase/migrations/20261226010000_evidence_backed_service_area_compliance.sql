@@ -133,7 +133,7 @@ begin
     if v_status is null or v_status not in ('pending','approved','not_required','rejected','suspended','revoked') then
       raise exception 'Invalid status for %',v_key;
     end if;
-    if v_status in ('approved','not_required')
+    if v_status in ('approved','not_required','rejected','suspended','revoked')
        and char_length(btrim(coalesce(v_check->>'note','')))<10 then
       raise exception 'A documented reason is required for %',v_key;
     end if;
