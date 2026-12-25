@@ -19,6 +19,23 @@ def main() -> int:
         "temporary archive listing is cleaned unconditionally": "if: always()" in source and "/tmp/storage-archive-list.txt" in source,
         "no live backup approval is silently enabled": "TIMOVO_BACKUP_PIPELINE_APPROVED == 'true'" in source,
     }
+    required_helpers = [
+        "verify_supabase_cli_backup.py",
+        "backup_supabase_storage.py",
+        "verify_storage_backup.py",
+        "upload_encrypted_backup_to_dropbox.py",
+    ]
+    for helper in required_helpers:
+        checks[f"required backup helper exists: {helper}"] = (
+            Path(__file__).resolve().parent / helper
+        ).is_file()
+
+    # The normal Supabase CLI application dump excludes managed Auth data.
+    # Require a separate Auth export before claiming account recovery coverage.
+    checks["workflow creates a separate Auth data export"] = (
+        "auth-data" in source.lower()
+    )
+
     for label, passed in checks.items():
         print(f'{"PASS" if passed else "FAIL"}: {label}')
     return 0 if all(checks.values()) else 1
