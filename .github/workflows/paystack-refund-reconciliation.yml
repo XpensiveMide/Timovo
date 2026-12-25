@@ -15,6 +15,8 @@ on:
       - "supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql"
       - "supabase/tests/paystack_refund_webhook_transitions_test.sql"
       - "scripts/test_payment_integrity.mjs"
+      - "scripts/test_driver_payout_finalization_contract.mjs"
+      - "supabase/functions/admin-finalize-driver-payout/**"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "supabase/tests/payment_checkout_concurrency_test.sql"
   push:
@@ -34,6 +36,8 @@ on:
       - "supabase/tests/paystack_refund_webhook_transitions_test.sql"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "scripts/test_payment_integrity.mjs"
+      - "scripts/test_driver_payout_finalization_contract.mjs"
+      - "supabase/functions/admin-finalize-driver-payout/**"
       - "deno.json"
 
 permissions:
@@ -77,11 +81,17 @@ jobs:
       - name: Type-check administrator refund Edge Function
         run: deno check supabase/functions/admin-submit-trip-refund/index.ts
 
-      - name: Type-check driver payout Edge Function
+      - name: Type-check driver payout initiation Edge Function
         run: deno check supabase/functions/admin-initiate-driver-payout/index.ts
+
+      - name: Type-check driver payout finalization Edge Function
+        run: deno check supabase/functions/admin-finalize-driver-payout/index.ts
 
       - name: Test end-to-end payment, webhook, refund and payout contracts
         run: node scripts/test_payment_integrity.mjs
+
+      - name: Enforce driver payout OTP finalization security contract
+        run: node scripts/test_driver_payout_finalization_contract.mjs
 
       - name: Test payment checkout helpers
         run: deno test supabase/functions/trip-payment-checkout/checkout_helpers_test.ts
