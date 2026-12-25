@@ -6,6 +6,7 @@ const arrangement = read("supabase/migrations/20261220103000_reject_blank_driver
 const tripStart = read("supabase/migrations/20261214005000_recheck_driver_and_vehicle_eligibility_before_trip_start.sql");
 const serviceArea = read("supabase/migrations/20261225200000_require_independent_service_area_compliance_verification.sql");
 const availability = read("supabase/migrations/20261225260000_require_verified_service_area_before_driver_online.sql");
+const readinessRpc = read("supabase/migrations/20261225270000_driver_service_area_readiness_rpc.sql");
 const expiry = read("supabase/migrations/20261215200000_disable_online_drivers_with_expired_documents.sql");
 const vehicleAccess = read("supabase/migrations/20261213231500_driver_vehicle_access_details.sql");
 const runbook = read("docs/driver-onboarding-controlled-pilot-runbook.md");
@@ -67,6 +68,19 @@ for (const term of [
 ]) assert.ok(availability.includes(term), "independent service-area online/offline gate missing: " + term);
 
 for (const term of [
+  "public.driver_service_area_readiness()",
+  "auth.uid() is null or not private.timovo_session_is_active()",
+  "where id = auth.uid()",
+  "private.timovo_service_area_compliance_snapshot(v_city_id,'car_ride')",
+  "private.timovo_service_area_compliance_snapshot(v_city_id,'motorcycle_parcel')",
+  "'car_ride'",
+  "'motorcycle_parcel'",
+  "vehicle_has_current_documents(v.id)",
+  "revoke all on function public.driver_service_area_readiness() from public,anon",
+  "grant execute on function public.driver_service_area_readiness() to authenticated"
+]) assert.ok(readinessRpc.includes(term), "driver-scoped service readiness RPC safeguard missing: " + term);
+
+for (const term of [
   "v_user_id uuid := auth.uid()",
   "v_arrangement NOT IN ('own_vehicle','partner_vehicle','rented_leased','no_vehicle')",
   "p_partner_vehicle_permission IS DISTINCT FROM true",
@@ -90,4 +104,4 @@ for (const term of [
   "vehicle-inspection certificate", "home/shared/virtual addresses"
 ]) assert.ok(runbook.toLowerCase().includes(term.toLowerCase()), "runbook coverage missing: " + term);
 
-console.log("TIMOVO driver onboarding, trip eligibility, expiry, independent market compliance and online availability contract checks passed.");
+console.log("TIMOVO driver onboarding, trip eligibility, expiry, independent market compliance, driver-scoped service readiness and online availability contract checks passed.");
