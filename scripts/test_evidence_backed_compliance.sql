@@ -123,7 +123,7 @@ reset role;
 select set_config('request.jwt.claim.session_active','true',false);
 delete from storage.objects where name='22222222-2222-4222-8222-222222222222/car_ride/legal_authority/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf';
 
-do $
+do $test$
 declare
   checks jsonb;
   result jsonb;
@@ -244,5 +244,5 @@ begin
   exception when others then
     if sqlerrm='Expected append-only mutation to be rejected' then raise; end if;
   end;
-end $$;
+end $test$;
 select 'Evidence-backed compliance database integration checks passed.' as result;
