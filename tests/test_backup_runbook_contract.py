@@ -43,6 +43,13 @@ class BackupRunbookContractTests(unittest.TestCase):
         self.assertIn("not runnable from this recovery branch", self.runbook)
         self.assertIn("Do not enable or dispatch it", self.runbook)
 
+    def test_local_storage_restore_scope_is_documented(self):
+        helper = (ROOT / "scripts/restore_supabase_storage.py").read_text()
+        self.assertIn("TIMOVO_ALLOW_LOCAL_STORAGE_RESTORE", helper)
+        self.assertIn("loopback target", helper)
+        self.assertIn("localhost", self.runbook)
+        self.assertIn("does not restore the database, Auth users", self.runbook)
+
     def test_restore_is_not_misrepresented_as_complete(self):
         self.assertIn("not a certified disaster-recovery system", self.runbook)
         self.assertIn("actual encrypted archive format", self.runbook)
