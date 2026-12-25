@@ -22,13 +22,13 @@ def verify_cli_backup(roles_path, schema_path, data_path):
     roles, schema, data = [
         path.read_text(encoding="utf-8", errors="replace") for path in paths
     ]
-    if not re.search(r"(?im)^CREATE ROLE\\s+", roles):
+    if not re.search(r"(?im)^CREATE ROLE\s+", roles):
         raise RuntimeError("Role-only export contains no role definitions")
 
     missing_schema = [
         table for table in REQUIRED_SCHEMA_TABLES
         if not re.search(
-            r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\\s+public\\." + re.escape(table) + r"\\b",
+            r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\s+public\." + re.escape(table) + r"\b",
             schema,
         )
     ]
@@ -37,14 +37,14 @@ def verify_cli_backup(roles_path, schema_path, data_path):
 
     missing_data = [
         table for table in REQUIRED_DATA_TABLES
-        if not re.search(r"(?im)^COPY\\s+" + re.escape(table) + r"\\s*\\(", data)
+        if not re.search(r"(?im)^COPY\s+" + re.escape(table) + r"\s*\(", data)
     ]
     if missing_data:
         raise RuntimeError("Application data export is missing required TIMOVO table data")
 
-    if re.search(r"(?im)^(?:CREATE TABLE|COPY)\\s+auth\\.", schema + "\\n" + data):
+    if re.search(r"(?im)^(?:CREATE TABLE|COPY)\s+auth\.", schema + chr(10) + data):
         raise RuntimeError("Managed Auth records or DDL must be handled by a separate supported recovery path")
-    if re.search(r"(?im)^(?:CREATE TABLE|COPY)\\s+storage\\.", schema + "\\n" + data):
+    if re.search(r"(?im)^(?:CREATE TABLE|COPY)\s+storage\.", schema + "\\n" + data):
         raise RuntimeError("Managed Storage records or DDL must be handled by a separate recovery path")
 
     return tuple(path.stat().st_size for path in paths)
