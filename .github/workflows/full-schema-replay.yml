@@ -567,3 +567,5 @@ jobs:
 # Re-run with focused parcel evidence INSERT policy diagnostics.
 
 # Replay the parcel evidence insert-policy correction before testing its RLS path.
+
+# Re-run with minimal-return evidence insert so pre-delivery SELECT privacy remains enforced.
