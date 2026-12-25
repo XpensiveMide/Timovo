@@ -67,10 +67,10 @@ begin
   -- Simulate an authority record expiring after it was accepted. The admin
   -- RPC correctly refuses to save an already-expired approval, so age the
   -- stored record directly inside this disposable test database.
-  update public.service_area_compliance
-  set checks=jsonb_set(checks,'{local_permits,expires_at}',
+  update public.service_area_compliance as s
+  set checks=jsonb_set(s.checks,'{local_permits,expires_at}',
     to_jsonb(to_char(now()-interval '1 day','YYYY-MM-DD"T"HH24:MI:SSOF')))
-  where service_city_id='22222222-2222-4222-8222-222222222222' and service_mode='car_ride';
+  where s.service_city_id='22222222-2222-4222-8222-222222222222' and s.service_mode='car_ride';
   select (private.timovo_service_area_compliance_snapshot(
     '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
   if ready is distinct from false then raise exception 'Expired evidence must fail closed'; end if;
