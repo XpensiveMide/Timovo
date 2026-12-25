@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import time
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,6 +24,100 @@ from datetime import datetime, timezone, timedelta
 
 def fail(message):
     raise SystemExit(f"FAIL: {message}")
+
+
+def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_document_path, compliance_paths):
+    """Restore a synthetic full logical DB dump into a separate disposable database."""
+    parsed = urllib.parse.urlparse(db_url)
+    target_url = urllib.parse.urlunparse(parsed._replace(path="/timovo_restore_test"))
+    sql_quote = lambda value: "'" + str(value).replace("'", "''") + "'"
+    user_list = ",".join(sql_quote(value) for value in user_ids)
+    booking_list = ",".join(sql_quote(value) for value in booking_ids)
+    compliance_list = ",".join(sql_quote(value) for value in compliance_paths)
+    object_filter = (
+        f"(bucket_id='driver-documents' AND name={sql_quote(driver_document_path)}) OR "
+        f"(bucket_id='service-area-compliance-evidence' AND name IN ({compliance_list}))"
+    )
+
+    def query(connection, statement):
+        result = subprocess.run(
+            ["psql", connection, "-X", "-A", "-t", "-F", "|",
+             "-v", "ON_ERROR_STOP=1", "-c", statement],
+            check=True, capture_output=True, text=True, timeout=90
+        )
+        return result.stdout.strip()
+
+    with tempfile.TemporaryDirectory(prefix="timovo-local-restore-") as temporary:
+        dump_path = os.path.join(temporary, "synthetic-full-database.dump")
+        try:
+            subprocess.run(
+                ["pg_dump", "--format=custom", "--no-owner", "--no-privileges",
+                 "--file", dump_path, db_url],
+                check=True, capture_output=True, text=True, timeout=900
+            )
+            if not os.path.isfile(dump_path) or os.path.getsize(dump_path) == 0:
+                fail("Synthetic full database backup was empty")
+            subprocess.run(
+                ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+                 "DROP DATABASE IF EXISTS timovo_restore_test;"],
+                check=True, capture_output=True, text=True, timeout=60
+            )
+            subprocess.run(
+                ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+                 "CREATE DATABASE timovo_restore_test TEMPLATE template0;"],
+                check=True, capture_output=True, text=True, timeout=60
+            )
+            subprocess.run(
+                ["pg_restore", "--exit-on-error", "--clean", "--if-exists",
+                 "--no-owner", "--no-privileges", "--dbname", target_url, dump_path],
+                check=True, capture_output=True, text=True, timeout=900
+            )
+            checks = {
+                "auth.users": (
+                    f"SELECT id::text || '|' || coalesce(encrypted_password,'') "
+                    f"FROM auth.users WHERE id IN ({user_list}) ORDER BY id"
+                ),
+                "auth.identities": (
+                    f"SELECT id::text || '|' || user_id::text || '|' || provider || '|' || provider_id "
+                    f"FROM auth.identities WHERE user_id IN ({user_list}) ORDER BY id"
+                ),
+                "auth.mfa_factors": (
+                    f"SELECT id::text || '|' || user_id::text || '|' || factor_type || '|' || coalesce(secret,'') "
+                    f"FROM auth.mfa_factors WHERE user_id={sql_quote(admin_id)} ORDER BY id"
+                ),
+                "public.profiles": (
+                    f"SELECT id::text FROM public.profiles WHERE id IN ({user_list}) ORDER BY id"
+                ),
+                "public.bookings": (
+                    f"SELECT id::text || '|' || status || '|' || coalesce(driver_id::text,'') || '|' || coalesce(vehicle_id::text,'') "
+                    f"FROM public.bookings WHERE id IN ({booking_list}) ORDER BY id"
+                ),
+                "storage.objects metadata": (
+                    f"SELECT bucket_id || '|' || name || '|' || coalesce(metadata::text,'') "
+                    f"FROM storage.objects WHERE {object_filter} ORDER BY bucket_id,name"
+                ),
+            }
+            for label, statement in checks.items():
+                source_rows = query(db_url, statement)
+                restored_rows = query(target_url, statement)
+                if not source_rows or source_rows != restored_rows:
+                    fail(f"Isolated logical restore did not preserve {label}")
+            mfa_rows = query(
+                target_url,
+                f"SELECT count(*) FROM auth.mfa_factors WHERE user_id={sql_quote(admin_id)} AND factor_type='totp'"
+            )
+            if mfa_rows != "1":
+                fail("Isolated logical restore did not preserve the synthetic administrator TOTP factor")
+        except subprocess.SubprocessError:
+            fail("Synthetic full database backup or isolated restore failed")
+        finally:
+            subprocess.run(
+                ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+                 "DROP DATABASE IF EXISTS timovo_restore_test;"],
+                check=False, capture_output=True, text=True, timeout=60
+            )
+    print("PASS: synthetic full logical database backup restored to a separate local database; Auth users, identities, password hashes, TOTP factor ciphertext, profiles, bookings and Storage metadata match")
+    print("NOTE: this does not prove GoTrue sign-in against the restored database, encryption-root-key continuity, or Storage object-byte restoration")
 
 
 def request(method, url, headers=None, body=None, expected=None):
