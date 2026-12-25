@@ -27,7 +27,7 @@ create or replace function public.reconcile_paystack_refund_totals(
   p_provider_reference text,
   p_amount_refunded_kobo bigint,
   p_currency text,
-  p_provider_updated_at timestamp with time zone
+  p_observed_at timestamp with time zone
 )
 returns jsonb
 language plpgsql
@@ -47,7 +47,7 @@ begin
     or p_amount_refunded_kobo is null
     or p_amount_refunded_kobo < 0
     or p_currency is distinct from 'NGN'
-    or p_provider_updated_at is null then
+    or p_observed_at is null then
     raise exception 'Invalid Paystack refund aggregate';
   end if;
 
@@ -71,7 +71,7 @@ begin
   end if;
 
   if v_attempt.refunds_synced_at is not null
-    and p_provider_updated_at < v_attempt.refunds_synced_at then
+    and p_observed_at < v_attempt.refunds_synced_at then
     return jsonb_build_object(
       'applied',false,
       'stale',true,
@@ -80,7 +80,7 @@ begin
     );
   end if;
 
-  if v_attempt.refunds_synced_at = p_provider_updated_at
+  if v_attempt.refunds_synced_at = p_observed_at
     and round(v_attempt.amount_refunded * 100)::bigint <> p_amount_refunded_kobo then
     raise exception 'Conflicting refund totals share the same provider update timestamp';
   end if;
@@ -103,7 +103,7 @@ begin
     p_provider_reference,
     p_amount_refunded_kobo,
     p_currency,
-    p_provider_updated_at
+    p_observed_at
   )
   on conflict (payment_attempt_id, provider_updated_at) do nothing;
 
@@ -114,7 +114,7 @@ begin
         when v_new_status = 'refunded' then coalesce(refunded_at, now())
         else null
       end,
-      refunds_synced_at = p_provider_updated_at,
+      refunds_synced_at = p_observed_at,
       updated_at = now()
   where id = v_attempt.id;
 
