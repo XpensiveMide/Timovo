@@ -347,6 +347,12 @@ jobs:
                 WHERE table_schema='public' AND table_name='service_area_compliance' AND column_name='verified_at') THEN
                 RAISE EXCEPTION 'Independent compliance verification fields are missing';
               END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='booking_parcel_specs' AND column_name='restricted_items_policy_version')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='booking_parcel_specs' AND column_name='restricted_items_acknowledged_at') THEN
+                RAISE EXCEPTION 'Versioned parcel acceptance acknowledgement fields are missing';
+              END IF;
             END
             \$\$;
           "
