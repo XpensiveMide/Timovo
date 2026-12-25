@@ -10,6 +10,7 @@ on:
       - 'scripts/test_infrastructure_headers.mjs'
       - 'scripts/test_driver_supply_readiness.mjs'
       - 'scripts/test_driver_onboarding_gates.mjs'
+      - 'scripts/test_driver_application_ui.mjs'
       - 'scripts/test_service_area_compliance_dual_control.mjs'
       - 'scripts/test_admin_driver_protection.mjs'
       - 'docs/driver-onboarding-controlled-pilot-runbook.md'
@@ -74,6 +75,7 @@ on:
       - 'scripts/test_infrastructure_headers.mjs'
       - 'scripts/test_driver_supply_readiness.mjs'
       - 'scripts/test_driver_onboarding_gates.mjs'
+      - 'scripts/test_driver_application_ui.mjs'
       - 'scripts/test_service_area_compliance_dual_control.mjs'
       - 'scripts/test_admin_driver_protection.mjs'
       - 'scripts/test_launch_readiness.mjs'
@@ -152,6 +154,8 @@ jobs:
         run: node scripts/test_driver_supply_readiness.mjs
       - name: Verify driver onboarding, trip eligibility and compliance gates
         run: node scripts/test_driver_onboarding_gates.mjs
+      - name: Verify driver application and online-readiness interface
+        run: node scripts/test_driver_application_ui.mjs
       - name: Verify independent MFA service-area compliance controls
         run: node scripts/test_service_area_compliance_dual_control.mjs
       - name: Verify administrator driver protection controls
