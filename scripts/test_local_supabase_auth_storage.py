@@ -1293,7 +1293,7 @@ def main():
 
     restore_database_roundtrip(
         db_url,
-        [users[key]["id"] for key in ("passenger", "driver", "other", "admin")],
+        [users[key]["id"] for key in ("admin", "driver", "other", "observer", "session")],
         admin_id,
         [booking_id, stale_booking_id, race_booking_id, successful_parcel_id, locked_parcel_id],
         object_path,
