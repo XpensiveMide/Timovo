@@ -401,6 +401,56 @@ jobs:
           test "$storage_formats_ok" = "t"
           echo "Baseline restore and all pending release migrations succeeded."
 
+      - name: Verify driver online service-area compliance enforcement
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            guard_def text;
+            cleanup_def text;
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_trigger
+              WHERE tgrelid='public.drivers'::regclass
+                AND tgname='timovo_guard_driver_online_service_area'
+                AND NOT tgisinternal
+            ) THEN
+              RAISE EXCEPTION 'Driver online service-area trigger is missing';
+            END IF;
+            SELECT pg_get_functiondef('private.timovo_guard_driver_online_service_area()'::regprocedure)
+              INTO guard_def;
+            IF position('timovo_service_area_compliance_snapshot' in lower(guard_def)) = 0
+              OR position('car_ride' in lower(guard_def)) = 0
+              OR position('motorcycle_parcel' in lower(guard_def)) = 0 THEN
+              RAISE EXCEPTION 'Driver online guard must check both independently verified service modes';
+            END IF;
+            SELECT pg_get_functiondef('private.disable_online_drivers_without_verified_service_area()'::regprocedure)
+              INTO cleanup_def;
+            IF position('timovo_service_area_compliance_snapshot' in lower(cleanup_def)) = 0
+              OR position('accepted' in lower(cleanup_def)) = 0
+              OR position('driver_presence' in lower(cleanup_def)) = 0 THEN
+              RAISE EXCEPTION 'Compliance cleanup must preserve active trips and clear stale presence';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM cron.job
+              WHERE jobname='timovo-disable-drivers-without-verified-service-area'
+                AND schedule='* * * * *'
+            ) THEN
+              RAISE EXCEPTION 'Driver service-area offline reconciliation must run every minute';
+            END IF;
+            IF has_function_privilege('anon','private.timovo_guard_driver_online_service_area()','EXECUTE')
+              OR has_function_privilege('authenticated','private.timovo_guard_driver_online_service_area()','EXECUTE')
+              OR has_function_privilege('anon','private.disable_online_drivers_without_verified_service_area()','EXECUTE')
+              OR has_function_privilege('authenticated','private.disable_online_drivers_without_verified_service_area()','EXECUTE') THEN
+              RAISE EXCEPTION 'Private driver availability guards must not be client executable';
+            END IF;
+          END
+          $check$;
+          SQL
+
       - name: Test passenger vehicle approval UI and security contract
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_passenger_vehicle_approval.mjs
