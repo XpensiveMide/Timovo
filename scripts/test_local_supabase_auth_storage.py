@@ -49,6 +49,7 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
 
     with tempfile.TemporaryDirectory(prefix="timovo-local-restore-") as temporary:
         dump_path = os.path.join(temporary, "synthetic-full-database.dump")
+        stage = "pg_dump"
         try:
             subprocess.run(
                 ["pg_dump", "--format=custom", "--no-owner", "--no-privileges",
@@ -57,16 +58,19 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
             )
             if not os.path.isfile(dump_path) or os.path.getsize(dump_path) == 0:
                 fail("Synthetic full database backup was empty")
+            stage = "drop previous restore database"
             subprocess.run(
                 ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
                  "DROP DATABASE IF EXISTS timovo_restore_test;"],
                 check=True, capture_output=True, text=True, timeout=60
             )
+            stage = "create isolated restore database"
             subprocess.run(
                 ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
                  "CREATE DATABASE timovo_restore_test TEMPLATE template0;"],
                 check=True, capture_output=True, text=True, timeout=60
             )
+            stage = "pg_restore"
             subprocess.run(
                 ["pg_restore", "--exit-on-error", "--clean", "--if-exists",
                  "--no-owner", "--no-privileges", "--dbname", target_url, dump_path],
@@ -98,18 +102,24 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                 ),
             }
             for label, statement in checks.items():
+                stage = f"compare restored {label}"
                 source_rows = query(db_url, statement)
                 restored_rows = query(target_url, statement)
                 if not source_rows or source_rows != restored_rows:
                     fail(f"Isolated logical restore did not preserve {label}")
+            stage = "verify restored TOTP factor"
             mfa_rows = query(
                 target_url,
                 f"SELECT count(*) FROM auth.mfa_factors WHERE user_id={sql_quote(admin_id)} AND factor_type='totp'"
             )
             if mfa_rows != "1":
                 fail("Isolated logical restore did not preserve the synthetic administrator TOTP factor")
-        except subprocess.SubprocessError:
-            fail("Synthetic full database backup or isolated restore failed")
+        except subprocess.SubprocessError as exc:
+            detail = getattr(exc, "stderr", None) or getattr(exc, "stdout", None) or str(exc)
+            if isinstance(detail, bytes):
+                detail = detail.decode("utf-8", errors="replace")
+            detail = str(detail).replace(db_url, "[local database URL]")[-1200:]
+            fail(f"Synthetic full database restore failed during {stage}: {detail}")
         finally:
             subprocess.run(
                 ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
