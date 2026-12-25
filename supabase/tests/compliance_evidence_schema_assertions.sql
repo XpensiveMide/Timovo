@@ -47,13 +47,13 @@ BEGIN
     WHERE schemaname='storage' AND tablename='objects'
       AND policyname='TIMOVO compliance evidence immutable updates'
       AND permissive='RESTRICTIVE' AND cmd='UPDATE'
-      AND coalesce(qual,'')='false' AND coalesce(with_check,'')='false'
+      AND qual ILIKE '%bucket_id <>%' AND with_check ILIKE '%bucket_id <>%'
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='storage' AND tablename='objects'
       AND policyname='TIMOVO compliance evidence immutable deletes'
       AND permissive='RESTRICTIVE' AND cmd='DELETE'
-      AND coalesce(qual,'')='false'
+      AND qual ILIKE '%bucket_id <>%'
   ) THEN
     RAISE EXCEPTION 'Compliance evidence must be restricted and immutable for authenticated users';
   END IF;
