@@ -18,6 +18,10 @@ on:
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
       - 'scripts/test_passenger_rewards_summary.mjs'
+      - 'scripts/test_passenger_booking_filters.mjs'
+      - 'scripts/test_passenger_saved_places.mjs'
+      - 'scripts/test_profile_persistence.mjs'
+      - 'scripts/test_profile_save_handler.mjs'
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
       - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
@@ -151,6 +155,14 @@ jobs:
         run: node scripts/test_driver_local_demand_pulse.mjs
       - name: Verify passenger rewards ownership and inactive-program safeguards
         run: node scripts/test_passenger_rewards_summary.mjs
+      - name: Verify passenger booking history filters and account isolation
+        run: node scripts/test_passenger_booking_filters.mjs
+      - name: Verify passenger saved places and manual booking confirmation
+        run: node scripts/test_passenger_saved_places.mjs
+      - name: Verify profile persistence and account isolation
+        run: node scripts/test_profile_persistence.mjs
+      - name: Exercise profile save and page-reload restoration handlers
+        run: node scripts/test_profile_save_handler.mjs
       - name: Verify private parcel evidence access and integrity controls
         run: node scripts/test_private_parcel_evidence.mjs
       - name: Verify structured parcel claims and support linkage
