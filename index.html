@@ -13787,15 +13787,17 @@ async function loadAdminAreaCompliance(messageBox){
   Object.entries(evidence).forEach(([field,input])=>{input.setAttribute("aria-label",label+" "+field.replace(/_/g," "));input.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";});
   const reviewLink=document.createElement("a");reviewLink.textContent="Open uploaded evidence for review";reviewLink.target="_blank";reviewLink.rel="noopener noreferrer";reviewLink.hidden=true;reviewLink.style.cssText="grid-column:1/-1;font-size:12px";
   const hint=document.createElement("small");hint.className="muted";hint.textContent="Upload the supporting PDF or image (maximum 10 MB). Open and inspect it before approving. Private review links expire after five minutes.";
+  let reviewLinkRequest=0;
   const refreshReviewLink=async()=>{
-   const objectKey=evidence.evidence_object_key.value;
+   const request=++reviewLinkRequest,objectKey=evidence.evidence_object_key.value;
    reviewLink.hidden=true;reviewLink.removeAttribute("href");
-   if(!objectKey)return;
+   if(!objectKey)return false;
    try{
     const {data,error}=await db.storage.from("service-area-compliance-evidence").createSignedUrl(objectKey,300);
+    if(request!==reviewLinkRequest)return false;
     if(error||!data?.signedUrl)throw error||new Error("No review link returned");
-    reviewLink.href=data.signedUrl;reviewLink.hidden=false;
-   }catch(_){hint.textContent="The file is attached, but its review link could not be created. Refresh your active administrator session and retry.";}
+    reviewLink.href=data.signedUrl;reviewLink.hidden=false;return true;
+   }catch(_){if(request===reviewLinkRequest)hint.textContent="The file is attached, but its review link could not be created. Refresh your active administrator session and retry.";return false;}
   };
   reviewLinkRefreshers.set(key,refreshReviewLink);
   evidence.file.addEventListener("change",async()=>{
@@ -13809,7 +13811,7 @@ async function loadAdminAreaCompliance(messageBox){
     const objectKey=citySelect.value+"/"+modeSelect.value+"/"+key+"/"+crypto.randomUUID()+"."+ext;
     const {error}=await db.storage.from("service-area-compliance-evidence").upload(objectKey,file,{contentType:file.type,upsert:false});
     if(error)throw error;
-    evidence.evidence_object_key.value=objectKey;await refreshReviewLink();hint.textContent="Private evidence uploaded. Open and inspect the file, then save the compliance review to attach it to this check.";
+    evidence.evidence_object_key.value=objectKey;const reviewReady=await refreshReviewLink();hint.textContent=reviewReady?"Private evidence uploaded. Open and inspect the file, then save the compliance review to attach it to this check.":"File uploaded, but the private review link could not be created. Refresh your active administrator session and retry.";
    }catch(error){hint.textContent="Upload failed: "+(error?.message||"Please retry after checking your administrator session.");}
    finally{evidence.file.disabled=false;}
   });
