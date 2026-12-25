@@ -1,0 +1,117 @@
+# TIMOVO — Driver Onboarding & Controlled Pilot Runbook
+
+**Status:** Pre-pilot preparation only. This runbook does not authorize live dispatch, payment activation, public bookings, or a production deployment.
+
+## 1. Driver application intake
+
+For every applicant, operations must confirm:
+
+- The applicant controls the TIMOVO account being used and the account role is `driver`.
+- Legal name and contact details are complete and consistent across submitted records.
+- Identity evidence has been reviewed by an authorized reviewer; record the decision and review timestamp, not document images in ordinary support notes.
+- A current, valid driver/rider licence is reviewed for the correct class and expiry date.
+- The applicant's operating city/state is selected and matches the market they are applying for.
+- The applicant understands that submitting an application does not grant approval or permit access to dispatch.
+
+Never approve an applicant solely because a profile is complete, an account is old, or a document was uploaded.
+
+## 2. Vehicle access and eligibility
+
+Record exactly one supported arrangement:
+
+- **Own:** applicant is the registered/authorized vehicle user.
+- **Partner:** record owner name and contact, and verify explicit permission to use the vehicle.
+- **Rented/leased:** record the provider and verify a valid agreement or authorization.
+- **No vehicle:** application may be received, but the driver must remain ineligible for online dispatch until a vehicle arrangement and approved vehicle are completed.
+
+For each proposed vehicle, verify registration/ownership authority, make, model, type, colour, plate number, roadworthiness and required insurance. Confirm the documents are current and correspond to the exact vehicle record. A different vehicle must not inherit another vehicle's approval.
+
+## 3. Separate service-mode checks
+
+Do not treat approval for one service as approval for another.
+
+### Car rides
+- Confirm the city-specific operator/platform, driver, vehicle and insurance requirements in writing.
+- Verify passenger and third-party liability cover.
+- Verify driver training, conduct expectations, incident reporting and emergency escalation.
+- Verify the city/service-area compliance record is independently approved by an authorized MFA-protected reviewer.
+
+### Motorcycle parcels
+- Confirm the applicable courier/logistics licence and geographic scope in writing.
+- Confirm state/FCT rider registration, rider permit, motorcycle documents and permitted operating hours.
+- Verify motorcycle-specific third-party and goods-in-transit/liability cover.
+- Train riders on prohibited/restricted items, parcel inspection, recipient privacy, PIN handover, failed-PIN lockout and proof-of-delivery.
+- Do not accept parcels or dispatch riders until every legal, insurance, rider, safety and service-area gate is approved.
+
+A driver approved for car rides must not be assumed eligible for motorcycle parcel work, or vice versa.
+
+## 4. Final eligibility check before enabling online status
+
+The operations reviewer must confirm all applicable items in the live system:
+
+1. Driver account is approved and not suspended.
+2. Identity and current licence are approved.
+3. Vehicle arrangement is valid and supported by required owner/provider evidence.
+4. Exact assigned vehicle is approved and its documents are current.
+5. Service area is active and has a separate, current compliance approval.
+6. Requested service mode is approved for that city.
+7. Insurance, local permits and safety evidence are current.
+8. Driver has completed training and understands passenger/recipient conduct, cancellations, incidents and support escalation.
+
+The platform's automated eligibility checks are an additional safeguard, not a substitute for document review or regulatory approval. If any item is missing, expired, uncertain or inconsistent, keep the driver offline.
+
+## 5. Controlled pilot prerequisites
+
+A city may enter a closed pilot only after all of the following are evidenced:
+
+- Written legal/regulatory confirmation for the platform and selected service mode.
+- Appropriate operator, driver/rider and vehicle permits.
+- Valid insurance and liability cover.
+- At least the minimum operationally viable number of independently approved drivers for the planned pilot hours.
+- A named operations lead and staffed customer-support/escalation coverage.
+- Emergency response instructions, incident log and escalation contacts.
+- FairFare cost inputs independently verified; no invented fuel prices or fare claims.
+- Payment provider business activation, webhook verification, sandbox reconciliation and payout finalization security sign-off.
+- Route provider privacy/licensing/billing approvals before any provider is enabled.
+- Successful end-to-end tests for booking, driver acceptance, arrival, trip start, completion, cancellation, refund visibility, complaints and account recovery.
+- A rollback/stop procedure and an explicit decision log authorizing the pilot.
+
+## 6. Pilot execution and stop conditions
+
+Start with a small, invited cohort and a tightly bounded service area. Use test accounts and sandbox payments wherever possible. Do not use real customer trips to discover basic workflow defects.
+
+Immediately pause new offers in the affected city/service mode if any of these occurs:
+
+- Permit, insurance or driver/vehicle approval expires or is challenged.
+- A driver is dispatched outside an approved service area or in an unapproved service mode.
+- Location, identity, vehicle or recipient information is exposed to an unauthorized person.
+- Payment, refund or payout reconciliation is uncertain.
+- A serious safety incident occurs or emergency escalation cannot be reached.
+- Support coverage is unavailable or a critical booking/dispatch defect appears.
+
+Preserve the incident record, protect affected people, follow emergency instructions and investigate before resuming. Do not automatically impose driver penalties or make unsupported safety guarantees.
+
+## 7. Evidence log — complete for each driver and market
+
+Record only the minimum operational evidence:
+
+- Internal driver ID and review owner.
+- Market, service area and service mode.
+- Document type, masked reference where appropriate, expiry date and review result.
+- Vehicle ID and arrangement type; owner/provider authorization result.
+- Insurance/permit type, issuer, validity dates and verification source.
+- Training completion date and reviewer.
+- Online eligibility decision, timestamp and reason.
+- Any suspension, expiry, incident or re-review event.
+
+Keep identity-document images and sensitive evidence in approved private storage with least-privilege access and retention rules. Never paste identity numbers, licence numbers, document images, access tokens or payment secrets into GitHub issues, public logs or ordinary chat.
+
+## 8. Current TIMOVO status
+
+- Automated driver eligibility and vehicle-arrangement safeguards exist.
+- Admin driver-supply visibility distinguishes applicants, approved drivers, dispatch-ready drivers and online drivers.
+- Expired documents and ineligible online drivers are subject to automated offline safeguards.
+- Service-area compliance has a separate MFA-admin verification gate.
+- No real driver document review, live-phone operational test, city permit approval or pilot authorization is evidenced by this code runbook.
+- Payout finalization remains a separate security blocker; do not activate live payouts or payments until it is resolved and independently tested.
+- Public launch remains **NO-GO** until the market-specific evidence and pilot prerequisites above are complete.
