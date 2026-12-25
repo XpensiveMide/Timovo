@@ -155,29 +155,28 @@ jobs:
             20261213000200_hybrid_fare_negotiation.sql \
             20261216042651_enforce_driver_set_fares_only.sql \
             20261216043206_driver_quotes_are_single_final_fares.sql \
-            20261223150000_passenger_vehicle_approval_gate.sql \
-            20261223160000_evidence_based_trip_no_show_disputes.sql \
-            20261223170000_advanced_platform_foundations.sql \
-            20261223180000_optimize_auth_rls_initplans.sql \
-            20261223110000_private_parcel_delivery_evidence.sql \
-            20261223111000_fix_parcel_evidence_metadata_insert_policy.sql \
-            20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql \
-            20261223190000_passenger_saved_places.sql \
-            20261223200000_gate_parcel_proof_until_delivery.sql \
-            20261223210000_fix_parcel_recipient_phone_constraint.sql \
-            20261225200000_require_independent_service_area_compliance_verification.sql \
-            20261225210000_version_motorcycle_parcel_acceptance_policy.sql \
-            20261225220000_require_parcel_policy_version_at_booking.sql \
-            20261225230000_require_active_session_for_fairfare_route_quota.sql \
-            20261225240000_fix_refund_claim_response_contract.sql \
-            20261225250000_atomic_paystack_refund_webhook_transitions.sql \
-            20261225260000_require_verified_service_area_before_driver_online.sql \
-            20261225270000_driver_service_area_readiness_rpc.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
               -f "supabase/migrations/$migration"
           done
+
+      # Production schema snapshot baseline verified read-only on 25 Dec 2026.
+      # Replay all newer branch migrations in filename order to prevent omissions.
+      - name: Replay every migration newer than the production schema baseline
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASELINE_MIGRATION_VERSION="20261223065554"
+          while IFS= read -r migration; do
+            version="${migration%%_*}"
+            if [[ "$version" > "$BASELINE_MIGRATION_VERSION" ]]; then
+              echo "Applying post-baseline migration $migration to disposable local database"
+              psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
+                -f "supabase/migrations/$migration"
+            fi
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)
 
       - name: Apply and validate single-active-session security on full schema
         if: steps.source.outputs.available == 'true'
