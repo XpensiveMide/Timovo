@@ -205,3 +205,57 @@ A transaction-semantics defect was found in the original delivery RPC: it increm
 The regression test is now part of the GitHub Actions workflow on both pushes and pull requests. Workflow run 2383 completed successfully, including the parcel delivery PIN test.
 
 This is a software control only; it does not authorise parcel operations. City/service compliance reviews remain empty, so new parcel driver offers and assignments remain blocked until real NIPOST and local regulatory, rider, insurance, safety and support evidence is recorded.
+
+
+## 11. Regulatory source refresh — 25 December 2026
+
+A fresh check of the regulator portals confirms and sharpens several launch requirements. This is a research update, not legal advice or an approval.
+
+### NIPOST CLRD — licence scope and application fee
+
+The current CLRD pages continue to state that any company operating courier, express-delivery or logistics services in Nigeria needs a CLRD licence, regardless of company size or transport mode. The current category page expressly says the State/Special SME category is for a business delivering its **own customers'** goods with no more than five motorbikes; it does not authorise third-party courier/logistics services for a fee. That category also covers only one state, LGA or FCT location. TIMOVO's third-party parcel marketplace must not rely on this category without a written determination from CLRD.
+
+The current application procedure lists a **₦20,000 non-refundable application fee** paid through Remita, separately from the published licence grant fees. The current fee schedule lists ₦2,000,000 for Regional, ₦3,000,000 for National, and ₦250,000 for State/Special SME. These are separate fee stages; do not mistake the ₦20,000 application fee for the licence fee, and confirm the full amount and current schedule directly before payment. The application checklist includes CAC incorporation with courier/logistics objects, premises/office evidence, business plan, goods-in-transit insurance, minimum share capital or bond evidence, sample waybill/labels/packaging, and other applicable company records. The portal also describes an inspection and a 30-day processing period after a complete application.
+
+Official current sources:
+- https://clrd.nipost.gov.ng/courier-license
+- https://clrd.nipost.gov.ng/license-categories
+- https://clrd.nipost.gov.ng/license-application
+- https://clrd.nipost.gov.ng/sla
+
+### FCT — direct operator licensing route identified
+
+The FCTA's official Abuja Intelligent Integrated Transportation Information System (AIITIS) portal publishes a specific E-Hailing Passenger Operator licensing route. Its passenger-service page distinguishes intra-city, inter-city and paratransit categories, and says fees can include an application fee, licensing fee, annual fee and trip fee. This is stronger and more direct evidence than relying only on another ride-hailing company's driver guidance. Before Abuja activation, TIMOVO must obtain the applicable category, operator eligibility, vehicle/driver documentation, fee schedule and any trip-fee reporting obligations directly through AIITIS/FCTA.
+
+Official sources:
+- https://aiitis.fcta.gov.ng/e_hailing_passenger_service.php
+- https://aiitis.fcta.gov.ng/passenger_service_transport.php
+- https://aiitis.fcta.gov.ng/contact-us.php
+
+### Ekiti — motorcycle registration must be evidenced per rider
+
+The Ekiti State News Bulletin reported that private and commercial motorcycle riders were directed to complete biometric registration and obtain a valid riding permit, with the announced registration window beginning 6 July 2026 and a stated deadline of 18 July 2026. This is a dated government announcement, not proof that any TIMOVO rider has completed the process or that the process remains unchanged. Before Ekiti parcel activation, obtain current written instructions from the State Ministry of Transportation and verify each rider's actual permit.
+
+Official source:
+- https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
+
+### Ondo — commercial motorcycle operating-hour restriction
+
+A March 2026 report attributed to the Ondo State Security Network Agency states that commercial motorcycles are restricted from operating between 7 p.m. and 6 a.m. and that riders were directed to register and obtain eligibility documents. This is an important operational constraint for Akure parcel planning, but TIMOVO must obtain the current written directive, its scope and any exceptions from the Ondo authorities before configuring operating hours. Do not treat a news report as the rider's permit or as a complete legal opinion.
+
+Sources:
+- https://gazettengr.com/insecurity-ondo-bans-okada-operations-from-night-operation/
+- https://punchng.com/ondo-bans-okada-operations-as-amotekun-arrests-70/
+
+### Lagos — vehicle permit route confirmed, operator requirements still need direct confirmation
+
+The Lagos State Motor Vehicle Administration Agency's official portal lists hackney carriage permits, vehicle registration and third-party insurance among its vehicle services. This confirms that vehicle-level compliance needs to be included in Lagos onboarding. It does not, by itself, establish the full platform/operator e-hailing licence requirements or satisfy driver certification. TIMOVO must confirm those separately with the Lagos Ministry of Transportation, MVAA, Vehicle Inspection Service and LASDRI before Lagos activation.
+
+Official source:
+- https://numberplates.mvaa.lagosstate.gov.ng/
+
+### Updated operational decision
+
+The first market remains Ado-Ekiti for a controlled **car-ride** pilot only after its city-specific permits, insurance, approved drivers/vehicles, FairFare inputs, payouts, support and safety evidence are recorded. Motorcycle parcel delivery remains a core service in the four-market product plan, but it stays disabled in every market until the relevant CLRD licence and local rider/vehicle/insurance requirements are evidenced. Abuja now has a clearly identified official AIITIS operator-licensing channel; this should be used for written confirmation rather than relying on third-party platform checklists.
+
+No licence application, payment, rider registration, operator registration or production configuration change was performed as part of this research update.
