@@ -918,7 +918,9 @@ def main():
     def create_parcel_booking(label):
         subprocess.run(
             ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-             f"UPDATE public.driver_presence SET latitude=7.51,longitude=5.06,updated_at=now() WHERE driver_id='{driver_id}';"],
+             f"INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at) "
+             f"VALUES ('{driver_id}',7.51,5.06,now()) "
+             f"ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,updated_at=now();"],
             check=True, capture_output=True, text=True, timeout=20
         )
         parcel_args = {
