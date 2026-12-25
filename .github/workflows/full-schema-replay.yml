@@ -216,9 +216,30 @@ jobs:
             DO \$\$
             DECLARE
               fairfare_quota_def text;
+              driver_readiness_def text;
+              driver_readiness_oid oid;
             BEGIN
               IF to_regclass('public.passenger_saved_places') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.passenger_saved_places';
+              END IF;
+              driver_readiness_oid := to_regprocedure('public.driver_service_area_readiness()');
+              IF driver_readiness_oid IS NULL THEN
+                RAISE EXCEPTION 'Missing driver-scoped service-area readiness RPC';
+              END IF;
+              SELECT pg_get_functiondef(driver_readiness_oid) INTO driver_readiness_def;
+              IF position('where id = auth.uid()' in lower(driver_readiness_def)) = 0
+                OR position('timovo_service_area_compliance_snapshot' in lower(driver_readiness_def)) = 0
+                OR position('car_ride' in lower(driver_readiness_def)) = 0
+                OR position('motorcycle_parcel' in lower(driver_readiness_def)) = 0 THEN
+                RAISE EXCEPTION 'Driver readiness RPC must return only own city and both service modes';
+              END IF;
+              IF NOT (SELECT prosecdef AND 'search_path=""' = ANY(coalesce(proconfig, ARRAY[]::text[]))
+                FROM pg_proc WHERE oid=driver_readiness_oid) THEN
+                RAISE EXCEPTION 'Driver readiness RPC must be SECURITY DEFINER with an empty search_path';
+              END IF;
+              IF has_function_privilege('anon',driver_readiness_oid,'EXECUTE')
+                OR NOT has_function_privilege('authenticated',driver_readiness_oid,'EXECUTE') THEN
+                RAISE EXCEPTION 'Driver readiness RPC execute grants are incorrect';
               END IF;
               IF NOT (SELECT relrowsecurity FROM pg_class
                 WHERE oid='public.passenger_saved_places'::regclass) THEN
