@@ -35,7 +35,7 @@ class BackupRunbookContractTests(unittest.TestCase):
         self.assertIn("full dashboard", self.runbook)
         self.assertIn("pg_dump", self.runbook)
         self.assertIn("psql", self.runbook)
-        self.assertIn("not implemented by the current TIMOVO workflow's standard", self.runbook)
+        self.assertIn("separate, documented Auth-schema migration route", self.runbook)
         self.assertIn("forced reauthentication", self.runbook)
 
     def test_manual_workflow_branch_readiness_is_explicit(self):
