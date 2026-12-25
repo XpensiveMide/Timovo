@@ -28,6 +28,7 @@ assert.match(base, /customer_list_support_cases[\s\S]*?where c\.user_id=v_user/i
 
 // Partnership support is an explicitly supported category in the later migration.
 assert.match(partnership, /'partnership'/);
+assert.match(html, /<option value="partnership">Business or fleet partnership<\/option>/);
 assert.match(html, /customer_open_support_case/);
 assert.match(html, /customer_list_support_cases/);
 assert.match(html, /customer_send_support_message/);
