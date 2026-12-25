@@ -16,6 +16,7 @@ on:
       - "supabase/migrations/20261225280000_reconcile_existing_paystack_refund_ids.sql"
       - "supabase/tests/paystack_refund_webhook_transitions_test.sql"
       - "supabase/tests/refund_claim_provider_id_test.sql"
+      - "supabase/tests/refund_claim_concurrency_test.sh"
       - "scripts/test_payment_integrity.mjs"
       - "scripts/test_driver_payout_finalization_contract.mjs"
       - "supabase/functions/admin-finalize-driver-payout/**"
@@ -155,6 +156,12 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/refund_claim_provider_id_test.sql
+
+      - name: Test concurrent refund submission claims in two PostgreSQL sessions
+        env:
+          PGPASSWORD: postgres
+          PGURL: postgresql://postgres:postgres@localhost:5432/timovo_test
+        run: bash supabase/tests/refund_claim_concurrency_test.sh
 
       # Keep the payout security gate last so independent payment/refund tests
       # still run and report their results when payout finalization is blocked.
