@@ -22,7 +22,7 @@ assert.match(migration,/events_appended/);
 assert.match(migration,/create or replace function private\.timovo_service_area_compliance_snapshot/);
 assert.match(migration,/private\.timovo_compliance_check_is_current/);
 assert.match(snapshot,/private\.timovo_service_area_compliance_snapshot/);
-assert.match(parcelPhoneMigration,/recipient_phone ~ '\\^\(\\\\\+234\|0\)\[789\]\[0-9\]\{9\}\
+assert.ok(parcelPhoneMigration.includes("check (recipient_phone ~ '^(\\+234|0)[789][0-9]{9}$');"));
 assert.match(parcelPinMigration,/set search_path=''/);
 assert.match(dispatchMigration,/timovo_driver_has_compliant_online_service/);
 assert.match(dispatchMigration,/lower\(btrim\(v\.vehicle_type\)\)='motorcycle'/);
