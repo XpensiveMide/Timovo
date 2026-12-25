@@ -18,7 +18,7 @@ $;
 grant usage on schema auth,storage to authenticated;
 grant execute on function auth.uid(),auth.jwt() to authenticated;
 grant select,insert,update,delete on storage.objects to authenticated;
-create or replace function private.timovo_session_is_active() returns boolean language sql stable as $ select current_setting('request.jwt.claim.session_active',true)='true' $;
+create or replace function private.timovo_session_is_active() returns boolean language sql stable as $fn$ select current_setting('request.jwt.claim.session_active',true)='true' $fn$;
 create table public.admin_users(user_id uuid primary key references auth.users(id));
 create table public.drivers(
  id uuid primary key,is_available boolean not null default false,operating_city text,operating_state text,
