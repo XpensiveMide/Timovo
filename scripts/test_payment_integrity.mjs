@@ -7,6 +7,8 @@ const status=read("supabase/functions/trip-payment-status/index.ts");
 const webhook=read("supabase/functions/paystack-webhook/index.ts");
 const refund=read("supabase/functions/admin-submit-trip-refund/index.ts");
 const refundClaim=read("supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql");
+const refundWebhookTransition=read("supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql");
+
 const payout=read("supabase/functions/admin-initiate-driver-payout/index.ts");
 const payoutAccount=read("supabase/functions/driver-payout-account/index.ts");
 const migrationsDir=new URL("supabase/migrations/",root);
