@@ -10,7 +10,7 @@ PATTERNS = {
     "schema": re.compile(r"(?im)^\s*CREATE\s+(?:TABLE|FUNCTION|SCHEMA|VIEW|TYPE|SEQUENCE|INDEX|TRIGGER|POLICY)\b"),
     "data": re.compile(r"(?im)^\s*(?:COPY\s+|INSERT\s+INTO\b|SELECT\s+pg_catalog\.setval\s*\()"),
 }
-CONNECTION_URI = re.compile(r"(?i)postgres(?:ql)?://[^\s'"]+")
+CONNECTION_URI = re.compile(r"""(?i)postgres(?:ql)?://[^\s'"]+""")
 SECRET_ASSIGNMENT = re.compile(r"(?i)\b(?:service_role_key|supabase_service_role_key|paystack_secret_key|dropbox_access_token)\s*[:=]")
 
 
