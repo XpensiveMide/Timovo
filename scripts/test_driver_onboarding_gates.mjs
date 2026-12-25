@@ -67,7 +67,9 @@ for (const term of [
   "No vehicle", "Partner", "Rented/leased",
   "Motorcycle parcels", "controlled pilot", "NO-GO",
   "Immediately pause new offers", "serious safety incident",
-  "No real driver document review", "No public bookings"
+  "No real driver document review", "No public bookings",
+  "CAC incorporation certificate", "registered business objects",
+  "insurance and liability cover explicitly covering"
 ]) assert.ok(runbook.toLowerCase().includes(term.toLowerCase()), "runbook coverage missing: " + term);
 
 console.log("TIMOVO driver onboarding, trip eligibility, expiry and independent market-compliance contract checks passed.");
