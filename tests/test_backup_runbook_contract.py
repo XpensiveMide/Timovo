@@ -39,9 +39,27 @@ class BackupRunbookContractTests(unittest.TestCase):
         self.assertIn("forced reauthentication", self.runbook)
 
     def test_manual_workflow_branch_readiness_is_explicit(self):
-        self.assertIn("does not contain all helper scripts", self.runbook)
-        self.assertIn("not runnable from this recovery branch", self.runbook)
+        self.assertIn("now contains the helper scripts referenced by the manual workflow", self.runbook)
+        self.assertIn("does not export Auth account data", self.runbook)
         self.assertIn("Do not enable or dispatch it", self.runbook)
+        self.assertTrue((ROOT / "scripts/backup_supabase_storage.py").is_file())
+        self.assertTrue((ROOT / "scripts/upload_encrypted_backup_to_dropbox.py").is_file())
+        self.assertTrue((ROOT / "scripts/verify_supabase_cli_backup.py").is_file())
+
+    def test_synthetic_auth_archive_roundtrip_is_documented_but_limited(self):
+        helper = (ROOT / "scripts/test_local_auth_archive_restore.py").read_text()
+        self.assertIn("pg_dump", helper)
+        self.assertIn("AES256", helper)
+        self.assertIn("session_replication_role = replica", helper)
+        self.assertIn("verified TOTP factor", self.runbook)
+        self.assertIn("same disposable local Auth schema/version", self.runbook)
+        self.assertIn("does not export Auth account data", self.runbook)
+
+    def test_large_dropbox_archives_use_upload_sessions(self):
+        helper = (ROOT / "scripts/upload_encrypted_backup_to_dropbox.py").read_text()
+        self.assertIn("upload_session/start", helper)
+        self.assertIn("upload_session/append_v2", helper)
+        self.assertIn("upload_session/finish", helper)
 
     def test_local_storage_restore_scope_is_documented(self):
         helper = (ROOT / "scripts/restore_supabase_storage.py").read_text()
