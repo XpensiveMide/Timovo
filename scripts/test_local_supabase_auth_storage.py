@@ -802,11 +802,21 @@ def main():
     if not isinstance(updated_location, list) or len(updated_location) != 1:
         fail("Driver could not update its own active-trip location")
     for trip_status in ("accepted", "arrived", "in_progress"):
+        if trip_status == "in_progress":
+            # Do not disable triggers for the critical trip-start transition:
+            # the new city/service compliance guard must approve this real
+            # synthetic trip before it can enter in_progress.
+            trip_status_sql = (
+                f"UPDATE public.bookings SET status='in_progress' WHERE id='{race_booking_id}'"
+            )
+        else:
+            trip_status_sql = (
+                "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
+                f"UPDATE public.bookings SET status='{trip_status}' WHERE id='{race_booking_id}'; "
+                "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"
+            )
         subprocess.run(
-            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-             "BEGIN; ALTER TABLE public.bookings DISABLE TRIGGER USER; "
-             f"UPDATE public.bookings SET status='{trip_status}' WHERE id='{race_booking_id}'; "
-             "ALTER TABLE public.bookings ENABLE TRIGGER USER; COMMIT;"],
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", trip_status_sql],
             check=True, capture_output=True, text=True, timeout=20
         )
         _, visible_location, _ = rest(
