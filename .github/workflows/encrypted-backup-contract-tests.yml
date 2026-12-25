@@ -1,0 +1,25 @@
+name: TIMOVO encrypted backup contract tests
+
+on:
+  push:
+    branches:
+      - fix/encrypted-backup-run-path
+    paths:
+      - ".github/workflows/encrypted-production-backup.yml"
+      - ".github/workflows/encrypted-backup-contract-tests.yml"
+      - "scripts/test_encrypted_backup_workflow.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run backup safety contract
+        run: python3 scripts/test_encrypted_backup_workflow.py
