@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
+assert.match(html,/MediaRecorder/);
+assert.match(html,/navigator\.mediaDevices\?\.getUserMedia/);
+assert.match(html,/Maximum 60 seconds and 5 MB/);
+assert.match(html,/bookingId\+"\/"\+chatUserId\+"\/"\+Date\.now\(\)/);
+assert.match(html,/db\.storage\.from\("trip-voice-notes"\)\.upload\(objectPath,blob,\{contentType,upsert:false\}\)/);
+assert.match(html,/db\.storage\.from\("trip-voice-notes"\)\.createSignedUrl\(path,300\)/);
+assert.match(html,/isChatCurrent\(\)/);
+assert.match(html,/voiceStream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+assert.match(html,/blob\.size>5\*1024\*1024/);
+assert.match(html,/active=\["accepted","arrived","in_progress"\]/);
+console.log("Trip voice notes use participant-scoped paths, short-lived signed links and active-trip upload guards.");
