@@ -44,7 +44,7 @@ assert.match(refund,/fetchAuthoritativeProcessedRefundTotal/);
 assert.match(refund,/reconcile_paystack_refund_totals/);
 assert.match(payout,/admin_claim_driver_payout_transfer/);
 assert.match(payout,/PAYSTACK_ALLOW_LIVE_PAYMENTS/);
-assert.match(payout,/\^sk_\(test\|live\)_\[A-Za-z0-9\]\+\$/);
+assert.ok(payout.includes("/^sk_(test|live)_[A-Za-z0-9]+$/.test(paystack)"));
 assert.match(payout,/tx\?\.domain!==expectedDomain/);
 assert.match(payout,/provider\.data\?\.domain&&provider\.data\.domain!==expectedDomain/);
 assert.match(migrations,/trip_payment_attempts_one_open_paystack_per_booking/);
