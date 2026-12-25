@@ -977,7 +977,12 @@ def main():
     signed_path = signed_review.get("signedURL") or signed_review.get("signedUrl")
     if not signed_path:
         fail("AAL2 administrator could not create a short-lived compliance evidence review link")
-    signed_url = urllib.parse.urljoin(api + "/", signed_path)
+    if signed_path.startswith("http://") or signed_path.startswith("https://"):
+        signed_url = signed_path
+    elif signed_path.startswith("/storage/v1/"):
+        signed_url = api + signed_path
+    else:
+        signed_url = api + "/storage/v1" + (signed_path if signed_path.startswith("/") else "/" + signed_path)
     request("GET", signed_url, {"apikey": anon}, expected={200})
     print("PASS: compliance evidence upload/read and five-minute signed review links require AAL2 administrator access")
 
