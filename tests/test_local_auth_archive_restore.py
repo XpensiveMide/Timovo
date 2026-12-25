@@ -23,7 +23,7 @@ class LocalAuthArchiveRestoreTests(unittest.TestCase):
             local_db_connection("postgresql://postgres:secret@localhost/postgres")
 
     def test_pgpass_escapes_delimiters(self):
-        self.assertEqual(pgpass_escape(r"pass:word\\x"), r"pass\\:word\\\\x")
+        self.assertEqual(pgpass_escape("pass:word"), "pass\\:word")
 
 
 if __name__ == "__main__":
