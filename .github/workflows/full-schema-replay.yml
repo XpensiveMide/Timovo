@@ -548,6 +548,7 @@ jobs:
           node scripts/test_launch_readiness.mjs
           node scripts/test_safety_compliance_readiness.mjs
           node scripts/test_dispatch_service_area_gate.mjs
+          node scripts/test_service_area_compliance_dual_control.mjs
 
       - name: Verify passenger and driver workspace UX and account handoffs
         if: steps.source.outputs.available == 'true'
