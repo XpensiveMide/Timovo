@@ -337,3 +337,18 @@ Official live sources checked 25 December 2026:
 - Keep all city/service-mode dispatch gates closed until documentary evidence is reviewed and recorded by an authorised TIMOVO compliance administrator.
 
 **Status remains NO-GO for public launch.** The new FCTA courier/logistics operator-licence page adds a material Abuja compliance workstream; it does not represent approval or permission to operate.
+
+### Ekiti update — 25 December 2026: late registration and vehicle inspection evidence
+
+A fresh check still found the Ministry's 18 July 2026 biometric-registration deadline, but no official published extension or late-registration instructions. TIMOVO must therefore ask the Ekiti Ministry of Transportation / Ekiti State Board of Internal Revenue for the current late-registration process, required rider evidence, fees and validity/renewal rules. Do not infer that a rider who missed the deadline can register at the same counter without further approval.
+
+The Ekiti State Revenue Administration Law of 2025, published in the 8 January 2026 State Gazette, lists Okada under hackney permit charges as **“Per JRB”**, rather than publishing a fixed amount in the schedule. Do not reuse older fixed-fee figures from the 2020 revenue schedule. Confirm the current JRB rate and any additional rider biometric, PIN/reflective-jacket or permit charges directly with the relevant authority before budgeting.
+
+The Ekiti State Government's vehicle-inspection procedure page lists the Ekiti State Internal Revenue Service customer-service contacts as **+234 704 555 5137 / +234 704 555 5139** and **info@ekitistaterevenue.com**, and the Computerised Vehicle Inspection Service contact as **0705 517 8335** / **ekcvisonline@gmail.com**. These are published contacts for vehicle-inspection/registration guidance, not confirmation that they administer the current motorcycle biometric permit process. Ask them to direct TIMOVO to the responsible office if necessary.
+
+Official sources rechecked 25 December 2026:
+- Ekiti State Revenue Administration Law of 2025 (Gazette, 8 January 2026): https://ekitistaterevenue.com/files/ekirs_law.pdf
+- Ekiti State Government vehicle-inspection registration procedure: https://www.ekitistate.gov.ng/wp-content/uploads/saber/VehicleInspection.pdf
+- Ekiti Ministry of Information rider biometric-registration notice: https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
+
+**Implementation consequence:** keep the Ekiti motorcycle-parcel dispatch gate closed until TIMOVO has written confirmation of the current rider registration route and each proposed rider's valid state permit, alongside the separate courier licence, vehicle, insurance and service-area approvals.
