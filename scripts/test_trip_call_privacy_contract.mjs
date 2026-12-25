@@ -2,7 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const start = html.indexOf('phone.textContent="Call driver";');
+const start = html.indexOf('const phone=document.createElement("a");');
 assert.ok(start >= 0, "Assigned-driver direct-call control exists");
 const end = html.indexOf("\n  }\n }\n}", start);
 assert.ok(end > start, "Assigned-driver call block can be isolated");
