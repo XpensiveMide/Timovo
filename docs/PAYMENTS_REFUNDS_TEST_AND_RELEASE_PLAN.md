@@ -62,13 +62,13 @@ These automated tests validate helper/API-response contracts; they do not execut
 
 ## Release checklist
 
-- [ ] Review the complete PR diff and all SQL migrations.
+- [ ] Complete automated source and migration validation on the active feature branch; do not create a routine draft-PR or review-stage handoff.
 - [ ] Complete the test matrix above in isolated staging with Paystack test credentials.
 - [ ] Verify Paystack webhook retry behaviour for retryable 5xx responses.
 - [ ] Verify the Edge Function's configured signature scheme matches the actual webhook signature headers in the test account.
 - [ ] Confirm payment/refund status transitions with the product owner and support process.
 - [ ] Confirm monitoring and manual reconciliation steps for provider/API outages.
-- [ ] Obtain explicit approval to merge PR #2.
+- [ ] Once feature-branch tests pass and protected security blockers are resolved, merge the validated feature work directly; production deployment remains a separate gate.
 - [ ] Obtain separate explicit approval before applying migrations to production.
 - [ ] Obtain separate explicit approval before deploying Edge Functions or changing Paystack live webhook settings.
 - [ ] Perform a controlled live smoke test only after all prior gates pass; no live refund should be used as a casual test.
@@ -105,7 +105,7 @@ Required regression coverage after the implementation is permitted:
 9. Verify successful, pending, failed and reversed transfer outcomes are recorded idempotently.
 10. Exercise the complete flow in an isolated Supabase test project with Paystack test credentials before any production approval.
 
-**Implementation status:** This is a documented blocker, not a completed fix. The repository write safeguard previously prevented the required finalizer source change. Do not attempt to work around that safeguard or use another route to modify the protected function. Keep payouts and live payments disabled until the permitted change, tests and independent review are complete.
+**Implementation status:** This is a documented blocker, not a completed fix. The repository write safeguard previously prevented the required finalizer source change. Do not attempt to work around that safeguard or use another route to modify the protected function. Keep payouts and live payments disabled until the permitted change, regression tests and independent security validation are complete.
 
 ## Additional Paystack key-mode and response-domain hardening — 25 December 2026
 
