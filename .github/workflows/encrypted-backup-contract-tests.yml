@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Compile backup helpers without executing database access
-        run: python3 -m py_compile scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py
+        run: python3 -m py_compile scripts/prepare_auth_trigger_baseline.py scripts/prepare_storage_schema_baseline.py scripts/verify_supabase_cli_backup.py scripts/test_verify_supabase_cli_backup.py
 
       - name: Test Supabase SQL export verifier\n        run: python3 -m unittest discover -s scripts -p "test_verify_supabase_cli_backup.py"\n\n      - name: Run backup safety contract
         run: python3 scripts/test_encrypted_backup_workflow.py
