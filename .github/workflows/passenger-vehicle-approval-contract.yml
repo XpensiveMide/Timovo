@@ -1,4 +1,4 @@
-name: Passenger exact-vehicle approval contract
+name: Passenger, trip and parcel lifecycle contracts
 
 on:
   push:
