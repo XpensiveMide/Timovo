@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup contract and CLI export verifier tests
-        run: python -m py_compile scripts/verify_supabase_cli_backup.py scripts/verify_storage_backup.py scripts/restore_supabase_storage.py scripts/backup_supabase_storage.py scripts/upload_encrypted_backup_to_dropbox.py scripts/test_local_auth_archive_restore.py tests/test_backup_runbook_contract.py tests/test_verify_supabase_cli_backup.py tests/test_verify_storage_backup.py tests/test_restore_supabase_storage.py tests/test_local_auth_archive_restore.py tests/test_storage_backup_transfer.py
+        run: python -m py_compile scripts/verify_supabase_cli_backup.py scripts/verify_storage_backup.py scripts/restore_supabase_storage.py scripts/backup_supabase_storage.py scripts/upload_encrypted_backup_to_dropbox.py scripts/test_local_auth_archive_restore.py scripts/test_local_storage_archive_restore.py tests/test_backup_runbook_contract.py tests/test_verify_supabase_cli_backup.py tests/test_verify_storage_backup.py tests/test_restore_supabase_storage.py tests/test_local_auth_archive_restore.py tests/test_storage_backup_transfer.py
       - name: Run backup contract and CLI export verifier tests
         run: python -m unittest tests.test_backup_runbook_contract tests.test_verify_supabase_cli_backup tests.test_verify_storage_backup tests.test_restore_supabase_storage tests.test_local_auth_archive_restore tests.test_storage_backup_transfer -v
       - name: Validate workflow YAML syntax
