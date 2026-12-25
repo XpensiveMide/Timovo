@@ -18,7 +18,7 @@ assert.match(migration, /if not private\.timovo_passenger_vehicle_approval_enabl
 assert.match(migration, /if v_user is null or not private\.timovo_session_is_active\(\)/i);
 assert.match(migration, /where id = p_booking_id and customer_id = v_user\s+for update/i);
 assert.match(migration, /v_booking\.status not in \('accepted','arrived'\)/i);
-assert.match(migration, /Only the passenger who booked this trip can review this vehicle/i);
+assert.match(migration, /Only the passenger who booked this trip can review its vehicle/i);
 assert.match(migration, /v_booking\.driver_id is null or v_booking\.vehicle_id is null/i);
 
 // Approval is bound to the exact assigned driver and vehicle, and to current
