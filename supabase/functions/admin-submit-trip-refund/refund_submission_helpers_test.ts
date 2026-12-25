@@ -67,10 +67,10 @@ Deno.test("network timeout after provider acceptance reconciles by stable refere
   throw Error("Unexpected request: "+url);
  };
  const first=await submitOrReconcileRefund(fake,"sk_test_synthetic", {...claim,action:"submit"});
- if(first.mode!=="reconciled"||first.refundData?.id!==91||postCalls!==1||lookupCalls!==1)
+ if(first.mode!=="reconciled"||first.refundData?.id!==91||Number(postCalls)!==1||Number(lookupCalls)!==1)
   throw Error("Ambiguous first submission was not reconciled exactly once");
  const retry=await submitOrReconcileRefund(fake,"sk_test_synthetic", {...claim,action:"reconcile"});
- if(retry.mode!=="reconciled"||retry.refundData?.id!==91||postCalls!==1||lookupCalls!==2)
+ if(retry.mode!=="reconciled"||retry.refundData?.id!==91||Number(postCalls)!==1||Number(lookupCalls)!==2)
   throw Error("Subsequent invocation must be lookup-only, never a second POST");
 });
 
@@ -86,6 +86,6 @@ Deno.test("timeout before provider acceptance fails closed and subsequent recove
  if(first.refundData!==null||first.mode!=="unconfirmed"||first.failure!=="timeout"||postCalls!==1||lookupCalls!==1)
   throw Error("Timeout without provider acceptance must pause for review");
  const retry=await submitOrReconcileRefund(fake,"sk_test_synthetic",{...claim,action:"reconcile"});
- if(retry.refundData!==null||postCalls!==1||lookupCalls!==2)
+ if(retry.refundData!==null||Number(postCalls)!==1||Number(lookupCalls)!==2)
   throw Error("A later invocation must not blindly resubmit after ambiguous timeout");
 });
