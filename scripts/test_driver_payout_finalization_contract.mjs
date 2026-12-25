@@ -9,25 +9,25 @@ const migrations = fs.readdirSync(new URL("supabase/migrations/", root))
   .map((path) => read("supabase/migrations/" + path))
   .join("\n");
 
-// This is deliberately a release-blocking contract. The current finalizer was
-// audited as unsafe for live OTP approval; CI must not silently omit it.
-assert.match(finalizer, /\/\^sk_\(test\|live\)_\[A-Za-z0-9\]\+\$\//,
-  "Payout finalization must strictly parse the Paystack secret-key mode");
-assert.match(finalizer, /paystackKeyMode\s*===\s*"live"[\s\S]{0,180}PAYSTACK_ALLOW_LIVE_PAYMENTS/,
-  "Live payout finalization must require the explicit live-payment switch");
-assert.match(finalizer, /tx\?\.domain\s*!==\s*expectedDomain/,
-  "Transfer verification must require a present, exact Paystack domain");
-assert.match(finalizer, /tx\?\.transfer_code\s*!==\s*row\.provider_transfer_code/,
-  "Verified transfer code must exactly match the stored transfer code");
-assert.match(finalizer, /admin_claim_driver_payout_finalization/,
-  "OTP finalization must atomically claim the transfer before contacting Paystack");
-assert.match(finalizer, /finalizing/,
-  "OTP finalization must persist a single-claim finalizing state");
-assert.match(migrations, /admin_claim_driver_payout_finalization/,
-  "The atomic payout-finalization claim must be implemented in a migration");
-assert.match(migrations, /admin_claim_driver_payout_finalization[\s\S]{0,12000}aal2/i,
-  "The atomic finalization claim must enforce an MFA-authenticated administrator");
-assert.match(migrations, /admin_claim_driver_payout_finalization[\s\S]{0,12000}timovo_session_is_active/i,
-  "The atomic finalization claim must enforce the active administrator session");
+const checks = [
+  ["strict Paystack secret-key mode parser", /\/\^sk_\(test\|live\)_\[A-Za-z0-9\]\+\$\//.test(finalizer)],
+  ["explicit live-payment switch before live OTP finalization", /paystackKeyMode\s*===\s*"live"[\s\S]{0,180}PAYSTACK_ALLOW_LIVE_PAYMENTS/.test(finalizer)],
+  ["present and exact Paystack transfer domain", /tx\?\.domain\s*!==\s*expectedDomain/.test(finalizer)],
+  ["exact stored Paystack transfer-code match", /tx\?\.transfer_code\s*!==\s*row\.provider_transfer_code/.test(finalizer)],
+  ["atomic one-time finalization claim before provider call", /admin_claim_driver_payout_finalization/.test(finalizer)],
+  ["persisted finalizing state", /finalizing/.test(finalizer)],
+  ["atomic claim migration exists", /admin_claim_driver_payout_finalization/.test(migrations)],
+  ["atomic claim enforces administrator MFA", /admin_claim_driver_payout_finalization[\s\S]{0,12000}aal2/i.test(migrations)],
+  ["atomic claim enforces active administrator session", /admin_claim_driver_payout_finalization[\s\S]{0,12000}timovo_session_is_active/i.test(migrations)],
+  ["provider-accepted timeout is reconciled without blind OTP resubmission", /reconcil(?:e|iation)[\s\S]{0,500}(?:timeout|timed out)|(?:timeout|timed out)[\s\S]{0,500}reconcil/i.test(finalizer)],
+  ["finalizer never records paid status from OTP acceptance alone", /record_paystack_driver_transfer_event/.test(finalizer) && /verify\/\$\{encodeURIComponent/.test(finalizer)],
+];
+
+const failures = checks.filter(([, passed]) => !passed).map(([name]) => name);
+for (const [name, passed] of checks) {
+  console.log(`${passed ? "PASS" : "FAIL"}: ${name}`);
+}
+assert.equal(failures.length, 0,
+  `Payout finalization security contract failed: ${failures.join("; ")}`);
 
 console.log("TIMOVO driver payout OTP finalization security contract passed.");
