@@ -11,8 +11,9 @@ from verify_storage_backup import verify_archive
 
 class StorageExporterTests(unittest.TestCase):
     def test_rejects_unsafe_bucket_ids(self):
-        with self.assertRaises(exporter.StorageExportError):
-            exporter.export_storage(Path("/tmp/unused.tar.gz"), "https://example.supabase.co", "test-key")
+        with patch.object(exporter, "api_request", return_value=[{"id": "../unsafe"}]):
+            with self.assertRaises(exporter.StorageExportError):
+                exporter.export_storage(Path("/tmp/unused.tar.gz"), "https://example.supabase.co", "test-key")
 
     def test_exports_nested_object_and_verifier_accepts_it(self):
         bucket_rows = [{"id": "private-documents", "name": "private-documents",
