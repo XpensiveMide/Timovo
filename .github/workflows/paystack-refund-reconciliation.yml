@@ -90,9 +90,6 @@ jobs:
       - name: Test end-to-end payment, webhook, refund and payout contracts
         run: node scripts/test_payment_integrity.mjs
 
-      - name: Enforce driver payout OTP finalization security contract
-        run: node scripts/test_driver_payout_finalization_contract.mjs
-
       - name: Test payment checkout helpers
         run: deno test supabase/functions/trip-payment-checkout/checkout_helpers_test.ts
 
@@ -148,3 +145,8 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/paystack_refund_webhook_transitions_test.sql
+
+      # Keep the payout security gate last so independent payment/refund tests
+      # still run and report their results when payout finalization is blocked.
+      - name: Enforce driver payout OTP finalization security contract
+        run: node scripts/test_driver_payout_finalization_contract.mjs
