@@ -324,6 +324,27 @@ jobs:
               ) THEN
                 RAISE EXCEPTION 'Missing driver counter-fare column';
               END IF;
+              IF to_regclass('public.service_area_compliance_verification_audit') IS NULL
+                OR to_regprocedure('public.admin_verify_service_area_compliance(uuid,text)') IS NULL THEN
+                RAISE EXCEPTION 'Independent service-area compliance verification objects are missing';
+              END IF;
+              IF has_table_privilege('anon','public.service_area_compliance_verification_audit','SELECT')
+                OR has_table_privilege('authenticated','public.service_area_compliance_verification_audit','SELECT')
+                OR has_table_privilege('authenticated','public.service_area_compliance_verification_audit','INSERT')
+                OR has_table_privilege('authenticated','public.service_area_compliance_verification_audit','UPDATE')
+                OR has_table_privilege('authenticated','public.service_area_compliance_verification_audit','DELETE') THEN
+                RAISE EXCEPTION 'Compliance verification audit must not be directly accessible to client roles';
+              END IF;
+              IF has_function_privilege('anon','public.admin_verify_service_area_compliance(uuid,text)','EXECUTE')
+                OR NOT has_function_privilege('authenticated','public.admin_verify_service_area_compliance(uuid,text)','EXECUTE') THEN
+                RAISE EXCEPTION 'Independent compliance verification RPC permissions are incorrect';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='service_area_compliance' AND column_name='verified_by')
+                OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='service_area_compliance' AND column_name='verified_at') THEN
+                RAISE EXCEPTION 'Independent compliance verification fields are missing';
+              END IF;
             END
             \$\$;
           "
