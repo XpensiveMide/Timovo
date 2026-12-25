@@ -64,9 +64,10 @@ The platform's automated eligibility checks are an additional safeguard, not a s
 
 A city may enter a closed pilot only after all of the following are evidenced:
 
+- CAC incorporation certificate issued for TIMOVO MOBILITY LIMITED, with the final registered business objects checked to confirm they cover the intended passenger-transport, technology-platform and courier/logistics activities. A name reservation or payment receipt alone is not proof of incorporation.
 - Written legal/regulatory confirmation for the platform and selected service mode.
 - Appropriate operator, driver/rider and vehicle permits.
-- Valid insurance and liability cover.
+- Valid insurance and liability cover explicitly covering TIMOVO's actual operating model, service mode, vehicles/riders and relevant passenger/third-party or parcel risks.
 - At least the minimum operationally viable number of independently approved drivers for the planned pilot hours.
 - A named operations lead and staffed customer-support/escalation coverage.
 - Emergency response instructions, incident log and escalation contacts.
