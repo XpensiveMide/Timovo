@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql'
       - 'scripts/test_evidence_backed_compliance.mjs'
+      - 'scripts/test_evidence_backed_compliance.sql'
       - '.github/workflows/compliance-evidence-lifecycle.yml'
   pull_request:
     paths:
