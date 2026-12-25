@@ -30,6 +30,18 @@ def main() -> int:
             Path(__file__).resolve().parent / helper
         ).is_file()
 
+    runbook = Path(__file__).resolve().parents[1] / "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
+    runbook_text = runbook.read_text(encoding="utf-8").lower()
+    checks["runbook explicitly blocks production backup while helpers are missing"] = (
+        "not operational" in runbook_text and "do not dispatch" in runbook_text
+        and "no auth account-data archive is currently produced" in runbook_text
+        and "no storage object archive is currently produced" in runbook_text
+    )
+    checks["runbook does not claim an Auth account export exists"] = (
+        "a dedicated auth export is not implemented here" in runbook_text
+        and "currently adds a dedicated data-only dump" not in runbook_text
+    )
+
     # The normal Supabase CLI application dump excludes managed Auth data.
     # Require a separate Auth export before claiming account recovery coverage.
     checks["workflow creates a separate Auth data export"] = (
