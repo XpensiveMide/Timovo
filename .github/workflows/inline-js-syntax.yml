@@ -14,6 +14,7 @@ on:
       - 'scripts/test_launch_readiness.mjs'
       - 'scripts/test_dispatch_service_area_gate.mjs'
       - 'scripts/test_motorcycle_parcel_delivery.mjs'
+      - 'scripts/test_parcel_policy_version.mjs'
       - 'scripts/test_parcel_pin_lockout.sql'
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
@@ -54,6 +55,8 @@ on:
       - 'supabase/migrations/20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql'
       - 'supabase/migrations/20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql'
       - 'supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql'
+      - 'supabase/migrations/20261225210000_version_motorcycle_parcel_acceptance_policy.sql'
+      - 'supabase/migrations/20261225220000_require_parcel_policy_version_at_booking.sql'
       - 'docs/market-research-launch-readiness-2026-12-23.md'
       - '_headers'
       - 'sw.js'
@@ -145,6 +148,8 @@ jobs:
         run: node scripts/test_dispatch_service_area_gate.mjs
       - name: Verify motorcycle parcel PIN attempts and lockout
         run: node scripts/test_motorcycle_parcel_delivery.mjs
+      - name: Verify versioned parcel acceptance and acknowledgement
+        run: node scripts/test_parcel_policy_version.mjs
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Exercise parcel PIN attempts against PostgreSQL
