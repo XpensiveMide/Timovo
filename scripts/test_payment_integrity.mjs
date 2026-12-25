@@ -6,6 +6,7 @@ const checkout=read("supabase/functions/trip-payment-checkout/index.ts");
 const status=read("supabase/functions/trip-payment-status/index.ts");
 const webhook=read("supabase/functions/paystack-webhook/index.ts");
 const refund=read("supabase/functions/admin-submit-trip-refund/index.ts");
+const refundClaim=read("supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql");
 const payout=read("supabase/functions/admin-initiate-driver-payout/index.ts");
 const payoutAccount=read("supabase/functions/driver-payout-account/index.ts");
 const migrationsDir=new URL("supabase/migrations/",root);
@@ -49,6 +50,15 @@ assert.match(refund,/findExistingRefund/);
 assert.match(refund,/validateRefundMatch/);
 assert.match(refund,/fetchAuthoritativeProcessedRefundTotal/);
 assert.match(refund,/reconcile_paystack_refund_totals/);
+assert.match(refund,/claim\.request_status/);
+assert.match(refundClaim,/jsonb_build_object\([\s\S]*?'action',v_action[\s\S]*?'request_status',v_request\.status/i,
+  "Refund RPC must return the request_status field consumed by the Edge Function");
+assert.match(refundClaim,/if v_request\.status='approved' then[\s\S]*?v_action := 'submit'/i);
+assert.match(refundClaim,/elsif v_request\.status in \('processing','needs_attention','processed'\)[\s\S]*?v_action := 'reconcile'/i,
+  "Previously claimed or processed refunds must be lookup-only, never resubmitted");
+assert.match(refundClaim,/where id=p_request_id and status='approved'[\s\S]*?if not found then raise exception 'Refund claim was already taken'/i);
+assert.match(refundClaim,/private\.timovo_session_is_active\(\)/);
+assert.match(refundClaim,/coalesce\(auth\.jwt\(\)->>'aal','aal1'\)<>'aal2'/);
 assert.match(payout,/admin_claim_driver_payout_transfer/);
 assert.match(payout,/PAYSTACK_ALLOW_LIVE_PAYMENTS/);
 assert.ok(payout.includes("/^sk_(test|live)_[A-Za-z0-9]+$/.test(paystack)"));
