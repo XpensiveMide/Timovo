@@ -396,7 +396,7 @@ def main():
     print("PASS: vehicle registration is owner-only, starts pending, and is hidden from unrelated users")
 
     motorcycle_payload = {
-        "driver_id": driver_id, "vehicle_type": "Motorcycle", "make": "Honda",
+        "driver_id": driver_id, "vehicle_type": "motorcycle", "make": "Honda",
         "model": "Wave", "color": "Black",
         "plate_number": f"MC-{run_tag[:8].upper()}"
     }
