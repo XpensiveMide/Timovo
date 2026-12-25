@@ -58,7 +58,7 @@ begin
   foreach v_key in array array['legal_authority','local_permits','insurance_liability','driver_verification','vehicle_roadworthiness','safety_plan','emergency_response','customer_support'] loop
     v_value:=v_review.checks->v_key;
     if v_value is null or jsonb_typeof(v_value)<>'object'
-       or v_value->>'status' not in ('approved','not_required')
+       or v_value->>'status' is null or v_value->>'status' not in ('approved','not_required')
        or char_length(btrim(coalesce(v_value->>'note','')))<10 then
       raise exception 'The review is incomplete or lacks a traceable reference/reason for %',v_key;
     end if;
@@ -88,7 +88,9 @@ as $$
   select jsonb_build_object(
     'ready',coalesce(bool_and(e.complete),false)
       and coalesce((select verified_by is not null and verified_at>=updated_at from current_row),false),
-    'missing_checks',coalesce(jsonb_agg(e.key order by e.key) filter(where not e.complete),'[]'::jsonb),
+    'missing_checks',coalesce(jsonb_agg(e.key order by e.key) filter(where not e.complete),'[]'::jsonb)
+      || case when coalesce((select verified_by is not null and verified_at>=updated_at from current_row),false)
+        then '[]'::jsonb else '["independent_verification"]'::jsonb end,
     'updated_at',(select updated_at from current_row),
     'independently_verified',coalesce((select verified_by is not null and verified_at>=updated_at from current_row),false),
     'verified_at',(select verified_at from current_row)
