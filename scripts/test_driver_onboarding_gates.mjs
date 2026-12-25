@@ -1,0 +1,52 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const arrangement = read("supabase/migrations/20261220103000_reject_blank_driver_vehicle_arrangement.sql");
+const tripStart = read("supabase/migrations/20261214005000_recheck_driver_and_vehicle_eligibility_before_trip_start.sql");
+const serviceArea = read("supabase/migrations/20261225200000_require_independent_service_area_compliance_verification.sql");
+const expiry = read("supabase/migrations/20261215200000_disable_online_drivers_with_expired_documents.sql");
+const runbook = read("docs/driver-onboarding-controlled-pilot-runbook.md");
+
+for (const term of [
+  "auth.uid()", "v_arrangement IS NULL",
+  "'own_vehicle','partner_vehicle','rented_leased','no_vehicle'",
+  "p_partner_vehicle_permission IS DISTINCT FROM true",
+  "v_rental_provider IS NULL", "is_available=false",
+  "REVOKE ALL ON FUNCTION public.driver_save_vehicle_access_details",
+  "TO authenticated"
+]) assert.ok(arrangement.includes(term), "vehicle arrangement safeguard missing: " + term);
+
+for (const term of [
+  "v_booking.driver_id IS DISTINCT FROM v_driver_id",
+  "v_driver.verification_status <> 'approved'",
+  "public.driver_has_current_license(v_driver_id)",
+  "v_booking.vehicle_id IS NULL",
+  "v.id = v_booking.vehicle_id",
+  "v.driver_id = v_driver_id",
+  "v.verification_status = 'approved'",
+  "public.vehicle_has_current_documents(v.id)"
+]) assert.ok(tripStart.includes(term), "trip-start eligibility recheck missing: " + term);
+
+for (const term of [
+  "auth.jwt()->>'aal','aal1')<>'aal2'",
+  "review_updated_by<>verified_by",
+  "A different administrator must independently verify",
+  "'legal_authority','local_permits','insurance_liability','driver_verification'",
+  "'vehicle_roadworthiness','safety_plan','emergency_response','customer_support'",
+  "verified_at>=updated_at",
+  "timovo_clear_service_area_verification_on_change"
+]) assert.ok(serviceArea.includes(term), "independent city compliance safeguard missing: " + term);
+
+for (const term of [
+  "driver_has_current_license",
+  "vehicle_has_current_documents",
+  "is_available"
+]) assert.ok(expiry.includes(term), "expired-document offline safeguard missing: " + term);
+
+for (const term of [
+  "No vehicle", "Partner", "Rented/leased",
+  "Motorcycle parcels", "controlled pilot", "NO-GO"
+]) assert.ok(runbook.toLowerCase().includes(term.toLowerCase()), "runbook coverage missing: " + term);
+
+console.log("TIMOVO driver onboarding, trip eligibility, expiry and independent market-compliance contract checks passed.");
