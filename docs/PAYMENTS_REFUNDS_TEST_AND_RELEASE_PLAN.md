@@ -127,3 +127,14 @@ A fresh read-only inspection of `supabase/functions/admin-finalize-driver-payout
 - can receive a timeout after the provider accepted the OTP, so retries must be reconciled against authoritative provider status rather than blindly resubmitting.
 
 The current `scripts/test_payment_integrity.mjs` does not read or assert the finalizer source. The successful payment CI run therefore must not be interpreted as finalizer coverage. The protected source write was not attempted again, and no alternate write path will be used.
+
+### Atomic refund webhook transition validation — 25 December 2026
+
+The atomic refund webhook transition migration and its isolated PostgreSQL fixture test now pass on feature-branch commit 1d5e919b8dca3291d18e9315b42c6b476b204998. GitHub Actions run 51777398657 completed successfully:
+
+- Strict Paystack webhook, payment-status, checkout, refund and payout Edge Function type-checks passed.
+- Payment/refund/payout contract assertions and checkout, status and webhook helper tests passed.
+- Disposable PostgreSQL checkout concurrency and refund reconciliation tests passed.
+- Atomic refund webhook transition tests passed, including service-role-only execution, stale-event rejection, allowed state transitions, terminal processed-state protection and idempotent duplicate handling.
+
+The isolated SQL test creates its own refund-request fixture before applying the atomic transition migration, and checks final state after returning to the fixture-owner role. This is test-database validation only. It does not apply the migration to production, deploy an Edge Function, configure Paystack, or authorize a live refund. The payout finalizer blocker above remains unchanged and continues to block payout release.
