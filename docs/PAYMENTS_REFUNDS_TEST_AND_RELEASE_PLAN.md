@@ -156,3 +156,11 @@ GitHub Actions runs `51800085112` (commit `66ca51f6502baa2830547132cdbb90c79caf4
 Both workflow runs then failed at the final driver-payout OTP finalization security contract. The contract reports ten missing protections: strict Paystack key parsing; explicit live-payment switch; mandatory exact transfer domain; exact stored transfer-code match; atomic one-time finalization claim; persisted `finalizing` state; claim migration; administrator MFA enforcement; active administrator session enforcement; and timeout reconciliation without blind OTP resubmission. The separate assertion that the finalizer does not record paid status from OTP acceptance alone passed.
 
 This confirms the expanded refund-claim test is passing in the disposable PostgreSQL workflow, but the overall payment workflow remains failed and payout finalization remains blocked. Do not rerun by weakening the contract. The finalizer source-write safeguard remains in force; no bypass was attempted. No production migration, Edge Function deployment, Paystack setting, customer refund, or live payout was performed.
+
+### Refund claim guard regression expansion — 25 December 2026
+
+The isolated SQL test now additionally proves that an AAL1 administrator cannot claim a refund, an inactive TIMOVO session cannot claim a refund, and a claim exceeding the payment's remaining refundable balance is rejected. The balance fixture is inserted under the database-owner role, then the RPC is invoked under the authenticated role so the test exercises the actual execution grant boundary.
+
+GitHub Actions run `51808422566` on feature commit `2be824c0bc4ed7e48bd68683f7c7fb963d4ed1f8` passed Deno type-checks for all payment and payout functions, payment integrity/helper tests, checkout concurrency, refund reconciliation SQL, atomic refund webhook transition SQL, and the expanded refund-claim SQL regression. The expanded regression reported: single-use claims, provider-ID and repeat calls reconciliation-only, and MFA/session/balance guards hold.
+
+The overall workflow still fails only at the separate driver-payout OTP finalization contract, which continues to report ten missing finalization protections. No production database migration, Edge Function deployment, Paystack configuration, refund, or payout was performed.
