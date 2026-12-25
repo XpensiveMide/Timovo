@@ -133,12 +133,6 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/paystack_refund_reconciliation_test.sql
 
-      - name: Apply atomic refund webhook transition migration to disposable database
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql
-
       - name: Test atomic refund webhook transitions and permissions
         env:
           PGPASSWORD: postgres
