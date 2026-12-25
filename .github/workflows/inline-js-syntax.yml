@@ -2,7 +2,7 @@ name: TIMOVO inline JavaScript syntax
 
 on:
   push:
-    branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline]
+    branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, feat/passenger-saved-places-mainline]
     paths:
       - 'index.html'
       - 'trip-share.html'
@@ -19,6 +19,7 @@ on:
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
       - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
+      - 'scripts/test_trip_call_privacy_contract.mjs'
       - 'scripts/test_pwa_installability.mjs'
       - 'scripts/test_native_app_build_config.mjs'
       - 'package.json'
@@ -149,3 +150,5 @@ jobs:
         run: node scripts/test_structured_parcel_claims.mjs
       - name: Verify MFA-gated urgent safety triage acknowledgement
         run: node scripts/test_admin_safety_triage_acknowledgement.mjs
+      - name: Verify direct-call phone-number disclosure
+        run: node scripts/test_trip_call_privacy_contract.mjs
