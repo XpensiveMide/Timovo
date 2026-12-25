@@ -237,3 +237,31 @@ Status: **PASS** on feature-branch CI commit `8c2fafcc23421e82e640c277923594d8e5
 - The disposable local Supabase stack was shut down successfully.
 
 **Scope limitation:** This is a full-schema replay and Auth/MFA/Storage integration test in disposable CI, not a separately provisioned hosted staging project and not a complete passenger/driver app journey. It does not validate live Paystack, deployed Edge Functions, real device/browser behavior, production migration effects, or operational readiness. The branch migrations remain unapplied to production; PR #2 remains unmerged. Continue with the hosted isolated-staging test plan above before any release decision.
+
+## Production Supabase read-only audit — 25 December 2026
+
+Project reviewed: TIMOVO production Supabase project in eu-west-1. No settings, schema, customer rows, secrets or production data were changed.
+
+### Migration boundary and staging
+
+- The connected production project reports 310 applied migrations, with its latest applied version `20261223065554` (`improve_scheduled_reminder_reliability`).
+- The current feature branch contains additional 25 December migrations, including `20261225200000_require_independent_service_area_compliance_verification`, `20261225210000_version_motorcycle_parcel_acceptance_policy`, and `20261225220000_require_parcel_policy_version_at_booking`. These are not recorded as applied in the production migration history.
+- Supabase currently lists only the production `main` branch; no isolated development branch is provisioned.
+- Therefore, do not deploy the latest feature frontend against production and do not apply the missing migrations to production as a shortcut. A separate staging database is still required. Provisioning a hosted branch/project may incur charges and requires explicit cost review/approval. Until then, use the disposable PostgreSQL schema-replay CI only for migration tests.
+
+### Security advisor triage
+
+- `auth_leaked_password_protection` is a genuine configuration hardening item: leaked-password protection is disabled. Enable it in the Supabase Auth password/security settings after confirming the expected signup/password-reset behavior. Do not claim this is enabled until verified in the project settings.
+- `anon_security_definer_function_executable` flags `public.get_public_trip_share(text)`. This is an intentional bearer-link endpoint for a recipient who may not have a TIMOVO account. Source and live function definition were inspected: it accepts only a 64-character lowercase hex token, compares only its SHA-256 digest to the stored token hash, rejects revoked/expired links and ended trips, and exposes only a limited trip payload plus driver location updated within the freshness window. The raw 256-bit token is generated for the passenger and is not stored. Existing `scripts/test_trip_share_security_contract.mjs` asserts these protections. Do not blanket-revoke this RPC without replacing the no-login trusted-recipient flow.
+- The advisor also reports 80 authenticated-callable `SECURITY DEFINER` functions. This is not by itself proof of a vulnerability: the app deliberately exposes scoped RPCs to signed-in users, and migration `20261221000200_guard_security_definer_rpcs_by_live_session.sql` adds the live-session guard to authenticated-callable functions, excluding the public bearer-token endpoint. Continue reviewing individual function authorization and MFA checks; do not blanket-revoke all RPC grants or weaken RLS to silence the advisor.
+- Performance lint reports 13 RLS policies that can be optimized by wrapping stable auth calls in scalar subqueries. This is a performance optimization, not an access-control emergency; address in a dedicated tested migration rather than changing policies ad hoc.
+
+### Required before release
+
+1. Verify leaked-password protection is enabled in Auth settings and test signup, login and password reset in staging.
+2. Run the existing trip-share security contract and full migration replay in CI.
+3. Provision an isolated staging database only after the hosting cost is known and approved; apply the feature migrations there, deploy staging-only Edge Functions, and use test credentials/test accounts.
+4. Re-run Supabase security/performance/health advisors against staging and review every new finding. Preserve intentional token-based public sharing while confirming the endpoint's tests and expiry/revocation behavior.
+5. Reconcile staging migration history against the exact Git commit before any production release decision.
+
+**Release status:** NO-GO for production migration or public launch. The audit is read-only and does not constitute a production security sign-off.
