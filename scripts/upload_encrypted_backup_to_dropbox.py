@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 CHUNK_SIZE = 8 * 1024 * 1024
-MAX_UPLOAD_BYTES = 150 * 1024 * 1024 * 1024
+MAX_UPLOAD_BYTES = 150 * 1000 * 1000 * 1000
 
 
 def _request(url, token, body, headers, opener):
