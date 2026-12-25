@@ -259,3 +259,81 @@ Official source:
 The first market remains Ado-Ekiti for a controlled **car-ride** pilot only after its city-specific permits, insurance, approved drivers/vehicles, FairFare inputs, payouts, support and safety evidence are recorded. Motorcycle parcel delivery remains a core service in the four-market product plan, but it stays disabled in every market until the relevant CLRD licence and local rider/vehicle/insurance requirements are evidenced. Abuja now has a clearly identified official AIITIS operator-licensing channel; this should be used for written confirmation rather than relying on third-party platform checklists.
 
 No licence application, payment, rider registration, operator registration or production configuration change was performed as part of this research update.
+
+
+## 10. Regulatory source refresh — 25 December 2026
+
+This addendum checks the live regulator portals and current state-government pages. It does not record any application, payment, licence, permit or government approval.
+
+### NIPOST CLRD — current online application and scope
+
+The live CLRD portal confirms that any company offering courier, express-delivery or logistics services in Nigeria requires a CLRD licence regardless of size or transport mode. The current categories page confirms:
+
+- Regional licence: one geopolitical zone, with a verifiable operational office in that zone.
+- National licence: nationwide scope, with operational offices/infrastructure in at least six states, one in each geopolitical zone.
+- State / Special SME: limited to a business delivering its own customers' goods as part of its primary non-courier business; it does not permit third-party courier/logistics services for a fee. A multi-state SME must obtain a separate licence per state.
+
+The current CLRD SLA page lists Regional ₦2,000,000, National ₦3,000,000 and Special SME ₦250,000; it states a 30-day timeline from a complete application. The application page separately lists a non-refundable ₦20,000 application fee. Treat these as published portal figures, not a final TIMOVO quote; reconfirm category, current fees and documentary requirements with CLRD before any payment.
+
+The live CLRD application page lists incorporation with courier/logistics objects, premises/lease evidence, a business plan, goods-in-transit insurance, minimum share capital or bond evidence, sample waybills/receipts/labels/packaging, and other documents (some marked applicable where relevant). The CLRD online-approval policy (Ref NIPOST/CLRD/POL/OA/2026/001, effective May 2026) says applications, document uploads, payments and decisions are handled online; physical attendance is not standard, but a premises inspection or documented verification may still be required.
+
+For TIMOVO's proposed first wave, Ekiti, Lagos and Ondo are all in the South-West zone, while Abuja FCT is in North-Central. A South-West regional scope plus a separate FCT/North-Central scope may be relevant, but TIMOVO must obtain written CLRD confirmation of the exact legal structure, territory and licence category before budgeting or accepting parcels.
+
+Official live sources checked 25 December 2026:
+- https://clrd.nipost.gov.ng/courier-license
+- https://clrd.nipost.gov.ng/license-categories
+- https://clrd.nipost.gov.ng/sla
+- https://clrd.nipost.gov.ng/license-application
+- https://clrd.nipost.gov.ng/online-approval-policy
+
+### Abuja / FCT — separate goods-and-services operator licence discovered
+
+The live FCTA AIITIS portal has a distinct **Goods & Services Transport Providers** service. Its published categories explicitly include **Courier / Logistics Services**, alongside haulage and tow trucks. The page describes this as authorisation for entities transporting goods and services within the city and provides separate application, licensing, annual and possible trip-fee categories. This is an additional FCT-specific licensing question beyond the NIPOST CLRD national framework; do not assume one licence replaces the other.
+
+The passenger side is also separately listed as an E-Hailing / Passenger Service Transport Operator licence, with intra-city and inter-city categories and application, annual and possible per-trip fees.
+
+Before any FCT launch, obtain written confirmation from FCTA AIITIS on:
+1. Whether TIMOVO needs both the FCT Goods & Services Transport Operator (Courier/Logistics) licence and the NIPOST CLRD licence for third-party motorcycle parcels.
+2. Whether TIMOVO needs the FCT E-Hailing / Passenger Service Transport Operator licence as the platform/operator, and which category applies to its proposed car service.
+3. Whether there are separate rider, vehicle, driver, fleet, service-area, trip-fee or insurance conditions for each service.
+4. Whether the goods licence applies to a technology marketplace arranging third-party couriers, the contracted rider, or both.
+
+Published FCTA AIITIS contacts: aiitisadmin@fcta.gov.ng, aiitisinfo@fcta.gov.ng, aiitissupport@fcta.gov.ng; the Goods & Services page also lists 08115763761. Office: No. 1 Kapital Street, Area 11, FCTA Transportation Secretariat. Confirm the current contact and fee schedule directly before relying on it.
+
+Official live sources checked 25 December 2026:
+- https://www.aiitis.fcta.gov.ng/
+- https://www.aiitis.fcta.gov.ng/goods_and_services_details.php
+- https://aiitis.fcta.gov.ng/e_hailing_passenger_service.php
+
+### Ekiti — rider registration follow-through still unverified
+
+The Ekiti State Ministry of Information's 1 July 2026 bulletin states that private and commercial motorcycle riders were to undergo biometric registration beginning 6 July and obtain a riding permit after screening, with a stated deadline of 18 July 2026. This establishes a government-announced registration requirement, but does not establish whether the registration window was extended, what the current late-registration route is, or whether an individual TIMOVO rider has a valid permit. Confirm the current process and inspect each rider's actual permit before activating motorcycle parcel dispatch.
+
+Official source checked 25 December 2026:
+- https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
+
+### Ondo — do not encode the reported night restriction without a current directive
+
+The official Ondo State vehicle-inspection page identifies the VIO testing centres and lists the Ministry of Transport hotline (08100000633). It does not, on the page reviewed, establish the reported 7 p.m.–6 a.m. commercial-motorcycle restriction. The report remains a lead requiring written confirmation from the Ondo Ministry of Transport / relevant authority. Do not hard-code a curfew or assume an exemption for parcel riders based only on media reports.
+
+Official vehicle-inspection source checked 25 December 2026:
+- https://ondostate.gov.ng/documents/page/vehicle-inspection-procedure
+
+### Lagos — official motor-vehicle services confirmed, platform permit still requires clarification
+
+The live Lagos MVAA portal currently lists commercial hackney-carriage permits, commercial vehicle registration, roadworthiness / Vehicle Inspection Service scheduling, and third-party motor insurance services. This confirms the relevant vehicle-compliance channels, but does not by itself define the complete e-hailing platform/operator licence requirements. Obtain written confirmation from the Lagos Ministry of Transportation / relevant agency on TIMOVO's operator-level obligations and separate requirements for drivers and vehicles.
+
+Official live sources checked 25 December 2026:
+- https://numberplates.mvaa.lagosstate.gov.ng/
+- https://numberplates.mvaa.lagosstate.gov.ng/services
+
+### Regulatory work items before any public service
+
+- Obtain the TIMOVO MOBILITY LIMITED CAC certificate and verify that the registered objects expressly cover the planned transport and courier/logistics activities; a paid name reservation or filing fee is not incorporation.
+- Send written scope questions to NIPOST CLRD and FCTA AIITIS; retain official replies in the compliance evidence register.
+- Confirm Ekiti rider-permit process and each rider's permit; obtain a current written Ondo motorcycle operating-hours directive before configuring Akure operations.
+- Obtain Lagos operator-level e-hailing requirements in writing.
+- Obtain applicable insurance quotations and policy wording for passenger transport, motorcycle commercial use and goods-in-transit / courier liability.
+- Keep all city/service-mode dispatch gates closed until documentary evidence is reviewed and recorded by an authorised TIMOVO compliance administrator.
+
+**Status remains NO-GO for public launch.** The new FCTA courier/logistics operator-licence page adds a material Abuja compliance workstream; it does not represent approval or permission to operate.
