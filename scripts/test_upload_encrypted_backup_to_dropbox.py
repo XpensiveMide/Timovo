@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Offline tests for Dropbox encrypted archive upload and integrity checks."""
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -60,6 +62,23 @@ class DropboxUploaderTests(unittest.TestCase):
             with patch.object(uploader, "verify_gpg_encrypted", return_value=False):
                 with self.assertRaises(uploader.DropboxUploadError):
                     uploader.upload_archive(source, "/TIMOVO-BACKUP-2026-12-25/run-4/plaintext.gpg", "token")
+
+    @unittest.skipUnless(shutil.which("gpg"), "GnuPG is not installed")
+    def test_real_gpg_symmetric_archive_is_recognized(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            plain = root / "payload.sql"
+            passphrase = root / "passphrase"
+            encrypted = root / "payload.gpg"
+            plain.write_text("fixture data", encoding="utf-8")
+            passphrase.write_text("test-only-passphrase-123456789", encoding="utf-8")
+            subprocess.run(
+                ["gpg", "--batch", "--yes", "--pinentry-mode", "loopback",
+                 "--passphrase-file", str(passphrase), "--symmetric",
+                 "--cipher-algo", "AES256", "--output", str(encrypted), str(plain)],
+                check=True, capture_output=True,
+            )
+            self.assertTrue(uploader.verify_gpg_encrypted(encrypted))
 
     def test_rejects_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as directory:
