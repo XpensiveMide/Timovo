@@ -10,6 +10,7 @@ on:
       - 'scripts/test_infrastructure_headers.mjs'
       - 'scripts/test_driver_supply_readiness.mjs'
       - 'scripts/test_driver_onboarding_gates.mjs'
+      - 'docs/driver-onboarding-controlled-pilot-runbook.md'
       - 'scripts/test_launch_readiness.mjs'
       - 'scripts/test_dispatch_service_area_gate.mjs'
       - 'scripts/test_motorcycle_parcel_delivery.mjs'
