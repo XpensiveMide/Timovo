@@ -45,6 +45,12 @@ The recovery branch `feat/passenger-saved-places-mainline` currently contains th
 
 Consequently, the manual workflow is **not runnable from this recovery branch as currently checked out**, independently of its approval gate. Do not enable or dispatch it. Porting helper scripts is not a substitute for fixing the Auth export design and proving a full isolated restore.
 
+### Local Storage restore helper (synthetic drill only)
+
+The recovery branch now includes `scripts/restore_supabase_storage.py`. It first verifies the Storage tar archive, then restores bucket basics and object bytes through the Supabase Storage API. It deliberately accepts only an explicit HTTP loopback target (`localhost`, `127.0.0.1`, or `::1`) and requires `TIMOVO_ALLOW_LOCAL_STORAGE_RESTORE=YES`; hosted Supabase URLs are rejected. Synthetic unit tests exercise the API requests and the loopback guard.
+
+This helper is only one part of a restore. It does not restore the database, Auth users, project configuration, every Storage bucket extension field, or guarantee preservation of original object IDs/timestamps/owners. Do not describe its success as a complete project restore. Run it only against a disposable local Supabase stack with synthetic archives and credentials.
+
 ## Safety rules
 
 - Never test restoration over the live TIMOVO project.
