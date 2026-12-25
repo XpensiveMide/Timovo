@@ -238,7 +238,7 @@ jobs:
                   SELECT 1
                   FROM unnest(coalesce(proconfig, ARRAY[]::text[])) AS setting
                   WHERE setting LIKE 'search_path=%'
-                    AND replace(replace(setting, 'search_path=', ''), '"', '') = ''
+                    AND regexp_replace(split_part(setting, '=', 2), '["{}]', '', 'g') = ''
                 )
                 FROM pg_proc WHERE oid=driver_readiness_oid
               ) THEN
