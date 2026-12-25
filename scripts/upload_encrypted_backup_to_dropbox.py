@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload one encrypted backup archive to Dropbox and verify returned metadata."""
+"""Upload an encrypted backup to Dropbox, using upload sessions for large files."""
 import json
 import os
 import pathlib
@@ -7,7 +7,37 @@ import sys
 import urllib.error
 import urllib.request
 
-MAX_SINGLE_UPLOAD_BYTES = 140 * 1024 * 1024
+CHUNK_SIZE = 8 * 1024 * 1024
+MAX_UPLOAD_BYTES = 150 * 1024 * 1024 * 1024
+
+
+def _request(url, token, body, headers, opener):
+    request = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Authorization": "Bearer " + token, **headers},
+    )
+    try:
+        with opener(request, timeout=180) as response:
+            return response.read()
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError("Dropbox upload failed with HTTP " + str(exc.code)) from None
+
+
+def _metadata(raw, destination, expected_size):
+    try:
+        result = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise RuntimeError("Dropbox returned an invalid upload response") from None
+    if (
+        not isinstance(result, dict)
+        or not isinstance(result.get("path_lower"), str)
+        or not isinstance(result.get("size"), int)
+        or isinstance(result.get("size"), bool)
+        or result["size"] != expected_size
+        or result["path_lower"].lower() != destination.lower()
+    ):
+        raise RuntimeError("Dropbox returned metadata that did not match the uploaded archive")
+    return expected_size
 
 
 def upload(source, destination, token, opener=urllib.request.urlopen):
@@ -25,42 +55,76 @@ def upload(source, destination, token, opener=urllib.request.urlopen):
     ):
         raise RuntimeError("Dropbox destination must be a safe absolute path")
     size = source.stat().st_size
-    if size <= 0 or size > MAX_SINGLE_UPLOAD_BYTES:
-        raise RuntimeError("Archive is empty or exceeds the safe single-upload limit")
+    if size <= 0 or size > MAX_UPLOAD_BYTES:
+        raise RuntimeError("Archive is empty or exceeds Dropbox's supported upload limit")
 
-    request = urllib.request.Request(
-        "https://content.dropboxapi.com/2/files/upload",
-        data=source.read_bytes(),
-        method="POST",
-        headers={
-            "Authorization": "Bearer " + token,
-            "Content-Type": "application/octet-stream",
-            "Dropbox-API-Arg": json.dumps({
-                "path": destination,
-                "mode": "add",
-                "autorename": False,
-                "mute": True,
-            }),
-        },
-    )
-    try:
-        with opener(request, timeout=180) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError("Dropbox upload failed with HTTP " + str(exc.code)) from None
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise RuntimeError("Dropbox returned an invalid upload response") from None
+    with source.open("rb") as handle:
+        if size <= CHUNK_SIZE:
+            raw = _request(
+                "https://content.dropboxapi.com/2/files/upload",
+                token, handle.read(),
+                {
+                    "Content-Type": "application/octet-stream",
+                    "Dropbox-API-Arg": json.dumps({
+                        "path": destination, "mode": "add",
+                        "autorename": False, "mute": True,
+                    }),
+                }, opener
+            )
+            return _metadata(raw, destination, size)
 
-    if (
-        not isinstance(result, dict)
-        or not isinstance(result.get("path_lower"), str)
-        or not isinstance(result.get("size"), int)
-        or isinstance(result.get("size"), bool)
-        or result["size"] != size
-        or result["path_lower"].lower() != destination.lower()
-    ):
-        raise RuntimeError("Dropbox returned metadata that did not match the uploaded archive")
-    return size
+        first = handle.read(CHUNK_SIZE)
+        start_raw = _request(
+            "https://content.dropboxapi.com/2/files/upload_session/start",
+            token, first,
+            {
+                "Content-Type": "application/octet-stream",
+                "Dropbox-API-Arg": json.dumps({"close": False}),
+            }, opener
+        )
+        try:
+            session_id = json.loads(start_raw.decode("utf-8")).get("session_id")
+        except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+            session_id = None
+        if not isinstance(session_id, str) or not session_id:
+            raise RuntimeError("Dropbox did not return an upload session ID")
+
+        offset = len(first)
+        while size - offset > CHUNK_SIZE:
+            chunk = handle.read(CHUNK_SIZE)
+            if not chunk:
+                raise RuntimeError("Encrypted archive ended before its recorded size")
+            _request(
+                "https://content.dropboxapi.com/2/files/upload_session/append_v2",
+                token, chunk,
+                {
+                    "Content-Type": "application/octet-stream",
+                    "Dropbox-API-Arg": json.dumps({
+                        "cursor": {"session_id": session_id, "offset": offset},
+                        "close": False,
+                    }),
+                }, opener
+            )
+            offset += len(chunk)
+
+        final_chunk = handle.read()
+        if offset + len(final_chunk) != size:
+            raise RuntimeError("Encrypted archive size changed during Dropbox upload")
+        finish_raw = _request(
+            "https://content.dropboxapi.com/2/files/upload_session/finish",
+            token, final_chunk,
+            {
+                "Content-Type": "application/octet-stream",
+                "Dropbox-API-Arg": json.dumps({
+                    "cursor": {"session_id": session_id, "offset": offset},
+                    "commit": {
+                        "path": destination, "mode": "add",
+                        "autorename": False, "mute": True,
+                    },
+                }),
+            }, opener
+        )
+        return _metadata(finish_raw, destination, size)
 
 
 def main():
