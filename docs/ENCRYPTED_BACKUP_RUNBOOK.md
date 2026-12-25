@@ -10,11 +10,12 @@ The workflow at `.github/workflows/encrypted-production-backup.yml` is manual-on
 
 The workflow currently:
 - Calls Supabase CLI `supabase db dump --remote="$DB_URL"` for role, schema, and application data exports.
-- Calls four helper scripts that are absent from `scripts/`: `verify_supabase_cli_backup.py`, `backup_supabase_storage.py`, `verify_storage_backup.py`, and `upload_encrypted_backup_to_dropbox.py`.
+- Calls `verify_supabase_cli_backup.py`, now implemented as a structural checker for non-empty roles/schema/data SQL files, expected SQL statement types, UTF-8 readability, and obvious connection-string/secret assignments. It does not prove completeness or restoreability.
+- Three workflow helpers remain absent from `scripts/`: `backup_supabase_storage.py`, `verify_storage_backup.py`, and `upload_encrypted_backup_to_dropbox.py`.
 - Captures custom Storage policy/bucket configuration and custom `auth.users` trigger attachments using the two existing baseline scripts. These are configuration snapshots only; they are not Auth account exports or Storage object backups.
-- Encrypts and uploads several expected files only after those missing helper calls. Since the helpers are absent, the job cannot complete as written.
+- Encrypts and uploads expected files only after the missing Storage and Dropbox helpers. Since those helpers are absent, the job cannot complete as written.
 
-No Auth account-data archive is currently produced. No Storage object archive is currently produced. No Dropbox upload helper is currently implemented. The workflow's static test is not an operational test and cannot establish backup or restore capability.
+No Auth account-data archive is currently produced. No Storage object archive is currently produced. No Dropbox upload helper is currently implemented. The workflow's static test is not an operational test and cannot establish backup or restore capability. The new SQL verifier has five passing offline unit tests, but is only a structural check.
 
 ## Supabase export boundaries
 
@@ -45,7 +46,7 @@ The restore must recreate buckets safely, restore objects, and verify counts and
 
 ## Required components before a backup can be considered operational
 
-1. A verified application database export using the pinned Supabase CLI, with role/schema/data outputs checked against expected content and no accidental exposure of credentials.
+1. A verified application database export using the pinned Supabase CLI. The initial structural verifier exists and has five passing unit tests; stronger source-vs-export completeness checks and isolated restore proof are still required.
 2. A documented and tested Auth account export/import method supported by Supabase for the source and target versions. It must preserve account identifiers and prove password sign-in and MFA behavior in isolation.
 3. A Storage exporter for bucket configuration and object bytes, with a manifest and integrity checks.
 4. A Dropbox uploader that accepts encrypted archives only, validates safe destination paths, handles large files through supported upload sessions, and verifies Dropbox's returned content hash and size.
