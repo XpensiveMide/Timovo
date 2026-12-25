@@ -29,6 +29,8 @@ assert.match(storageMigration,/image\/heic/);
 assert.match(storageMigration,/image\/heif/);
 assert.match(storageMigration,/file_size_limit=10485760/);
 assert.match(storageMigration,/TIMOVO compliance evidence restrict all access/);
+assert.match(storageMigration,/bucket_id <> 'service-area-compliance-evidence'/);
+assert.match(storageMigration,/TIMOVO compliance evidence immutable updates[\s\S]*bucket_id <> 'service-area-compliance-evidence'/);
 assert.match(storageMigration,/timovo_compliance_evidence_admin_access/);
 assert.match(storageMigration,/storage\.objects/);
 assert.match(storageMigration,/private\.timovo_compliance_check_is_current\(v_check,p_city_id,p_service_mode,v_key\)/);
