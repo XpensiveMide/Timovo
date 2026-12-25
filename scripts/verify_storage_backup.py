@@ -27,7 +27,8 @@ def safe_relative_path(value: str) -> bool:
     if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
         return False
     path = PurePosixPath(value)
-    return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
+    return (not path.is_absolute() and "/".join(path.parts) == value
+            and all(part not in ("", ".", "..") for part in path.parts))
 
 
 def verify_archive(archive_path: str) -> dict:
@@ -62,7 +63,8 @@ def verify_archive(archive_path: str) -> dict:
             raise StorageArchiveError("Storage manifest buckets and objects must be arrays")
         bucket_ids = set()
         for bucket in buckets:
-            if not isinstance(bucket, dict) or not isinstance(bucket.get("id"), str) or not bucket["id"]:
+            if (not isinstance(bucket, dict) or not isinstance(bucket.get("id"), str)
+                    or not safe_relative_path(bucket["id"]) or len(PurePosixPath(bucket["id"]).parts) != 1):
                 raise StorageArchiveError("Storage manifest contains an invalid bucket")
             if bucket["id"] in bucket_ids:
                 raise StorageArchiveError("Storage manifest contains duplicate bucket IDs")
