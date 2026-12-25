@@ -25,6 +25,8 @@ assert.match(dispatchMigration,/timovo_guard_driver_online_compliance/);
 assert.match(dispatchMigration,/timovo_guard_trip_start_service_area/);
 assert.match(dispatchMigration,/old\.status='arrived' and new\.status='in_progress'/);
 assert.match(storageMigration,/public=false/);
+assert.match(storageMigration,/image\/heic/);
+assert.match(storageMigration,/image\/heif/);
 assert.match(storageMigration,/file_size_limit=10485760/);
 assert.match(storageMigration,/TIMOVO compliance evidence restrict all access/);
 assert.match(storageMigration,/timovo_compliance_evidence_admin_access/);
@@ -33,4 +35,6 @@ assert.match(storageMigration,/private\.timovo_compliance_check_is_current\(v_ch
 assert.match(html,/service-area-compliance-evidence/);
 assert.match(html,/db\.storage\.from\("service-area-compliance-evidence"\)\.upload/);
 assert.match(html,/file\.size>10485760/);
+assert.match(html,/image\/heic/);
+assert.match(html,/image\/heif/);
 console.log("TIMOVO evidence-backed compliance lifecycle contract checks passed.");
