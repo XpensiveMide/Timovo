@@ -22,6 +22,8 @@ on:
       - 'scripts/test_structured_parcel_claims.mjs'
       - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
       - 'scripts/test_trip_call_privacy_contract.mjs'
+      - 'scripts/test_trip_share_security_contract.mjs'
+      - 'supabase/migrations/20261214080000_expiring_live_trip_shares.sql'
       - 'scripts/test_pwa_installability.mjs'
       - 'scripts/test_native_app_build_config.mjs'
       - 'package.json'
@@ -157,3 +159,5 @@ jobs:
         run: node scripts/test_admin_safety_triage_acknowledgement.mjs
       - name: Verify direct-call phone-number disclosure
         run: node scripts/test_trip_call_privacy_contract.mjs
+      - name: Verify expiring public trip-share token security
+        run: node scripts/test_trip_share_security_contract.mjs
