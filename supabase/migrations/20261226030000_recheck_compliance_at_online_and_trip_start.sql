@@ -18,10 +18,10 @@ as $$
       and public.vehicle_has_current_documents(v.id)
       and public.driver_has_current_license(p_driver_id)
       and (
-        (v.vehicle_type='car'
+        (lower(btrim(v.vehicle_type))='car'
           and private.timovo_service_area_dispatch_approved(c.city,c.state,'car_ride'))
         or
-        (v.vehicle_type='motorcycle'
+        (lower(btrim(v.vehicle_type))='motorcycle'
           and private.timovo_service_area_dispatch_approved(c.city,c.state,'motorcycle_parcel'))
       )
   );
