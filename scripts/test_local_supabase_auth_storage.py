@@ -405,8 +405,18 @@ def main():
          "ON CONFLICT (city,state,country) DO UPDATE SET is_active=true"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    # Mark only this disposable CI city/service pair ready with explicit
-    # synthetic fixture notes. This never touches live TIMOVO compliance rows.
+    # Mark only this disposable CI city/service pair ready with two distinct
+    # synthetic administrators. The fixture mirrors the new dual-control gate;
+    # it never touches live TIMOVO compliance rows or real administrator accounts.
+    compliance_submitter_id = str(uuid.UUID(users["admin"]["id"]))
+    compliance_verifier_id = str(uuid.UUID(users["session"]["id"]))
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "INSERT INTO public.admin_users (user_id) VALUES "
+         f"('{compliance_submitter_id}'),('{compliance_verifier_id}') "
+         "ON CONFLICT DO NOTHING"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     compliance_checks = {
         key: {
             "status": "approved",
@@ -421,14 +431,19 @@ def main():
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "INSERT INTO public.service_area_compliance "
-         "(service_city_id,service_mode,checks,notes) "
+         "(service_city_id,service_mode,checks,notes,updated_by) "
          "SELECT id,'car_ride',"
          f"'{json.dumps(compliance_checks).replace(chr(39), chr(39)+chr(39))}'::jsonb,"
-         "'Synthetic CI fixture only; not a real-world approval.' "
+         "'Synthetic CI fixture only; not a real-world approval.',"
+         f"'{compliance_submitter_id}'::uuid "
          "FROM public.service_cities WHERE city='Igbara-Odo' AND state='Ekiti' "
          "AND country='Nigeria' "
          "ON CONFLICT (service_city_id,service_mode) DO UPDATE "
-         "SET checks=excluded.checks,notes=excluded.notes,updated_at=now()"],
+         "SET checks=excluded.checks,notes=excluded.notes,updated_by=excluded.updated_by,updated_at=now(); "
+         "UPDATE public.service_area_compliance SET verified_by="
+         f"'{compliance_verifier_id}'::uuid,verified_at=now() "
+         "WHERE service_mode='car_ride' AND service_city_id=("
+         "SELECT id FROM public.service_cities WHERE city='Igbara-Odo' AND state='Ekiti' AND country='Nigeria');"],
         check=True, capture_output=True, text=True, timeout=20
     )
     passenger_id = users["other"]["id"]
@@ -824,7 +839,7 @@ def main():
     admin_id = str(uuid.UUID(users["admin"]["id"]))
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"INSERT INTO public.admin_users (user_id) VALUES ('{admin_id}')"],
+         f"INSERT INTO public.admin_users (user_id) VALUES ('{admin_id}') ON CONFLICT DO NOTHING"],
         check=True, capture_output=True, text=True, timeout=20
     )
 
