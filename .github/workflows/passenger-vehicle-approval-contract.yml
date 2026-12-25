@@ -1,0 +1,26 @@
+name: Passenger exact-vehicle approval contract
+
+on:
+  push:
+    branches: [test/passenger-vehicle-approval-contract]
+    paths:
+      - 'index.html'
+      - 'supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql'
+      - 'scripts/test_passenger_vehicle_approval_contract.mjs'
+      - '.github/workflows/passenger-vehicle-approval-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify passenger exact-vehicle approval safety contract
+        run: node scripts/test_passenger_vehicle_approval_contract.mjs
