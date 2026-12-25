@@ -212,8 +212,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "
-            DO \$\$
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+            DO $$
             DECLARE
               fairfare_quota_def text;
               driver_readiness_def text;
@@ -425,8 +425,8 @@ jobs:
                 RAISE EXCEPTION 'Trip voice-note Storage must have participant-scoped read and upload policies';
               END IF;
             END
-            \$\$;
-          "
+            $$;
+          SQL
           storage_formats_ok="$(psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) = 2 AND bool_and(allowed_mime_types @> ARRAY['image/heic','image/heif']::text[]) FROM storage.buckets WHERE id IN ('driver-documents','vehicle-documents')")"
           test "$storage_formats_ok" = "t"
           echo "Baseline restore and all pending release migrations succeeded."
