@@ -18,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from datetime import datetime, timezone, timedelta
 
 
 def fail(message):
@@ -403,28 +404,51 @@ def main():
          "ON CONFLICT (city,state,country) DO UPDATE SET is_active=true"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    # Mark only this disposable CI city/service pair ready with explicit
-    # synthetic fixture notes. This never touches live TIMOVO compliance rows.
-    compliance_checks = {
-        key: {
-            "status": "approved",
-            "note": "Synthetic CI fixture only; not a real-world approval."
-        }
-        for key in (
-            "legal_authority", "local_permits", "insurance_liability",
-            "driver_verification", "vehicle_roadworthiness", "safety_plan",
-            "emergency_response", "customer_support"
+    # Seed a complete synthetic evidence-backed compliance record only in
+    # this disposable local stack. Every approved check points to an actual
+    # private Storage object with current dates; nothing touches hosted rows.
+    city_id = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT id FROM public.service_cities WHERE city='Igbara-Odo' "
+         "AND state='Ekiti' AND country='Nigeria' LIMIT 1"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if not city_id:
+        fail("Synthetic Igbara-Odo service city was not created")
+    compliance_keys = (
+        "legal_authority", "local_permits", "insurance_liability",
+        "driver_verification", "vehicle_roadworthiness", "safety_plan",
+        "emergency_response", "customer_support"
+    )
+    effective_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    expires_at = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(timespec="seconds")
+    fake_compliance_pdf = b"%PDF-1.4\\n% TIMOVO disposable CI compliance evidence\\n1 0 obj<</Type/Catalog>>endobj\\n%%EOF\\n"
+    compliance_evidence_paths = []
+    compliance_checks = {}
+    for check_key in compliance_keys:
+        object_key = f"{city_id}/car_ride/{check_key}/{uuid.uuid4()}.pdf"
+        request(
+            "POST", f"{api}/storage/v1/object/service-area-compliance-evidence/{object_key}",
+            {**service_headers, "Content-Type": "application/pdf", "x-upsert": "false"},
+            fake_compliance_pdf, expected={200}
         )
-    }
+        compliance_evidence_paths.append(object_key)
+        compliance_checks[check_key] = {
+            "status": "approved",
+            "note": "Synthetic CI fixture only; not a real-world approval.",
+            "issuer": "TIMOVO disposable CI fixture",
+            "reference": f"CI-{run_tag}-{check_key}",
+            "evidence_object_key": object_key,
+            "effective_at": effective_at,
+            "expires_at": expires_at
+        }
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "INSERT INTO public.service_area_compliance "
          "(service_city_id,service_mode,checks,notes) "
-         "SELECT id,'car_ride',"
+         f"VALUES ('{city_id}','car_ride',"
          f"'{json.dumps(compliance_checks).replace(chr(39), chr(39)+chr(39))}'::jsonb,"
-         "'Synthetic CI fixture only; not a real-world approval.' "
-         "FROM public.service_cities WHERE city='Igbara-Odo' AND state='Ekiti' "
-         "AND country='Nigeria' "
+         "'Synthetic CI fixture only; not a real-world approval.') "
          "ON CONFLICT (service_city_id,service_mode) DO UPDATE "
          "SET checks=excluded.checks,notes=excluded.notes,updated_at=now()"],
         check=True, capture_output=True, text=True, timeout=20
