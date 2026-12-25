@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - "feat/vehicle-verification-foundation"
+      - "feat/passenger-saved-places-mainline"
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
@@ -22,6 +23,9 @@ on:
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/functions/admin-initiate-driver-payout/**"
+      - "scripts/test_payment_integrity.mjs"
 
 permissions:
   contents: read
@@ -60,6 +64,15 @@ jobs:
 
       - name: Type-check payment checkout Edge Function
         run: deno check supabase/functions/trip-payment-checkout/index.ts
+
+      - name: Type-check administrator refund Edge Function
+        run: deno check supabase/functions/admin-submit-trip-refund/index.ts
+
+      - name: Type-check driver payout Edge Function
+        run: deno check supabase/functions/admin-initiate-driver-payout/index.ts
+
+      - name: Test end-to-end payment, webhook, refund and payout contracts
+        run: node scripts/test_payment_integrity.mjs
 
       - name: Test payment checkout helpers
         run: deno test supabase/functions/trip-payment-checkout/checkout_helpers_test.ts
