@@ -1037,6 +1037,32 @@ def main():
          "Content-Type": "image/png", "x-upsert": "false"},
         fake_png, expected={200}
     )
+    # Diagnose each INSERT policy predicate under the exact driver's JWT.
+    parcel_claims = json.loads(base64.urlsafe_b64decode(users["driver"]["token"].split(".")[1] + "==="))
+    parcel_claims_sql = json.dumps(parcel_claims, separators=(",", ":")).replace("'", "''")
+    parcel_path_sql = parcel_evidence_path.replace("'", "''")
+    parcel_id_sql = parcel_booking_id.replace("'", "''")
+    parcel_driver_sql = driver_id.replace("'", "''")
+    parcel_diag_sql = (
+        "BEGIN; SELECT set_config('request.jwt.claims','" + parcel_claims_sql + "',true); "
+        "SET LOCAL ROLE authenticated; "
+        "SELECT auth.uid() AS auth_uid, '" + parcel_driver_sql + "'::uuid AS expected_driver, "
+        "private.timovo_session_is_active() AS session_active, "
+        "('" + parcel_driver_sql + "'::uuid=auth.uid()) AS driver_matches, "
+        "EXISTS(SELECT 1 FROM public.bookings b WHERE b.id='" + parcel_id_sql + "' "
+        "AND b.driver_id=auth.uid() AND b.service_type='express' "
+        "AND b.status IN ('accepted','arrived','in_progress')) AS booking_matches, "
+        "EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid()) AS is_admin, "
+        "('" + parcel_path_sql + "' LIKE '" + parcel_id_sql + "/' || auth.uid()::text || '/%') AS path_matches; "
+        "SELECT policyname, permissive, cmd, roles, with_check FROM pg_policies "
+        "WHERE schemaname='public' AND tablename='parcel_delivery_evidence'; ROLLBACK;"
+    )
+    parcel_diag = subprocess.run(
+        ["psql", db_url, "-X", "-A", "-F", "|", "-v", "ON_ERROR_STOP=1", "-c", parcel_diag_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+    print("PARCEL EVIDENCE INSERT DIAGNOSTIC:\\n" + parcel_diag.stdout.strip())
+
     _, evidence_insert, _ = rest(
         "POST", "parcel_delivery_evidence", users["driver"]["token"],
         {"booking_id": parcel_booking_id, "uploaded_by": driver_id,
