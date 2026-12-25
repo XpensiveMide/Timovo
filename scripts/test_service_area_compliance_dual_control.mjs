@@ -23,4 +23,5 @@ assert.match(migration,/grant execute on function public\.admin_verify_service_a
 assert.match(html,/admin_verify_service_area_compliance/);
 assert.match(html,/Record independent verification/);
 assert.match(html,/different administrator's independent verification/);
+assert.match(migration,/independent_verification/);
 console.log("Independent MFA service-area compliance review and dispatch-gate contracts passed.");
