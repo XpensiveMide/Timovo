@@ -22,7 +22,8 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!secret || !url || !anon || !service) return new Response(JSON.stringify({ error: "Refund service is not configured." }), { status: 503, headers });
-  if (!/^sk_(test|live)_/.test(secret) || (secret.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response(JSON.stringify({ error: "Refunds are locked until live payments are approved." }), { status: 503, headers });
+  const paystackKeyMode = /^sk_(test|live)_[A-Za-z0-9]+$/.exec(secret)?.[1];
+  if (!paystackKeyMode || (paystackKeyMode === "live" && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response(JSON.stringify({ error: "Refunds are locked until live payments are approved." }), { status: 503, headers });
 
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
@@ -109,6 +110,7 @@ Deno.serve(async (req) => {
     || tx?.currency !== claim.currency || !Number.isSafeInteger(Number(tx?.id))
     || !Number.isSafeInteger(Number(tx?.amount)) || Number(tx.amount) < Number(claim.amount_kobo)
     || !["success", "reversed"].includes(String(tx?.status ?? "").toLowerCase())
+    || tx?.domain !== paystackKeyMode
     || !validateRefundMatch(refundData, Number(tx.id), claim)) {
     await admin.from("trip_refund_requests").update({
       status: "needs_attention", provider_status: "provider_response_mismatch",
