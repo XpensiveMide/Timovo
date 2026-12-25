@@ -31,6 +31,18 @@ class BackupRunbookContractTests(unittest.TestCase):
         self.assertIn("auth.identities", self.runbook)
         self.assertNotIn("The Auth archive contains data-only records", self.runbook)
 
+    def test_supported_auth_route_is_separate_from_current_cli_dump(self):
+        self.assertIn("full dashboard", self.runbook)
+        self.assertIn("pg_dump", self.runbook)
+        self.assertIn("psql", self.runbook)
+        self.assertIn("not implemented by the current TIMOVO workflow", self.runbook)
+        self.assertIn("forced reauthentication", self.runbook)
+
+    def test_manual_workflow_branch_readiness_is_explicit(self):
+        self.assertIn("does not contain all helper scripts", self.runbook)
+        self.assertIn("not runnable from this recovery branch", self.runbook)
+        self.assertIn("Do not enable or dispatch it", self.runbook)
+
     def test_restore_is_not_misrepresented_as_complete(self):
         self.assertIn("not a certified disaster-recovery system", self.runbook)
         self.assertIn("actual encrypted archive format", self.runbook)
