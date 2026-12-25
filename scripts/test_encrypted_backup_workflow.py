@@ -36,7 +36,7 @@ def main() -> int:
         and "no auth account-data archive is currently produced" in runbook_text
         and "no production storage archive has been created" in runbook_text
     )
-    checks["runbook identifies Auth export as an unintegrated prototype"] = (
+    checks["Auth export prototype has offline tests but remains unintegrated"] = (\n        (Path(__file__).resolve().parent / "backup_supabase_auth_data.py").is_file()\n        and (Path(__file__).resolve().parent / "test_backup_supabase_auth_data.py").is_file()\n        and "backup_supabase_auth_data.py" not in source\n    )\n\n    checks["runbook identifies Auth export as an unintegrated prototype"] = (
         "unintegrated prototype" in runbook_text
         and "not called by the workflow" in runbook_text
         and "no auth account-data archive is currently produced" in runbook_text
