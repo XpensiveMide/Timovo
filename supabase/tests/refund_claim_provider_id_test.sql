@@ -99,6 +99,7 @@ end
 $auth_guards$;
 
 -- A request larger than the remaining refundable balance must fail closed.
+reset role;
 insert into public.trip_payment_attempts(
   id,booking_id,payer_id,provider,provider_reference,idempotency_key,amount,currency,status,amount_refunded
 ) values (
