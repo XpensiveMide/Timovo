@@ -12,6 +12,9 @@ Deno.serve(async(req:Request)=>{
  const token=(req.headers.get("Authorization")??"").match(/^Bearer\s+(.+)$/i)?.[1];const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),paystack=Deno.env.get("PAYSTACK_SECRET_KEY");
  if(!token||!url||!anon||!service)return reply({error:"Sign in required or payout service unavailable"},401,origin);
  if(!paystack)return reply({error:"Paystack transfer service is not configured. No transfer was initiated."},503,origin);
+ if(!/^sk_(test|live)_[A-Za-z0-9]+$/.test(paystack))return reply({error:"Paystack key format is invalid. No transfer was initiated."},503,origin);
+ const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
+ if(expectedDomain==="live"&&Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS")!=="true")return reply({error:"Live payouts are locked until live payments are explicitly approved."},503,origin);
  const user=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await user.auth.getUser(token);if(authError||!authData.user)return reply({error:"Session could not be verified"},401,origin);
  const {data:sessionOk,error:sessionError}=await user.rpc("timovo_validate_active_session");if(sessionError||sessionOk!==true)return reply({error:"Sign in again on this device"},401,origin);
@@ -45,7 +48,6 @@ Deno.serve(async(req:Request)=>{
  const verifyResponse=await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(transfer.reference)}`,{headers:{Authorization:`Bearer ${paystack}`},signal:AbortSignal.timeout(10000)}).catch(()=>null);
  if(!verifyResponse)return reply({status:"initiating",message:"Paystack accepted the transfer but verification timed out. The reference is locked; reconcile it in Paystack before retrying."},202,origin);
  const verified=await verifyResponse.json().catch(()=>({}));const tx=verified.data;
- const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
  if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||(tx?.domain&&tx.domain!==expectedDomain))
   return reply({status:"initiating",message:"Paystack verification did not match the submitted transfer. The reference is locked for manual reconciliation; no paid status was recorded."},202,origin);
  const providerStatus=String(tx?.status??"").toLowerCase();
