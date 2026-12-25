@@ -8,6 +8,15 @@ on:
       - "supabase/migrations/20261223190000_passenger_saved_places.sql"
       - "scripts/test_passenger_saved_places.mjs"
       - "scripts/test_passenger_booking_filters.mjs"
+      - "scripts/test_passenger_rewards_summary.mjs"
+      - "scripts/test_support_triage.mjs"
+      - "scripts/test_cancelled_booking_refund_visibility.mjs"
+      - "supabase/migrations/20261223103000_passenger_rewards_summary_read_model.sql"
+      - "supabase/migrations/20261215190000_create_secure_support_case_center.sql"
+      - "supabase/migrations/20261220101500_allow_partnership_support_category.sql"
+      - "supabase/migrations/20261220102000_accept_partnership_support_cases.sql"
+      - "supabase/migrations/20261221122148_paystack_refund_reconciliation_snapshot_history.sql"
+      - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
       - "scripts/test_passenger_saved_places_migration.py"
       - "scripts/test_motorcycle_parcel_delivery.mjs"
       - "scripts/test_private_parcel_evidence.mjs"
@@ -27,6 +36,15 @@ on:
       - "supabase/migrations/20261223190000_passenger_saved_places.sql"
       - "scripts/test_passenger_saved_places.mjs"
       - "scripts/test_passenger_booking_filters.mjs"
+      - "scripts/test_passenger_rewards_summary.mjs"
+      - "scripts/test_support_triage.mjs"
+      - "scripts/test_cancelled_booking_refund_visibility.mjs"
+      - "supabase/migrations/20261223103000_passenger_rewards_summary_read_model.sql"
+      - "supabase/migrations/20261215190000_create_secure_support_case_center.sql"
+      - "supabase/migrations/20261220101500_allow_partnership_support_category.sql"
+      - "supabase/migrations/20261220102000_accept_partnership_support_cases.sql"
+      - "supabase/migrations/20261221122148_paystack_refund_reconciliation_snapshot_history.sql"
+      - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
       - "scripts/test_passenger_saved_places_migration.py"
       - "scripts/test_motorcycle_parcel_delivery.mjs"
       - "scripts/test_private_parcel_evidence.mjs"
@@ -77,6 +95,12 @@ jobs:
         run: node scripts/test_passenger_saved_places.mjs
       - name: Test passenger booking history filters
         run: node scripts/test_passenger_booking_filters.mjs
+      - name: Verify passenger rewards dashboard and inactive-program safeguards
+        run: node scripts/test_passenger_rewards_summary.mjs
+      - name: Verify support privacy, triage and communications
+        run: node scripts/test_support_triage.mjs
+      - name: Verify cancelled-booking refund status visibility
+        run: node scripts/test_cancelled_booking_refund_visibility.mjs
       - name: Test motorcycle parcel delivery and recipient PIN lockout
         run: node scripts/test_motorcycle_parcel_delivery.mjs
       - name: Test private parcel evidence security
