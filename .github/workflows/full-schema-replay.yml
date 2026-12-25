@@ -26,6 +26,7 @@ on:
       - "scripts/test_rls_initplan_optimization.mjs"
       - "scripts/test_dispatch_service_area_gate.mjs"
       - "scripts/test_service_area_compliance_dual_control.mjs"
+      - "scripts/test_driver_service_area_readiness_rpc.mjs"
       - "scripts/test_parcel_acceptance_policy.mjs"
       - "scripts/test_trip_voice_notes_privacy.mjs"
       - "scripts/test_payment_integrity.mjs"
@@ -483,6 +484,10 @@ jobs:
           END
           $check$;
           SQL
+
+      - name: Test driver service-area readiness RPC privacy and fail-closed contracts
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_driver_service_area_readiness_rpc.mjs
 
       - name: Test passenger vehicle approval UI and security contract
         if: steps.source.outputs.available == 'true'
