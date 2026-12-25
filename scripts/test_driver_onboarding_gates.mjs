@@ -69,7 +69,10 @@ for (const term of [
   "Immediately pause new offers", "serious safety incident",
   "No real driver document review", "public bookings",
   "CAC incorporation certificate", "registered business objects",
-  "insurance and liability cover explicitly covering"
+  "insurance and liability cover explicitly covering",
+  "Ekiti — Ado-Ekiti", "Ondo — Akure", "Lagos — bounded pilot area only",
+  "Abuja FCT — bounded pilot area only", "Common hard gates",
+  "NIPOST CLRD", "FCTA Goods & Services"
 ]) assert.ok(runbook.toLowerCase().includes(term.toLowerCase()), "runbook coverage missing: " + term);
 
 console.log("TIMOVO driver onboarding, trip eligibility, expiry and independent market-compliance contract checks passed.");
