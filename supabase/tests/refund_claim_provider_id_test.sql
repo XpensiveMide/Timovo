@@ -69,7 +69,7 @@ begin
   if v_repeat->>'action' <> 'reconcile' or v_repeat->>'request_status' <> 'processing' then
     raise exception 'A repeated claim must be lookup-only after the first submission claim: %',v_repeat;
   end if;
-  if v_repeat->>'refund_reference' <> v_first->>'refund_reference' then
+  if (v_repeat->>'refund_reference') <> (v_first->>'refund_reference') then
     raise exception 'A repeated claim must preserve the original provider reference: first %, repeated %',v_first,v_repeat;
   end if;
 end
