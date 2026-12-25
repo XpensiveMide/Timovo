@@ -9001,7 +9001,7 @@ async function renderTripChat(container,bookingId){
    if(!entries.length){voiceList.textContent="No voice notes yet.";return;}
    for(const entry of entries.slice(0,30)){
     const path=bookingId+"/"+entry.folder+"/"+entry.file.name;
-    const signed=await db.storage.from("trip-voice-notes").createSignedUrl(path,3600);
+    const signed=await db.storage.from("trip-voice-notes").createSignedUrl(path,300);
     if(!isChatCurrent()||!container.isConnected)return;
     if(signed.error)continue;
     const item=document.createElement("div");item.style.cssText="padding:9px;margin:7px 0;border:1px solid #e5e9ee;border-radius:10px";
