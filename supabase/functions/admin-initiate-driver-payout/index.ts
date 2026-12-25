@@ -41,14 +41,14 @@ Deno.serve(async(req:Request)=>{
  const transferResponse=await fetch("https://api.paystack.co/transfer",{method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},body:JSON.stringify({source:"balance",amount:Number(transfer.amount_kobo),recipient:recipient.recipient_code,reference:transfer.reference,currency:"NGN",reason:transfer.purpose==="trip_earnings"?"TIMOVO verified driver trip earnings":"TIMOVO approved driver cancellation compensation"}),signal:AbortSignal.timeout(12000)}).catch(()=>null);
  if(!transferResponse)return reply({status:"initiating",message:"Paystack response timed out. This reference is locked against duplicate initiation; reconcile it in Paystack before retrying."},202,origin);
  const provider=await transferResponse.json().catch(()=>({}));
- if(!transferResponse.ok||provider.status!==true||provider.data?.reference!==transfer.reference||Number(provider.data?.amount)!==Number(transfer.amount_kobo)||provider.data?.currency!=="NGN"){
+ if(!transferResponse.ok||provider.status!==true||provider.data?.reference!==transfer.reference||Number(provider.data?.amount)!==Number(transfer.amount_kobo)||provider.data?.currency!=="NGN"||(provider.data?.domain&&provider.data.domain!==expectedDomain)){
   await admin.rpc("record_paystack_driver_transfer_event",{p_reference:transfer.reference,p_status:"rejected",p_transfer_code:String(provider.data?.transfer_code??""),p_verified_at:new Date().toISOString(),p_failure_reason:String(provider.message??"Paystack rejected transfer").slice(0,500)});
   return reply({error:"Paystack rejected the transfer request. No paid status was recorded.",providerMessage:String(provider.message??"Transfer rejected")},502,origin);
  }
  const verifyResponse=await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(transfer.reference)}`,{headers:{Authorization:`Bearer ${paystack}`},signal:AbortSignal.timeout(10000)}).catch(()=>null);
  if(!verifyResponse)return reply({status:"initiating",message:"Paystack accepted the transfer but verification timed out. The reference is locked; reconcile it in Paystack before retrying."},202,origin);
  const verified=await verifyResponse.json().catch(()=>({}));const tx=verified.data;
- if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||(tx?.domain&&tx.domain!==expectedDomain))
+ if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||tx?.domain!==expectedDomain)
   return reply({status:"initiating",message:"Paystack verification did not match the submitted transfer. The reference is locked for manual reconciliation; no paid status was recorded."},202,origin);
  const providerStatus=String(tx?.status??"").toLowerCase();
  if(!["pending","otp","success","failed","reversed"].includes(providerStatus))return reply({status:"initiating",message:"Paystack returned a status requiring manual reconciliation. No paid status was recorded."},202,origin);
