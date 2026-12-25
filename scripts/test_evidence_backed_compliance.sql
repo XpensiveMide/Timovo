@@ -33,7 +33,9 @@ create table public.service_area_compliance_audit(
  service_mode text not null,
  checks jsonb not null,notes text not null,changed_by uuid not null,changed_at timestamptz not null default now()
 );
+insert into storage.buckets values('service-area-compliance-evidence','service-area-compliance-evidence',false,10485760,array['application/pdf','image/jpeg','image/png']);
 \i supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql
+\i supabase/migrations/20261226020000_private_compliance_evidence_storage.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111');
 insert into public.admin_users values ('11111111-1111-4111-8111-111111111111');
