@@ -27,8 +27,8 @@ create table public.bookings(
  id uuid primary key,city text,state text,service_type text,vehicle_type text,status text,
  driver_id uuid,vehicle_id uuid
 );
-create or replace function public.driver_has_current_license(uuid) returns boolean language sql stable as $ select true $;
-create or replace function public.vehicle_has_current_documents(uuid) returns boolean language sql stable as $ select true $;
+create or replace function public.driver_has_current_license(uuid) returns boolean language sql stable as $fn$ select true $fn$;
+create or replace function public.vehicle_has_current_documents(uuid) returns boolean language sql stable as $fn$ select true $fn$;
 create table public.service_cities(id uuid primary key,country text,city text,state text,is_active boolean);
 create table public.service_area_compliance(
  id uuid primary key default gen_random_uuid(),
@@ -50,14 +50,14 @@ insert into storage.buckets values('service-area-compliance-evidence','service-a
 \i supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql
 \i supabase/migrations/20261226020000_private_compliance_evidence_storage.sql
 create or replace function private.timovo_service_area_dispatch_approved(p_city text,p_state text,p_service_mode text)
-returns boolean language sql stable as $
+returns boolean language sql stable as $fn$
  select exists(
   select 1 from public.service_cities c
   where c.country='Nigeria' and c.is_active
     and lower(c.city)=lower(p_city) and lower(c.state)=lower(p_state)
     and coalesce((private.timovo_service_area_compliance_snapshot(c.id,p_service_mode)->>'ready')::boolean,false)
  )
-$;
+$fn$;
 \i supabase/migrations/20261226030000_recheck_compliance_at_online_and_trip_start.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111');
