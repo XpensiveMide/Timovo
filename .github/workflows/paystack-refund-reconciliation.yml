@@ -31,6 +31,7 @@ on:
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/functions/admin-initiate-driver-payout/**"
       - "supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql"
+      - "supabase/tests/paystack_refund_webhook_transitions_test.sql"
       - "supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql"
       - "scripts/test_payment_integrity.mjs"
       - "deno.json"
