@@ -5,7 +5,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = ''
+set search_path to ''
 as $$
 declare
   v_driver public.drivers%rowtype;
