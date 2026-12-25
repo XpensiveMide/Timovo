@@ -9,6 +9,7 @@ on:
       - 'scripts/test_passenger_vehicle_approval_contract.mjs'
       - 'scripts/test_booking_to_trip_lifecycle_contract.mjs'
       - 'scripts/test_motorcycle_parcel_lifecycle_contract.mjs'
+      - 'scripts/test_driver_dispatch_readiness_contract.mjs'
       - '.github/workflows/passenger-vehicle-approval-contract.yml'
   workflow_dispatch:
 
@@ -29,3 +30,4 @@ jobs:
           node scripts/test_passenger_vehicle_approval_contract.mjs
           node scripts/test_booking_to_trip_lifecycle_contract.mjs
           node scripts/test_motorcycle_parcel_lifecycle_contract.mjs
+          node scripts/test_driver_dispatch_readiness_contract.mjs
