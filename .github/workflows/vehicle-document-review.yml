@@ -2,7 +2,7 @@ name: Vehicle document review MFA fixture tests
 
 on:
   push:
-    branches: [feat/vehicle-verification-foundation]
+    branches: [feat/vehicle-verification-foundation, feat/passenger-saved-places-mainline]
     paths:
       - 'supabase/migrations/202612100011_serialize_driver_document_review.sql'
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
