@@ -510,7 +510,7 @@ def main():
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "BEGIN; "
          "ALTER TABLE public.drivers DISABLE TRIGGER USER; "
-         f"UPDATE public.drivers SET verification_status='approved', is_available=true, "
+         f"UPDATE public.drivers SET verification_status='approved', is_available=false, "
          f"operating_state='Ekiti', operating_city='Igbara-Odo' WHERE id='{driver_id}'; "
          "ALTER TABLE public.drivers ENABLE TRIGGER USER; "
          "ALTER TABLE public.vehicles DISABLE TRIGGER USER; "
@@ -528,6 +528,7 @@ def main():
          f"('{vehicle_id}','{driver_id}','vehicle_registration','{driver_id}/{vehicle_id}/ci-registration.pdf','approved',NULL), "
          f"('{vehicle_id}','{driver_id}','insurance','{driver_id}/{vehicle_id}/ci-insurance.pdf','approved',CURRENT_DATE + 365); "
          "ALTER TABLE public.vehicle_verification_documents ENABLE TRIGGER USER; "
+         f"UPDATE public.drivers SET is_available=true WHERE id='{driver_id}'; "
          f"INSERT INTO public.driver_presence(driver_id,latitude,longitude,updated_at) "
          f"VALUES ('{driver_id}',7.51,5.06,now()) "
          "ON CONFLICT (driver_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,updated_at=now(); "
