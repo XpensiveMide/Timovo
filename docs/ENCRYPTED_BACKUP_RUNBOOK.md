@@ -22,7 +22,7 @@ The file `scripts/backup_supabase_auth_data.py` exists as an unintegrated protot
 
 The Supabase CLI `supabase db dump` command excludes managed schemas including `auth` and `storage`. It must not be represented as an export of Auth users, password hashes, identities, MFA factors, sessions, Storage metadata, or Storage objects. The CLI also requires explicit modes for data-only and role-only output; the workflow uses these for the application database exports.
 
-Supabase's current Auth migration guidance says the Auth schema, including users and hashed passwords, can be migrated using a full dashboard `.backup` or SQL export/import via `pg_dump` and `psql`. That guidance does not mean TIMOVO's current workflow performs such an export. A dedicated Auth export is not implemented here and must not be improvised by querying password hashes or relying on undocumented import paths.
+Supabase's current Auth migration guidance says the Auth schema, including users and hashed passwords, can be migrated using a full dashboard `.backup` or SQL export/import via `pg_dump` and `psql`. That guidance does not mean TIMOVO's current workflow performs such an export. The branch contains an unintegrated prototype, `scripts/backup_supabase_auth_data.py`, that invokes `pg_dump --data-only --schema=auth`; it has no committed offline tests, is not called by the workflow, and has not been validated by an isolated restore. Do not rely on it as operational Auth recovery, and do not improvise by querying password hashes or relying on undocumented import paths.
 
 Auth continuity requires separate validation:
 - Restore into a disposable Supabase project with a compatible Auth schema version.
