@@ -5319,7 +5319,20 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 </div>
 <div id="parcelDetails" class="panel hidden" style="margin:8px 0;padding:14px;border:1px solid #dce4df">
  <h3 style="margin:0 0 5px">Motorcycle parcel details</h3>
- <p class="muted">TIMOVO Express is for eligible parcels carried by an approved motorcycle rider. Maximum 20 kg and 60 cm per side. Declared value is not an insurance guarantee. Restricted or dangerous items are not accepted.</p>
+ <p class="muted">TIMOVO Express is for eligible parcels carried by an approved motorcycle rider. Maximum 20 kg and 60 cm per side. Declared value is recorded for handling and claims context; it is not an insurance guarantee. Acceptance policy: TIMOVO-EXPRESS-PARCEL-2026-12-25-v1.</p>
+ <details class="muted" style="margin:8px 0 12px">
+  <summary style="cursor:pointer;font-weight:700">Items TIMOVO Express cannot carry</summary>
+  <ul style="padding-left:20px">
+   <li>Firearms, ammunition, weapons, explosives and fireworks.</li>
+   <li>Illegal drugs, controlled substances and unlawful medicines.</li>
+   <li>Flammable, corrosive, toxic, radioactive, infectious or other hazardous materials.</li>
+   <li>Stolen goods, counterfeit goods, contraband and items prohibited by law.</li>
+   <li>Cash, negotiable instruments, precious metals and precious stones.</li>
+   <li>Live animals, human remains, and items requiring refrigeration or temperature-controlled transport.</li>
+   <li>Any item unsafe for motorcycle carriage or outside the 20 kg / 60 cm limits.</li>
+  </ul>
+  <p>When uncertain, do not submit the parcel. Contact TIMOVO support first. TIMOVO may refuse or stop a parcel that appears unsafe, restricted or inaccurately declared.</p>
+ </details>
  <div class="row">
   <div class="field"><label for="parcelRecipientName">RECIPIENT NAME</label><input id="parcelRecipientName" maxlength="80" autocomplete="name" placeholder="Who will receive it?"></div>
   <div class="field"><label for="parcelRecipientPhone">RECIPIENT PHONE</label><input id="parcelRecipientPhone" type="tel" maxlength="18" inputmode="tel" autocomplete="tel" placeholder="08012345678"></div>
@@ -5339,7 +5352,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
   <div class="field"><label for="parcelInstructions">HANDLING INSTRUCTIONS (OPTIONAL)</label><input id="parcelInstructions" maxlength="300" placeholder="e.g. Keep upright"></div>
  </div>
  <label style="display:flex;gap:9px;align-items:flex-start;margin:8px 0"><input id="parcelFragile" type="checkbox" style="width:auto;margin:2px 0"><span>Handle as fragile</span></label>
- <label style="display:flex;gap:9px;align-items:flex-start;margin:8px 0"><input id="parcelRestrictedAck" type="checkbox" style="width:auto;margin:2px 0"><span>I confirm this parcel contains no prohibited, dangerous, illegal or restricted items, and the description and declared value are accurate.</span></label>
+ <label style="display:flex;gap:9px;align-items:flex-start;margin:8px 0"><input id="parcelRestrictedAck" type="checkbox" style="width:auto;margin:2px 0"><span>I have read TIMOVO Express parcel acceptance policy v1. I confirm this parcel contains no prohibited, dangerous, illegal or restricted items, and its description, dimensions, weight and declared value are accurate.</span></label>
 </div>
 <div class="field">
 <label for="scheduledAt">Pickup date and time (Nigeria time · WAT · optional)</label>
