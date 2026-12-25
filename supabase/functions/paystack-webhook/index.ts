@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     );
     if (amountKobo == null) return new Response("Refund amount or currency mismatch", { status: 400 });
     const allowedStatuses = ["requested", "approved", "processing", "pending", "needs_attention", "failed", "processed"];
-    let requestQuery = admin.from("trip_refund_requests").select("id,amount,provider_refund_id")
+    let requestQuery = admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
       .eq("payment_attempt_id", attempt.id);
     const refundReference = String(data.refund_reference ?? data.reference ?? "");
     if (refundReference) requestQuery = requestQuery.eq("provider_refund_reference", refundReference);
