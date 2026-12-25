@@ -2,7 +2,7 @@ name: TIMOVO FairFare engine and route contract tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/passenger-saved-places-mainline]
     paths:
       - 'fairfare-engine.js'
       - 'fairfare-route-contract.js'
