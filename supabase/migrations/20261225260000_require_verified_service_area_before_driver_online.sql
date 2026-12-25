@@ -133,19 +133,23 @@ do $schedule$
 declare
   v_job_id bigint;
 begin
-  select jobid into v_job_id
-    from cron.job
-   where jobname = 'timovo-disable-drivers-without-verified-service-area'
-   limit 1;
+  -- Supabase production has pg_cron enabled. Some disposable local stacks
+  -- omit the extension, so keep the trigger/function migration replayable there.
+  if pg_catalog.to_regclass('cron.job') is not null then
+    select jobid into v_job_id
+      from cron.job
+     where jobname = 'timovo-disable-drivers-without-verified-service-area'
+     limit 1;
 
-  if v_job_id is not null then
-    perform cron.unschedule(v_job_id);
+    if v_job_id is not null then
+      perform cron.unschedule(v_job_id);
+    end if;
+
+    perform cron.schedule(
+      'timovo-disable-drivers-without-verified-service-area',
+      '* * * * *',
+      'select private.disable_online_drivers_without_verified_service_area();'
+    );
   end if;
-
-  perform cron.schedule(
-    'timovo-disable-drivers-without-verified-service-area',
-    '* * * * *',
-    'select private.disable_online_drivers_without_verified_service_area();'
-  );
 end;
 $schedule$;
