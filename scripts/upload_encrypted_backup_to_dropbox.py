@@ -84,7 +84,7 @@ def verify_response(result, destination: str, expected_size: int, expected_hash:
 def verify_gpg_encrypted(path: Path) -> bool:
     try:
         result = subprocess.run(
-            ["gpg", "--batch", "--list-packets", str(path)],
+            ["gpg", "--batch", "--list-only", "--list-packets", str(path)],
             check=False, capture_output=True, text=True, timeout=30,
         )
     except (OSError, subprocess.TimeoutExpired):
