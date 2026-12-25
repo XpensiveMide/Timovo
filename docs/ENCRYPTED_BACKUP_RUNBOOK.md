@@ -29,6 +29,22 @@ The workflow encrypts these files with GnuPG AES-256, verifies decryption/conten
 
 Supabase-managed schemas are excluded by the standard CLI database dump path. Do not replace the supported CLI export with an unfiltered raw `pg_dump` as a shortcut. Do not query password hashes through ad hoc SQL or rely on undocumented Auth import methods.
 
+### Supported Auth recovery route and signing-key consequences
+
+Supabase's current Auth migration guidance says the full `auth` schema, including users and hashed passwords, can be migrated using a full dashboard `.backup` or SQL export/import with `pg_dump` and `psql`. This is a separate, documented Auth-schema migration route; it is **not** implemented by the current TIMOVO workflow's standard `supabase db dump` commands. Before using it, validate a compatible, isolated Supabase target and confirm the exact supported schema/extension versions. Never extract password hashes manually or print account rows in CI logs.
+
+A new project's signing keys affect continuity: with a different signing key, existing access tokens become invalid and users must sign in again. Supabase documents that its newer asymmetric signing keys cannot be exported/reused as a private key. The safe default for a recovery drill is therefore to prove account/password migration and explicitly test forced reauthentication, not to promise session continuity. Legacy JWT-secret reuse has separate operational consequences, including regeneration of anon and service-role API keys; do not attempt it without a separately approved key-rotation plan.
+
+Supabase's newer “Restore to a new project” clone is documented as beta and requires a paid plan with physical backups enabled. It is not assumed available for TIMOVO's current no-budget recovery work. A clone also requires manual reconfiguration of Storage objects/settings, Auth settings/API keys, Edge Functions, Realtime and other project settings.
+
+References: [Supabase Auth user migration](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects), [Supabase CLI backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore), [Supabase restore to a new project](https://supabase.com/docs/guides/platform/clone-project).
+
+### Branch readiness finding
+
+The recovery branch `feat/passenger-saved-places-mainline` currently contains the manual backup workflow but does not contain all helper scripts that workflow invokes (including the CLI-export verifier, Storage archive/export helpers, and Dropbox uploader). Those helper files exist on the separate `feature/encrypted-production-backups` branch, not this recovery branch. In addition, that branch's `verify_supabase_cli_backup.py` currently expects `auth.users` and `auth.identities` COPY records in `data.sql`, even though the standard Supabase CLI dump excludes the managed `auth` schema. This is an internal inconsistency that must be corrected before those helpers can be safely integrated.
+
+Consequently, the manual workflow is **not runnable from this recovery branch as currently checked out**, independently of its approval gate. Do not enable or dispatch it. Porting helper scripts is not a substitute for fixing the Auth export design and proving a full isolated restore.
+
 ## Safety rules
 
 - Never test restoration over the live TIMOVO project.
