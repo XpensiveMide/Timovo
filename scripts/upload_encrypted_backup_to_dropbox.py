@@ -49,6 +49,8 @@ def dropbox_request(endpoint: str, token: str, data: bytes, api_arg=None):
             raw = response.read()
     except (HTTPError, URLError, TimeoutError, OSError):
         raise DropboxUploadError("Dropbox upload request failed") from None
+    if not raw:
+        return {}
     try:
         return json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
