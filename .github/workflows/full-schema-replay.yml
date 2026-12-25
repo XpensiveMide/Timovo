@@ -167,6 +167,7 @@ jobs:
             20261225200000_require_independent_service_area_compliance_verification.sql \
             20261225210000_version_motorcycle_parcel_acceptance_policy.sql \
             20261225220000_require_parcel_policy_version_at_booking.sql
+            20261225230000_require_active_session_for_fairfare_route_quota.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -363,6 +364,17 @@ jobs:
                 OR has_function_privilege('anon','public.customer_create_motorcycle_parcel_booking(text,text,text,text,double precision,double precision,double precision,double precision,timestamptz,text,text,numeric,numeric,numeric,numeric,numeric,boolean,text,boolean,text,text,text)','EXECUTE') THEN
                 RAISE EXCEPTION 'Parcel booking must require the current acceptance policy version';
               END IF;
+              IF to_regprocedure('public.fairfare_consume_route_quota()') IS NULL
+                OR has_function_privilege('anon','public.fairfare_consume_route_quota()','EXECUTE')
+                OR NOT has_function_privilege('authenticated','public.fairfare_consume_route_quota()','EXECUTE') THEN
+                RAISE EXCEPTION 'FairFare route quota RPC grants or function signature are incorrect';
+              END IF;
+              SELECT pg_get_functiondef('public.fairfare_consume_route_quota()'::regprocedure)
+                INTO fairfare_quota_def;
+              IF position('private.timovo_session_is_active()' in lower(fairfare_quota_def)) = 0
+                OR position('v_user_id is null' in lower(fairfare_quota_def)) = 0 THEN
+                RAISE EXCEPTION 'FairFare direct quota RPC must require an active authenticated session';
+              END IF;
               IF NOT EXISTS (SELECT 1 FROM storage.buckets
                 WHERE id='trip-voice-notes' AND public=false
                   AND file_size_limit BETWEEN 1 AND 5242880) THEN
@@ -406,6 +418,7 @@ jobs:
           DO $check$
           DECLARE
             table_rls boolean;
+            fairfare_quota_def text;
           BEGIN
             SELECT c.relrowsecurity INTO table_rls
             FROM pg_class c WHERE c.oid='public.trip_no_show_reports'::regclass;
