@@ -148,6 +148,9 @@ jobs:
             20261223160000_evidence_based_trip_no_show_disputes.sql \
             20261223170000_advanced_platform_foundations.sql \
             20261223180000_optimize_auth_rls_initplans.sql \
+            20261223110000_private_parcel_delivery_evidence.sql \
+            20261223111000_fix_parcel_evidence_metadata_insert_policy.sql \
+            20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql \
             20261223190000_passenger_saved_places.sql \
             20261223200000_gate_parcel_proof_until_delivery.sql \
             20261223210000_fix_parcel_recipient_phone_constraint.sql
@@ -562,3 +565,5 @@ jobs:
 # Capture synthetic Storage object owner metadata and effective policy predicates.
 
 # Re-run with focused parcel evidence INSERT policy diagnostics.
+
+# Replay the parcel evidence insert-policy correction before testing its RLS path.
