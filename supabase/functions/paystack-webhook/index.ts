@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
     // A provider ID may arrive before the API response has persisted it. Match
     // one open request only when its exact amount is unique and no saved ID conflicts.
     if (!requests?.length && !requestError && !refundReference && data.id != null) {
-      const fallback = await admin.from("trip_refund_requests").select("id,amount,provider_refund_id")
+      const fallback = await admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
         .eq("payment_attempt_id", attempt.id).in("status", ["processing", "pending", "needs_attention"])
         .order("created_at", { ascending: false }).limit(100);
       if (fallback.error) return new Response("Could not locate refund request", { status: 500 });
