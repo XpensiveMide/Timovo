@@ -26,6 +26,7 @@ on:
       - "scripts/test_rls_initplan_optimization.mjs"
       - "scripts/test_dispatch_service_area_gate.mjs"
       - "scripts/test_service_area_compliance_dual_control.mjs"
+      - "scripts/test_parcel_acceptance_policy.mjs"
       - "scripts/test_payment_integrity.mjs"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/trip-payment-checkout/**"
@@ -160,7 +161,8 @@ jobs:
             20261223190000_passenger_saved_places.sql \
             20261223200000_gate_parcel_proof_until_delivery.sql \
             20261223210000_fix_parcel_recipient_phone_constraint.sql \
-            20261225200000_require_independent_service_area_compliance_verification.sql
+            20261225200000_require_independent_service_area_compliance_verification.sql \
+            20261225210000_version_motorcycle_parcel_acceptance_policy.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
@@ -569,6 +571,10 @@ jobs:
           node scripts/test_motorcycle_parcel_delivery.mjs
           node scripts/test_private_parcel_evidence.mjs
           node scripts/test_structured_parcel_claims.mjs
+
+      - name: Test versioned Express parcel acceptance policy
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_parcel_acceptance_policy.mjs
 
       - name: Test launch readiness, safety compliance and dispatch gates
         if: steps.source.outputs.available == 'true'
