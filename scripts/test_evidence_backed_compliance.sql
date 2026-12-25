@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 create role anon;
 create role authenticated;
+create role service_role;
 create schema auth;
 create schema private;
 create schema storage;
