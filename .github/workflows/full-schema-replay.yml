@@ -27,6 +27,7 @@ on:
       - "scripts/test_dispatch_service_area_gate.mjs"
       - "scripts/test_service_area_compliance_dual_control.mjs"
       - "scripts/test_parcel_acceptance_policy.mjs"
+      - "scripts/test_trip_voice_notes_privacy.mjs"
       - "scripts/test_payment_integrity.mjs"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/trip-payment-checkout/**"
@@ -353,6 +354,21 @@ jobs:
                 WHERE table_schema='public' AND table_name='booking_parcel_specs' AND column_name='restricted_items_acknowledged_at') THEN
                 RAISE EXCEPTION 'Versioned parcel acceptance acknowledgement fields are missing';
               END IF;
+              IF NOT EXISTS (SELECT 1 FROM storage.buckets
+                WHERE id='trip-voice-notes' AND public=false
+                  AND file_size_limit BETWEEN 1 AND 5242880) THEN
+                RAISE EXCEPTION 'Trip voice-note bucket must be private and limited to 5 MB';
+              END IF;
+              IF NOT EXISTS (SELECT 1 FROM pg_policies
+                WHERE schemaname='storage' AND tablename='objects'
+                  AND cmd IN ('SELECT','ALL')
+                  AND coalesce(qual,'') ILIKE '%trip-voice-notes%')
+                OR NOT EXISTS (SELECT 1 FROM pg_policies
+                WHERE schemaname='storage' AND tablename='objects'
+                  AND cmd IN ('INSERT','ALL')
+                  AND coalesce(with_check,'') ILIKE '%trip-voice-notes%') THEN
+                RAISE EXCEPTION 'Trip voice-note Storage must have participant-scoped read and upload policies';
+              END IF;
             END
             \$\$;
           "
@@ -566,6 +582,10 @@ jobs:
       - name: Test passenger booking, driver availability, FairFare and trip chat
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_core_trip_flow_contract.mjs
+
+      - name: Test private trip voice notes and short-lived links
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_trip_voice_notes_privacy.mjs
 
       - name: Test expiring and revocable public trip-share security
         if: steps.source.outputs.available == 'true'
