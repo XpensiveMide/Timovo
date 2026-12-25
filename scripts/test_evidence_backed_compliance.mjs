@@ -21,6 +21,7 @@ assert.match(migration,/create or replace function private\.timovo_service_area_
 assert.match(migration,/private\.timovo_compliance_check_is_current/);
 assert.match(snapshot,/private\.timovo_service_area_compliance_snapshot/);
 assert.match(dispatchMigration,/timovo_driver_has_compliant_online_service/);
+assert.match(dispatchMigration,/lower\(btrim\(v\.vehicle_type\)\)='motorcycle'/);
 assert.match(dispatchMigration,/timovo_guard_driver_online_compliance/);
 assert.match(dispatchMigration,/timovo_guard_trip_start_service_area/);
 assert.match(dispatchMigration,/old\.status='arrived' and new\.status='in_progress'/);
