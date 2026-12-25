@@ -1,0 +1,93 @@
+\\set ON_ERROR_STOP on
+create role anon;
+create role authenticated;
+create schema auth;
+create schema private;
+create table auth.users(id uuid primary key);
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
+$$;
+create or replace function private.timovo_session_is_active() returns boolean language sql stable as $$ select true $$;
+create table public.admin_users(user_id uuid primary key references auth.users(id));
+create table public.service_cities(id uuid primary key,country text,city text,state text,is_active boolean);
+create table public.service_area_compliance(
+ id uuid primary key default gen_random_uuid(),
+ service_city_id uuid not null references public.service_cities(id) on delete cascade,
+ service_mode text not null check(service_mode in ('car_ride','motorcycle_parcel')),
+ checks jsonb not null default '{}'::jsonb,
+ notes text not null default '',
+ updated_by uuid,
+ updated_at timestamptz not null default now(),
+ unique(service_city_id,service_mode)
+);
+create table public.service_area_compliance_audit(
+ id uuid primary key default gen_random_uuid(),
+ service_city_id uuid not null references public.service_cities(id) on delete cascade,
+ service_mode text not null,
+ checks jsonb not null,notes text not null,changed_by uuid not null,changed_at timestamptz not null default now()
+);
+\\i supabase/migrations/20261226010000_evidence_backed_service_area_compliance.sql
+
+insert into auth.users values ('11111111-1111-4111-8111-111111111111');
+insert into public.admin_users values ('11111111-1111-4111-8111-111111111111');
+insert into public.service_cities values ('22222222-2222-4222-8222-222222222222','Nigeria','Ado-Ekiti','Ekiti',true);
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select set_config('request.jwt.claims','{"aal":"aal2"}',false);
+
+do $$
+declare
+  checks jsonb;
+  result jsonb;
+  ready boolean;
+  events_count integer;
+begin
+  select jsonb_object_agg(k,jsonb_build_object(
+    'status','approved','note','Verified by compliance reviewer',
+    'issuer','Ekiti State authority','reference','PERMIT-2026-001',
+    'evidence_object_key','compliance/ado-ekiti/permit-001.pdf',
+    'effective_at',to_char(now()-interval '1 day','YYYY-MM-DD"T"HH24:MI:SSOF'),
+    'expires_at',to_char(now()+interval '30 days','YYYY-MM-DD"T"HH24:MI:SSOF')
+  )) into checks
+  from unnest(array['legal_authority','local_permits','insurance_liability','driver_verification',
+    'vehicle_roadworthiness','safety_plan','emergency_response','customer_support']) k;
+
+  result:=public.admin_upsert_service_area_compliance(
+    '22222222-2222-4222-8222-222222222222','car_ride',checks,'test compliance register'
+  );
+  if result->>'events_appended'<>'8' then raise exception 'Expected eight appended events'; end if;
+  select (private.timovo_service_area_compliance_snapshot(
+    '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
+  if ready is distinct from true then raise exception 'Valid current evidence should make snapshot ready'; end if;
+  select count(*) into events_count from public.service_area_compliance_events;
+  if events_count<>8 then raise exception 'Expected eight audit events, got %',events_count; end if;
+
+  checks:=jsonb_set(checks,'{local_permits,expires_at}',to_jsonb(to_char(now()-interval '1 day','YYYY-MM-DD"T"HH24:MI:SSOF')));
+  perform public.admin_upsert_service_area_compliance(
+    '22222222-2222-4222-8222-222222222222','car_ride',checks,'expired permit regression'
+  );
+  select (private.timovo_service_area_compliance_snapshot(
+    '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
+  if ready is distinct from false then raise exception 'Expired evidence must fail closed'; end if;
+
+  checks:=jsonb_set(checks,'{local_permits,status}',to_jsonb('suspended'::text));
+  checks:=jsonb_set(checks,'{local_permits,note}',to_jsonb('Permit suspended by authority'::text));
+  perform public.admin_upsert_service_area_compliance(
+    '22222222-2222-4222-8222-222222222222','car_ride',checks,'suspension regression'
+  );
+  select (private.timovo_service_area_compliance_snapshot(
+    '22222222-2222-4222-8222-222222222222','car_ride')->>'ready')::boolean into ready;
+  if ready is distinct from false then raise exception 'Suspended evidence must fail closed'; end if;
+  select count(*) into events_count from public.service_area_compliance_events where new_status='suspended';
+  if events_count<>1 then raise exception 'Suspension event was not recorded'; end if;
+
+  begin
+    update public.service_area_compliance_events set reason='tampered' where check_key='legal_authority';
+    raise exception 'Expected append-only mutation to be rejected';
+  exception when others then
+    if sqlerrm='Expected append-only mutation to be rejected' then raise; end if;
+  end;
+end $$;
+select 'Evidence-backed compliance database integration checks passed.' as result;
