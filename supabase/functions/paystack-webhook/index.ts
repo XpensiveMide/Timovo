@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     );
     if (amountKobo == null) return new Response("Refund amount or currency mismatch", { status: 400 });
     const allowedStatuses = ["requested", "approved", "processing", "pending", "needs_attention", "failed", "processed"];
-    let requestQuery = admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
+    let requestQuery = admin.from("trip_refund_requests").select("id,amount,provider_refund_id")
       .eq("payment_attempt_id", attempt.id);
     const refundReference = String(data.refund_reference ?? data.reference ?? "");
     if (refundReference) requestQuery = requestQuery.eq("provider_refund_reference", refundReference);
@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
     // A provider ID may arrive before the API response has persisted it. Match
     // one open request only when its exact amount is unique and no saved ID conflicts.
     if (!requests?.length && !requestError && !refundReference && data.id != null) {
-      const fallback = await admin.from("trip_refund_requests").select("id,status,amount,provider_refund_id")
+      const fallback = await admin.from("trip_refund_requests").select("id,amount,provider_refund_id")
         .eq("payment_attempt_id", attempt.id).in("status", ["processing", "pending", "needs_attention"])
         .order("created_at", { ascending: false }).limit(100);
       if (fallback.error) return new Response("Could not locate refund request", { status: 500 });
@@ -149,31 +149,19 @@ Deno.serve(async (req) => {
     if (!requests?.length) return new Response("Refund request not found", { status: 404 });
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
-    // needs_attention can return to processing after a Paystack retry.
-    // Processed remains terminal; stale pending events cannot roll states back.
-    const allowedRefundTransitions: Record<string, string[]> = {
-      requested: ["pending", "processing", "needs_attention", "failed", "processed"],
-      approved: ["pending", "processing", "needs_attention", "failed", "processed"],
-      processing: ["needs_attention", "failed", "processed"],
-      pending: ["processing", "needs_attention", "failed", "processed"],
-      needs_attention: ["processing", "failed", "processed"],
-      failed: ["processed"],
-      processed: [],
-    };
-    if (request.status !== refundStatus &&
-        !(allowedRefundTransitions[request.status] ?? []).includes(refundStatus)) {
-      return new Response("Stale or invalid refund event ignored", { status: 200 });
+    const { data: transition, error: transitionError } = await admin.rpc("apply_verified_paystack_refund_event", {
+      p_request_id: request.id,
+      p_status: refundStatus,
+      p_provider_status: String(data.status ?? refundStatus),
+      p_provider_refund_id: data.id == null ? null : String(data.id),
+      p_provider_refund_reference: refundReference || null,
+      p_processed_at: refundStatus === "processed" ? (data.refunded_at ?? new Date().toISOString()) : null,
+    });
+    if (transitionError) return new Response("Could not atomically apply verified refund event", { status: 500 });
+    if (transition !== "updated" && transition !== "unchanged" && transition !== "stale") {
+      return new Response("Unexpected refund transition result", { status: 500 });
     }
-    const update: Record<string, unknown> = {
-      status: refundStatus, provider_status: String(data.status ?? refundStatus),
-      updated_at: new Date().toISOString(),
-    };
-    if (data.id != null) update.provider_refund_id = String(data.id);
-    if (refundReference) update.provider_refund_reference = refundReference;
-    if (refundStatus === "processed") update.processed_at = data.refunded_at ?? new Date().toISOString();
-    const { error: updateError } = await admin.from("trip_refund_requests").update(update)
-      .eq("id", request.id).neq("status", "processed");
-    if (updateError) return new Response("Could not update refund status", { status: 500 });
+    if (transition === "stale") return new Response("Stale or invalid refund event ignored", { status: 200 });
 
     if (refundStatus === "processed") {
       let providerTotals;
