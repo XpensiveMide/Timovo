@@ -23,7 +23,8 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!secretKey || !supabaseUrl || !serviceKey) return new Response("Not configured", { status: 503 });
-  if (!/^sk_(test|live)_/.test(secretKey) || (secretKey.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response("Payments are locked until live launch is approved.", { status: 503 });
+  const paystackKeyMode = /^sk_(test|live)_[A-Za-z0-9]+$/.exec(secretKey)?.[1];
+  if (!paystackKeyMode || (paystackKeyMode === "live" && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response("Payments are locked until live launch is approved.", { status: 503 });
 
   const raw = new Uint8Array(await req.arrayBuffer());
   const newSignature = req.headers.get("Paystack-Signature");
@@ -73,12 +74,12 @@ Deno.serve(async (req) => {
     const verification = await verifyResponse.json().catch(() => ({}));
     const tx = verification?.data;
     const expectedStatus = transferEvents[event.event];
-    const expectedDomain = secretKey.startsWith("sk_live_") ? "live" : "test";
+    const expectedDomain = paystackKeyMode === "live" ? "live" : "test";
     if (!verifyResponse.ok || verification?.status !== true ||
       tx?.reference !== reference || tx?.status !== expectedStatus ||
       tx?.currency !== transfer.currency || Number(tx?.amount) !== Number(transfer.amount_kobo) ||
       tx?.recipient?.recipient_code !== recipient.recipient_code ||
-      (tx?.domain && tx.domain !== expectedDomain)) {
+      tx?.domain !== expectedDomain) {
       return new Response("Paystack transfer verification mismatch", { status: 409 });
     }
     const { error: recordError } = await admin.rpc("record_paystack_driver_transfer_event", {
@@ -208,11 +209,11 @@ Deno.serve(async (req) => {
   const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secretKey}` }, signal: AbortSignal.timeout(10000) });
   const verification = await verifyResponse.json().catch(() => ({}));
   const tx = verification?.data;
-  const expectedDomain = secretKey.startsWith("sk_live_") ? "live" : "test";
+  const expectedDomain = paystackKeyMode === "live" ? "live" : "test";
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
   if (!verifyResponse.ok || !verification.status || tx?.status !== "success" || tx?.reference !== reference ||
       tx?.currency !== attempt.currency || Number(tx?.amount) !== expectedKobo ||
-      (tx?.domain && tx.domain !== expectedDomain) ||
+      tx?.domain !== expectedDomain ||
       String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) return new Response("Payment verification mismatch", { status: 409 });
 
   const { data: recorded, error: updateError } = await admin.rpc("record_verified_paystack_success", {
