@@ -12,6 +12,8 @@ Deno.serve(async(req:Request)=>{
  const token=(req.headers.get("Authorization")??"").match(/^Bearer\s+(.+)$/i)?.[1];const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),paystack=Deno.env.get("PAYSTACK_SECRET_KEY");
  if(!token||!url||!anon||!service)return reply({error:"Sign in required or payout service unavailable"},401,origin);
  if(!paystack)return reply({error:"Paystack transfer service is not configured. No transfer was initiated."},503,origin);
+ if(!/^sk_(test|live)_[A-Za-z0-9]+$/.test(paystack))return reply({error:"Paystack secret key format is invalid. No transfer was initiated."},503,origin);
+ if(paystack.startsWith("sk_live_")&&Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS")!=="true")return reply({error:"Live Paystack payouts are disabled until PAYSTACK_ALLOW_LIVE_PAYMENTS is exactly true."},403,origin);
  if(!/^sk_(test|live)_[A-Za-z0-9]+$/.test(paystack))return reply({error:"Paystack key format is invalid. No transfer was initiated."},503,origin);
  const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
  if(expectedDomain==="live"&&Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS")!=="true")return reply({error:"Live payouts are locked until live payments are explicitly approved."},503,origin);
