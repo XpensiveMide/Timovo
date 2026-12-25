@@ -395,6 +395,24 @@ def main():
     )
     print("PASS: vehicle registration is owner-only, starts pending, and is hidden from unrelated users")
 
+    motorcycle_payload = {
+        "driver_id": driver_id, "vehicle_type": "Motorcycle", "make": "Honda",
+        "model": "Wave", "color": "Black",
+        "plate_number": f"MC-{run_tag[:8].upper()}"
+    }
+    rest("POST", "vehicles", users["driver"]["token"], motorcycle_payload,
+         expected={201}, prefer="return=minimal")
+    _, own_motorcycle, _ = rest(
+        "GET", "vehicles", users["driver"]["token"],
+        query=f"plate_number=eq.{urllib.parse.quote(motorcycle_payload['plate_number'])}&select=id,verification_status",
+        expected={200}
+    )
+    if not isinstance(own_motorcycle, list) or len(own_motorcycle) != 1:
+        fail("Driver could not register and read back its motorcycle")
+    motorcycle_vehicle_id = own_motorcycle[0].get("id")
+    if not motorcycle_vehicle_id or own_motorcycle[0].get("verification_status") != "pending":
+        fail("New motorcycle did not remain pending verification")
+
     # Exercise passenger booking creation, visibility, and offer restrictions locally.
     # Seed one synthetic active service locality in the disposable database only.
     subprocess.run(
@@ -449,6 +467,37 @@ def main():
          f"VALUES ('{city_id}','car_ride',"
          f"'{json.dumps(compliance_checks).replace(chr(39), chr(39)+chr(39))}'::jsonb,"
          "'Synthetic CI fixture only; not a real-world approval.') "
+         "ON CONFLICT (service_city_id,service_mode) DO UPDATE "
+         "SET checks=excluded.checks,notes=excluded.notes,updated_at=now()"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
+
+    parcel_compliance_evidence_paths = []
+    parcel_compliance_checks = {}
+    for check_key in compliance_keys:
+        object_key = f"{city_id}/motorcycle_parcel/{check_key}/{uuid.uuid4()}.pdf"
+        request(
+            "POST", f"{api}/storage/v1/object/service-area-compliance-evidence/{object_key}",
+            {**service_headers, "Content-Type": "application/pdf", "x-upsert": "false"},
+            fake_compliance_pdf, expected={200}
+        )
+        parcel_compliance_evidence_paths.append(object_key)
+        parcel_compliance_checks[check_key] = {
+            "status": "approved",
+            "note": "Synthetic CI fixture only; not a real-world approval.",
+            "issuer": "TIMOVO disposable CI fixture",
+            "reference": f"CI-{run_tag}-parcel-{check_key}",
+            "evidence_object_key": object_key,
+            "effective_at": effective_at,
+            "expires_at": expires_at
+        }
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         "INSERT INTO public.service_area_compliance "
+         "(service_city_id,service_mode,checks,notes) "
+         f"VALUES ('{city_id}','motorcycle_parcel',"
+         f"'{json.dumps(parcel_compliance_checks).replace(chr(39), chr(39)+chr(39))}'::jsonb,"
+         "'Synthetic CI parcel fixture only; not a real-world approval.') "
          "ON CONFLICT (service_city_id,service_mode) DO UPDATE "
          "SET checks=excluded.checks,notes=excluded.notes,updated_at=now()"],
         check=True, capture_output=True, text=True, timeout=20
