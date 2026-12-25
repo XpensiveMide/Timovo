@@ -634,6 +634,10 @@ jobs:
           node scripts/test_dispatch_service_area_gate.mjs
           node scripts/test_service_area_compliance_dual_control.mjs
 
+      - name: Test Support Centre security and privacy contracts
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_support_case_security.mjs
+
       - name: Test Paystack payment, webhook, refund and payout integrity
         if: steps.source.outputs.available == 'true'
         run: node scripts/test_payment_integrity.mjs
