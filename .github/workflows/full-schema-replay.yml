@@ -33,6 +33,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/compliance_evidence_schema_assertions.sql"
       - "scripts/test_evidence_backed_compliance.mjs"
+      - "scripts/test_launch_readiness.mjs"
       - "scripts/dump_public_schema.py"
       - "scripts/prepare_storage_schema_baseline.py"
   workflow_dispatch:
@@ -150,7 +151,8 @@ jobs:
             20261226020000_private_compliance_evidence_storage.sql \
             20261226030000_recheck_compliance_at_online_and_trip_start.sql \
             20261226040000_qualify_parcel_pin_random_bytes.sql \
-            20261226050000_fix_nigerian_parcel_recipient_phone_regex.sql
+            20261226050000_fix_nigerian_parcel_recipient_phone_regex.sql \
+            20261226060000_tighten_overall_pilot_readiness.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
