@@ -1,0 +1,63 @@
+name: TIMOVO passenger and parcel product regression
+on:
+  push:
+    branches: [feat/passenger-saved-places-mainline]
+    paths:
+      - 'index.html'
+      - 'scripts/test_passenger_booking_filters.mjs'
+      - 'scripts/test_passenger_saved_places.mjs'
+      - 'scripts/test_profile_persistence.mjs'
+      - 'scripts/test_profile_save_handler.mjs'
+      - 'scripts/test_communication_preferences_contract.mjs'
+      - 'scripts/test_motorcycle_parcel_delivery.mjs'
+      - 'scripts/test_parcel_acceptance_policy.mjs'
+      - 'scripts/test_parcel_policy_version.mjs'
+      - 'scripts/test_private_parcel_evidence.mjs'
+      - 'scripts/test_structured_parcel_claims.mjs'
+      - 'scripts/test_cancelled_booking_refund_visibility.mjs'
+      - 'supabase/migrations/**'
+      - '.github/workflows/passenger-parcel-regression.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/test_passenger_booking_filters.mjs'
+      - 'scripts/test_passenger_saved_places.mjs'
+      - 'scripts/test_profile_persistence.mjs'
+      - 'scripts/test_profile_save_handler.mjs'
+      - 'scripts/test_communication_preferences_contract.mjs'
+      - 'scripts/test_motorcycle_parcel_delivery.mjs'
+      - 'scripts/test_parcel_acceptance_policy.mjs'
+      - 'scripts/test_parcel_policy_version.mjs'
+      - 'scripts/test_private_parcel_evidence.mjs'
+      - 'scripts/test_structured_parcel_claims.mjs'
+      - 'scripts/test_cancelled_booking_refund_visibility.mjs'
+      - 'supabase/migrations/**'
+      - '.github/workflows/passenger-parcel-regression.yml'
+permissions:
+  contents: read
+jobs:
+  passenger-and-parcel-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate passenger booking, saved places and profile persistence
+        run: |
+          node scripts/test_passenger_booking_filters.mjs
+          node scripts/test_passenger_saved_places.mjs
+          node scripts/test_profile_persistence.mjs
+          node scripts/test_profile_save_handler.mjs
+      - name: Validate passenger communications and privacy
+        run: node scripts/test_communication_preferences_contract.mjs
+      - name: Validate motorcycle parcel lifecycle and safety
+        run: |
+          node scripts/test_motorcycle_parcel_delivery.mjs
+          node scripts/test_parcel_acceptance_policy.mjs
+          node scripts/test_parcel_policy_version.mjs
+          node scripts/test_private_parcel_evidence.mjs
+          node scripts/test_structured_parcel_claims.mjs
+      - name: Validate cancelled-booking refund visibility
+        run: node scripts/test_cancelled_booking_refund_visibility.mjs
