@@ -6,6 +6,7 @@ const arrangement = read("supabase/migrations/20261220103000_reject_blank_driver
 const tripStart = read("supabase/migrations/20261214005000_recheck_driver_and_vehicle_eligibility_before_trip_start.sql");
 const serviceArea = read("supabase/migrations/20261225200000_require_independent_service_area_compliance_verification.sql");
 const expiry = read("supabase/migrations/20261215200000_disable_online_drivers_with_expired_documents.sql");
+const vehicleAccess = read("supabase/migrations/20261213231500_driver_vehicle_access_details.sql");
 const runbook = read("docs/driver-onboarding-controlled-pilot-runbook.md");
 
 for (const term of [
@@ -41,12 +42,32 @@ for (const term of [
 for (const term of [
   "driver_has_current_license",
   "vehicle_has_current_documents",
-  "is_available"
+  "is_available = false",
+  "b.status in ('accepted','arrived','in_progress')",
+  "lower(sc.state) = lower(d.operating_state)",
+  "lower(sc.city) = lower(d.operating_city)",
+  "sc.is_active = true",
+  "where v.driver_id = d.id",
+  "v.verification_status = 'approved'",
+  "*/5 * * * *"
 ]) assert.ok(expiry.includes(term), "expired-document offline safeguard missing: " + term);
 
 for (const term of [
+  "v_user_id := auth.uid()",
+  "v_arrangement NOT IN ('own_vehicle','partner_vehicle','rented_leased','no_vehicle')",
+  "p_partner_vehicle_permission IS DISTINCT FROM true",
+  "v_rental_provider IS NULL",
+  "is_available = false",
+  "WHERE id = v_user_id",
+  "REVOKE ALL ON FUNCTION public.driver_save_vehicle_access_details",
+  "TO authenticated"
+]) assert.ok(vehicleAccess.includes(term), "driver-owned vehicle access safeguard missing: " + term);
+
+for (const term of [
   "No vehicle", "Partner", "Rented/leased",
-  "Motorcycle parcels", "controlled pilot", "NO-GO"
+  "Motorcycle parcels", "controlled pilot", "NO-GO",
+  "Immediately pause new offers", "serious safety incident",
+  "No real driver document review", "No public bookings"
 ]) assert.ok(runbook.toLowerCase().includes(term.toLowerCase()), "runbook coverage missing: " + term);
 
 console.log("TIMOVO driver onboarding, trip eligibility, expiry and independent market-compliance contract checks passed.");
