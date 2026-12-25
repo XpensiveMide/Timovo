@@ -115,11 +115,11 @@ begin
      where driver_id = any(v_disabled_ids);
 
     insert into public.notifications(user_id, notification_type, title, body)
-    select id,
+    select disabled.driver_id,
            'driver_service_area_not_approved',
            'You have been taken offline',
            'Your approved vehicle service no longer has current independent city and service-area approval. New requests are paused until the required approval is restored. Any active trip was left uninterrupted.'
-      from unnest(v_disabled_ids) as id;
+      from unnest(v_disabled_ids) as disabled(driver_id);
   end if;
 
   return v_disabled;
