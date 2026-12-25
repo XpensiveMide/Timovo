@@ -57,7 +57,7 @@ def request_json(base_url, key, path, method, payload, opener):
                 base_url, key, "bucket/" + urllib.parse.quote(bucket_id, safe=""),
                 "PUT", payload, opener
             )
-        raise RuntimeError("Local Storage bucket restore failed with HTTP " + str(exc.code)) from None
+        raise RuntimeError("Local Storage bucket restore failed at " + method + " " + path + " with HTTP " + str(exc.code)) from None
 
 
 def restore_archive(archive_path, base_url, key, allow_flag, opener=urllib.request.urlopen):
