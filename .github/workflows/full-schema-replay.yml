@@ -32,6 +32,7 @@ on:
       - ".github/workflows/full-schema-replay.yml"
       - "supabase/migrations/**"
       - "supabase/tests/compliance_evidence_schema_assertions.sql"
+      - "scripts/test_evidence_backed_compliance.mjs"
       - "scripts/dump_public_schema.py"
       - "scripts/prepare_storage_schema_baseline.py"
   workflow_dispatch:
