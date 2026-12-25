@@ -33,6 +33,7 @@ on:
       - "scripts/test_service_area_compliance_dual_control.mjs"
       - "scripts/test_driver_service_area_readiness_rpc.mjs"
       - "scripts/test_driver_onboarding_gates.mjs"
+      - "scripts/test_driver_application_ui.mjs"
       - "scripts/test_parcel_acceptance_policy.mjs"
       - "scripts/test_trip_voice_notes_privacy.mjs"
       - "scripts/test_payment_integrity.mjs"
@@ -758,6 +759,7 @@ jobs:
           node scripts/test_dispatch_service_area_gate.mjs
           node scripts/test_service_area_compliance_dual_control.mjs
           node scripts/test_driver_onboarding_gates.mjs
+          node scripts/test_driver_application_ui.mjs
 
       - name: Test Support Centre security and privacy contracts
         if: steps.source.outputs.available == 'true'
