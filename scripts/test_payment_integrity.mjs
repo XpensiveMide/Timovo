@@ -7,6 +7,7 @@ const status=read("supabase/functions/trip-payment-status/index.ts");
 const webhook=read("supabase/functions/paystack-webhook/index.ts");
 const refund=read("supabase/functions/admin-submit-trip-refund/index.ts");
 const refundClaim=read("supabase/migrations/20261225240000_fix_refund_claim_response_contract.sql");
+const refundProviderIdGuard=read("supabase/migrations/20261225280000_reconcile_existing_paystack_refund_ids.sql");
 const refundWebhookTransition=read("supabase/migrations/20261225250000_atomic_paystack_refund_webhook_transitions.sql");
 const refundWebhookSqlTest=read("supabase/tests/paystack_refund_webhook_transitions_test.sql");
 assert.match(refundWebhookTransition,/for update/i,"Refund webhook transition must lock the request row");
@@ -78,6 +79,8 @@ assert.match(refundClaim,/if v_request\.status='approved' then[\s\S]*?v_action :
 assert.match(refundClaim,/elsif v_request\.status in \('processing','needs_attention','processed'\)[\s\S]*?v_action := 'reconcile'/i,
   "Previously claimed or processed refunds must be lookup-only, never resubmitted");
 assert.match(refundClaim,/where id=p_request_id and status='approved'[\s\S]*?if not found then raise exception 'Refund claim was already taken'/i);
+assert.match(refundProviderIdGuard,/v_request\.status='approved' and v_request\.provider_refund_id is not null[\s\S]*?v_action := 'reconcile'/i, "An approved request with an existing provider refund ID must be lookup-only");
+assert.match(refundProviderIdGuard,/set status='processing'[\s\S]*?provider_refund_id is not null/i, "Existing provider refund IDs must move the request into reconciliation, never another submission");
 assert.match(refundClaim,/private\.timovo_session_is_active\(\)/);
 assert.match(refundClaim,/coalesce\(auth\.jwt\(\)->>'aal','aal1'\)<>'aal2'/);
 assert.match(payout,/admin_claim_driver_payout_transfer/);
