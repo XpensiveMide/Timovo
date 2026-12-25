@@ -9,7 +9,7 @@ for(const phrase of [
   "No vehicle yet? You can still apply.",
   "Choose a partner, rental or lease arrangement",
   "You must register and get the vehicle approved before accepting trips.",
-  "Your account will remain offline and cannot receive trips until a real vehicle is registered, checked and approved.",
+  "Your account will remain offline and cannot receive trips until a vehicle is registered, checked and approved.",
   "driver_save_vehicle_access_details",
   "p_partner_vehicle_permission",
   "p_rental_provider",
