@@ -34,7 +34,7 @@ for each row execute function private.timovo_reject_compliance_event_mutation();
 -- An approved item must have a traceable issuer, reference, private evidence object key,
 -- effective date and unexpired date. not_required remains an explicitly justified exception.
 create or replace function private.timovo_compliance_check_is_current(p_check jsonb)
-returns boolean language plpgsql immutable set search_path=''
+returns boolean language plpgsql stable set search_path=''
 as $$
 declare
   v_status text;
