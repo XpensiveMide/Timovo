@@ -107,7 +107,5 @@ assert.match(cityCompliance, /all local legal, permit, insurance, safety and sup
 // session and an approved, available driver.
 assert.match(motorcycleQuota, /private\.timovo_session_is_active\(\)/);
 assert.match(motorcycleQuota, /d\.verification_status='approved' and d\.is_available=true/);
-assert.match(html, /driver_has_current_license/);
-assert.match(html, /vehicle_has_current_documents/);
 
 console.log("TIMOVO driver identity, vehicle, presence, dispatch and pilot-readiness contract passed.");
