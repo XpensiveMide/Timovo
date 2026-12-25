@@ -464,12 +464,14 @@ jobs:
               OR position('driver_presence' in lower(cleanup_def)) = 0 THEN
               RAISE EXCEPTION 'Compliance cleanup must preserve active trips and clear stale presence';
             END IF;
-            IF to_regclass('cron.job') IS NOT NULL AND NOT EXISTS (
-              SELECT 1 FROM cron.job
-              WHERE jobname='timovo-disable-drivers-without-verified-service-area'
-                AND schedule='* * * * *'
-            ) THEN
-              RAISE EXCEPTION 'Driver service-area offline reconciliation must run every minute when pg_cron is enabled';
+            IF to_regclass('cron.job') IS NOT NULL THEN
+              IF NOT EXISTS (
+                SELECT 1 FROM cron.job
+                WHERE jobname='timovo-disable-drivers-without-verified-service-area'
+                  AND schedule='* * * * *'
+              ) THEN
+                RAISE EXCEPTION 'Driver service-area offline reconciliation must run every minute when pg_cron is enabled';
+              END IF;
             END IF;
             IF has_function_privilege('anon','private.timovo_guard_driver_online_service_area()','EXECUTE')
               OR has_function_privilege('authenticated','private.timovo_guard_driver_online_service_area()','EXECUTE')
