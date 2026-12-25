@@ -2,7 +2,6 @@
 """Static safety contract for TIMOVO's manual encrypted-backup workflow."""
 from pathlib import Path
 import re
-import sys
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/encrypted-production-backup.yml"
 
@@ -43,12 +42,12 @@ def main() -> int:
         and "no auth account-data archive is currently produced" in runbook_text
     )
 
-    # The normal Supabase CLI application dump excludes managed Auth data.
-    # Require a separate Auth export before claiming account recovery coverage.
-    checks["workflow creates a separate Auth data export"] = (
-        "backup_supabase_auth_data.py" in source
-        and "for name in roles schema data auth-data; do" in source
-        and "timovo-auth-data" in source.lower()
+    # Fail closed: Auth export is not integrated. The contract must not pretend
+    # that the prototype is called or that the workflow contains Auth data.
+    checks["workflow does not claim Auth account-data recovery coverage"] = (
+        "backup_supabase_auth_data.py" not in source
+        and "auth-data" not in source.lower()
+        and "timovo-auth-data" not in source.lower()
     )
 
     for label, passed in checks.items():
