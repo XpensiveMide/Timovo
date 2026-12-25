@@ -33,4 +33,15 @@ assert.match(html,/Submitting this application does not approve you or guarantee
 assert.match(html,/currentUser\?\.id===actionUserId&&window\.timovoAccountRole==="driver"/);
 assert.match(html,/dashboardIsCurrent\(\)/);
 
-console.log("TIMOVO driver application UX, vehicle-access proof, offline and online-readiness contracts passed.");
+
+// Passenger pickup safety: the assigned-driver card must expose the exact
+// approved vehicle identity before boarding, including its registration plate.
+const assignedVehicleCard=html.slice(html.indexOf('data.verified?"Verified TIMOVO driver"'),html.indexOf('let savedVehicleDecision=null'));
+assert.ok(assignedVehicleCard.length>0,"Assigned driver vehicle identity card must exist");
+for(const field of ["data.vehicle_color","data.vehicle_make","data.vehicle_model","data.vehicle_type","data.plate_number"])
+  assert.ok(assignedVehicleCard.includes(field),"Passenger pickup card is missing "+field);
+assert.ok(assignedVehicleCard.includes("data.vehicle_verified?"),"Passenger must see vehicle verification status");
+assert.ok(assignedVehicleCard.includes("Before boarding:"),"Passenger must receive the vehicle-match safety instruction");
+assert.ok(assignedVehicleCard.includes("Do not enter a different vehicle"),"Passenger must be warned against an unverified vehicle substitution");
+
+console.log("TIMOVO driver application UX, vehicle-access proof, passenger pickup vehicle identity, offline and online-readiness contracts passed.");
