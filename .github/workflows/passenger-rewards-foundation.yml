@@ -11,7 +11,7 @@ on:
       - 'docs/PASSENGER_REWARDS_FOUNDATION.md'
       - '.github/workflows/passenger-rewards-foundation.yml'
   push:
-    branches: [main]
+    branches: [main, 'feat/passenger-saved-places-mainline']
     paths:
       - 'supabase/migrations/*passenger_rewards*'
       - 'supabase/migrations/*paystack_refund_reconciliation*'
