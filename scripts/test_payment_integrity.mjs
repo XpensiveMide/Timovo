@@ -68,7 +68,7 @@ assert.match(refund,/paystackKeyMode === "live" && Deno\.env\.get\("PAYSTACK_ALL
   "Refund submission must keep live payments explicitly gated");
 assert.match(refund,/tx\?\.domain !== paystackKeyMode/,
   "Refund transaction verification must require the exact configured Paystack domain");
-assert.match(refund,/findExistingRefund/);
+assert.match(refund,/submitOrReconcileRefund/);
 assert.match(refund,/validateRefundMatch/);
 assert.match(refund,/fetchAuthoritativeProcessedRefundTotal/);
 assert.match(refund,/reconcile_paystack_refund_totals/);
