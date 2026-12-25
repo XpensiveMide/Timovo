@@ -50,7 +50,7 @@ def _metadata(raw, destination, expected_size, expected_hash):
         or result["path_lower"].lower() != destination.lower()
         or result.get("content_hash") != expected_hash
     ):
-        raise RuntimeError("Dropbox returned metadata that did not match the uploaded archive")
+        raise RuntimeError("Dropbox returned metadata that did not match the uploaded archive path, size, or content hash")
     return expected_size
 
 
