@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'feat/passenger-saved-places-mainline'
     paths:
       - "index.html"
       - "scripts/test_profile_save_handler.mjs"
