@@ -77,22 +77,24 @@ using (
 create policy "TIMOVO compliance evidence restrict all access"
 on storage.objects as restrictive for all to authenticated
 using (
-  bucket_id='service-area-compliance-evidence'
-  and private.timovo_compliance_evidence_admin_access(name)
+  bucket_id <> 'service-area-compliance-evidence'
+  or private.timovo_compliance_evidence_admin_access(name)
 )
 with check (
-  bucket_id='service-area-compliance-evidence'
-  and private.timovo_compliance_evidence_admin_access(name)
+  bucket_id <> 'service-area-compliance-evidence'
+  or private.timovo_compliance_evidence_admin_access(name)
 );
 
--- Even an authenticated administrator cannot replace or delete submitted evidence.
+-- Restrictive policies apply to the whole table, so explicitly allow rows in
+-- every other bucket while denying mutation of compliance evidence objects.
 create policy "TIMOVO compliance evidence immutable updates"
 on storage.objects as restrictive for update to authenticated
-using (false) with check (false);
+using (bucket_id <> 'service-area-compliance-evidence')
+with check (bucket_id <> 'service-area-compliance-evidence');
 
 create policy "TIMOVO compliance evidence immutable deletes"
 on storage.objects as restrictive for delete to authenticated
-using (false);
+using (bucket_id <> 'service-area-compliance-evidence');
 
 -- Replace the earlier metadata-only check: an approved record now requires an
 -- actual object in this private bucket at the exact city/service/check path.
