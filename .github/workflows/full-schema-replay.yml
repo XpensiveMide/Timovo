@@ -26,6 +26,10 @@ on:
       - "scripts/test_rls_initplan_optimization.mjs"
       - "scripts/test_dispatch_service_area_gate.mjs"
       - "scripts/test_service_area_compliance_dual_control.mjs"
+      - "scripts/test_payment_integrity.mjs"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/trip-payment-status/**"
       - "index.html"
       - "scripts/test_safety_compliance_readiness.mjs"
       - "scripts/test_launch_readiness.mjs"
@@ -552,6 +556,10 @@ jobs:
           node scripts/test_safety_compliance_readiness.mjs
           node scripts/test_dispatch_service_area_gate.mjs
           node scripts/test_service_area_compliance_dual_control.mjs
+
+      - name: Test Paystack payment, webhook, refund and payout integrity
+        if: steps.source.outputs.available == 'true'
+        run: node scripts/test_payment_integrity.mjs
 
       - name: Verify passenger and driver workspace UX and account handoffs
         if: steps.source.outputs.available == 'true'
