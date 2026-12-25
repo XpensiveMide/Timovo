@@ -169,6 +169,7 @@ jobs:
             20261225220000_require_parcel_policy_version_at_booking.sql \
             20261225230000_require_active_session_for_fairfare_route_quota.sql \
             20261225240000_fix_refund_claim_response_contract.sql \
+            20261225250000_atomic_paystack_refund_webhook_transitions.sql \
             20261225260000_require_verified_service_area_before_driver_online.sql \
             20261225270000_driver_service_area_readiness_rpc.sql
           do
