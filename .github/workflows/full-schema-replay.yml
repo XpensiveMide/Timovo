@@ -32,6 +32,8 @@ on:
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/functions/trip-payment-status/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/driver-payout-account/**"
       - "index.html"
       - "scripts/test_safety_compliance_readiness.mjs"
       - "scripts/test_launch_readiness.mjs"
