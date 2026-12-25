@@ -28,7 +28,8 @@ def safe_path(value: str) -> bool:
     if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
         return False
     path = PurePosixPath(value)
-    return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
+    return (not path.is_absolute() and "/".join(path.parts) == value
+            and all(part not in ("", ".", "..") for part in path.parts))
 
 
 def api_request(base_url: str, service_key: str, path: str, method="GET", payload=None):
