@@ -13916,7 +13916,7 @@ async function loadAdminLaunchReadiness(messageBox){
    const note=document.createElement("small");
    note.className="muted";
    note.style.display="block";
-   note.textContent=ready?"Evidence recorded; independent verification and final operational review still required.":"Missing: "+(Array.isArray(missing)&&missing.length?missing.map(x=>String(x).replace(/_/g," ")).join(", "):"service-area record or approval evidence");
+   note.textContent=ready?"Evidence references and second-admin verification recorded; final operational review still required.":"Missing: "+(Array.isArray(missing)&&missing.length?missing.map(x=>String(x).replace(/_/g," ")).join(", "):"service-area record or approval evidence");
    line.append(status,note);
    modes.appendChild(line);
   });
