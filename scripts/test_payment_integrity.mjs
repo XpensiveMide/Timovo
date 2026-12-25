@@ -61,6 +61,12 @@ assert.match(webhook,/\.in\("status", \["processing", "pending", "needs_attentio
   "Late verified Paystack success must reconcile locally failed requests when the provider ID was not saved");
 assert.match(webhook,/record_paystack_driver_transfer_event/);
 assert.match(refund,/admin_claim_trip_refund_submission/);
+assert.match(refund,/const paystackKeyMode = \/\^sk_\(test\|live\)_\[A-Za-z0-9\]\+\$\/.exec\(secret\)\?\.\[1\]/,
+  "Refund submission must reject malformed Paystack secret keys");
+assert.match(refund,/paystackKeyMode === "live" && Deno\.env\.get\("PAYSTACK_ALLOW_LIVE_PAYMENTS"\) !== "true"/,
+  "Refund submission must keep live payments explicitly gated");
+assert.match(refund,/tx\?\.domain !== paystackKeyMode/,
+  "Refund transaction verification must require the exact configured Paystack domain");
 assert.match(refund,/findExistingRefund/);
 assert.match(refund,/validateRefundMatch/);
 assert.match(refund,/fetchAuthoritativeProcessedRefundTotal/);
