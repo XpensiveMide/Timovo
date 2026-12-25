@@ -55,6 +55,8 @@ assert.equal((webhook.match(/tx\?\.domain !== expectedDomain/g) || []).length,2)
 assert.match(webhook,/AbortSignal\.timeout\(10000\)/);
 assert.match(webhook,/transfer\.reversed/);
 assert.match(webhook,/refund\.processed/);
+assert.match(webhook,/\.in\("status", \["processing", "pending", "needs_attention", "failed"\]\)/,
+  "Late verified Paystack success must reconcile locally failed requests when the provider ID was not saved");
 assert.match(webhook,/record_paystack_driver_transfer_event/);
 assert.match(refund,/admin_claim_trip_refund_submission/);
 assert.match(refund,/findExistingRefund/);
