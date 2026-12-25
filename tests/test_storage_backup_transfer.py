@@ -6,7 +6,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from scripts.backup_supabase_storage import StorageExporter, safe_path
-from scripts.upload_encrypted_backup_to_dropbox import upload
+from scripts.upload_encrypted_backup_to_dropbox import dropbox_content_hash, upload
 from scripts.verify_storage_backup import verify_archive
 
 
@@ -79,12 +79,25 @@ class DropboxUploaderTests(unittest.TestCase):
                 captured["request"] = request
                 return FakeResponse(json.dumps({
                     "path_lower": "/timovo/backup.gpg",
-                    "size": source.stat().st_size
+                    "size": source.stat().st_size,
+                    "content_hash": dropbox_content_hash(source)
                 }).encode())
             result = upload(source, "/TIMOVO/backup.gpg", "synthetic-token", opener)
             self.assertEqual(result, source.stat().st_size)
             self.assertEqual(captured["request"].get_header("Authorization"), "Bearer synthetic-token")
             self.assertEqual(captured["request"].get_header("Content-type"), "application/octet-stream")
+
+    def test_rejects_dropbox_content_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = self.make_file(temp)
+            def opener(request, timeout=0):
+                return FakeResponse(json.dumps({
+                    "path_lower": "/timovo/backup.gpg",
+                    "size": source.stat().st_size,
+                    "content_hash": "0" * 64
+                }).encode())
+            with self.assertRaisesRegex(RuntimeError, "content hash"):
+                upload(source, "/TIMOVO/backup.gpg", "synthetic-token", opener)
 
     def test_rejects_plaintext_archive(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -110,7 +123,8 @@ class DropboxUploaderTests(unittest.TestCase):
                     return FakeResponse(b"")
                 if request.full_url.endswith("/upload_session/finish"):
                     return FakeResponse(json.dumps({
-                        "path_lower": "/timovo/large.gpg", "size": 11
+                        "path_lower": "/timovo/large.gpg", "size": 11,
+                        "content_hash": dropbox_content_hash(source)
                     }).encode())
                 raise AssertionError("Unexpected Dropbox endpoint")
             with patch("scripts.upload_encrypted_backup_to_dropbox.CHUNK_SIZE", 4):
