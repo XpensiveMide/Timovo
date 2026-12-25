@@ -33,8 +33,8 @@ def main() -> int:
     runbook_text = runbook.read_text(encoding="utf-8").lower()
     checks["runbook explicitly blocks production backup until Auth recovery is proven"] = (
         "not operational" in runbook_text and "do not dispatch" in runbook_text
-        and "no auth account-data archive is currently produced" in runbook_text
-        and "no production storage archive has been created" in runbook_text
+        and "does not produce an auth account-data archive" in runbook_text
+        and "no production backup has been executed" in runbook_text
     )
     checks["Auth export prototype has offline tests but remains unintegrated"] = (
         (Path(__file__).resolve().parent / "backup_supabase_auth_data.py").is_file()
@@ -44,8 +44,8 @@ def main() -> int:
 
     checks["runbook identifies Auth export as an unintegrated prototype"] = (
         "unintegrated prototype" in runbook_text
-        and "not called by the workflow" in runbook_text
-        and "no auth account-data archive is currently produced" in runbook_text
+        and "not called by the production workflow" in runbook_text
+        and "does not produce an auth account-data archive" in runbook_text
     )
 
     # Fail closed: Auth export is not integrated. The contract must not pretend
