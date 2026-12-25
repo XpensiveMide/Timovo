@@ -33,6 +33,8 @@ assert.match(storageMigration,/timovo_compliance_evidence_admin_access/);
 assert.match(storageMigration,/storage\.objects/);
 assert.match(storageMigration,/private\.timovo_compliance_check_is_current\(v_check,p_city_id,p_service_mode,v_key\)/);
 assert.match(html,/service-area-compliance-evidence/);
+assert.match(html,/createSignedUrl\(objectKey,300\)/);
+assert.match(html,/Open uploaded evidence for review/);
 assert.match(html,/db\.storage\.from\("service-area-compliance-evidence"\)\.upload/);
 assert.match(html,/file\.size>10485760/);
 assert.match(html,/image\/heic/);
