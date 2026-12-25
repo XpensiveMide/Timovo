@@ -37,9 +37,10 @@ def main() -> int:
         and "no auth account-data archive is currently produced" in runbook_text
         and "no production storage archive has been created" in runbook_text
     )
-    checks["runbook does not claim an Auth account export exists"] = (
-        "a dedicated auth export is not implemented here" in runbook_text
-        and "currently adds a dedicated data-only dump" not in runbook_text
+    checks["runbook identifies Auth export as an unintegrated prototype"] = (
+        "unintegrated prototype" in runbook_text
+        and "not called by the workflow" in runbook_text
+        and "no auth account-data archive is currently produced" in runbook_text
     )
 
     # The normal Supabase CLI application dump excludes managed Auth data.
