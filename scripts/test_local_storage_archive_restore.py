@@ -18,9 +18,14 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from scripts.backup_supabase_storage import StorageExporter
-from scripts.restore_supabase_storage import restore_archive
-from scripts.verify_storage_backup import verify_archive
+try:
+    from scripts.backup_supabase_storage import StorageExporter
+    from scripts.restore_supabase_storage import restore_archive
+    from scripts.verify_storage_backup import verify_archive
+except ImportError:
+    from backup_supabase_storage import StorageExporter
+    from restore_supabase_storage import restore_archive
+    from verify_storage_backup import verify_archive
 
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
