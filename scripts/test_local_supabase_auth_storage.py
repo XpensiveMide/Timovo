@@ -916,6 +916,11 @@ def main():
     )
 
     def create_parcel_booking(label):
+        subprocess.run(
+            ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+             f"UPDATE public.driver_presence SET latitude=7.51,longitude=5.06,updated_at=now() WHERE driver_id='{driver_id}';"],
+            check=True, capture_output=True, text=True, timeout=20
+        )
         parcel_args = {
             "p_pickup": f"TIMOVO CI {label} pickup",
             "p_destination": f"TIMOVO CI {label} destination",
@@ -1177,7 +1182,7 @@ def main():
     )
     request(
         "DELETE", f"{api}/storage/v1/object/service-area-compliance-evidence",
-        {**service_headers}, {"prefixes": compliance_evidence_paths + [admin_compliance_path]}, expected={200}
+        {**service_headers}, {"prefixes": compliance_evidence_paths + parcel_compliance_evidence_paths + [admin_compliance_path]}, expected={200}
     )
     request(
         "DELETE", f"{api}/storage/v1/object/profile-photos",
