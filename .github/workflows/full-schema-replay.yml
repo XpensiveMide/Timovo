@@ -133,6 +133,14 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-public-private-schema.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
 
+      - name: Enable pg_cron in the disposable replay database
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;"
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "SELECT to_regnamespace('cron') IS NOT NULL AS cron_schema_ready;" | grep -q t
+
       - name: Replay only feature migrations not present in live schema
         if: steps.source.outputs.available == 'true'
         shell: bash
