@@ -996,7 +996,14 @@ def main():
         "p_restricted_items_acknowledged": True,
         "p_recipient_name": "CI Recipient",
         "p_recipient_phone": "+2348012345678",
+        "p_policy_version": "TIMOVO-EXPRESS-PARCEL-2026-12-25-v1",
     }
+    stale_policy_payload = {**parcel_create_payload, "p_policy_version": "legacy-unversioned"}
+    request(
+        "POST", f"{api}/rest/v1/rpc/customer_create_motorcycle_parcel_booking",
+        {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
+        stale_policy_payload, expected={400}
+    )
     _, parcel_booking_id, _ = request(
         "POST", f"{api}/rest/v1/rpc/customer_create_motorcycle_parcel_booking",
         {**anon_headers, "Authorization": f"Bearer {users['other']['token']}"},
@@ -1004,6 +1011,17 @@ def main():
     )
     if not isinstance(parcel_booking_id, str) or not parcel_booking_id:
         fail(f"Passenger parcel booking RPC did not return a booking ID: {parcel_booking_id!r}")
+    parcel_policy_snapshot = subprocess.run(
+        ["psql", db_url, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c",
+         "SELECT restricted_items_policy_version || '|' || "
+         "(restricted_items_acknowledged_at IS NOT NULL)::text "
+         "FROM public.booking_parcel_specs "
+         f"WHERE booking_id='{parcel_booking_id}'"],
+        check=True, capture_output=True, text=True, timeout=20
+    ).stdout.strip()
+    if parcel_policy_snapshot != "TIMOVO-EXPRESS-PARCEL-2026-12-25-v1|true":
+        fail(f"Parcel booking did not persist the exact policy acknowledgement: {parcel_policy_snapshot!r}")
+    print("PASS: stale parcel policy versions are rejected and the accepted version/time are persisted")
 
     # Seed only the synthetic assignment; then exercise every delivery state
     # transition through the actual authenticated driver RPC.
