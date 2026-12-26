@@ -164,3 +164,20 @@ A further read-only check on 2026-12-26 narrowed two earlier review items:
 - A focused read-only review of all authenticated-executable `public.admin_*` SECURITY DEFINER functions found active-session and admin-membership checks throughout the set. Each also enforces MFA either by calling `public.assert_admin_mfa()` or by an inline AAL2 check. This resolves the earlier concern that a simple literal search for `aal2` could falsely flag functions using the shared helper. This was a definition-level review, not an authenticated negative integration test.
 
 **Disposition:** no SQL, grants, RLS policies, Auth settings, production data, provider actions or deployments were changed. Migration reconciliation remains a hard gate before booking idempotency implementation.
+
+### P0 — Full migration-lineage reconciliation is still blocked
+
+A fresh read-only comparison on 2026-12-26 compared Supabase's production migration history with the repository's `supabase/migrations` directory on both `main` and `fix/compliance-evidence-lifecycle`.
+
+- Production reports **310 applied migration versions** and ends at `20261223065554`.
+- The `main` branch contains **207 migration files**; the feature branch contains **223**.
+- Only **28** production version IDs have an exact matching filename prefix in the current `main` directory. **282** production history versions have no exact matching source filename in `main`.
+- Conversely, **179** `main` migration file version IDs are not present in the production migration history. The feature branch adds 16 further files dated December 26; these are not evidence of production application.
+- The current `main` directory contains **13 groups of duplicate migration version prefixes** (15 extra files sharing an already-used prefix). The feature branch has the same collisions. Supabase migration versions must be unique; these collisions need resolution in a clean, reproducible migration history before relying on a fresh branch or CLI migration replay.
+- The exact production migration `20261222102738` (`restrict_passenger_booking_insert_columns`) still has no matching file in either branch, and its exact-path GitHub commit-history lookup returned no commits. The current narrow production booking INSERT column grants remain the observed live state; they do not reconstruct the missing SQL.
+
+**Interpretation:** this is broader than one missing migration. The current repository migration directory and production migration history do not form a directly replayable, one-to-one lineage. The 28 exact matches do not prove the remaining schema is represented, and the 179 repository-only versions must not be blindly applied to production. A fresh Supabase development branch that replays `main` could fail or produce a schema different from production. Do not create/reset/rebase/merge a Supabase branch, apply migrations, repair migration history, or alter grants based on this comparison alone.
+
+**Required next work:** establish a canonical migration baseline from verified production schema and recoverable migration source/commit history; map every production version to its original source or an explicitly documented baseline/squash boundary; resolve duplicate version prefixes without rewriting already-deployed history; then replay the canonical sequence in an isolated database and compare resulting schema, functions, triggers, grants, RLS policies and storage policies against production. Only after this is reproducible should booking idempotency and trip-share integration migrations be tested.
+
+This comparison was read-only. No production SQL, grants, RLS policies, Auth settings, customer records, deployments, or payment/provider actions were changed.
