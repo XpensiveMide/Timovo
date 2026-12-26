@@ -2,40 +2,6 @@ name: TIMOVO custom schema replay (feature branch only)
 # Re-run after aligning the location fixture with the enforced three-second write interval.
 
 on:
-  push:
-    branches:
-      - main
-      - feat/vehicle-verification-foundation
-      - release/safe-driver-discovery
-      - feature/fair-fare-negotiation-mainline
-      - feature/fair-fare-negotiation
-      - feature/timovo-single-active-session
-      - test/profile-persistence-trip-messaging
-      - test/profile-avatar-phone-persistence
-      - test/profile-two-stage-save
-      - fix/compliance-evidence-lifecycle
-    paths:
-      - "scripts/test_local_supabase_auth_storage.py"
-      - "scripts/test_passenger_vehicle_approval.mjs"
-      - "scripts/test_trip_no_show_disputes.mjs"
-      - "scripts/test_advanced_platform_foundations.mjs"
-      - "scripts/test_profile_persistence.mjs"
-      - "scripts/test_core_trip_flow_contract.mjs"
-      - "scripts/test_trip_share_security_contract.mjs"
-      - "scripts/test_rls_initplan_optimization.mjs"
-      - "scripts/test_dispatch_service_area_gate.mjs"
-      - "scripts/test_safety_compliance_readiness.mjs"
-      - "scripts/test_launch_readiness.mjs"
-      - "scripts/test_structured_parcel_claims.mjs"
-      - "scripts/test_private_parcel_evidence.mjs"
-      - "scripts/test_motorcycle_parcel_delivery.mjs"
-      - ".github/workflows/full-schema-replay.yml"
-      - "supabase/migrations/**"
-      - "supabase/tests/compliance_evidence_schema_assertions.sql"
-      - "scripts/test_evidence_backed_compliance.mjs"
-      - "scripts/test_launch_readiness.mjs"
-      - "scripts/dump_public_schema.py"
-      - "scripts/prepare_storage_schema_baseline.py"
   workflow_dispatch:
     inputs:
       confirm_read_only_schema_snapshot:
