@@ -35,10 +35,6 @@ assert.ok(original.includes("revoke all on function public.get_my_trip_share_sta
 assert.ok(original.includes("grant execute on function public.get_my_trip_share_status(uuid) to authenticated"));
 assert.ok(original.includes("revoke all on function public.revoke_my_trip_share(uuid) from public,anon"));
 assert.ok(original.includes("grant execute on function public.revoke_my_trip_share(uuid) to authenticated"));
-const rateName = names.find(n => n.endsWith("_public_trip_share_rate_limit.sql"));");
-  assert.match(original, new RegExp("revoke all on function " + escaped + " from public,anon", "i"));
-  assert.match(original, new RegExp("grant execute on function " + escaped + " to authenticated", "i"));
-}
 const rateName = names.find(n => n.endsWith("_public_trip_share_rate_limit.sql"));
 assert.ok(rateName, "Missing public trip-share rate-limit migration");
 const rate = fs.readFileSync(new URL(rateName, migrations), "utf8");
