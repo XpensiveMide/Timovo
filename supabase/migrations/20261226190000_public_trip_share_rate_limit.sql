@@ -63,7 +63,3 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.consume_public_trip_share_rate_limit(bytea) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.consume_public_trip_share_rate_limit(bytea) TO service_role;
-
--- Retire direct RPC access only after the new Edge Function and page are deployed.
-REVOKE ALL ON FUNCTION public.get_public_trip_share(text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_public_trip_share(text) TO service_role;
