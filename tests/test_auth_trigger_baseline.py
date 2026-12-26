@@ -1,0 +1,34 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "prepare_auth_trigger_baseline.py"
+SPEC = importlib.util.spec_from_file_location("auth_trigger_baseline", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class AuthTriggerBaselineTests(unittest.TestCase):
+    def test_builds_only_expected_trigger_attachments(self):
+        rows = [
+            {"trigger_name": name, "function_name": function}
+            for name, function in MODULE.EXPECTED.items()
+        ]
+        sql = MODULE.build_trigger_sql(rows)
+        self.assertIn('CREATE TRIGGER "on_auth_user_created"', sql)
+        self.assertIn('EXECUTE FUNCTION public."handle_new_user"()', sql)
+        self.assertEqual(sql.count("CREATE TRIGGER"), 3)
+        self.assertNotIn("auth.users (", sql)
+
+    def test_rejects_missing_or_unexpected_trigger(self):
+        rows = [
+            {"trigger_name": name, "function_name": function}
+            for name, function in MODULE.EXPECTED.items()
+            if name != "on_auth_user_created"
+        ]
+        with self.assertRaisesRegex(RuntimeError, "Unexpected TIMOVO Auth trigger inventory"):
+            MODULE.build_trigger_sql(rows)
+
+
+if __name__ == "__main__":
+    unittest.main()
