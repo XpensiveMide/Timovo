@@ -9,7 +9,9 @@
 
 The TIMOVO inline-JavaScript and product-readiness workflow passed on `fix/compliance-evidence-lifecycle` in GitHub Actions run **51957224960** (run 2513). The run passed inline JavaScript syntax, native Android/iOS build-configuration checks, PWA installability, production-header/service-worker caching, driver-supply coverage, launch-readiness and city dispatch gates, motorcycle parcel PIN lockout SQL, driver earnings privacy, driver local-demand privacy, passenger rewards ownership/safe-off, private parcel evidence integrity, structured parcel claims/support linkage, and MFA-gated urgent safety triage.
 
-This is static, contract and isolated PostgreSQL validation. It is **not** a real-device passenger/driver/admin end-to-end test, a native Android APK or iOS simulator build, evidence of active driver supply, regulatory approval, or permission to open bookings. The public-launch **NO-GO** decision remains unchanged.
+The separate native-build workflow also successfully generated and compiled the Android debug APK in run **51957362448**; the artifact was uploaded as `TIMOVO-Android-debug`. The unsigned iOS simulator build is still queued, so no iOS build result is claimed yet.
+
+This is static, contract and isolated PostgreSQL validation plus an Android debug build. It is **not** a real-device passenger/driver/admin end-to-end test, a signed/release-ready Android app, a completed iOS simulator build, evidence of active driver supply, regulatory approval, or permission to open bookings. The public-launch **NO-GO** decision remains unchanged.
 
 ## 1. Executive decision
 
