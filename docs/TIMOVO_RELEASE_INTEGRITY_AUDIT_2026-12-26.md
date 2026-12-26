@@ -201,3 +201,26 @@ The earlier statement that only 28 production migrations matched and that 282 la
 **Important limitation:** matching names does not prove that the SQL contents are identical to what was originally applied, and a missing basename does not prove the SQL is absent from Git history under another name. The next step is to trace the 119 unmatched production names through repository history, prior branches, commits and deployment artifacts, then compare recovered SQL against live schema objects. Do not infer or recreate missing migration SQL from names alone.
 
 This correction is based on read-only metadata comparisons. No database or production state was changed.
+
+
+### Historical Git evidence recovery — migration filename alignment and booking grant
+
+Further read-only Git history review on 2026-12-26 recovered examples of why timestamp-only and current-tree-only migration comparisons overstate missing source:
+
+- Commit `57ca814d1f7e0160a21babd5a4efcb835178a217` added the launch-readiness migration using the version recorded by Supabase (`20261223044810`) after a prior file had been named `20261223110000`.
+- Commit `9a82f0dc63fce3ceeb389460bb0514a8bfa4e8ab` aligned the FairFare readiness migration filename with the applied version (`20261223045056`) after it had previously been named `20261223111000`.
+- Commits `eab4ae2918ba3ed2c555116e73fc53ffa993539c` and `6b090fad4cdfb45c66ff16c221bdd93c8c0e62d0` removed the old mismatched duplicate files after the corrected names were added.
+- Additional earlier migration-path history contains other explicit alignment and duplicate-removal commits for FairFare, refunds, rewards and fare migrations. This confirms that migration renaming was a recurring repair practice, not an isolated anomaly.
+
+The booking-grant migration remains unresolved:
+- Production history includes version `20261222102738`, name `restrict_passenger_booking_insert_columns`.
+- The exact-path GitHub history lookup for the expected filename returned no commits.
+- GitHub commit-message searches did not recover a commit for that restriction.
+- The current live booking INSERT column grants remain narrow and are recorded in the earlier audit section. The repository's earlier restore migration `20261215080000_restore_authenticated_passenger_booking_insert.sql` is not a substitute for the later restriction.
+- A related historical commit `08f053418c30a661555f1782a17f177a7bde1bea` restores passenger booking creation privilege, but it does not establish the SQL body of the later column restriction.
+
+**Updated recovery status:** historical evidence explains some migration-name mismatches and confirms intentional filename corrections. It does not yet recover all 119 production migration names that lack an exact current `main` basename, and it does not recover the missing booking restriction migration. These are lineage gaps, not proof that the corresponding production schema changes are absent.
+
+Next: build a per-version reconciliation ledger with columns for production version/name, current filename match, historical rename/commit evidence, recovered SQL blob, and schema-object verification. Keep unresolved rows explicitly unresolved. Do not rewrite history or apply guessed SQL.
+
+No production changes were made.
