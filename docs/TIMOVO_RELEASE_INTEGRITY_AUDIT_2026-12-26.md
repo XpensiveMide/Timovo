@@ -117,3 +117,16 @@ A read-only inspection of the connected Supabase project `xgtqeoeuxlvqwyqyolki` 
 **Test-environment gate:** the connected Supabase project exposes only a non-persistent `main` preview branch with `with_data=false`; no isolated, seeded development database was available in the branch listing. No production SQL was changed. Do not apply an idempotency migration or test booking writes against production. First establish a disposable, schema-matched test database at an approved cost, or another owner-approved isolated environment; reconcile migration history and missing migration source; then implement and run the full retry/concurrency test matrix there.
 
 This finding supersedes any assumption that a feature-branch SQL migration can be considered safe merely because it is additive. The source code, migration history, live production schema, grants and triggers must be reconciled as one release unit.
+
+
+
+### P1 — Live trip-share rollout dependency and abuse-control gap
+
+A source review of the December 26 trip-share changes found a deployment dependency that must be corrected before release:
+
+- `supabase/functions/public-trip-share/index.ts` calls `consume_public_trip_share_rate_limit(bytea)` before it calls `get_public_trip_share(text)`. If the Edge Function is deployed before the rate-limit migration exists in the target database, the first RPC returns an error and the endpoint deliberately responds with HTTP 503. The migration comment currently says to apply the rate-limit migration only after the Edge Function and page are deployed and verified, which reverses the actual dependency.
+- The staged cutover migration correctly says the direct anonymous RPC should be retired only after the Edge Function and updated page are deployed and verified. Keep the old RPC available until that end-to-end verification is complete.
+- The rate-limit table is keyed only by the hash of the supplied token. This limits refreshes for one valid token, but the inspected code does not establish a global or source/IP-level request limit. Random invalid tokens can therefore create distinct rate-limit rows; cleanup is bounded to 100 stale rows per request. Assess platform-level request limiting and bounded storage/cleanup under token-spray traffic before public release.
+- The current security-contract test checks source patterns and configuration, but it does not exercise the actual deployment sequence, database RPC availability, CORS behavior, 429 handling, concurrent rate-limit updates, token-spray behavior, or a real expired/revoked trip-share lookup.
+
+**Required release sequence after database migration history is reconciled:** (1) apply and verify the rate-limit database migration in an isolated test environment; (2) deploy the Edge Function and verify successful RPC calls, fail-closed behavior and rate limiting; (3) deploy the updated trip-share page and verify the full browser flow; (4) only then revoke anonymous execution on the legacy public lookup RPC. Repeat the same sequence in production only after the normal release gates and explicit authorization. Do not retire the legacy RPC early, and do not represent source-pattern tests as integration verification.
