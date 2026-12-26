@@ -76,6 +76,9 @@ jobs:
       - name: Test strict driver payout transfer verification
         run: deno test --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/transfer_helpers_test.ts
 
+      - name: Test strict OTP payout finalization verification
+        run: deno test --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout/verification_test.ts
+
       - name: Type-check admin trip refund Edge Function
         run: deno check --config supabase/functions/deno.json supabase/functions/admin-submit-trip-refund/index.ts
 
