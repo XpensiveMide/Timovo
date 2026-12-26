@@ -87,6 +87,47 @@ class StorageExporterTests(unittest.TestCase):
             self.assertTrue(any(call[2] and call[2].get("prefix") == "folder/" for call in client.calls))
             self.assertTrue(any(call[0].endswith("folder/proof.txt") for call in client.calls))
 
+
+    def test_paginates_storage_object_listing_beyond_one_hundred_items(self):
+        class PaginatedClient(SyntheticStorageClient):
+            def __init__(self):
+                super().__init__()
+                self.entries = [
+                    {"name": f"proof-{index:03d}.txt", "id": f"object-{index}",
+                     "metadata": {"mimetype": "text/plain"}}
+                    for index in range(101)
+                ]
+
+            def json_request(self, path, method="GET", payload=None):
+                self.calls.append((path, method, payload))
+                if path == "bucket":
+                    return [{"id": "private-docs", "name": "private-docs",
+                             "public": False, "file_size_limit": 2048,
+                             "allowed_mime_types": ["text/plain"]}]
+                if path.endswith("private-docs") and method == "POST":
+                    offset = payload["offset"]
+                    return self.entries[offset:offset + payload["limit"]]
+                raise AssertionError("Unexpected paginated Storage API request")
+
+            def download_to(self, path, destination):
+                Path(destination).write_bytes(self.payload)
+                return len(self.payload), hashlib.sha256(self.payload).hexdigest()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "storage-paginated.tar.gz"
+            client = PaginatedClient()
+            result = EXPORTER.export_storage(client, output)
+            self.assertEqual(result, {"buckets": 1, "objects": 101})
+            offsets = [
+                call[2]["offset"] for call in client.calls
+                if call[2] and "offset" in call[2]
+            ]
+            self.assertEqual(offsets, [0, 100])
+            self.assertEqual(
+                VERIFIER.verify_archive(output),
+                {"buckets": 1, "objects": 101},
+            )
+
     def test_rejects_unsafe_paths(self):
         for value in ("../secret", "/absolute", "a//b", "C:/secret", "a\\b"):
             with self.subTest(value=value):
