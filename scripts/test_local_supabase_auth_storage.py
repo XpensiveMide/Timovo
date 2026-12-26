@@ -70,9 +70,19 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                  "CREATE DATABASE timovo_restore_test TEMPLATE template0;"],
                 check=True, capture_output=True, text=True, timeout=60
             )
-            stage = "pg_restore"
+            stage = "inspect archive schema inventory"
+            inventory = subprocess.run(
+                ["pg_restore", "--list", dump_path], check=True,
+                capture_output=True, text=True, timeout=90
+            ).stdout
+            for required_schema in ("public", "auth", "storage"):
+                if not re.search(r"\bSCHEMA - " + re.escape(required_schema) + r"\s", inventory):
+                    fail(f"Backup archive does not contain required schema: {required_schema}")
+            stage = "pg_restore into freshly created empty database"
+            # The target is recreated immediately above. --clean would issue DROP
+            # statements before its schemas exist and can fail even with --if-exists.
             subprocess.run(
-                ["pg_restore", "--exit-on-error", "--clean", "--if-exists",
+                ["pg_restore", "--exit-on-error",
                  "--no-owner", "--no-privileges", "--dbname", target_url, dump_path],
                 check=True, capture_output=True, text=True, timeout=900
             )
