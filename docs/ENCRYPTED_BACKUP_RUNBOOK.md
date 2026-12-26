@@ -73,7 +73,7 @@ No production export or restore is approved by this runbook. Keep the workflow f
 - Starting a run requires an explicit confirmation checkbox for exporting live production records and files.
 - PostgreSQL and all Supabase Storage object bytes are encrypted with GnuPG AES-256 before leaving the ephemeral GitHub runner.
 - The TIMOVO repository is public. Never commit production exports, decrypted archives, passphrases, service-role keys, or Dropbox tokens. This workflow does not create GitHub artifacts; it sends only encrypted archives directly to the existing Dropbox backup folders.
-- The workflow reads production data and writes three encrypted archives to Dropbox. It does not modify Supabase.
+- If the approval variable and manual confirmation were ever enabled, the workflow would attempt to read production data without modifying Supabase. It is currently incomplete: missing Storage export and Dropbox upload helpers, and no Auth account-data export exists. Do not enable it.
 - Uploads larger than 140 MiB fail safely rather than using an unverified chunked-upload flow.
 
 ## Required GitHub Actions secrets
@@ -111,15 +111,15 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 The checked-in workflow is intentionally fail-closed. Its listed outputs above are target design, not evidence that the archives exist or can be restored.
 
 
-## Read-only archive validation
+## Read-only component validation
 
-Before encryption, the workflow now runs three local checks on the runner:
+The current working branch has two synthetic component verifiers:
+- `scripts/verify_supabase_cli_backup.py` checks selected application schema/data dump entries and rejects managed Auth/Storage schema or data in those application dump files.
+- `scripts/verify_storage_backup.py` checks a Storage archive manifest, object paths, byte counts, and SHA-256 digests without extracting the archive.
 
-- `scripts/verify_database_backup.py` currently checks the PostgreSQL custom-format header and asks `pg_restore --list` to parse the archive. This validator must be redesigned for the eventual export format; passing an archive check alone does not prove Auth recovery.
-- `scripts/verify_auth_backup.py` confirms the Auth data archive contains `auth.users` and `auth.identities` table data entries. It does not prove a successful Auth restore or password sign-in.
-- `scripts/verify_storage_backup.py` compares every archived Storage object against its manifest path, byte count, and SHA-256 digest.
+GitHub Actions run **51952361413** compiled these helpers and passed all 12 synthetic tests (2 Auth-trigger tests, 5 application-dump tests, and 5 Storage archive tests). These tests use fabricated local fixtures and no production secrets.
 
-These checks detect damaged or incomplete archive files before upload. They do not prove that PostgreSQL extensions, roles, Auth configuration, secrets, edge functions, or application behavior can be reconstructed. A clean isolated restore remains mandatory before declaring disaster recovery complete.
+The current backup workflow does not run a separate Auth-account verifier because no Auth account-data export exists. It also cannot complete its Storage export or Dropbox upload because those helpers are missing. Component tests do not prove that PostgreSQL extensions, roles, Auth configuration, secrets, Edge Functions, or application behavior can be reconstructed. A clean independent restore remains mandatory before declaring disaster recovery complete.
 
 ## Restore gate
 
