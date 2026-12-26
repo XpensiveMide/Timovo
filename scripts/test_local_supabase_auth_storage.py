@@ -221,10 +221,13 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
                 name = item["name"]
                 with open(os.path.join(recovered, name), "rb") as restored:
                     payload = restored.read()
+                # Record the intended key before the network write. If Storage
+                # commits the upload but the response is lost, finally must still
+                # attempt to remove that object from this disposable test bucket.
+                restored_keys.append(name)
                 request("POST", f"{api}/storage/v1/object/{bucket_id}/{name}",
                         {**service_headers, "Content-Type": "application/octet-stream", "x-upsert": "true"},
                         payload, expected={200, 201})
-                restored_keys.append(name)
                 _, _, restored_payload = request(
                     "GET", f"{api}/storage/v1/object/{bucket_id}/{name}",
                     service_headers, expected={200}
