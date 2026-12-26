@@ -38,7 +38,7 @@ values
  ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000091',250,'synthetic existing provider ID','approved','paystack-refund-existing-1'),
  ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000092',250,'synthetic first submission','approved',null);
 
-\i supabase/migrations/20261225280000_reconcile_existing_paystack_refund_ids.sql
+\i supabase/migrations/20261226100000_reconcile_existing_paystack_refund_identity.sql
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000099',false);
