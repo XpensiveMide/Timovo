@@ -31,8 +31,6 @@ assert.match(original, /v_location\.updated_at\s+<=\s*pg_catalog\.now\(\)\s*\+\s
 
 assert.ok(original.includes("revoke all on function public.create_my_trip_share(uuid,integer) from public,anon"));
 assert.ok(original.includes("grant execute on function public.create_my_trip_share(uuid,integer) to authenticated"));
-assert.match(rate, /BEFORE deploying the public-trip-share Edge Function/i);
-assert.match(rate, /only afterward retire anonymous execution/i);
 assert.ok(original.includes("revoke all on function public.get_my_trip_share_status(uuid) from public,anon"));
 assert.ok(original.includes("grant execute on function public.get_my_trip_share_status(uuid) to authenticated"));
 assert.ok(original.includes("revoke all on function public.revoke_my_trip_share(uuid) from public,anon"));
@@ -40,6 +38,8 @@ assert.ok(original.includes("grant execute on function public.revoke_my_trip_sha
 const rateName = names.find(n => n.endsWith("_public_trip_share_rate_limit.sql"));
 assert.ok(rateName, "Missing public trip-share rate-limit migration");
 const rate = fs.readFileSync(new URL(rateName, migrations), "utf8");
+assert.match(rate, /BEFORE deploying the public-trip-share Edge Function/i);
+assert.match(rate, /only afterward retire anonymous execution/i);
 assert.match(rate, /token_hash\s+bytea\s+primary key/i);
 assert.match(rate, /v_count\s*<=\s*12/i);
 assert.match(rate, /interval\s+'1 minute'/i);
