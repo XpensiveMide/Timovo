@@ -36,8 +36,8 @@ insert into public.trip_payment_attempts(
 
 insert into public.trip_refund_requests(id,payment_attempt_id,amount,passenger_reason,status,provider_refund_id,provider_refund_reference)
 values
- ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000091',250,'synthetic existing provider ID','approved','paystack-refund-existing-1'),
- ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000092',250,'synthetic first submission','approved',null),
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000091',250,'synthetic existing provider ID','approved','paystack-refund-existing-1',null),
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000092',250,'synthetic first submission','approved',null,null),
  ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000093',250,'synthetic existing provider reference','approved',null,'PAYSTACK_EXISTING_REF_4');
 
 \i supabase/migrations/20261226100000_reconcile_existing_paystack_refund_identity.sql
