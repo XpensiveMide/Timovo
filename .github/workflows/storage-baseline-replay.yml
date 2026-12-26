@@ -1,0 +1,42 @@
+name: TIMOVO Storage baseline disposable replay
+# Uses only a synthetic bucket and policy in the disposable local Supabase stack.
+
+on:
+  push:
+    branches:
+      - fix/compliance-evidence-lifecycle
+    paths:
+      - "scripts/prepare_storage_schema_baseline.py"
+      - "scripts/test_storage_baseline_replay.py"
+      - ".github/workflows/storage-baseline-replay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: timovo-storage-baseline-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client python3
+      - name: Start disposable local Supabase
+        run: supabase start
+      - name: Replay synthetic Storage baseline twice
+        run: python3 scripts/test_storage_baseline_replay.py
+      - name: Stop disposable local Supabase
+        if: always()
+        run: supabase stop --no-backup
