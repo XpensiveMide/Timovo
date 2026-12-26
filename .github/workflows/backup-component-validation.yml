@@ -10,9 +10,11 @@ on:
       - "scripts/prepare_auth_trigger_baseline.py"
       - "scripts/verify_supabase_cli_backup.py"
       - "scripts/verify_storage_backup.py"
+      - "scripts/backup_supabase_storage.py"
       - "tests/test_auth_trigger_baseline.py"
       - "tests/test_supabase_cli_backup.py"
       - "tests/test_storage_backup.py"
+      - "tests/test_storage_export.py"
       - ".github/workflows/backup-component-validation.yml"
 
 permissions:
@@ -27,9 +29,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup helpers and tests
-        run: python -m py_compile scripts/prepare_auth_trigger_baseline.py scripts/verify_supabase_cli_backup.py scripts/verify_storage_backup.py tests/test_auth_trigger_baseline.py tests/test_supabase_cli_backup.py tests/test_storage_backup.py
+        run: python -m py_compile scripts/prepare_auth_trigger_baseline.py scripts/verify_supabase_cli_backup.py scripts/verify_storage_backup.py scripts/backup_supabase_storage.py tests/test_auth_trigger_baseline.py tests/test_supabase_cli_backup.py tests/test_storage_backup.py tests/test_storage_export.py
       - name: Run isolated backup component tests
         run: |
           python -m unittest discover -s tests -p "test_auth_trigger_baseline.py" -v
           python -m unittest discover -s tests -p "test_supabase_cli_backup.py" -v
           python -m unittest discover -s tests -p "test_storage_backup.py" -v
+          python -m unittest discover -s tests -p "test_storage_export.py" -v
