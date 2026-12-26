@@ -13,6 +13,7 @@ on:
       - "scripts/verify_supabase_cli_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "tests/**"
+      - "tests/test_storage_export.py"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
