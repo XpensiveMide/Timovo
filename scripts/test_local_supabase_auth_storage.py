@@ -8,11 +8,13 @@ import base64
 import concurrent.futures
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import time
 import tempfile
 import urllib.error
@@ -156,6 +158,47 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
     print("PASS: synthetic application/Auth/Storage logical database backup restored to a separate local database; Auth users, identities, password hashes, TOTP factor ciphertext, profiles, bookings and Storage metadata match")
     print("NOTE: this excludes managed Realtime and other platform-owned schemas and does not prove GoTrue sign-in against the restored database, encryption-root-key continuity, or Storage object-byte restoration")
 
+
+def rehearse_synthetic_storage_bytes(api, anon, objects):
+    """Archive authorized synthetic object bytes and recover into an isolated directory."""
+    with tempfile.TemporaryDirectory(prefix="timovo-storage-recovery-") as temporary:
+        archive = os.path.join(temporary, "synthetic-objects.tar")
+        recovered = os.path.join(temporary, "recovered")
+        os.mkdir(recovered)
+        manifest = []
+        originals = {}
+        for index, (label, url, token, expected) in enumerate(objects):
+            _, _, payload = request("GET", url, {"apikey": anon, "Authorization": f"Bearer {token}"}, expected={200})
+            if payload != expected:
+                fail(f"Synthetic private Storage bytes mismatch before backup: {label}")
+            name = f"object-{index}.bin"
+            originals[name] = payload
+            manifest.append({"label": label, "name": name, "sha256": hashlib.sha256(payload).hexdigest(), "size": len(payload)})
+        with tarfile.open(archive, "w") as bundle:
+            for name, payload in originals.items():
+                entry = tarfile.TarInfo(name)
+                entry.size = len(payload)
+                bundle.addfile(entry, io.BytesIO(payload))
+            payload = json.dumps(manifest, sort_keys=True).encode()
+            entry = tarfile.TarInfo("manifest.json")
+            entry.size = len(payload)
+            bundle.addfile(entry, io.BytesIO(payload))
+        with tarfile.open(archive, "r") as bundle:
+            saved = json.load(bundle.extractfile("manifest.json"))
+            if saved != manifest:
+                fail("Synthetic Storage archive manifest changed")
+            for item in saved:
+                payload = bundle.extractfile(item["name"]).read()
+                if len(payload) != item["size"] or hashlib.sha256(payload).hexdigest() != item["sha256"]:
+                    fail(f"Synthetic Storage archive integrity check failed: {item['label']}")
+                destination = os.path.join(recovered, item["name"])
+                with open(destination, "wb") as output:
+                    output.write(payload)
+                with open(destination, "rb") as restored:
+                    if restored.read() != originals[item["name"]]:
+                        fail(f"Synthetic Storage recovered bytes mismatch: {item['label']}")
+        print("PASS: two authorized synthetic private Storage objects archived and recovered byte-for-byte into a separate directory; SHA-256 and sizes match")
+        print("NOTE: file archive rehearsal is not an independent Supabase Storage service restore or production backup")
 
 def request(method, url, headers=None, body=None, expected=None):
     data = body
@@ -1327,6 +1370,11 @@ def main():
         signed_url = api + "/storage/v1" + (signed_path if signed_path.startswith("/") else "/" + signed_path)
     request("GET", signed_url, {"apikey": anon}, expected={200})
     print("PASS: compliance evidence upload/read and five-minute signed review links require AAL2 administrator access")
+
+    rehearse_synthetic_storage_bytes(api, anon, [
+        ("driver document", upload_url, users["driver"]["token"], fake_pdf),
+        ("compliance evidence", admin_compliance_url, aal2_token, fake_compliance_pdf),
+    ])
 
     restore_database_roundtrip(
         db_url,
