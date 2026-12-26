@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS private.timovo_trip_share_rate_limits (
   CONSTRAINT timovo_trip_share_rate_hash_length CHECK (pg_catalog.octet_length(token_hash) = 32)
 );
 
+CREATE INDEX IF NOT EXISTS timovo_trip_share_rate_limits_updated_idx
+  ON private.timovo_trip_share_rate_limits(updated_at);
+
 ALTER TABLE private.timovo_trip_share_rate_limits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.timovo_trip_share_rate_limits FROM PUBLIC, anon, authenticated;
 
@@ -21,6 +24,19 @@ DECLARE
   v_count integer;
   v_now timestamptz := pg_catalog.clock_timestamp();
 BEGIN
+  -- Bounded opportunistic cleanup keeps expired rate-limit keys from accumulating.
+  WITH stale AS (
+    SELECT token_hash
+    FROM private.timovo_trip_share_rate_limits
+    WHERE updated_at < v_now - interval '24 hours'
+    ORDER BY updated_at
+    LIMIT 100
+    FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM private.timovo_trip_share_rate_limits AS old
+  USING stale
+  WHERE old.token_hash = stale.token_hash;
+
   IF p_token_hash IS NULL OR pg_catalog.octet_length(p_token_hash) <> 32 THEN
     RETURN false;
   END IF;
@@ -47,3 +63,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.consume_public_trip_share_rate_limit(bytea) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.consume_public_trip_share_rate_limit(bytea) TO service_role;
+
+-- Retire direct RPC access only after the new Edge Function and page are deployed.
+REVOKE ALL ON FUNCTION public.get_public_trip_share(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_public_trip_share(text) TO service_role;
