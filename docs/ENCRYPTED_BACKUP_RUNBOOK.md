@@ -92,3 +92,22 @@ This is an export and transfer foundation, not a certified disaster-recovery sys
 Decrypt the .gpg files on a trusted computer using GnuPG and the separately stored passphrase. Do not upload decrypted files to GitHub, public links, or shared folders. Restore only into an isolated clean project after the restore procedure has been reviewed and validated.
 
 The backup requirement remains incomplete until the isolated database restore succeeds and the restored Storage object counts and SHA-256 hashes match the encrypted manifest.
+
+## Independent recovery acceptance record
+
+Use a dedicated disposable Supabase project with synthetic accounts and files first. Record the target project reference in a private operational record, not in this public repository. Confirm the target is not TIMOVO production before every restore command. Do not enable the production backup pipeline for this exercise.
+
+| Evidence | Pass criterion |
+|---|---|
+| Target isolation | Independent project; synthetic fixtures only for the first drill; no production endpoint or credential used as destination. |
+| Version compatibility | Record CLI, PostgreSQL, GoTrue and Storage versions; incompatible versions are a stop condition. |
+| Application restore | Apply reviewed schema, grants, policies and synthetic application rows; verify passenger and driver booking ownership. |
+| Managed customizations | Verify all three TIMOVO Auth trigger attachments and expected Storage policies on the target; do not replace managed internal objects. |
+| Authentication | Synthetic passenger and driver can sign in with their test credentials; verify identities and MFA enrollment/sign-in behavior where supported. Never log credentials or token values. |
+| Session behavior | Test restored sessions only when compatible signing and encryption configuration has been explicitly established. Otherwise document forced reauthentication and test fresh sign-in. |
+| Storage | Restore synthetic object bytes and bucket configuration; compare count, size and SHA-256; verify authorized access and cross-user denial. |
+| Project configuration | Record separate recovery procedures for Auth providers, secrets, Edge Functions and Realtime. Do not assume SQL restores them. |
+| Failure drill | Document a failed restore and clean restart procedure; never retry against production. |
+| Sign-off | Record operator, date, target versions, pass/fail evidence, unresolved blockers and follow-up issue links. |
+
+A pass requires evidence for every applicable row. Mark untested or incompatible controls as blockers, not successes. Store screenshots, manifests and logs containing operational identifiers in a private evidence store with restricted access. This checklist is not a substitute for the documented supported export/restore method or an actual independent restore.
