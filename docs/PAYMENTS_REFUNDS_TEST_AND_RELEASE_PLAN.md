@@ -148,3 +148,20 @@ Regression coverage now includes recognised/unrecognised key modes, exact live-f
 - Payment reconciliation run **51963678104** passed: all five Edge Function type checks (driver payout initiation/finalization, refund submission, webhook, payment status and checkout), strict key-mode/domain tests, refund reconciliation helper tests, webhook/checkout/payment-status helper tests, checkout concurrency SQL and refund reconciliation SQL.
 
 These are mocked-provider and disposable local PostgreSQL tests. No live Paystack API call, customer refund, payout, production database write, migration, deployment or production secret change was performed. The payout endpoints remain blocked for live transfers until their separate release blockers are fixed and authorized.
+
+
+## 26 December 2026 — payout initiation claim and reconciliation RPC source confirmation
+
+A second read-only source pass inspected `20261223045500_driver_payout_transfer_initiation_claim.sql` and the current payout initiation Edge Function. It confirms the initiation path has protections that must be preserved during any OTP-finalization remediation:
+
+- `admin_claim_driver_payout_transfer(uuid)` performs a single conditional update from `prepared` to `initiating`; a second caller cannot claim the same transfer.
+- The claim RPC checks the active TIMOVO session, authenticated user, admin allow-list membership and JWT AAL2, and grants execution only to `authenticated`.
+- The initiation Edge Function checks the Paystack key mode and the independent `PAYSTACK_ALLOW_LIVE_PAYMENTS` gate before the provider mutation.
+- Provider timeout leaves the transfer in `initiating` and returns a reconciliation instruction rather than resetting it to `prepared`.
+- `record_paystack_driver_transfer_event` is restricted to `service_role` and locks the transfer row with `FOR UPDATE` before applying a provider event.
+
+This confirms the primary remaining atomicity gap is specifically the later OTP-finalization call: the existing initiation claim only transitions `prepared` to `initiating` and does not serialize two OTP-finalization requests for an `otp` transfer. The event RPC's row lock serializes database event writes, but it does not prevent two external Paystack finalize calls that happen before either event is recorded. A dedicated finalization claim/lease must be designed around the current state machine and preserve the existing initiation and MFA protections.
+
+The event RPC also merits a separate state-transition test matrix. Its current terminal-state guard protects a recorded `success` from later non-reversal events and protects `reversed` from non-reversal events; a verified reversal is intentionally permitted after success. Tests must explicitly distinguish a legitimate provider-confirmed reversal from stale, duplicate or out-of-order webhook/finalizer events and assert compensation accounting remains idempotent.
+
+This is a source-level confirmation only. No payout SQL, Edge Function, database, Paystack account, production setting or deployment was changed. Live payouts remain disabled pending a separately authorized OTP-finalization remediation and isolated concurrency/reconciliation tests.
