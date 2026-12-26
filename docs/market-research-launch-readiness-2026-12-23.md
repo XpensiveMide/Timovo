@@ -301,3 +301,21 @@ A read-only production catalog inspection confirmed:
 Public trip-share abuse protection remains an open item. Because this RPC is used by the public trip-link experience, do not revoke anonymous access or change the page's data path without first implementing and testing a compatible edge-proxy path. A gateway-only rate limit is insufficient while clients can call the RPC directly. Before changing this path, confirm its current grants and all client call sites, then design a compatible server-side request path that rate-limits by a privacy-preserving combination of token digest and source/network signal, avoids logging raw tokens, preserves link expiry/revocation and location freshness, and has abuse/availability tests. Do not use live share tokens in testing.
 
 This audit was read-only. No production RPC, grants, customer trip, share token, database setting, or deployment was modified.
+
+
+## Hosted Supabase security-advisor follow-up — 26 December 2026
+
+A fresh read-only `get_issues` check on the connected hosted project reports:
+
+- 1 anonymous-executable SECURITY DEFINER function: `public.get_public_trip_share(text)` (the already documented staged trip-share cutover).
+- 80 authenticated-executable SECURITY DEFINER functions. This is a review inventory, not proof that all are exploitable; each function's internal authorization and client callsites must be assessed before any grant change.
+- Leaked-password protection disabled.
+- 13 RLS initialization-plan warnings, 2 tables with multiple permissive policies, 16 RLS-enabled tables with no policies, 29 unindexed foreign keys, and 56 unused indexes.
+
+A read-only `pg_policies` inspection of the two multiple-permissive-policy tables found the current policies are distinct SELECT paths:
+- `driver_payout_ledger`: administrators can read the ledger, and each driver can read their own rows.
+- `parcel_delivery_claims`: active-session AAL2 administrators can read all claims; active-session claimants and booking participants can read their related claim rows.
+
+These OR-combined policies appear to encode separate intended access paths rather than an obvious broad-access defect. Keep them unchanged unless a callsite/data-access review finds a real overexposure. The private-schema tables with RLS enabled and no policies are not automatically defects: their private schema placement and grants must be checked before changing policy posture. Likewise, unused indexes should not be dropped without workload evidence, and foreign-key indexes should be prioritized using query plans and write cost.
+
+No database changes or Auth setting changes were made. The next review order is: (1) close the anonymous trip-share RPC exposure via the staged rollout; (2) complete payout OTP atomicity; (3) review the 80 SECURITY DEFINER functions by authorization family; (4) enable leaked-password protection after confirming the intended Auth policy; (5) address RLS init-plan and indexing findings with measured query plans.
