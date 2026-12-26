@@ -474,9 +474,17 @@ function makeHarness(overrides = {}) {
     "dashboardProfileEmail","dashboardProfileAvatar","dashboardAccountRole"]) {
     if (!nodes.has(id)) makeNode(id);
   }
-  const load = vm.runInNewContext("(" + loadSource + ")", context);
+  // Use a new VM context to model a genuine page refresh: only the saved
+  // synthetic database row survives, not the previous page's in-memory state.
+  const reloadContext = {
+    currentUser: user, latestProfileLoad: 0, profileLoadedUserId: null,
+    currentProfileAvatarUrl: "", window: { timovoAccountRole: "driver" },
+    db, document: { getElementById(id){ return nodes.get(id) || null; } },
+    message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; }
+  };
+  const load = vm.runInNewContext("(" + loadSource + ")", reloadContext);
   await load();
-  assert.equal(nodes.get("profileAvatarPreview").src, profileRow.avatar_url);
+  assert.equal(nodes.get("profileAvatarPreview").src, profileRow.avatar_url, status.textContent);
   assert.equal(nodes.get("dashboardProfileAvatar").src, profileRow.avatar_url);
   assert.equal(nodes.get("profileFullName").value, profileRow.full_name);
   assert.equal(nodes.get("dashboardProfileName").textContent, profileRow.full_name);
