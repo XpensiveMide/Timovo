@@ -2,7 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const migrationDir=new URL("../supabase/migrations/",import.meta.url);
-const migrations=fs.readdirSync(migrationDir).filter(x=>x.includes("motorcycle_parcel_delivery")||x.includes("secure_parcel_delivery_pin")||x.includes("persist_parcel_delivery_pin_attempts"));
+const migrations=fs.readdirSync(migrationDir).filter(x=>x.includes("motorcycle_parcel_delivery")||x.includes("secure_parcel_delivery_pin")||x.includes("persist_parcel_delivery_pin_attempts")||x.includes("parcel_delivery_participant_timeline"));
 const sql=migrations.map(x=>fs.readFileSync(new URL(x,migrationDir),"utf8")).join("\n");
 assert.match(html,/customer_get_parcel_delivery_status/);
 assert.match(html,/driver_update_parcel_delivery/);
@@ -25,7 +25,7 @@ assert.match(fix,/return jsonb_build_object\([\s\S]*'PIN_LOCKED'/);
 assert.match(fix,/pin_attempts=least\(pin_attempts\+1,5\)/);
 assert.doesNotMatch(fix,/update private\.parcel_delivery_state[\s\S]*pin_attempts[\s\S]*raise exception 'Recipient delivery PIN does not match'/);
 assert.match(html,/result\.data\?\.ok===false/);
-assert.match(html,/attemptsRemaining/);
+assert.match(html,/attemptsRemaining/);\nassert.match(html,/customer_get_parcel_delivery_tracking/);\nassert.match(html,/rider_get_parcel_delivery_tracking/);\nassert.match(html,/Delivery history/);
 
 const timeline=fs.readFileSync(new URL("../supabase/migrations/20261226070000_parcel_delivery_participant_timeline.sql",import.meta.url),"utf8");
 for(const fn of ["customer_get_parcel_delivery_tracking","rider_get_parcel_delivery_tracking"]) {
