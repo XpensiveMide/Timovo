@@ -48,8 +48,8 @@ assert.match(rate, /grant execute on function public\.consume_public_trip_share_
 const cutoverName = names.find(n => n.endsWith("_retire_direct_public_trip_share_rpc.sql"));
 assert.ok(cutoverName, "Missing staged public trip-share RPC cutover migration");
 const cutover = fs.readFileSync(new URL(cutoverName, migrations), "utf8");
-assert.match(cutover, /revoke all on function public\\.get_public_trip_share\\(text\\) from public, anon, authenticated/i);
-assert.match(cutover, /grant execute on function public\\.get_public_trip_share\\(text\\) to service_role/i);
+assert.ok(cutover.toLowerCase().includes("revoke all on function public.get_public_trip_share(text) from public, anon, authenticated"));
+assert.ok(cutover.toLowerCase().includes("grant execute on function public.get_public_trip_share(text) to service_role"));
 
 const edge = fs.readFileSync(new URL("supabase/functions/public-trip-share/index.ts", root), "utf8");
 assert.match(edge, /consume_public_trip_share_rate_limit/);
