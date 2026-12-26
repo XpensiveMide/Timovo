@@ -82,7 +82,7 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
             # The target is recreated immediately above. --clean would issue DROP
             # statements before its schemas exist and can fail even with --if-exists.
             subprocess.run(
-                ["pg_restore", "--exit-on-error",
+                ["pg_restore", "--exit-on-error", "--verbose",
                  "--no-owner", "--no-privileges", "--dbname", target_url, dump_path],
                 check=True, capture_output=True, text=True, timeout=900
             )
@@ -132,7 +132,13 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
             detail = getattr(exc, "stderr", None) or getattr(exc, "stdout", None) or str(exc)
             if isinstance(detail, bytes):
                 detail = detail.decode("utf-8", errors="replace")
-            detail = str(detail).replace(db_url, "[local database URL]")[-1200:]
+            detail = str(detail).replace(db_url, "[local database URL]")
+            lines = detail.splitlines()
+            error_index = next((i for i, line in enumerate(lines) if "error:" in line.lower()), None)
+            if error_index is not None:
+                detail = "\\n".join(lines[max(0, error_index - 2):error_index + 8])
+            else:
+                detail = "\\n".join(lines[-20:])
             fail(f"Synthetic full database restore failed during {stage}: {detail}")
         finally:
             subprocess.run(
