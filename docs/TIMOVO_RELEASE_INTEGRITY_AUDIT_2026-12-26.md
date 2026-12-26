@@ -181,3 +181,23 @@ A fresh read-only comparison on 2026-12-26 compared Supabase's production migrat
 **Required next work:** establish a canonical migration baseline from verified production schema and recoverable migration source/commit history; map every production version to its original source or an explicitly documented baseline/squash boundary; resolve duplicate version prefixes without rewriting already-deployed history; then replay the canonical sequence in an isolated database and compare resulting schema, functions, triggers, grants, RLS policies and storage policies against production. Only after this is reproducible should booking idempotency and trip-share integration migrations be tested.
 
 This comparison was read-only. No production SQL, grants, RLS policies, Auth settings, customer records, deployments, or payment/provider actions were changed.
+
+
+### Correction — migration reconciliation must match migration names, not filename timestamps alone
+
+A stricter follow-up compared the production history's `name` field with repository migration basenames after removing the filename timestamp prefix. This is the more appropriate first-pass comparison because applied migration versions and current filename timestamps can differ after migrations are renamed.
+
+This corrects the timestamp-only counts in the preceding section:
+
+- Production has **310** migration-history rows.
+- **191** production migration names have a matching migration basename on `main`.
+- **119** production migration names have no exact matching basename on `main`.
+- Of the **207** files on `main`, **16** have no exact matching production migration name.
+- The feature branch has 223 files, including 16 December 26 additions not present on `main`.
+- The 13 duplicate filename timestamp-prefix groups (15 additional files sharing prefixes) remain a separate issue requiring review.
+
+The earlier statement that only 28 production migrations matched and that 282 lacked source files was based on exact timestamp-prefix matching and is withdrawn. Likewise, the earlier figure of 179 repository-only migration versions is withdrawn. The corrected name-based comparison still shows substantial lineage gaps, but it is materially narrower.
+
+**Important limitation:** matching names does not prove that the SQL contents are identical to what was originally applied, and a missing basename does not prove the SQL is absent from Git history under another name. The next step is to trace the 119 unmatched production names through repository history, prior branches, commits and deployment artifacts, then compare recovered SQL against live schema objects. Do not infer or recreate missing migration SQL from names alone.
+
+This correction is based on read-only metadata comparisons. No database or production state was changed.
