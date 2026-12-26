@@ -279,3 +279,10 @@ A direct source inspection found that `main/scripts/prepare_auth_trigger_baselin
 To prevent this class of regression across the repository, commit `0706a06d647a321efac50fb03ad0b94968dead39` adds `python -m compileall -q scripts` to the inline-JavaScript workflow and includes all `scripts/**/*.py` files in the push path filter. This commit was verified to change only `.github/workflows/inline-js-syntax.yml`. At the time of this audit update, a workflow run for that commit was not yet returned by the available run lookup, so the compile-check is **added but not yet CI-verified**. Do not claim the Python suite passed until a completed run confirms it.
 
 This finding does not justify running or applying any database migration. It is a source/build-integrity repair and validation gate only.
+
+
+### Additional source-recovery pass — booking INSERT restriction migration
+
+A further exact-path check was run against ten relevant repository refs: `main`, `release/launch-candidate`, `integrated-platform-baseline`, `hotfix/production-dispatch-validation`, `fix/booking-in-workspace`, `booking-workspace-hierarchy`, `fix/checkout-idempotency-input-validation`, `feature/ai-booking-conversation`, `test/launch-candidate-regression-hardening`, and `pre-hardening-backup-2026-12-07`. The file `supabase/migrations/20261222102738_restrict_passenger_booking_insert_columns.sql` was absent from all ten. Additional commit searches for the exact migration name, timestamp, and booking INSERT-column restriction wording returned no matching commits. This extends the earlier branch/path and history searches, but does not prove the SQL never existed in an inaccessible/deleted ref, external backup, or deployment artifact. Status remains **unrecovered**. Preserve the production column-level INSERT grants exactly as observed; do not recreate or broaden them from inference.
+
+The latest repository-wide Python compile check is confirmed successful in GitHub Actions run `51987837896`; its `Compile-check every Python script` step completed with `success`. This is source syntax validation only, not a database schema replay.
