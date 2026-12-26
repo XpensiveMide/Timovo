@@ -69,7 +69,7 @@ The separate “Restore to a new project” beta is another database cloning opt
 6. Recreate and verify project settings, Auth providers, secrets, Edge Functions, Realtime publications, and other configuration not included in the logical dump.
 7. Run end-to-end passenger/driver sign-in, profile access, booking history, and file-access checks.
 
-No production export or restore is approved by this runbook. Keep the workflow fail-closed until raw `pg_dump` is replaced by a validated export design, a supported Auth recovery path is proven, custom managed-schema objects are captured, and the complete isolated restore passes.
+No production export or restore is approved by this runbook. Keep the workflow fail-closed until the supported Supabase CLI export and Storage transfer are exercised against real services in a controlled test, and the complete independent restore passes.
 
 ## Safety model
 
@@ -97,10 +97,10 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 ## Run
 
 1. Add all five secrets.
-2. This workflow is not available for manual dispatch until its workflow file is present on the repository default branch. Keep this PR draft and unmerged until code review and an isolated restore plan are approved.
-3. After the PR is reviewed and merged to the default branch, open GitHub Actions and select “TIMOVO encrypted production backup (manual only)”.
+2. This workflow is currently on the working branch, not the repository default branch. Do not merge it or enable its approval variable until a complete independent restore has passed and the release gates are reviewed.
+3. Only after the independent restore and release gates pass, merge the validated workflow to the default branch and make it available for controlled manual execution.
 4. Select “Run workflow” and tick confirm_live_backup only when ready to export live production data.
-5. A successful run creates encrypted application database, Auth account-data, and Storage archives in 01-DATABASE, 02-AUTHENTICATION, and 03-STORAGE-FILES.
+5. A successful run uploads encrypted roles, schema and data SQL files (including Auth account data and Storage metadata), the Storage object-byte archive, Storage policy snapshot and Auth trigger snapshot to their designated Dropbox folders.
 6. Check the workflow result and Dropbox file metadata. A green run confirms encrypted files were uploaded and byte sizes matched. It does not prove a complete project restore.
 
 ## Backup contents and evidence status
