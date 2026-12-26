@@ -34,7 +34,6 @@ jobs:
             scripts/verify_supabase_cli_backup.py
             scripts/backup_supabase_storage.py
             scripts/verify_storage_backup.py
-            scripts/backup_supabase_auth.py
             scripts/upload_encrypted_backup_to_dropbox.py
           )
           missing=()
