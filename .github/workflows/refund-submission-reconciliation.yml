@@ -1,9 +1,24 @@
 name: Refund submission reconciliation recovery tests
 on:
+  push:
+    branches:
+      - "fix/compliance-evidence-lifecycle"
+    paths:
+      - "supabase/migrations/20261221090800_refund_submission_reconciliation_only.sql"
+      - "supabase/migrations/20261221130027_allow_processed_refund_reconciliation_only.sql"
+      - "supabase/migrations/20261226100000_reconcile_existing_paystack_refund_identity.sql"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/tests/refund_submission_reconciliation_*.sql"
+      - "supabase/tests/refund_claim_provider_id_test.sql"
+      - "supabase/tests/refund_submission_reconciliation_setup.sql"
+      - ".github/workflows/refund-submission-reconciliation.yml"
   pull_request:
     paths:
       - "supabase/migrations/20261221090800_refund_submission_reconciliation_only.sql"
       - "supabase/migrations/20261221130027_allow_processed_refund_reconciliation_only.sql"
+      - "supabase/migrations/20261226100000_reconcile_existing_paystack_refund_identity.sql"
+      - "supabase/tests/refund_claim_provider_id_test.sql"
+      - "supabase/tests/refund_submission_reconciliation_setup.sql"
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/tests/refund_submission_reconciliation_*.sql"
       - "index.html"
@@ -52,7 +67,15 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221130027_allow_processed_refund_reconciliation_only.sql
+      - name: Apply existing-provider-identity duplicate-submit guard
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261226100000_reconcile_existing_paystack_refund_identity.sql
       - name: Verify claim state machine and privilege gates
         env:
           PGPASSWORD: postgres
         run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/refund_submission_reconciliation_test.sql
+      - name: Verify existing Paystack refund IDs can never be resubmitted
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/refund_claim_provider_id_test.sql
