@@ -8,6 +8,8 @@ on:
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/admin-initiate-driver-payout/**"
       - "supabase/functions/deno.json"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/trip-payment-checkout/**"
@@ -54,6 +56,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+
+      - name: Type-check driver payout initiation Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/index.ts
+
+      - name: Type-check driver payout OTP finalization Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout/index.ts
 
       - name: Type-check Paystack webhook Edge Function
         run: deno check --config supabase/functions/deno.json supabase/functions/paystack-webhook/index.ts
