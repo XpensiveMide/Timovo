@@ -58,6 +58,14 @@ class SupabaseCliBackupTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO table data"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
+
+    def test_rejects_any_schema_table_missing_from_data_export(self):
+        self.schema.write_text(
+            self.schema.read_text() + "CREATE TABLE public.trip_messages (id uuid);\\n"
+        )
+        with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO table data"):
+            module.verify_cli_backup(self.roles, self.schema, self.data)
+
     def test_rejects_managed_auth_or_storage_ddl(self):
         self.schema.write_text(
             "CREATE TABLE public.profiles (id uuid);\n"
