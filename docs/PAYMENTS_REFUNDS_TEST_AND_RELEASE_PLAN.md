@@ -165,3 +165,31 @@ This confirms the primary remaining atomicity gap is specifically the later OTP-
 The event RPC also merits a separate state-transition test matrix. Its current terminal-state guard protects a recorded `success` from later non-reversal events and protects `reversed` from non-reversal events; a verified reversal is intentionally permitted after success. Tests must explicitly distinguish a legitimate provider-confirmed reversal from stale, duplicate or out-of-order webhook/finalizer events and assert compensation accounting remains idempotent.
 
 This is a source-level confirmation only. No payout SQL, Edge Function, database, Paystack account, production setting or deployment was changed. Live payouts remain disabled pending a separately authorized OTP-finalization remediation and isolated concurrency/reconciliation tests.
+
+
+## Public trip-share protection and staged cutover — 26 December 2026
+
+The public trip-share page now calls the `public-trip-share` Edge Function instead of invoking `get_public_trip_share` directly through the anonymous REST RPC. The function validates the 64-character token format, hashes the token with SHA-256, enforces a database-backed limit of 12 requests per token per minute, uses no-store responses, and does not log the bearer token. The existing 15-second page refresh is retained.
+
+The rate-limit foundation and direct-RPC permission cutover are deliberately separate migrations:
+
+- `20261226190000_public_trip_share_rate_limit.sql` creates the private digest-keyed rate-limit table and service-role-only atomic quota function.
+- `20261226191000_retire_direct_public_trip_share_rpc.sql` revokes direct `PUBLIC`, `anon` and `authenticated` execution only after the new Edge Function and updated page have been deployed and verified.
+
+Regression coverage checks the original trip-share token/expiry/revocation/location-freshness contract, passenger ownership RPC grants, rate-limit threshold and cleanup, service-role-only grants, staged direct-RPC cutover, Edge Function routing/configuration, no-store responses and the existing page refresh interval.
+
+GitHub Actions run **51979057627** (feature-branch run 2548, commit `74f0944759c93b74f57a50bac5d156cbdc20887c`) passed the complete workflow, including the protected public trip-share contract test. This is CI evidence only. Neither migration has been applied to the hosted database, the Edge Function/page have not been deployed, and no existing anonymous permission has been revoked. The cutover remains blocked until a compatible deployment is verified.
+
+## Next payout remediation sequence — no production changes authorized
+
+The next technical priority is the separate OTP-finalization race in `admin-finalize-driver-payout/index.ts`. The existing initiation claim only serializes `prepared → initiating`; it does not serialize concurrent OTP finalization requests after the transfer reaches `otp`. The event RPC's `FOR UPDATE` lock protects database writes after provider calls, not the external Paystack calls themselves.
+
+Before changing the protected finalization handler, the safe design and tests must establish:
+
+1. An atomic, MFA- and active-session-gated claim for an `otp` transfer, bound to its exact transfer row and provider transfer code.
+2. A durable in-progress/unknown state that remains locked after network timeout, process crash, provider acceptance without a verified response, or local reconciliation failure. No blind second OTP call is permitted.
+3. A narrowly scoped release/retry path only after a definitive provider response proves the OTP attempt was rejected without finalizing the transfer; ambiguous responses remain locked for authoritative reconciliation.
+4. Exact Paystack reference, NGN amount, recipient, required transfer code and mandatory provider domain verification, plus the shared independent live-payment kill switch and rejection of unknown key modes.
+5. Concurrency tests proving two simultaneous administrators cannot issue two external finalization calls; duplicate, stale, reversed and out-of-order event tests; timeout/recovery tests; and idempotent cancellation-compensation accounting.
+
+The protected OTP-finalization source remains unchanged pending explicit authorization. Do not apply a migration, deploy an Edge Function, enable live payouts, or perform a provider transfer as part of this feature-branch work.
