@@ -84,7 +84,7 @@ jobs:
           supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/roles.sql --role-only
           supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/schema.sql
           supabase db dump --remote="$DB_URL" -f /tmp/timovo-backup/data.sql --use-copy --data-only \
-            -x storage.buckets_vectors -x storage.vector_indexes
+            -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
           python3 scripts/verify_supabase_cli_backup.py \
             /tmp/timovo-backup/roles.sql \
             /tmp/timovo-backup/schema.sql \
