@@ -237,6 +237,8 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
             print("PASS: a different authenticated user was denied access to the restored private objects")
     finally:
         if bucket_created:
+            request("POST", f"{api}/storage/v1/object/{bucket_id}", service_headers,
+                    {"prefixes": ["object-0.bin", "object-1.bin"]}, expected={200, 204})
             request("DELETE", f"{api}/storage/v1/bucket/{bucket_id}", service_headers, expected={200, 204})
 
 
