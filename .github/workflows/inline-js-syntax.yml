@@ -11,6 +11,8 @@ on:
       - 'supabase/migrations/20261226192000_exclude_non_passenger_accounts_from_driver_discovery.sql'
       - 'scripts/test_fairfare_passenger_role_boundary.mjs'
       - 'scripts/test_parcel_driver_admin_boundary.mjs'
+      - 'scripts/test_passenger_parcel_share_role_boundaries.mjs'
+      - 'supabase/migrations/20261226195000_enforce_passenger_and_support_role_boundaries.sql'
       - 'supabase/migrations/20261226194000_exclude_admins_from_parcel_driver_transitions.sql'
       - 'supabase/migrations/20261226193000_enforce_passenger_role_for_fairfare_guides.sql'
       - 'supabase/functions/public-trip-share/**'
@@ -176,5 +178,7 @@ jobs:
         run: node scripts/test_fairfare_passenger_role_boundary.mjs
       - name: Verify parcel delivery transitions exclude administrator identities
         run: node scripts/test_parcel_driver_admin_boundary.mjs
+      - name: Verify passenger parcel PIN and trip-share role boundaries
+        run: node scripts/test_passenger_parcel_share_role_boundaries.mjs
       - name: Verify passenger booking, driver availability, FairFare and two-way trip chat contracts
         run: node scripts/test_core_trip_flow_contract.mjs
