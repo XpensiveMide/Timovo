@@ -40,6 +40,12 @@ values
  ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000092',250,'synthetic first submission','approved',null,null),
  ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000093',250,'synthetic existing provider reference','approved',null,'PAYSTACK_EXISTING_REF_4');
 
+-- Simulate a locally reconciled full payment while its refund request still
+-- awaits review; the existing provider refund identity must remain lookup-only.
+update public.trip_payment_attempts
+set status='refunded',amount_refunded=250
+where id='00000000-0000-0000-0000-000000000091';
+
 \i supabase/migrations/20261226100000_reconcile_existing_paystack_refund_identity.sql
 
 set role authenticated;
