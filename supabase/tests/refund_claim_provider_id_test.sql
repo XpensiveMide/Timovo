@@ -16,7 +16,7 @@ create or replace function private.timovo_session_is_active() returns boolean
 language sql stable
 as $$ select current_setting('request.jwt.claim.session_active',true)='true' $$;
 
-create table public.admin_users(user_id uuid primary key);
+create table if not exists public.admin_users(user_id uuid primary key);
 -- The preceding webhook fixture creates a minimal refund table; extend it
 -- for the claim RPC contract without replacing its existing schema.
 alter table public.trip_refund_requests
