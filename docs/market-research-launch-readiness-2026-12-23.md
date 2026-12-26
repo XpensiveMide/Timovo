@@ -5,6 +5,12 @@
 
 > This is a desk-research and live-system snapshot, not legal advice, a market survey, a government approval or proof of demand. Public business listings and media reports must be independently verified before commercial decisions.
 
+## 26 December 2026 — feature-branch product reliability validation
+
+The TIMOVO inline-JavaScript and product-readiness workflow passed on `fix/compliance-evidence-lifecycle` in GitHub Actions run **51957224960** (run 2513). The run passed inline JavaScript syntax, native Android/iOS build-configuration checks, PWA installability, production-header/service-worker caching, driver-supply coverage, launch-readiness and city dispatch gates, motorcycle parcel PIN lockout SQL, driver earnings privacy, driver local-demand privacy, passenger rewards ownership/safe-off, private parcel evidence integrity, structured parcel claims/support linkage, and MFA-gated urgent safety triage.
+
+This is static, contract and isolated PostgreSQL validation. It is **not** a real-device passenger/driver/admin end-to-end test, a native Android APK or iOS simulator build, evidence of active driver supply, regulatory approval, or permission to open bookings. The public-launch **NO-GO** decision remains unchanged.
+
 ## 1. Executive decision
 
 Keep TIMOVO's four-market strategy, but roll out sequentially:
