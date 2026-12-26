@@ -6,15 +6,17 @@
 
 The current `.github/workflows/encrypted-production-backup.yml` uses Supabase CLI `supabase db dump` for roles, schema, and data; it does not use raw `pg_dump` custom format. The older statements below that describe the current workflow as raw `pg_dump` are historical and must not be read as an accurate description of the checked-in workflow.
 
-The current workflow on `fix/compliance-evidence-lifecycle` calls four helper scripts that are absent from that branch:
-- `scripts/verify_supabase_cli_backup.py`
-- `scripts/backup_supabase_storage.py`
-- `scripts/verify_storage_backup.py`
-- `scripts/upload_encrypted_backup_to_dropbox.py`
+The current workflow on `fix/compliance-evidence-lifecycle` calls helper scripts that are not all present or validated:
+- Present: `scripts/verify_supabase_cli_backup.py` (application-only roles/schema/data contract verifier; synthetic tests pass).
+- Present: `scripts/verify_storage_backup.py` (archive integrity verifier; synthetic tests pass).
+- Present: `scripts/prepare_storage_schema_baseline.py` and `scripts/prepare_auth_trigger_baseline.py` (metadata/trigger capture helpers; only Auth-trigger SQL generation has isolated tests).
+- Missing: `scripts/backup_supabase_storage.py` (actual Storage object exporter).
+- Missing: `scripts/upload_encrypted_backup_to_dropbox.py` (encrypted Dropbox transfer helper).
+- Missing: a dedicated, supported Auth account-data export and restore helper.
 
-Some of these helpers exist on `feature/encrypted-production-backups`, but that branch is heavily diverged from the current working branch (168 commits ahead and 935 behind at the last comparison). Do not merge that branch wholesale. Its successful isolated component tests do not validate the current branch's workflow or prove a complete restore.
+The separate `feature/encrypted-production-backups` branch is heavily diverged (168 commits ahead and 935 behind at the last comparison). Do not merge it wholesale. Its successful component tests do not validate this branch's workflow or prove a complete restore.
 
-The checked-in workflow does not perform the dedicated data-only Auth schema export described later in this runbook. Its ordinary Supabase CLI dump must not be assumed to contain `auth.users`, `auth.identities`, password hashes, MFA factors, or sessions. The existing verifier name in the workflow is not evidence that Auth records are exported. A dedicated, supported Auth recovery path and isolated restore proof are still required.
+The checked-in workflow does not export Auth account records. Its ordinary Supabase CLI dump must not be assumed to contain `auth.users`, `auth.identities`, password hashes, MFA factors, or sessions. The trigger-baseline script captures only custom trigger attachments, not account data. A supported Auth recovery path and independent restore proof remain mandatory.
 
 The current workflow also creates Storage policy and custom Auth trigger snapshots, but these are not a substitute for exporting and restoring Auth account data, all required Storage metadata, and Storage object bytes. Even if helper scripts are ported, their isolated tests are component evidence only. They do not prove project-level recovery, credential continuity, or full passenger/driver application behavior.
 
@@ -22,7 +24,9 @@ The current workflow also creates Storage policy and custom Auth trigger snapsho
 
 The current working branch's own `scripts/prepare_auth_trigger_baseline.py` had the same malformed newline escape in its `capture()` function. This was corrected in commit `5804c6a36b88121a9be2254cc01db26014fe44cb`. Two isolated tests and a branch-scoped compile/test workflow were then added in commits `81d7a10174ea0f4b55b986468aa9198915d38b17` and `7510270aff7db04f70f5c472f7a0d12fdaf990a6`. GitHub Actions run **51951811136** completed successfully: Python compilation and both isolated tests passed. This validates syntax and deterministic SQL generation/inventory rejection only; it does not validate a live database capture, Auth account export, or restore.
 
-The current branch now has `scripts/verify_supabase_cli_backup.py`, which validates only the application `profiles` and `bookings` schema/data exports and explicitly rejects Auth/Storage managed-schema DDL or data in those CLI files. This is intentionally narrower than the separate-branch verifier and does not claim Auth backup. Five isolated tests cover acceptance of the application-only fixture and rejection of missing application data/schema or unexpected managed-schema content. The dedicated `TIMOVO backup component validation` workflow was added. Its first run (51952018104) caught a malformed regex in the new verifier; the expression was corrected in commit `0482f01de4483130b1d1c703882d6c699c68be32`. The corrected expression was checked against synthetic positive and negative fixtures locally, but a successful rerun has not yet been observed. Do not mark the component CI as passed until GitHub reports success. Even a passing component test does not validate live exports or restore.
+The current branch's `scripts/verify_supabase_cli_backup.py` validates only the application `profiles` and `bookings` schema/data exports and explicitly rejects Auth/Storage managed-schema DDL or data in those CLI files. Five isolated tests pass. The current `TIMOVO backup component validation` GitHub Actions run **51952361413** completed successfully after the verifier regex was corrected. The same run compiled all three helpers and passed the two Auth-trigger tests, five application-dump tests, and five Storage archive tests (12 tests total). These are synthetic component tests only; they do not validate a live export, Dropbox transfer, Auth account recovery, or independent restore.
+
+The Storage archive verifier in `scripts/verify_storage_backup.py` checks manifest paths, byte counts and SHA-256 hashes without extracting files. Its five synthetic tests cover valid archives, hash mismatch, missing manifest, duplicate members and path traversal. The first run exposed test-fixture path errors; the fixture was corrected before successful run 51952361413.
 
 
 **Required next engineering work:** reconcile and port only individually reviewed backup components onto the current branch; make the workflow's export set and verifiers agree; validate the supported Auth export/restore route and Storage recovery on a separate disposable Supabase project using synthetic users and files; and record all project configuration that needs separate recovery. Do not enable live export until every required component has a successful isolated restore and the complete evidence is reviewed.
@@ -95,13 +99,16 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 5. A successful run creates encrypted application database, Auth account-data, and Storage archives in 01-DATABASE, 02-AUTHENTICATION, and 03-STORAGE-FILES.
 6. Check the workflow result and Dropbox file metadata. A green run confirms encrypted files were uploaded and byte sizes matched. It does not prove a complete project restore.
 
-## Archive contents
+## Intended archive contents — not yet produced by the current branch
 
-- The application database dump is still raw PostgreSQL custom format and remains a production blocker. A separate data-only `auth` schema archive is created without Auth schema DDL; its restore has not yet been validated.
-- The Auth archive contains data-only records from the `auth` schema, including the core `auth.users` and `auth.identities` tables; it is highly sensitive and is encrypted before upload. It does not contain Auth schema definitions or project signing keys.
-- The Storage archive includes all bucket object bytes and a manifest with bucket IDs, object paths, byte sizes, and SHA-256 hashes.
-- The manifest and all user data are inside the encrypted archive.
-- The Storage exporter avoids printing object names or API response bodies in workflow logs.
+- Application roles/schema/data: Supabase CLI exports are intended to cover application-managed objects only. The application verifier checks selected required tables; it does not prove every TIMOVO table, extension, grant, policy or function is present.
+- Auth account records: **not currently exported**. Do not claim that user accounts, identities, password hashes, MFA or sessions are backed up.
+- Storage object bytes: **not currently exported on this branch**. The archive verifier is present and tested, but the actual exporter is missing.
+- Storage bucket configuration and RLS policy definitions: the existing baseline helper captures these as SQL/JSON-derived metadata, but a compatible restore and policy validation are still required.
+- Custom Auth trigger attachments: the baseline helper captures only the three known TIMOVO trigger attachments; this is not an Auth account backup.
+- Dropbox: the upload helper is missing from this branch, so no current workflow run can establish successful encrypted transfer.
+
+The checked-in workflow is intentionally fail-closed. Its listed outputs above are target design, not evidence that the archives exist or can be restored.
 
 
 ## Read-only archive validation
