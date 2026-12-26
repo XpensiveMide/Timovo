@@ -162,3 +162,26 @@ The migration is not applied to production. Static contract tests do not replace
 A focused read-only inventory of the live administrator RPC set confirmed that each reviewed `admin_*` function has an administrator allow-list check and an MFA gate: either the shared `assert_admin_mfa()` helper or an explicit JWT AAL2 check. The helper itself verifies a non-null authenticated user, AAL2, and membership in `admin_users`. The functions also require the active TIMOVO session.
 
 The fact that these functions have an authenticated EXECUTE grant is therefore not, by itself, a defect. Do not blanket-revoke authenticated execution or replace the per-function checks without reviewing their callers and dependencies. Continue individual review for data minimization, business invariants, race conditions and sensitive side effects.
+
+
+### Staged role-boundary migration compatibility check — 26 December 2026
+
+The latest CI runs completed successfully:
+- Inline JavaScript/security contracts: `51981143590` — success.
+- Single-session and FairFare quota regression: `51981117657` — success.
+
+A read-only comparison against the live PostgreSQL catalog confirmed that the staged `CREATE OR REPLACE FUNCTION` definitions retain the exact current identity arguments and return types for all ten changed RPCs:
+- `customer_find_nearby_drivers`
+- `customer_get_fair_fare_guide`
+- `customer_get_fair_fare_guide_v2`
+- `driver_update_parcel_delivery`
+- `customer_get_parcel_delivery_status`
+- `create_my_trip_share`
+- `get_my_trip_share_status`
+- `revoke_my_trip_share`
+- `customer_list_support_cases`
+- `customer_send_support_message`
+
+All ten live functions currently have authenticated execution grants and no PUBLIC/anon grant in their ACL. The staged migrations explicitly preserve authenticated execution while revoking PUBLIC and anon. The inspected volatility/security-definer/search_path properties were also matched in the replacements.
+
+This catalog comparison is a compatibility check, not execution of the migrations. No live migration was applied. Before production use, run the migrations in an isolated database built from the exact current schema, exercise passenger, driver, administrator and overlapping-role synthetic identities, and run the complete regression suite. The current production project is not a substitute for that isolated staging environment.
