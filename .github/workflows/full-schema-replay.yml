@@ -154,7 +154,8 @@ jobs:
             20261226050000_fix_nigerian_parcel_recipient_phone_regex.sql \
             20261226060000_tighten_overall_pilot_readiness.sql \
             20261226070000_parcel_delivery_participant_timeline.sql \
-            20261226100000_reconcile_existing_paystack_refund_identity.sql
+            20261226100000_reconcile_existing_paystack_refund_identity.sql \
+            20261226110000_support_case_bounded_ordering_forward_fix.sql
           do
             echo "Applying $migration to disposable local database"
             psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
