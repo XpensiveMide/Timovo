@@ -480,7 +480,8 @@ function makeHarness(overrides = {}) {
     currentUser: user, latestProfileLoad: 0, profileLoadedUserId: null,
     currentProfileAvatarUrl: "", window: { timovoAccountRole: "driver" },
     db, document: { getElementById(id){ return nodes.get(id) || null; } },
-    message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; }
+    message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; },
+    timovoSignInIdentity(profileUser){ return profileUser.email; }
   };
   const load = vm.runInNewContext("(" + loadSource + ")", reloadContext);
   await load();
