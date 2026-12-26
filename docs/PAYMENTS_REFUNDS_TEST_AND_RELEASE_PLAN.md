@@ -99,3 +99,38 @@ These automated tests validate helper/API-response contracts; they do not execut
 - A failed refund means the provider did not complete the customer refund; escalate for a safe retry/manual support process.
 - A processed refund is provider-confirmed as processed; customer bank posting may still take additional business days.
 - If provider history cannot be retrieved or conflicts with the database, preserve the last known payment record and escalate for manual reconciliation. Never guess a refund amount.
+
+## Expanded read-only audit of all Paystack money-moving endpoints — 26 December 2026
+
+A follow-up source audit inspected the complete Edge Function set for checkout, refund, driver payout initiation, and driver payout finalization. No handler was changed and no provider request was made.
+
+The passenger checkout, payment-status, refund submission, and incoming webhook handlers contain the shared explicit live-payment gate and recognized test/live key-mode checks. The webhook also has exact provider-domain enforcement from the earlier feature-branch hardening.
+
+The audit found additional release blockers in the two driver payout endpoints:
+
+### Driver payout initiation — additional blockers
+
+File: supabase/functions/admin-initiate-driver-payout/index.ts (read-only inspection).
+
+- It checks that a Paystack secret exists but does not require the shared PAYSTACK_ALLOW_LIVE_PAYMENTS=true gate before calling the transfer API.
+- It infers the expected provider domain from the key prefix but does not first reject an unrecognized key mode.
+- Its verification accepts a missing provider domain because the mismatch check is conditional on tx.domain being present.
+- It does not require the verified response to contain an exact provider transfer code before recording the event; it falls back to the initiation response and can still pass an empty string.
+- It does have a database claim for the prepared-to-initiating stage, which is useful, but this does not solve the separate OTP-finalization serialization gap below.
+
+### Driver payout OTP finalization — previously identified blockers confirmed
+
+File: supabase/functions/admin-finalize-driver-payout/index.ts (read-only inspection).
+
+- No explicit independent live-payment kill switch.
+- Unrecognized key modes are not rejected before Paystack calls.
+- Missing provider domain is accepted.
+- Missing verified provider transfer code can fall back to the stored transfer code.
+- No database-enforced atomic claim/lease is acquired before the external OTP finalization request.
+- Timeout after provider acceptance needs durable unknown/finalizing state and authoritative reconciliation before retry.
+
+The earlier six-point audit therefore understated the complete payout risk: both payout endpoints need the shared live-payment gate and strict provider identity/domain verification, while the initiation endpoint also needs a mandatory provider transfer-code check. Finalization additionally needs atomic concurrency protection and safe uncertain-timeout handling.
+
+**Release rule:** keep all driver payout initiation and finalization unavailable for live money movement until these gaps are remediated and tested together. Do not bypass either endpoint, and do not modify the protected OTP-finalization handler or create an alternate payout route without the user's explicit authorization. Any future remediation must preserve admin MFA and active-session checks, claim state atomically in the database before contacting Paystack, and test concurrency, duplicate submissions, missing/mismatched provider fields, timeouts, and reconciliation failures against disposable Supabase and Paystack test environments.
+
+No payout, live transfer, customer-data operation, production database write, merge, or deployment was performed during this audit.
