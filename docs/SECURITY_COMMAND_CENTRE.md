@@ -97,3 +97,18 @@ The live function ACL inventory still shows `public.get_public_trip_share(text)`
 The feature-branch Paystack workflow run **51980088251** completed successfully and executed the strict OTP provider-identity helper tests. Those tests validate the isolated helper only: the protected deployed `admin-finalize-driver-payout` handler still does not call that helper and still lacks the atomic pre-provider OTP claim, strict live key-mode/kill-switch gate, and durable uncertain-outcome state. This CI result does not clear the payout release blocker.
 
 No production SQL, Auth setting, function source, Edge Function deployment, provider transfer, customer record or production permission was changed during this review.
+
+
+## Nearby-driver discovery role-boundary finding — 26 December 2026
+
+A read-only review of the live `customer_find_nearby_drivers(...)` SECURITY DEFINER function found that it required an active TIMOVO session and a `profiles.role='customer'` row, but did not explicitly exclude identities also present in `drivers` or `admin_users`.
+
+A separate aggregate-only database check found one profile marked customer that also maps to a driver account, and one profile marked customer that also maps to an administrator account. No identifiers or personal data were retrieved for this check. This demonstrates that the profile-role predicate alone is not a reliable passenger-only boundary. The function returns approximate live driver coordinates and vehicle details, so the gap is privacy-relevant.
+
+A narrow additive migration is now staged on `fix/compliance-evidence-lifecycle`:
+- `20261226192000_exclude_non_passenger_accounts_from_driver_discovery.sql`
+- It retains the active-session requirement, requires a customer profile, and explicitly rejects any caller present in `drivers` or `admin_users`.
+- It preserves existing response fields, approximate-coordinate rounding, freshness, driver/vehicle eligibility, active-trip exclusion, and the authenticated-only EXECUTE grant.
+- `scripts/test_nearby_driver_discovery_role_boundary.mjs` asserts these security and behavior-preservation contracts; the inline-JavaScript workflow now runs it.
+
+The migration is not applied to production. CI was triggered for the updated branch; its result must be checked before treating this staged fix as validated. Existing account role reconciliation is a separate task and must not be performed by changing customer records automatically.
