@@ -112,3 +112,16 @@ A narrow additive migration is now staged on `fix/compliance-evidence-lifecycle`
 - `scripts/test_nearby_driver_discovery_role_boundary.mjs` asserts these security and behavior-preservation contracts; the inline-JavaScript workflow now runs it.
 
 The migration is not applied to production. CI was triggered for the updated branch; its result must be checked before treating this staged fix as validated. Existing account role reconciliation is a separate task and must not be performed by changing customer records automatically.
+
+
+### Related FairFare passenger-role boundary
+
+The same catalog scan identified two customer-only FairFare market-summary RPCs that relied on `profiles.role='customer'` without excluding identities also present in `drivers` or `admin_users`. These return aggregate fare quartiles after a ten-completed-trip threshold, so the exposure is less sensitive than live driver locations, but the caller-role boundary should still be consistent.
+
+A second additive feature-branch migration is staged:
+- `20261226193000_enforce_passenger_role_for_fairfare_guides.sql`
+- It applies active-session, customer-profile, explicit driver exclusion and explicit administrator exclusion to both FairFare guide RPCs.
+- It preserves the 90-day comparable-trip aggregation, NGN output and ten-trip minimum, and retains authenticated-only execution.
+- `scripts/test_fairfare_passenger_role_boundary.mjs` checks these boundaries and is included in the inline-JavaScript workflow.
+
+Both role-boundary migrations remain unapplied in production. The inline-JavaScript workflow is being rerun against the combined branch head; no production permissions, roles, data or functions have been changed.
