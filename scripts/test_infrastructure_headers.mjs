@@ -19,4 +19,8 @@ assert.match(worker,/fetch\(request,\{cache:'no-store'\}\)/);
 assert.match(worker,/self\.clients\.claim\(\)/);
 assert.match(worker,/key!==CACHE/);
 assert.match(worker,/url\.origin!==self\.location\.origin/);
+assert.ok(worker.includes("request.headers.has('authorization')"),"Authenticated requests must bypass the service-worker cache.");
+assert.ok(worker.includes("PRIVATE_PATHS.test(url.pathname)"),"Private Supabase API paths must bypass caching.");
+assert.ok(worker.includes("request.method!=='GET'"),"Non-GET requests must bypass the service worker.");
+assert.ok(worker.includes("caches.match('./index.html')"),"Navigation must have a cached app-shell fallback.");
 console.log("TIMOVO infrastructure headers and service-worker cache checks passed.");
