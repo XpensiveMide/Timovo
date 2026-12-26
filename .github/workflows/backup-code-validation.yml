@@ -17,6 +17,7 @@ on:
       - "tests/test_storage_export.py"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
+      - ".github/workflows/full-schema-replay.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
   pull_request:
     branches:
@@ -48,4 +49,4 @@ jobs:
       - name: Run isolated backup tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Validate workflow YAML syntax
-        run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/encrypted-production-backup.yml"); YAML.parse_file(".github/workflows/backup-code-validation.yml")'
+        run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/encrypted-production-backup.yml"); YAML.parse_file(".github/workflows/backup-code-validation.yml"); YAML.parse_file(".github/workflows/full-schema-replay.yml")'
