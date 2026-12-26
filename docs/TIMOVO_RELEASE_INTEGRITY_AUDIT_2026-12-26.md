@@ -1,0 +1,89 @@
+# TIMOVO release integrity audit — 26 December 2026
+
+**Repository:** `XpensiveMide/Timovo`  
+**Working branch:** `fix/compliance-evidence-lifecycle`  
+**Environment:** source review only; no production deployment, database mutation, Auth setting change, payment action, or customer-data change was performed for this audit.
+
+## 1. Verification record
+
+- Confirmed that commit `c5d88c083e5e5f317a143b6be78c23852e773804` exists. Its only changed file is `docs/TIMOVO_UNIFIED_MOBILITY_OPERATING_MODEL.md`; it adds the 20-year Nigerian prosperity compact and feature acceptance standard.
+- Confirmed the working branch exists.
+- Confirmed the Pages configuration in `wrangler.toml` names the project `timovo`, publishes the repository root, and binds Cloudflare Workers AI as `AI`.
+- Confirmed the current branch contains the unified operating model, product roadmap, Security Command Centre, AI chat function, public trip-share Edge Function, trip-share page, payout finalization Edge Function, and staged SQL migrations.
+- A GitHub combined-status query for the prosperity-compact commit returned no status records, and no push workflow runs were returned for that commit. **This is not a passing CI result.** CI must be triggered or located and its actual jobs inspected before the branch is called validated.
+- Source review is not a live penetration test, authenticated integration test, production configuration check, or proof that a staged migration has been applied.
+
+## 2. Findings requiring controlled follow-up
+
+### P0 — Driver payout finalization integrity
+
+The protected file `supabase/functions/admin-finalize-driver-payout/index.ts` still performs the provider OTP finalization call before an atomic durable OTP claim. The handler also permits a missing Paystack transaction domain during verification and does not persist a durable finalizing/unknown state before the provider call. A timeout can therefore leave an ambiguous provider outcome that needs reconciliation.
+
+**Safety rule:** do not edit this protected handler without the owner's explicit authorization. Do not run a live transfer. Keep payouts disabled or in the existing approved test-only state until a reviewed idempotency/claim design, provider-state reconciliation, strict test/live separation, and isolated tests are complete.
+
+### P0 — Public trip-share cutover ordering
+
+The staged Edge Function `supabase/functions/public-trip-share/index.ts` calls `consume_public_trip_share_rate_limit` before it calls `get_public_trip_share`. The rate-limit RPC and private table are created by `supabase/migrations/20261226190000_public_trip_share_rate_limit.sql`. The later migration `20261226191000_retire_direct_public_trip_share_rpc.sql` revokes direct anonymous/authenticated execution of the old RPC.
+
+Required safe sequence:
+1. Recheck the live schema, grants, function definitions, and migration history.
+2. Apply only the additive rate-limit migration (190000) after its SQL and privilege review; verify the function/table and service-role-only grant.
+3. Deploy the Edge Function and the matching `trip-share.html` page.
+4. Verify valid, invalid, expired, revoked, ended-trip, rate-limited, malformed, oversized, unauthorized-origin, and database-error cases using isolated test links and test accounts.
+5. Only after the new route is proven, apply the RPC retirement migration (191000), then re-test the public page and confirm the old direct RPC is no longer executable by anon/authenticated.
+
+Do not apply 191000 before the replacement page and function are live and verified. Do not assume the Edge Function can be verified before its rate-limit RPC exists.
+
+### P1 — AI endpoint rate-limit scope
+
+`functions/api/ai/chat.js` uses an isolate-local in-memory `Map` for rate limits. This is bounded and useful as a per-isolate guard, but it is not a globally consistent limit across Cloudflare isolates, deployments, or restarts. It must not be described as comprehensive abuse protection. Add a shared durable rate-limit mechanism and monitor provider usage before increasing public exposure. The current hostname restriction intentionally serves only `timovo.pages.dev`; preview testing must use a separately approved staging design rather than weakening the production-origin check.
+
+### P1 — Authentication hardening status
+
+The Security Command Centre records leaked/compromised-password protection as disabled at the last live inspection. Recheck the current Supabase Auth setting before launch, enable it through an authorized settings change, and verify the resulting state. Do not infer that a historical audit result is still current.
+
+### P1 — Branch CI evidence
+
+The current commit has no status records returned by the checked GitHub status endpoint, and no push workflow run was returned for that commit. Locate the actual workflow definitions and relevant recent run IDs, inspect job steps/logs, and run the relevant test suite before accepting code changes. A missing status is unknown, not success.
+
+## 3. Existing protections to preserve
+
+- Do not alter existing passenger, driver, admin, verification, booking, messaging, or payment records to make tests pass.
+- Preserve role boundaries and active-session checks in SECURITY DEFINER RPCs; do not blanket-revoke authenticated execution.
+- Preserve the private driver minimum-fare floor and driver-set-fare marketplace model.
+- Keep rewards disabled until funding, accounting, reversal, redemption, fraud and appeal controls pass.
+- Keep Paystack in test mode and do not initiate production charges or transfers without explicit release authorization.
+- Keep car rides and motorcycle parcel delivery separately gated by city-specific legal, insurance, driver/rider, vehicle, safety, support and operational readiness.
+- Do not claim 24/7 emergency response, live coverage, guaranteed driver earnings, guaranteed network uptime, zero traffic, or zero cyber risk.
+- Keep production deployment, production migrations, Auth settings, provider transfers and permissions changes behind their release gates.
+
+## 4. Mandatory failure-test matrix
+
+Every relevant release candidate must include tests for:
+
+- **Connectivity:** offline before submit, connection loss during submit, reconnect, stale cache, slow response, retry, app background/foreground, and device restart.
+- **Duplicate and interrupted actions:** double tap, request replay, webhook replay, duplicate provider event, client timeout after server commit, and uncertain provider response. Each financial or booking action must be idempotent.
+- **Booking lifecycle:** simultaneous offers, offer expiry, driver going offline, driver/vehicle/document becoming ineligible, cancellation races, rescheduling, stale location, and dispatch recovery.
+- **Traffic and route safety:** route changes, road closures, poor-road reports, flooding, ETA uncertainty, vehicle-route incompatibility, and safe cancellation/re-routing. Never promise traffic-free journeys.
+- **Payments:** test/live key separation, signature verification, amount/currency/reference/recipient match, pending/success/failed/reversed states, refunds, reconciliation, duplicate events, timeout and manual recovery.
+- **Security:** cross-account access, passenger/driver/admin role confusion, expired/revoked sessions, MFA, object path traversal, upload spoofing, replay, rate-limit bypass, prompt injection, secret leakage and audit-log privacy.
+- **Trip sharing:** invalid/expired/revoked token, trip completion, stale location, rate limit, CORS, no-store headers, and direct-RPC retirement.
+- **Parcel custody:** pickup and recipient PIN attempts, lockout persistence, wrong recipient, photo evidence integrity, claims, lost/damaged parcel, rider/vehicle eligibility and market activation gate.
+- **Recovery:** backup restore, migration rollback/forward recovery, provider reconciliation, incident escalation, support case ownership and status communication.
+
+## 5. Release-state vocabulary
+
+Every feature and market must be labelled with one of these states:
+
+- **Documented:** described in a product or technical document.
+- **Implemented:** code/schema exists in the working branch.
+- **Automated-tested:** relevant automated checks pass.
+- **Integration-tested:** tested with separate authorized test identities and connected services.
+- **Production-verified:** verified against the live environment without relying on source assumptions.
+- **Enabled:** intentionally activated after all legal, safety, funding, operational and technical gates pass.
+
+A feature must never be promoted to a stronger state merely because its screen, database object, migration file, or documentation exists.
+
+## 6. Audit boundary
+
+This audit is a source-level checkpoint. It does not certify that the application is secure, resilient, compliant, fully tested, or ready to launch. Before any implementation change, inspect the current target file and dependencies again; after the change, inspect the complete diff, rerun the relevant tests, and verify the resulting branch state. Production changes remain separately gated.
