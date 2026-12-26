@@ -60,9 +60,6 @@ begin
   if v_existing->>'refund_reference' <> 'TIMOVO_REFUND_00000000000000000000000000000001' then
     raise exception 'Stable refund reference missing from reconciliation claim: %',v_existing;
   end if;
-  if (select status from public.trip_refund_requests where id='00000000-0000-0000-0000-000000000001') <> 'processing' then
-    raise exception 'Existing provider refund ID must transition approved request to processing';
-  end if;
 
   -- A pre-existing provider reference without an ID is also reconciliation-only.
   v_repeat := public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000004');
@@ -111,16 +108,28 @@ begin
 end
 $auth_guards$;
 
--- A request larger than the remaining refundable balance must fail closed.
+-- Verify the claim transitions while running as the fixture owner, not the restricted client role.
 reset role;
+do $persisted_state$
+begin
+  if (select status from public.trip_refund_requests where id='00000000-0000-0000-0000-000000000001') <> 'processing' then
+    raise exception 'Existing provider refund ID must transition approved request to processing';
+  end if;
+  if (select status from public.trip_refund_requests where id='00000000-0000-0000-0000-000000000004') <> 'processing' then
+    raise exception 'Existing provider refund reference must transition approved request to processing';
+  end if;
+end
+$persisted_state$;
+
+-- A request larger than the remaining refundable balance must fail closed.
 insert into public.trip_payment_attempts(
   id,booking_id,payer_id,provider,provider_reference,idempotency_key,amount,currency,status,amount_refunded
 ) values (
- '00000000-0000-0000-0000-000000000093','00000000-0000-0000-0000-000000000083',
- '00000000-0000-0000-0000-000000000099','paystack','TIMOVO_TEST_CHARGE_93','test-refund-93',1000,'NGN','partially_refunded',800
+ '00000000-0000-0000-0000-000000000094','00000000-0000-0000-0000-000000000084',
+ '00000000-0000-0000-0000-000000000099','paystack','TIMOVO_TEST_CHARGE_94','test-refund-93',1000,'NGN','partially_refunded',800
 );
 insert into public.trip_refund_requests(id,payment_attempt_id,amount,passenger_reason,status,provider_refund_id)
-values ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000093',250,'synthetic exceeds remaining balance','approved',null);
+values ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000094',250,'synthetic exceeds remaining balance','approved',null);
 
 set role authenticated;
 do $balance_guard$
