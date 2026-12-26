@@ -288,3 +288,16 @@ The Supabase security/performance advisor reported: one anon-executable SECURITY
 7. Require monotonic, idempotent event transitions under database lock; webhook and finalizer must converge on the same verified provider identity and must not regress success or duplicate accounting.
 These are source-review findings, not proof of an actual duplicate payment or provider exploit. Required isolated tests: concurrent OTP requests, timeout after provider acceptance, malformed/missing domain/code, mismatched reference/amount/currency/recipient, stale recipient, duplicate webhook/finalizer events, and terminal-state non-regression. No live provider request, production mutation, or protected-file edit was performed.
 
+
+
+## 26 December 2026 — FairFare motorcycle quota and public trip-share RPC audit
+
+A read-only production catalog inspection confirmed:
+
+- `public.fairfare_consume_motorcycle_route_monthly_quota()` already fails closed unless `auth.uid()` is present and `private.timovo_session_is_active()` is true. It additionally requires the caller to be an approved, available driver and atomically increments a shared monthly usage counter only while below 700. No change is indicated by this inspection.
+- `private.timovo_session_is_active()` returns false for a missing user, missing/malformed JWT session ID, or session ID not found in `auth.sessions` for the authenticated user.
+- `public.get_public_trip_share(text)` accepts a 64-character lowercase hex token, hashes it for lookup, requires an unrevoked/unexpired token and an active trip status, and only returns driver coordinates when the location timestamp is within the freshness window. It does not itself impose a per-token or per-source request rate limit.
+
+Public trip-share abuse protection remains an open item. Because this RPC is used by the public trip-link experience, do not revoke anonymous access or change the page's data path without first implementing and testing a compatible edge-proxy path. A gateway-only rate limit is insufficient while clients can call the RPC directly. Before changing this path, confirm its current grants and all client call sites, then design a compatible server-side request path that rate-limits by a privacy-preserving combination of token digest and source/network signal, avoids logging raw tokens, preserves link expiry/revocation and location freshness, and has abuse/availability tests. Do not use live share tokens in testing.
+
+This audit was read-only. No production RPC, grants, customer trip, share token, database setting, or deployment was modified.
