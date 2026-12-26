@@ -193,3 +193,15 @@ Before changing the protected finalization handler, the safe design and tests mu
 5. Concurrency tests proving two simultaneous administrators cannot issue two external finalization calls; duplicate, stale, reversed and out-of-order event tests; timeout/recovery tests; and idempotent cancellation-compensation accounting.
 
 The protected OTP-finalization source remains unchanged pending explicit authorization. Do not apply a migration, deploy an Edge Function, enable live payouts, or perform a provider transfer as part of this feature-branch work.
+
+
+## Hosted Supabase read-only verification — 26 December 2026
+
+A read-only check of the connected hosted Supabase project confirms the rollout has not occurred:
+
+- The deployed Edge Function list does **not** yet contain `public-trip-share`. The existing `admin-finalize-driver-payout` is active at version 1 with JWT verification enabled.
+- Fetching the deployed `admin-finalize-driver-payout` source confirms the live version still has the audited gaps: it calls Paystack OTP finalization without first acquiring an atomic database claim; it does not use the shared strict key-mode parser or independent live-payment gate; its verification accepts a missing provider domain; and it falls back to the stored transfer code when the verified response omits one. The protected source was not changed.
+- Current Supabase security findings still include one anonymous-executable SECURITY DEFINER function: `public.get_public_trip_share(text)`. This is the expected outstanding direct-RPC exposure until the new Edge Function and page are deployed and verified, after which the separate retirement migration can be applied.
+- The security advisor also reports leaked-password protection disabled and 80 authenticated-executable SECURITY DEFINER functions. These findings require function-by-function authorization review; the count alone does not prove all 80 are exploitable, because many enforce admin, ownership, MFA or active-session checks internally. The prior source audit grouped the known functions by intended authorization boundary; do not mass-revoke grants without checking every client callsite and function body.
+
+No Edge Function was deployed, no migration or permission change was applied, no auth setting was changed, and no payout or Paystack request was made. The immediate sequence remains: (1) complete a safe atomic OTP-finalization design and isolated concurrency tests; (2) only then authorize and update the protected finalizer; (3) verify it in an isolated test environment with Paystack test credentials; (4) separately deploy and verify public trip-share routing before retiring its direct anonymous RPC; and (5) address remaining Auth and SECURITY DEFINER findings by verified callsite-aware changes.
