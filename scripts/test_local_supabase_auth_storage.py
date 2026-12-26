@@ -53,6 +53,7 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
         try:
             subprocess.run(
                 ["pg_dump", "--format=custom", "--no-owner", "--no-privileges",
+                 "--schema=public", "--schema=private", "--schema=auth", "--schema=storage",
                  "--file", dump_path, db_url],
                 check=True, capture_output=True, text=True, timeout=900
             )
@@ -75,7 +76,7 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                 ["pg_restore", "--list", dump_path], check=True,
                 capture_output=True, text=True, timeout=90
             ).stdout
-            for required_schema in ("auth", "storage"):
+            for required_schema in ("private", "auth", "storage"):
                 if not re.search(r"\bSCHEMA - " + re.escape(required_schema) + r"\s", inventory):
                     fail(f"Backup archive does not contain required schema: {required_schema}")
             stage = "pg_restore into freshly created empty database"
@@ -146,8 +147,8 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                  "DROP DATABASE IF EXISTS timovo_restore_test;"],
                 check=False, capture_output=True, text=True, timeout=60
             )
-    print("PASS: synthetic full logical database backup restored to a separate local database; Auth users, identities, password hashes, TOTP factor ciphertext, profiles, bookings and Storage metadata match")
-    print("NOTE: this does not prove GoTrue sign-in against the restored database, encryption-root-key continuity, or Storage object-byte restoration")
+    print("PASS: synthetic application/Auth/Storage logical database backup restored to a separate local database; Auth users, identities, password hashes, TOTP factor ciphertext, profiles, bookings and Storage metadata match")
+    print("NOTE: this excludes managed Realtime and other platform-owned schemas and does not prove GoTrue sign-in against the restored database, encryption-root-key continuity, or Storage object-byte restoration")
 
 
 def request(method, url, headers=None, body=None, expected=None):
