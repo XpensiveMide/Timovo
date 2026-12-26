@@ -33,8 +33,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client python3
-      - name: Start disposable local Supabase
-        run: supabase start
+      - name: Start disposable local Supabase without applying TIMOVO feature migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv supabase/migrations /tmp/timovo-feature-migrations
+          mkdir -p supabase/migrations
+          restore_migrations() {
+            rmdir supabase/migrations
+            mv /tmp/timovo-feature-migrations supabase/migrations
+          }
+          trap restore_migrations EXIT
+          supabase start
+          restore_migrations
+          trap - EXIT
       - name: Replay synthetic Storage baseline twice
         run: python3 scripts/test_storage_baseline_replay.py
       - name: Stop disposable local Supabase
