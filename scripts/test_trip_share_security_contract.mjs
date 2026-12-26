@@ -49,8 +49,11 @@ assert.match(rate, /updated_at\s*<\s*v_now\s*-\s*interval\s+'24 hours'/i);
 assert.match(rate, /limit\s+100\s+for update skip locked/i);
 assert.match(rate, /revoke all on function public\.consume_public_trip_share_rate_limit\(bytea\) from public, anon, authenticated/i);
 assert.match(rate, /grant execute on function public\.consume_public_trip_share_rate_limit\(bytea\) to service_role/i);
-assert.match(rate, /revoke all on function public\.get_public_trip_share\(text\) from public, anon, authenticated/i);
-assert.match(rate, /grant execute on function public\.get_public_trip_share\(text\) to service_role/i);
+const cutoverName = names.find(n => n.endsWith("_retire_direct_public_trip_share_rpc.sql"));
+assert.ok(cutoverName, "Missing staged public trip-share RPC cutover migration");
+const cutover = fs.readFileSync(new URL(cutoverName, migrations), "utf8");
+assert.match(cutover, /revoke all on function public\\.get_public_trip_share\\(text\\) from public, anon, authenticated/i);
+assert.match(cutover, /grant execute on function public\\.get_public_trip_share\\(text\\) to service_role/i);
 
 const edge = fs.readFileSync(new URL("supabase/functions/public-trip-share/index.ts", root), "utf8");
 assert.match(edge, /consume_public_trip_share_rate_limit/);
