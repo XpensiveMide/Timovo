@@ -1,4 +1,4 @@
-import type { PaystackKeyMode } from "../_shared/paystack-mode.ts";
+import { paystackDomainMatches, type PaystackKeyMode } from "../_shared/paystack-mode.ts";
 
 export function validatePaystackTransferVerification(
   initiated: any,
@@ -9,13 +9,15 @@ export function validatePaystackTransferVerification(
   const tx = verified?.data;
   const submittedCode = String(submitted?.transfer_code ?? "");
   const verifiedCode = String(tx?.transfer_code ?? "");
+  const domainMatches = typeof tx?.domain === "string"
+    && paystackDomainMatches(tx.domain, expected.keyMode);
   return initiated?.status === true
     && verified?.status === true
     && tx?.reference === expected.reference
     && Number(tx?.amount) === expected.amountKobo
     && tx?.currency === "NGN"
     && tx?.recipient?.recipient_code === expected.recipientCode
-    && tx?.domain === expected.keyMode
+    && domainMatches
     && submittedCode.length > 0
     && verifiedCode === submittedCode;
 }
