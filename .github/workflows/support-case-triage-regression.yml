@@ -1,7 +1,7 @@
 name: Support case triage security regression
 on:
   push:
-    branches: [main]
+    branches: [main, fix/compliance-evidence-lifecycle]
     paths:
       - "index.html"
       - "scripts/test_support_triage.mjs"
@@ -18,6 +18,7 @@ on:
       - "supabase/migrations/20261223043500_support_case_audit_and_admin_triage.sql"
       - "supabase/migrations/20261223043600_support_case_admin_activity_timeline.sql"
       - "supabase/migrations/20261223043700_preserve_support_internal_notes_after_admin_deletion.sql"
+      - "supabase/migrations/20261223043800_support_case_high_priority_tier.sql"
       - "supabase/tests/support_case_triage_test.sql"
       - ".github/workflows/support-case-triage-regression.yml"
 permissions:
