@@ -135,3 +135,94 @@ For each city, service line and cohort, report:
 - Bolt Nigeria driver earning tools and benefits: https://bolt.eu/en-ng/driver/earn/nigeria/
 - inDrive Nigeria driver benefits and courier services: https://indrive.com/en-ng/earn-services
 - inDrive Nigeria driver welfare investment reporting: https://punchng.com/indrive-invests-n1bn-to-boost-nigerian-drivers-welfare/
+
+
+## 9. TIMOVO's 20-year Nigerian prosperity compact
+
+**Mission:** TIMOVO exists to make everyday movement and delivery safer, fairer, more dependable and more economically empowering for Nigerians. Drivers, riders/couriers and passengers are stakeholders whose welfare is part of the operating model—not disposable inputs to growth.
+
+This is one integrated product and one account. Do not split these promises into unrelated mini-brands, disconnected wallets or fragmented programmes.
+
+### A. Fair prices that understand Nigerian roads
+
+- Build a route-cost and road-condition model using verified route distance, expected travel time, road surface/quality, pothole and flood risk, traffic, tolls where applicable, vehicle class, fuel/energy cost and service urgency.
+- Use road-condition data as an operational estimate, not a claim of perfect knowledge. Allow drivers and passengers to report hazards; validate repeated reports and time-decay stale reports.
+- Show the passenger a clear fare breakdown and why a difficult route may cost more. Show the driver the agreed gross fare, platform fee and estimated trip economics before acceptance.
+- Keep driver minimum fare private and protected; do not expose a driver's confidential floor to passengers or use it to manipulate bids.
+- The driver sets the offered route fare within transparent safety and marketplace guardrails. Passenger may compare and accept/decline. No compulsory passenger counter-bidding.
+- Provide a fast path using a driver's pre-set route price, alongside the choice path. Never create a fake instant price where no eligible driver has supplied one.
+- Poor roads must not become an excuse for arbitrary pricing. The route model must explain its estimate, identify uncertainty and permit a dispute.
+- Monitor affordability by route and income-sensitive service patterns without discriminatory profiling. Provide lower-cost shared/scheduled options only where safe and operationally viable.
+
+### B. Driver and courier livelihood
+
+- Measure actual net earnings, not only gross fares: verified payout less platform fees, payment deductions, refunds/adjustments and separately disclosed estimated operating costs.
+- Show daily, weekly and monthly statements; online hours; completed work; idle time; net earnings per online hour; distance-based economics only when distance is reliable.
+- Give drivers control over availability, service types, preferred destinations and whether to accept a job. Do not punish safe declines or force unprofitable trips.
+- Build transparent, funded bonuses for reliability, safety, service quality, peak coverage and long-term contribution. Publish eligibility, calculation, caps, funding source, expiry and appeal rules before a campaign begins.
+- Gifts, birthday/holiday recognition, milestone awards, education support, family support and emergency assistance may be introduced through a defined welfare budget and verified eligibility—not discretionary promises that can disappear without explanation.
+- Offer opt-in verified partner benefits for fuel, tyres, repairs, health cover, accident support, data and vehicle maintenance. No hidden deductions, compulsory loans or coercive exclusivity.
+- Create a driver development pathway: onboarding and road-safety learning, customer service, basic vehicle care, digital/financial literacy, mentoring and access to legitimate partner opportunities.
+- Build a fair complaints and appeals process. Drivers must be able to see the reason for account restrictions and submit evidence; safety-critical temporary restrictions may be applied while a prompt human review is arranged.
+- Never claim TIMOVO can guarantee a driver's income, employment, financing or wealth.
+
+### C. Passenger value and protection
+
+- Transparent total fare before confirmation; clear distinction between driver fare, platform charge, tolls and optional extras.
+- No hidden price changes after agreement. A route, stop or waiting-time change must be disclosed and mutually accepted through the app, except necessary emergency action.
+- Show verified driver identity, vehicle type, colour, registration plate and relevant vehicle information before pickup.
+- Provide pickup PIN, live trip sharing with consent, trusted contacts, emergency escalation, privacy-protected calling/chat and accessible support.
+- Provide clear cancellation, no-show, lost-property, fare-dispute, refund and complaint processes.
+- Compensation for qualifying failures must be prompt, proportionate, evidence-based and funded. Separate service-recovery credits from statutory refunds, insurance claims and safety investigations.
+- Passenger rewards, referrals, milestone gifts and family/group benefits must have clear value and terms, and must never be funded by secretly reducing driver pay.
+- Design for accessibility, older passengers, families, people carrying goods and passengers with limited digital literacy; keep human support available for exceptional cases.
+
+### D. Road, weather and vehicle-condition protection
+
+- Add route risk indicators for potholes, unpaved roads, flooding, steep or restricted roads, poor lighting and unsafe pickup/drop-off points where reliable data exists.
+- Match vehicle capability to route conditions. Do not send a low-clearance vehicle onto a route flagged as unsuitable without informed driver/passenger review.
+- Give drivers pre-trip vehicle inspection prompts for tyres, brakes, lights, seatbelts, mirrors, documents and visible damage; store only proportionate evidence with privacy and retention limits.
+- Let drivers flag unsafe roads, vehicle faults, flooding and blocked access; use verified reports to warn later trips.
+- Weather and road alerts must be time-sensitive and confidence-labelled. If the system cannot establish safety, it must not pretend the route is safe.
+- Do not incentivize speeding or unsafe driving through countdowns, acceptance pressure or bonus targets.
+
+### E. One transparent benefits and recognition system
+
+Create one TIMOVO Benefits layer shared across passenger and driver experiences, with separate ledgers and eligibility rules:
+- Passenger loyalty and service-recovery credits.
+- Driver/courier performance and welfare rewards.
+- Referral and community-growth rewards.
+- Milestone recognition and gifts.
+- Partner-funded discounts and support.
+- Emergency assistance and approved claims support.
+
+Every benefit must have a named funding source, budget cap, eligibility, expiry, accounting treatment, fraud controls and appeal route. Do not activate cash-equivalent points, credit, insurance, medical or financial promises without the relevant legal, partner, funding and operational approvals. Never mix passenger reward liabilities with driver payout liabilities.
+
+### F. A business designed to last 20 years
+
+- Manage each city and service line using contribution margin, cash flow, service reliability, driver livelihood and passenger affordability—not growth alone.
+- Maintain a rolling multi-year financial model, cash runway, tax and statutory obligations, insurance/claims reserves, customer refund liabilities, driver payout liabilities and a contingency reserve.
+- Stress-test fuel-price shocks, currency movements, inflation, payment outages, road/flood disruptions, fraud, regulatory changes, cyber incidents and sudden drops in demand.
+- Diversify revenue carefully across rides, parcels, scheduled mobility, fleet/business accounts, partner car access and logistics, without forcing customers into unnecessary services.
+- Avoid predatory commissions, unsustainable permanent subsidies, opaque driver debt, customer lock-in and dependence on one payment provider or one major fleet partner.
+- Keep data portable and auditable, maintain tested backups and disaster recovery, document critical systems, rotate access securely and plan for leadership succession.
+- Publish an annual transparency and impact report with audited or clearly labelled metrics: driver net-earnings distribution, passenger affordability, safety, complaints, compensation, service reliability, emissions/energy where measurable, and company financial health.
+- Establish a stakeholder feedback council with driver/courier and passenger representation. Record feedback, decisions and outcomes; do not present consultation as decision-making power unless governance grants it.
+- Review the compact annually with public change history. Core safety, privacy, fair-pay and transparency principles cannot be weakened silently.
+
+### G. Guinness-level ambition, evidence-first
+
+TIMOVO may pursue exceptional, independently verified achievements—for example, a record-scale verified mobility network, measurable driver livelihood improvement, service reliability or safe delivery performance. No record title, award, ranking or impact claim may be advertised until the relevant independent body validates the exact category, evidence and rules. Build something genuinely useful first; recognition must follow measurable public benefit.
+
+## 10. Acceptance standard for every new feature
+
+A feature is not complete merely because its screen or database table exists. It must pass all applicable checks:
+1. **Driver benefit:** does it improve safety, fairness, earning clarity, autonomy or welfare without shifting hidden costs onto drivers?
+2. **Passenger benefit:** does it improve affordability, safety, reliability, accessibility or recourse without hidden charges?
+3. **Nigerian reality:** does it work with local roads, fuel costs, connectivity, payment behaviour, languages, regulations and city operations?
+4. **Financial durability:** is there a real funding source and positive or explicitly budgeted contribution over time?
+5. **Trust:** are consent, privacy, security, eligibility, evidence, appeals and human escalation addressed?
+6. **Operational proof:** are real-user tests, monitoring, support procedures, recovery and measurable outcomes in place?
+7. **One-platform coherence:** does it fit the existing TIMOVO account, product and ledgers rather than creating another disconnected service?
+
+If a feature fails a critical safety, legal, funding or trust gate, keep it disabled until corrected. The promise is long-term benefit—not the illusion that every benefit can be switched on immediately.
