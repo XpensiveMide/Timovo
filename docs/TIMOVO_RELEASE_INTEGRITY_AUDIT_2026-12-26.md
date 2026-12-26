@@ -152,3 +152,15 @@ A fresh read-only Supabase security-issues check on 2026-12-26 reported:
 - `public.get_public_trip_share(text)` is intentionally public to support bearer-token trip sharing; its access should be removed only through the staged replacement cutover already documented above.
 
 This focused check is not a complete review of all 80 functions. The remaining functions still require per-function authorization and data-scope verification.
+
+
+### Follow-up — booking INSERT grant provenance and admin MFA review
+
+A further read-only check on 2026-12-26 narrowed two earlier review items:
+
+- The missing production-history migration source `20261222102738` (`restrict_passenger_booking_insert_columns`) remains absent from both the `main` and `fix/compliance-evidence-lifecycle` migration directories. A GitHub path-history lookup for that exact path returned no commits. Do not recreate it from its name or from the resulting ACL alone.
+- The current production `information_schema.column_privileges` result confirms that `authenticated` has INSERT only on these `public.bookings` columns: `customer_id`, `service_type`, `pickup`, `destination`, `city`, `state`, `vehicle_type`, `customer_offer`, `currency`, `scheduled_at`, `pickup_latitude`, `pickup_longitude`, `journey_type`, `destination_city`, `destination_state`, `destination_latitude`, and `destination_longitude`. No anonymous INSERT grants were returned. This is a snapshot of the live grant state, not proof of the missing migration's exact historical SQL or rationale.
+- The repository does contain an earlier broad-grant migration, `20261215080000_restore_authenticated_passenger_booking_insert.sql`, which grants table-level INSERT to authenticated. The live column-level result is therefore consistent with a later restriction having replaced/bounded that grant, but it does not establish the exact missing migration body. Preserve the current narrow grant state.
+- A focused read-only review of all authenticated-executable `public.admin_*` SECURITY DEFINER functions found active-session and admin-membership checks throughout the set. Each also enforces MFA either by calling `public.assert_admin_mfa()` or by an inline AAL2 check. This resolves the earlier concern that a simple literal search for `aal2` could falsely flag functions using the shared helper. This was a definition-level review, not an authenticated negative integration test.
+
+**Disposition:** no SQL, grants, RLS policies, Auth settings, production data, provider actions or deployments were changed. Migration reconciliation remains a hard gate before booking idempotency implementation.
