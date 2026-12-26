@@ -1,5 +1,27 @@
 # TIMOVO encrypted production backups
 
+## Current branch validation status — 26 December 2026
+
+**NOT APPROVED FOR LIVE EXPORT OR DISASTER-RECOVERY SIGN-OFF.** Keep `TIMOVO_BACKUP_PIPELINE_APPROVED` unset. Do not dispatch this workflow with the confirmation checkbox enabled.
+
+The current `.github/workflows/encrypted-production-backup.yml` uses Supabase CLI `supabase db dump` for roles, schema, and data; it does not use raw `pg_dump` custom format. The older statements below that describe the current workflow as raw `pg_dump` are historical and must not be read as an accurate description of the checked-in workflow.
+
+The current workflow on `fix/compliance-evidence-lifecycle` calls four helper scripts that are absent from that branch:
+- `scripts/verify_supabase_cli_backup.py`
+- `scripts/backup_supabase_storage.py`
+- `scripts/verify_storage_backup.py`
+- `scripts/upload_encrypted_backup_to_dropbox.py`
+
+Some of these helpers exist on `feature/encrypted-production-backups`, but that branch is heavily diverged from the current working branch (168 commits ahead and 935 behind at the last comparison). Do not merge that branch wholesale. Its successful isolated component tests do not validate the current branch's workflow or prove a complete restore.
+
+The checked-in workflow does not perform the dedicated data-only Auth schema export described later in this runbook. Its ordinary Supabase CLI dump must not be assumed to contain `auth.users`, `auth.identities`, password hashes, MFA factors, or sessions. The existing verifier name in the workflow is not evidence that Auth records are exported. A dedicated, supported Auth recovery path and isolated restore proof are still required.
+
+The current workflow also creates Storage policy and custom Auth trigger snapshots, but these are not a substitute for exporting and restoring Auth account data, all required Storage metadata, and Storage object bytes. Even if helper scripts are ported, their isolated tests are component evidence only. They do not prove project-level recovery, credential continuity, or full passenger/driver application behavior.
+
+**Required next engineering work:** reconcile and port only individually reviewed backup components onto the current branch; make the workflow's export set and verifiers agree; validate the supported Auth export/restore route and Storage recovery on a separate disposable Supabase project using synthetic users and files; and record all project configuration that needs separate recovery. Do not enable live export until every required component has a successful isolated restore and the complete evidence is reviewed.
+
+---
+
 ## Critical restore-compatibility blocker — do not run
 
 The current workflow still uses raw `pg_dump` custom format. Supabase explicitly warns that raw `pg_dump` includes Supabase-managed internals and can cause permission errors during restore. This implementation is therefore **not approved for production export**.
