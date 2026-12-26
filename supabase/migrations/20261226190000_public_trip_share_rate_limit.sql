@@ -1,5 +1,8 @@
 -- Rate-limit public trip-share lookups without storing raw bearer tokens.
--- Apply only after the Edge Function and trip-share page are deployed and verified.
+-- After reconciling target migration history, apply this additive RPC/table migration
+-- BEFORE deploying the public-trip-share Edge Function, which calls this RPC.
+-- Then deploy and verify the Edge Function, deploy and verify the updated page,
+-- and only afterward retire anonymous execution on the legacy public lookup RPC.
 CREATE TABLE IF NOT EXISTS private.timovo_trip_share_rate_limits (
   token_hash bytea PRIMARY KEY,
   window_started_at timestamptz NOT NULL,
