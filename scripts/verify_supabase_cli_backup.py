@@ -32,7 +32,7 @@ def verify_cli_backup(roles_path, schema_path, data_path):
 
     missing_data = [
         table for table in REQUIRED_DATA_TABLES
-        if not re.search(r"(?im)^COPY\s+" + re.escape(table) + r"\s*\\(", data)
+        if not re.search(r"(?im)^COPY\s+" + re.escape(table) + r"\s*\(", data)
     ]
     if missing_data:
         raise RuntimeError("Application data export is missing required TIMOVO table data")
