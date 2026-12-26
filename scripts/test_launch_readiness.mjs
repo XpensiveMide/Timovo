@@ -9,7 +9,7 @@ const report=fs.readFileSync(new URL("docs/market-research-launch-readiness-2026
 assert.match(migration,/create or replace function public\.admin_get_launch_readiness\(\)/i);
 assert.match(overallGate,/v_car_pilot_ready and v_parcel_pilot_ready/);
 assert.match(overallGate,/Obtain the CAC certificate/);
-assert.match(overallGate,/NIPOST CLRD classification/);
+assert.match(overallGate,/NIPOST CLRD National courier licence/);
 assert.match(overallGate,/driver payout finalization security contract/);
 assert.match(overallGate,/encrypted database, Auth and Storage backup restoration/);
 assert.match(migration,/private\.timovo_session_is_active\(\)/);
