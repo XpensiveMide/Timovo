@@ -8,6 +8,7 @@ on:
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/deno.json"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/migrations/202612100002_prevent_duplicate_open_payments.sql"
