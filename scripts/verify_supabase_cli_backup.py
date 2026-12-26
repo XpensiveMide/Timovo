@@ -9,7 +9,17 @@ import sys
 from pathlib import Path
 
 REQUIRED_SCHEMA_TABLES = ("profiles", "bookings")
-REQUIRED_DATA_TABLES = ("public.profiles", "public.bookings")
+REQUIRED_DATA_TABLES = (
+    "public.profiles",
+    "public.bookings",
+    "auth.users",
+    "auth.identities",
+    "auth.mfa_factors",
+    "auth.sessions",
+    "auth.refresh_tokens",
+    "storage.buckets",
+    "storage.objects",
+)
 
 
 def verify_cli_backup(roles_path, schema_path, data_path):
@@ -39,8 +49,10 @@ def verify_cli_backup(roles_path, schema_path, data_path):
 
     if re.search(r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\s+(?:auth|storage)\.", schema):
         raise RuntimeError("Managed Auth/Storage schema DDL must not be copied from the source project")
-    if re.search(r"(?im)^COPY\s+(?:auth|storage)\.", data):
-        raise RuntimeError("Managed Auth/Storage data must use a separately validated recovery path")
+    excluded_storage_tables = ("storage.buckets_vectors", "storage.vector_indexes", "storage.buckets_analytics")
+    for table in excluded_storage_tables:
+        if re.search(r"(?im)^COPY\s+" + re.escape(table) + r"\s*\(", data):
+            raise RuntimeError("Unsupported Storage analytics/vector table data was not excluded")
 
     return tuple(path.stat().st_size for path in paths)
 
