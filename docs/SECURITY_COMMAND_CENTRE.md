@@ -185,3 +185,16 @@ A read-only comparison against the live PostgreSQL catalog confirmed that the st
 All ten live functions currently have authenticated execution grants and no PUBLIC/anon grant in their ACL. The staged migrations explicitly preserve authenticated execution while revoking PUBLIC and anon. The inspected volatility/security-definer/search_path properties were also matched in the replacements.
 
 This catalog comparison is a compatibility check, not execution of the migrations. No live migration was applied. Before production use, run the migrations in an isolated database built from the exact current schema, exercise passenger, driver, administrator and overlapping-role synthetic identities, and run the complete regression suite. The current production project is not a substitute for that isolated staging environment.
+
+
+## Follow-on SECURITY DEFINER and RLS review — 26 December 2026
+
+A further read-only review inspected the remaining passenger, driver, support, trusted-contact, trip-counterpart, account-consent and communication-preference RPC definitions. The reviewed functions consistently require an active TIMOVO session and enforce the relevant booking ownership, trip-participant or driver/admin boundaries for their intended workflows. Shared trip-reputation/profile and trusted-contact safety functions intentionally remain available to both passenger and driver participants where appropriate. No additional confirmed authorization defect was established in this pass. This is not a complete review of every authenticated-executable function or a penetration test.
+
+The live Supabase security advisor currently reports:
+- One anonymous-executable SECURITY DEFINER function: `public.get_public_trip_share(text)`. This is the known trip-share cutover blocker; retain the staged replacement Edge Function and grant-revocation sequence. Do not revoke the old RPC before the replacement route and updated client are deployed and verified.
+- Leaked/compromised-password protection remains disabled. Enable it in Supabase Auth settings and verify the resulting setting before public launch.
+- 80 authenticated-executable SECURITY DEFINER functions. The advisor flags the grant pattern, not proof of a vulnerability. Preserve intended authenticated RPCs and continue function-by-function authorization review; do not blanket-revoke.
+- 16 RLS-enabled tables with no policies. A read-only catalog/ACL check confirmed none of these tables currently grants SELECT, INSERT, UPDATE or DELETE to `anon` or `authenticated`; access is limited to database owner and, where present, `service_role`. The current no-policy notices are therefore not evidence of public or signed-in table exposure. Recheck after future schema/grant changes.
+
+No production database, Auth setting, function, permission, account, payment or deployment was changed during this follow-on review.
