@@ -10,7 +10,7 @@ The current workflow on `fix/compliance-evidence-lifecycle` calls helper scripts
 - Present: `scripts/verify_supabase_cli_backup.py` (application-only roles/schema/data contract verifier; synthetic tests pass).
 - Present: `scripts/verify_storage_backup.py` (archive integrity verifier; synthetic tests pass).
 - Present: `scripts/prepare_storage_schema_baseline.py` and `scripts/prepare_auth_trigger_baseline.py` (metadata/trigger capture helpers; only Auth-trigger SQL generation has isolated tests).
-- Missing: `scripts/upload_encrypted_backup_to_dropbox.py` (encrypted Dropbox transfer helper).
+- Present but awaiting a successful CI rerun: `scripts/backup_supabase_storage.py` (read-only Storage object exporter; first synthetic integration run found a malformed manifest newline, which was corrected; HTTP response streaming lifecycle was also corrected and given a regression test).
 - Missing: `scripts/upload_encrypted_backup_to_dropbox.py` (encrypted Dropbox transfer helper).
 - Missing: a dedicated, supported Auth account-data export and restore helper.
 
