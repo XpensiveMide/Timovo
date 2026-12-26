@@ -2,6 +2,14 @@
 
 Status: preparation only. This document does not authorize production changes.
 
+## Feature-branch Paystack verification hardening — CI passed
+
+On 2026-12-26, the feature branch was hardened so transaction verification in `paystack-webhook/helpers.ts` accepts only recognized `sk_test_` or `sk_live_` key modes and requires the provider's `data.domain` to exactly match that key mode. Missing or mismatched domains fail closed. The webhook's direct `charge.success` verification now also requires an exact provider domain instead of accepting an omitted domain. The driver-payout finalization handler was deliberately not modified.
+
+The isolated payment workflow completed successfully in GitHub Actions run **51957042461** (run 698). It passed all three Edge Function type checks, payment checkout helper tests, payment-status helper tests, Paystack signature/refund helper tests (including new missing-domain, wrong-domain and invalid-key cases), checkout concurrency SQL tests, and refund reconciliation SQL tests. No live Paystack request, real transfer, production database write or deployment was performed.
+
+This is a verified improvement to the webhook/transaction verification paths only. Driver payout finalization remains a separate release blocker: its missing independent live-payment gate, optional domain validation, optional provider transfer-code check, lack of an atomic pre-provider claim, and uncertain-timeout reconciliation behavior still require a separately authorized remediation and isolated concurrency/retry tests.
+
 ## Current release boundary
 
 - Keep all payment changes on `feat/vehicle-verification-foundation` until reviewed.
