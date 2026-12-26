@@ -220,3 +220,12 @@ The isolated profile-save regression workflow passed in GitHub Actions run **519
 
 This strengthens coverage of the reported “photo/name disappears after refresh” failure path, but it is still a deterministic synthetic test. It does **not** prove the hosted Supabase bucket policy, real iPhone photo conversion/upload, real production RLS, browser cache behaviour or a real passenger/driver account across a physical-device refresh. Those remain explicit device and hosted-environment checks; no production data was read or changed by this regression test.
 
+
+
+## 26 December 2026 — single-session and trip-flow regression coverage
+
+GitHub Actions run **51961090170** completed successfully on `fix/compliance-evidence-lifecycle`. It passed inline-JavaScript parsing, authenticated Edge Function type checks, isolated PostgreSQL tests for scheduled passenger/driver reminders, immediate and scheduled unassigned-booking expiry, cancelled-booking refund visibility, profile save/refresh persistence, and parsing/execution of the live-session RLS migration in an isolated database.
+
+A separate core trip-flow contract check has been added to the product reliability workflow. It asserts account-scoped passenger booking history and acceptance, driver verification/vehicle/licence/operating-area availability gates, booking-scoped two-way trip chat with uncertain-send reconciliation and realtime polling fallback, and server-issued FairFare enforcement. The workflow run triggered by this addition is still in progress; no pass is claimed yet.
+
+The iOS simulator job from native build run **51957362448** ended **cancelled**. Android debug build succeeded, but neither result establishes physical-device readiness. iOS build, signed store builds, device testing, deep links, push notifications, background location, offline/network-loss handling and permissions remain outstanding.
