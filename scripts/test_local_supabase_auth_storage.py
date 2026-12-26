@@ -1305,7 +1305,7 @@ def main():
     if readiness.get("overall_status") != "NO_GO" or readiness.get("pilot_car_ride_ready") is not False or readiness.get("pilot_motorcycle_parcel_ready") is not False:
         fail(f"Launch readiness did not fail closed without verified pilot gates: {readiness!r}")
     external_gates = " ".join(readiness.get("external_gates", [] )).lower()
-    for required_gate in ("cac certificate", "nipost clrd classification", "driver payout finalization security contract", "encrypted database, auth and storage backup restoration"):
+    for required_gate in ("cac certificate", "nipost clrd national courier licence", "driver payout finalization security contract", "encrypted database, auth and storage backup restoration"):
         if required_gate not in external_gates:
             fail(f"Launch readiness omitted the external blocker: {required_gate}")
     print("PASS: GoTrue TOTP AAL2 admin can read launch readiness; both core services remain NO_GO and regulatory, payout and recovery blockers are visible")
