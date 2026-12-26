@@ -20,6 +20,7 @@ on:
       - 'scripts/test_structured_parcel_claims.mjs'
       - 'scripts/test_admin_safety_triage_acknowledgement.mjs'
       - 'scripts/test_core_trip_flow_contract.mjs'
+      - 'scripts/test_phone_preview_checklist.mjs'
       - 'scripts/test_pwa_installability.mjs'
       - 'scripts/test_native_app_build_config.mjs'
       - 'package.json'
@@ -45,6 +46,7 @@ on:
       - 'supabase/migrations/20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql'
       - 'supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql'
       - 'docs/market-research-launch-readiness-2026-12-23.md'
+      - 'docs/PHONE_PREVIEW_CHECKLIST.md'
       - '_headers'
       - 'sw.js'
       - '.github/workflows/inline-js-syntax.yml'
@@ -150,5 +152,7 @@ jobs:
         run: node scripts/test_structured_parcel_claims.mjs
       - name: Verify MFA-gated urgent safety triage acknowledgement
         run: node scripts/test_admin_safety_triage_acknowledgement.mjs
+      - name: Verify Cloudflare-only phone preview safety checklist
+        run: node scripts/test_phone_preview_checklist.mjs
       - name: Verify passenger booking, driver availability, FairFare and two-way trip chat contracts
         run: node scripts/test_core_trip_flow_contract.mjs
