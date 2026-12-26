@@ -14,7 +14,7 @@ SPEC.loader.exec_module(MODULE)
 
 
 class StorageArchiveVerifierTests(unittest.TestCase):
-    def build_archive(self, root, object_path="private-docs/user-a/proof.txt", payload=b"synthetic-proof", manifest_path=None):
+    def build_archive(self, root, object_path="private-docs/user-a/proof.txt", payload=b"synthetic-proof", manifest_path=None, wrong_hash=False, duplicate=False):
         archive_path = Path(root) / "storage.tar.gz"
         manifest = {
             "created_at": "2026-01-01T00:00:00+00:00",
@@ -27,7 +27,7 @@ class StorageArchiveVerifierTests(unittest.TestCase):
                 "objects": [{
                     "path": object_path,
                     "bytes": len(payload),
-                    "sha256": hashlib.sha256(payload).hexdigest(),
+                    "sha256": ("0" * 64) if wrong_hash else hashlib.sha256(payload).hexdigest(),
                     "storage_metadata": {"mimetype": "text/plain"}
                 }]
             }]
@@ -42,6 +42,8 @@ class StorageArchiveVerifierTests(unittest.TestCase):
             info = tarfile.TarInfo("private-docs/" + object_path.split("/", 1)[1])
             info.size = len(payload)
             archive.addfile(info, io.BytesIO(payload))
+            if duplicate:
+                archive.addfile(info, io.BytesIO(payload))
         return archive_path
 
     def test_accepts_synthetic_archive_and_checks_hash(self):
@@ -51,7 +53,7 @@ class StorageArchiveVerifierTests(unittest.TestCase):
 
     def test_rejects_hash_or_size_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = self.build_archive(tmp, payload=b"different-content")
+            path = self.build_archive(tmp, wrong_hash=True)
             with self.assertRaisesRegex(RuntimeError, "size or SHA-256 mismatch"):
                 MODULE.verify_archive(path)
 
@@ -72,10 +74,7 @@ class StorageArchiveVerifierTests(unittest.TestCase):
     def test_rejects_duplicate_archive_members(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = self.build_archive(tmp)
-            with tarfile.open(path, "a:gz") as archive:
-                info = tarfile.TarInfo("private-docs/user-a/proof.txt")
-                info.size = 1
-                archive.addfile(info, io.BytesIO(b"x"))
+            path = self.build_archive(tmp, duplicate=True)
             with self.assertRaisesRegex(RuntimeError, "Duplicate archive member"):
                 MODULE.verify_archive(path)
 
