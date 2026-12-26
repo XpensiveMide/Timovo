@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getPaystackKeyMode, livePaystackMutationsAllowed } from "../_shared/paystack-mode.ts";
 import { fetchAuthoritativeProcessedRefundTotal, findExistingRefund, validateRefundMatch } from "./refund_submission_helpers.ts";
 
 const cors = {
@@ -22,7 +23,8 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!secret || !url || !anon || !service) return new Response(JSON.stringify({ error: "Refund service is not configured." }), { status: 503, headers });
-  if (!/^sk_(test|live)_/.test(secret) || (secret.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response(JSON.stringify({ error: "Refunds are locked until live payments are approved." }), { status: 503, headers });
+  const keyMode = getPaystackKeyMode(secret);
+  if (!keyMode || !livePaystackMutationsAllowed(keyMode, Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS"))) return new Response(JSON.stringify({ error: "Refunds are locked until live payments are approved." }), { status: 503, headers });
 
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
@@ -50,7 +52,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   let refundData: any = null;
   if (claim.action === "reconcile") {
-    refundData = await findExistingRefund(fetch, secret, claim);
+    refundData = await findExistingRefund(fetch, secret, claim, keyMode);
     if (!refundData) {
       await admin.from("trip_refund_requests").update({
         status: "needs_attention", provider_status: "reconciliation_not_confirmed",
@@ -148,7 +150,7 @@ Deno.serve(async (req) => {
     const { data: paymentAttempt, error: paymentLookupError } = await admin.from("trip_payment_attempts").select("amount,currency").eq("id", paymentAttemptId).maybeSingle();
     if (paymentLookupError || !paymentAttempt) return new Response(JSON.stringify({ error: "Refund was processed but payment details need reconciliation.", reference: claim.refund_reference }), { status: 202, headers });
     let providerTotals;
-    try { providerTotals = await fetchAuthoritativeProcessedRefundTotal(fetch, secret, claim.payment_reference, paymentAttempt.currency, Math.round(Number(paymentAttempt.amount) * 100)); }
+    try { providerTotals = await fetchAuthoritativeProcessedRefundTotal(fetch, secret, claim.payment_reference, paymentAttempt.currency, Math.round(Number(paymentAttempt.amount) * 100), keyMode); }
     catch { return new Response(JSON.stringify({ error: "Refund was processed but Paystack refund history could not be reconciled.", reference: claim.refund_reference }), { status: 202, headers }); }
     const { error: reconcileError } = await admin.rpc("reconcile_paystack_refund_totals", {
       p_provider_reference: claim.payment_reference, p_amount_refunded_kobo: providerTotals.processedRefundKobo,
