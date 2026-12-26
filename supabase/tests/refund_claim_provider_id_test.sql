@@ -31,12 +31,14 @@ insert into public.trip_payment_attempts(
   id,booking_id,payer_id,provider,provider_reference,idempotency_key,amount,currency,status
 ) values
  ('00000000-0000-0000-0000-000000000091','00000000-0000-0000-0000-000000000081','00000000-0000-0000-0000-000000000099','paystack','TIMOVO_TEST_CHARGE_91','test-refund-91',1000,'NGN','succeeded'),
- ('00000000-0000-0000-0000-000000000092','00000000-0000-0000-0000-000000000082','00000000-0000-0000-0000-000000000099','paystack','TIMOVO_TEST_CHARGE_92','test-refund-92',1000,'NGN','succeeded');
+ ('00000000-0000-0000-0000-000000000092','00000000-0000-0000-0000-000000000082','00000000-0000-0000-0000-000000000099','paystack','TIMOVO_TEST_CHARGE_92','test-refund-92',1000,'NGN','succeeded'),
+ ('00000000-0000-0000-0000-000000000093','00000000-0000-0000-0000-000000000083','00000000-0000-0000-0000-000000000099','paystack','TIMOVO_TEST_CHARGE_93','test-refund-93',1000,'NGN','succeeded');
 
 insert into public.trip_refund_requests(id,payment_attempt_id,amount,passenger_reason,status,provider_refund_id)
 values
  ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000091',250,'synthetic existing provider ID','approved','paystack-refund-existing-1'),
- ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000092',250,'synthetic first submission','approved',null);
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000092',250,'synthetic first submission','approved',null),
+ ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000093',250,'synthetic existing provider reference','approved',null);
 
 \i supabase/migrations/20261226100000_reconcile_existing_paystack_refund_identity.sql
 
@@ -60,6 +62,17 @@ begin
   end if;
   if (select status from public.trip_refund_requests where id='00000000-0000-0000-0000-000000000001') <> 'processing' then
     raise exception 'Existing provider refund ID must transition approved request to processing';
+  end if;
+
+  -- A pre-existing provider reference without an ID is also reconciliation-only.
+  update public.trip_refund_requests
+  set provider_refund_reference='PAYSTACK_EXISTING_REF_4'
+  where id='00000000-0000-0000-0000-000000000004';
+  v_repeat := public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000004');
+  if v_repeat->>'action' <> 'reconcile'
+    or v_repeat->>'refund_reference' <> 'PAYSTACK_EXISTING_REF_4'
+    or v_repeat->>'request_status' <> 'processing' then
+    raise exception 'Existing provider refund reference must be preserved and reconciled only: %',v_repeat;
   end if;
 
   v_first := public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000002');
