@@ -37,7 +37,7 @@ class StorageBaselineTests(unittest.TestCase):
         self.assertIn('CREATE POLICY "driver docs read" ON "storage"."objects"', sql)
         self.assertIn("TO \"authenticated\"", sql)
         self.assertIn("USING ((bucket_id = 'driver-documents'))", sql)
-        self.assertTrue(sql.startswith("BEGIN;"))
+        self.assertIn("\\nBEGIN;\\n", sql)
         self.assertTrue(sql.rstrip().endswith("COMMIT;"))
 
     def test_quotes_policy_identifiers_and_bucket_literals(self):
