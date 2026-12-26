@@ -58,9 +58,10 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const tokenHash = await sha256(token);
+  const tokenHashHex = "\\x" + Array.from(tokenHash).map(byte => byte.toString(16).padStart(2, "0")).join("");
   const { data: withinLimit, error: limitError } = await admin.rpc(
     "consume_public_trip_share_rate_limit",
-    { p_token_hash: Array.from(tokenHash) },
+    { p_token_hash: tokenHashHex },
   );
   if (limitError || typeof withinLimit !== "boolean") {
     return reply({ error: "Trip sharing is temporarily unavailable." }, 503, origin);
