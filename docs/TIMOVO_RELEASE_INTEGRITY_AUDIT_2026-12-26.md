@@ -130,3 +130,16 @@ A source review of the December 26 trip-share changes found a deployment depende
 - The current security-contract test checks source patterns and configuration, but it does not exercise the actual deployment sequence, database RPC availability, CORS behavior, 429 handling, concurrent rate-limit updates, token-spray behavior, or a real expired/revoked trip-share lookup.
 
 **Required release sequence after database migration history is reconciled:** (1) apply and verify the rate-limit database migration in an isolated test environment; (2) deploy the Edge Function and verify successful RPC calls, fail-closed behavior and rate limiting; (3) deploy the updated trip-share page and verify the full browser flow; (4) only then revoke anonymous execution on the legacy public lookup RPC. Repeat the same sequence in production only after the normal release gates and explicit authorization. Do not retire the legacy RPC early, and do not represent source-pattern tests as integration verification.
+
+
+
+### P0/P1 — Production security-advisor findings require deliberate remediation
+
+A fresh read-only Supabase security-issues check on 2026-12-26 reported:
+
+- Leaked-password protection is disabled. Enable and verify Supabase Auth's compromised-password protection before public launch. This is an Auth configuration change and must be separately planned and tested; it was not changed during this audit.
+- One anonymous-executable SECURITY DEFINER function is reported: `public.get_public_trip_share(text)`. Its current anonymous execution is part of the legacy public trip-link flow, but it exposes limited trip-route and recent location data to anyone holding a valid bearer token. Keep the token high entropy, private, revocable and short-lived; complete the staged Edge Function replacement before revoking anonymous execution. This finding remains open until the new flow is integration-tested and the old RPC is retired safely.
+- The advisor reports 80 SECURITY DEFINER functions executable by the authenticated role. This is a review queue, not proof that all 80 are vulnerable. Representative inspection found several admin functions explicitly require an active TIMOVO session, administrator membership and MFA; passenger/driver functions use caller identity and resource ownership checks. Do not blanket-revoke authenticated execution. Review every flagged function's authorization, data scope, argument validation, search_path and caller role; add negative cross-account and non-admin tests, then remediate only confirmed gaps.
+- The advisor also reports 13 RLS policies with per-row auth function re-evaluation, a performance concern rather than an authorization bypass. Address through reviewed policy rewrites and query-plan checks after correctness/security work.
+
+**Verification boundary:** the security advisor is a useful detector, not a complete penetration test or proof of safety. No Auth settings, database grants, RLS policies or production data were changed in this check.
