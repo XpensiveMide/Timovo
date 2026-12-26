@@ -101,3 +101,19 @@ The passenger booking form currently has a page-local `bookingSubmissionInProgre
 5. Test double taps, slow responses, timeout after commit, reload, reconnect, same-key replay, different-payload key reuse, concurrent submissions, passenger account switching, and both ride and parcel flows against disposable test data.
 
 **Weak-network boundary:** the service worker caches the public app shell and static assets but deliberately excludes authenticated Supabase API paths from caching. Keep that privacy boundary. An offline shell is not offline booking capability; show an honest connection state and reconcile server state before inviting a retry.
+
+
+### P0/P1 — Live database and feature-branch schema drift blocks safe booking implementation
+
+A read-only inspection of the connected Supabase project `xgtqeoeuxlvqwyqyolki` on 2026-12-26 confirmed:
+- Production project status is `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Production migration history currently ends at `20261223065554` (`improve_scheduled_reminder_reliability`).
+- The GitHub feature branch contains later December 26 trip-share migrations that are not present in the inspected production migration history. Do not assume the feature branch's database schema is already deployed.
+- Production `public.bookings` has no idempotency-key column or equivalent request-key constraint.
+- The production parcel RPC `customer_create_motorcycle_parcel_booking(...)` accepts no idempotency key. It is SECURITY DEFINER, has a fixed empty search_path, and its inspected ACL grants execution to authenticated and service_role (not PUBLIC).
+- Production bookings have strict column-level INSERT grants, RLS ownership checks, and numerous active validation, compliance, notification, pickup-code, assignment and record-preservation triggers. Any replacement create path must preserve all of these behaviors; a simplistic RPC rewrite could bypass or break important business controls.
+- Production's migration history includes `restrict_passenger_booking_insert_columns`, while that migration file was not found in the inspected feature-branch migration directory. This is concrete branch/database drift requiring reconciliation before a migration is authored.
+
+**Test-environment gate:** the connected Supabase project exposes only a non-persistent `main` preview branch with `with_data=false`; no isolated, seeded development database was available in the branch listing. No production SQL was changed. Do not apply an idempotency migration or test booking writes against production. First establish a disposable, schema-matched test database at an approved cost, or another owner-approved isolated environment; reconcile migration history and missing migration source; then implement and run the full retry/concurrency test matrix there.
+
+This finding supersedes any assumption that a feature-branch SQL migration can be considered safe merely because it is additive. The source code, migration history, live production schema, grants and triggers must be reconciled as one release unit.
