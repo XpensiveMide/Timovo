@@ -155,3 +155,10 @@ An additive migration is staged:
 - `scripts/test_passenger_parcel_share_role_boundaries.mjs` is added to the inline-JavaScript workflow.
 
 The migration is not applied to production. Static contract tests do not replace a staging database test with passenger, driver, administrator and dual-registry synthetic accounts. The public trip-share anonymous RPC cutover remains a separate staged release gate.
+
+
+### Authenticated SECURITY DEFINER administrator RPC review
+
+A focused read-only inventory of the live administrator RPC set confirmed that each reviewed `admin_*` function has an administrator allow-list check and an MFA gate: either the shared `assert_admin_mfa()` helper or an explicit JWT AAL2 check. The helper itself verifies a non-null authenticated user, AAL2, and membership in `admin_users`. The functions also require the active TIMOVO session.
+
+The fact that these functions have an authenticated EXECUTE grant is therefore not, by itself, a defect. Do not blanket-revoke authenticated execution or replace the per-function checks without reviewing their callers and dependencies. Continue individual review for data minimization, business invariants, race conditions and sensitive side effects.
