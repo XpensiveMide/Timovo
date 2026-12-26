@@ -1,5 +1,6 @@
 name: TIMOVO backup component validation
 # Validates deterministic synthetic fixtures only; never exports production data.
+# Storage verifier tests intentionally use bucket-relative object paths.
 
 on:
   push:
