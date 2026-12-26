@@ -57,6 +57,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:28px}
 <footer>© 2026 TIMOVO · Every Move, Elevated.</footer>
 <script>
 const SUPABASE_URL="https://xgtqeoeuxlvqwyqyolki.supabase.co";
+const SUPABASE_KEY="sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 // Public lookup is routed through a server-side function so the database's
 // anonymous read RPC can be retired after the migration is safely deployed.
 const db={rpc:async(name,args)=>{
@@ -64,7 +65,7 @@ const db={rpc:async(name,args)=>{
  try{
   const response=await fetch(SUPABASE_URL+"/functions/v1/public-trip-share",{
    method:"POST",
-   headers:{"Content-Type":"application/json"},
+   headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
    body:JSON.stringify({token:args?.p_token||""}),
    cache:"no-store",
    credentials:"omit",
