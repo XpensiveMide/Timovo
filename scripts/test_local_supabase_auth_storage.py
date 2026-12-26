@@ -167,46 +167,79 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
     print("NOTE: this excludes managed Realtime and other platform-owned schemas and does not prove GoTrue sign-in against the restored database, encryption-root-key continuity, or Storage object-byte restoration")
 
 
-def rehearse_synthetic_storage_bytes(api, anon, objects):
-    """Archive authorized synthetic object bytes and recover into an isolated directory."""
-    with tempfile.TemporaryDirectory(prefix="timovo-storage-recovery-") as temporary:
-        archive = os.path.join(temporary, "synthetic-objects.tar")
-        recovered = os.path.join(temporary, "recovered")
-        os.mkdir(recovered)
-        manifest = []
-        originals = {}
-        for index, (label, url, token, expected) in enumerate(objects):
-            _, _, payload = request("GET", url, {"apikey": anon, "Authorization": f"Bearer {token}"}, expected={200})
-            if payload != expected:
-                fail(f"Synthetic private Storage bytes mismatch before backup: {label}")
-            name = f"object-{index}.bin"
-            originals[name] = payload
-            manifest.append({"label": label, "name": name, "sha256": hashlib.sha256(payload).hexdigest(), "size": len(payload)})
-        with tarfile.open(archive, "w") as bundle:
-            for name, payload in originals.items():
-                entry = tarfile.TarInfo(name)
+def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objects):
+    """Archive synthetic object bytes and restore them into a separate private Storage bucket."""
+    bucket_id = "timovo-ci-restored-" + uuid.uuid4().hex[:12]
+    service_headers = {"apikey": service, "Authorization": f"Bearer {service}"}
+    bucket_created = False
+    try:
+        with tempfile.TemporaryDirectory(prefix="timovo-storage-recovery-") as temporary:
+            archive = os.path.join(temporary, "synthetic-objects.tar")
+            recovered = os.path.join(temporary, "recovered")
+            os.mkdir(recovered)
+            manifest = []
+            originals = {}
+            for index, (label, url, token, expected) in enumerate(objects):
+                _, _, payload = request("GET", url, {"apikey": anon, "Authorization": f"Bearer {token}"}, expected={200})
+                if payload != expected:
+                    fail(f"Synthetic private Storage bytes mismatch before backup: {label}")
+                name = f"object-{index}.bin"
+                originals[name] = payload
+                manifest.append({"label": label, "name": name, "sha256": hashlib.sha256(payload).hexdigest(), "size": len(payload)})
+            with tarfile.open(archive, "w") as bundle:
+                for name, payload in originals.items():
+                    entry = tarfile.TarInfo(name)
+                    entry.size = len(payload)
+                    bundle.addfile(entry, io.BytesIO(payload))
+                payload = json.dumps(manifest, sort_keys=True).encode()
+                entry = tarfile.TarInfo("manifest.json")
                 entry.size = len(payload)
                 bundle.addfile(entry, io.BytesIO(payload))
-            payload = json.dumps(manifest, sort_keys=True).encode()
-            entry = tarfile.TarInfo("manifest.json")
-            entry.size = len(payload)
-            bundle.addfile(entry, io.BytesIO(payload))
-        with tarfile.open(archive, "r") as bundle:
-            saved = json.load(bundle.extractfile("manifest.json"))
-            if saved != manifest:
-                fail("Synthetic Storage archive manifest changed")
-            for item in saved:
-                payload = bundle.extractfile(item["name"]).read()
-                if len(payload) != item["size"] or hashlib.sha256(payload).hexdigest() != item["sha256"]:
-                    fail(f"Synthetic Storage archive integrity check failed: {item['label']}")
-                destination = os.path.join(recovered, item["name"])
-                with open(destination, "wb") as output:
-                    output.write(payload)
-                with open(destination, "rb") as restored:
-                    if restored.read() != originals[item["name"]]:
-                        fail(f"Synthetic Storage recovered bytes mismatch: {item['label']}")
-        print("PASS: two authorized synthetic private Storage objects archived and recovered byte-for-byte into a separate directory; SHA-256 and sizes match")
-        print("NOTE: file archive rehearsal is not an independent Supabase Storage service restore or production backup")
+            with tarfile.open(archive, "r") as bundle:
+                saved = json.load(bundle.extractfile("manifest.json"))
+                if saved != manifest:
+                    fail("Synthetic Storage archive manifest changed")
+                for item in saved:
+                    payload = bundle.extractfile(item["name"]).read()
+                    if len(payload) != item["size"] or hashlib.sha256(payload).hexdigest() != item["sha256"]:
+                        fail(f"Synthetic Storage archive integrity check failed: {item['label']}")
+                    destination = os.path.join(recovered, item["name"])
+                    with open(destination, "wb") as output:
+                        output.write(payload)
+                    with open(destination, "rb") as restored:
+                        if restored.read() != originals[item["name"]]:
+                            fail(f"Synthetic Storage recovered bytes mismatch: {item['label']}")
+
+            request("POST", f"{api}/storage/v1/bucket", service_headers,
+                    {"id": bucket_id, "name": bucket_id, "public": False}, expected={200, 201})
+            bucket_created = True
+            for item in manifest:
+                name = item["name"]
+                with open(os.path.join(recovered, name), "rb") as restored:
+                    payload = restored.read()
+                request("POST", f"{api}/storage/v1/object/{bucket_id}/{name}",
+                        {**service_headers, "Content-Type": "application/octet-stream", "x-upsert": "true"},
+                        payload, expected={200, 201})
+                _, _, restored_payload = request(
+                    "GET", f"{api}/storage/v1/object/{bucket_id}/{name}",
+                    service_headers, expected={200}
+                )
+                if (len(restored_payload) != item["size"]
+                    or hashlib.sha256(restored_payload).hexdigest() != item["sha256"]
+                    or restored_payload != originals[name]):
+                    fail(f"Supabase Storage service restore did not preserve bytes/hash: {item['label']}")
+                _, _, denied_body = request(
+                    "GET", f"{api}/storage/v1/object/{bucket_id}/{name}",
+                    {"apikey": anon, "Authorization": f"Bearer {other_user_token}"},
+                    expected={400, 401, 403, 404}
+                )
+            print("PASS: synthetic private Storage objects were archived, recovered into a separate private Supabase Storage bucket, downloaded byte-for-byte, and SHA-256/size verified")
+            print("PASS: a different authenticated user was denied access to the restored private objects")
+    finally:
+        if bucket_created:
+            request("DELETE", f"{api}/storage/v1/bucket/{bucket_id}", service_headers, expected={200, 204})
+
+
 
 def request(method, url, headers=None, body=None, expected=None):
     data = body
@@ -1379,7 +1412,7 @@ def main():
     request("GET", signed_url, {"apikey": anon}, expected={200})
     print("PASS: compliance evidence upload/read and five-minute signed review links require AAL2 administrator access")
 
-    rehearse_synthetic_storage_bytes(api, anon, [
+    rehearse_synthetic_storage_bytes(api, anon, service, users["other"]["token"], [
         ("driver document", upload_url, users["driver"]["token"], fake_pdf),
         ("compliance evidence", admin_compliance_url, aal2_token, fake_compliance_pdf),
     ])
