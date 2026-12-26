@@ -17,14 +17,14 @@ class SupabaseCliBackupTests(unittest.TestCase):
         self.roles = self.root / "roles.sql"
         self.schema = self.root / "schema.sql"
         self.data = self.root / "data.sql"
-        self.roles.write_text("-- role export fixture\\n")
+        self.roles.write_text("-- role export fixture\n")
         self.schema.write_text(
-            "CREATE TABLE public.profiles (id uuid);\\n"
-            "CREATE TABLE public.bookings (id uuid);\\n"
+            "CREATE TABLE public.profiles (id uuid);\n"
+            "CREATE TABLE public.bookings (id uuid);\n"
         )
         self.data.write_text(
-            "COPY public.profiles (id) FROM stdin;\\n"
-            "COPY public.bookings (id) FROM stdin;\\n"
+            "COPY public.profiles (id) FROM stdin;\n"
+            "COPY public.bookings (id) FROM stdin;\n"
         )
 
     def tearDown(self):
@@ -36,30 +36,30 @@ class SupabaseCliBackupTests(unittest.TestCase):
         self.assertTrue(all(size > 0 for size in sizes))
 
     def test_rejects_missing_application_data(self):
-        self.data.write_text("COPY public.profiles (id) FROM stdin;\\n")
+        self.data.write_text("COPY public.profiles (id) FROM stdin;\n")
         with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO table data"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_managed_auth_or_storage_ddl(self):
         self.schema.write_text(
-            "CREATE TABLE public.profiles (id uuid);\\n"
-            "CREATE TABLE public.bookings (id uuid);\\n"
-            "CREATE TABLE auth.users (id uuid);\\n"
+            "CREATE TABLE public.profiles (id uuid);\n"
+            "CREATE TABLE public.bookings (id uuid);\n"
+            "CREATE TABLE auth.users (id uuid);\n"
         )
         with self.assertRaisesRegex(RuntimeError, "Managed Auth/Storage"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_managed_auth_or_storage_data(self):
         self.data.write_text(
-            "COPY public.profiles (id) FROM stdin;\\n"
-            "COPY public.bookings (id) FROM stdin;\\n"
-            "COPY auth.users (id) FROM stdin;\\n"
+            "COPY public.profiles (id) FROM stdin;\n"
+            "COPY public.bookings (id) FROM stdin;\n"
+            "COPY auth.users (id) FROM stdin;\n"
         )
         with self.assertRaisesRegex(RuntimeError, "separately validated"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_missing_application_schema(self):
-        self.schema.write_text("CREATE TABLE public.profiles (id uuid);\\n")
+        self.schema.write_text("CREATE TABLE public.profiles (id uuid);\n")
         with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO tables"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
