@@ -9,7 +9,7 @@
 
 The TIMOVO inline-JavaScript and product-readiness workflow passed on `fix/compliance-evidence-lifecycle` in GitHub Actions run **51957224960** (run 2513). The run passed inline JavaScript syntax, native Android/iOS build-configuration checks, PWA installability, production-header/service-worker caching, driver-supply coverage, launch-readiness and city dispatch gates, motorcycle parcel PIN lockout SQL, driver earnings privacy, driver local-demand privacy, passenger rewards ownership/safe-off, private parcel evidence integrity, structured parcel claims/support linkage, and MFA-gated urgent safety triage.
 
-The separate native-build workflow also successfully generated and compiled the Android debug APK in run **51957362448**; the artifact was uploaded as `TIMOVO-Android-debug`. The unsigned iOS simulator build is still queued, so no iOS build result is claimed yet. The current Capacitor configuration points the native shell at the hosted `https://timovo.pages.dev` site; therefore this APK validates the wrapper build, not an offline-first native experience. Network-loss behavior, deep links, push notifications, background location, permissions and store signing still need device-level validation.
+The separate native-build workflow successfully generated and compiled the Android debug APK in run **51957362448**; the artifact was uploaded as `TIMOVO-Android-debug`. The unsigned iOS simulator job was later marked **cancelled**, so no iOS build result is claimed. The cancellation log was not available from GitHub's job-log endpoint, and the cause is unverified. The current Capacitor configuration points the native shell at the hosted `https://timovo.pages.dev` site; therefore this APK validates the wrapper build, not an offline-first native experience. Network-loss behavior, deep links, push notifications, background location, permissions and store signing still need device-level validation.
 
 This is static, contract and isolated PostgreSQL validation plus an Android debug build. It is **not** a real-device passenger/driver/admin end-to-end test, a signed/release-ready Android app, a completed iOS simulator build, evidence of active driver supply, regulatory approval, or permission to open bookings. The public-launch **NO-GO** decision remains unchanged.
 
@@ -213,3 +213,10 @@ A transaction-semantics defect was found in the original delivery RPC: it increm
 The regression test is now part of the GitHub Actions workflow on both pushes and pull requests. Workflow run 2383 completed successfully, including the parcel delivery PIN test.
 
 This is a software control only; it does not authorise parcel operations. City/service compliance reviews remain empty, so new parcel driver offers and assignments remain blocked until real NIPOST and local regulatory, rider, insurance, safety and support evidence is recorded.
+
+## 26 December 2026 — profile photo persistence regression coverage
+
+The isolated profile-save regression workflow passed in GitHub Actions run **51960763392** on `fix/compliance-evidence-lifecycle`. In addition to the existing profile-save, identity, account-switch and reload checks, the test now executes the real profile-photo change handler against a synthetic Storage/Database harness, confirms the uploaded avatar URL is saved to the synthetic `profiles` row, then creates a fresh page context and confirms the profile loader restores the avatar and name from that row.
+
+This strengthens coverage of the reported “photo/name disappears after refresh” failure path, but it is still a deterministic synthetic test. It does **not** prove the hosted Supabase bucket policy, real iPhone photo conversion/upload, real production RLS, browser cache behaviour or a real passenger/driver account across a physical-device refresh. Those remain explicit device and hosted-environment checks; no production data was read or changed by this regression test.
+
