@@ -1,4 +1,5 @@
 name: TIMOVO backup component validation
+# Validates deterministic synthetic fixtures only; never exports production data.
 
 on:
   push:
