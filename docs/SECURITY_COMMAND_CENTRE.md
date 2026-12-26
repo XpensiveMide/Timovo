@@ -138,3 +138,20 @@ An aggregate-only live check confirmed one identity overlaps both the driver and
 - Adds `scripts/test_parcel_driver_admin_boundary.mjs` to the inline-JavaScript workflow.
 
 The other reviewed driver RPCs were checked for active sessions, ownership/assignment and administrator separation; no additional defect was established in this pass. This is a focused source review, not a complete abuse or concurrency test. The migration remains unapplied to production.
+
+
+### Passenger parcel PIN, trip sharing and support RPC boundaries
+
+A further read-only pass found inconsistent role separation in passenger-facing SECURITY DEFINER functions:
+- `customer_get_parcel_delivery_status(uuid)` checked active session and booking ownership but returned the active recipient delivery PIN without excluding driver/admin identities or requiring a customer profile.
+- `create_my_trip_share(uuid,integer)`, `get_my_trip_share_status(uuid)` and `revoke_my_trip_share(uuid)` relied on session/booking ownership but did not consistently enforce passenger-only identity.
+- `customer_list_support_cases()` and `customer_send_support_message(uuid,text)` enforced user ownership but did not explicitly reject administrator identities.
+
+An additive migration is staged:
+- `20261226195000_enforce_passenger_and_support_role_boundaries.sql`
+- Parcel PIN and trip-share functions now require an active session, customer profile and absence from both driver and admin registries.
+- Support case list/reply explicitly excludes admin identities but intentionally preserves legitimate driver support access; support is not restricted to passenger accounts.
+- Existing booking ownership, trip active-state, trip-share expiry/revocation, token rotation and daily creation cap are preserved.
+- `scripts/test_passenger_parcel_share_role_boundaries.mjs` is added to the inline-JavaScript workflow.
+
+The migration is not applied to production. Static contract tests do not replace a staging database test with passenger, driver, administrator and dual-registry synthetic accounts. The public trip-share anonymous RPC cutover remains a separate staged release gate.
