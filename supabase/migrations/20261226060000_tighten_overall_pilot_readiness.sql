@@ -9,7 +9,7 @@ DECLARE
   v_old_external text := '''Enable Supabase leaked-password protection before public launch.''';
   v_new_external text := $gates$
     'Obtain the CAC certificate and confirm the registered business objects cover passenger transport and courier/logistics activity.',
-    'Obtain written NIPOST CLRD classification and the correct licence category/scope for TIMOVO''s contracting, custody, payment and third-party parcel delivery model.',
+    'Obtain the NIPOST CLRD National courier licence required for TIMOVO''s four-market third-party parcel-delivery model, plus all applicable operating conditions.',
     'Obtain written operator, vehicle, driver/rider and parcel-dispatch approvals for Ekiti, Ondo, Lagos and FCT; confirm FCT passenger e-hailing requirements separately.',
     'Close the driver payout finalization security contract; no real transfers until concurrency, verification and timeout reconciliation are proven.',
     'Complete encrypted database, Auth and Storage backup restoration in an isolated Supabase project; no production backup is considered proven until restore smoke tests pass.',
