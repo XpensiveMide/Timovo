@@ -231,3 +231,11 @@ A separate core trip-flow contract check has been added to the product reliabili
 The iOS simulator job from native build run **51957362448** ended **cancelled**. Android debug build succeeded, but neither result establishes physical-device readiness. iOS build, signed store builds, device testing, deep links, push notifications, background location, offline/network-loss handling and permissions remain outstanding.
 
 The product reliability workflow then completed successfully in GitHub Actions run **51961121644**. All listed checks passed, including the newly added passenger booking, driver availability, FairFare and two-way trip-chat contract test. This remains automated contract/static and isolated-database validation, not a real passenger/driver/admin end-to-end session on a hosted environment or physical device.
+
+## 26 December 2026 — backup completeness preflight hardening
+
+The Supabase CLI backup verifier previously required data for the two anchor application tables plus selected Auth/Storage tables, but did not automatically require a data section for every public table present in the schema export. It now derives the complete public-table set from the exported schema and fails closed if any such table is absent from the data-only export, while retaining explicit Auth/Storage metadata checks and managed-schema DDL exclusions.
+
+Added a synthetic regression proving that a public table such as `public.trip_messages` cannot silently be omitted from the data export. The backup code-validation workflow was also corrected to compile the current repository files (its previous compile step referenced deleted verifier files) and now runs on `fix/compliance-evidence-lifecycle`.
+
+GitHub Actions run **51961352125** passed script compilation, all isolated backup unit tests and workflow YAML validation. This validates the preflight logic only; it does not run a production export, send data to Dropbox, or prove a full independent project recovery. The manual production backup remains disabled pending explicit approval and completion of the Auth/Storage recovery plan.
