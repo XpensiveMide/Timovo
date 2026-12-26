@@ -10,7 +10,7 @@ The current workflow on `fix/compliance-evidence-lifecycle` calls helper scripts
 - Present: `scripts/verify_supabase_cli_backup.py` (application-only roles/schema/data contract verifier; synthetic tests pass).
 - Present: `scripts/verify_storage_backup.py` (archive integrity verifier; synthetic tests pass).
 - Present: `scripts/prepare_storage_schema_baseline.py` and `scripts/prepare_auth_trigger_baseline.py` (metadata/trigger capture helpers; only Auth-trigger SQL generation has isolated tests).
-- Missing: `scripts/backup_supabase_storage.py` (actual Storage object exporter).
+- Missing: `scripts/upload_encrypted_backup_to_dropbox.py` (encrypted Dropbox transfer helper).
 - Missing: `scripts/upload_encrypted_backup_to_dropbox.py` (encrypted Dropbox transfer helper).
 - Missing: a dedicated, supported Auth account-data export and restore helper.
 
@@ -27,6 +27,8 @@ The current working branch's own `scripts/prepare_auth_trigger_baseline.py` had 
 The current branch's `scripts/verify_supabase_cli_backup.py` validates only the application `profiles` and `bookings` schema/data exports and explicitly rejects Auth/Storage managed-schema DDL or data in those CLI files. Five isolated tests pass. The current `TIMOVO backup component validation` GitHub Actions run **51952361413** completed successfully after the verifier regex was corrected. The same run compiled all three helpers and passed the two Auth-trigger tests, five application-dump tests, and five Storage archive tests (12 tests total). These are synthetic component tests only; they do not validate a live export, Dropbox transfer, Auth account recovery, or independent restore.
 
 The Storage archive verifier in `scripts/verify_storage_backup.py` checks manifest paths, byte counts and SHA-256 hashes without extracting files. Its five synthetic tests cover valid archives, hash mismatch, missing manifest, duplicate members and path traversal. The first run exposed test-fixture path errors; the fixture was corrected before successful run 51952361413.
+
+A read-only exporter has since been added at `scripts/backup_supabase_storage.py`. Its first combined run (51952555502) failed because the generated manifest contained an escaped literal newline, which made the JSON invalid. That was corrected, and the HTTP response lifecycle was fixed so response bodies remain open during streaming reads; a regression test was added. The next CI result has not yet been confirmed. The exporter must not be used against production until its synthetic integration tests pass and an isolated restore validates the archive.
 
 
 **Required next engineering work:** reconcile and port only individually reviewed backup components onto the current branch; make the workflow's export set and verifiers agree; validate the supported Auth export/restore route and Storage recovery on a separate disposable Supabase project using synthetic users and files; and record all project configuration that needs separate recovery. Do not enable live export until every required component has a successful isolated restore and the complete evidence is reviewed.
