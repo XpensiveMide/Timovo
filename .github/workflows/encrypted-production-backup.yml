@@ -42,7 +42,7 @@ jobs:
             if [ ! -f "$file" ]; then missing+=("$file"); fi
           done
           if [ "${#missing[@]}" -gt 0 ]; then
-            printf 'Backup is incomplete; production export is blocked. Missing: %s\\n' "${missing[*]}"
+            printf 'Backup is incomplete; production export is blocked. Missing: %s\n' "${missing[*]}"
             exit 1
           fi
 
