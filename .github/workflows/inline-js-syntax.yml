@@ -7,6 +7,8 @@ on:
       - 'index.html'
       - 'trip-share.html'
       - 'scripts/test_trip_share_security_contract.mjs'
+      - 'scripts/test_nearby_driver_discovery_role_boundary.mjs'
+      - 'supabase/migrations/20261226192000_exclude_non_passenger_accounts_from_driver_discovery.sql'
       - 'supabase/functions/public-trip-share/**'
       - 'supabase/migrations/20261226190000_public_trip_share_rate_limit.sql'
       - 'supabase/migrations/20261226191000_retire_direct_public_trip_share_rpc.sql'
@@ -164,5 +166,7 @@ jobs:
         run: node scripts/test_phone_preview_checklist.mjs
       - name: Verify protected public trip-share routing, rate limits and grants
         run: node scripts/test_trip_share_security_contract.mjs
+      - name: Verify nearby driver discovery excludes driver and administrator accounts
+        run: node scripts/test_nearby_driver_discovery_role_boundary.mjs
       - name: Verify passenger booking, driver availability, FairFare and two-way trip chat contracts
         run: node scripts/test_core_trip_flow_contract.mjs
