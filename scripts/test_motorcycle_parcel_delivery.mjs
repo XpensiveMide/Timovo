@@ -44,4 +44,24 @@ assert.match(timeline,/jsonb_agg\([\s\S]*'event', e\.event_type[\s\S]*'at', e\.c
 assert.doesNotMatch(timeline,/delivery_pin|object_path|uploaded_by|actor_id/i);
 assert.match(timeline,/revoke all on function public\.customer_get_parcel_delivery_tracking\(uuid\) from public, anon/i);
 assert.match(timeline,/revoke all on function public\.rider_get_parcel_delivery_tracking\(uuid\) from public, anon/i);
-console.log("Motorcycle parcel delivery PIN, evidence, claims and participant-scoped timeline contracts passed.");
+// Parcel deliveries reuse the existing assigned-trip live-location channel.
+const locationWrite=fs.readFileSync(new URL("../supabase/migrations/20261214150000_throttle_driver_trip_location_writes.sql",import.meta.url),"utf8");
+const share=fs.readFileSync(new URL("../supabase/migrations/20261214080000_expiring_live_trip_shares.sql",import.meta.url),"utf8");
+assert.match(locationWrite,/auth\.uid\(\)\s*<>\s*NEW\.driver_id/);
+assert.match(locationWrite,/d\.verification_status\s*=\s*'approved'/);
+assert.match(locationWrite,/b\.driver_id\s*=\s*NEW\.driver_id/);
+assert.match(locationWrite,/b\.status\s+IN\s*\('accepted','arrived','in_progress'\)/i);
+assert.match(locationWrite,/interval\s+'3 seconds'/i);
+assert.match(html,/function startTripLocationSharing\(bookingId\)/);
+assert.match(html,/function timovoPublishTripLocation\(/);
+assert.match(html,/sharedLocationBookingIds\.add\(bookingId\)/);
+assert.match(html,/Share live location with passenger/);
+assert.match(html,/async function refreshPassengerTripLocations\(\)/);
+assert.match(html,/age<=90000/);
+assert.match(html,/Driver's last location is stale/);
+assert.match(html,/link\.removeAttribute\("href"\)/);
+assert.match(share,/v_booking\.status\s+not\s+in\s*\('accepted','arrived','in_progress'\)/i);
+assert.match(share,/t\.expires_at\s*>\s*pg_catalog\.now\(\)/);
+assert.match(share,/v_location\.updated_at\s+>=\s+pg_catalog\.now\(\)\s*-\s*interval\s+'120 seconds'/i);
+assert.match(share,/v_location\.updated_at\s+<=\s+pg_catalog\.now\(\)\s*\+\s*interval\s+'30 seconds'/i);
+console.log("Motorcycle parcel delivery PIN, evidence, claims and participant-scoped timeline contracts and live-location security contracts passed.");
