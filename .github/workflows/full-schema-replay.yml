@@ -153,6 +153,7 @@ jobs:
             20261226040000_qualify_parcel_pin_random_bytes.sql \
             20261226050000_fix_nigerian_parcel_recipient_phone_regex.sql \
             20261226060000_tighten_overall_pilot_readiness.sql \
+            20261226070000_parcel_delivery_participant_timeline.sql \
             20261226100000_reconcile_existing_paystack_refund_identity.sql
           do
             echo "Applying $migration to disposable local database"
@@ -231,6 +232,16 @@ jobs:
                 OR NOT has_function_privilege('authenticated','public.customer_review_assigned_vehicle(uuid,text)','EXECUTE')
                 OR NOT has_function_privilege('authenticated','public.customer_get_assigned_vehicle_decision(uuid)','EXECUTE') THEN
                 RAISE EXCEPTION 'Passenger vehicle approval RPC permissions are incorrect';
+              END IF;
+              IF to_regprocedure('public.customer_get_parcel_delivery_tracking(uuid)') IS NULL
+                OR to_regprocedure('public.rider_get_parcel_delivery_tracking(uuid)') IS NULL THEN
+                RAISE EXCEPTION 'Missing participant-scoped parcel delivery tracking RPCs';
+              END IF;
+              IF has_function_privilege('anon','public.customer_get_parcel_delivery_tracking(uuid)','EXECUTE')
+                OR has_function_privilege('anon','public.rider_get_parcel_delivery_tracking(uuid)','EXECUTE')
+                OR NOT has_function_privilege('authenticated','public.customer_get_parcel_delivery_tracking(uuid)','EXECUTE')
+                OR NOT has_function_privilege('authenticated','public.rider_get_parcel_delivery_tracking(uuid)','EXECUTE') THEN
+                RAISE EXCEPTION 'Parcel delivery tracking RPC grants are incorrect';
               END IF;
               IF to_regclass('public.vehicles') IS NULL THEN
                 RAISE EXCEPTION 'Missing public.vehicles';
