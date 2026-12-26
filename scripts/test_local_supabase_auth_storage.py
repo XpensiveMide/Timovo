@@ -96,9 +96,9 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                 check=True, capture_output=True, text=True, timeout=900
             )
             stage = "verify required restored tables"
-            required_tables = query(target_url, "SELECT count(*) FROM unnest(ARRAY['public.profiles','public.bookings','auth.users','auth.identities','auth.mfa_factors','storage.objects']) AS t(name) WHERE to_regclass(t.name) IS NOT NULL")
-            if required_tables != "6":
-                fail(f"Isolated restore contains {required_tables} of 6 required tables")
+            required_tables = query(target_url, "SELECT count(*) FROM unnest(ARRAY['public.profiles','public.bookings','auth.users','auth.identities','auth.mfa_factors','auth.sessions','auth.refresh_tokens','storage.objects']) AS t(name) WHERE to_regclass(t.name) IS NOT NULL")
+            if required_tables != "8":
+                fail(f"Isolated restore contains {required_tables} of 8 required tables")
             checks = {
                 "auth.users": (
                     f"SELECT id::text || '|' || coalesce(encrypted_password,'') "
@@ -111,6 +111,14 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                 "auth.mfa_factors": (
                     f"SELECT id::text || '|' || user_id::text || '|' || factor_type || '|' || coalesce(secret,'') "
                     f"FROM auth.mfa_factors WHERE user_id={sql_quote(admin_id)} ORDER BY id"
+                ),
+                "auth.sessions": (
+                    f"SELECT user_id::text || '|' || count(*)::text "
+                    f"FROM auth.sessions WHERE user_id IN ({user_list}) GROUP BY user_id ORDER BY user_id"
+                ),
+                "auth.refresh_tokens": (
+                    f"SELECT user_id::text || '|' || count(*)::text "
+                    f"FROM auth.refresh_tokens WHERE user_id IN ({user_list}) GROUP BY user_id ORDER BY user_id"
                 ),
                 "public.profiles": (
                     f"SELECT id::text FROM public.profiles WHERE id IN ({user_list}) ORDER BY id"
@@ -155,7 +163,7 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                  "DROP DATABASE IF EXISTS timovo_restore_test;"],
                 check=False, capture_output=True, text=True, timeout=60
             )
-    print("PASS: synthetic application/Auth/Storage logical database backup restored to a separate local database; Auth users, identities, password hashes, TOTP factor ciphertext, profiles, bookings and Storage metadata match")
+    print("PASS: synthetic application/Auth/Storage logical database backup restored to a separate local database; Auth users, identities, password hashes, TOTP factor ciphertext, sessions, refresh-token counts, profiles, bookings and Storage metadata match")
     print("NOTE: this excludes managed Realtime and other platform-owned schemas and does not prove GoTrue sign-in against the restored database, encryption-root-key continuity, or Storage object-byte restoration")
 
 
