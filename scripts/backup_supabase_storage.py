@@ -51,8 +51,7 @@ class StorageClient:
             },
         )
         try:
-            with self.opener(request, timeout=120) as response:
-                return response
+            return self.opener(request, timeout=120)
         except urllib.error.HTTPError as exc:
             raise RuntimeError("Supabase Storage API request failed (HTTP " + str(exc.code) + ")") from None
         except urllib.error.URLError:
