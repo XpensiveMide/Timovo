@@ -214,6 +214,9 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
             request("POST", f"{api}/storage/v1/bucket", service_headers,
                     {"id": bucket_id, "name": bucket_id, "public": False}, expected={200, 201})
             bucket_created = True
+            request("GET", f"{api}/auth/v1/user",
+                    {"apikey": anon, "Authorization": f"Bearer {other_user_token}"},
+                    expected={200})
             for item in manifest:
                 name = item["name"]
                 with open(os.path.join(recovered, name), "rb") as restored:
@@ -233,10 +236,10 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
                 _, _, denied_body = request(
                     "GET", f"{api}/storage/v1/object/{bucket_id}/{name}",
                     {"apikey": anon, "Authorization": f"Bearer {other_user_token}"},
-                    expected={400, 401, 403, 404}
+                    expected={400, 403, 404}
                 )
             print("PASS: synthetic private Storage objects were archived, recovered into a separate private Supabase Storage bucket, downloaded byte-for-byte, and SHA-256/size verified")
-            print("PASS: a different authenticated user was denied access to the restored private objects")
+            print("PASS: a valid different GoTrue-authenticated user was denied access to the restored private objects")
     finally:
         if bucket_created:
             if restored_keys:
