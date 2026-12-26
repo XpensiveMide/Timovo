@@ -17,6 +17,26 @@ VERIFIER = importlib.util.module_from_spec(VERIFY_SPEC)
 VERIFY_SPEC.loader.exec_module(VERIFIER)
 
 
+
+class FakeHTTPResponse:
+    def __init__(self, payload):
+        self.payload = payload
+        self.closed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.closed = True
+
+    def read(self, size=-1):
+        if size < 0:
+            result, self.payload = self.payload, b""
+            return result
+        result, self.payload = self.payload[:size], self.payload[size:]
+        return result
+
+
 class SyntheticStorageClient:
     def __init__(self):
         self.payload = b"synthetic-private-document"
@@ -72,6 +92,22 @@ class StorageExporterTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(RuntimeError):
                     EXPORTER.safe_relative_path(value)
+
+
+    def test_http_response_remains_open_until_json_is_read(self):
+        response = FakeHTTPResponse(b'{"ok": true}')
+        seen = {}
+
+        def opener(request, timeout):
+            seen["request"] = request
+            return response
+
+        client = EXPORTER.StorageClient(
+            "https://example.supabase.co", "synthetic-service-key", opener=opener
+        )
+        self.assertEqual(client.json_request("bucket"), {"ok": True})
+        self.assertTrue(response.closed)
+        self.assertEqual(seen["request"].get_header("Authorization"), "Bearer synthetic-service-key")
 
     def test_requires_https_and_nonempty_service_key(self):
         with self.assertRaisesRegex(RuntimeError, "HTTPS"):
