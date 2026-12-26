@@ -51,6 +51,7 @@ class SyntheticStorageClient:
         return len(self.payload), hashlib.sha256(self.payload).hexdigest()
 
 
+# Synthetic-only tests: no live Supabase URL, token, or customer files are used.
 class StorageExporterTests(unittest.TestCase):
     def test_exports_nested_synthetic_object_and_verifies_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
