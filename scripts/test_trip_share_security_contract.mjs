@@ -29,6 +29,15 @@ for (const forbidden of ["phone", "email", "driver_id", "customer_id", "plate", 
 assert.match(original, /v_location\.updated_at\s+>=\s+pg_catalog\.now\(\)\s*-\s*interval\s+'120 seconds'/i);
 assert.match(original, /v_location\.updated_at\s+<=\s*pg_catalog\.now\(\)\s*\+\s*interval\s+'30 seconds'/i);
 
+for (const signature of [
+  "public.create_my_trip_share(uuid,integer)",
+  "public.get_my_trip_share_status(uuid)",
+  "public.revoke_my_trip_share(uuid)"
+]) {
+  const escaped = signature.replace(/[.*+?^${}()|[\]\\]/g, "\\const rateName = names.find(n => n.endsWith("_public_trip_share_rate_limit.sql"));");
+  assert.match(original, new RegExp("revoke all on function " + escaped + " from public,anon", "i"));
+  assert.match(original, new RegExp("grant execute on function " + escaped + " to authenticated", "i"));
+}
 const rateName = names.find(n => n.endsWith("_public_trip_share_rate_limit.sql"));
 assert.ok(rateName, "Missing public trip-share rate-limit migration");
 const rate = fs.readFileSync(new URL(rateName, migrations), "utf8");
