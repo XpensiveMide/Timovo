@@ -78,3 +78,22 @@ Read-only checks against the TIMOVO production Supabase project found:
 3. Review all 18 flagged RPCs individually; preserve required authenticated entry points while confirming authorization checks and minimal grants.
 4. Reconcile the live driver-approval/vehicle-verification mismatch before rolling out the branch vehicle migration.
 5. Test the Paystack checkout and webhook in an isolated environment before any payment changes.
+
+
+## Focused live SECURITY DEFINER review — 26 December 2026
+
+A read-only inspection of the current hosted database function definitions and ACLs reviewed five passenger/driver workflow entry points. This is a targeted source review, not a penetration test or a blanket clearance of the 80 authenticated-executable SECURITY DEFINER functions.
+
+- `customer_accept_driver_offer(uuid)`: checks active session, passenger role, booking ownership and pending state under row lock; validates the driver's approval, availability, recent location, active-trip exclusion and operating city/state; verifies the selected vehicle is approved, belongs to the driver, has current documents and matches the requested vehicle type. It accepts the driver's original offered fare rather than substituting a passenger counter-offer.
+- `driver_submit_fare_offer_with_quote(uuid,numeric,uuid,uuid)`: checks active session and driver identity, locks the booking and quote, binds quote to the same booking/driver/vehicle, rejects expired or consumed quotes, checks service type and FairFare minimum, and validates driver availability, current location, licence, service area and approved vehicle before consuming the quote.
+- `customer_create_motorcycle_parcel_booking(...)`: passenger-only, active-session entry point; validates pickup/destination, map coordinates, scheduled window, category, description, package weight/dimensions/value, restricted-item acknowledgement and recipient contact; requires an active service city before creating the booking and private parcel specification/contact records.
+- `driver_update_parcel_delivery(uuid,text,text)`: active-session approved-driver entry point; binds the parcel state to the assigned driver and motorcycle express booking, locks the state row, enforces allowed delivery transitions, rate-limits recipient PIN attempts to five and locks further PIN attempts after the limit.
+- `submit_trip_safety_report(uuid,text,text,boolean)`: active-session and trip-participant checks; validates report category/description, applies a per-user hourly limit under an advisory transaction lock, and records the other trip participant as the reported user.
+
+No immediate missing ownership or role check was identified in these five definitions. Their dependent triggers, table policies, event ordering, abuse resistance and end-to-end behavior still need separate tests. In particular, the parcel review does not establish regulatory authorization, insurance, rider verification or operational readiness for public motorcycle-delivery activation.
+
+The live function ACL inventory still shows `public.get_public_trip_share(text)` executable by `anon`, `authenticated` and `service_role`. Keep the staged revoke migration unapplied until the replacement Edge Function and updated page are deployed and verified. The inventory also contains numerous authenticated-executable SECURITY DEFINER functions; continue reviewing them individually rather than revoking them indiscriminately.
+
+The feature-branch Paystack workflow run **51980088251** completed successfully and executed the strict OTP provider-identity helper tests. Those tests validate the isolated helper only: the protected deployed `admin-finalize-driver-payout` handler still does not call that helper and still lacks the atomic pre-provider OTP claim, strict live key-mode/kill-switch gate, and durable uncertain-outcome state. This CI result does not clear the payout release blocker.
+
+No production SQL, Auth setting, function source, Edge Function deployment, provider transfer, customer record or production permission was changed during this review.
