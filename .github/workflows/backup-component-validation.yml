@@ -11,10 +11,12 @@ on:
       - "scripts/verify_supabase_cli_backup.py"
       - "scripts/verify_storage_backup.py"
       - "scripts/backup_supabase_storage.py"
+      - "scripts/upload_encrypted_backup_to_dropbox.py"
       - "tests/test_auth_trigger_baseline.py"
       - "tests/test_supabase_cli_backup.py"
       - "tests/test_storage_backup.py"
       - "tests/test_storage_export.py"
+      - "tests/test_dropbox_backup_upload.py"
       - ".github/workflows/backup-component-validation.yml"
       - ".github/workflows/encrypted-production-backup.yml"
 
@@ -30,7 +32,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile backup helpers and tests
-        run: python -m py_compile scripts/prepare_auth_trigger_baseline.py scripts/verify_supabase_cli_backup.py scripts/verify_storage_backup.py scripts/backup_supabase_storage.py tests/test_auth_trigger_baseline.py tests/test_supabase_cli_backup.py tests/test_storage_backup.py tests/test_storage_export.py
+        run: python -m py_compile scripts/prepare_auth_trigger_baseline.py scripts/verify_supabase_cli_backup.py scripts/verify_storage_backup.py scripts/backup_supabase_storage.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_auth_trigger_baseline.py tests/test_supabase_cli_backup.py tests/test_storage_backup.py tests/test_storage_export.py tests/test_dropbox_backup_upload.py
       - name: Parse encrypted backup workflow YAML
         run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/encrypted-production-backup.yml")'
       - name: Run isolated backup component tests
@@ -39,3 +41,4 @@ jobs:
           python -m unittest discover -s tests -p "test_supabase_cli_backup.py" -v
           python -m unittest discover -s tests -p "test_storage_backup.py" -v
           python -m unittest discover -s tests -p "test_storage_export.py" -v
+          python -m unittest discover -s tests -p "test_dropbox_backup_upload.py" -v
