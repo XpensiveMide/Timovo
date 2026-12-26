@@ -1,0 +1,30 @@
+name: TIMOVO backup component validation
+
+on:
+  push:
+    branches:
+      - fix/compliance-evidence-lifecycle
+    paths:
+      - "scripts/prepare_auth_trigger_baseline.py"
+      - "scripts/verify_supabase_cli_backup.py"
+      - "tests/test_auth_trigger_baseline.py"
+      - "tests/test_supabase_cli_backup.py"
+      - ".github/workflows/backup-component-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile backup helpers and tests
+        run: python -m py_compile scripts/prepare_auth_trigger_baseline.py scripts/verify_supabase_cli_backup.py tests/test_auth_trigger_baseline.py tests/test_supabase_cli_backup.py
+      - name: Run isolated backup component tests
+        run: |
+          python -m unittest discover -s tests -p "test_auth_trigger_baseline.py" -v
+          python -m unittest discover -s tests -p "test_supabase_cli_backup.py" -v
