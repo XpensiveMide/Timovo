@@ -19,6 +19,7 @@ on:
       - 'supabase/migrations/20261226190000_public_trip_share_rate_limit.sql'
       - 'supabase/migrations/20261226191000_retire_direct_public_trip_share_rpc.sql'
       - 'scripts/check_inline_js.py'
+      - 'scripts/**/*.py'
       - 'scripts/test_infrastructure_headers.mjs'
       - 'scripts/test_driver_supply_readiness.mjs'
       - 'scripts/test_launch_readiness.mjs'
@@ -136,6 +137,8 @@ jobs:
           node-version: '22'
       - name: Syntax-check inline JavaScript
         run: python scripts/check_inline_js.py index.html trip-share.html
+      - name: Compile-check every Python script
+        run: python -m compileall -q scripts
       - name: Verify native Android and iOS app build configuration
         run: node scripts/test_native_app_build_config.mjs
       - name: Verify installable TIMOVO app configuration
