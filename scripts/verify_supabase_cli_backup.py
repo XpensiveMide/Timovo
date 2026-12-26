@@ -63,7 +63,7 @@ if __name__ == "__main__":
         raise SystemExit("Usage: verify_supabase_cli_backup.py ROLES.sql SCHEMA.sql DATA.sql")
     try:
         sizes = verify_cli_backup(*sys.argv[1:])
-        print("Application CLI dump verified; managed Auth and Storage recovery are separate. Byte sizes: " +
+        print("CLI dump verified: application data, Auth account records, and Storage metadata are present; Storage object bytes are archived separately. Byte sizes: " +
               ", ".join(str(size) for size in sizes) + ".")
     except Exception as exc:
         print("Supabase CLI backup verification failed: " + type(exc).__name__, file=sys.stderr)
