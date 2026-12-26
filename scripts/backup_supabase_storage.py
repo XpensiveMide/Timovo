@@ -172,7 +172,7 @@ def export_storage(client, output_path):
             total_objects += len(record["objects"])
 
         (root / "TIMOVO-STORAGE-MANIFEST.json").write_text(
-            json.dumps(manifest, indent=2, sort_keys=True) + "\\n",
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
         output = pathlib.Path(output_path)
