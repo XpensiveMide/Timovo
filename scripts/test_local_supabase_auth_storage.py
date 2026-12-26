@@ -172,6 +172,7 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
     bucket_id = "timovo-ci-restored-" + uuid.uuid4().hex[:12]
     service_headers = {"apikey": service, "Authorization": f"Bearer {service}"}
     bucket_created = False
+    restored_keys = []
     try:
         with tempfile.TemporaryDirectory(prefix="timovo-storage-recovery-") as temporary:
             archive = os.path.join(temporary, "synthetic-objects.tar")
@@ -220,6 +221,7 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
                 request("POST", f"{api}/storage/v1/object/{bucket_id}/{name}",
                         {**service_headers, "Content-Type": "application/octet-stream", "x-upsert": "true"},
                         payload, expected={200, 201})
+                restored_keys.append(name)
                 _, _, restored_payload = request(
                     "GET", f"{api}/storage/v1/object/{bucket_id}/{name}",
                     service_headers, expected={200}
@@ -237,8 +239,9 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
             print("PASS: a different authenticated user was denied access to the restored private objects")
     finally:
         if bucket_created:
-            request("POST", f"{api}/storage/v1/object/{bucket_id}", service_headers,
-                    {"prefixes": ["object-0.bin", "object-1.bin"]}, expected={200, 204})
+            if restored_keys:
+                request("DELETE", f"{api}/storage/v1/object/{bucket_id}", service_headers,
+                        {"prefixes": restored_keys}, expected={200, 204})
             request("DELETE", f"{api}/storage/v1/bucket/{bucket_id}", service_headers, expected={200, 204})
 
 
