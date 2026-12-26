@@ -125,3 +125,16 @@ A second additive feature-branch migration is staged:
 - `scripts/test_fairfare_passenger_role_boundary.mjs` checks these boundaries and is included in the inline-JavaScript workflow.
 
 Both role-boundary migrations remain unapplied in production. The inline-JavaScript workflow is being rerun against the combined branch head; no production permissions, roles, data or functions have been changed.
+
+
+### Driver and administrator separation — parcel delivery
+
+A read-only review of the remaining driver RPCs found that most driver controls explicitly reject administrator identities. The live `driver_update_parcel_delivery(uuid,text,text)` function was an exception: it required an active session, an approved driver row and assignment to the parcel booking, but did not exclude a caller also present in `admin_users`.
+
+An aggregate-only live check confirmed one identity overlaps both the driver and administrator registries. No identifiers were retrieved. Since administrator and operational driver capabilities should remain separated, a narrow replacement is staged:
+- `20261226194000_exclude_admins_from_parcel_driver_transitions.sql`
+- Explicitly rejects administrator identities before allowing parcel state transitions.
+- Preserves assigned-driver checks, motorcycle/express service checks, row locking, delivery PIN attempt limit, PIN masking, transition order and event logging.
+- Adds `scripts/test_parcel_driver_admin_boundary.mjs` to the inline-JavaScript workflow.
+
+The other reviewed driver RPCs were checked for active sessions, ownership/assignment and administrator separation; no additional defect was established in this pass. This is a focused source review, not a complete abuse or concurrency test. The migration remains unapplied to production.
