@@ -37,6 +37,12 @@ on:
       - "scripts/dump_public_schema.py"
       - "scripts/prepare_storage_schema_baseline.py"
   workflow_dispatch:
+    inputs:
+      confirm_read_only_schema_snapshot:
+        description: "I authorize a read-only schema and Storage-policy snapshot from the hosted TIMOVO project for isolated validation. No customer records are exported and no production writes are performed."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,6 +53,9 @@ concurrency:
 
 jobs:
   replay:
+    # Hosted schema/policy reads require explicit manual confirmation. Pushes
+    # must never initiate a production snapshot, even when a secret is present.
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_read_only_schema_snapshot == true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
