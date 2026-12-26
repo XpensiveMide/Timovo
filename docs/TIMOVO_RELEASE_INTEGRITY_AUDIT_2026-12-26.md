@@ -143,3 +143,12 @@ A fresh read-only Supabase security-issues check on 2026-12-26 reported:
 - The advisor also reports 13 RLS policies with per-row auth function re-evaluation, a performance concern rather than an authorization bypass. Address through reviewed policy rewrites and query-plan checks after correctness/security work.
 
 **Verification boundary:** the security advisor is a useful detector, not a complete penetration test or proof of safety. No Auth settings, database grants, RLS policies or production data were changed in this check.
+
+
+
+**Follow-up on the 80-function session review:** a read-only query found two authenticated-executable SECURITY DEFINER functions whose definitions do not call `private.timovo_session_is_active()`:
+
+- `public.fairfare_consume_route_quota()` only checks that `auth.uid()` is non-null, then increments that account's per-minute route quota. The inspected FairFare Edge Function callers independently verify the user token and call `timovo_validate_active_session()` before invoking this RPC. This reduces the immediate exposure through the intended application path, but a caller with a stale yet otherwise accepted authenticated JWT may still invoke the RPC directly and consume their own quota. Review whether active-session validation should also be enforced inside the RPC. Do not alter it until migration history is reconciled and regression tests cover FairFare route and quote flows.
+- `public.get_public_trip_share(text)` is intentionally public to support bearer-token trip sharing; its access should be removed only through the staged replacement cutover already documented above.
+
+This focused check is not a complete review of all 80 functions. The remaining functions still require per-function authorization and data-scope verification.
