@@ -71,6 +71,12 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                  "CREATE DATABASE timovo_restore_test TEMPLATE template0;"],
                 check=True, capture_output=True, text=True, timeout=60
             )
+            stage = "remove template-provided public schema"
+            subprocess.run(
+                ["psql", target_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+                 "DROP SCHEMA IF EXISTS public CASCADE;"],
+                check=True, capture_output=True, text=True, timeout=60
+            )
             stage = "inspect archive schema inventory"
             inventory = subprocess.run(
                 ["pg_restore", "--list", dump_path], check=True,
