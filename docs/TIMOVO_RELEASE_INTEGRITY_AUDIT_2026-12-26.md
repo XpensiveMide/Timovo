@@ -87,3 +87,17 @@ A feature must never be promoted to a stronger state merely because its screen, 
 ## 6. Audit boundary
 
 This audit is a source-level checkpoint. It does not certify that the application is secure, resilient, compliant, fully tested, or ready to launch. Before any implementation change, inspect the current target file and dependencies again; after the change, inspect the complete diff, rerun the relevant tests, and verify the resulting branch state. Production changes remain separately gated.
+
+
+### P1 — Booking creation idempotency and weak-network recovery
+
+The passenger booking form currently has a page-local `bookingSubmissionInProgress` guard, but no durable request idempotency key in the inspected create path. Car rides are inserted directly into `public.bookings`; motorcycle parcel requests use `customer_create_motorcycle_parcel_booking`, whose inspected signature accepts no request key and inserts a new booking and parcel records. A timeout after the database commits can therefore leave the client uncertain whether a request exists. The UI correctly tells the passenger to refresh booking history before retrying, but that message is not a server-side duplicate-prevention guarantee.
+
+**Required follow-up before calling booking recovery complete:**
+1. Design a server-enforced, passenger-scoped idempotency key for both ride and parcel creation. Preserve existing bookings and parcel records; use additive nullable columns/constraints or an equally safe mechanism.
+2. Ensure reuse of the same key returns the original booking result and never creates a second booking or duplicate parcel-spec/recipient records. Reject reuse of a key with a materially different payload.
+3. Keep the existing passenger-role, active-session, service-area, parcel validation, RLS and audit controls intact. Do not weaken direct-table permissions or move privileged validation into the browser.
+4. Keep a request key across retry/reload without persisting raw phone numbers, addresses or parcel recipient details in browser storage. Do not queue an offline booking as confirmed; require server reconciliation before showing success.
+5. Test double taps, slow responses, timeout after commit, reload, reconnect, same-key replay, different-payload key reuse, concurrent submissions, passenger account switching, and both ride and parcel flows against disposable test data.
+
+**Weak-network boundary:** the service worker caches the public app shell and static assets but deliberately excludes authenticated Supabase API paths from caching. Keep that privacy boundary. An offline shell is not offline booking capability; show an honest connection state and reconcile server state before inviting a retry.
