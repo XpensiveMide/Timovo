@@ -198,3 +198,21 @@ The live Supabase security advisor currently reports:
 - 16 RLS-enabled tables with no policies. A read-only catalog/ACL check confirmed none of these tables currently grants SELECT, INSERT, UPDATE or DELETE to `anon` or `authenticated`; access is limited to database owner and, where present, `service_role`. The current no-policy notices are therefore not evidence of public or signed-in table exposure. Recheck after future schema/grant changes.
 
 No production database, Auth setting, function, permission, account, payment or deployment was changed during this follow-on review.
+
+
+## Storage bucket and object-policy review — 26 December 2026
+
+Read-only inspection of the live Supabase Storage catalog found five buckets:
+- `driver-documents`: private; 10 MiB cap; PDF and supported image MIME allow-list.
+- `vehicle-documents`: private; 10 MiB cap; PDF and supported image MIME allow-list.
+- `parcel-delivery-evidence`: private; 5 MiB cap; JPEG/PNG/WebP/HEIC allow-list.
+- `trip-voice-notes`: private; 5 MiB cap; supported audio MIME allow-list.
+- `profile-photos`: public; 5 MiB cap; JPEG/PNG/WebP allow-list.
+
+The Storage objects policies inspected enforce active TIMOVO sessions for authenticated operations, owner/participant scoping for driver and vehicle documents, trip-participant scoping for voice notes, and assigned-driver plus eligible parcel-trip scoping for parcel evidence uploads. Recorded verification documents cannot be deleted by the driver's unrecorded-upload cleanup policies. Administrative reads of driver/vehicle/parcel evidence require administrator membership and AAL2 where defined. The vehicle-document upload helper additionally checks vehicle ownership and the driver's own/partner/rented vehicle-arrangement evidence prerequisites.
+
+The public profile-photo bucket is intentionally world-readable by its bucket policy; it must contain only profile imagery the user has chosen to publish, never identity/vehicle verification evidence. The other four buckets are configured private. The Storage catalog showed 11 existing objects, all in `profile-photos`; no object rows were enumerated or modified.
+
+Storage table grants to `anon` and `authenticated` are broad at the SQL table level, but both `storage.objects` and `storage.buckets` have RLS enabled; access is mediated by the row policies and Storage API. No grant or policy changes were made.
+
+Follow-up verification still needed before launch: exercise real signed-in passenger/driver/admin identities against each upload, read, overwrite, delete and signed-URL path; test inactive sessions and cross-user/path traversal attempts; confirm document metadata rows and object paths cannot be desynchronized; validate content by inspecting file signatures server-side rather than trusting client MIME declarations; and define retention/deletion rules for old voice notes and parcel evidence. No production data, files, buckets, policies or settings were changed during this review.
