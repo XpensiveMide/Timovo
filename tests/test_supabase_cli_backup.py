@@ -27,6 +27,13 @@ class SupabaseCliBackupTests(unittest.TestCase):
         self.data.write_text(
             "COPY public.profiles (id) FROM stdin;\n"
             "COPY public.bookings (id) FROM stdin;\n"
+            "COPY auth.users (id) FROM stdin;\n"
+            "COPY auth.identities (id) FROM stdin;\n"
+            "COPY auth.mfa_factors (id) FROM stdin;\n"
+            "COPY auth.sessions (id) FROM stdin;\n"
+            "COPY auth.refresh_tokens (id) FROM stdin;\n"
+            "COPY storage.buckets (id) FROM stdin;\n"
+            "COPY storage.objects (id) FROM stdin;\n"
         )
 
     def tearDown(self):
@@ -51,13 +58,25 @@ class SupabaseCliBackupTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Managed Auth/Storage"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
-    def test_rejects_managed_auth_or_storage_data(self):
+    def test_rejects_missing_auth_account_data(self):
         self.data.write_text(
             "COPY public.profiles (id) FROM stdin;\n"
             "COPY public.bookings (id) FROM stdin;\n"
-            "COPY auth.users (id) FROM stdin;\n"
+            "COPY auth.identities (id) FROM stdin;\n"
+            "COPY auth.mfa_factors (id) FROM stdin;\n"
+            "COPY auth.sessions (id) FROM stdin;\n"
+            "COPY auth.refresh_tokens (id) FROM stdin;\n"
+            "COPY storage.buckets (id) FROM stdin;\n"
+            "COPY storage.objects (id) FROM stdin;\n"
         )
-        with self.assertRaisesRegex(RuntimeError, "separately validated"):
+        with self.assertRaisesRegex(RuntimeError, "missing required TIMOVO table data"):
+            module.verify_cli_backup(self.roles, self.schema, self.data)
+
+    def test_rejects_unexcluded_storage_vector_data(self):
+        self.data.write_text(
+            self.data.read_text() + "COPY storage.vector_indexes (id) FROM stdin;\n"
+        )
+        with self.assertRaisesRegex(RuntimeError, "vector table data was not excluded"):
             module.verify_cli_backup(self.roles, self.schema, self.data)
 
     def test_rejects_missing_application_schema(self):
