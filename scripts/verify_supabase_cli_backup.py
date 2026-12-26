@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Validate the Supabase CLI application roles/schema/data exports only.
+"""Validate Supabase CLI roles/schema/data exports and managed-schema data.
 
-Supabase CLI dumps exclude managed Auth and Storage schemas. This validator
-intentionally does not claim that Auth accounts or Storage metadata are backed up.
+The schema dump excludes managed Auth/Storage definitions, while the data-only
+dump includes Auth account records and Storage metadata. Storage object bytes
+are exported separately.
 """
 import re
 import sys
