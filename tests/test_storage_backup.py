@@ -39,7 +39,7 @@ class StorageArchiveVerifierTests(unittest.TestCase):
             raw = json.dumps(manifest).encode()
             info.size = len(raw)
             archive.addfile(info, io.BytesIO(raw))
-            info = tarfile.TarInfo("private-docs/" + object_path.split("/", 1)[1])
+            info = tarfile.TarInfo("private-docs/" + object_path)
             info.size = len(payload)
             archive.addfile(info, io.BytesIO(payload))
             if duplicate:
