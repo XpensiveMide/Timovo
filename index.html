@@ -9442,6 +9442,29 @@ async function loadBookingsInternal(loadId){
     const warning=document.createElement("small");warning.textContent="Share this code with your recipient only. The rider must enter it to confirm handover.";
     deliveryCard.append(pin,warning);
    }
+   const timelineResult=await db.rpc("customer_get_parcel_delivery_tracking",{p_booking_id:item.id});
+   if(loadId!==latestPassengerBookingsLoad||currentUser?.id!==userId||window.timovoAccountRole!=="passenger")return;
+   const timelineSection=document.createElement("section");timelineSection.style.cssText="margin-top:8px;padding-top:8px;border-top:1px solid #e5e9ee";
+   const timelineHeading=document.createElement("strong");timelineHeading.textContent="Delivery history";
+   timelineSection.appendChild(timelineHeading);
+   if(timelineResult?.error){
+    const timelineNote=document.createElement("p");timelineNote.className="muted";timelineNote.textContent="Delivery event history is temporarily unavailable. Refresh to try again.";timelineSection.appendChild(timelineNote);
+   }else{
+    const events=Array.isArray(timelineResult?.data?.events)?timelineResult.data.events:[];
+    const eventLabels={rider_assigned:"Rider assigned",picked_up:"Parcel collected",in_transit:"Parcel in transit",delivered:"Recipient handover confirmed"};
+    if(events.length){
+     const timelineList=document.createElement("ol");timelineList.style.cssText="margin:6px 0 0;padding-left:20px";
+     events.forEach(event=>{
+      const entry=document.createElement("li");const parsed=new Date(event.at);
+      const stamp=Number.isNaN(parsed.getTime())?"Time unavailable":parsed.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
+      entry.textContent=(eventLabels[event.event]||"Delivery update")+" · "+stamp;timelineList.appendChild(entry);
+     });
+     timelineSection.appendChild(timelineList);
+    }else{
+     const timelineNote=document.createElement("p");timelineNote.className="muted";timelineNote.textContent="No delivery events have been recorded yet.";timelineSection.appendChild(timelineNote);
+    }
+   }
+   deliveryCard.appendChild(timelineSection);
    div.appendChild(deliveryCard);
   }
   const mapActions=document.createElement("div");
@@ -11770,16 +11793,38 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
       const deliveryPanel=document.createElement("section");deliveryPanel.className="timovo-driver-trip-guidance";
       const deliveryStatus=document.createElement("p");deliveryStatus.className="muted";deliveryStatus.textContent="Update the parcel handover stage as it happens. The recipient PIN is required to confirm final delivery.";
       deliveryPanel.appendChild(deliveryStatus);
+      const refreshParcelTimeline=async()=>{
+       const timelineResult=await db.rpc("rider_get_parcel_delivery_tracking",{p_booking_id:trip.id});
+       if(!isCurrent())return;
+       const oldTimeline=deliveryPanel.querySelector(".timovo-parcel-event-history");if(oldTimeline)oldTimeline.remove();
+       const timelineSection=document.createElement("section");timelineSection.className="timovo-parcel-event-history";timelineSection.style.cssText="margin:8px 0;padding-top:8px;border-top:1px solid #e5e9ee";
+       const timelineHeading=document.createElement("strong");timelineHeading.textContent="Delivery history";timelineSection.appendChild(timelineHeading);
+       if(timelineResult?.error){
+        const note=document.createElement("p");note.className="muted";note.textContent="Delivery event history is temporarily unavailable.";timelineSection.appendChild(note);
+       }else{
+        const events=Array.isArray(timelineResult?.data?.events)?timelineResult.data.events:[];
+        const eventLabels={rider_assigned:"Rider assigned",picked_up:"Parcel collected",in_transit:"Parcel in transit",delivered:"Recipient handover confirmed"};
+        if(events.length){
+         const list=document.createElement("ol");list.style.cssText="margin:6px 0 0;padding-left:20px";
+         events.forEach(event=>{const entry=document.createElement("li");const parsed=new Date(event.at);const stamp=Number.isNaN(parsed.getTime())?"Time unavailable":parsed.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});entry.textContent=(eventLabels[event.event]||"Delivery update")+" · "+stamp;list.appendChild(entry);});
+         timelineSection.appendChild(list);
+        }else{
+         const note=document.createElement("p");note.className="muted";note.textContent="No delivery events have been recorded yet.";timelineSection.appendChild(note);
+        }
+       }
+       deliveryPanel.appendChild(timelineSection);
+      };
+      void refreshParcelTimeline();
       const deliveryActions=document.createElement("div");deliveryActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
       const stages=trip.status==="completed"?[]:[["picked_up","Confirm parcel collected"],["in_transit","Mark parcel in transit"]];
       stages.forEach(([nextStage,label])=>{
        const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=label;
-       button.onclick=async()=>{if(!isCurrent()||button.disabled)return;button.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:nextStage,p_delivery_pin:null});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Could not update delivery status. Confirm the parcel is assigned to you and refresh.";return;}deliveryStatus.textContent="Parcel status updated: "+nextStage.replaceAll("_"," ")+". Refresh active trips for the latest stage.";button.remove();}finally{if(isCurrent()&&button.isConnected)button.disabled=false;}};
+       button.onclick=async()=>{if(!isCurrent()||button.disabled)return;button.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:nextStage,p_delivery_pin:null});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Could not update delivery status. Confirm the parcel is assigned to you and refresh.";return;}deliveryStatus.textContent="Parcel status updated: "+nextStage.replaceAll("_"," ")+". The delivery history has been refreshed.";void refreshParcelTimeline();button.remove();}finally{if(isCurrent()&&button.isConnected)button.disabled=false;}};
        deliveryActions.appendChild(button);
       });
       const deliveredButton=document.createElement("button");deliveredButton.type="button";deliveredButton.className="primary";deliveredButton.textContent="Confirm recipient handover";
       const pinInput=document.createElement("input");pinInput.inputMode="numeric";pinInput.maxLength=6;pinInput.placeholder="6-digit recipient PIN";pinInput.setAttribute("aria-label","Recipient delivery PIN");
-      deliveredButton.onclick=async()=>{if(!isCurrent()||deliveredButton.disabled)return;if(!/^\\d{6}$/.test(pinInput.value.trim())){deliveryStatus.textContent="Enter the six-digit PIN supplied by the recipient.";return;}deliveredButton.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:"delivered",p_delivery_pin:pinInput.value.trim()});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Handover could not be confirmed. Please refresh and try again.";return;}if(result.data?.ok===false){deliveryStatus.textContent=result.data.code==="PIN_LOCKED"?"Delivery PIN locked after five failed attempts. Contact TIMOVO support.":`Incorrect recipient PIN. ${result.data.attemptsRemaining} attempt(s) remaining.`;return;}deliveryStatus.textContent="Recipient PIN verified. Parcel delivery confirmed.";pinInput.disabled=true;deliveredButton.remove();}finally{if(isCurrent()&&deliveredButton.isConnected)deliveredButton.disabled=false;}};
+      deliveredButton.onclick=async()=>{if(!isCurrent()||deliveredButton.disabled)return;if(!/^\\d{6}$/.test(pinInput.value.trim())){deliveryStatus.textContent="Enter the six-digit PIN supplied by the recipient.";return;}deliveredButton.disabled=true;try{const result=await db.rpc("driver_update_parcel_delivery",{p_booking_id:trip.id,p_next_status:"delivered",p_delivery_pin:pinInput.value.trim()});if(!isCurrent())return;if(result.error){deliveryStatus.textContent="Handover could not be confirmed. Please refresh and try again.";return;}if(result.data?.ok===false){deliveryStatus.textContent=result.data.code==="PIN_LOCKED"?"Delivery PIN locked after five failed attempts. Contact TIMOVO support.":`Incorrect recipient PIN. ${result.data.attemptsRemaining} attempt(s) remaining.`;return;}deliveryStatus.textContent="Recipient PIN verified. Parcel delivery confirmed.";void refreshParcelTimeline();pinInput.disabled=true;deliveredButton.remove();}finally{if(isCurrent()&&deliveredButton.isConnected)deliveredButton.disabled=false;}};
       const evidenceHeading=document.createElement("strong");evidenceHeading.textContent="Private parcel evidence";
       const evidenceHelp=document.createElement("p");evidenceHelp.className="muted";evidenceHelp.textContent="Capture the parcel condition or handover photo when appropriate. Evidence is private to this trip's participants and authorised support staff.";
       const evidenceType=document.createElement("select");evidenceType.setAttribute("aria-label","Parcel evidence type");
