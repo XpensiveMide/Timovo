@@ -17,7 +17,7 @@ on:
       - "scripts/test_profile_save_handler.mjs"
       - ".github/workflows/timovo-single-session-validation.yml"
   push:
-    branches: [main, feature/timovo-single-active-session]
+    branches: [main, feature/timovo-single-active-session, fix/compliance-evidence-lifecycle]
     paths:
       - "index.html"
       - "docs/SECURITY_SINGLE_SESSION.md"
