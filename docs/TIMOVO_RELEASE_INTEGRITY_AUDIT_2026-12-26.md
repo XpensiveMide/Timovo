@@ -263,3 +263,10 @@ These are filename-version collisions, not evidence that any particular SQL was 
 The production migration listing was also re-read and explicitly contains version `20261222102738` named `restrict_passenger_booking_insert_columns`; the corresponding SQL file remains absent from `main` and the inspected candidate branches. The database's recorded migration name confirms the identity, not the missing SQL body.
 
 No migration files or database objects were changed in this review.
+
+
+### Schema-replay workflow scope limitation
+
+A read-only review of `.github/workflows/full-schema-replay.yml` on `main` found that its disposable schema replay is conditional on the GitHub Actions secret `TIMOVO_SCHEMA_SOURCE_DB_URL` being configured. If the secret is absent, the workflow explicitly skips schema dumping, local Supabase startup, baseline restore, replay and the associated database-backed checks. When enabled, the workflow restores a schema-only production snapshot and explicitly applies a selected list of feature migrations; it is not a generic replay of all 207 files in `main/supabase/migrations` and does not itself reconcile every one of the 310 production migration-history entries.
+
+Therefore, a green run of the separate inline-JavaScript/contract workflow must not be described as proof of a full production-schema replay. Before treating database integration as complete, inspect the actual `full-schema-replay` run and confirm the source-secret branch executed, the intended baseline was captured, and all applicable migration/test steps completed. Preserve the read-only source connection and disposable local target boundary.
