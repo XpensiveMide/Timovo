@@ -238,3 +238,28 @@ A further read-only GitHub review checked the repository's visible branch invent
 **Disposition:** the `20261222102738_restrict_passenger_booking_insert_columns` migration remains unrecovered. Preserve the live narrow booking INSERT column grants. Do not invent replacement SQL, broaden grants, or mark the migration lineage reconciled. Next, seek a trustworthy original SQL artifact or establish an explicitly documented schema-baseline/squash boundary from a verified schema export, then replay and compare in an isolated database.
 
 This review was read-only. No database, permissions, customer data, production settings, payment actions or deployments were changed.
+
+
+### Duplicate migration-version groups — exact current `main` inventory
+
+A fresh read-only listing of `main/supabase/migrations` confirms 207 SQL migration files and 13 duplicate 14-digit filename-version groups. The groups are:
+
+- `20261214120000`: harden intercity booking routes; move vehicle storage upload guard; prevent duplicate open Paystack attempts (3 files).
+- `20261214130000`: enforce scheduled dispatch window; fix refund selection after failed retry; optimize verified-driver discovery indexes (3).
+- `20261214133000`: index support/refund foreign keys; require fresh driver presence for dispatch (2).
+- `20261214140000`: enforce one active trip per driver; remove duplicate driver-offer notifications; restrict internal verification helpers (3).
+- `20261214150000`: exclude busy drivers from nearby matching; prevent approval of superseded driver documents; throttle driver trip-location writes (3).
+- `20261214160000`: harden admin safety-report review concurrency; queue refund after cancellation; revalidate driver eligibility when countering fares (3).
+- `20261214170000`: bound supported NGN fares; prefer captured payment in driver trip summary (2).
+- `20261215170000`: transactional dispatch-offer notifications; notify driver of offer negotiation changes (2).
+- `20261223031000`: capture assigned-driver cancellation when assignment cleared; classify assigned-trip cancellation actor (2).
+- `20261223032000`: normalize driver cancellation actor; require admin MFA for driver-protection reviews (2).
+- `20261223040500`: FairFare fuel-coverage gaps; fix declined compensation amount (2).
+- `20261223043500`: reconcile reversed driver transfers; support-case audit/admin triage (2).
+- `20261223045500`: driver payout transfer initiation claim; FairFare motorcycle parcel cost components (2).
+
+These are filename-version collisions, not evidence that any particular SQL was or was not applied. Because production records 310 migration versions and the repository's migration names/versions are not yet fully reconciled, do not mechanically rename files or reorder migration history. First map each colliding file to its production migration identity and deployment lineage; then choose unique, unapplied version identifiers or a verified baseline strategy and validate in an isolated database.
+
+The production migration listing was also re-read and explicitly contains version `20261222102738` named `restrict_passenger_booking_insert_columns`; the corresponding SQL file remains absent from `main` and the inspected candidate branches. The database's recorded migration name confirms the identity, not the missing SQL body.
+
+No migration files or database objects were changed in this review.
