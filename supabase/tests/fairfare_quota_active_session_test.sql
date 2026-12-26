@@ -24,7 +24,7 @@ DO $$
 DECLARE i integer; v boolean; n integer;
 BEGIN
   IF NOT has_function_privilege('fairfare_test_user','public.fairfare_consume_route_quota()','EXECUTE')
-     OR has_function_privilege('public','public.fairfare_consume_route_quota()','EXECUTE') THEN
+     OR EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid='public.fairfare_consume_route_quota()'::regprocedure AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
     RAISE EXCEPTION 'Migration changed expected execute privileges';
   END IF;
   IF (SELECT prosecdef FROM pg_proc WHERE oid='public.fairfare_consume_route_quota()'::regprocedure) IS NOT TRUE THEN
