@@ -1,4 +1,6 @@
 import importlib.util
+
+# Synthetic fixtures only; no production credentials or database connections.
 import pathlib
 import tempfile
 import unittest
