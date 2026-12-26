@@ -443,6 +443,7 @@ function makeHarness(overrides = {}) {
   };
   const context = {
     IS_DEPLOY_PREVIEW: false, currentUser: user,
+    latestProfileLoad: 0, profileLoadedUserId: null,
     window: { timovoAccountRole: "driver" }, db, document: {
       getElementById(id){ return nodes.get(id) || null; }
     },
