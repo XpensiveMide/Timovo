@@ -1,23 +1,16 @@
-import { paystackDomainMatches, type PaystackKeyMode } from "../_shared/paystack-mode.ts";
+import { matchesPaystackTransferIdentity } from "../_shared/paystack-transfer-identity.ts";
+import type { PaystackKeyMode } from "../_shared/paystack-mode.ts";
 
 export function validatePaystackTransferVerification(
-  initiated: any,
-  verified: any,
+  initiated: unknown,
+  verified: unknown,
   expected: { reference: string; amountKobo: number; recipientCode: string; keyMode: PaystackKeyMode },
 ): boolean {
-  const submitted = initiated?.data;
-  const tx = verified?.data;
-  const submittedCode = String(submitted?.transfer_code ?? "");
-  const verifiedCode = String(tx?.transfer_code ?? "");
-  const domainMatches = typeof tx?.domain === "string"
-    && paystackDomainMatches(tx.domain, expected.keyMode);
-  return initiated?.status === true
-    && verified?.status === true
-    && tx?.reference === expected.reference
-    && Number(tx?.amount) === expected.amountKobo
-    && tx?.currency === "NGN"
-    && tx?.recipient?.recipient_code === expected.recipientCode
-    && domainMatches
-    && submittedCode.length > 0
-    && verifiedCode === submittedCode;
+  if (!initiated || typeof initiated !== "object") return false;
+  const envelope = initiated as Record<string, unknown>;
+  if (envelope.status !== true || !envelope.data || typeof envelope.data !== "object") return false;
+  const submitted = envelope.data as Record<string, unknown>;
+  const code = submitted.transfer_code;
+  if (typeof code !== "string" || !code.trim()) return false;
+  return matchesPaystackTransferIdentity(verified, { ...expected, transferCode: code });
 }
