@@ -10,6 +10,19 @@ Status: preparation only. This document does not authorize production changes.
 - The refund reconciliation migration `202612100014_paystack_refund_reconciliation.sql` must be tested against a non-production database before it is applied to production.
 - The webhook and migration are source changes only until those steps are deliberately completed.
 
+## Read-only driver-payout finalization security audit
+
+Audit date: 2026-12-26. The current `supabase/functions/admin-finalize-driver-payout/index.ts` was inspected without modification (source revision `d67148e7f87a2274df8e896369b789ed870f0309`). Driver payout finalization remains a release blocker. The current handler has useful protections—POST-only requests, origin allow-list, bounded request body, UUID/OTP validation, verified user and active session, admin queue RPC, recipient lookup, Paystack verification of reference/amount/NGN/recipient, and reconciliation RPC—but the following safeguards are not established by the current code:
+
+1. **No explicit live-payment kill switch.** The handler derives an expected test/live domain from the secret-key prefix, but does not require an independent `PAYSTACK_ALLOW_LIVE_PAYMENTS=true` release gate before calling Paystack.
+2. **Provider domain is not mandatory.** The condition only rejects a domain mismatch when `tx.domain` is present. A missing domain does not fail closed.
+3. **Provider transfer code is not mandatory and exact.** The reconciliation call falls back to the stored transfer code when the verified provider response omits `tx.transfer_code`; the verified response should contain and exactly match the expected provider transfer code.
+4. **No atomic finalization claim is visible before the external Paystack call.** Two concurrent authorized requests could both observe the same `otp` queue row and attempt finalization. A database-backed claim/lease and compare-and-set transition must serialize this operation before contacting Paystack.
+5. **Timeouts require authoritative reconciliation before retry.** A timeout after Paystack may have accepted the OTP must not permit a blind second finalize request. The system needs an authoritative transfer-status reconciliation path and a durable `finalizing/unknown` state with safe operator recovery.
+6. **Concurrency and failure tests are release requirements.** Test simultaneous admins, repeated submissions, provider acceptance followed by client timeout, verification timeout, mismatched/missing domain, missing/mismatched transfer code, and database reconciliation failure. Assert that no path creates a duplicate transfer or records a payout as paid without provider-confirmed success.
+
+Do not weaken or bypass this handler to work around these gaps. Any future remediation must preserve existing admin MFA/session checks, use a database-enforced atomic claim, and be tested against a disposable Supabase project with Paystack test credentials before a separate review and explicit release approval. No live transfer or payout is authorized by this audit.
+
 ## Test environment prerequisites
 
 1. Obtain a dedicated non-production Supabase database. If the current Supabase plan cannot provide another project/branch, use an isolated local Supabase environment operated by a developer, or arrange an appropriate staging project. Never use the EquipMarket project.
