@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - "feat/vehicle-verification-foundation"
+      - "fix/compliance-evidence-lifecycle"
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
