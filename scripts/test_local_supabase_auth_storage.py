@@ -75,7 +75,7 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                 ["pg_restore", "--list", dump_path], check=True,
                 capture_output=True, text=True, timeout=90
             ).stdout
-            for required_schema in ("public", "auth", "storage"):
+            for required_schema in ("auth", "storage"):
                 if not re.search(r"\bSCHEMA - " + re.escape(required_schema) + r"\s", inventory):
                     fail(f"Backup archive does not contain required schema: {required_schema}")
             stage = "pg_restore into freshly created empty database"
@@ -86,6 +86,10 @@ def restore_database_roundtrip(db_url, user_ids, admin_id, booking_ids, driver_d
                  "--no-owner", "--no-privileges", "--dbname", target_url, dump_path],
                 check=True, capture_output=True, text=True, timeout=900
             )
+            stage = "verify required restored tables"
+            required_tables = query(target_url, "SELECT count(*) FROM unnest(ARRAY['public.profiles','public.bookings','auth.users','auth.identities','auth.mfa_factors','storage.objects']) AS t(name) WHERE to_regclass(t.name) IS NOT NULL")
+            if required_tables != "6":
+                fail(f"Isolated restore contains {required_tables} of 6 required tables")
             checks = {
                 "auth.users": (
                     f"SELECT id::text || '|' || coalesce(encrypted_password,'') "
