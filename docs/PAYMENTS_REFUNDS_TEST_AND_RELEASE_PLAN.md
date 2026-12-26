@@ -136,3 +136,15 @@ The earlier six-point audit therefore understated the complete payout risk: both
 No payout, live transfer, customer-data operation, production database write, merge, or deployment was performed during this audit.
 
 **Payout endpoint CI coverage — 26 December 2026:** The Paystack reconciliation workflow now type-checks both driver payout initiation and OTP-finalization Edge Functions, in addition to checkout, payment-status and webhook handlers. Changes to either payout endpoint are included in both push and pull-request path filters. Run **51962508121** passed all five Edge Function type checks, checkout/payment helper tests, Paystack webhook helper tests, checkout concurrency SQL tests, and refund reconciliation SQL tests. This validates compilation and existing tests only; it does not resolve the payout live-gate, provider-domain/transfer-code, OTP atomic-claim, or uncertain-timeout release blockers documented above.
+
+
+## Refund submission domain verification hardening — 26 December 2026
+
+The refund submission/reconciliation handler now uses a shared strict Paystack key-mode parser. It rejects malformed or unrecognised secret-key modes, preserves the explicit live-payment flag, and requires the provider transaction domain to be present and exactly match the selected test/live key mode during both existing-refund lookup and authoritative refund-history reconciliation. This closes a missing-domain acceptance gap in refund verification; it does not resolve the separate driver payout initiation/finalization blockers above.
+
+Regression coverage now includes recognised/unrecognised key modes, exact live-flag matching, missing/wrong provider domains, refund identity matching, and authoritative refund-history validation. The Paystack reconciliation workflow includes the refund endpoint and shared mode helpers in push/PR path filters and runs their Deno type checks/tests.
+
+- Refund submission recovery run **51963521549** passed: refund Edge Function type check, lookup/identity helper tests, isolated PostgreSQL claim-state/privilege tests, and the existing-provider-refund-ID no-resubmission regression.
+- Payment reconciliation run **51963678104** passed: all five Edge Function type checks (driver payout initiation/finalization, refund submission, webhook, payment status and checkout), strict key-mode/domain tests, refund reconciliation helper tests, webhook/checkout/payment-status helper tests, checkout concurrency SQL and refund reconciliation SQL.
+
+These are mocked-provider and disposable local PostgreSQL tests. No live Paystack API call, customer refund, payout, production database write, migration, deployment or production secret change was performed. The payout endpoints remain blocked for live transfers until their separate release blockers are fixed and authorized.
