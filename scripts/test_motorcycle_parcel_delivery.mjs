@@ -19,8 +19,6 @@ assert.match(sql,/b\.customer_id=auth\.uid\(\)/);
 assert.match(sql,/p_delivery_pin<>v_state\.delivery_pin/);
 assert.match(sql,/for update of s/);
 
-// The latest RPC must return on a bad PIN rather than raise after updating,
-// otherwise PostgreSQL rolls back the incremented attempt counter.
 const fix=fs.readFileSync(new URL("../supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql",import.meta.url),"utf8");
 assert.match(fix,/return jsonb_build_object\([\s\S]*'PIN_MISMATCH'/);
 assert.match(fix,/return jsonb_build_object\([\s\S]*'PIN_LOCKED'/);
@@ -28,4 +26,19 @@ assert.match(fix,/pin_attempts=least\(pin_attempts\+1,5\)/);
 assert.doesNotMatch(fix,/update private\.parcel_delivery_state[\s\S]*pin_attempts[\s\S]*raise exception 'Recipient delivery PIN does not match'/);
 assert.match(html,/result\.data\?\.ok===false/);
 assert.match(html,/attemptsRemaining/);
-console.log("Motorcycle parcel delivery tracking, persisted PIN attempts and five-try lockout checks passed.");
+
+const timeline=fs.readFileSync(new URL("../supabase/migrations/20261226070000_parcel_delivery_participant_timeline.sql",import.meta.url),"utf8");
+for(const fn of ["customer_get_parcel_delivery_tracking","rider_get_parcel_delivery_tracking"]) {
+  assert.ok(timeline.includes("function public."+fn+"(p_booking_id uuid)"),"Missing timeline RPC: "+fn);
+  assert.ok(timeline.includes("grant execute on function public."+fn+"(uuid) to authenticated"),"Missing authenticated grant: "+fn);
+}
+assert.match(timeline,/private\.timovo_session_is_active\(\)/);
+assert.match(timeline,/b\.customer_id = auth\.uid\(\)/);
+assert.match(timeline,/s\.driver_id = auth\.uid\(\)/);
+assert.match(timeline,/b\.driver_id = auth\.uid\(\)/);
+assert.match(timeline,/d\.verification_status = 'approved'/);
+assert.match(timeline,/jsonb_agg\([\s\S]*'event', e\.event_type[\s\S]*'at', e\.created_at/);
+assert.doesNotMatch(timeline,/delivery_pin|object_path|uploaded_by|actor_id/i);
+assert.match(timeline,/revoke all on function public\.customer_get_parcel_delivery_tracking\(uuid\) from public, anon/i);
+assert.match(timeline,/revoke all on function public\.rider_get_parcel_delivery_tracking\(uuid\) from public, anon/i);
+console.log("Motorcycle parcel delivery PIN, evidence, claims and participant-scoped timeline contracts passed.");
