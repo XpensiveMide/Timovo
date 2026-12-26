@@ -41,8 +41,15 @@ def verify_cli_backup(roles_path, schema_path, data_path):
     if missing_schema:
         raise RuntimeError("Application schema export is missing required TIMOVO tables")
 
+    schema_tables = set(re.findall(
+        r"(?im)^CREATE TABLE(?: IF NOT EXISTS)?\s+public\.([a-zA-Z_][a-zA-Z0-9_]*)\b",
+        schema,
+    ))
+    required_data_tables = set(REQUIRED_DATA_TABLES) | {
+        "public." + table for table in schema_tables
+    }
     missing_data = [
-        table for table in REQUIRED_DATA_TABLES
+        table for table in sorted(required_data_tables)
         if not re.search(r"(?im)^COPY\s+" + re.escape(table) + r"\s*\(", data)
     ]
     if missing_data:
