@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       refundData = result.data;
     } else {
       // Timeout, provider conflict and ambiguous errors are lookup-only from here.
-      refundData = await findExistingRefund(fetch, secret, claim);
+      refundData = await findExistingRefund(fetch, secret, claim, keyMode);
     }
     if (!refundData) {
       await admin.from("trip_refund_requests").update({
