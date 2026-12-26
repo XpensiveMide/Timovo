@@ -58,6 +58,9 @@ begin
   if v_existing->>'refund_reference' <> 'TIMOVO_REFUND_00000000000000000000000000000001' then
     raise exception 'Stable refund reference missing from reconciliation claim: %',v_existing;
   end if;
+  if (select status from public.trip_refund_requests where id='00000000-0000-0000-0000-000000000001') <> 'processing' then
+    raise exception 'Existing provider refund ID must transition approved request to processing';
+  end if;
 
   v_first := public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000002');
   if v_first->>'action' <> 'submit' or v_first->>'request_status' <> 'processing' then
