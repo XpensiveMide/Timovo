@@ -14,7 +14,7 @@ SPEC.loader.exec_module(MODULE)
 
 
 class StorageArchiveVerifierTests(unittest.TestCase):
-    def build_archive(self, root, object_path="private-docs/user-a/proof.txt", payload=b"synthetic-proof", manifest_path=None, wrong_hash=False, duplicate=False):
+    def build_archive(self, root, object_path="user-a/proof.txt", payload=b"synthetic-proof", manifest_path=None, wrong_hash=False, duplicate=False):
         archive_path = Path(root) / "storage.tar.gz"
         manifest = {
             "created_at": "2026-01-01T00:00:00+00:00",
@@ -73,7 +73,6 @@ class StorageArchiveVerifierTests(unittest.TestCase):
 
     def test_rejects_duplicate_archive_members(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = self.build_archive(tmp)
             path = self.build_archive(tmp, duplicate=True)
             with self.assertRaisesRegex(RuntimeError, "Duplicate archive member"):
                 MODULE.verify_archive(path)
