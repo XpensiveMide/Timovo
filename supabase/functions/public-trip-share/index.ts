@@ -10,7 +10,7 @@ function reply(body: unknown, status = 200, origin = "") {
     "Cache-Control": "no-store, private",
     "Pragma": "no-cache",
     "Vary": "Origin",
-    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Allow-Headers": "apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
   });
   if (ALLOWED_ORIGIN(origin)) headers.set("Access-Control-Allow-Origin", origin);
@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
     if (origin && !ALLOWED_ORIGIN(origin)) return new Response("Forbidden origin", { status: 403 });
     return new Response(null, { status: 204, headers: {
       ...(ALLOWED_ORIGIN(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
-      "Access-Control-Allow-Headers": "content-type",
+      "Access-Control-Allow-Headers": "apikey, content-type",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Vary": "Origin",
     }});
