@@ -9,7 +9,7 @@ The current `.github/workflows/encrypted-production-backup.yml` uses Supabase CL
 The current workflow on `fix/compliance-evidence-lifecycle` now has all called helper scripts present and their synthetic component tests passing:
 - Present: `scripts/verify_supabase_cli_backup.py` (checks application tables, Auth account records and Storage metadata in the CLI data dump; synthetic tests pass).
 - Present: `scripts/verify_storage_backup.py` (archive integrity verifier; synthetic tests pass).
-- Present: `scripts/prepare_storage_schema_baseline.py` and `scripts/prepare_auth_trigger_baseline.py` (metadata/trigger capture helpers; only Auth-trigger SQL generation has isolated tests).
+- Present: `scripts/prepare_storage_schema_baseline.py` and `scripts/prepare_auth_trigger_baseline.py` (Storage policy SQL is replayable and idempotent; both baseline generators have isolated tests).
 - Present: `scripts/backup_supabase_storage.py` (read-only Storage object exporter; synthetic integration tests pass, including nested folders and streaming response lifecycle).
 - Present: `scripts/upload_encrypted_backup_to_dropbox.py` (chunked Dropbox upload-session helper; synthetic tests cover multi-chunk ordering, offsets, encrypted-file-only input, safe paths and returned metadata).
 - Auth account data: included in the CLI `data.sql` export and checked by `scripts/verify_supabase_cli_backup.py`; independent restore proof remains outstanding.
@@ -35,7 +35,7 @@ A read-only exporter has been added at `scripts/backup_supabase_storage.py`. The
 A chunked Dropbox uploader was added at `scripts/upload_encrypted_backup_to_dropbox.py`. It accepts only `.gpg` files, streams them in bounded chunks through Dropbox upload sessions, and checks the final returned path and byte size. The first test run exposed a header-casing issue in the synthetic test harness; the test was corrected. GitHub Actions run **51952920111** passed the four Dropbox uploader tests. No Dropbox token was used and no file was uploaded.
 
 
-**Required next engineering work:** reconcile and port only individually reviewed backup components onto the current branch; make the workflow's export set and verifiers agree; validate the supported Auth export/restore route and Storage recovery on a separate disposable Supabase project using synthetic users and files; and record all project configuration that needs separate recovery. Do not enable live export until every required component has a successful isolated restore and the complete evidence is reviewed.
+**Required next engineering work:** use the existing schema-replay harness to verify the hardened Storage baseline against a disposable local Supabase stack; build a separate restore-validation workflow that consumes encrypted synthetic archives and proves database, Auth, Storage metadata, policies, triggers and object-byte recovery end to end; then document manual project settings, keys, extensions, Edge Functions, Realtime publications and provider configuration. Do not enable live export until every required component has a successful isolated restore and the complete evidence is reviewed.
 
 ---
 
@@ -117,6 +117,8 @@ Use a dedicated Dropbox app/token with the minimum available scope. Keep the enc
 The current workflow contains these steps and all helper files are present. It remains gated because synthetic tests do not prove real Supabase export, real Dropbox upload, or complete independent recovery.
 
 ## Read-only component validation
+
+The Storage baseline generator was hardened after an initial test run caught an assertion that assumed the transaction statement was the first line (the generated SQL intentionally begins with a safety comment). The test was corrected to assert the transaction after the comment. GitHub Actions run **51953752553** passed all 27 synthetic tests, including six new Storage baseline cases for idempotent policy recreation, identifier/literal quoting, duplicate inventory, unexpected policy tables and invalid policy roles/commands. The Storage baseline now drops each captured custom policy before recreating it, and upserts bucket settings inside a transaction. This prevents duplicate-policy failures on replay; it does not prove the SQL against a hosted restore target.
 
 The working branch now has synthetic coverage for:
 - Supabase CLI roles/schema/data verification, including required application, Auth and Storage metadata table entries.
