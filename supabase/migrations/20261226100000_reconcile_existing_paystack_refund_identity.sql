@@ -42,14 +42,10 @@ begin
   );
 
   if v_request.status='approved' then
-    if v_payment.status='refunded' then
-      raise exception 'Payment is already fully refunded';
-    end if;
-
     if v_request.provider_refund_id is not null
       or nullif(v_request.provider_refund_reference,'') is not null then
-      -- A provider identity already exists. Transition the request into the
-      -- reconciliation state while preserving that identity and never submit.
+      -- A provider identity already exists. Even if the local payment has
+      -- already reached refunded, reconcile that identity and never submit.
       update public.trip_refund_requests
       set status='processing',
           provider_refund_reference=v_reference,
@@ -58,6 +54,9 @@ begin
       if not found then raise exception 'Refund claim was already taken'; end if;
       v_action := 'reconcile';
     else
+      if v_payment.status='refunded' then
+        raise exception 'Payment is already fully refunded';
+      end if;
       if v_request.amount > v_payment.amount-v_payment.amount_refunded then
         raise exception 'Refund exceeds remaining paid amount';
       end if;
