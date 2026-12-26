@@ -63,7 +63,7 @@ class StorageExporterTests(unittest.TestCase):
                 VERIFIER.verify_archive(output),
                 {"buckets": 1, "objects": 1},
             )
-            self.assertTrue(any(call[0].endswith("folder/") for call in client.calls))
+            self.assertTrue(any(call[2] and call[2].get("prefix") == "folder/" for call in client.calls))
             self.assertTrue(any(call[0].endswith("folder/proof.txt") for call in client.calls))
 
     def test_rejects_unsafe_paths(self):
