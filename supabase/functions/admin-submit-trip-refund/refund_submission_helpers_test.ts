@@ -54,3 +54,28 @@ Deno.test("authoritative refund total rejects changing paginated history",async(
  try{await fetchAuthoritativeProcessedRefundTotal(fake,"sk_test_fixture",claim.payment_reference,"NGN",100000,"test")}catch{rejected=true}
  if(!rejected||refundCalls!==2)throw Error("Changing refund history must fail closed");
 });
+
+Deno.test("refund lookup rejects missing and wrong Paystack transaction domains",async()=>{
+  for(const domain of [undefined,"live"]){
+    const fake:typeof fetch=async(input)=>{
+      const u=String(input);
+      if(u.includes("/refund?"))return Response.json({status:true,data:[{id:91,reference:claim.refund_reference,transaction:77,amount:25000,currency:"NGN",status:"processing"}]});
+      if(u.includes("/transaction/verify/"))return Response.json({status:true,data:{id:77,reference:claim.payment_reference,amount:100000,currency:"NGN",...(domain?{domain}:{}),status:"success"}});
+      throw Error("Unexpected request");
+    };
+    if(await findExistingRefund(fake,"sk_test_fixture",claim,"test"))throw Error("Missing or wrong provider domain accepted");
+  }
+});
+
+Deno.test("authoritative refund history rejects a missing or wrong provider domain",async()=>{
+  for(const domain of [undefined,"live"]){
+    const fake:typeof fetch=async(input)=>{
+      const u=String(input);
+      if(u.includes("/transaction/verify/"))return Response.json({status:true,data:{id:77,reference:claim.payment_reference,amount:100000,currency:"NGN",...(domain?{domain}:{}),status:"success"}});
+      return Response.json({status:true,data:[]});
+    };
+    let rejected=false;
+    try{await fetchAuthoritativeProcessedRefundTotal(fake,"sk_test_fixture",claim.payment_reference,"NGN",100000,"test")}catch{rejected=true}
+    if(!rejected)throw Error("Missing or wrong provider domain accepted for refund history");
+  }
+});
