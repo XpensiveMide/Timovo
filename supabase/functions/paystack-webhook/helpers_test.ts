@@ -19,9 +19,9 @@ Deno.test("accepts a valid timestamped Paystack signature", async () => {
   const signed = new Uint8Array(prefix.length + raw.length);
   signed.set(prefix);
   signed.set(raw, prefix.length);
-  const digest = await hmacSha512("webhook-sk_test_fixture", signed);
+  const digest = await hmacSha512("webhook-test-secret", signed);
   const headers = new Headers({ "Paystack-Signature": `t=${timestamp},v1=${digest}` });
-  const ok = await verifyPaystackSignature(raw, headers, "webhook-sk_test_fixture", "legacy-secret", 1796900000);
+  const ok = await verifyPaystackSignature(raw, headers, "webhook-test-secret", "legacy-secret", 1796900000);
   if (!ok) throw new Error("Expected valid timestamped signature to pass");
 });
 
@@ -31,15 +31,15 @@ Deno.test("rejects an expired timestamped signature", async () => {
   const signed = new Uint8Array(prefix.length + raw.length);
   signed.set(prefix);
   signed.set(raw, prefix.length);
-  const digest = await hmacSha512("webhook-sk_test_fixture", signed);
+  const digest = await hmacSha512("webhook-test-secret", signed);
   const headers = new Headers({ "Paystack-Signature": `t=${timestamp},v1=${digest}` });
-  const ok = await verifyPaystackSignature(raw, headers, "webhook-sk_test_fixture", "legacy-secret", 1796900000);
+  const ok = await verifyPaystackSignature(raw, headers, "webhook-test-secret", "legacy-secret", 1796900000);
   if (ok) throw new Error("Expired signature must be rejected");
 });
 
 Deno.test("rejects a malformed or incorrect modern signature", async () => {
   const headers = new Headers({ "Paystack-Signature": "t=1796900000,v1=not-a-valid-signature" });
-  const ok = await verifyPaystackSignature(raw, headers, "webhook-sk_test_fixture", "legacy-secret", 1796900000);
+  const ok = await verifyPaystackSignature(raw, headers, "webhook-test-secret", "legacy-secret", 1796900000);
   if (ok) throw new Error("Incorrect signature must be rejected");
 });
 
