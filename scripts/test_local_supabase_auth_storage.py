@@ -245,10 +245,15 @@ def rehearse_synthetic_storage_bytes(api, anon, service, other_user_token, objec
             print("PASS: a valid different GoTrue-authenticated user was denied access to the restored private objects")
     finally:
         if bucket_created:
-            if restored_keys:
-                request("DELETE", f"{api}/storage/v1/object/{bucket_id}", service_headers,
-                        {"prefixes": restored_keys}, expected={200, 204})
-            request("DELETE", f"{api}/storage/v1/bucket/{bucket_id}", service_headers, expected={200, 204})
+            try:
+                if restored_keys:
+                    request("DELETE", f"{api}/storage/v1/object/{bucket_id}", service_headers,
+                            {"prefixes": restored_keys}, expected={200, 204})
+            finally:
+                # Always attempt bucket removal, even if object-prefix cleanup
+                # fails; otherwise a disposable recovery bucket can be orphaned.
+                request("DELETE", f"{api}/storage/v1/bucket/{bucket_id}",
+                        service_headers, expected={200, 204})
 
 
 
