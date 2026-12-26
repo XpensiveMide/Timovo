@@ -18,6 +18,11 @@ The checked-in workflow does not perform the dedicated data-only Auth schema exp
 
 The current workflow also creates Storage policy and custom Auth trigger snapshots, but these are not a substitute for exporting and restoring Auth account data, all required Storage metadata, and Storage object bytes. Even if helper scripts are ported, their isolated tests are component evidence only. They do not prove project-level recovery, credential continuity, or full passenger/driver application behavior.
 
+**Additional component audit — 26 December 2026:** the separately maintained `feature/encrypted-production-backups` branch is not a safe source for a wholesale merge. Its Storage exporter/verifier and Dropbox uploader were reviewed individually. The Dropbox helper deliberately rejects encrypted files larger than 140 MiB and has no chunked-upload path; large archives therefore remain unsupported. Its Auth-trigger baseline helper also contained malformed source text in the inspected branch version. These findings reinforce the requirement to port and test components individually.
+
+The current working branch's own `scripts/prepare_auth_trigger_baseline.py` had the same malformed newline escape in its `capture()` function. This was corrected in commit `5804c6a36b88121a9be2254cc01db26014fe44cb`. Two isolated tests and a branch-scoped compile/test workflow were then added in commits `81d7a10174ea0f4b55b986468aa9198915d38b17` and `7510270aff7db04f70f5c472f7a0d12fdaf990a6`. The GitHub Actions run was not yet visible at the time of this audit; do not count these tests as passed until the run reports success. These tests cover only deterministic SQL generation and inventory rejection, not a live database capture or restore.
+
+
 **Required next engineering work:** reconcile and port only individually reviewed backup components onto the current branch; make the workflow's export set and verifiers agree; validate the supported Auth export/restore route and Storage recovery on a separate disposable Supabase project using synthetic users and files; and record all project configuration that needs separate recovery. Do not enable live export until every required component has a successful isolated restore and the complete evidence is reviewed.
 
 ---
