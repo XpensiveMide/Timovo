@@ -224,3 +224,17 @@ The booking-grant migration remains unresolved:
 Next: build a per-version reconciliation ledger with columns for production version/name, current filename match, historical rename/commit evidence, recovered SQL blob, and schema-object verification. Keep unresolved rows explicitly unresolved. Do not rewrite history or apply guessed SQL.
 
 No production changes were made.
+
+
+### Additional historical recovery — pull requests and branch history checked
+
+A further read-only GitHub review checked the repository's visible branch inventory, all available pull-request pages, and the file changes in the adjacent security-grant pull requests:
+
+- The repository has a substantial set of retained feature, security, hotfix and documentation branches. Their existence is useful recovery evidence, but a branch name or current head alone does not establish that a particular migration was applied.
+- The adjacent grant-hardening pull requests #97–#100 contain distinct migrations for verification-document/safety-report grants, live-data grants, privacy/review grants, and editable profile-column grants. Their inspected file diffs do **not** contain the missing `restrict_passenger_booking_insert_columns` SQL.
+- Commit-message searches for the missing migration version/name and booking INSERT column restriction did not recover a matching commit. The previously identified passenger-booking privilege restoration commit is not the later restriction and must not be substituted.
+- This narrows the likely recovery route but does not prove that the missing SQL never existed: additional historical branches, deleted objects, deployment artifacts or database backups may still contain evidence.
+
+**Disposition:** the `20261222102738_restrict_passenger_booking_insert_columns` migration remains unrecovered. Preserve the live narrow booking INSERT column grants. Do not invent replacement SQL, broaden grants, or mark the migration lineage reconciled. Next, seek a trustworthy original SQL artifact or establish an explicitly documented schema-baseline/squash boundary from a verified schema export, then replay and compare in an isolated database.
+
+This review was read-only. No database, permissions, customer data, production settings, payment actions or deployments were changed.
