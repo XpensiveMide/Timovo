@@ -13,7 +13,7 @@ Deno.test("accepts only a complete exact Paystack transfer verification", () => 
 
 Deno.test("rejects missing or mismatched provider domain", () => {
   for (const domain of [undefined, "live"]) {
-    const data = { ...verified.data, ...(domain ? { domain } : {}) };
+    const data = { ...verified.data, domain };
     if (validatePaystackTransferVerification(initiated, { status: true, data }, expected)) throw new Error("Missing or wrong domain accepted");
   }
 });
