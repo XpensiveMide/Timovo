@@ -47,6 +47,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Install Deno npm dependencies for the refund Edge Function
+        run: deno install --entrypoint --node-modules-dir=auto supabase/functions/admin-submit-trip-refund/index.ts
       - name: Type-check the refund Edge Function
         run: deno check supabase/functions/admin-submit-trip-refund/index.ts
       - name: Test Paystack lookup and identity matching
