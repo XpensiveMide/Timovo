@@ -131,8 +131,12 @@ export async function verifyPaystackTransaction(
   }
   const body = await response.json().catch(() => null);
   const tx = body?.data;
+  const expectedDomain = secretKey.startsWith("sk_live_") ? "live" :
+    secretKey.startsWith("sk_test_") ? "test" : null;
   if (
+    !expectedDomain ||
     !response.ok || body?.status !== true ||
+    tx?.domain !== expectedDomain ||
     tx?.reference !== reference ||
     tx?.currency !== expectedCurrency ||
     Number(tx?.amount) !== expectedAmountKobo ||
