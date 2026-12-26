@@ -33,7 +33,7 @@ class FakeDropbox:
 
     def __call__(self, request, timeout):
         endpoint = request.full_url.rsplit("/", 1)[-1]
-        args = json.loads(request.get_header("Dropbox-api-arg"))
+        args = json.loads(request.get_header("Dropbox-API-Arg"))
         body = request.data or b""
         self.calls.append((endpoint, args, body))
         if endpoint == "start":
