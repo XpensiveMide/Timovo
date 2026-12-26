@@ -26,6 +26,26 @@ jobs:
       - uses: actions/checkout@v4
         name: Check out repository
 
+      - name: Block incomplete backup implementation before any production read
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            scripts/verify_supabase_cli_backup.py
+            scripts/backup_supabase_storage.py
+            scripts/verify_storage_backup.py
+            scripts/backup_supabase_auth.py
+            scripts/upload_encrypted_backup_to_dropbox.py
+          )
+          missing=()
+          for file in "${required[@]}"; do
+            if [ ! -f "$file" ]; then missing+=("$file"); fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Backup is incomplete; production export is blocked. Missing: %s\\n' "${missing[*]}"
+            exit 1
+          fi
+
       - name: Validate required secrets without printing values
         shell: bash
         env:
