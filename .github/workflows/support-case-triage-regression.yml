@@ -1,5 +1,6 @@
 name: Support case triage security regression
 on:
+  workflow_dispatch:
   push:
     branches: [main, fix/compliance-evidence-lifecycle]
     paths:
