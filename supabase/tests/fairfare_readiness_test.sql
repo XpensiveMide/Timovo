@@ -39,6 +39,9 @@ insert into public.fairfare_fuel_prices(country,state,city,fuel_type,price_per_l
 values
  ('Nigeria','Ekiti','Ado-Ekiti','petrol',700,'NGN','HTTP source','http://example.org/fuel',now(),now()),
  ('Nigeria','Ekiti','Ado-Ekiti','petrol',700,'NGN','Future source','https://example.org/future',now()+interval '1 day',now()),
+ ('Nigeria','Ekiti','Ado-Ekiti','petrol',700,'NGN','Missing URL',null,now(),now()),
+ ('Nigeria','Ekiti','Ado-Ekiti','petrol',700,'NGN','Future verification','https://example.org/future-verification',now(),now()+interval '1 day'),
+ ('Nigeria','Ekiti','Ado-Ekiti','petrol',0,'NGN','Zero price','https://example.org/zero',now(),now()),
  ('Nigeria','Ekiti','Ado-Ekiti','petrol',700,'NGN','x','https://example.org/short-name',now(),now()),
  ('Nigeria','Ekiti','Ado-Ekiti','petrol','Infinity'::numeric,'NGN','Infinite price','https://example.org/infinity',now(),now()),
  ('Nigeria','Ekiti','Ado-Ekiti','petrol','NaN'::numeric,'NGN','NaN price','https://example.org/nan',now(),now());
