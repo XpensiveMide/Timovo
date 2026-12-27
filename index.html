@@ -18110,4 +18110,74 @@ footer{background:#101b2a!important;color:#c2c8ca!important;border-top:1px solid
 }
 </style>
 
+
+<style id="timovo-role-primary-navigation-v1">
+#timovoPrimaryNav{display:none;position:fixed;z-index:9998;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:rgba(8,23,27,.97);border:1px solid rgba(217,185,121,.25);border-bottom:0;border-radius:17px 17px 0 0;box-shadow:0 -8px 28px rgba(4,15,18,.2);backdrop-filter:blur(18px)}
+#timovoPrimaryNav.is-visible{display:grid}
+#timovoPrimaryNav button{display:flex;min-width:0;min-height:54px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 3px;border:1px solid transparent;border-radius:11px;background:transparent;color:#d8e0dc;font:700 10px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}
+#timovoPrimaryNav button .tm-nav-icon{font-size:17px;line-height:1;color:#d9b979}
+#timovoPrimaryNav button[aria-current="page"]{background:rgba(217,185,121,.14);border-color:rgba(217,185,121,.3);color:#fff8e9}
+#timovoPrimaryNav button:focus-visible{outline:3px solid #c6e78a;outline-offset:2px}
+body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+@media(min-width:900px){#timovoPrimaryNav{bottom:16px;border:1px solid rgba(217,185,121,.25);border-radius:16px;padding:7px 9px}#timovoPrimaryNav button{min-height:48px;flex-direction:row;gap:8px;font-size:11px}body.timovo-signed-in{padding-bottom:0}}
+@media(prefers-reduced-motion:reduce){#timovoPrimaryNav{scroll-behavior:auto}}
+</style>
+<script id="timovo-role-primary-navigation-script">
+(()=>{
+ const navSets={
+  passenger:[{label:"Home",icon:"⌂",action:"home"},{label:"Trips",icon:"↗",target:"passengerBookingsPanel"},{label:"Activity",icon:"◉",target:"notificationPanel"},{label:"Safety",icon:"✚",target:"safetySupportPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
+  driver:[{label:"Home",icon:"⌂",action:"home"},{label:"Requests",icon:"⇄",target:"driverOpenBookings"},{label:"Earnings",icon:"₦",target:"driverWeeklyGoals"},{label:"Safety",icon:"✚",target:"safetySupportPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
+  admin:[{label:"Overview",icon:"▦",target:"adminOperationsOverview"},{label:"Trips",icon:"↗",target:"adminBookingMonitor"},{label:"Drivers",icon:"♙",target:"adminApplications"},{label:"Safety",icon:"✚",target:"adminSafetyReports"},{label:"Support",icon:"?",target:"supportCasesPanel"}]
+ };
+ let activeRole="";
+ function navigate(item,button){
+  const role=window.timovoAccountRole;
+  if(!role||!document.body.classList.contains("timovo-signed-in"))return;
+  if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
+   document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+   const status=document.getElementById("adminMessage");if(status)status.textContent="Complete administrator two-step verification before opening this section.";
+   return;
+  }
+  if(item.action==="home"){
+   if(role==="passenger"&&typeof openPassengerBooking==="function")openPassengerBooking();
+   else if(role==="driver")document.getElementById("driverDashboard")?.scrollIntoView({behavior:"smooth",block:"start"});
+   else document.getElementById("adminOperationsOverview")?.scrollIntoView({behavior:"smooth",block:"start"});
+  }else{
+   const target=document.getElementById(item.target);
+   if(!target){const status=document.getElementById("authMessage");if(status)status.textContent="This section is temporarily unavailable. Your account is unchanged.";return;}
+   if(role==="driver"&&["driverOpenBookings","driverWeeklyGoals"].includes(item.target)){
+    document.getElementById("driverDashboard")?.classList.remove("hidden");
+    target.scrollIntoView({behavior:"smooth",block:"start"});
+   }else if(typeof openAccountSection==="function")openAccountSection(item.target);
+   else{target.classList.remove("hidden");target.scrollIntoView({behavior:"smooth",block:"start"});}
+  }
+  nav.querySelectorAll("button").forEach(b=>b.removeAttribute("aria-current"));
+  button.setAttribute("aria-current","page");
+ }
+ function sync(){
+  const role=document.body.getAttribute("data-workspace-role")||"";
+  const nav=document.getElementById("timovoPrimaryNav");if(!nav)return;
+  if(!role||!navSets[role]||!document.body.classList.contains("timovo-signed-in")){
+   nav.classList.remove("is-visible");nav.replaceChildren();activeRole="";return;
+  }
+  if(role===activeRole&&nav.children.length)return;
+  activeRole=role;nav.replaceChildren();
+  navSets[role].forEach((item,index)=>{
+   const button=document.createElement("button");button.type="button";button.setAttribute("aria-label",item.label);
+   const icon=document.createElement("span");icon.className="tm-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;
+   const label=document.createElement("span");label.textContent=item.label;
+   button.append(icon,label);button.addEventListener("click",()=>navigate(item,button));
+   if(index===0)button.setAttribute("aria-current","page");nav.appendChild(button);
+  });
+  nav.classList.add("is-visible");
+ }
+ function init(){
+  if(!document.body||document.getElementById("timovoPrimaryNav"))return;
+  const nav=document.createElement("nav");nav.id="timovoPrimaryNav";nav.setAttribute("aria-label","Primary workspace navigation");document.body.appendChild(nav);
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["data-workspace-role","class"]});sync();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
+
 </html>
