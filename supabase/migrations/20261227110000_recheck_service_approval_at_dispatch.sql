@@ -56,7 +56,7 @@ begin
     raise exception 'Dispatch is paused because this city/service has not passed all current local approval checks';
   end if;
 
-  return case when tg_table_name='driver_offers' then new else new end;
+  return new;
 end;
 $function$;
 
