@@ -193,6 +193,7 @@ No feature is considered complete because a button, database column, mock-up or 
 
 
 ## Latest implementation notes — 27 December 2026
+- Corrected account-section navigation so tapping an already-open destination keeps it open instead of hiding it; navigation now behaves as an idempotent "open destination" action. Preview verification remains outstanding.
 - Sign-out button now uses delegated capture-phase handling so the action remains bound across mobile taps and account-workspace re-renders. Device verification remains outstanding.
 - Fixed the signed-in passenger driver-recruitment path: it now reveals the dedicated driver application entry panel before loading the application, rather than revealing the full driver dashboard while the application form itself remains hidden.
 - Driver application submission, admin review, role transition, and post-review driver workspace still require end-to-end preview testing.
