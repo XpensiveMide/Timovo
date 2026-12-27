@@ -9723,8 +9723,7 @@ async function loadBookingsInternal(loadId){
        item.scheduled_at?"Scheduled pickup: "+new Date(item.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):null,
        mapUrl?"Driver location snapshot (recent): "+mapUrl:"No recent driver-location snapshot was available when this message was prepared.",
        "This is a one-time snapshot, not continuous live tracking. Check the driver and vehicle details in TIMOVO before pickup. Emergency: 112."
-      ].filter(Boolean).join("
-");
+      ].filter(Boolean).join(String.fromCharCode(10));
       const digits=String(contact.phone_e164||"").replace(/\D/g,"");
       const url="https://wa.me/"+digits+"?text="+encodeURIComponent(tripText);
       const popup=window.open(url,"_blank");
