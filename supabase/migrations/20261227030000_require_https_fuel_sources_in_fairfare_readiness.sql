@@ -59,6 +59,7 @@ begin
     and f.price_per_litre > 0
     and f.source_name is not null and length(trim(f.source_name)) > 0
     and f.source_url ~* '^https://'
+    and f.observed_at >= now() - interval '72 hours'
     and f.verified_at >= now() - interval '72 hours';
 
   select count(*)::integer into v_active_payout_recipients
@@ -90,118 +91,6 @@ begin
           and p.verified_at>=now()-interval '72 hours'
           and nullif(trim(p.source_name),'') is not null
           and p.source_url ~* '^https://'
-    group by c.state,c.city
-  ) gaps;
-
-  return jsonb_build_object(
-    'approved_drivers', v_approved_drivers,
-    'pending_drivers', v_pending_drivers,
-    'complete_approved_driver_cost_profiles', v_cost_profiles,
-    'fresh_verified_fuel_price_records', v_fresh_fuel_prices,
-    'active_confirmed_ngn_payout_recipients', v_active_payout_recipients,
-    'active_nigerian_service_cities', v_active_service_cities,
-    'fuel_coverage_gaps', v_fuel_coverage_gaps,
-    'fuel_freshness_hours', 72,
-    'checked_at', now()
-  );
-end;
-$function$;
-    and f.observed_at >= now() - interval '72 hours'
-    and f.verified_at >= now() - interval '72 hours';
-
-  select count(*)::integer into v_active_payout_recipients
-  from public.driver_payout_recipients r
-  where r.status = 'active' and r.currency = 'NGN'
-    and r.recipient_code is not null and r.confirmed_by_driver_at is not null;
-
-  select count(*)::integer into v_active_service_cities
-  from public.service_cities c
-  where c.country = 'Nigeria' and c.is_active = true;
-
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'state', gaps.state,
-    'city', gaps.city,
-    'missing_fuel_types', gaps.missing_fuel_types
-  ) order by gaps.state,gaps.city),'[]'::jsonb)
-  into v_fuel_coverage_gaps
-  from (
-    select c.state,c.city,array_agg(f.fuel_type order by f.fuel_type) as missing_fuel_types
-    from public.service_cities c
-    cross join (values ('petrol'::text),('diesel'::text)) f(fuel_type)
-    where c.country='Nigeria' and c.is_active=true
-      and not exists (
-        select 1 from public.fairfare_fuel_prices p
-        where p.country='Nigeria' and p.state=c.state and p.city=c.city
-          and p.fuel_type=f.fuel_type and p.currency='NGN'
-          and p.price_per_litre>0
-          and p.observed_at>=now()-interval '72 hours'
-          and p.verified_at>=now()-interval '72 hours'
-          and nullif(trim(p.source_name),'') is not null
-      )
-    group by c.state,c.city
-  ) gaps;
-
-  return jsonb_build_object(
-    'approved_drivers', v_approved_drivers,
-    'pending_drivers', v_pending_drivers,
-    'complete_approved_driver_cost_profiles', v_cost_profiles,
-    'fresh_verified_fuel_price_records', v_fresh_fuel_prices,
-    'active_confirmed_ngn_payout_recipients', v_active_payout_recipients,
-    'active_nigerian_service_cities', v_active_service_cities,
-    'fuel_coverage_gaps', v_fuel_coverage_gaps,
-    'fuel_freshness_hours', 72,
-    'checked_at', now()
-  );
-end;
-$function$;
-      )
-    group by c.state,c.city
-  ) gaps;
-
-  return jsonb_build_object(
-    'approved_drivers', v_approved_drivers,
-    'pending_drivers', v_pending_drivers,
-    'complete_approved_driver_cost_profiles', v_cost_profiles,
-    'fresh_verified_fuel_price_records', v_fresh_fuel_prices,
-    'active_confirmed_ngn_payout_recipients', v_active_payout_recipients,
-    'active_nigerian_service_cities', v_active_service_cities,
-    'fuel_coverage_gaps', v_fuel_coverage_gaps,
-    'fuel_freshness_hours', 72,
-    'checked_at', now()
-  );
-end;
-$function$;
-    and f.observed_at >= now() - interval '72 hours'
-    and f.verified_at >= now() - interval '72 hours';
-
-  select count(*)::integer into v_active_payout_recipients
-  from public.driver_payout_recipients r
-  where r.status = 'active' and r.currency = 'NGN'
-    and r.recipient_code is not null and r.confirmed_by_driver_at is not null;
-
-  select count(*)::integer into v_active_service_cities
-  from public.service_cities c
-  where c.country = 'Nigeria' and c.is_active = true;
-
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'state', gaps.state,
-    'city', gaps.city,
-    'missing_fuel_types', gaps.missing_fuel_types
-  ) order by gaps.state,gaps.city),'[]'::jsonb)
-  into v_fuel_coverage_gaps
-  from (
-    select c.state,c.city,array_agg(f.fuel_type order by f.fuel_type) as missing_fuel_types
-    from public.service_cities c
-    cross join (values ('petrol'::text),('diesel'::text)) f(fuel_type)
-    where c.country='Nigeria' and c.is_active=true
-      and not exists (
-        select 1 from public.fairfare_fuel_prices p
-        where p.country='Nigeria' and p.state=c.state and p.city=c.city
-          and p.fuel_type=f.fuel_type and p.currency='NGN'
-          and p.price_per_litre>0
-          and p.observed_at>=now()-interval '72 hours'
-          and p.verified_at>=now()-interval '72 hours'
-          and nullif(trim(p.source_name),'') is not null
       )
     group by c.state,c.city
   ) gaps;
