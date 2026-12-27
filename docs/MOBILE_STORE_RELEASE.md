@@ -1,15 +1,16 @@
 # TIMOVO mobile store release checklist
 
-This guide covers the final release path for the existing TIMOVO app. The iOS and Android apps must continue to use the same Supabase project and authentication accounts.
+This guide covers the release path for the existing TIMOVO app. The iOS and Android apps must continue to use the same Supabase project and TIMOVO account system.
 
 ## Current verified state
 
-- The native Capacitor projects generate successfully in CI.
-- On the latest verified branch commit (`f626c3f4d8a39599d93055e079e5a6fe9731d5a4`), Android debug APK and unsigned release AAB generate successfully.
-- The iOS simulator job for that same commit is queued; no iOS artifact has been produced for that commit yet. An earlier successful iOS simulator build belongs to an older commit and does not verify the current branch.
-- The app bundle ID is `com.timovo.app`.
-- The native callback URL is `com.timovo.app://auth/callback`.
-- These outputs are development artifacts, not store-submittable signed releases.
+- Latest native build commit: `e9456cec2059305a6ce6b30bb29d1213c0a668c2`.
+- GitHub Actions run [52143986370](https://github.com/XpensiveMide/Timovo/actions/runs/52143986370) completed successfully.
+- Android debug APK and unsigned release AAB were generated successfully.
+- iOS simulator app was compiled, packaged, and uploaded successfully as `TIMOVO-iOS-Simulator-unsigned`.
+- App bundle ID: `com.timovo.app`.
+- Native callback URL: `com.timovo.app://auth/callback`.
+- These are unsigned development artifacts. The iOS simulator app is not an iPhone-installable signed IPA.
 
 ## Accounts required
 
@@ -20,7 +21,9 @@ Do not put account passwords, certificates, keystores, private keys, or service-
 
 ## Signed release workflow status
 
-A manual GitHub Actions workflow is prepared for signed Android AAB and iOS IPA builds. It checks for the required signing secrets before attempting signing and uploads release artifacts only; it does not submit apps to either store. The workflow has not been executed because the developer accounts and signing credentials are not yet available. Do not add credentials until the relevant developer accounts are ready.
+The manual GitHub Actions workflow at `.github/workflows/native-signed-release.yml` is prepared for signed Android AAB and iOS IPA builds. It accepts a platform choice (Android, iOS, or both), checks for the required signing secrets before attempting signing, and uploads release artifacts only. It does not submit apps to either store.
+
+The workflow has **not** been run: signing credentials and developer-account assets are not yet available. A signed release cannot be truthfully reported until the workflow completes successfully and its signed artifacts are verified.
 
 ## Android signing prerequisites
 
@@ -31,18 +34,18 @@ Create an upload/release keystore and keep a secure offline backup. Add these Gi
 - `ANDROID_KEY_ALIAS`: key alias.
 - `ANDROID_KEY_PASSWORD`: key password.
 
-The release workflow must decode the keystore only in its temporary runner, configure the generated Gradle release signing configuration, build the signed AAB, and upload it as a protected workflow artifact. Never commit the keystore.
+The release workflow decodes the keystore only on its temporary runner, configures the generated Gradle release signing configuration, builds the signed AAB, and uploads it as a workflow artifact. Never commit the keystore.
 
 ## iOS signing prerequisites
 
-In the Apple Developer account, register the explicit App ID `com.timovo.app`, create an App Store distribution certificate, and create an App Store provisioning profile for that App ID. Add these GitHub Actions repository secrets:
+In the Apple Developer account, register the explicit App ID `com.timovo.app`, create an Apple Distribution certificate, and create an App Store provisioning profile for that App ID. Add these GitHub Actions repository secrets:
 
 - `APPLE_CERTIFICATE_BASE64`: base64-encoded distribution `.p12`.
 - `APPLE_CERTIFICATE_PASSWORD`: certificate export password.
 - `APPLE_PROVISIONING_PROFILE_BASE64`: base64-encoded App Store provisioning profile.
 - `APPLE_TEAM_ID`: Apple Developer Team ID.
 
-A signed iOS archive must use the matching certificate, profile, and Team ID. Uploading to App Store Connect requires a separately configured App Store Connect API key or authenticated Transporter workflow. Keep all signing materials in GitHub Actions secrets and temporary runner keychains only.
+A signed iOS archive must use the matching certificate, profile, and Team ID. Uploading to App Store Connect requires a separately configured App Store Connect API key or authenticated Transporter workflow. Keep signing materials in GitHub Actions secrets and temporary runner keychains only.
 
 ## Supabase native authentication
 
