@@ -17,3 +17,12 @@ console.log("PASS: Express service card is disabled");
 console.log("PASS: accessible disabled state and approval explanation are present");
 console.log("PASS: booking submission blocks Express before confirmation or database writes");
 console.log("LIMIT: backend/RPC authorization must independently enforce this gate before any launch");
+
+const migration = fs.readFileSync(new URL("../supabase/migrations/20261227100000_close_parcel_booking_at_database_boundary.sql", import.meta.url), "utf8");
+assert.match(migration, /before insert or update of service_type on public\.bookings/i);
+assert.match(migration, /lower\(btrim\(coalesce\(new\.service_type,''\)\)\) = 'express'/i);
+assert.match(migration, /tg_op = 'INSERT'/i);
+assert.match(migration, /errcode = '42501'/i);
+assert.match(migration, /revoke all on function[\s\S]*from public, anon, authenticated/i);
+console.log("PASS: database launch gate covers direct and RPC booking inserts (source contract)");
+console.log("LIMIT: disposable PostgreSQL execution is still required");
