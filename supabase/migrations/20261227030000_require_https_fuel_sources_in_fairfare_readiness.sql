@@ -57,10 +57,13 @@ begin
   from public.fairfare_fuel_prices f
   where f.country = 'Nigeria' and f.currency = 'NGN'
     and f.price_per_litre > 0
-    and f.source_name is not null and length(trim(f.source_name)) > 0
+    and f.price_per_litre < 'Infinity'::numeric
+    and length(trim(f.source_name)) >= 2
     and f.source_url ~* '^https://'
     and f.observed_at >= now() - interval '72 hours'
+    and f.observed_at <= now()
     and f.verified_at >= now() - interval '72 hours';
+    and f.verified_at <= now()
 
   select count(*)::integer into v_active_payout_recipients
   from public.driver_payout_recipients r
@@ -87,9 +90,12 @@ begin
         where p.country='Nigeria' and p.state=c.state and p.city=c.city
           and p.fuel_type=f.fuel_type and p.currency='NGN'
           and p.price_per_litre>0
+          and p.price_per_litre<'Infinity'::numeric
           and p.observed_at>=now()-interval '72 hours'
+          and p.observed_at<=now()
           and p.verified_at>=now()-interval '72 hours'
-          and nullif(trim(p.source_name),'') is not null
+          and p.verified_at<=now()
+          and length(trim(p.source_name))>=2
           and p.source_url ~* '^https://'
       )
     group by c.state,c.city
