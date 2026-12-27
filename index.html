@@ -8912,7 +8912,7 @@ async function renderTripChat(container,bookingId){
  const callRequest=document.createElement("button");callRequest.type="button";callRequest.className="secondary";callRequest.textContent="Request a phone call";
  callRequest.title="Ask the other trip participant to arrange a call without exposing either phone number.";
  const callHint=document.createElement("small");callHint.className="muted";callHint.style.display="block";callHint.style.marginTop="6px";
- callHint.textContent="A call request sends a chat message only; it does not start a live call or reveal phone numbers.";
+ callHint.textContent="A call request sends a chat message only; it does not start a live voice or video call or reveal phone numbers. Private voice notes are available.";
  const composerMeta=document.createElement("div");composerMeta.style.display="flex";composerMeta.style.justifyContent="space-between";composerMeta.style.gap="8px";composerMeta.style.marginTop="5px";
  const composerHint=document.createElement("small");composerHint.className="muted";composerHint.textContent="Send when ready. Never share your pickup code, password or payment details in chat.";
  const composerCount=document.createElement("small");composerCount.className="muted";composerCount.textContent="0/1000";
