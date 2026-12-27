@@ -6,6 +6,8 @@ on:
       - "index.html"
       - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
       - "supabase/tests/check_trip_lifecycle_security.py"
+      - "supabase/tests/trip_lifecycle_fixture.sql"
+      - "supabase/tests/trip_lifecycle_integration.sql"
       - "scripts/test_trip_lifecycle_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
   push:
@@ -15,6 +17,8 @@ on:
       - "index.html"
       - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
       - "supabase/tests/check_trip_lifecycle_security.py"
+      - "supabase/tests/trip_lifecycle_fixture.sql"
+      - "supabase/tests/trip_lifecycle_integration.sql"
       - "scripts/test_trip_lifecycle_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
 
@@ -24,6 +28,22 @@ permissions:
 jobs:
   trip-lifecycle-security:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/timovo_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +52,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Check pickup PIN and trip lifecycle security invariants
         run: python supabase/tests/check_trip_lifecycle_security.py
       - name: Check passenger and driver trip lifecycle wiring
         run: node scripts/test_trip_lifecycle_contract.mjs
+      - name: Create disposable trip lifecycle database fixture
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_fixture.sql
+      - name: Apply the actual pickup PIN migration to the disposable database
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214060000_trip_pickup_verification_pin.sql
+      - name: Run passenger and driver database integration tests
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_integration.sql
