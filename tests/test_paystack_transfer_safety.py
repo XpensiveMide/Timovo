@@ -224,5 +224,57 @@ class DriverEarningsLedgerTests(unittest.TestCase):
         self.assertIn("decision_status='approved' and provider_reference is null", COMPENSATION_LEDGER)
 
 
+
+PAYOUT_PREPARATION = (ROOT / "supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql").read_text(encoding="utf-8")
+PAYOUT_CANDIDATES = (ROOT / "supabase/migrations/20261223064000_admin_trip_earnings_payout_candidates.sql").read_text(encoding="utf-8")
+
+
+class DriverPayoutPreparationTests(unittest.TestCase):
+    def test_preparation_is_admin_mfa_gated_and_never_initiates_provider_transfer(self):
+        self.assertIn("private.timovo_session_is_active()", PAYOUT_PREPARATION)
+        self.assertIn("exists(select 1 from public.admin_users", PAYOUT_PREPARATION)
+        self.assertIn("auth.jwt()->>'aal','aal1')<>'aal2'", PAYOUT_PREPARATION)
+        self.assertIn("admin_prepare_trip_earnings_payout", PAYOUT_PREPARATION)
+        self.assertNotIn("api.paystack.co/transfer", PAYOUT_PREPARATION)
+        self.assertIn("status='prepared'", PAYOUT_PREPARATION)
+
+    def test_preparation_requires_unique_completed_trip_payment_and_fare_quote(self):
+        for required in (
+            "v_booking.status<>'completed'",
+            "v_booking.currency<>'NGN'",
+            "A trip-earnings payout has already been prepared",
+            "A payout ledger entry already exists",
+            "v_offer.status='accepted'",
+            "q.consumed_offer_id=v_offer.id",
+            "v_success_count<>1",
+            "v_payment.amount_refunded<>0",
+            "v_payment.amount<>v_booking.agreed_fare",
+            "v_recipient.status='active'",
+            "v_net<v_quote.required_driver_net",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, PAYOUT_PREPARATION)
+
+    def test_prepared_transfer_has_immutable_amount_snapshot_and_unique_booking(self):
+        for required in (
+            "gross_fare = platform_fee + driver_net",
+            "amount_kobo = round(driver_net * 100)::bigint",
+            "driver_payout_transfers_trip_earnings_booking_uidx",
+            "driver_payout_transfers_payment_attempt_uidx",
+            "driver_payout_transfers_fare_quote_uidx",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, PAYOUT_PREPARATION)
+
+    def test_admin_candidates_require_completed_paid_trip_and_active_recipient(self):
+        self.assertIn("auth.jwt()->>'aal','aal1')<>'aal2'", PAYOUT_CANDIDATES)
+        self.assertIn("b.status='completed'", PAYOUT_CANDIDATES)
+        self.assertIn("p.status='succeeded'", PAYOUT_CANDIDATES)
+        self.assertIn("p.amount_refunded=0", PAYOUT_CANDIDATES)
+        self.assertIn("q.consumed_at is not null", PAYOUT_CANDIDATES)
+        self.assertIn("r.status='active'", PAYOUT_CANDIDATES)
+        self.assertIn("not exists(select 1 from public.driver_payout_transfers", PAYOUT_CANDIDATES)
+
+
 if __name__ == "__main__":
     unittest.main()
