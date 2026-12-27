@@ -23,7 +23,9 @@ select jsonb_build_object(
       'name', name,
       'public', public,
       'file_size_limit', file_size_limit,
-      'allowed_mime_types', allowed_mime_types
+      'allowed_mime_types', allowed_mime_types,
+      'versioning_status', versioning_status,
+      'lifecycle_configuration', lifecycle_configuration
     ) order by id)
     from storage.buckets
   ), '[]'::jsonb),
@@ -83,14 +85,17 @@ for bucket in snapshot["buckets"]:
     )
     statements.append(
         "INSERT INTO storage.buckets "
-        "(id, name, public, file_size_limit, allowed_mime_types) VALUES "
+        "(id, name, public, file_size_limit, allowed_mime_types, versioning_status, lifecycle_configuration) VALUES "
         f"({lit(bucket['id'])}, {lit(bucket['name'])}, "
         f"{'TRUE' if bucket['public'] else 'FALSE'}, "
         f"{'NULL' if bucket['file_size_limit'] is None else int(bucket['file_size_limit'])}, "
-        f"{mime_sql}) ON CONFLICT (id) DO UPDATE SET "
+        f"{mime_sql}, {lit(bucket.get('versioning_status'))}, "
+        f"{('NULL' if bucket.get('lifecycle_configuration') is None else lit(json.dumps(bucket['lifecycle_configuration'])))}::jsonb) ON CONFLICT (id) DO UPDATE SET "
         "name=EXCLUDED.name, public=EXCLUDED.public, "
         "file_size_limit=EXCLUDED.file_size_limit, "
-        "allowed_mime_types=EXCLUDED.allowed_mime_types;"
+        "allowed_mime_types=EXCLUDED.allowed_mime_types, "
+        "versioning_status=EXCLUDED.versioning_status, "
+        "lifecycle_configuration=EXCLUDED.lifecycle_configuration;"
     )
 
 for policy in snapshot["policies"]:
