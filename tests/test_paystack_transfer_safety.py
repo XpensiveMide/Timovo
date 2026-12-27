@@ -55,6 +55,10 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn(r"/^sk_live_[A-Za-z0-9]+$/", MODE)
         self.assertIn("return null;", MODE)
 
+    def test_admin_payout_queue_warns_on_locked_otp_transfers(self):
+        self.assertIn('t.status==="initiating"', APP)
+        self.assertIn("Locked for manual Paystack reconciliation. Do not retry this transfer.", APP)
+
     def test_admin_payout_queue_calls_the_hardened_otp_finalizer(self):
         self.assertIn('db.functions.invoke("admin-finalize-driver-payout-v2"', APP)
         self.assertNotIn('db.functions.invoke("admin-finalize-driver-payout"', APP)
