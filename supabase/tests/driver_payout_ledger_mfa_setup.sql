@@ -29,6 +29,11 @@ as $function$
   select coalesce(current_setting('request.timovo.session_active',true),'false')='true'
 $function$;
 
+grant usage on schema auth,private to authenticated;
+grant execute on function auth.uid() to authenticated;
+grant execute on function auth.jwt() to authenticated;
+grant execute on function private.timovo_session_is_active() to authenticated;
+
 drop table if exists public.driver_payout_ledger cascade;
 drop table if exists public.admin_users cascade;
 
