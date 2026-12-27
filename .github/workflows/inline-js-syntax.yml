@@ -5,6 +5,10 @@ on:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, fix/compliance-evidence-lifecycle]
     paths:
       - 'index.html'
+      - 'supabase/tests/passenger_vehicle_approval_*.sql'
+      - 'supabase/migrations/20261227052000_passenger_vehicle_approval_history_and_enable.sql'
+      - 'supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql'
+      - 'scripts/test_passenger_vehicle_approval.mjs'
       - 'scripts/test_passenger_booking_idempotency.mjs'
       - 'scripts/test_passenger_live_availability.mjs'
       - 'supabase/tests/passenger_booking_idempotency_*.sql'
@@ -70,6 +74,10 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'supabase/tests/passenger_vehicle_approval_*.sql'
+      - 'supabase/migrations/20261227052000_passenger_vehicle_approval_history_and_enable.sql'
+      - 'supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql'
+      - 'scripts/test_passenger_vehicle_approval.mjs'
       - 'scripts/test_passenger_booking_idempotency.mjs'
       - 'scripts/test_passenger_live_availability.mjs'
       - 'supabase/tests/passenger_booking_idempotency_*.sql'
@@ -188,6 +196,29 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql "postgres://postgres@localhost:5432/passenger_booking_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_booking_idempotency_test.sql
+
+      - name: Test passenger vehicle approval contracts
+        run: node scripts/test_passenger_vehicle_approval.mjs
+      - name: Prepare isolated passenger vehicle approval database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres passenger_vehicle_test
+      - name: Prepare passenger vehicle approval fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_vehicle_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_vehicle_approval_setup.sql
+      - name: Apply passenger vehicle approval base migration
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_vehicle_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql
+      - name: Apply passenger vehicle approval history and enable migration
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_vehicle_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227052000_passenger_vehicle_approval_history_and_enable.sql
+      - name: Test passenger vehicle approval, replacement and immutable history
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_vehicle_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_vehicle_approval_test.sql
       - name: Verify driver earnings statement and privacy controls
         run: node scripts/test_driver_earnings_statement.mjs
       - name: Verify driver local demand pulse privacy and access
