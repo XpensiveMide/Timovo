@@ -6,8 +6,13 @@ create table if not exists public.booking_vehicle_approval_events (
   event_sequence bigint generated always as identity unique,
   booking_id uuid not null references public.bookings(id) on delete cascade,
   customer_id uuid not null references auth.users(id) on delete cascade,
-  driver_id uuid not null references public.drivers(id) on delete cascade,
-  vehicle_id uuid not null references public.vehicles(id) on delete restrict,
+  driver_id uuid not null,
+  vehicle_id uuid not null,
+  driver_name text,
+  vehicle_make text,
+  vehicle_model text,
+  vehicle_color text,
+  plate_number text,
   decision text not null check(decision in ('approved','rejected')),
   decided_at timestamptz not null default now()
 );
@@ -102,9 +107,12 @@ begin
   end if;
 
   insert into public.booking_vehicle_approval_events(
-    booking_id,customer_id,driver_id,vehicle_id,decision,decided_at
+    booking_id,customer_id,driver_id,vehicle_id,driver_name,
+    vehicle_make,vehicle_model,vehicle_color,plate_number,decision,decided_at
   ) values(
-    p_booking_id,v_user,v_booking.driver_id,v_booking.vehicle_id,p_decision,v_decided_at
+    p_booking_id,v_user,v_booking.driver_id,v_booking.vehicle_id,
+    (select p.full_name from public.profiles p where p.id=v_booking.driver_id),
+    v_vehicle.make,v_vehicle.model,v_vehicle.color,v_vehicle.plate_number,p_decision,v_decided_at
   );
 
   insert into public.booking_vehicle_approvals(
@@ -190,14 +198,12 @@ begin
   if not found then raise exception 'Booking not found for this account'; end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'decision',e.decision,'decided_at',e.decided_at,
-    'driver_name',p.full_name,'vehicle_make',v.make,'vehicle_model',v.model,
-    'vehicle_color',v.color,'plate_number',v.plate_number
+    'decision',e.decision,'decided_at',e.decided_at,'driver_name',e.driver_name,
+    'vehicle_make',e.vehicle_make,'vehicle_model',e.vehicle_model,
+    'vehicle_color',e.vehicle_color,'plate_number',e.plate_number
   ) order by e.event_sequence),'[]'::jsonb)
   into v_events
   from public.booking_vehicle_approval_events e
-  join public.profiles p on p.id=e.driver_id
-  join public.vehicles v on v.id=e.vehicle_id
   where e.booking_id=p_booking_id and e.customer_id=v_user;
   return jsonb_build_object('events',v_events);
 end;
