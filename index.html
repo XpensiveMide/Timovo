@@ -8624,6 +8624,11 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
    }
   }catch(_){}
  }
+ if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&bookingStatus==="arrived"&&data.vehicle_verified!==true){
+  const vehicleWarning=document.createElement("p");vehicleWarning.className="warning";
+  vehicleWarning.textContent="This assigned vehicle is not currently verified or its documents are not current. Do not board; contact TIMOVO support and wait for a verified replacement.";
+  card.appendChild(vehicleWarning);
+ }
  if(passengerVehicleApprovalEnabled&&bookingStatus==="arrived"&&data.vehicle_verified===true&&![ "approved","rejected" ].includes(savedVehicleDecision?.decision)){
   const approvalPanel=document.createElement("section");
   approvalPanel.className="offeritem";
