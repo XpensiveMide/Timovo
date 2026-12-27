@@ -1,0 +1,45 @@
+name: TIMOVO Area 3 Paystack live payout safety
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/_shared/paystack-mode.ts"
+      - "supabase/functions/_shared/paystack-mode_test.ts"
+      - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/driver-payout-account/**"
+      - "supabase/functions/paystack-webhook/**"
+      - ".github/workflows/timovo-area3-paystack-mode.yml"
+  push:
+    branches: [fix/area3-live-payout-mode-guard]
+    paths:
+      - "supabase/functions/_shared/paystack-mode.ts"
+      - "supabase/functions/_shared/paystack-mode_test.ts"
+      - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/driver-payout-account/**"
+      - "supabase/functions/paystack-webhook/**"
+      - ".github/workflows/timovo-area3-paystack-mode.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  payout-mode-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test explicit Paystack payment and payout mode gates
+        run: deno test supabase/functions/_shared/paystack-mode_test.ts
+      - name: Type-check payout initiation
+        run: deno check supabase/functions/admin-initiate-driver-payout/index.ts
+      - name: Type-check payout finalisation
+        run: deno check supabase/functions/admin-finalize-driver-payout/index.ts
+      - name: Type-check payout recipient registration
+        run: deno check supabase/functions/driver-payout-account/index.ts
+      - name: Type-check Paystack webhook event routing
+        run: deno check supabase/functions/paystack-webhook/index.ts
