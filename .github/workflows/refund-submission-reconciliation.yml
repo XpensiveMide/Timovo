@@ -33,7 +33,11 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check the refund Edge Function
+        env:
+          DENO_NODE_MODULES_DIR: auto
         run: deno check supabase/functions/admin-submit-trip-refund/index.ts
+      - name: Install isolated Deno test dependencies
+        run: deno install --entrypoint supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
       - name: Test Paystack lookup and identity matching
         run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
       - name: Install PostgreSQL client
