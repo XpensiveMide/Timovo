@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'scripts/test_passenger_booking_idempotency.mjs'
+      - 'scripts/test_passenger_live_availability.mjs'
       - 'supabase/tests/passenger_booking_idempotency_*.sql'
       - 'supabase/migrations/20261227050000_idempotent_passenger_booking_requests.sql'
       - 'trip-share.html'
@@ -69,6 +70,10 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'scripts/test_passenger_booking_idempotency.mjs'
+      - 'scripts/test_passenger_live_availability.mjs'
+      - 'supabase/tests/passenger_booking_idempotency_*.sql'
+      - 'supabase/migrations/20261227050000_idempotent_passenger_booking_requests.sql'
       - 'trip-share.html'
       - 'scripts/test_trip_share_security_contract.mjs'
       - 'supabase/functions/public-trip-share/**'
@@ -165,6 +170,8 @@ jobs:
 
       - name: Test passenger booking idempotency contracts
         run: node scripts/test_passenger_booking_idempotency.mjs
+      - name: Test passenger live availability freshness and privacy
+        run: node scripts/test_passenger_live_availability.mjs
       - name: Prepare isolated passenger booking database
         env:
           PGPASSWORD: postgres
