@@ -14,7 +14,7 @@ VALUES
 -- a direct client grant. The production RPC remains the only client read path.
 SELECT set_config('test.timovo_pickup_code',
   (SELECT pickup_code FROM private.timovo_booking_pickup_codes
-   WHERE booking_id='20000000-0000-4000-8000-000000000001'), true);
+   WHERE booking_id='20000000-0000-4000-8000-000000000001'), true);\nSELECT set_config('test.timovo_pickup_code_2',\n  (SELECT pickup_code FROM private.timovo_booking_pickup_codes\n   WHERE booking_id='20000000-0000-4000-8000-000000000002'), true);
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
@@ -65,6 +65,56 @@ $wrong_driver$;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 SELECT public.driver_update_trip_status(
   '20000000-0000-4000-8000-000000000001','arrived',NULL);
+
+-- Exercise the second assigned booking against live eligibility rechecks.
+SELECT public.driver_update_trip_status(
+  '20000000-0000-4000-8000-000000000002','arrived',NULL);
+
+RESET ROLE;
+UPDATE public.drivers SET licence_current=false
+WHERE id='11111111-1111-4111-8111-111111111111';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+DO $licence_guard$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000002','in_progress',
+      current_setting('test.timovo_pickup_code_2'));
+    RAISE EXCEPTION 'Trip started with an expired driver licence';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Trip started with an expired driver licence' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'Your driver approval or licence is no longer current%' THEN RAISE; END IF;
+  END;
+END
+$licence_guard$;
+
+RESET ROLE;
+UPDATE public.drivers SET licence_current=true
+WHERE id='11111111-1111-4111-8111-111111111111';
+UPDATE public.vehicles SET documents_current=false
+WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+DO $vehicle_guard$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000002','in_progress',
+      current_setting('test.timovo_pickup_code_2'));
+    RAISE EXCEPTION 'Trip started with expired vehicle documents';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Trip started with expired vehicle documents' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'The vehicle assigned to this trip is no longer approved%' THEN RAISE; END IF;
+  END;
+END
+$vehicle_guard$;
+
+RESET ROLE;
+UPDATE public.vehicles SET documents_current=true
+WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+UPDATE public.bookings SET status='cancelled'
+WHERE id='20000000-0000-4000-8000-000000000002';
 
 -- State skips are rejected before a trip can start.
 DO $state_guard$
