@@ -31,7 +31,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn('sourceUrlValid=parsedSourceUrl.protocol==="https:"', APP)
         self.assertIn('id="ffFuelSourceUrl" type="url" maxlength="500" required', APP)
         self.assertIn("source.length<2", APP)
-        self.assertIn("url.length>500", APP)
+        self.assertIn("url.length<=500", APP)
         self.assertIn("source_url:url||null", APP)
         self.assertIn("required HTTPS source link", APP)
 
