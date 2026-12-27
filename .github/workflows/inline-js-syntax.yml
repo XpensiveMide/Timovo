@@ -5,6 +5,8 @@ on:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, fix/compliance-evidence-lifecycle]
     paths:
       - 'index.html'
+      - 'supabase/tests/trip_chat_rate_limit_*.sql'
+      - 'supabase/migrations/20261227054000_trip_chat_rate_limits.sql'
       - 'scripts/test_profile_save_handler.mjs'
       - 'scripts/test_profile_persistence.mjs'
       - 'supabase/migrations/20261227053000_index_unread_notifications.sql'
@@ -79,6 +81,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'supabase/tests/trip_chat_rate_limit_*.sql'
+      - 'supabase/migrations/20261227054000_trip_chat_rate_limits.sql'
       - 'scripts/test_profile_save_handler.mjs'
       - 'scripts/test_profile_persistence.mjs'
       - 'supabase/migrations/20261227053000_index_unread_notifications.sql'
@@ -194,6 +198,23 @@ jobs:
         run: node scripts/test_passenger_notifications.mjs
       - name: Test passenger chat and private voice notes
         run: node scripts/test_passenger_communication.mjs
+
+      - name: Prepare isolated trip chat database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres trip_chat_test
+      - name: Prepare trip chat fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/trip_chat_test" -v ON_ERROR_STOP=1 -f supabase/tests/trip_chat_rate_limit_setup.sql
+      - name: Apply trip chat rate-limit migration
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/trip_chat_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227054000_trip_chat_rate_limits.sql
+      - name: Test trip chat participant and rate limits
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/trip_chat_test" -v ON_ERROR_STOP=1 -f supabase/tests/trip_chat_rate_limit_test.sql
       - name: Test passenger profile save and refresh persistence
         run: node scripts/test_profile_persistence.mjs
       - name: Test isolated profile save handler and avatar persistence
