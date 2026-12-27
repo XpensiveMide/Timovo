@@ -1,29 +1,31 @@
-# TIMOVO iOS and Android release readiness
+# TIMOVO Android release readiness
 
-Status: NOT READY FOR PUBLIC STORE SUBMISSION.
+Status: NOT READY FOR GOOGLE PLAY PUBLIC SUBMISSION.
 
 ## What exists today
-- Capacitor 7 dependencies and app ID `com.timovo.app`.
-- An Android debug APK plus unsigned Android App Bundle compilation job, and an unsigned iOS simulator build job.
-- A web app shell in `www/`, with the current native configuration loading the hosted TIMOVO website.
-- CI now runs both native build jobs on pull requests that touch the app package or web entry points.
+- Capacitor 7 Android project with app ID `com.timovo.app`.
+- A successfully compiled Android debug APK and unsigned Android App Bundle (AAB) from CI.
+- The Android app currently loads the live TIMOVO website at `https://timovo.pages.dev/`; the local `www/` page is only an offline fallback.
+- CI currently builds and checks Android only. iOS work is intentionally paused.
 
-## Important limitation
-A successful Android debug build or unsigned iOS simulator build is only a compilation check. It is not a signed installable release, an iPhone device test, a Google Play AAB, an App Store IPA, or store approval. The current configuration also relies on the hosted web app; it is not a verified offline-first native bundle.
+## Important limitations
+A successful debug APK and unsigned AAB compilation prove that the Android project compiles. They do not prove real-device acceptance, production signing, Google Play upload readiness, or store approval. The app depends on the hosted website for its main experience and has not been verified offline-first.
 
-## Required work before release
-1. Confirm the single canonical production URL and verify its TLS, authentication callback, password recovery redirect, deep-link and Supabase allow-list configuration. Do not change the production URL until those values are confirmed.
-2. Decide and implement the supported native loading strategy. Test login, email verification, recovery, profile photo upload, location permissions, notifications, external links, back navigation and payment return URLs inside both native apps.
-3. Replace the placeholder `www/index.html` with a deliberately packaged, tested app bundle or document why a hosted app shell is necessary. Do not ship the current placeholder offline screen as the app's primary experience.
-4. Create signed Android release builds (AAB) with protected signing credentials and test on real Android devices.
-5. Configure Apple signing, bundle identifier, capabilities and provisioning; archive and upload a signed iOS build using an authorized Apple developer account; test through TestFlight on real iPhones.
-6. Complete store listing assets, accurate privacy disclosures, support contact, age rating, data-safety/privacy labels, review credentials and policy checks.
-7. Run the full passenger and driver acceptance journeys on real devices using isolated test accounts and sandbox payments.
-8. Obtain store review approval before announcing public downloads.
+## Required work before Google Play release
+1. Confirm the canonical production URL and verify TLS, authentication callbacks, password recovery redirects, deep links and Supabase allow-list configuration. Do not change the production URL without confirming those values.
+2. Test the Android app on real Android devices: login, email verification, password recovery, profile photo upload, location permissions, notifications, external links, back navigation and payment return URLs.
+3. Confirm the hosted-app loading strategy and test the offline fallback. Do not present the fallback screen as the app's main experience.
+4. Create a signed Android release AAB using protected signing credentials. Never commit keystores, passwords or signing keys.
+5. Complete the Google Play listing, support contact, age rating, accurate Data safety disclosures, privacy policy and review credentials.
+6. Run passenger and driver acceptance journeys with isolated test accounts and sandbox payments. Do not enable live payments or payouts as part of testing.
+7. Submit the signed release to Google Play and wait for review approval before announcing public downloads.
+
+## Deferred work
+- iOS builds, Apple signing, TestFlight and App Store submission are paused. They must not delay Android or website work.
 
 ## Safety
-- Never commit signing keys, keystores, passwords, API secrets or provisioning profiles.
+- Preserve existing accounts, bookings and production data.
+- Do not run unverified database migrations against production.
 - Do not point test builds at live payment processing or enable live payouts.
-- Do not treat a CI green check as device acceptance or store approval.
-- Keep the existing website available during mobile app preparation.
-- Public launch remains NO-GO until both platform release and operational/legal gates pass.
+- Do not treat CI success as real-device acceptance or store approval.
+- Keep the existing TIMOVO website available throughout mobile preparation.
