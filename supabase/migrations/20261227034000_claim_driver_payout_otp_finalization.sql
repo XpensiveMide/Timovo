@@ -1,3 +1,4 @@
+-- One-time claim: only the first OTP finalizer may transition otp to initiating.
 -- Single-use claim for Paystack OTP finalization. Uncertain provider outcomes stay locked.
 create or replace function public.claim_driver_payout_otp_finalization(p_reference text)
 returns boolean
