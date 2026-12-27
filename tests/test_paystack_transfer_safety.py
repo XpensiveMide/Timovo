@@ -24,7 +24,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertEqual(FAIRFARE_READINESS.count("price_per_litre < 'Infinity'::numeric"), 1)
         self.assertEqual(FAIRFARE_READINESS.count("price_per_litre<'Infinity'::numeric"), 1)
         self.assertEqual(FAIRFARE_READINESS.count("source_name)) >= 2"), 1)
-        self.assertEqual(FAIRFARE_READINESS.count("source_name)>=2"), 1)
+        self.assertEqual(FAIRFARE_READINESS.count("source_name))>=2"), 1)
         self.assertEqual(FAIRFARE_READINESS.count("observed_at <= now()"), 1)
         self.assertEqual(FAIRFARE_READINESS.count("observed_at<=now()"), 1)
         self.assertEqual(FAIRFARE_READINESS.count("verified_at <= now()"), 1)
