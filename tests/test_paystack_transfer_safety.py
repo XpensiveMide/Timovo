@@ -79,7 +79,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         claim = FINALIZE_V2.index('admin.rpc("claim_driver_payout_otp_finalization"')
         provider = FINALIZE_V2.index('https://api.paystack.co/transfer/finalize_transfer')
         self.assertLess(claim, provider)
-        self.assertIn("remains locked for manual verification", FINALIZE_V2)
+        self.assertIn("remains locked for manual reconciliation", FINALIZE_V2)
 
     def test_v2_otp_finalization_uses_single_use_service_role_claim(self):
         self.assertIn('admin.rpc("claim_driver_payout_otp_finalization"', FINALIZE_V2)
@@ -126,7 +126,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         record = FINALIZE_V2.index('admin.rpc("record_paystack_driver_transfer_event"', verify)
         self.assertLess(preflight, finalize)
         self.assertLess(verify, record)
-        self.assertIn('["pending","otp","success","failed","reversed","rejected"]', FINALIZE_V2)
+        self.assertIn('["pending","otp","success","failed","reversed"]', FINALIZE_V2)
 
     def test_live_transfer_is_blocked_until_protected_otp_finalization_is_replaced(self):
         self.assertIn('mode === "test"', MODE)
