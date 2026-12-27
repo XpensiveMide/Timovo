@@ -46,6 +46,7 @@ on:
       - "supabase/functions/admin-initiate-driver-payout/**"
       - "supabase/functions/admin-finalize-driver-payout/**"
       - "supabase/functions/admin-finalize-driver-payout-v2/**"
+      - "supabase/functions/admin-reconcile-driver-payout/**"
       - "tests/test_paystack_transfer_safety.py"
       - "supabase/functions/admin-initiate-driver-payout/transfer_helpers.ts"
       - "supabase/functions/admin-initiate-driver-payout/transfer_helpers_test.ts"
