@@ -7563,13 +7563,23 @@ async function getPassengerBookingRequestKey(userId,service,payload){
  const encoded=new TextEncoder().encode(JSON.stringify(payload));
  const digest=await crypto.subtle.digest("SHA-256",encoded);
  const fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
- const storageKey="timovo.passengerBooking."+userId+"."+service+"."+fingerprint;
- let requestId=sessionStorage.getItem(storageKey);
- if(!requestId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)){
-  requestId=crypto.randomUUID();
-  sessionStorage.setItem(storageKey,requestId);
+ const storageKey="timovo.passengerBooking."+userId+"."+service;
+ let stored=null;
+ try{stored=JSON.parse(sessionStorage.getItem(storageKey)||"null");}catch(_){stored=null;}
+ const validRequestId=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+ if(validRequestId(stored?.requestId)&&stored.fingerprint!==fingerprint){
+  const {data,error}=await db.rpc("customer_get_booking_request_status",{p_request_id:stored.requestId});
+  if(error)throw new Error("The previous booking request could not be reconciled safely.");
+  if(data){
+   sessionStorage.removeItem(storageKey);
+   return {alreadySaved:true,storageKey};
+  }
+  stored=null;
  }
- return {requestId,storageKey};
+ let requestId=validRequestId(stored?.requestId)?stored.requestId:null;
+ if(!requestId)requestId=crypto.randomUUID();
+ sessionStorage.setItem(storageKey,JSON.stringify({requestId,fingerprint}));
+ return {requestId,storageKey,alreadySaved:false};
 }
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
@@ -7735,6 +7745,11 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    recipientPhone:document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,"")
   }:null;
   const requestKey=await getPassengerBookingRequestKey(bookingUserId,selectedService,{booking,parcel:parcelPayload});
+  if(requestKey.alreadySaved){
+   message("bookingMessage","Your previous request was already saved. Refresh My bookings before submitting changed details.");
+   await loadBookings();
+   return;
+  }
   let error=null,createdBookingId=null;
   if(selectedService==="express"){
    const result=await db.rpc("customer_create_motorcycle_parcel_booking",{
