@@ -58,3 +58,62 @@ Do not launch parcel delivery, passenger motorcycle rides, vans/trucks, or multi
 ## Current production evidence
 
 As of 27 December 2026, production has one cancelled booking, zero completed trips, zero approved drivers/vehicles, zero service-area approvals, zero payment attempts and zero payout recipients/transfers. This is not a pilot. The PRs implementing additional booking, payout and consent controls remain drafts and are not deployed.
+
+## Pilot operating control sheet — complete before inviting passengers
+
+This section converts the launch gates into an auditable operating checklist. Blank fields are blockers; do not invent a person, contact, permit, policy or approval.
+
+### Accountable people and contact routes
+
+| Responsibility | Required record | Current state |
+|---|---|---|
+| Legally accountable operator | Registered entity name, registration number and registered address | **Unconfirmed** |
+| Pilot operations lead | Named person, reachable phone and staffed hours | **Unassigned** |
+| Driver onboarding approver | Named reviewer and evidence-review checklist | **Unassigned** |
+| Safety/incident lead | Named primary and backup, escalation route and incident log | **Unassigned** |
+| Customer support | Published phone/email/in-app route, staffed hours and response target | **Not demonstrated** |
+| Privacy contact | Data-controller identity and privacy-request contact | **Unconfirmed** |
+| Payment reconciliation owner | Named person and daily reconciliation sign-off | **Unassigned** |
+
+Do not publish a personal phone number without the person's agreement. Use a company-controlled contact route where possible. Do not advertise 24/7 support unless coverage is staffed and tested.
+
+### Before each pilot operating session
+
+- Confirm the exact approved city and service mode in the service-area compliance register.
+- Confirm every scheduled driver and vehicle remains approved and all evidence is unexpired.
+- Confirm the operations, safety and support leads are on duty and their contact routes work.
+- Confirm the app's booking, dispatch, location, cancellation and support paths have passed the current release smoke test.
+- Confirm Paystack remains in test mode until the separate live-payment release gate is approved.
+- Confirm no parcel or motorcycle-delivery booking can be accepted.
+- Record the session start, responsible operator and any temporary restrictions.
+
+If any check fails, do not open bookings for that session.
+
+### Incident and complaint handling
+
+For every safety report, accident, harassment allegation, lost property, payment dispute, privacy complaint or suspected account compromise:
+
+1. Create a support/incident record with a unique reference, timestamp, category, severity and assigned owner.
+2. Prioritize immediate personal safety. Direct users to local emergency services where appropriate; TIMOVO support is not a substitute for emergency responders.
+3. Pause the affected trip, driver, vehicle, account or booking path where necessary to prevent further exposure. Preserve relevant records; do not erase evidence.
+4. Notify the safety lead and the accountable operations lead using the documented escalation route.
+5. Record actions, user communications, evidence references, resolution and who authorized closure.
+6. Escalate unresolved, serious or legally reportable incidents to the appropriate authority or insurer with qualified advice.
+7. Review the cause and document corrective action before restoring the affected service.
+
+Set actual response targets only after support coverage is staffed and tested. Never promise a response time the team cannot meet.
+
+### Daily close and reconciliation
+
+- Reconcile every completed test/pilot trip against its booking, provider transaction reference, amount, status and any refund.
+- Record cancellations, failed dispatches, driver no-shows, complaints and safety incidents.
+- Confirm no payment difference or unresolved safety case is hidden by manual status edits.
+- Review driver/vehicle document expiries and suspend eligibility where evidence is expired or withdrawn.
+- Record the day's operating decision: continue, restrict or pause.
+- Retain a dated sign-off by the operations lead and payment reconciliation owner.
+
+### Current evidence-based blockers
+
+The 27 December 2026 production snapshot recorded zero service-area approvals, zero approved drivers, zero approved vehicles, zero completed trips, zero payment attempts and no demonstrated live support operation. The operator identity and formal privacy contact also remain unconfirmed in the operational record. These are real launch blockers, not fields to fill with assumed values.
+
+**Release rule:** this control sheet is not complete until every responsibility has an accountable person, a working contact route and evidence of actual coverage. A completed document alone does not grant legal permission to operate.
