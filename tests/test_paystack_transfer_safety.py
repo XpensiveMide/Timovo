@@ -101,7 +101,7 @@ class FairFareDriverProtectionTests(unittest.TestCase):
             "p_offered_fare < v_quote.minimum_passenger_fare",
             "v_driver.verification_status <> 'approved'",
             "v_driver.is_available is distinct from true",
-            "v_vehicle.verification_status = 'approved'",
+            "v.verification_status = 'approved'",
             "update private.fairfare_quotes set consumed_at",
             "consumed_offer_id = v_offer_id",
         ):
