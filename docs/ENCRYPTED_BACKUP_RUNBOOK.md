@@ -227,3 +227,30 @@ GitHub Actions source-bundle run **#51161420846** completed successfully and ret
 The first packaging attempt exposed two manifest defects (paths included an extra directory prefix and the JSON ended with a literal escaped newline). Both were corrected before this retained artifact was accepted. The final artifact contains four function folders and all ten ZIP entries listed above.
 
 This is a reproducible, secret-free copy of tracked repository source. It does not include provider secret values or prove that Edge Function environment variables, Auth configuration, project settings, database state, or a hosted recovery destination can be restored. The isolated hosted destination gate remains closed; no functions were deployed, no secrets changed, and no production data was replayed.
+
+## Recovery release decision — 2026-12-27
+
+**Decision: NO-GO for hosted disaster-recovery sign-off.** This is a release gate, not a statement that the local recovery code failed.
+
+| Evidence | Acceptance status |
+|---|---|
+| Disposable PostgreSQL SQL replay | Passed previously |
+| Disposable full Supabase Auth/Storage drill | Passed previously |
+| Secret-free tracked Edge Function source bundle | Passed previously |
+| Separate hosted destination identified | Not established |
+| Hosted Auth and Storage completeness | Not established |
+| Hosted private-object access and function configuration | Not established |
+| Production export approval | Not granted |
+
+The current production verifier's managed-schema rejection must remain intact. A successful local drill or source archive is not permission to relax it. The separate hosted destination, cost authorization, supported restore method and isolated acceptance evidence must be recorded before changing this decision.
+
+### Required evidence before changing the decision
+
+1. Record the separate destination's identity and isolation confirmation without exposing credentials.
+2. Document the approved supported restore procedure and explicitly identify unsupported managed-schema writes.
+3. Record synthetic-only hosted test results for application data, Auth sign-in/MFA where supported, Storage bytes and private access, and function configuration.
+4. Record operator, date, rollback/cleanup outcome and evidence links. Record any failed or skipped test explicitly.
+5. Define RPO and RTO as measured objectives only after a representative rehearsal; do not infer them from local CI duration.
+6. Obtain explicit approval before any paid resource, production export, or live configuration change.
+
+Until then, keep live export disabled, keep the approval variable unset, and retain the draft PR. This decision does not block continued local tests or passenger-car feature development; it does block claiming production disaster-recovery readiness.
