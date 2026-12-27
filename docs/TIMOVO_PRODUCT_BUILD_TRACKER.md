@@ -190,3 +190,10 @@ No feature is considered complete because a button, database column, mock-up or 
 - Existing auth, profile, driver review, support security, AI booking context and session checks passed on the prior tested branch revision.
 - Refund-recovery workflow is blocked before tests by Deno failing to resolve `npm:@supabase/supabase-js@2`; fix dependency setup and rerun before treating that area as verified.
 - Full screen-by-screen redesign and hands-on iPhone/Android interaction testing are still outstanding.
+
+
+## Latest implementation notes — 27 December 2026
+- Sign-out button now uses delegated capture-phase handling so the action remains bound across mobile taps and account-workspace re-renders. Device verification remains outstanding.
+- Fixed the signed-in passenger driver-recruitment path: it now reveals the dedicated driver application entry panel before loading the application, rather than revealing the full driver dashboard while the application form itself remains hidden.
+- Driver application submission, admin review, role transition, and post-review driver workspace still require end-to-end preview testing.
+- No production deployment, production database mutation, or live payment activation was performed.
