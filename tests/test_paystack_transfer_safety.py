@@ -36,6 +36,8 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn("now() - interval '72 hours'", FAIRFARE_READINESS)
 
     def test_fairfare_admin_readiness_reports_approved_vehicles_and_available_drivers(self):
+        self.assertIn('"Available approved drivers",data.available_approved_drivers', APP)
+        self.assertIn('"Approved vehicles",data.approved_vehicles', APP)
         self.assertIn("v_available_approved_drivers integer", FAIRFARE_SUPPLY_READINESS)
         self.assertIn("v_approved_vehicles integer", FAIRFARE_SUPPLY_READINESS)
         self.assertIn("d.is_available is true", FAIRFARE_SUPPLY_READINESS)
