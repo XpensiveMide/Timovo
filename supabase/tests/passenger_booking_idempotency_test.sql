@@ -44,6 +44,15 @@ begin
   );
   if v_second=v_first then raise exception 'A new request key must create a new booking'; end if;
 
+  v_second:=public.customer_create_ride_booking(
+    '20000000-0000-4000-8000-000000000003',
+    'Ado-Ekiti','Ikeja','Ado-Ekiti','Ekiti','intercity','Ikeja','Lagos','Comfort car',null,
+    null,null,null,null
+  );
+  if not exists(select 1 from public.bookings where id=v_second and journey_type='intercity' and destination_city='Ikeja' and destination_state='Lagos') then
+    raise exception 'Valid intercity booking destination must be preserved';
+  end if;
+
   v_parcel:=public.customer_create_motorcycle_parcel_booking(
     '30000000-0000-4000-8000-000000000001',
     'Ado-Ekiti Market','FUTA Gate','Ado-Ekiti','Ekiti',
