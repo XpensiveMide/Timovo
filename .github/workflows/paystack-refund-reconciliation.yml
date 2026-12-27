@@ -4,7 +4,11 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/*fairfare*"
+      - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
+      - "supabase/migrations/*fairfare*"
+      - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
@@ -153,3 +157,22 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/paystack_refund_reconciliation_test.sql
+
+      - name: Prepare FairFare readiness fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/fairfare_readiness_setup.sql
+
+      - name: Apply FairFare readiness migrations to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227030000_require_https_fuel_sources_in_fairfare_readiness.sql
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227032000_add_supply_counts_to_fairfare_readiness.sql
+
+      - name: Test FairFare evidence freshness, market gaps and MFA gates
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/fairfare_readiness_test.sql
