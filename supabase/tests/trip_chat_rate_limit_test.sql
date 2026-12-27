@@ -41,10 +41,12 @@ begin
   -- A separate driver account may send at most 30 messages per minute across trips.
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
   for i in 1..10 loop
-    insert into public.trip_messages(booking_id,sender_id,body) values
-      ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','driver one '||i),
-      ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','driver two '||i),
-      ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','driver three '||i);
+    insert into public.trip_messages(booking_id,sender_id,body)
+    values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','driver one '||i);
+    insert into public.trip_messages(booking_id,sender_id,body)
+    values('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','driver two '||i);
+    insert into public.trip_messages(booking_id,sender_id,body)
+    values('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','driver three '||i);
   end loop;
   begin
     insert into public.trip_messages(booking_id,sender_id,body)
