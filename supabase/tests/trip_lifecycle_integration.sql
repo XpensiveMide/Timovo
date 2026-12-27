@@ -40,6 +40,7 @@ END
 $passenger$;
 
 -- A pending request must not receive or reveal a pickup PIN before driver acceptance.
+RESET ROLE;
 DO $pending_booking_private_check$
 BEGIN
   IF EXISTS (SELECT 1 FROM private.timovo_booking_pickup_codes
