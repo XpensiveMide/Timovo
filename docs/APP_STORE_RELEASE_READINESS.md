@@ -4,7 +4,7 @@ Status: NOT READY FOR PUBLIC STORE SUBMISSION.
 
 ## What exists today
 - Capacitor 7 dependencies and app ID `com.timovo.app`.
-- An Android debug APK build job and an unsigned iOS simulator build job.
+- An Android debug APK plus unsigned Android App Bundle compilation job, and an unsigned iOS simulator build job.
 - A web app shell in `www/`, with the current native configuration loading the hosted TIMOVO website.
 - CI now runs both native build jobs on pull requests that touch the app package or web entry points.
 
