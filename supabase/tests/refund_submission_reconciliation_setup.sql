@@ -14,11 +14,13 @@ create function private.timovo_session_is_active() returns boolean language sql 
 $$;
 create table public.admin_users(user_id uuid primary key);
 create table public.trip_payment_attempts(
- id uuid primary key default gen_random_uuid(),provider text not null,provider_reference text not null,
- status text not null,currency text not null default 'NGN',amount numeric(12,2) not null,amount_refunded numeric(12,2) not null default 0
+ id uuid primary key default gen_random_uuid(),booking_id uuid,payer_id uuid,idempotency_key text,
+ provider text not null,provider_reference text not null,
+ status text not null,currency text not null default 'NGN',amount numeric(12,2) not null,amount_refunded numeric(12,2) not null default 0,
+ created_at timestamptz default now()
 );
 create table public.trip_refund_requests(
  id uuid primary key default gen_random_uuid(),payment_attempt_id uuid not null references public.trip_payment_attempts(id),
  amount numeric(12,2) not null,passenger_reason text not null,status text not null,
- provider_refund_reference text,updated_at timestamptz default now()
+ provider_refund_id text,provider_refund_reference text,provider_status text,updated_at timestamptz default now()
 );

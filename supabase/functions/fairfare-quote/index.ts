@@ -171,8 +171,9 @@ Deno.serve(async (req: Request) => {
     .gte("observed_at",freshness).lte("observed_at",new Date().toISOString())
     .gte("verified_at",freshness).lte("verified_at",new Date().toISOString())
     .order("observed_at",{ascending:false}).limit(1).maybeSingle();
-  if (fuelError || !fuel || Number(fuel.price_per_litre) <= 0 ||
-      typeof fuel.source_name !== "string" || fuel.source_name.trim().length < 2) {
+  if (fuelError || !fuel || !Number.isFinite(Number(fuel.price_per_litre)) || Number(fuel.price_per_litre) <= 0 ||
+      typeof fuel.source_name !== "string" || fuel.source_name.trim().length < 2 ||
+      typeof fuel.source_url !== "string" || !/^https:\/\//i.test(fuel.source_url)) {
     return reply({ error: "A fresh, verified local fuel price is not available. No protected fare was issued." }, 503, origin);
   }
 

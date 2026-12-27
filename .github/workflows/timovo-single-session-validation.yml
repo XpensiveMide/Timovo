@@ -17,7 +17,7 @@ on:
       - "scripts/test_profile_save_handler.mjs"
       - ".github/workflows/timovo-single-session-validation.yml"
   push:
-    branches: [main, feature/timovo-single-active-session]
+    branches: [main, feature/timovo-single-active-session, fix/compliance-evidence-lifecycle]
     paths:
       - "index.html"
       - "docs/SECURITY_SINGLE_SESSION.md"
@@ -96,6 +96,8 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/trip-payment-checkout/index.ts
           deno check --node-modules-dir=auto supabase/functions/trip-payment-status/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-submit-trip-refund/index.ts
+      - name: Test strict Paystack transfer identity
+        run: deno test supabase/functions/_shared/paystack-transfer-identity.test.ts
       - name: Install SQL parser
         run: python -m pip install --disable-pip-version-check pglast
       - name: Test scheduled passenger and driver reminders in isolated PostgreSQL
@@ -146,3 +148,25 @@ jobs:
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/single_session_guard_assertions.sql
+
+  fairfare-quota-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fairfare_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fairfare_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute FairFare quota session regression in disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d fairfare_test -v ON_ERROR_STOP=1 -f supabase/tests/fairfare_quota_active_session_test.sql

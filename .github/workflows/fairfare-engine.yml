@@ -2,8 +2,9 @@ name: TIMOVO FairFare engine and route contract tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/compliance-evidence-lifecycle]
     paths:
+      - 'tests/test_paystack_transfer_safety.py'
       - 'fairfare-engine.js'
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
@@ -21,10 +22,15 @@ on:
       - 'supabase/migrations/*driver_protection*'
       - 'supabase/migrations/*driver_payment*'
       - 'supabase/migrations/*driver*'
+      - 'supabase/migrations/*payout*'
       - 'index.html'
       - '.github/workflows/fairfare-engine.yml'
   pull_request:
     paths:
+      - 'tests/test_paystack_transfer_safety.py'
+      - 'supabase/functions/fairfare-quote/**'
+      - 'supabase/migrations/*driver*'
+      - 'supabase/migrations/*payout*'
       - 'fairfare-engine.js'
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
@@ -45,6 +51,12 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run payout, earnings, and FairFare eligibility safety tests
+        run: python tests/test_paystack_transfer_safety.py -v
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -65,6 +77,7 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/driver-payout-account/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-initiate-driver-payout/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-finalize-driver-payout/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-finalize-driver-payout-v2/index.ts
           deno test --node-modules-dir=auto supabase/functions/paystack-webhook/helpers_test.ts
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs

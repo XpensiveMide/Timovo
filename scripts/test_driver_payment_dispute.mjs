@@ -73,14 +73,19 @@ const recipientMigration=readFileSync("supabase/migrations/20261223045000_driver
 const claimMigration=readFileSync("supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql","utf8").toLowerCase();
 const recipientFn=readFileSync("supabase/functions/driver-payout-account/index.ts","utf8");
 const initiateFn=readFileSync("supabase/functions/admin-initiate-driver-payout/index.ts","utf8");
+const initiateHelpers=readFileSync("supabase/functions/admin-initiate-driver-payout/transfer_helpers.ts","utf8");
+const transferIdentity=readFileSync("supabase/functions/_shared/paystack-transfer-identity.ts","utf8");
 for(const part of ["driver_payout_recipients","recipient_code text not null unique","account_number_last4","store_paystack_driver_recipient","to service_role"])
  assert.ok(recipientMigration.includes(part),"Missing payout recipient safeguard: "+part);
 for(const part of ["admin_claim_driver_payout_transfer","status='initiating'","administrator mfa required","status in ('prepared'"])
  assert.ok(claimMigration.includes(part),"Missing transfer initiation claim safeguard: "+part);
 for(const part of ['"banks","resolve","register"','/bank/resolve','/transferrecipient','confirmaccountname','confirmed!==true','account_number_last4','only approved drivers','timovo_validate_active_session'])
  assert.ok(recipientFn.toLowerCase().includes(part),"Missing driver payout onboarding safeguard: "+part);
-for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient.recipient_code','/transfer/verify/','tx?.reference!==transfer.reference','tx?.recipient?.recipient_code!==recipient.recipient_code','status:"initiating"','no transfer was initiated'])
+for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient.recipient_code','/transfer/verify/','validatePaystackTransferVerification','status:"initiating"','no transfer was initiated'])
  assert.ok(initiateFn.toLowerCase().includes(part.toLowerCase()),"Missing admin transfer initiation safeguard: "+part);
+assert.ok(initiateHelpers.includes("matchesPaystackTransferIdentity(verified"),"Initiated payout must use the shared verified-identity helper.");
+for(const part of ["tx.reference === expected.reference","tx.amount === expected.amountKobo","recipient?.recipient_code === expected.recipientCode","tx.transfer_code === expected.transferCode","paystackDomainMatches(tx.domain, expected.keyMode)"])
+ assert.ok(transferIdentity.includes(part),"Missing verified Paystack transfer identity check: "+part);
 for(const part of ["driverPayoutAccountPanel","driver-payout-account","driverPayoutConfirmName","admin-initiate-driver-payout","window.confirm"])
  assert.ok(app.includes(part),"Missing payout dashboard control: "+part);
 

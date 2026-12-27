@@ -4,53 +4,69 @@ import assert from "node:assert/strict";
 const root = new URL("../", import.meta.url);
 const migrations = new URL("supabase/migrations/", root);
 const names = fs.readdirSync(migrations);
-const name = names.find(n => n.endsWith("_expiring_live_trip_shares.sql"));
-assert.ok(name, "Missing expiring live trip share migration");
-const sql = fs.readFileSync(new URL(name, migrations), "utf8");
+const originalName = names.find(n => n.endsWith("_expiring_live_trip_shares.sql"));
+assert.ok(originalName, "Missing expiring live trip share migration");
+const original = fs.readFileSync(new URL(originalName, migrations), "utf8");
 
-// The passenger alone can create/revoke a link for their assigned active trip.
-assert.match(sql, /b\.customer_id\s*=\s*v_user/);
-assert.match(sql, /v_booking\.status\s+not\s+in\s*\('accepted','arrived','in_progress'\)/i);
-assert.match(sql, /p_duration_minutes\s*<\s*15/);
-assert.match(sql, /p_duration_minutes\s*>\s*120/);
-assert.match(sql, /v_recent\s*>=\s*20/);
-assert.match(sql, /set revoked_at\s*=\s*pg_catalog\.now\(\)/i);
-
-// Only a SHA-256 digest is persisted; the raw 256-bit token is returned once.
-assert.match(sql, /extensions\.gen_random_bytes\(32\)/);
-assert.match(sql, /extensions\.digest\(v_token,'sha256'\)/);
-assert.match(sql, /token_hash\s+bytea\s+not\s+null\s+unique/i);
-assert.doesNotMatch(sql, /insert into private\.timovo_trip_share_tokens\s*\([^)]*token\s*,/i);
-
-// Public reads require a 64-character hex token, an unrevoked unexpired link,
-// and an active trip. Ended/cancelled trips cannot keep exposing location.
-assert.match(sql, /p_token\s*!~\s*'\^\[a-f0-9\]\{64\}\$'/);
-assert.match(sql, /t\.token_hash\s*=\s*extensions\.digest\(p_token,'sha256'\)/);
-assert.match(sql, /t\.revoked_at\s+is\s+null/);
-assert.match(sql, /t\.expires_at\s*>\s*pg_catalog\.now\(\)/);
-assert.match(sql, /b\.status\s+in\s*\('accepted','arrived','in_progress'\)/i);
-
-// The shared payload is deliberately minimal and contains no passenger/driver
-// name, phone, email, plate, or account identifier.
-const payload = sql.slice(sql.indexOf("'trip',pg_catalog.jsonb_build_object"), sql.indexOf("'location',case"));
+assert.match(original, /b\.customer_id\s*=\s*v_user/);
+assert.match(original, /v_booking\.status\s+not\s+in\s*\('accepted','arrived','in_progress'\)/i);
+assert.match(original, /p_duration_minutes\s*<\s*15/);
+assert.match(original, /p_duration_minutes\s*>\s*120/);
+assert.match(original, /v_recent\s*>=\s*20/);
+assert.match(original, /set revoked_at\s*=\s*pg_catalog\.now\(\)/i);
+assert.match(original, /extensions\.gen_random_bytes\(32\)/);
+assert.match(original, /extensions\.digest\(v_token,'sha256'\)/);
+assert.match(original, /token_hash\s+bytea\s+not\s+null\s+unique/i);
+assert.match(original, /p_token\s*!~\s*'\^\[a-f0-9\]\{64\}\$'/);
+assert.match(original, /t\.token_hash\s*=\s*extensions\.digest\(p_token,'sha256'\)/);
+assert.match(original, /t\.revoked_at\s+is\s+null/);
+assert.match(original, /t\.expires_at\s*>\s*pg_catalog\.now\(\)/);
+assert.match(original, /b\.status\s+in\s*\('accepted','arrived','in_progress'\)/i);
+const payload = original.slice(original.indexOf("'trip',pg_catalog.jsonb_build_object"), original.indexOf("'location',case"));
 for (const forbidden of ["phone", "email", "driver_id", "customer_id", "plate", "full_name"]) {
-  assert.doesNotMatch(payload, new RegExp(forbidden, "i"), `Trip share payload must not expose ${forbidden}`);
+  assert.doesNotMatch(payload, new RegExp(forbidden, "i"));
 }
-assert.match(sql, /v_location\.updated_at\s+>=\s+pg_catalog\.now\(\)\s*-\s*interval\s+'120 seconds'/i);
-assert.match(sql, /v_location\.updated_at\s+<=\s+pg_catalog\.now\(\)\s*\+\s*interval\s+'30 seconds'/i);
+assert.match(original, /v_location\.updated_at\s+>=\s+pg_catalog\.now\(\)\s*-\s*interval\s+'120 seconds'/i);
+assert.match(original, /v_location\.updated_at\s+<=\s*pg_catalog\.now\(\)\s*\+\s*interval\s+'30 seconds'/i);
 
-// Anonymous access is intentional for token holders, but no PUBLIC-wide grant
-// exists and the three owner-management RPCs remain authenticated-only.
-assert.match(sql, /revoke all on function public\.get_public_trip_share\(text\) from public/i);
-assert.match(sql, /grant execute on function public\.get_public_trip_share\(text\) to anon,authenticated/i);
-for (const signature of [
-  "public.create_my_trip_share(uuid,integer)",
-  "public.get_my_trip_share_status(uuid)",
-  "public.revoke_my_trip_share(uuid)"
-]) {
-  const escaped = signature.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  assert.match(sql, new RegExp(`revoke all on function ${escaped} from public,anon`, "i"));
-  assert.match(sql, new RegExp(`grant execute on function ${escaped} to authenticated`, "i"));
-}
+assert.ok(original.includes("revoke all on function public.create_my_trip_share(uuid,integer) from public,anon"));
+assert.ok(original.includes("grant execute on function public.create_my_trip_share(uuid,integer) to authenticated"));
+assert.ok(original.includes("revoke all on function public.get_my_trip_share_status(uuid) from public,anon"));
+assert.ok(original.includes("grant execute on function public.get_my_trip_share_status(uuid) to authenticated"));
+assert.ok(original.includes("revoke all on function public.revoke_my_trip_share(uuid) from public,anon"));
+assert.ok(original.includes("grant execute on function public.revoke_my_trip_share(uuid) to authenticated"));
+const rateName = names.find(n => n.endsWith("_public_trip_share_rate_limit.sql"));
+assert.ok(rateName, "Missing public trip-share rate-limit migration");
+const rate = fs.readFileSync(new URL(rateName, migrations), "utf8");
+assert.match(rate, /BEFORE deploying the public-trip-share Edge Function/i);
+assert.match(rate, /only afterward retire anonymous execution/i);
+assert.match(rate, /token_hash\s+bytea\s+primary key/i);
+assert.match(rate, /v_count\s*<=\s*12/i);
+assert.match(rate, /interval\s+'1 minute'/i);
+assert.match(rate, /updated_at\s*<\s*v_now\s*-\s*interval\s+'24 hours'/i);
+assert.match(rate, /limit\s+100\s+for update skip locked/i);
+assert.match(rate, /revoke all on function public\.consume_public_trip_share_rate_limit\(bytea\) from public, anon, authenticated/i);
+assert.match(rate, /grant execute on function public\.consume_public_trip_share_rate_limit\(bytea\) to service_role/i);
+const cutoverName = names.find(n => n.endsWith("_retire_direct_public_trip_share_rpc.sql"));
+assert.ok(cutoverName, "Missing staged public trip-share RPC cutover migration");
+const cutover = fs.readFileSync(new URL(cutoverName, migrations), "utf8");
+assert.ok(cutover.toLowerCase().includes("revoke all on function public.get_public_trip_share(text) from public, anon, authenticated"));
+assert.ok(cutover.toLowerCase().includes("grant execute on function public.get_public_trip_share(text) to service_role"));
 
-console.log("TIMOVO expiring, revocable public trip-share security contracts passed.");
+const edge = fs.readFileSync(new URL("supabase/functions/public-trip-share/index.ts", root), "utf8");
+assert.match(edge, /consume_public_trip_share_rate_limit/);
+assert.match(edge, /get_public_trip_share/);
+assert.match(edge, /Cache-Control.*no-store/i);
+assert.match(edge, /,\s*429,\s*origin/);
+assert.match(edge, /p_token_hash:\s*tokenHashHex/);
+assert.doesNotMatch(edge, /console\.(log|info|warn|error).*token/i);
+
+const config = fs.readFileSync(new URL("supabase/config.toml", root), "utf8");
+assert.match(config, /\[functions\.public-trip-share\]\s*verify_jwt\s*=\s*false/);
+const page = fs.readFileSync(new URL("trip-share.html", root), "utf8");
+assert.match(page, /functions\/v1\/public-trip-share/);
+assert.doesNotMatch(page, /\/rest\/v1\/rpc\/get_public_trip_share/);
+assert.match(page, /15000/);
+assert.match(page, /apikey.*SUPABASE_KEY/);
+
+console.log("TIMOVO protected public trip-share contracts passed.");

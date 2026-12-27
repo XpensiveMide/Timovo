@@ -22,9 +22,13 @@ begin
   'audit_events',coalesce((select jsonb_agg(jsonb_build_object('id',e.id,'event_type',e.event_type,
    'metadata',e.metadata,'created_at',e.created_at) order by e.created_at desc)
    from (select * from public.support_case_audit_events where case_id=c.id order by created_at desc limit 50) e),'[]'::jsonb)
- ) order by case when c.priority='urgent' then 0 when c.priority='high' then 1 else 2 end,c.updated_at asc)
- from public.support_cases c where c.status not in ('resolved','closed')
- limit greatest(1,least(coalesce(p_limit,100),200))),'[]'::jsonb);
+ ) order by case when c.priority='urgent' then 0 when c.priority='high' then 1 else 2 end,c.updated_at asc,c.id asc)
+ from (
+  select * from public.support_cases
+  where status not in ('resolved','closed')
+  order by case when priority='urgent' then 0 when priority='high' then 1 else 2 end, updated_at asc, id asc
+  limit greatest(1,least(coalesce(p_limit,100),200))
+ ) c),'[]'::jsonb);
 end;
 $$;
 revoke all on function public.admin_list_support_cases(integer) from public,anon;

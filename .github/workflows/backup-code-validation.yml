@@ -4,15 +4,20 @@ on:
   push:
     branches:
       - feature/encrypted-production-backups
+      - fix/compliance-evidence-lifecycle
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
       - "scripts/verify_database_backup.py"
       - "scripts/verify_auth_backup.py"
+      - "scripts/verify_supabase_cli_backup.py"
       - "scripts/upload_encrypted_backup_to_dropbox.py"
+      - "scripts/test_local_supabase_auth_storage.py"
       - "tests/**"
+      - "tests/test_storage_export.py"
       - ".github/workflows/encrypted-production-backup.yml"
       - ".github/workflows/backup-code-validation.yml"
+      - ".github/workflows/full-schema-replay.yml"
       - "docs/ENCRYPTED_BACKUP_RUNBOOK.md"
   pull_request:
     branches:
@@ -39,9 +44,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile backup scripts
-        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_database_backup.py scripts/verify_auth_backup.py scripts/upload_encrypted_backup_to_dropbox.py tests/test_storage_backup.py tests/test_database_backup_verifier.py tests/test_auth_backup_verifier.py
+      - name: Compile backup scripts and tests
+        run: python -m py_compile scripts/backup_supabase_storage.py scripts/verify_storage_backup.py scripts/verify_supabase_cli_backup.py scripts/prepare_storage_schema_baseline.py scripts/prepare_auth_trigger_baseline.py scripts/upload_encrypted_backup_to_dropbox.py scripts/test_local_supabase_auth_storage.py tests/test_storage_backup.py tests/test_storage_export.py tests/test_storage_schema_baseline.py tests/test_auth_trigger_baseline.py tests/test_supabase_cli_backup.py tests/test_dropbox_backup_upload.py
       - name: Run isolated backup tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Validate workflow YAML syntax
-        run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/encrypted-production-backup.yml"); YAML.parse_file(".github/workflows/backup-code-validation.yml")'
+        run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/encrypted-production-backup.yml"); YAML.parse_file(".github/workflows/backup-code-validation.yml"); YAML.parse_file(".github/workflows/full-schema-replay.yml")'

@@ -371,3 +371,123 @@ function makeHarness(overrides = {}) {
   assert.equal(context.currentProfileAvatarUrl,"");
   console.log("PASS: delayed profile read is discarded when the account role changes");
 }
+
+
+// Exercise the real profile-photo upload handler and then the real page-load
+// loader against the same synthetic profile row. This verifies that the photo
+// is committed to the canonical profiles row, not just previewed in memory.
+{
+  const uploadMarker = 'document.getElementById("profilePhoto").addEventListener("change",async event=>{';
+  const uploadStart = html.indexOf(uploadMarker);
+  const uploadEnd = html.indexOf('\ndocument.getElementById("saveProfile").addEventListener("click",async()=>{', uploadStart);
+  assert.notEqual(uploadStart, -1, "profile-photo upload listener exists");
+  assert.notEqual(uploadEnd, -1, "profile-photo upload listener has a stable end");
+  const uploadSource = "async event=>{" + html.slice(uploadStart + uploadMarker.length, uploadEnd).replace(/\n\}\);\s*$/, "") + "}";
+  const user = { id: "synthetic-user-1", email: "synthetic@timovo.invalid", user_metadata: {} };
+  const profileRow = { id: user.id, full_name: "Persisted Synthetic Name", phone: "+2348012345678", avatar_url: "" };
+  const nodes = new Map();
+  const makeNode = (id, values = {}) => {
+    const n = { id, value: "", textContent: "", src: "", disabled: false,
+      classList: { add(){}, remove(){}, contains(){return false;} }, ...values };
+    nodes.set(id, n); return n;
+  };
+  const status = makeNode("profileMessage");
+  const saveButton = makeNode("saveProfile");
+  const preview = makeNode("profileAvatarPreview");
+  const dashboardAvatar = makeNode("dashboardProfileAvatar");
+  const photoInput = makeNode("profilePhoto");
+  photoInput.files = [{ type: "image/jpeg", size: 1024 }];
+  let uploadedPath = "";
+  const db = {
+    auth: { async getUser(){ return { data: { user }, error: null }; } },
+    storage: { from(bucket) {
+      assert.equal(bucket, "profile-photos");
+      return {
+        async upload(path, file, options) {
+          uploadedPath = path;
+          assert.ok(path.startsWith(user.id + "/"));
+          assert.equal(file.type, "image/jpeg");
+          assert.equal(options.contentType, "image/jpeg");
+          return { error: null };
+        },
+        getPublicUrl(path) {
+          return { data: { publicUrl: "https://xgtqeoeuxlvqwyqyolki.supabase.co/storage/v1/object/public/profile-photos/" + path } };
+        },
+        async remove(){ return { error: null }; }
+      };
+    } },
+    from(table) {
+      assert.equal(table, "profiles");
+      return {
+        update(payload) {
+          return { eq(column, id) {
+            assert.equal(column, "id"); assert.equal(id, user.id);
+            return { select(columns) {
+              assert.equal(columns, "id,avatar_url");
+              return { async maybeSingle() {
+                profileRow.avatar_url = payload.avatar_url;
+                return { data: { id: profileRow.id, avatar_url: profileRow.avatar_url }, error: null };
+              } };
+            } };
+          } };
+        },
+        select(columns) {
+          assert.equal(columns, "full_name,phone,avatar_url");
+          return { eq(column, id) {
+            assert.equal(column, "id"); assert.equal(id, user.id);
+            return { async maybeSingle(){ return { data: { ...profileRow }, error: null }; } };
+          } };
+        }
+      };
+    }
+  };
+  const context = {
+    IS_DEPLOY_PREVIEW: false, currentUser: user,
+    latestProfileLoad: 0, profileLoadedUserId: null,
+    window: { timovoAccountRole: "driver" }, db, document: {
+      getElementById(id){ return nodes.get(id) || null; }
+    },
+    profilePhotoUploadInProgress: false, profilePhotoUploadGeneration: 0,
+    currentProfileAvatarUrl: "", profileLoadedUserId: user.id,
+    crypto: { randomUUID(){ return "synthetic-photo-id"; } },
+    timovoPrepareProfilePhoto: async file => file,
+    message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; },
+    Date
+  };
+  const upload = vm.runInNewContext("(" + uploadSource + ")", context);
+  await upload({ target: photoInput });
+  assert.ok(uploadedPath, "a synthetic object was uploaded");
+  assert.equal(profileRow.avatar_url, "https://xgtqeoeuxlvqwyqyolki.supabase.co/storage/v1/object/public/profile-photos/" + uploadedPath);
+  assert.equal(context.currentProfileAvatarUrl, profileRow.avatar_url);
+  assert.equal(preview.src, profileRow.avatar_url);
+  assert.equal(dashboardAvatar.src, profileRow.avatar_url);
+  assert.match(status.textContent, /profile photo is saved/i);
+  assert.equal(context.profilePhotoUploadInProgress, false);
+
+  const loadMarker = "async function loadProfile(){";
+  const loadStart = html.indexOf(loadMarker);
+  const loadEnd = html.indexOf("async function loadCommunicationPreferences(){", loadStart);
+  assert.notEqual(loadStart, -1); assert.notEqual(loadEnd, -1);
+  const loadSource = html.slice(loadStart, loadEnd);
+  for (const id of ["profilePanel","profileFullName","profilePhone","profileLoginEmail",
+    "profileAvatarPreview","dashboardProfileName","dashboardProfilePhone",
+    "dashboardProfileEmail","dashboardProfileAvatar","dashboardAccountRole"]) {
+    if (!nodes.has(id)) makeNode(id);
+  }
+  // Use a new VM context to model a genuine page refresh: only the saved
+  // synthetic database row survives, not the previous page's in-memory state.
+  const reloadContext = {
+    currentUser: user, latestProfileLoad: 0, profileLoadedUserId: null,
+    currentProfileAvatarUrl: "", window: { timovoAccountRole: "driver" },
+    db, document: { getElementById(id){ return nodes.get(id) || null; } },
+    message(id, value){ const n=nodes.get(id); if(n)n.textContent=value; },
+    timovoSignInIdentity(profileUser){ return profileUser.email; }
+  };
+  const load = vm.runInNewContext("(" + loadSource + ")", reloadContext);
+  await load();
+  assert.equal(nodes.get("profileAvatarPreview").src, profileRow.avatar_url, status.textContent);
+  assert.equal(nodes.get("dashboardProfileAvatar").src, profileRow.avatar_url);
+  assert.equal(nodes.get("profileFullName").value, profileRow.full_name);
+  assert.equal(nodes.get("dashboardProfileName").textContent, profileRow.full_name);
+  console.log("PASS: real photo-upload handler saves the avatar to the synthetic profile row and a fresh profile load restores it");
+}

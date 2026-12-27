@@ -32,6 +32,18 @@ begin
  if position('audit_events' in v_def)=0 or position('internal_notes' in v_def)=0 then
   raise exception 'Admin support queue must expose private notes and audit timeline';
  end if;
+ if position('from (' in lower(v_def))=0
+  or position('select * from public.support_cases' in lower(v_def))=0
+  or position('limit greatest' in lower(v_def))=0
+  or position('updated_at asc' in lower(v_def))=0
+  or position('id asc' in lower(v_def))=0
+  or position('from (' in lower(v_def))>position('limit greatest' in lower(v_def)) then
+  raise exception 'Support queue must limit ordered rows before aggregation';
+ end if;
+ if position('c.updated_at asc' in lower(v_def))=0
+  or position('c.id asc' in lower(v_def))=0 then
+  raise exception 'Support queue must preserve stable ordering inside aggregation';
+ end if;
  select pg_get_functiondef('public.admin_triage_support_case(uuid,text,text)'::regprocedure) into v_def;
  if position('assert_admin_mfa' in v_def)=0 or position('internal_note_added' in v_def)=0 then
   raise exception 'Support triage must require MFA and record private notes';

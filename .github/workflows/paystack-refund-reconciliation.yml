@@ -1,13 +1,29 @@
-name: Paystack refund reconciliation SQL tests
+name: Paystack payment and payout safety tests
 
 on:
   pull_request:
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/*fairfare*"
+      - "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
+      - "supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql"
+      - "supabase/tests/driver_payout_ledger_mfa_*.sql"
+      - "supabase/tests/driver_payout_otp_claim_*.sql"
+      - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/admin-finalize-driver-payout-v2/**"
+      - "supabase/functions/admin-reconcile-driver-payout/**"
+      - "tests/test_paystack_transfer_safety.py"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/functions/_shared/paystack-mode.ts"
+      - "supabase/functions/_shared/paystack-mode_test.ts"
+      - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/driver-payout-account/**"
+      - "supabase/functions/deno.json"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/migrations/202612100002_prevent_duplicate_open_payments.sql"
@@ -15,11 +31,30 @@ on:
   push:
     branches:
       - "feat/vehicle-verification-foundation"
+      - "fix/compliance-evidence-lifecycle"
     paths:
+      - "supabase/functions/deno.json"
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/*fairfare*"
+      - "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
+      - "supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql"
+      - "supabase/tests/driver_payout_ledger_mfa_*.sql"
+      - "supabase/tests/driver_payout_otp_claim_*.sql"
+      - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/driver-payout-account/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/admin-finalize-driver-payout-v2/**"
+      - "supabase/functions/admin-reconcile-driver-payout/**"
+      - "tests/test_paystack_transfer_safety.py"
+      - "supabase/functions/admin-initiate-driver-payout/transfer_helpers.ts"
+      - "supabase/functions/admin-initiate-driver-payout/transfer_helpers_test.ts"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/functions/_shared/paystack-mode.ts"
+      - "supabase/functions/_shared/paystack-mode_test.ts"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/trip-payment-checkout/**"
 
@@ -52,23 +87,53 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Type-check driver payout initiation Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/index.ts
+
+      - name: Type-check driver payout account Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/driver-payout-account/index.ts
+
+      - name: Type-check driver payout OTP finalization Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout/index.ts
+
+      - name: Type-check strict driver payout OTP finalization replacement
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout-v2/index.ts
+
+      - name: Type-check driver payout reconciliation Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-reconcile-driver-payout/index.ts
+
+      - name: Test strict driver payout transfer verification
+        run: deno test --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/transfer_helpers_test.ts
+
+      - name: Test strict OTP payout finalization verification
+        run: deno test --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout/verification_test.ts
+
+      - name: Type-check admin trip refund Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-submit-trip-refund/index.ts
+
+      - name: Test strict Paystack key-mode and provider-domain helpers
+        run: deno test --config supabase/functions/deno.json supabase/functions/_shared/paystack-mode_test.ts
+
+      - name: Test refund submission reconciliation helpers
+        run: deno test --config supabase/functions/deno.json supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
+
       - name: Type-check Paystack webhook Edge Function
-        run: deno check supabase/functions/paystack-webhook/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/paystack-webhook/index.ts
 
       - name: Type-check payment status Edge Function
-        run: deno check supabase/functions/trip-payment-status/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/trip-payment-status/index.ts
 
       - name: Type-check payment checkout Edge Function
-        run: deno check supabase/functions/trip-payment-checkout/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/trip-payment-checkout/index.ts
 
       - name: Test payment checkout helpers
-        run: deno test supabase/functions/trip-payment-checkout/checkout_helpers_test.ts
+        run: deno test --config supabase/functions/deno.json supabase/functions/trip-payment-checkout/checkout_helpers_test.ts
 
       - name: Test payment status helpers
-        run: deno test supabase/functions/trip-payment-status/payment_status_helpers_test.ts
+        run: deno test --config supabase/functions/deno.json supabase/functions/trip-payment-status/payment_status_helpers_test.ts
 
       - name: Test Paystack webhook signature and refund helpers
-        run: deno test supabase/functions/paystack-webhook/helpers_test.ts
+        run: deno test --config supabase/functions/deno.json supabase/functions/paystack-webhook/helpers_test.ts
 
       - name: Install PostgreSQL client
         run: |
@@ -110,3 +175,58 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/paystack_refund_reconciliation_test.sql
+
+      - name: Prepare FairFare readiness fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/fairfare_readiness_setup.sql
+
+      - name: Prepare isolated driver payout OTP claim fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_otp_claim_setup.sql
+
+      - name: Apply atomic driver payout OTP claim migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql
+
+      - name: Test atomic OTP claim, single use and role boundaries
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_otp_claim_test.sql
+
+      - name: Prepare isolated payout ledger RLS fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_ledger_mfa_setup.sql
+
+      - name: Apply payout ledger administrator MFA policy
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql
+
+      - name: Test payout ledger driver isolation and administrator MFA
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_ledger_mfa_policy_test.sql
+
+      - name: Apply FairFare readiness migrations to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227030000_require_https_fuel_sources_in_fairfare_readiness.sql
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227032000_add_supply_counts_to_fairfare_readiness.sql
+
+      - name: Test FairFare evidence freshness, market gaps and MFA gates
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/fairfare_readiness_test.sql

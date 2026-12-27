@@ -98,30 +98,47 @@ Deno.test("verifies successful charge against exact reference, amount and curren
   const calls: string[] = [];
   const fakeFetch: typeof fetch = async (input, init) => {
     calls.push(String(input));
-    if (new Headers(init?.headers).get("Authorization") !== "Bearer test-secret") {
+    if (new Headers(init?.headers).get("Authorization") !== "Bearer sk_test_fixture") {
       throw new Error("Missing provider authorization");
     }
     return Response.json({
       status: true,
-      data: { id: 9001, reference: "TIMOVO-REF-1", amount: 125000, currency: "NGN", status: "success" },
+      data: { id: 9001, reference: "TIMOVO-REF-1", amount: 125000, currency: "NGN", status: "success", domain: "test" },
     });
   };
-  const tx = await verifyPaystackTransaction(fakeFetch, "test-secret", "TIMOVO-REF-1", 125000, "NGN", true);
+  const tx = await verifyPaystackTransaction(fakeFetch, "sk_test_fixture", "TIMOVO-REF-1", 125000, "NGN", true);
   if (tx?.id !== 9001 || calls.length !== 1) throw new Error("Expected exact successful transaction");
 });
 
 Deno.test("rejects mismatched or non-success transaction verification", async () => {
   const mismatchFetch: typeof fetch = async () => Response.json({
     status: true,
-    data: { id: 9001, reference: "OTHER-REF", amount: 125000, currency: "NGN", status: "success" },
+    data: { id: 9001, reference: "OTHER-REF", amount: 125000, currency: "NGN", status: "success", domain: "test" },
   });
   const pendingFetch: typeof fetch = async () => Response.json({
     status: true,
-    data: { id: 9001, reference: "TIMOVO-REF-1", amount: 125000, currency: "NGN", status: "pending" },
+    data: { id: 9001, reference: "TIMOVO-REF-1", amount: 125000, currency: "NGN", status: "pending", domain: "test" },
   });
-  const mismatch = await verifyPaystackTransaction(mismatchFetch, "test-secret", "TIMOVO-REF-1", 125000, "NGN", true);
-  const pending = await verifyPaystackTransaction(pendingFetch, "test-secret", "TIMOVO-REF-1", 125000, "NGN", true);
+  const mismatch = await verifyPaystackTransaction(mismatchFetch, "sk_test_fixture", "TIMOVO-REF-1", 125000, "NGN", true);
+  const pending = await verifyPaystackTransaction(pendingFetch, "sk_test_fixture", "TIMOVO-REF-1", 125000, "NGN", true);
   if (mismatch !== null || pending !== null) throw new Error("Invalid charge verification must fail closed");
+});
+
+Deno.test("rejects missing, mismatched, or unrecognized Paystack transaction domains", async () => {
+  const response = (domain?: string) => async () => Response.json({
+    status: true,
+    data: {
+      id: 9001, reference: "TIMOVO-REF-1", amount: 125000, currency: "NGN",
+      status: "success", ...(domain === undefined ? {} : { domain }),
+    },
+  });
+  const valid = await verifyPaystackTransaction(response("test"), "sk_test_fixture", "TIMOVO-REF-1", 125000, "NGN", true);
+  const missing = await verifyPaystackTransaction(response(), "sk_test_fixture", "TIMOVO-REF-1", 125000, "NGN", true);
+  const wrong = await verifyPaystackTransaction(response("live"), "sk_test_fixture", "TIMOVO-REF-1", 125000, "NGN", true);
+  const invalidKey = await verifyPaystackTransaction(response("test"), "test-secret", "TIMOVO-REF-1", 125000, "NGN", true);
+  if (!valid || missing !== null || wrong !== null || invalidKey !== null) {
+    throw new Error("Paystack transaction domain or key mode was not enforced exactly");
+  }
 });
 
 Deno.test("fetches all refund pages and stops only on a short page", async () => {
@@ -135,18 +152,18 @@ Deno.test("fetches all refund pages and stops only on a short page", async () =>
       : [{ transaction: 77, amount: 200, currency: "NGN", status: "pending" }];
     return Response.json({ status: true, data: rows });
   };
-  const result = await fetchAllPaystackRefunds(fakeFetch, "test-secret", 77);
+  const result = await fetchAllPaystackRefunds(fakeFetch, "sk_test_fixture", 77);
   if (result?.length !== 101 || urls.length !== 2) throw new Error("Expected two-page refund history");
 });
 
 Deno.test("fails closed when a refund page errors or page cap is reached", async () => {
   const failedFetch: typeof fetch = async () => new Response("provider error", { status: 502 });
-  const failed = await fetchAllPaystackRefunds(failedFetch, "test-secret", 77);
+  const failed = await fetchAllPaystackRefunds(failedFetch, "sk_test_fixture", 77);
   const fullPageFetch: typeof fetch = async () => Response.json({
     status: true,
     data: Array.from({ length: 100 }, () => ({ transaction: 77, amount: 1, currency: "NGN", status: "processed" })),
   });
-  const capped = await fetchAllPaystackRefunds(fullPageFetch, "test-secret", 77, 2);
+  const capped = await fetchAllPaystackRefunds(fullPageFetch, "sk_test_fixture", 77, 2);
   if (failed !== null || capped !== null) throw new Error("Incomplete refund history must not be accepted");
 });
 
@@ -156,7 +173,7 @@ Deno.test("refund aggregate uses observation-start time, not a refund row's upda
     const url = String(input);
     calls.push(url);
     if (url.includes("/transaction/verify/")) {
-      return Response.json({ status: true, data: { id: 77, reference: "TIMOVO-PAYMENT-1", amount: 100000, currency: "NGN", status: "success" } });
+      return Response.json({ status: true, data: { id: 77, reference: "TIMOVO-PAYMENT-1", amount: 100000, currency: "NGN", status: "success", domain: "test" } });
     }
     return Response.json({ status: true, data: [
       { id: 91, transaction: 77, amount: 25000, currency: "NGN", status: "processed", updated_at: "2026-01-01T10:00:00Z" },
@@ -164,7 +181,7 @@ Deno.test("refund aggregate uses observation-start time, not a refund row's upda
     ] });
   };
   const result = await fetchAuthoritativeProcessedRefundTotal(
-    fake, "test-secret", "TIMOVO-PAYMENT-1", "NGN", 100000, "2026-12-21T10:00:00.000Z",
+    fake, "sk_test_fixture", "TIMOVO-PAYMENT-1", "NGN", 100000, "2026-12-21T10:00:00.000Z",
   );
   if (result.processedRefundKobo !== 25000) throw new Error("Only processed refunds should be counted");
   if (result.observedAt !== "2026-12-21T10:00:00.000Z") throw new Error("Expected observation-start timestamp");
@@ -176,7 +193,7 @@ Deno.test("refund aggregate fails closed when paginated history changes between 
   const fake: typeof fetch = async (input) => {
     const url = String(input);
     if (url.includes("/transaction/verify/")) {
-      return Response.json({ status: true, data: { id: 77, reference: "TIMOVO-PAYMENT-1", amount: 100000, currency: "NGN", status: "success" } });
+      return Response.json({ status: true, data: { id: 77, reference: "TIMOVO-PAYMENT-1", amount: 100000, currency: "NGN", status: "success", domain: "test" } });
     }
     refundCalls++;
     const amount = refundCalls === 1 ? 25000 : 30000;
@@ -186,7 +203,7 @@ Deno.test("refund aggregate fails closed when paginated history changes between 
   };
   let rejected = false;
   try {
-    await fetchAuthoritativeProcessedRefundTotal(fake, "test-secret", "TIMOVO-PAYMENT-1", "NGN", 100000);
+    await fetchAuthoritativeProcessedRefundTotal(fake, "sk_test_fixture", "TIMOVO-PAYMENT-1", "NGN", 100000);
   } catch {
     rejected = true;
   }

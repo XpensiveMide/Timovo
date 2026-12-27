@@ -2,7 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const migrationDir=new URL("../supabase/migrations/",import.meta.url);
-const migrations=fs.readdirSync(migrationDir).filter(x=>x.includes("motorcycle_parcel_delivery")||x.includes("secure_parcel_delivery_pin")||x.includes("persist_parcel_delivery_pin_attempts"));
+const migrations=fs.readdirSync(migrationDir).filter(x=>x.includes("motorcycle_parcel_delivery")||x.includes("secure_parcel_delivery_pin")||x.includes("persist_parcel_delivery_pin_attempts")||x.includes("parcel_delivery_participant_timeline"));
 const sql=migrations.map(x=>fs.readFileSync(new URL(x,migrationDir),"utf8")).join("\n");
 assert.match(html,/customer_get_parcel_delivery_status/);
 assert.match(html,/driver_update_parcel_delivery/);
@@ -19,8 +19,6 @@ assert.match(sql,/b\.customer_id=auth\.uid\(\)/);
 assert.match(sql,/p_delivery_pin<>v_state\.delivery_pin/);
 assert.match(sql,/for update of s/);
 
-// The latest RPC must return on a bad PIN rather than raise after updating,
-// otherwise PostgreSQL rolls back the incremented attempt counter.
 const fix=fs.readFileSync(new URL("../supabase/migrations/20261223083300_persist_parcel_delivery_pin_attempts.sql",import.meta.url),"utf8");
 assert.match(fix,/return jsonb_build_object\([\s\S]*'PIN_MISMATCH'/);
 assert.match(fix,/return jsonb_build_object\([\s\S]*'PIN_LOCKED'/);
@@ -28,4 +26,42 @@ assert.match(fix,/pin_attempts=least\(pin_attempts\+1,5\)/);
 assert.doesNotMatch(fix,/update private\.parcel_delivery_state[\s\S]*pin_attempts[\s\S]*raise exception 'Recipient delivery PIN does not match'/);
 assert.match(html,/result\.data\?\.ok===false/);
 assert.match(html,/attemptsRemaining/);
-console.log("Motorcycle parcel delivery tracking, persisted PIN attempts and five-try lockout checks passed.");
+assert.match(html,/customer_get_parcel_delivery_tracking/);
+assert.match(html,/rider_get_parcel_delivery_tracking/);
+assert.match(html,/Delivery history/);
+
+const timeline=fs.readFileSync(new URL("../supabase/migrations/20261226070000_parcel_delivery_participant_timeline.sql",import.meta.url),"utf8");
+for(const fn of ["customer_get_parcel_delivery_tracking","rider_get_parcel_delivery_tracking"]) {
+  assert.ok(timeline.includes("function public."+fn+"(p_booking_id uuid)"),"Missing timeline RPC: "+fn);
+  assert.ok(timeline.includes("grant execute on function public."+fn+"(uuid) to authenticated"),"Missing authenticated grant: "+fn);
+}
+assert.match(timeline,/private\.timovo_session_is_active\(\)/);
+assert.match(timeline,/b\.customer_id = auth\.uid\(\)/);
+assert.match(timeline,/s\.driver_id = auth\.uid\(\)/);
+assert.match(timeline,/b\.driver_id = auth\.uid\(\)/);
+assert.match(timeline,/d\.verification_status = 'approved'/);
+assert.match(timeline,/jsonb_agg\([\s\S]*'event', e\.event_type[\s\S]*'at', e\.created_at/);
+assert.doesNotMatch(timeline,/delivery_pin|object_path|uploaded_by|actor_id/i);
+assert.match(timeline,/revoke all on function public\.customer_get_parcel_delivery_tracking\(uuid\) from public, anon/i);
+assert.match(timeline,/revoke all on function public\.rider_get_parcel_delivery_tracking\(uuid\) from public, anon/i);
+// Parcel deliveries reuse the existing assigned-trip live-location channel.
+const locationWrite=fs.readFileSync(new URL("../supabase/migrations/20261214150000_throttle_driver_trip_location_writes.sql",import.meta.url),"utf8");
+const share=fs.readFileSync(new URL("../supabase/migrations/20261214080000_expiring_live_trip_shares.sql",import.meta.url),"utf8");
+assert.match(locationWrite,/auth\.uid\(\)\s*<>\s*NEW\.driver_id/);
+assert.match(locationWrite,/d\.verification_status\s*=\s*'approved'/);
+assert.match(locationWrite,/b\.driver_id\s*=\s*NEW\.driver_id/);
+assert.match(locationWrite,/b\.status\s+IN\s*\('accepted','arrived','in_progress'\)/i);
+assert.match(locationWrite,/interval\s+'3 seconds'/i);
+assert.match(html,/function startTripLocationSharing\(bookingId\)/);
+assert.match(html,/function timovoPublishTripLocation\(/);
+assert.match(html,/sharedLocationBookingIds\.add\(bookingId\)/);
+assert.match(html,/Share live location with passenger/);
+assert.match(html,/async function refreshPassengerTripLocations\(\)/);
+assert.match(html,/age<=90000/);
+assert.match(html,/Driver's last location is stale/);
+assert.match(html,/link\.removeAttribute\("href"\)/);
+assert.match(share,/v_booking\.status\s+not\s+in\s*\('accepted','arrived','in_progress'\)/i);
+assert.match(share,/t\.expires_at\s*>\s*pg_catalog\.now\(\)/);
+assert.match(share,/v_location\.updated_at\s+>=\s+pg_catalog\.now\(\)\s*-\s*interval\s+'120 seconds'/i);
+assert.match(share,/v_location\.updated_at\s+<=\s+pg_catalog\.now\(\)\s*\+\s*interval\s+'30 seconds'/i);
+console.log("Motorcycle parcel delivery PIN, evidence, claims and participant-scoped timeline contracts and live-location security contracts passed.");

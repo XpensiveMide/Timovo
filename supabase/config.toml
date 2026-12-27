@@ -11,3 +11,6 @@ verify_jwt = false
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+[functions.public-trip-share]
+verify_jwt = false
