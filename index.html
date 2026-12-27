@@ -6607,7 +6607,8 @@ function openAccountSection(id){
  }
  const containingDetails=target.closest("details");
  if(containingDetails)containingDetails.open=true;
- if(alreadyOpen){target.classList.add("hidden");return;}
+ // Account navigation is an "open this destination" action, not a toggle.
+ // Repeated taps must never hide the section the user is trying to reach.
  target.classList.remove("hidden");
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
