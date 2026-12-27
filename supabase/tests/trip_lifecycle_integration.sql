@@ -14,7 +14,10 @@ VALUES
 -- a direct client grant. The production RPC remains the only client read path.
 SELECT set_config('test.timovo_pickup_code',
   (SELECT pickup_code FROM private.timovo_booking_pickup_codes
-   WHERE booking_id='20000000-0000-4000-8000-000000000001'), true);\nSELECT set_config('test.timovo_pickup_code_2',\n  (SELECT pickup_code FROM private.timovo_booking_pickup_codes\n   WHERE booking_id='20000000-0000-4000-8000-000000000002'), true);
+   WHERE booking_id='20000000-0000-4000-8000-000000000001'), true);
+SELECT set_config('test.timovo_pickup_code_2',
+  (SELECT pickup_code FROM private.timovo_booking_pickup_codes
+   WHERE booking_id='20000000-0000-4000-8000-000000000002'), true);
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
