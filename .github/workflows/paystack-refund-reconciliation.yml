@@ -5,6 +5,8 @@ on:
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
       - "supabase/migrations/*fairfare*"
+      - "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
+      - "supabase/tests/driver_payout_otp_claim_*.sql"
       - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
       - "supabase/migrations/*fairfare*"
@@ -34,6 +36,8 @@ on:
       - "supabase/functions/deno.json"
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
       - "supabase/migrations/*fairfare*"
+      - "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
+      - "supabase/tests/driver_payout_otp_claim_*.sql"
       - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
