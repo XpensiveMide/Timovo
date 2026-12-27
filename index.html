@@ -5393,7 +5393,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});\nwindow.timovoSupabaseAuth = db;\nfunction timovoAuthRedirectUrl(){return window.Capacitor?.isNativePlatform?.() ? "com.timovo.app://auth/callback" : window.location.origin;}
 const PREVIEW_HOST = window.location.hostname;
 const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
 if(IS_DEPLOY_PREVIEW){
@@ -6054,13 +6054,38 @@ async function sendPasswordReset(){
  if(!email){message("authMessage","Enter the email address on your TIMOVO account first.");return;}
  message("authMessage","Requesting a secure password-reset link...");
  try{
-  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:"https://timovo.pages.dev"});
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:timovoAuthRedirectUrl()});
   if(error){message("authMessage","Password reset could not be requested. Check the email address and try again.");return;}
   message("authMessage","If an account exists for that email, a password-reset link has been sent. Check Gmail Inbox, Spam and Promotions.");
  }catch(error){message("authMessage","The password-reset request could not be confirmed. Check your connection before trying again.");}
 }
 
 let timovoPasswordRecoveryActive=false;
+window.timovoHandleNativeAuthUrl = async function(rawUrl){
+ try{
+  const callbackUrl=new URL(rawUrl);
+  const query=callbackUrl.searchParams;
+  const hash=new URLSearchParams(callbackUrl.hash.replace(/^#/,""));
+  const code=query.get("code");
+  let result;
+  if(code){result=await db.auth.exchangeCodeForSession(code);}
+  else{
+   const access_token=hash.get("access_token")||query.get("access_token");
+   const refresh_token=hash.get("refresh_token")||query.get("refresh_token");
+   if(!access_token||!refresh_token) return;
+   result=await db.auth.setSession({access_token,refresh_token});
+  }
+  if(result?.error) throw result.error;
+  if(query.get("type")==="recovery"||hash.get("type")==="recovery"){
+   timovoPasswordRecoveryActive=true;
+   document.getElementById("passwordResetPanel")?.classList.remove("hidden");
+   message("passwordResetMessage","Enter a new password for your TIMOVO account.");
+  }
+ }catch(error){
+  console.error("TIMOVO native authentication callback failed",error);
+  message("authMessage","The sign-in or recovery link could not be completed. Please request a fresh link and try again.");
+ }
+};
 async function updatePassword(){
  if(IS_DEPLOY_PREVIEW){message("passwordResetMessage","Development preview only. Password changes are disabled here.");return;}
  const password=document.getElementById("newPassword").value;
@@ -6211,7 +6236,7 @@ async function signInWithProvider(provider){
  const labels={google:"Google",facebook:"Facebook",x:"X","custom:tiktok":"TikTok"};
  message("authMessage","Signing in with "+(labels[provider]||"your social account")+"…");
  try{
-  const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin,scopes:provider==="facebook"?"email,public_profile":undefined}});
+  const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:timovoAuthRedirectUrl(),scopes:provider==="facebook"?"email,public_profile":undefined}});
   if(error)message("authMessage",(labels[provider]||"This provider")+" sign-in is unavailable. Check provider setup and try again.");
  }catch(_){message("authMessage","Social sign-in could not be started. Check provider setup and try again.");}
 }
@@ -17871,7 +17896,7 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
 <script id="timovo-installable-app-v1">
 (()=>{if(!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;document.body.appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
 </script>
-</body>
+<script src="native-app-links.js"></script>\n</body>
 </html>
 
 <!-- TIMOVO login-handoff preview validation -->
