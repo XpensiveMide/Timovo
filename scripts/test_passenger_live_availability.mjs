@@ -9,7 +9,7 @@ const script=html.slice(start,end);
 
 assert.match(script,/customer_find_nearby_drivers/);
 assert.match(script,/p_radius_m:5000/);
-assert.match(script,/const isCurrent\(\)=>active&&sequence===refreshSequence&&currentUser\?\.id===userId&&window\.timovoAccountRole==="passenger"/);
+assert.match(script,/const isCurrent=\(\)=>active&&sequence===refreshSequence&&currentUser\?\.id===userId&&window\.timovoAccountRole==="passenger"/);
 assert.match(script,/lat!==null/);
 assert.match(script,/lon!==null/);
 assert.match(script,/Number\(lat\)>=-90&&Number\(lat\)<=90/);
