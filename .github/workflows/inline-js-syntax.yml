@@ -5,6 +5,8 @@ on:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, fix/compliance-evidence-lifecycle]
     paths:
       - 'index.html'
+      - 'scripts/test_profile_save_handler.mjs'
+      - 'scripts/test_profile_persistence.mjs'
       - 'supabase/migrations/20261227053000_index_unread_notifications.sql'
       - 'scripts/test_passenger_communication.mjs'
       - 'scripts/test_passenger_notifications.mjs'
@@ -77,6 +79,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'scripts/test_profile_save_handler.mjs'
+      - 'scripts/test_profile_persistence.mjs'
       - 'supabase/migrations/20261227053000_index_unread_notifications.sql'
       - 'scripts/test_passenger_communication.mjs'
       - 'scripts/test_passenger_notifications.mjs'
@@ -190,6 +194,10 @@ jobs:
         run: node scripts/test_passenger_notifications.mjs
       - name: Test passenger chat and private voice notes
         run: node scripts/test_passenger_communication.mjs
+      - name: Test passenger profile save and refresh persistence
+        run: node scripts/test_profile_persistence.mjs
+      - name: Test isolated profile save handler and avatar persistence
+        run: node scripts/test_profile_save_handler.mjs
       - name: Prepare isolated passenger booking database
         env:
           PGPASSWORD: postgres
