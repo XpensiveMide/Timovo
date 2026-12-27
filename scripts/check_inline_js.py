@@ -61,7 +61,7 @@ def check_file(html_path):
             "passenger acceptance requires a vehicle registration plate": 'String(vehicle?.plate_number||"").trim().toUpperCase()',
             "passenger acceptance requires identifying vehicle details": "[vehicle.color,vehicle.make,vehicle.model,vehicle.vehicle_type].filter(Boolean).join(\" \")",
             "passenger acceptance displays an explicit confirmation": "window.confirm(",
-            "passenger confirmation includes the exact Naira fare": '"\\nFare: "+fareLabel',
+            "passenger confirmation includes the exact Naira fare": '"\nFare: "+fareLabel',
             "passenger confirmation includes the registration plate": '"\\nRegistration plate: "+confirmationPlate',
             "passenger acceptance still uses the guarded database RPC": 'db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id})',
         }
