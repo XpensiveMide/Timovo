@@ -16,6 +16,9 @@ FAIRFARE_READINESS = (
 FAIRFARE_SUPPLY_READINESS = (
     ROOT / "supabase/migrations/20261227032000_add_supply_counts_to_fairfare_readiness.sql"
 ).read_text(encoding="utf-8")
+OTP_CLAIM_MIGRATION = (
+    ROOT / "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
+).read_text(encoding="utf-8")
 OTP_FINALIZATION_CLAIM = (
     ROOT / "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
 ).read_text(encoding="utf-8")
@@ -75,6 +78,17 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         provider = FINALIZE_V2.index('https://api.paystack.co/transfer/finalize_transfer')
         self.assertLess(claim, provider)
         self.assertIn("remains locked for manual verification", FINALIZE_V2)
+
+    def test_v2_otp_finalization_uses_single_use_service_role_claim(self):
+        self.assertIn('admin.rpc("claim_driver_payout_otp_finalization"', FINALIZE_V2)
+        self.assertEqual(FINALIZE_V2.count('admin.rpc("claim_driver_payout_otp_finalization"'), 1)
+        claim = FINALIZE_V2.index('admin.rpc("claim_driver_payout_otp_finalization"')
+        finalize = FINALIZE_V2.index('const finalize=await fetch')
+        self.assertLess(claim, finalize)
+        self.assertIn("coalesce(auth.role(),'') <> 'service_role'", OTP_CLAIM_MIGRATION)
+        self.assertIn("where reference=p_reference and status='otp'", OTP_CLAIM_MIGRATION)
+        self.assertIn("set status='initiating'", OTP_CLAIM_MIGRATION)
+        self.assertIn("grant execute on function public.claim_driver_payout_otp_finalization(text) to service_role", OTP_CLAIM_MIGRATION)
 
     def test_v2_otp_finalization_is_test_only_and_uses_mfa_admin_queue(self):
         self.assertIn('if(keyMode!=="test")', FINALIZE_V2)
