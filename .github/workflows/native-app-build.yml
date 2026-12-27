@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'package.json'
+      - 'scripts/**'
       - 'capacitor.config.json'
       - 'www/**'
       - 'timovo-app-icon.svg'
@@ -46,6 +47,8 @@ jobs:
         run: npm run build:mobile
       - name: Generate Android project
         run: npx cap add android
+      - name: Configure native authentication callbacks
+        run: node scripts/configure-native-links.mjs
       - name: Sync TIMOVO app
         run: npx cap sync android
       - name: Build Android debug APK and unsigned release bundle
@@ -78,6 +81,8 @@ jobs:
         run: npm run build:mobile
       - name: Generate iOS project
         run: npx cap add ios
+      - name: Configure native authentication callbacks
+        run: node scripts/configure-native-links.mjs
       - name: Sync TIMOVO app
         run: npx cap sync ios
       - name: Install CocoaPods dependencies
