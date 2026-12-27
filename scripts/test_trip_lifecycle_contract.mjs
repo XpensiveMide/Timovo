@@ -23,12 +23,12 @@ assert.match(html, /Ask the passenger for the six-digit TIMOVO pickup code/);
 assert.match(html, /if\(!\/\^\\d\{6\}\$\//);
 assert.match(html, /type COMPLETE only if the passenger has safely reached the agreed destination/);
 assert.match(html, /p_booking_id: trip\.id, p_next_status: next, p_pickup_code: pickupCode/);
-assert.match(html, /updateError\|\|updateData\?\.ok===false/);
+assert.match(html, /if \(!updateError && updateData\?\.ok === false\)/);
 
 // Both passenger and driver workspaces reload the authoritative booking state
 // after actions rather than treating a local UI change as a completed trip.
 assert.match(html, /await loadDriverActiveTrips\(\)/);
-assert.match(html, /await loadPassengerBookings\(\)/);
+assert.match(html, /await loadBookings\(\)/);
 
 // Database implementation must enforce the state machine and PIN security.
 assert.match(migration, /status in \('completed','cancelled'\).*?delete from private\.timovo_booking_pickup_codes/is);
