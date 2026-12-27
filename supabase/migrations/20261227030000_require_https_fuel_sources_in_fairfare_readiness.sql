@@ -63,8 +63,8 @@ begin
     and f.source_url ~* '^https://'
     and f.observed_at >= now() - interval '72 hours'
     and f.observed_at <= now()
-    and f.verified_at >= now() - interval '72 hours';
-    and f.verified_at <= now()
+    and f.verified_at >= now() - interval '72 hours'
+    and f.verified_at <= now();
 
   select count(*)::integer into v_active_payout_recipients
   from public.driver_payout_recipients r
