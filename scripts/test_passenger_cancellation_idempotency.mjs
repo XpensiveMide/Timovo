@@ -14,6 +14,7 @@ for(const name of ["customer_cancel_pending_booking","customer_cancel_assigned_b
  assert.match(body,/timovo_session_is_active/);
 }
 assert.match(migration,/not exists\([\s\S]*?notification_type='driver_offer_closed'/);
+assert.equal((migration.match(/v_booking\.status='cancelled' and v_booking\.cancelled_by=v_customer_id/g)||[]).length,2);
 assert.match(html,/customer_cancel_pending_booking/);
 assert.match(html,/customer_cancel_assigned_booking/);
 console.log("Passenger cancellation retry safety and duplicate-notification checks passed.");
