@@ -23,6 +23,8 @@ Deno.serve(async(req:Request)=>{
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:recipient,error:recipientError}=await admin.from("driver_payout_recipients").select("recipient_code").eq("driver_id",row.driver_id).maybeSingle();
  if(recipientError||!recipient)return reply({error:"Verified payout recipient is unavailable"},409,origin);
+ const {data:otpClaimed,error:otpClaimError}=await admin.rpc("claim_driver_payout_otp_finalization",{p_reference:String(row.reference)});
+ if(otpClaimError||otpClaimed!==true)return reply({error:"This OTP transfer has already been claimed or is no longer eligible. Check Paystack and the transfer ledger before retrying."},409,origin);
  const finalize=await fetch("https://api.paystack.co/transfer/finalize_transfer",{method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},body:JSON.stringify({transfer_code:row.provider_transfer_code,otp}),signal:AbortSignal.timeout(12000)}).catch(()=>null);
  if(!finalize)return reply({error:"Paystack did not respond. Check the transfer status before retrying."},202,origin);
  const finalized=await finalize.json().catch(()=>({}));
