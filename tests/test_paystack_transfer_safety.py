@@ -12,6 +12,9 @@ CLAIM_MIGRATION = (
 FAIRFARE_READINESS = (
     ROOT / "supabase/migrations/20261227030000_require_https_fuel_sources_in_fairfare_readiness.sql"
 ).read_text(encoding="utf-8")
+FAIRFARE_SUPPLY_READINESS = (
+    ROOT / "supabase/migrations/20261227032000_add_supply_counts_to_fairfare_readiness.sql"
+).read_text(encoding="utf-8")
 
 
 class PaystackTransferSafetyTests(unittest.TestCase):
@@ -30,6 +33,16 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertEqual(FAIRFARE_READINESS.count("verified_at <= now()"), 1)
         self.assertEqual(FAIRFARE_READINESS.count("verified_at<=now()"), 1)
         self.assertIn("now() - interval '72 hours'", FAIRFARE_READINESS)
+
+    def test_fairfare_admin_readiness_reports_approved_vehicles_and_available_drivers(self):
+        self.assertIn("v_available_approved_drivers integer", FAIRFARE_SUPPLY_READINESS)
+        self.assertIn("v_approved_vehicles integer", FAIRFARE_SUPPLY_READINESS)
+        self.assertIn("d.is_available is true", FAIRFARE_SUPPLY_READINESS)
+        self.assertIn("v.verification_status", FAIRFARE_SUPPLY_READINESS)
+        self.assertIn("'available_approved_drivers', v_available_approved_drivers", FAIRFARE_SUPPLY_READINESS)
+        self.assertIn("'approved_vehicles', v_approved_vehicles", FAIRFARE_SUPPLY_READINESS)
+        self.assertIn("private.timovo_session_is_active()", FAIRFARE_SUPPLY_READINESS)
+        self.assertIn("coalesce(auth.jwt()->>'aal','aal1') <> 'aal2'", FAIRFARE_SUPPLY_READINESS)
 
     def test_key_mode_parser_rejects_unknown_and_malformed_keys(self):
         self.assertIn(r"/^sk_test_[A-Za-z0-9]+$/", MODE)
