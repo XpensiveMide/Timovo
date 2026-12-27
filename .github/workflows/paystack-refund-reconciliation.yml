@@ -24,6 +24,7 @@ on:
       - "supabase/functions/_shared/paystack-mode.ts"
       - "supabase/functions/_shared/paystack-mode_test.ts"
       - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/driver-payout-account/**"
       - "supabase/functions/deno.json"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/trip-payment-checkout/**"
@@ -87,6 +88,9 @@ jobs:
 
       - name: Type-check driver payout initiation Edge Function
         run: deno check --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/index.ts
+
+      - name: Type-check driver payout account Edge Function
+        run: deno check --config supabase/functions/deno.json supabase/functions/driver-payout-account/index.ts
 
       - name: Type-check driver payout OTP finalization Edge Function
         run: deno check --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout/index.ts
