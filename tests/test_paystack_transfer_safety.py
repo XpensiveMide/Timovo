@@ -176,5 +176,53 @@ class FairFareDriverProtectionTests(unittest.TestCase):
 
 
 
+
+PAYOUT_LEDGER = (ROOT / "supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text(encoding="utf-8")
+COMPENSATION_LEDGER = (ROOT / "supabase/migrations/20261223040000_driver_cancellation_compensation_ledger.sql").read_text(encoding="utf-8")
+PAYOUT_RECONCILIATION = (ROOT / "supabase/migrations/20261223062000_reconcile_trip_earnings_payouts.sql").read_text(encoding="utf-8")
+
+
+class DriverEarningsLedgerTests(unittest.TestCase):
+    def test_driver_ledger_separates_gross_fee_and_generated_net(self):
+        self.assertIn("gross_fare numeric(14,2)", PAYOUT_LEDGER)
+        self.assertIn("platform_fee numeric(14,2)", PAYOUT_LEDGER)
+        self.assertIn("driver_net numeric(14,2) generated always as (gross_fare-platform_fee)", PAYOUT_LEDGER)
+        self.assertIn("unique (booking_id)", PAYOUT_LEDGER)
+        self.assertIn("provider_status='success'", PAYOUT_LEDGER)
+
+    def test_only_verified_successful_settlement_can_create_earnings_record(self):
+        self.assertIn("coalesce(auth.role(),'') <> 'service_role'", PAYOUT_LEDGER)
+        self.assertIn("p_provider_status <> 'success'", PAYOUT_LEDGER)
+        self.assertIn("b.status='completed'", PAYOUT_LEDGER)
+        self.assertIn("b.driver_id=p_driver_id", PAYOUT_LEDGER)
+        self.assertIn("b.agreed_fare=p_gross_fare", PAYOUT_LEDGER)
+        self.assertIn("grant select on public.driver_payout_ledger to authenticated", PAYOUT_LEDGER)
+        self.assertIn("using (driver_id=auth.uid())", PAYOUT_LEDGER)
+
+    def test_trip_payout_requires_completed_trip_and_fully_paid_non_refunded_payment(self):
+        for required in (
+            "v_transfer.fare_quote_id is null",
+            "v_transfer.amount_kobo<>round(v_transfer.driver_net*100)::bigint",
+            "v_booking.status<>'completed'",
+            "v_booking.driver_id<>v_transfer.driver_id",
+            "v_payment.status<>'succeeded'",
+            "v_payment.amount_refunded<>0",
+            "v_payment.paid_at is null",
+            "record_verified_driver_cancellation_compensation",
+            "insert into public.driver_payout_ledger",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, PAYOUT_RECONCILIATION)
+
+    def test_reversals_are_audited_and_compensation_returns_to_unpaid_approved_state(self):
+        self.assertIn("create table if not exists public.driver_payout_reversals", PAYOUT_RECONCILIATION)
+        self.assertIn("set provider_status='reversed'", PAYOUT_RECONCILIATION)
+        self.assertIn("insert into public.driver_payout_reversals", PAYOUT_RECONCILIATION)
+        self.assertIn("set decision_status='approved',provider=null,provider_reference=null", PAYOUT_RECONCILIATION)
+        self.assertIn("decision_status='paid'", PAYOUT_RECONCILIATION)
+        self.assertIn("Only verified payment webhook may record compensation", COMPENSATION_LEDGER)
+        self.assertIn("decision_status='approved' and provider_reference is null", COMPENSATION_LEDGER)
+
+
 if __name__ == "__main__":
     unittest.main()
