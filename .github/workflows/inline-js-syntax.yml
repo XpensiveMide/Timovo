@@ -5,6 +5,7 @@ on:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, fix/compliance-evidence-lifecycle]
     paths:
       - 'index.html'
+      - 'supabase/migrations/20261227053000_index_unread_notifications.sql'
       - 'scripts/test_passenger_communication.mjs'
       - 'scripts/test_passenger_notifications.mjs'
       - 'supabase/tests/passenger_vehicle_approval_*.sql'
@@ -76,6 +77,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'supabase/migrations/20261227053000_index_unread_notifications.sql'
       - 'scripts/test_passenger_communication.mjs'
       - 'scripts/test_passenger_notifications.mjs'
       - 'supabase/tests/passenger_vehicle_approval_*.sql'
