@@ -5035,7 +5035,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
   </div>
   <div class="timovo-settings-head">
    <div><small>ONE ACCOUNT · ROLE-BASED ACCESS</small><h3>My TIMOVO Account</h3><p id="accountCommandDescription">A focused command centre for live operations, safety and platform health.</p></div>
-   <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
+   <button class="timovo-settings-signout" type="button" data-timovo-action="sign-out">Sign out</button>
   </div>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
   <button type="button" id="toggleSignInMethods" aria-expanded="false" onclick="toggleSignInMethods()">Sign-in methods</button>
@@ -6374,6 +6374,17 @@ document.getElementById("authEmailPrimary")?.addEventListener("click",()=>{
  if(timovoAuthMode==="login")void login();
  else void register();
 });
+
+// Use delegated capture-phase handling for sign-out so taps on nested button
+// content and later workspace re-renders cannot lose the action binding.
+document.addEventListener("click",event=>{
+ const button=event.target?.closest?.("[data-timovo-action='sign-out']");
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ if(button.disabled)return;
+ void logout();
+},true);
 
 async function logout(){
  const signOutButton=document.querySelector(".timovo-settings-signout");
