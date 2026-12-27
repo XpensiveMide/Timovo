@@ -376,7 +376,7 @@ class FairFareProviderAndEligibilityTests(unittest.TestCase):
                 self.assertIn("target_driver_earnings", source)
                 self.assertIn("fairfare_fuel_prices", source)
                 self.assertIn("verified_at", source)
-                self.assertIn("72 hours", source.lower())
+                self.assertIn("72 * 60 * 60 * 1000", source)
 
 if __name__ == "__main__":
     unittest.main()
