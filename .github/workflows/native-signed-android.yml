@@ -72,7 +72,7 @@ jobs:
       - name: Build signed Android App Bundle
         working-directory: android
         env:
-          TIMOVO_KEYSTORE_PATH: keystore/timovo-upload.jks
+          TIMOVO_KEYSTORE_PATH: ../keystore/timovo-upload.jks
           TIMOVO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           TIMOVO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           TIMOVO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
