@@ -122,7 +122,8 @@ class StorageSchemaBaselineTests(unittest.TestCase):
         sql = self.output.read_text(encoding="utf-8")
         self.assertIn("versioning_status", sql)
         self.assertIn("lifecycle_configuration", sql)
-        self.assertIn("quote_literal", sql)
+        self.assertIn("::jsonb", sql)
+        self.assertIn("rules", sql)
 
     def test_missing_database_url_fails_closed(self):
         env = self.base_env()
