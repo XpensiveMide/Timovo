@@ -56,6 +56,11 @@ jobs:
           node scripts/configure-android-signing.mjs
       - name: Build signed Android App Bundle
         working-directory: android
+        env:
+          TIMOVO_STORE_FILE: ${{ runner.temp }}/timovo-signing/upload-key.jks
+          TIMOVO_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TIMOVO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TIMOVO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew bundleRelease
       - uses: actions/upload-artifact@v4
         with:
@@ -108,7 +113,8 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' /dev/stdin <<< "$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision")")
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
           cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
           echo "TIMOVO_PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
           echo "TIMOVO_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
@@ -138,4 +144,4 @@ jobs:
         if: always()
         run: |
           security delete-keychain "$RUNNER_TEMP/timovo-signing.keychain-db" || true
-          rm -f "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/profile.mobileprovision"
+          rm -f "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/profile.plist"
