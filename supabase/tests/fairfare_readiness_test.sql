@@ -34,7 +34,7 @@ begin
   if jsonb_array_length(result->'fuel_coverage_gaps')<>0 then raise exception 'valid petrol and diesel coverage should have no gaps: %',result; end if;
 end $$;
 
--- Invalid or future evidence must not increase the trusted count.
+-- HTTP, missing URLs, short names, zero/NaN/infinite prices, and future observation or verification times must not increase the trusted count.
 insert into public.fairfare_fuel_prices(country,state,city,fuel_type,price_per_litre,currency,source_name,source_url,observed_at,verified_at)
 values
  ('Nigeria','Ekiti','Ado-Ekiti','petrol',700,'NGN','HTTP source','http://example.org/fuel',now(),now()),
