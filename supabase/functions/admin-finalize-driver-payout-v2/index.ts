@@ -57,8 +57,8 @@ Deno.serve(async(req:Request)=>{
   if(transfer.purpose==="cancellation_compensation"){
     if(!transfer.compensation_id)return reply({error:"Compensation transfer record is incomplete"},409,origin);
     const {data:comp,error:compError}=await admin.from("driver_cancellation_compensations")
-      .select("id,decision_status,amount,driver_id").eq("id",transfer.compensation_id).maybeSingle();
-    if(compError||!comp||comp.decision_status!=="approved"||comp.driver_id!==transfer.driver_id||Math.round(Number(comp.amount)*100)!==amountKobo)
+      .select("id,decision_status,amount,currency,driver_id").eq("id",transfer.compensation_id).maybeSingle();
+    if(compError||!comp||comp.decision_status!=="approved"||comp.currency!=="NGN"||comp.driver_id!==transfer.driver_id||Math.round(Number(comp.amount)*100)!==amountKobo)
       return reply({error:"Approved compensation amount and driver must still match before OTP finalization"},409,origin);
   }else if(transfer.purpose==="trip_earnings"){
     const grossKobo=Math.round(Number(transfer.gross_fare)*100);
@@ -80,7 +80,7 @@ Deno.serve(async(req:Request)=>{
       paymentError||!payment||payment.booking_id!==booking.id||payment.payer_id!==booking.customer_id||
       payment.provider!=="paystack"||payment.currency!=="NGN"||payment.status!=="succeeded"||
       Math.round(Number(payment.amount)*100)!==grossKobo||Number(payment.amount_refunded)!==0||
-      !payment.paid_at||!payment.provider_reference)
+      !payment.paid_at||typeof payment.provider_reference!=="string"||!payment.provider_reference.trim())
       return reply({error:"Completed trip and fully paid, non-refunded passenger payment must still match before OTP finalization"},409,origin);
   }else return reply({error:"Unsupported driver transfer purpose"},409,origin);
 
