@@ -7,6 +7,7 @@ IDENTITY = (ROOT / "supabase/functions/_shared/paystack-transfer-identity.ts").r
 HELPERS = (ROOT / "supabase/functions/admin-initiate-driver-payout/transfer_helpers.ts").read_text(encoding="utf-8")
 INITIATE = (ROOT / "supabase/functions/admin-initiate-driver-payout/index.ts").read_text(encoding="utf-8")
 FINALIZE_V2 = (ROOT / "supabase/functions/admin-finalize-driver-payout-v2/index.ts").read_text(encoding="utf-8")
+RECONCILE_PAYOUT = (ROOT / "supabase/functions/admin-reconcile-driver-payout/index.ts").read_text(encoding="utf-8")
 CLAIM_MIGRATION = (
     ROOT / "supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql"
 ).read_text(encoding="utf-8")
@@ -58,9 +59,28 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn(r"/^sk_live_[A-Za-z0-9]+$/", MODE)
         self.assertIn("return null;", MODE)
 
+    def test_locked_payout_reconciliation_is_mfa_gated_test_only_and_verifies_before_recording(self):
+        for required in (
+            'if(keyMode!=="test")',
+            'timovo_validate_active_session',
+            'admin_list_driver_payout_transfers',
+            'visible.status!=="initiating"',
+            'transfer.status!=="initiating"',
+            'matchesPaystackTransferIdentity(verified',
+            'admin.rpc("record_paystack_driver_transfer_event"',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, RECONCILE_PAYOUT)
+        self.assertNotIn('/transfer/finalize_transfer', RECONCILE_PAYOUT)
+        verify=RECONCILE_PAYOUT.index('/transfer/verify/')
+        record=RECONCILE_PAYOUT.index('admin.rpc("record_paystack_driver_transfer_event"')
+        self.assertLess(verify,record)
+        self.assertIn('status==="otp"', RECONCILE_PAYOUT)
+
     def test_admin_payout_queue_warns_on_locked_otp_transfers(self):
         self.assertIn('t.status==="initiating"', APP)
-        self.assertIn("Locked for manual Paystack reconciliation. Do not retry this transfer.", APP)
+        self.assertIn("Verify Paystack status", APP)
+        self.assertIn('db.functions.invoke("admin-reconcile-driver-payout"', APP)
 
     def test_admin_payout_queue_calls_the_hardened_otp_finalizer(self):
         self.assertIn('db.functions.invoke("admin-finalize-driver-payout-v2"', APP)
