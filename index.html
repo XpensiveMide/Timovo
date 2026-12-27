@@ -18148,8 +18148,14 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
    if(role==="driver"&&["driverOpenBookings","driverWeeklyGoals"].includes(item.target)){
     document.getElementById("driverDashboard")?.classList.remove("hidden");
     target.scrollIntoView({behavior:"smooth",block:"start"});
-   }else if(typeof openAccountSection==="function")openAccountSection(item.target);
-   else{target.classList.remove("hidden");target.scrollIntoView({behavior:"smooth",block:"start"});}
+   }else{
+    const isHidden=target.classList.contains("hidden")||target.hidden;
+    if(isHidden&&typeof openAccountSection==="function")openAccountSection(item.target);
+    else{
+     const details=target.closest("details");if(details)details.open=true;
+     target.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+   }
   }
   nav.querySelectorAll("button").forEach(b=>b.removeAttribute("aria-current"));
   button.setAttribute("aria-current","page");
