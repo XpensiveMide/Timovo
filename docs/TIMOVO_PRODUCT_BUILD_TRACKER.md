@@ -219,3 +219,11 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Rechecked all 12 configured admin destinations against the current HTML element IDs; no missing target IDs were found.
 - This verifies navigation target wiring in source only. It does not verify panel permissions, data loading, or admin workflows in a browser/device.
 - Commit: `a42701f8dcddfc8b09d387e8f70c941a03e3af36`.
+
+## Workspace navigation accessibility refinement — 27 December 2026
+- The More trigger now declares the ID of its controlled menu.
+- Secondary navigation selections now receive the same `aria-current="page"` state as primary destinations.
+- Escape closes the open More menu and returns keyboard focus to its trigger.
+- Source recheck: menuHasStableId=true; triggerControlsMenu=true; secondaryButtonsTrackCurrent=true; escapeRestoresFocus=true.
+- This remains source-level validation; screen-reader and physical-device verification are still required.
+- Commit: `fce7e3079a23e2f328f4b28d5d4fe50eaa140e5e`.
