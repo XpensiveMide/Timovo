@@ -37,4 +37,5 @@ assert.match(html,/passengerVehicleApprovalEnabled&&bookingStatus==="arrived"/);
 assert.match(html,/bookingStatus==="arrived"/);
 assert.match(html,/Vehicle approval history/);
 assert.match(html,/When your driver arrives, check the driver's face/);
+assert.match(html,/Do not board; contact TIMOVO support and wait for a verified replacement/);
 console.log("Passenger vehicle approval static regression checks passed.");
