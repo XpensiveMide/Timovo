@@ -193,6 +193,7 @@ No feature is considered complete because a button, database column, mock-up or 
 
 
 ## Latest implementation notes — 27 December 2026
+- Driver-application handoff now retains the user's session intent until the dedicated application panel is actually present; a temporary missing panel no longer silently consumes the intent. Preview verification remains outstanding.
 - Corrected account-section navigation so tapping an already-open destination keeps it open instead of hiding it; navigation now behaves as an idempotent "open destination" action. Preview verification remains outstanding.
 - Sign-out button now uses delegated capture-phase handling so the action remains bound across mobile taps and account-workspace re-renders. Device verification remains outstanding.
 - Fixed the signed-in passenger driver-recruitment path: it now reveals the dedicated driver application entry panel before loading the application, rather than revealing the full driver dashboard while the application form itself remains hidden.
