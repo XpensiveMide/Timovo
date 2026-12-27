@@ -8,7 +8,7 @@ begin
     insert into public.trip_messages(booking_id,sender_id,body,created_at)
     values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','  passenger message '||i||'  ','2000-01-01');
   end loop;
-  select min(created_at),min(body) into v_created from public.trip_messages
+  select min(created_at) into v_created from public.trip_messages
   where booking_id='20000000-0000-4000-8000-000000000001' and sender_id='10000000-0000-4000-8000-000000000001';
   if v_created<now()-interval '5 seconds' then raise exception 'Client must not be able to spoof an old message timestamp'; end if;
   if exists(select 1 from public.trip_messages where booking_id='20000000-0000-4000-8000-000000000001' and body like ' %') then
