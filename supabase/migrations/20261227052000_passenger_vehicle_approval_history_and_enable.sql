@@ -29,6 +29,27 @@ create trigger booking_vehicle_approval_events_immutable
 before update or delete on public.booking_vehicle_approval_events
 for each row execute function private.timovo_reject_vehicle_approval_event_mutation();
 
+create or replace function public.customer_passenger_vehicle_approval_is_enabled()
+returns boolean
+language plpgsql
+security definer
+set search_path=pg_catalog
+as $function$
+declare
+  v_user uuid:=auth.uid();
+begin
+  if v_user is null or not private.timovo_session_is_active()
+    or not exists(select 1 from public.profiles p where p.id=v_user and p.role='customer')
+    or exists(select 1 from public.drivers d where d.id=v_user)
+    or exists(select 1 from public.admin_users a where a.user_id=v_user) then
+    raise exception 'Only an active passenger session can check this feature' using errcode='42501';
+  end if;
+  return private.timovo_passenger_vehicle_approval_enabled();
+end;
+$function$;
+revoke all on function public.customer_passenger_vehicle_approval_is_enabled() from public,anon;
+grant execute on function public.customer_passenger_vehicle_approval_is_enabled() to authenticated;
+
 create or replace function public.customer_review_assigned_vehicle(
   p_booking_id uuid,
   p_decision text
