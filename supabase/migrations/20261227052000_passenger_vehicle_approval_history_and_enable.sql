@@ -1,6 +1,7 @@
 -- Preserve every passenger vehicle decision and activate the approval gate only with the matching UI.
 create table if not exists public.booking_vehicle_approval_events (
   id uuid primary key default gen_random_uuid(),
+  event_sequence bigint generated always as identity unique,
   booking_id uuid not null references public.bookings(id) on delete cascade,
   customer_id uuid not null references auth.users(id) on delete cascade,
   driver_id uuid not null references public.drivers(id) on delete cascade,
@@ -9,7 +10,7 @@ create table if not exists public.booking_vehicle_approval_events (
   decided_at timestamptz not null default now()
 );
 create index if not exists booking_vehicle_approval_events_booking_time_idx
-  on public.booking_vehicle_approval_events(booking_id,decided_at,id);
+  on public.booking_vehicle_approval_events(booking_id,event_sequence);
 alter table public.booking_vehicle_approval_events enable row level security;
 revoke all on public.booking_vehicle_approval_events from public,anon,authenticated,service_role;
 
@@ -154,7 +155,7 @@ begin
     'decision',e.decision,'decided_at',e.decided_at,
     'driver_name',p.full_name,'vehicle_make',v.make,'vehicle_model',v.model,
     'vehicle_color',v.color,'plate_number',v.plate_number
-  ) order by e.decided_at,e.id),'[]'::jsonb)
+  ) order by e.event_sequence),'[]'::jsonb)
   into v_events
   from public.booking_vehicle_approval_events e
   join public.profiles p on p.id=e.driver_id
