@@ -10,6 +10,8 @@ on:
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/admin-finalize-driver-payout/**"
       - "supabase/functions/admin-finalize-driver-payout-v2/**"
+      - "tests/test_paystack_transfer_safety.py"
+      - "tests/test_paystack_transfer_safety.py"
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/functions/_shared/paystack-mode.ts"
       - "supabase/functions/_shared/paystack-mode_test.ts"
