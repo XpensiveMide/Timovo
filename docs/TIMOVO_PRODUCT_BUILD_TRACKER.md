@@ -241,3 +241,5 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - If the fresh read fails or differs, the UI reports that persistence could not be verified rather than claiming the profile was saved.
 - Commit: `707d92b8839cce790b17cb21b3052c593273df87`.
 - This is a source-level safeguard; real Supabase policy behaviour and iPhone/Android refresh persistence still require preview/device testing.
+
+- Profile regression harness updated to model the new post-update `profiles` read and now includes stale-read and read-failure cases. The previous CI failure was a test-double gap (the mock supported `update()` but not the new verification `select()` read); this harness has been corrected in commit `874383a365811c3628d0f6ff36b52296293ec68a`. Awaiting a fresh CI run before treating this as validated.
