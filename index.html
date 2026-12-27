@@ -8600,15 +8600,20 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
  card.appendChild(identityCheck);
  let savedVehicleDecision=null;
  let vehicleApprovalHistory=[];
+ let passengerVehicleApprovalEnabled=false;
  if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&["accepted","arrived","in_progress","completed"].includes(bookingStatus)&&data.vehicle_verified===true){
   try{
-   const {data:decisionData,error:decisionReadError}=await db.rpc("customer_get_assigned_vehicle_decision",{p_booking_id:bookingId});
-   if(!decisionReadError)savedVehicleDecision=decisionData;
-   const {data:historyData,error:historyError}=await db.rpc("customer_get_assigned_vehicle_decision_history",{p_booking_id:bookingId});
-   if(!historyError&&Array.isArray(historyData?.events))vehicleApprovalHistory=historyData.events;
+   const {data:enabledData,error:enabledError}=await db.rpc("customer_passenger_vehicle_approval_is_enabled");
+   passengerVehicleApprovalEnabled=!enabledError&&enabledData===true;
+   if(passengerVehicleApprovalEnabled){
+    const {data:decisionData,error:decisionReadError}=await db.rpc("customer_get_assigned_vehicle_decision",{p_booking_id:bookingId});
+    if(!decisionReadError)savedVehicleDecision=decisionData;
+    const {data:historyData,error:historyError}=await db.rpc("customer_get_assigned_vehicle_decision_history",{p_booking_id:bookingId});
+    if(!historyError&&Array.isArray(historyData?.events))vehicleApprovalHistory=historyData.events;
+   }
   }catch(_){}
  }
- if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&bookingStatus==="arrived"&&data.vehicle_verified===true&&![ "approved","rejected" ].includes(savedVehicleDecision?.decision)){
+ if(passengerVehicleApprovalEnabled&&bookingStatus==="arrived"&&data.vehicle_verified===true&&![ "approved","rejected" ].includes(savedVehicleDecision?.decision)){
   const approvalPanel=document.createElement("section");
   approvalPanel.className="offeritem";
   approvalPanel.style.cssText="margin-top:10px;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px";
@@ -8649,12 +8654,12 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
   };
   approvalPanel.append(approvalTitle,approvalCopy,approveVehicle,rejectVehicle,approvalStatus);
   card.appendChild(approvalPanel);
- }else if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&bookingStatus==="accepted"&&data.vehicle_verified===true&&!savedVehicleDecision?.decision){
+ }else if(passengerVehicleApprovalEnabled&&bookingStatus==="accepted"&&data.vehicle_verified===true&&!savedVehicleDecision?.decision){
   const waiting=document.createElement("p");waiting.className="muted";
   waiting.textContent="When your driver arrives, check the driver's face and the exact vehicle colour, make, model and plate. You must approve this vehicle before the trip can start.";
   card.appendChild(waiting);
  }
- if(vehicleApprovalHistory.length>1){
+ if(passengerVehicleApprovalEnabled&&vehicleApprovalHistory.length>1){
   const historyPanel=document.createElement("details");
   const historySummary=document.createElement("summary");historySummary.textContent="Vehicle approval history ("+vehicleApprovalHistory.length+")";
   const historyList=document.createElement("div");historyList.className="muted";
