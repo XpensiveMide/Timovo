@@ -236,7 +236,7 @@ class DriverPayoutPreparationTests(unittest.TestCase):
         self.assertIn("auth.jwt()->>'aal','aal1')<>'aal2'", PAYOUT_PREPARATION)
         self.assertIn("admin_prepare_trip_earnings_payout", PAYOUT_PREPARATION)
         self.assertNotIn("api.paystack.co/transfer", PAYOUT_PREPARATION)
-        self.assertIn("status='prepared'", PAYOUT_PREPARATION)
+        self.assertIn("'NGN','prepared','paystack'", PAYOUT_PREPARATION)
 
     def test_preparation_requires_unique_completed_trip_payment_and_fare_quote(self):
         for required in (
@@ -244,7 +244,7 @@ class DriverPayoutPreparationTests(unittest.TestCase):
             "v_booking.currency<>'NGN'",
             "A trip-earnings payout has already been prepared",
             "A payout ledger entry already exists",
-            "v_offer.status='accepted'",
+            "o.status='accepted'",
             "q.consumed_offer_id=v_offer.id",
             "v_success_count<>1",
             "v_payment.amount_refunded<>0",
