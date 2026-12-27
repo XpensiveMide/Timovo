@@ -1,21 +1,31 @@
-# TIMOVO full release integration
+# TIMOVO release integration
 
-Target: one complete TIMOVO website, Android app and iOS app, using the existing Cloudflare Pages and Supabase production system. This branch is integration only; do not deploy it or apply database migrations without explicit production approval.
+Target: one TIMOVO transport platform with the existing Cloudflare Pages website and Android app using the same Supabase project and account system.
 
-## Verified baseline
-Production main includes the public driver registration wording update (32e09f9d5b24515cf0c1989d4352cafa2e555042). All seven readiness PRs were individually mergeable when inspected, contrary to the earlier report. They share an older base; integrating them sequentially may create overlapping changes. Never overwrite newer main with stale branch content.
+## Current verified state
+- Production website: https://timovo.pages.dev/ — latest production deployment was confirmed successful.
+- Public driver registration CTA is present on production main.
+- Android debug APK and unsigned AAB compile successfully with Java 21 in GitHub Actions.
+- Android app ID: `com.timovo.app`; the current Capacitor shell loads `https://timovo.pages.dev/`.
+- Integration branch: `integration/full-release-candidate`; draft PR #135 is not merged.
+- All 18 workflows on the Android build commit passed. The subsequent integration validation passed its Paystack helper, source regression and isolated parcel database checks.
+- No production database migrations or Edge Function deployments were performed.
+- iOS development, signing and App Store preparation are paused.
 
-## Integration order
-1. Preserve current production homepage and Cloudflare URL. Remove stale Netlify references when integrating native changes.
-2. Integrate account/profile and native mobile work, then payments, booking, parcel, recovery and privacy work; resolve shared files against the latest integration branch.
-3. Run all regression workflows and inspect failures; do not assume branch CI applies to combined code.
-4. Verify isolated acceptance data and real-device account/booking flows. Never use production customer data for testing.
-5. Confirm Supabase auth callback allowlist and canonical URL before native authentication release.
-6. Verify release signing, store listing, privacy disclosures, support contact, account deletion, and store testing/review requirements.
-7. Keep unapproved transport operations and live payments disabled; public account registration and driver applications are separate from ride activation.
+## Work sequence
+1. Keep the Cloudflare Pages production site available and preserve existing accounts and data.
+2. Finish Android app loading, authentication, profile, driver registration, booking and location acceptance on a real Android device.
+3. Create a signed Android release AAB using GitHub Actions secrets; run internal testing in Google Play Console.
+4. Complete website and Android operational/legal acceptance before enabling real rides or live payments.
+5. Review each candidate database migration against the actual production schema before any separately approved production migration.
+6. Merge and deploy only after the full candidate is reviewed and production compatibility is established.
 
-## Store blockers
-Android requires secure release signing and Google Play testing/review. iOS requires Apple Developer membership, signing and App Store review. No credentials belong in source or chat. Unsigned CI builds are not store submissions.
+## Store and operations gates
+- Unsigned CI artifacts are not Play Store submissions.
+- Android requires a signed AAB, real-device testing, store listing and Google Play review.
+- Driver registration is not the same as approval to dispatch. Verify drivers, vehicles, insurance, permits, support and emergency response before enabling rides in any city.
+- Keep live payment processing and driver payouts disabled until separately verified and approved.
+- Do not claim public ride operations or app-store availability until the corresponding approvals and evidence exist.
 
-## Release evidence
-Record exact integration commit, workflow URLs, device results, migration review, and store status before promotion. No public launch claim without verified deployment and store evidence.
+## iOS
+Paused. Do not run iOS builds, request Apple signing credentials, or let iOS work delay Android or website completion.
