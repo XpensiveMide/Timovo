@@ -5294,12 +5294,9 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <div class="field">
 <label>VEHICLE / DELIVERY</label>
 <select id="vehicle">
-<option>Motorcycle</option>
 <option>Economy car</option>
 <option>Comfort car</option>
 <option>Executive car</option>
-<option>Van</option>
-<option>Truck</option>
 </select>
 </div>
 </div>
@@ -7186,7 +7183,11 @@ document.querySelectorAll(".service").forEach(button=>{
   const vehicleField=document.getElementById("vehicle");
   const isMotorcycleParcel=selectedService==="express";
   parcelFields?.classList.toggle("hidden",!isMotorcycleParcel);
-  if(vehicleField){vehicleField.disabled=isMotorcycleParcel;if(isMotorcycleParcel)vehicleField.value="Motorcycle";}
+  if(vehicleField){
+   vehicleField.disabled=isMotorcycleParcel;
+   if(isMotorcycleParcel)vehicleField.value="Motorcycle";
+   else if(!["Economy car","Comfort car","Executive car"].includes(vehicleField.value))vehicleField.value="Economy car";
+  }
   updateCoverageNote();
  });
 });
@@ -7281,7 +7282,9 @@ async function interpretSmartBooking(overridePrompt){
   const service=booking.service||"ride";selectedService=service;
   document.querySelectorAll(".service").forEach(serviceButton=>{const active=serviceButton.dataset.service===service;serviceButton.classList.toggle("active",active);serviceButton.setAttribute("aria-pressed",String(active));});
   document.getElementById("formTitle").textContent=messages[service]||"Book your journey";
-  if(booking.vehicle)document.getElementById("vehicle").value=booking.vehicle;
+  const vehicleField=document.getElementById("vehicle");
+  if(service==="express"){vehicleField.value="Motorcycle";vehicleField.disabled=true;}
+  else{vehicleField.disabled=false;vehicleField.value=["Economy car","Comfort car","Executive car"].includes(booking.vehicle)?booking.vehicle:"Economy car";}
   updateCoverageNote();
   const pickupMatches=nationalLocations.filter(item=>booking.pickup.toLowerCase().includes(item.city.toLowerCase())).sort((a,b)=>b.city.length-a.city.length);
   const pickupCity=pickupMatches.length&&(!pickupMatches[1]||pickupMatches[0].city.length>pickupMatches[1].city.length)?pickupMatches[0]:null;
