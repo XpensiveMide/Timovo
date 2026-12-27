@@ -60,5 +60,14 @@ create table public.bookings(
   customer_offer numeric,
   scheduled_at timestamptz,
   status text not null default 'pending',
-  driver_id uuid
+  driver_id uuid,
+  vehicle_id uuid,
+  agreed_fare numeric
+);
+create table public.driver_offers(
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id),
+  driver_id uuid not null,
+  offered_fare numeric not null,
+  vehicle_id uuid not null
 );
