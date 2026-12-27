@@ -60,6 +60,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.guard_dispatch_service_area_approval() from public, anon, authenticated;
+
 drop trigger if exists timovo_guard_driver_offer_service_area on public.driver_offers;
 create trigger timovo_guard_driver_offer_service_area
 before insert on public.driver_offers
