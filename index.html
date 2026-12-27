@@ -5162,6 +5162,8 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 </section>
   <section class="panel hidden" id="notificationPanel">
   <h2>Notifications <span id="notificationUnread" class="pill" aria-live="polite" aria-atomic="true">0 unread</span></h2>
+  <p id="notificationRealtimeStatus" class="muted" role="status" aria-live="polite" style="font-size:11px;margin:4px 0 8px">Connecting live notifications…</p>
+  <p class="muted" style="font-size:10px;margin:0 0 10px">Live updates work while TIMOVO is open. Background push notifications are not enabled yet.</p>
   <div id="notificationActions" class="timovo-notification-actions"></div>
   <div id="notificationList" aria-live="polite" aria-relevant="additions text"><p class="muted">Your updates will appear here.</p></div>
 </section>
@@ -7824,13 +7826,19 @@ async function loadNotificationsInternal() {
  const isCurrent=()=>loadId===latestNotificationsLoad&&currentUser?.id===userId&&window.timovoAccountRole===role;
  panel.classList.remove("hidden");
  list.textContent="Loading notifications...";
- let result;
+ let result,unreadResult;
  try{
-  result=await db.from("notifications")
-   .select("id,title,body,notification_type,booking_id,read_at,created_at")
-   .eq("user_id",userId)
-   .order("created_at",{ascending:false})
-   .limit(50);
+  [result,unreadResult]=await Promise.all([
+   db.from("notifications")
+    .select("id,title,body,notification_type,booking_id,read_at,created_at")
+    .eq("user_id",userId)
+    .order("created_at",{ascending:false})
+    .limit(50),
+   db.from("notifications")
+    .select("id",{count:"exact",head:true})
+    .eq("user_id",userId)
+    .is("read_at",null)
+  ]);
  }catch(_){
   if(!isCurrent())return;
   list.textContent="Notifications could not be reached. Check your connection and refresh.";
@@ -7841,17 +7849,17 @@ async function loadNotificationsInternal() {
  const {data,error}=result;
  if(error){list.textContent="Notifications are temporarily unavailable. Check your connection and refresh.";unread.textContent="Unread count unavailable";return;}
  const notificationRows=data||[];
- const count=notificationRows.filter(n=>!n.read_at).length;
- const notificationScope=notificationRows.length===50?"in the latest 50":"";
- unread.textContent=count+" unread "+notificationScope;
- unread.setAttribute("aria-label",count+" unread notifications "+(notificationRows.length===50?"among the latest 50 loaded":""));
+ const countAvailable=!unreadResult.error&&Number.isFinite(Number(unreadResult.count));
+ const count=countAvailable?Number(unreadResult.count):null;
+ unread.textContent=countAvailable?count+" unread":"Unread count unavailable";
+ unread.setAttribute("aria-label",countAvailable?count+" unread notifications across your account":"Unread notification count unavailable");
  if(actions){
   actions.replaceChildren();
-  if(count>0){
+  if(countAvailable&&count>0){
    const markAll=document.createElement("button");
    markAll.type="button";markAll.className="secondary";
    markAll.textContent="Mark all as read";
-   markAll.setAttribute("aria-label","Mark all "+count+" notifications as read");
+   markAll.setAttribute("aria-label","Mark all unread notifications as read");
    markAll.onclick=async()=>{
     if(!isCurrent())return;
     markAll.disabled=true;markAll.textContent="Updating…";
@@ -7875,7 +7883,7 @@ async function loadNotificationsInternal() {
  if(!notificationRows.length){list.innerHTML="<p class='muted'>No notifications yet. Booking and trip updates will appear here.</p>";return;}
  // Keep unread items visible first, with newest items first inside each group.
  notificationRows.sort((a,b)=>Number(!!a.read_at)-Number(!!b.read_at)||Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
- const orderingNote=document.createElement("p");orderingNote.className="muted";orderingNote.textContent=count>0?"Unread updates are shown first.":"Showing your latest updates.";
+ const orderingNote=document.createElement("p");orderingNote.className="muted";orderingNote.textContent="Showing your latest 50 updates, with unread items first.";
  list.appendChild(orderingNote);
  notificationRows.forEach(n=>{
   const card=document.createElement("article");card.className="bookingitem";
