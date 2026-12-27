@@ -6018,8 +6018,20 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   if(error){status.textContent=error.code==="23505"?"That phone number is already linked to another TIMOVO account. Use a different number or leave it blank.":"Your profile could not be saved. Check your connection and try again.";return;}
   if(!savedProfile||savedProfile.id!==profileUserId){status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again.";return;}
   if((savedProfile.avatar_url||"")!==avatarUrl){status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again.";return;}
+  // Confirm persistence with a fresh database read, not only the update response.
+  // This catches policy/trigger or replication issues before showing a success state.
+  const {data:verifiedProfile,error:verificationError}=await db.from("profiles")
+   .select("id,full_name,phone,avatar_url").eq("id",profileUserId).maybeSingle();
+  if(!isProfileContextCurrent())return;
+  if(verificationError||!verifiedProfile||verifiedProfile.id!==profileUserId||
+     (verifiedProfile.full_name||"")!==(savedProfile.full_name||"")||
+     (verifiedProfile.phone||"")!==(savedProfile.phone||"")||
+     (verifiedProfile.avatar_url||"")!==(savedProfile.avatar_url||"")){
+   status.textContent="TIMOVO received your profile update but could not verify the saved details with a fresh read. Refresh your profile before trying again.";
+   return;
+  }
 
-  currentProfileAvatarUrl=savedProfile.avatar_url||"";
+  currentProfileAvatarUrl=verifiedProfile.avatar_url||"";
   // The profiles row is the canonical source for editable profile details.
   // Avoid a second Auth metadata write: USER_UPDATED triggers a full account
   // refresh while this save handler is still completing its dashboard update.
