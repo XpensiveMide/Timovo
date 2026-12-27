@@ -11,7 +11,7 @@ assert.match(card[0], /aria-disabled="true"/, "disabled service must be announce
 assert.match(card[0], /Available after licensing and safety approvals/,
   "customer-facing reason for the service gate must be visible");
 assert.match(html,
-  /if\(selectedService==="express"\)\{\s*message\("bookingMessage","TIMOVO Express is not accepting bookings yet\./,
+  /if\(selectedService==="express"\)\{message\("bookingMessage","TIMOVO Express is not accepting bookings yet\./,
   "booking submission must fail closed if Express is selected programmatically");
 console.log("PASS: Express service card is disabled");
 console.log("PASS: accessible disabled state and approval explanation are present");
