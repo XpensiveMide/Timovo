@@ -56,18 +56,29 @@ Preparation for all markets can proceed in parallel, but operational activation 
 
 ## National courier / parcel delivery gate
 
-### Current published NIPOST CLRD position
-- CLRD's current licensing page says any individual or company operating a courier, express-delivery or logistics service in Nigeria requires a CLRD licence, regardless of business size or transport mode. It cites section 45 of the Nigerian Postal Service Act and the Courier and Logistics Services (Operations) Regulations 2020. https://clrd.nipost.gov.ng/courier-license
-- The Special SME category is limited to businesses whose primary business is something other than courier/logistics, using no more than five motorcycles to deliver their own goods to their own customers. The page explicitly says it does not authorize third-party courier/logistics services for a fee. TIMOVO's marketplace parcel-delivery model should therefore not assume it qualifies for Special SME. https://clrd.nipost.gov.ng/license-categories
-- The published Regional category is for operations within one geopolitical zone and requires a verifiable operational office in that zone. Ekiti, Ondo and Lagos are all in the South-West geopolitical zone, so Regional is a plausible category to ask CLRD about for the first-wave geography—but only CLRD can confirm the category and exact scope for TIMOVO's operating model. It does not replace state/local transport approvals. https://clrd.nipost.gov.ng/license-categories
-- CLRD's published new-licence fees are International ₦20,000,000; National ₦3,000,000; Regional ₦2,000,000; State/Special SME ₦250,000. The application procedure separately describes a ₦20,000 non-refundable application fee via Remita. These are published figures, not a payment instruction or a final determination of TIMOVO's category. Do not pay or submit an application until the correct category, total charges, required share capital/bond, office, insurance and supporting documents are confirmed in writing. https://clrd.nipost.gov.ng/license-application
-- The published application checklist includes CAC incorporation with courier/logistics business object, office/warehouse evidence, business plan, goods-in-transit insurance, minimum share capital or bond, sample waybills/receipts/labels, tax/audited accounts where applicable, director affidavits and staff training evidence. The same page lists customer-care/complaints handling, daily shipment records, prohibited/restricted goods, tariffs and ongoing insurance as operating conditions. Confirm applicability and current amounts directly with CLRD before spending. https://clrd.nipost.gov.ng/license-application
+### Written CLRD response received — 23 December 2026
 
-### TIMOVO's current status
-- TIMOVO sent CLRD a written request for guidance on the correct category for third-party motorcycle parcel delivery and the geographic scope for Ekiti, Ondo and Lagos.
-- No reply was found in the connected Gmail search as of 23 December 2026. The sent request is not an approval or licence.
-- Since the published Regional licence fee is substantial and TIMOVO currently has no launch budget, do not initiate paid application steps or promise a courier launch date. Continue no-cost preparation, obtain written classification and cost requirements first.
-- Keep third-party parcel dispatch blocked until the applicable NIPOST licence and all state/local permissions, insurance, rider requirements and operating procedures are verified.
+The connected TIMOVO Gmail account contains a reply from `clrd@nipost.gov.ng` on the thread **“Request for written licensing guidance for TIMOVO ride-hailing and motorcycle parcel delivery”**. Treat this as written regulatory guidance to verify through CLRD's published contact channels; it is not a licence, permit or legal opinion.
+
+CLRD's response states:
+
+- For the proposed four-market model covering Ekiti, Ondo, Lagos and the FCT, TIMOVO requires a **National CLRD licence** for its third-party motorcycle parcel-delivery service.
+- The response lists **₦10 million minimum share capital**, office facilities in at least six states representing the six geopolitical zones, goods-in-transit insurance and applicable bond requirements.
+- Published charges stated in the response: **₦20,000 application fee** and **₦3,000,000 National licence fee**.
+- Before approval, TIMOVO may continue software development and preliminary recruitment. It must **not commence paid delivery operations or accept parcels for delivery** before obtaining the required licence.
+- Passenger ride-hailing is regulated by the relevant state and FCT transport authorities; courier and parcel delivery falls under CLRD/NIPOST.
+- Riders and motorcycles must be documented and verified; the operating model must support waybills, proof of delivery, complaints, tracking and shipment records.
+
+The response is based on TIMOVO's stated four-market scope. It does **not** confirm whether a pilot restricted to Ekiti State alone could use a State licence. Obtain that answer in writing before considering a parcel pilot. Also confirm the exact licence category, current fees, bond, capital and office requirements directly with CLRD before any payment or application.
+
+### Current decision
+
+- Keep all paid third-party parcel delivery and parcel acceptance disabled.
+- Do not assume the Special SME category applies: CLRD's published category description limits it to delivery of a business's own goods to its own customers, not third-party courier services for a fee.
+- A Regional category must not be assumed to cover the proposed four-market plan; CLRD explicitly stated that the four-market plan requires a National licence.
+- Given TIMOVO's current no-budget position and the National licence requirements, continue no-cost software development and preliminary recruitment only. Do not pay the application fee, licence fee, bond or capital commitments now.
+- Keep passenger ride-hailing separate from courier licensing. Obtain written operating-permit guidance from Ekiti State for Ado-Ekiti and Ondo State before activating paid passenger trips.
+- If CLRD later confirms a lawful State-only parcel path in writing, reassess it then. Until then, parcel delivery remains a later phase.
 
 ## Technical and operational release gates
 
