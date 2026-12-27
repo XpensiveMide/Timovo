@@ -20,9 +20,17 @@ class AuthTriggerBaselineTests(unittest.TestCase):
         self.assertEqual(sql.count("CREATE TRIGGER"), 3)
         self.assertNotIn("auth.users (", sql)
 
-    def test_rejects_wrong_function_schema(self):\n        rows = [\n            {"trigger_name": name, "function_name": function, "function_schema": "other" if name == "on_auth_user_created" else "public"}\n            for name, function in MODULE.EXPECTED.items()\n        ]\n        with self.assertRaisesRegex(RuntimeError, "mismatched"):\n            MODULE.build_trigger_sql(rows)\n\n    def test_rejects_missing_or_unexpected_trigger(self):
+    def test_rejects_wrong_function_schema(self):
         rows = [
-            {"trigger_name": name, "function_name": function}
+            {"trigger_name": name, "function_name": function, "function_schema": "other" if name == "on_auth_user_created" else "public"}
+            for name, function in MODULE.EXPECTED.items()
+        ]
+        with self.assertRaisesRegex(RuntimeError, "mismatched"):
+            MODULE.build_trigger_sql(rows)
+
+    def test_rejects_missing_or_unexpected_trigger(self):
+        rows = [
+            {"trigger_name": name, "function_name": function, "function_schema": "public"}
             for name, function in MODULE.EXPECTED.items()
             if name != "on_auth_user_created"
         ]
