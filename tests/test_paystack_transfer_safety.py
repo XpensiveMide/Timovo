@@ -70,6 +70,8 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn("where reference=p_reference", OTP_FINALIZATION_CLAIM)
         self.assertIn("and status='otp'", OTP_FINALIZATION_CLAIM)
         self.assertIn("set status='initiating'", OTP_FINALIZATION_CLAIM)
+        self.assertIn("updated_at=pg_catalog.now()", OTP_FINALIZATION_CLAIM)
+        self.assertIn("return found;", OTP_FINALIZATION_CLAIM)
         self.assertIn("auth.role()", OTP_FINALIZATION_CLAIM)
         self.assertIn("'service_role'", OTP_FINALIZATION_CLAIM)
         self.assertIn("revoke all on function", OTP_FINALIZATION_CLAIM)
