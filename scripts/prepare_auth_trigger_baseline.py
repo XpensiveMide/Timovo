@@ -35,7 +35,8 @@ WHERE n.nspname = 'auth'
 
 
 def build_trigger_sql(rows):
-    actual = {row["trigger_name"]: (row["function_schema"], row["function_name"]) for row in rows}\n    expected = {name: ("public", function) for name, function in EXPECTED.items()}
+    actual = {row["trigger_name"]: (row["function_schema"], row["function_name"]) for row in rows}
+    expected = {name: ("public", function) for name, function in EXPECTED.items()}
     if actual != expected:
         missing = sorted(set(EXPECTED) - set(actual))
         unexpected = sorted(set(actual) - set(EXPECTED))
