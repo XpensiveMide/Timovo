@@ -40,12 +40,19 @@ END
 $passenger$;
 
 -- A pending request must not receive or reveal a pickup PIN before driver acceptance.
-DO $pending_booking$
+DO $pending_booking_private_check$
 BEGIN
   IF EXISTS (SELECT 1 FROM private.timovo_booking_pickup_codes
     WHERE booking_id='20000000-0000-4000-8000-000000000003') THEN
     RAISE EXCEPTION 'A pending booking received a pickup code before driver acceptance';
   END IF;
+END
+$pending_booking_private_check$;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
+DO $pending_booking_rpc_check$
+BEGIN
   BEGIN
     PERFORM public.customer_get_pickup_code('20000000-0000-4000-8000-000000000003');
     RAISE EXCEPTION 'Passenger retrieved a pickup code before driver acceptance';
@@ -53,7 +60,7 @@ BEGIN
     NULL;
   END;
 END
-$pending_booking$;
+$pending_booking_rpc_check$;
 
 -- A different passenger must not retrieve the first passenger's code.
 SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',true);
@@ -93,7 +100,7 @@ BEGIN
     RAISE EXCEPTION 'Administrator unexpectedly updated a driver trip';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='Administrator unexpectedly updated a driver trip' THEN RAISE; END IF;
-    IF SQLERRM NOT LIKE 'Administrator accounts cannot update driver trip status%' THEN RAISE; END IF;
+    IF SQLERRM <> 'Administrator accounts cannot update driver trip status' THEN RAISE; END IF;
   END;
 END
 $admin_guard$;
