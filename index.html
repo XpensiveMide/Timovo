@@ -8786,8 +8786,7 @@ function addDriverTrustedContactShare(container,trip){
  contacts.forEach(contact=>{
   const digits=String(contact.phone_e164||"").replace(/\D/g,"");if(!digits)return;
   const button=document.createElement("a");button.className="secondary";button.style.cssText="display:inline-flex;align-items:center;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px";button.target="_blank";button.rel="noopener noreferrer";
-  const details=["TIMOVO driver trip check-in","Trip reference: "+String(trip.id||"").slice(0,8).toUpperCase(),"Route: "+(trip.pickup||"Pickup not provided")+" → "+(trip.destination||"Destination not provided")+" · "+(trip.city||"")+(trip.state?", "+trip.state:""),"Status: "+String(trip.status||"active").toUpperCase(),"I am sharing this trip snapshot with you. This message does not provide live tracking.","If there is immediate danger or a medical emergency in Nigeria, call 112."].join("
-");
+  const details=["TIMOVO driver trip check-in","Trip reference: "+String(trip.id||"").slice(0,8).toUpperCase(),"Route: "+(trip.pickup||"Pickup not provided")+" → "+(trip.destination||"Destination not provided")+" · "+(trip.city||"")+(trip.state?", "+trip.state:""),"Status: "+String(trip.status||"active").toUpperCase(),"I am sharing this trip snapshot with you. This message does not provide live tracking.","If there is immediate danger or a medical emergency in Nigeria, call 112."].join(String.fromCharCode(10));
   button.href="https://wa.me/"+digits+"?text="+encodeURIComponent(details);button.textContent="WhatsApp · "+contact.contact_name;actions.appendChild(button);
  });
  panel.append(heading,note,actions);container.appendChild(panel);
