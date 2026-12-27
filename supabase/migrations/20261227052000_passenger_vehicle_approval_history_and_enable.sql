@@ -1,4 +1,6 @@
 -- Preserve every passenger vehicle decision and activate the approval gate only with the matching UI.
+-- Release order: deploy the client that checks this flag first, then apply this migration.
+-- Applying the database gate before the client is live would block legacy trip-start screens.
 create table if not exists public.booking_vehicle_approval_events (
   id uuid primary key default gen_random_uuid(),
   event_sequence bigint generated always as identity unique,
