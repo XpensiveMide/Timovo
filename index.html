@@ -4935,6 +4935,24 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 #roleDashboardWorkspace #bookingForm button{padding:10px 12px!important;font-size:11px!important}
 #roleDashboardWorkspace #passengerBookingsPanel{padding:14px!important}
 #roleDashboardWorkspace #passengerBookingsPanel>h2{margin-bottom:8px!important}
+/* Keep live-driver information useful without letting the map dominate the booking flow. */
+#roleDashboardWorkspace #passengerLiveAvailability{padding:12px!important;margin:10px 0!important;border-radius:13px!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head{gap:8px!important;align-items:center!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head h3{font-size:14px!important;margin:2px 0!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head p{font-size:10px!important;margin:3px 0!important;line-height:1.35!important}
+#roleDashboardWorkspace #passengerLiveMap{height:132px!important;min-height:132px!important;border-radius:10px!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-legend{font-size:9px!important;gap:7px!important;margin:6px 0!important}
+#roleDashboardWorkspace #passengerLiveAvailability>p.muted{font-size:9px!important;line-height:1.35!important;margin:4px 0!important}
+#roleDashboardWorkspace #passengerLiveDriverList{max-height:112px!important;overflow:auto!important}
+#roleDashboardWorkspace #smartBookingPanel{padding:12px!important;margin:10px 0!important;border-radius:13px!important}
+#roleDashboardWorkspace #smartBookingPanel h3{font-size:15px!important;margin:3px 0 5px!important}
+#roleDashboardWorkspace #smartBookingPanel p{font-size:10px!important;line-height:1.4!important;margin:4px 0!important}
+#roleDashboardWorkspace #bookingForm{gap:7px 9px!important}
+#roleDashboardWorkspace #bookingForm .field{padding:0!important}
+#driverDashboard #driverAvailability{padding:10px!important;border-radius:12px!important;background:#f7f9f7}
+#driverDashboard #driverOpenBookings,#driverDashboard #driverActiveTrips{margin-top:10px!important}
+#driverDashboard #driverOpenBookings:empty,#driverDashboard #driverActiveTrips:empty{display:none!important}
+#driverDashboard .timovo-driver-group{background:#f7f9f7!important}
 @media(max-width:560px){
  #roleDashboardWorkspace #bookingForm{grid-template-columns:1fr}
  #roleDashboardWorkspace #bookingForm>.field:first-child,
