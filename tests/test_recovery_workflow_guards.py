@@ -19,6 +19,30 @@ class RecoveryWorkflowGuardTests(unittest.TestCase):
             workflow,
         )
 
+    def test_missing_schema_source_secret_fails_closed(self):
+        workflow = pathlib.Path(
+            ".github/workflows/full-schema-replay.yml"
+        ).read_text(encoding="utf-8")
+
+        secret_check = workflow.split(
+            "- name: Check whether the read-only source secret is configured",
+            1,
+        )[1].split(
+            "- name: Dump public and private schema only from live TIMOVO",
+            1,
+        )[0]
+
+        self.assertIn(
+            'if [ -n "$TIMOVO_SCHEMA_SOURCE_DB_URL" ]; then',
+            secret_check,
+        )
+        self.assertIn(
+            'echo "::error::Required schema validation source is not configured."',
+            secret_check,
+        )
+        self.assertRegex(secret_check, r"else[\\s\\S]*?exit 1")
+        self.assertNotIn("Schema replay safely skipped", secret_check)
+
     def test_encrypted_production_backup_remains_separately_gated(self):
         workflow = pathlib.Path(
             ".github/workflows/encrypted-production-backup.yml"
