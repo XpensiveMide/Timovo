@@ -18122,6 +18122,25 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 @media(min-width:900px){#timovoPrimaryNav{bottom:16px;border:1px solid rgba(217,185,121,.25);border-radius:16px;padding:7px 9px}#timovoPrimaryNav button{min-height:48px;flex-direction:row;gap:8px;font-size:11px}body.timovo-signed-in{padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){#timovoPrimaryNav{scroll-behavior:auto}}
 </style>
+<style id="timovo-admin-desktop-sidebar-v1">
+/* Admin gets a persistent desktop control-rail; passenger and driver keep the compact mobile-first tab bar. */
+@media(min-width:1100px){
+ body.timovo-signed-in[data-workspace-role="admin"] #timovoPrimaryNav{
+  left:16px;top:50%;bottom:auto;transform:translateY(-50%);
+  width:174px;grid-template-columns:minmax(0,1fr);gap:6px;
+  padding:10px;border:1px solid rgba(217,185,121,.25);border-radius:16px;
+ }
+ body.timovo-signed-in[data-workspace-role="admin"] #timovoPrimaryNav button{
+  min-height:48px;flex-direction:row;justify-content:flex-start;gap:11px;
+  padding:9px 12px;font-size:11px;text-align:left;
+ }
+ body.timovo-signed-in[data-workspace-role="admin"] #timovoPrimaryNav button .tm-nav-icon{width:20px;text-align:center}
+ body.timovo-signed-in[data-workspace-role="admin"] main.wrap{
+  width:calc(100% - 205px)!important;max-width:1400px!important;
+  margin-left:195px!important;margin-right:10px!important;
+ }
+}
+</style>
 <script id="timovo-role-primary-navigation-script">
 (()=>{
  const navSets={
