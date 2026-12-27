@@ -5,7 +5,6 @@ on:
     branches: [main, fix/compliance-evidence-lifecycle]
     paths:
       - 'tests/test_paystack_transfer_safety.py'
-      - 'tests/test_paystack_transfer_safety.py'
       - 'fairfare-engine.js'
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
@@ -28,6 +27,10 @@ on:
       - '.github/workflows/fairfare-engine.yml'
   pull_request:
     paths:
+      - 'tests/test_paystack_transfer_safety.py'
+      - 'supabase/functions/fairfare-quote/**'
+      - 'supabase/migrations/*driver*'
+      - 'supabase/migrations/*payout*'
       - 'fairfare-engine.js'
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
@@ -53,7 +56,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run payout, earnings, and FairFare eligibility safety tests
-        run: python -m unittest tests/test_paystack_transfer_safety.py -v
+        run: python tests/test_paystack_transfer_safety.py -v
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
