@@ -135,6 +135,21 @@ function makeHarness(overrides = {}) {
 }
 
 
+// A successful HTTP write with stale persisted values must not report success.
+for (const [label, row] of [
+  ["name", { id: "synthetic-user-1", full_name: "Old Name", phone: "+2348012345678", avatar_url: "" }],
+  ["phone", { id: "synthetic-user-1", full_name: "Synthetic Driver", phone: "+2348011111111", avatar_url: "" }],
+  ["avatar", { id: "synthetic-user-1", full_name: "Synthetic Driver", phone: "+2348012345678", avatar_url: "https://storage.invalid/old.jpg" }],
+]) {
+  const h = makeHarness({ savedProfile: row });
+  await h.handler();
+  assert.match(h.nodes.get("profileMessage").textContent, /could not be confirmed as saved/i);
+  assert.equal(h.nodes.get("authMessage").textContent, "");
+  assert.equal(h.nodes.get("dashboardProfileName").textContent, "");
+  assert.equal(h.nodes.get("saveProfile").disabled, false);
+  console.log("PASS: stale persisted " + label + " cannot produce profile success");
+}
+
 // Exercise the real page-load profile restoration function with an isolated
 // synthetic profile row. This covers the refresh half of save -> reload.
 {
