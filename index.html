@@ -13511,8 +13511,8 @@ function enhanceTimovoControlTower(){
   const price=Number(document.getElementById("ffFuelPrice").value),observedValue=document.getElementById("ffFuelObservedAt").value;
   const source= document.getElementById("ffFuelSource").value.trim(),url=document.getElementById("ffFuelSourceUrl").value.trim();
   const observedAt=observedValue?new Date(observedValue):null;
-  if(!state||!city||!["petrol","diesel"].includes(type)||!Number.isFinite(price)||price<=0||price>100000||!observedAt||Number.isNaN(observedAt.getTime())||observedAt.getTime()>Date.now()+5*60*1000||source.length<2||source.length>120||(url&&(!/^https:\/\//i.test(url)||url.length>500))){
-   ffFuelStatus.textContent="Complete every required field. Use a credible source, valid HTTPS link if supplied, and an observation time no more than five minutes in the future.";return;
+  if(!state||!city||!["petrol","diesel"].includes(type)||!Number.isFinite(price)||price<=0||price>100000||!observedAt||Number.isNaN(observedAt.getTime())||observedAt.getTime()>Date.now()||source.length<2||source.length>120||!/^https:\/\//i.test(url)||url.length>500){
+   ffFuelStatus.textContent="Complete every required field. Use a credible source, a required HTTPS source link, and an observation time that is not in the future.";return;
   }
   ffFuelBusy=true;const button=document.getElementById("ffFuelSave");button.disabled=true;button.textContent="Saving…";ffFuelStatus.textContent="Verifying administrator permissions and saving…";
   const {error}=await db.from("fairfare_fuel_prices").upsert({country:"Nigeria",state,city,fuel_type:type,price_per_litre:price,currency:"NGN",source_name:source,source_url:url||null,observed_at:observedAt.toISOString(),verified_at:new Date().toISOString(),verified_by:currentUser.id},{onConflict:"country,state,city,fuel_type"});
