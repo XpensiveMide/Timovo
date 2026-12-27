@@ -85,6 +85,7 @@ begin
     if sqlerrm not like '%different booking details%' then raise; end if;
   end;
 
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
   begin
     perform public.customer_create_ride_booking(
       '40000000-0000-4000-8000-000000000001',
