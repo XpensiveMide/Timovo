@@ -249,7 +249,7 @@ class DriverPayoutPreparationTests(unittest.TestCase):
             "v_success_count<>1",
             "v_payment.amount_refunded<>0",
             "v_payment.amount<>v_booking.agreed_fare",
-            "v_recipient.status='active'",
+            "r.status='active'",
             "v_net<v_quote.required_driver_net",
         ):
             with self.subTest(required=required):
