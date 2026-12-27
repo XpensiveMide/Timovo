@@ -46,6 +46,9 @@ on:
       - 'scripts/test_parcel_pin_lockout.sql'
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
+      - 'scripts/test_driver_benefits_foundation.mjs'
+      - 'supabase/tests/driver_benefits_foundation_*.sql'
+      - 'supabase/migrations/20261227061000_driver_benefits_disabled_foundation.sql'
       - 'scripts/test_passenger_rewards_summary.mjs'
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
@@ -116,6 +119,9 @@ on:
       - 'scripts/test_parcel_pin_lockout.sql'
       - 'scripts/test_driver_earnings_statement.mjs'
       - 'scripts/test_driver_local_demand_pulse.mjs'
+      - 'scripts/test_driver_benefits_foundation.mjs'
+      - 'supabase/tests/driver_benefits_foundation_*.sql'
+      - 'supabase/migrations/20261227061000_driver_benefits_disabled_foundation.sql'
       - 'scripts/test_passenger_rewards_summary.mjs'
       - 'scripts/test_private_parcel_evidence.mjs'
       - 'scripts/test_structured_parcel_claims.mjs'
@@ -291,6 +297,24 @@ jobs:
         run: node scripts/test_driver_earnings_statement.mjs
       - name: Verify driver local demand pulse privacy and access
         run: node scripts/test_driver_local_demand_pulse.mjs
+      - name: Verify driver benefits foundation and dashboard status
+        run: node scripts/test_driver_benefits_foundation.mjs
+      - name: Prepare isolated driver benefits database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres driver_benefits_test
+      - name: Prepare driver benefits fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/driver_benefits_test" -v ON_ERROR_STOP=1 -f supabase/tests/driver_benefits_foundation_setup.sql
+      - name: Apply disabled driver benefits foundation
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/driver_benefits_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227061000_driver_benefits_disabled_foundation.sql
+      - name: Test driver benefits privacy, disabled state and immutable ledger
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/driver_benefits_test" -v ON_ERROR_STOP=1 -f supabase/tests/driver_benefits_foundation_test.sql
       - name: Verify passenger rewards ownership and inactive-program safeguards
         run: node scripts/test_passenger_rewards_summary.mjs
       - name: Verify private parcel evidence access and integrity controls
