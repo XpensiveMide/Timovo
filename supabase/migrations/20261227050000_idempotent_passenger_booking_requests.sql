@@ -13,6 +13,35 @@ create table if not exists public.passenger_booking_request_keys (
 alter table public.passenger_booking_request_keys enable row level security;
 revoke all on public.passenger_booking_request_keys from public, anon, authenticated;
 
+create or replace function public.customer_get_booking_request_status(p_request_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid:=auth.uid();
+  v_booking_id uuid;
+begin
+  if not private.timovo_session_is_active() then
+    raise exception 'TIMOVO session is no longer active' using errcode='42501';
+  end if;
+  if v_user is null or not exists(select 1 from public.profiles p where p.id=v_user and p.role='customer')
+    or exists(select 1 from public.drivers d where d.id=v_user)
+    or exists(select 1 from public.admin_users a where a.user_id=v_user) then
+    raise exception 'Only passenger accounts can check their booking request' using errcode='42501';
+  end if;
+  if p_request_id is null then raise exception 'Booking request key is required'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user::text||':'||p_request_id::text,0));
+  select r.booking_id into v_booking_id from public.passenger_booking_request_keys r
+  where r.customer_id=v_user and r.request_id=p_request_id;
+  return v_booking_id;
+end;
+$function$;
+
+revoke all on function public.customer_get_booking_request_status(uuid) from public,anon;
+grant execute on function public.customer_get_booking_request_status(uuid) to authenticated;
+
 create or replace function public.customer_create_ride_booking(
   p_request_id uuid,
   p_pickup text,
@@ -49,6 +78,7 @@ begin
     raise exception 'Only passenger accounts can create ride bookings' using errcode='42501';
   end if;
   if p_request_id is null then raise exception 'Booking request key is required'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user::text||':'||p_request_id::text,0));
   if nullif(btrim(p_pickup),'') is null or char_length(btrim(p_pickup)) not between 3 and 180
     or nullif(btrim(p_destination),'') is null or char_length(btrim(p_destination)) not between 3 and 180
     or lower(btrim(p_pickup))=lower(btrim(p_destination))
@@ -169,6 +199,7 @@ begin
     raise exception 'Only passenger accounts can create parcel requests' using errcode='42501';
   end if;
   if p_request_id is null then raise exception 'Booking request key is required'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user::text||':'||p_request_id::text,0));
   if nullif(btrim(p_pickup),'') is null or char_length(btrim(p_pickup)) not between 3 and 180
     or nullif(btrim(p_destination),'') is null or char_length(btrim(p_destination)) not between 3 and 180
     or lower(btrim(p_pickup))=lower(btrim(p_destination))
