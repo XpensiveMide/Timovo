@@ -53,13 +53,13 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check Paystack webhook Edge Function
-        run: deno check supabase/functions/paystack-webhook/index.ts
+        run: deno check --config deno.json supabase/functions/paystack-webhook/index.ts
 
       - name: Type-check payment status Edge Function
-        run: deno check supabase/functions/trip-payment-status/index.ts
+        run: deno check --config deno.json supabase/functions/trip-payment-status/index.ts
 
       - name: Type-check payment checkout Edge Function
-        run: deno check supabase/functions/trip-payment-checkout/index.ts
+        run: deno check --config deno.json supabase/functions/trip-payment-checkout/index.ts
 
       - name: Test payment checkout helpers
         run: deno test supabase/functions/trip-payment-checkout/checkout_helpers_test.ts

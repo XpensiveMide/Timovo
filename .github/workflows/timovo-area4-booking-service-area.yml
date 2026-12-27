@@ -1,0 +1,56 @@
+name: TIMOVO Area 4 booking service-area readiness
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "deno.json"
+      - "index.html"
+      - "supabase/migrations/20261227070000_require_service_area_approval_before_booking.sql"
+      - "supabase/migrations/20261227110000_recheck_service_approval_at_dispatch.sql"
+      - "supabase/tests/booking_service_area_*.sql"
+      - ".github/workflows/timovo-area4-booking-service-area.yml"
+  push:
+    branches: [fix/area4-booking-service-area]
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261227070000_require_service_area_approval_before_booking.sql"
+      - "supabase/tests/booking_service_area_*.sql"
+      - ".github/workflows/timovo-area4-booking-service-area.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  booking-service-area-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create isolated booking test database
+        run: psql "postgresql://postgres:postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_booking_test"
+      - name: Prepare booking and service-area fixtures
+        run: psql "postgresql://postgres:postgres@localhost:5432/timovo_booking_test" --set ON_ERROR_STOP=1 --file supabase/tests/booking_service_area_setup.sql
+      - name: Apply booking service-area gate
+        run: psql "postgresql://postgres:postgres@localhost:5432/timovo_booking_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227070000_require_service_area_approval_before_booking.sql
+      - name: Apply dispatch-time service approval guard
+        run: psql "postgresql://postgres:postgres@localhost:5432/timovo_booking_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227110000_recheck_service_approval_at_dispatch.sql
+      - name: Test booking creation and dispatch-time service approval
+        run: psql "postgresql://postgres:postgres@localhost:5432/timovo_booking_test" --set ON_ERROR_STOP=1 --file supabase/tests/booking_service_area_test.sql
