@@ -9,9 +9,16 @@ INITIATE = (ROOT / "supabase/functions/admin-initiate-driver-payout/index.ts").r
 CLAIM_MIGRATION = (
     ROOT / "supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql"
 ).read_text(encoding="utf-8")
+FAIRFARE_READINESS = (
+    ROOT / "supabase/migrations/20261227030000_require_https_fuel_sources_in_fairfare_readiness.sql"
+).read_text(encoding="utf-8")
 
 
 class PaystackTransferSafetyTests(unittest.TestCase):
+    def test_fairfare_readiness_requires_https_fuel_sources_for_counts_and_market_gaps(self):
+        self.assertEqual(FAIRFARE_READINESS.count("source_url ~* '^https://'"), 2)
+        self.assertIn("into v_fresh_fuel_prices", FAIRFARE_READINESS)
+        self.assertIn("into v_fuel_coverage_gaps", FAIRFARE_READINESS)
     def test_key_mode_parser_rejects_unknown_and_malformed_keys(self):
         self.assertIn(r"/^sk_test_[A-Za-z0-9]+$/", MODE)
         self.assertIn(r"/^sk_live_[A-Za-z0-9]+$/", MODE)
