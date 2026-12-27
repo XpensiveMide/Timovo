@@ -12224,9 +12224,7 @@ async function loadDriverOpenBookings() {
       const parcelNote=document.createElement("p");parcelNote.className="muted";
       parcelNote.style.cssText="margin:7px 0;padding:9px 10px;border-radius:9px;background:#fff8e8;line-height:1.6";
       parcelNote.textContent=parcelSpec
-        ?"PARCEL · "+parcelSpec.parcel_category.toUpperCase()+" · "+parcelSpec.weight_kg+" kg · "+parcelSpec.length_cm+"×"+parcelSpec.width_cm+"×"+parcelSpec.height_cm+" cm · Declared value ₦"+Number(parcelSpec.declared_value_ngn).toLocaleString("en-NG")+(parcelSpec.is_fragile?" · FRAGILE":"")+"
-"+parcelSpec.parcel_description+(parcelSpec.handling_instructions?"
-Handling: "+parcelSpec.handling_instructions:"")
+        ?"PARCEL · "+parcelSpec.parcel_category.toUpperCase()+" · "+parcelSpec.weight_kg+" kg · "+parcelSpec.length_cm+"×"+parcelSpec.width_cm+"×"+parcelSpec.height_cm+" cm · Declared value ₦"+Number(parcelSpec.declared_value_ngn).toLocaleString("en-NG")+(parcelSpec.is_fragile?" · FRAGILE":"")+String.fromCharCode(10)+parcelSpec.parcel_description+(parcelSpec.handling_instructions?String.fromCharCode(10)+"Handling: "+parcelSpec.handling_instructions:"")
         :"Parcel specifications could not be loaded. Do not send a fare offer.";
       parcelNote.style.whiteSpace="pre-line";card.appendChild(parcelNote);
     }
