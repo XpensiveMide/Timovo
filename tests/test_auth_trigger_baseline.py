@@ -9,6 +9,21 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AuthTriggerBaselineTests(unittest.TestCase):
+    def test_schema_replay_workflow_fails_closed_and_restores_auth_triggers(self):
+        workflow_path = (
+            Path(__file__).resolve().parents[1]
+            / ".github" / "workflows" / "full-schema-replay.yml"
+        )
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("confirm_read_only_schema_snapshot == true", workflow)
+        self.assertIn('echo "::error::Required schema validation source is not configured."', workflow)
+        self.assertIn("exit 1", workflow)
+        self.assertIn("Capture custom Auth trigger attachments only", workflow)
+        self.assertIn("python3 scripts/prepare_auth_trigger_baseline.py", workflow)
+        self.assertIn("-f /tmp/timovo-auth-trigger-baseline.sql", workflow)
+        self.assertIn("if: steps.source.outputs.available == 'true'", workflow)
+
     def test_builds_only_expected_trigger_attachments(self):
         rows = [
             {"trigger_name": name, "function_name": function, "function_schema": "public"}
