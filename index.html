@@ -10527,8 +10527,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverApplicationEntryForm"></div>
 </section>
 <section class="panel" id="driverDashboard">
-  <h2 class="driver-dashboard-heading"><span class="driver-photo-sticker"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver beside a vehicle" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ></span>Driver workspace</h2>
-  <div class="driver-visual-banner"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver standing beside a car" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ><div class="driver-visual-copy"><span>THE TIMOVO DRIVER EXPERIENCE</span><strong>Every journey begins with you.</strong><p>Professional service. Safer journeys. A better way to move.</p></div></div><p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
+  <h2 class="driver-dashboard-heading">Driver workspace</h2>
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
@@ -16242,6 +16241,48 @@ footer{color:#d4dfe0}
  .timovo-auth-intro{margin:7px 0!important}
  .timovo-auth-intro h3{font-size:22px!important}
  .timovo-auth-trust{margin-top:7px!important}
+}
+
+/* Refined app-like workspace pass: prioritize action, remove repeated decoration. */
+#roleDashboardWorkspace{max-width:100%;align-items:stretch}
+#roleDashboardWorkspace>.panel{background:#fff!important}
+#roleDashboardWorkspace #bookingForm{gap:10px 12px}
+#roleDashboardWorkspace #bookingForm>.row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0!important}
+#roleDashboardWorkspace #bookingForm>.row>.field{min-width:0;margin:0!important}
+#roleDashboardWorkspace #bookingForm>.field{padding:0!important}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select{min-height:44px!important;width:100%;box-sizing:border-box}
+#roleDashboardWorkspace #bookingForm button.secondary{min-height:38px!important}
+#roleDashboardWorkspace #bookingForm #journeyOptions{grid-column:1/-1;margin:0!important;padding:10px 12px!important;border-radius:10px;font-size:11px;line-height:1.45}
+#roleDashboardWorkspace #bookingForm #parcelDetails{grid-column:1/-1}
+#roleDashboardWorkspace #bookingForm #parcelDetails .row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#roleDashboardWorkspace #bookingForm>button[type="submit"]{min-height:48px!important;border-radius:12px!important;font-size:14px!important;font-weight:800!important;letter-spacing:0!important}
+#roleDashboardWorkspace #services .service{border:1px solid #e7ece9!important;background:#f8faf9!important;color:#263a3d!important}
+#roleDashboardWorkspace #services .service.active,
+#roleDashboardWorkspace #services .service[aria-pressed="true"]{border-color:#8ba98e!important;background:#edf4ee!important}
+#driverDashboard{background:#fff!important}
+#driverDashboard .driver-dashboard-heading{font-weight:800!important;letter-spacing:-.04em!important}
+#driverDashboard #driverAvailability{padding:12px!important;border:1px solid #dce8df!important;border-radius:13px!important;background:#f5faf6!important}
+#driverDashboard #driverOpenBookings,
+#driverDashboard #driverActiveTrips{margin:10px 0!important}
+#driverDashboard #driverOpenBookings:empty,
+#driverDashboard #driverActiveTrips:empty,
+#driverDashboard #driverCompletedTrips:empty,
+#driverDashboard #driverApplication:empty,
+#driverDashboard #driverVehicles:empty,
+#driverDashboard #driverWeeklyGoals:empty,
+#driverDashboard #driverDemandInsights:empty{display:none!important}
+#driverDashboard .timovo-driver-group-body:empty{display:none!important}
+#driverDashboard .timovo-driver-group:has(.timovo-driver-group-body:empty){display:none!important}
+#driverDashboard .timovo-driver-group>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between}
+#driverDashboard button,#driverDashboard select,#driverDashboard input{min-height:42px}
+#driverDashboard .bookingitem{box-shadow:none!important;border:1px solid #e6ebe8!important;background:#fff!important}
+#driverDashboard #driverMessage{font-size:12px!important;border-radius:10px!important}
+@media(max-width:560px){
+ #roleDashboardWorkspace #bookingForm>.row{grid-template-columns:1fr!important}
+ #roleDashboardWorkspace #bookingForm #parcelDetails .row{grid-template-columns:1fr!important}
+ #roleDashboardWorkspace #bookingForm>.row>.field{width:100%}
+ #roleDashboardWorkspace #services .service{min-height:62px!important}
 }
 </style>
 
