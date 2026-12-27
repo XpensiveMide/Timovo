@@ -67,6 +67,13 @@ jobs:
           TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
         run: python3 scripts/prepare_storage_schema_baseline.py
 
+      - name: Capture custom Auth trigger attachments only
+        timeout-minutes: 5
+        if: steps.source.outputs.available == 'true'
+        env:
+          TIMOVO_SCHEMA_SOURCE_DB_URL: ${{ secrets.TIMOVO_SCHEMA_SOURCE_DB_URL }}
+        run: python3 scripts/prepare_auth_trigger_baseline.py
+
       - name: Start disposable local Supabase stack
         timeout-minutes: 15
         if: steps.source.outputs.available == 'true'
@@ -97,6 +104,8 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
           # Re-apply the captured Storage settings/policies to prove replay safety.
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-storage-baseline.sql
+          # Restore only TIMOVO custom auth.users trigger attachments; no Auth user rows are copied.
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f /tmp/timovo-auth-trigger-baseline.sql
 
       - name: Replay only feature migrations not present in live schema
         if: steps.source.outputs.available == 'true'
