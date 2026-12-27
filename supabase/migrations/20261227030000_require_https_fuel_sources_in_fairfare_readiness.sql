@@ -1,3 +1,4 @@
+-- FairFare readiness must count only finite, independently sourced and current fuel evidence.
 create or replace function public.admin_get_fairfare_readiness()
 returns jsonb
 language plpgsql
