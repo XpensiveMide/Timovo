@@ -3,23 +3,25 @@ import fs from 'node:fs';
 const gradlePath = 'android/app/build.gradle';
 if (!fs.existsSync(gradlePath)) throw new Error('Generated Android app/build.gradle was not found.');
 
-let gradle = fs.readFileSync(gradlePath, 'utf8');
-const propsPath = 'android/gradle.properties';
-if (!fs.existsSync(propsPath)) throw new Error('Android signing properties were not created.');
-const props = fs.readFileSync(propsPath, 'utf8');
-const required = ['TIMOVO_STORE_FILE', 'TIMOVO_STORE_PASSWORD', 'TIMOVO_KEY_ALIAS', 'TIMOVO_KEY_PASSWORD'];
-if (required.some((key) => !props.split(/\r?\n/).some((line) => line.startsWith(key + '=')))) {
-  throw new Error('Android signing properties are incomplete.');
+const env = {
+  TIMOVO_STORE_FILE: process.env.TIMOVO_STORE_FILE,
+  TIMOVO_STORE_PASSWORD: process.env.TIMOVO_STORE_PASSWORD,
+  TIMOVO_KEY_ALIAS: process.env.TIMOVO_KEY_ALIAS,
+  TIMOVO_KEY_PASSWORD: process.env.TIMOVO_KEY_PASSWORD
+};
+if (Object.values(env).some((value) => !value)) {
+  throw new Error('Android signing environment is incomplete.');
 }
 
+let gradle = fs.readFileSync(gradlePath, 'utf8');
 if (!gradle.includes('signingConfigs {')) {
   const signing = `
     signingConfigs {
         release {
-            storeFile file(project.findProperty("TIMOVO_STORE_FILE"))
-            storePassword project.findProperty("TIMOVO_STORE_PASSWORD")
-            keyAlias project.findProperty("TIMOVO_KEY_ALIAS")
-            keyPassword project.findProperty("TIMOVO_KEY_PASSWORD")
+            storeFile file(System.getenv("TIMOVO_STORE_FILE"))
+            storePassword System.getenv("TIMOVO_STORE_PASSWORD")
+            keyAlias System.getenv("TIMOVO_KEY_ALIAS")
+            keyPassword System.getenv("TIMOVO_KEY_PASSWORD")
         }
     }
 `;
@@ -41,4 +43,4 @@ const configured = after.replace(releaseBlock, (match, open, body, close) => {
 gradle = before + configured;
 
 fs.writeFileSync(gradlePath, gradle);
-console.log('Android release signing configured from temporary CI properties.');
+console.log('Android release signing configured using ephemeral environment variables.');
