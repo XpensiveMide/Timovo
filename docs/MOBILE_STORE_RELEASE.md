@@ -4,11 +4,12 @@ This guide covers the release path for the existing TIMOVO app. The iOS and Andr
 
 ## Current verified state
 
-- Latest native build commit: `0beff79ef93a1ff63e11b953f36bce306e087521`.
-- GitHub Actions run [52145104810](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810) completed successfully for both iOS simulator and Android jobs.
-- iOS simulator artifact: [TIMOVO-iOS-Simulator-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810/artifacts/17989943722), 1,866,780 bytes. Xcode log contains `** BUILD SUCCEEDED **`.
-- Android debug APK: [TIMOVO-Android-debug](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810/artifacts/17990595648), 4,090,505 bytes; SHA-256 `c260e9edb2cf8b1e9dc3a07ca310c271f4525fda98497a8a6d484c299a20c037`.
-- Android unsigned release AAB: [TIMOVO-Android-AAB-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810/artifacts/17989702942), 3,143,801 bytes; SHA-256 `b24d098c5705ed76297029077e1d21277ec60fdcc849720d0b9944413a7ac014`.
+- Latest native build commit: `3157d6ced6cfc4730393bcc79e36464f49710699`.
+- Latest verified GitHub Actions run [52147351252](https://github.com/XpensiveMide/Timovo/actions/runs/52147351252) completed successfully: Android debug build and iOS simulator build both succeeded.
+- Latest iOS simulator artifact: [TIMOVO-iOS-Simulator-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52147351252/artifacts/17990887536), 1,866,753 bytes.
+- Latest Android debug APK: [TIMOVO-Android-debug](https://github.com/XpensiveMide/Timovo/actions/runs/52147351252/artifacts/17991700159), 4,090,511 bytes.
+- Latest Android unsigned release AAB: [TIMOVO-Android-AAB-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52147351252/artifacts/17991650979), 3,143,805 bytes.
+- These are unsigned development artifacts. The iOS simulator app is not an iPhone-installable signed IPA; the Android AAB is not Play Store-ready.
 - The iOS simulator artifact is a compile/package check only; it is not a signed, iPhone-installable IPA. The Android AAB is unsigned and not Play Store-ready.
 - App bundle ID: `com.timovo.app`.
 - Native callback URL: `com.timovo.app://auth/callback`.
