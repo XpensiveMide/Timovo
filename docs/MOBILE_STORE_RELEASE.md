@@ -5,8 +5,8 @@ This guide covers the final release path for the existing TIMOVO app. The iOS an
 ## Current verified state
 
 - The native Capacitor projects generate successfully in CI.
-- Android debug APK and unsigned release AAB generate successfully.
-- iOS simulator app builds successfully without signing.
+- On the latest verified branch commit (`f626c3f4d8a39599d93055e079e5a6fe9731d5a4`), Android debug APK and unsigned release AAB generate successfully.
+- The iOS simulator job for that same commit is queued; no iOS artifact has been produced for that commit yet. An earlier successful iOS simulator build belongs to an older commit and does not verify the current branch.
 - The app bundle ID is `com.timovo.app`.
 - The native callback URL is `com.timovo.app://auth/callback`.
 - These outputs are development artifacts, not store-submittable signed releases.
@@ -17,6 +17,10 @@ This guide covers the final release path for the existing TIMOVO app. The iOS an
 2. **Google Play Console** developer account for Play testing and release.
 
 Do not put account passwords, certificates, keystores, private keys, or service-account JSON in the repository or in chat.
+
+## Signed release workflow status
+
+A manual GitHub Actions workflow is prepared for signed Android AAB and iOS IPA builds. It checks for the required signing secrets before attempting signing and uploads release artifacts only; it does not submit apps to either store. The workflow has not been executed because the developer accounts and signing credentials are not yet available. Do not add credentials until the relevant developer accounts are ready.
 
 ## Android signing prerequisites
 
