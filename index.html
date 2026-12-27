@@ -18335,6 +18335,9 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
   const role=window.timovoAccountRole;
   if(role==="driver"&&["driverOpenBookings","driverWeeklyGoals","driverApplicationEntry","driverVehicles","driverCompletedTrips"].includes(targetId)){
    document.getElementById("driverDashboard")?.classList.remove("hidden");
+   /* Secondary driver tools live in collapsed groups; open their parent before scrolling. */
+   let disclosure=target.closest("details");
+   while(disclosure){disclosure.open=true;disclosure=disclosure.parentElement?.closest("details")||null;}
    target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
    return true;
   }
