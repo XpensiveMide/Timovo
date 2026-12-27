@@ -31,6 +31,9 @@ create table public.bookings(
   scheduled_at timestamptz,pickup_latitude double precision,pickup_longitude double precision,
   destination_latitude double precision,destination_longitude double precision,
   journey_type text not null,destination_city text,destination_state text,
+  constraint bookings_service_type_check check(service_type in ('ride','express','logistics','executive','business')),
+  constraint bookings_journey_type_check check(journey_type in ('local','intercity')),
+  constraint bookings_status_check check(status in ('pending','accepted','arrived','in_progress','completed','cancelled')),
   constraint bookings_intercity_destination_required check (
     journey_type<>'intercity' or (
       nullif(btrim(destination_city),'') is not null and nullif(btrim(destination_state),'') is not null
