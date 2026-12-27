@@ -9,7 +9,7 @@ const chat=html.slice(start,end);
 
 assert.match(chat,/db\.from\("trip_messages"\)\.select\("id,sender_id,body,created_at"\)/);
 assert.match(chat,/db\.from\("trip_messages"\)\.insert\(\{booking_id:bookingId,sender_id:chatUserId,body\}\)/);
-assert.match(chat,/trip-chat-\+bookingId/);
+assert.match(chat,/db\.channel\("trip-chat-"\+bookingId\)/);
 assert.match(chat,/setInterval\([\s\S]*?20000\)/);
 assert.match(chat,/Live updates are temporarily disconnected/);
 assert.match(chat,/trip-voice-notes/);
