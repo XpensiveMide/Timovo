@@ -234,3 +234,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Source checks confirmed the guard, listener race check, and finally-block reset are present.
 - This is source-level validation only. Real Supabase sign-out, browser session persistence, and iPhone/Android tap behaviour still require preview/device testing.
 - Commit: `90d7d45f6cc0fe52de062c5c7ec0bcdf49b7d76a`.
+
+## Profile persistence verification refinement — 27 December 2026
+- Profile details now require a fresh read of the canonical `profiles` row after the update response.
+- The save flow compares the persisted user ID, name, phone and avatar URL with the confirmed update result before displaying success.
+- If the fresh read fails or differs, the UI reports that persistence could not be verified rather than claiming the profile was saved.
+- Commit: `707d92b8839cce790b17cb21b3052c593273df87`.
+- This is a source-level safeguard; real Supabase policy behaviour and iPhone/Android refresh persistence still require preview/device testing.
