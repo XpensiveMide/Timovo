@@ -1,0 +1,29 @@
+name: trip-lifecycle-security-regression
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
+      - "supabase/tests/check_trip_lifecycle_security.py"
+      - ".github/workflows/trip-lifecycle-security-regression.yml"
+  push:
+    branches:
+      - product/complete-workspace-structure
+    paths:
+      - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
+      - "supabase/tests/check_trip_lifecycle_security.py"
+      - ".github/workflows/trip-lifecycle-security-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trip-lifecycle-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check pickup PIN and trip lifecycle invariants
+        run: python supabase/tests/check_trip_lifecycle_security.py
