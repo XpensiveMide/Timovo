@@ -22,6 +22,9 @@ declare
   v_booking_id uuid;
   v_status text;
   v_driver uuid;
+  v_dispatch_booking uuid;
+  v_accept_booking uuid;
+  v_dispatch_rejected boolean;
 begin
   perform set_config('request.jwt.claim.sub',v_user::text,true);
   select id into v_akure from public.service_cities where city='Akure';
@@ -92,5 +95,52 @@ begin
     if sqlerrm like '%has not opened this service in this city yet%' then v_rejected:=true; else raise; end if;
   end;
   if not v_rejected then raise exception 'Inactive city booking must be rejected'; end if;
+
+  -- A booking created while the city is approved must stop dispatch if approval is later revoked.
+  insert into public.bookings(customer_id,service_type,pickup,destination,city,state,vehicle_type)
+  values(v_user,'ride','Akure market','Akure airport','Akure','Ondo','Economy car')
+  returning id into v_dispatch_booking;
+  insert into public.bookings(customer_id,service_type,pickup,destination,city,state,vehicle_type)
+  values(v_user,'ride','Akure market','Akure airport','Akure','Ondo','Economy car')
+  returning id into v_accept_booking;
+
+  update public.service_area_compliance
+  set checks=jsonb_set(checks,'{local_permits,status}','"revoked"'::jsonb)
+  where service_city_id=v_akure and service_mode='car_ride';
+
+  v_dispatch_rejected:=false;
+  begin
+    insert into public.driver_offers(booking_id,driver_id,offered_fare,vehicle_id)
+    values(v_dispatch_booking,'20000000-0000-4000-8000-000000000001',5000,'30000000-0000-4000-8000-000000000001');
+  exception when others then
+    if sqlerrm like '%Dispatch is paused because this city/service%' then v_dispatch_rejected:=true; else raise; end if;
+  end;
+  if not v_dispatch_rejected then raise exception 'New driver offers must stop when city approval is revoked'; end if;
+
+  v_dispatch_rejected:=false;
+  begin
+    update public.bookings
+    set status='accepted',driver_id='20000000-0000-4000-8000-000000000001',
+        vehicle_id='30000000-0000-4000-8000-000000000001',agreed_fare=5000
+    where id=v_accept_booking;
+  exception when others then
+    if sqlerrm like '%Dispatch is paused because this city/service%' then v_dispatch_rejected:=true; else raise; end if;
+  end;
+  if not v_dispatch_rejected then raise exception 'Offer acceptance must stop when city approval is revoked'; end if;
+
+  update public.service_area_compliance
+  set checks=v_checks
+  where service_city_id=v_akure and service_mode='car_ride';
+
+  insert into public.driver_offers(booking_id,driver_id,offered_fare,vehicle_id)
+  values(v_dispatch_booking,'20000000-0000-4000-8000-000000000001',5000,'30000000-0000-4000-8000-000000000001');
+
+  update public.bookings
+  set status='accepted',driver_id='20000000-0000-4000-8000-000000000001',
+      vehicle_id='30000000-0000-4000-8000-000000000001',agreed_fare=5000
+  where id=v_accept_booking;
+  if not exists(select 1 from public.bookings where id=v_accept_booking and status='accepted') then
+    raise exception 'Dispatch and acceptance should work when all local checks are restored';
+  end if;
 end
 $test$;
