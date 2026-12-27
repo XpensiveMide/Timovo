@@ -16716,6 +16716,10 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
     p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category
    });
    if(!isCurrent())return;
+   if((el("vehicle")?.value||"Economy car")!==vehicle||(el("state")?.value||null)!==state||(el("city")?.value||null)!==city){
+    clearDriverMarkers();renderDrivers([],"Your vehicle or pickup area changed. Refresh to check the matching drivers.");
+    return;
+   }
    if(result.error)throw result.error;
    const now=Date.now();
    const drivers=(result.data||[]).filter(driver=>{
@@ -16788,7 +16792,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    }).observe(bookingPanel,{attributes:true,attributeFilter:["class"]});
   }
   el("refreshPassengerLive")?.addEventListener("click",()=>void refresh());
-  ["vehicle","state","city"].forEach(id=>el(id)?.addEventListener("change",()=>{if(active)void refresh();}));
+  ["vehicle","state","city"].forEach(id=>el(id)?.addEventListener("change",()=>{if(active){clearDriverMarkers();renderDrivers([],"Updating availability for your selected vehicle and pickup area…");void refresh();}}));
  });
 })();
 </script>
