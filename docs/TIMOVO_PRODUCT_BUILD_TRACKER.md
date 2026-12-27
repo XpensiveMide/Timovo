@@ -227,3 +227,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Source recheck: menuHasStableId=true; triggerControlsMenu=true; secondaryButtonsTrackCurrent=true; escapeRestoresFocus=true.
 - This remains source-level validation; screen-reader and physical-device verification are still required.
 - Commit: `fce7e3079a23e2f328f4b28d5d4fe50eaa140e5e`.
+
+## Sign-out refresh race guard — 27 December 2026
+- Added a single-flight guard so repeated sign-out taps cannot start concurrent logout operations.
+- The Supabase `SIGNED_OUT` listener now skips its deferred account refresh while the logout operation is active; `logout()` performs the authoritative refresh once after the sign-out result.
+- Source checks confirmed the guard, listener race check, and finally-block reset are present.
+- This is source-level validation only. Real Supabase sign-out, browser session persistence, and iPhone/Android tap behaviour still require preview/device testing.
+- Commit: `90d7d45f6cc0fe52de062c5c7ec0bcdf49b7d76a`.
