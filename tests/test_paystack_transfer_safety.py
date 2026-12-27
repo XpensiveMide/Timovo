@@ -65,19 +65,28 @@ class PaystackTransferSafetyTests(unittest.TestCase):
     def test_v2_otp_finalization_requires_exact_provider_identity_before_recording(self):
         for required in (
             "matchesPaystackTransferIdentity(verified",
-            "reference:row.reference",
+            "reference:transfer.reference",
             "amountKobo",
             "recipientCode:recipient.recipient_code",
-            "transferCode:row.provider_transfer_code",
+            "transferCode:transfer.provider_transfer_code",
             "keyMode",
             'recipient.status!=="active"',
             'recipient.currency!=="NGN"',
             '.eq("provider","paystack")',
+            'transfer.status!=="otp"',
+            'comp.decision_status!=="approved"',
+            'booking.status!=="completed"',
+            'payment.status!=="succeeded"',
+            'Number(payment.amount_refunded)!==0',
+            'Number(payment.amount)!==Number(transfer.gross_fare)',
         ):
             with self.subTest(required=required):
                 self.assertIn(required, FINALIZE_V2)
+        preflight = FINALIZE_V2.index('const {data:payment,error:paymentError}')
+        finalize = FINALIZE_V2.index('const finalize=await fetch')
         verify = FINALIZE_V2.index("matchesPaystackTransferIdentity(verified")
         record = FINALIZE_V2.index('admin.rpc("record_paystack_driver_transfer_event"', verify)
+        self.assertLess(preflight, finalize)
         self.assertLess(verify, record)
         self.assertIn('["pending","otp","success","failed","reversed"]', FINALIZE_V2)
 
