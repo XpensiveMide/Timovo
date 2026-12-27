@@ -56,3 +56,17 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/refund_submission_reconciliation_test.sql
+
+      - name: Prepare disposable parcel gate schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -c "create schema if not exists private; create table if not exists public.bookings (id uuid, service_type text); do \$\$ begin if not exists (select 1 from pg_roles where rolname='anon') then create role anon; end if; if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated; end if; end \$\$;"
+      - name: Apply parcel launch gate to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_close_parcel_booking_at_database_boundary.sql
+      - name: Verify parcel launch gate in PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgresql://postgres@localhost:5432/timovo_test" -v ON_ERROR_STOP=1 -f supabase/tests/parcel_launch_gate_disposable_test.sql
