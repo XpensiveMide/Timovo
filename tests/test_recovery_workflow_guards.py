@@ -40,7 +40,7 @@ class RecoveryWorkflowGuardTests(unittest.TestCase):
             'echo "::error::Required schema validation source is not configured."',
             secret_check,
         )
-        self.assertRegex(secret_check, r"else[\\s\\S]*?exit 1")
+        self.assertRegex(secret_check, r"else[\s\S]*?exit 1")
         self.assertNotIn("Schema replay safely skipped", secret_check)
 
     def test_encrypted_production_backup_remains_separately_gated(self):
