@@ -6,6 +6,8 @@ on:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
       - "supabase/migrations/*fairfare*"
       - "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
+      - "supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql"
+      - "supabase/tests/driver_payout_ledger_mfa_*.sql"
       - "supabase/tests/driver_payout_otp_claim_*.sql"
       - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
@@ -195,6 +197,24 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_otp_claim_test.sql
+
+      - name: Prepare isolated payout ledger RLS fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_ledger_mfa_setup.sql
+
+      - name: Apply payout ledger administrator MFA policy
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql
+
+      - name: Test payout ledger driver isolation and administrator MFA
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_ledger_mfa_policy_test.sql
 
       - name: Apply FairFare readiness migrations to disposable database
         env:
