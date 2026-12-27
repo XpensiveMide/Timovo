@@ -215,6 +215,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql "postgres://postgres@localhost:5432/passenger_vehicle_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql
+      - name: Verify passenger approval stays disabled until UI rollout
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_vehicle_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_vehicle_approval_flag_default_test.sql
       - name: Apply passenger vehicle approval history and enable migration
         env:
           PGPASSWORD: postgres
