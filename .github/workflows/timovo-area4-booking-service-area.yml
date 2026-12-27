@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "deno.json"
       - "index.html"
       - "supabase/migrations/20261227070000_require_service_area_approval_before_booking.sql"
       - "supabase/tests/booking_service_area_*.sql"
