@@ -13456,6 +13456,8 @@ function enhanceTimovoControlTower(){
    if(error||!data){status.textContent="Readiness could not be loaded. Confirm administrator MFA and retry.";return;}
    const items=[
     ["Approved drivers",data.approved_drivers,"At least one fully verified driver is needed for live quote testing."],
+    ["Available approved drivers",data.available_approved_drivers,"Only approved drivers who are currently available count as immediate supply."],
+    ["Approved vehicles",data.approved_vehicles,"Vehicles must be verified and linked to approved drivers."],
     ["Pending driver applications",data.pending_drivers,"Review applications only after completing identity, licence and safety checks."],
     ["Complete approved-driver vehicle cost profiles",data.complete_approved_driver_cost_profiles,"Each operating vehicle needs a complete, realistic cost profile."],
     ["Fresh verified Nigerian fuel-price records",data.fresh_verified_fuel_price_records,"Prices must be independently checked and no older than 72 hours."],
