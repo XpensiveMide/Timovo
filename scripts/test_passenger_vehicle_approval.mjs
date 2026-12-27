@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const migration = fs.readFileSync("supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql", "utf8");
+const enableMigration = fs.readFileSync("supabase/migrations/20261227052000_passenger_vehicle_approval_history_and_enable.sql", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
 assert.match(migration, /create table if not exists private\.timovo_feature_flags/i);
@@ -25,4 +26,12 @@ assert.match(html, /I approve this vehicle/);
 assert.match(html, /Details do not match — cancel trip/);
 assert.match(html, /customer_cancel_assigned_booking/);
 assert.match(html, /renderAssignedDriverIdentity\(div,item\.id,driverIdentityByBooking\.get\(item\.id\),item\.status\)/);
+assert.match(enableMigration,/create table if not exists public\.booking_vehicle_approval_events/i);
+assert.match(enableMigration,/booking_vehicle_approval_events_immutable/i);
+assert.match(enableMigration,/customer_get_assigned_vehicle_decision_history/i);
+assert.match(enableMigration,/values\('passenger_vehicle_approval',true,now\(\)\)/i);
+assert.match(html,/window\.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED=true/);
+assert.match(html,/bookingStatus==="arrived"/);
+assert.match(html,/Vehicle approval history/);
+assert.match(html,/When your driver arrives, check the driver's face/);
 console.log("Passenger vehicle approval static regression checks passed.");
