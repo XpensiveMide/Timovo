@@ -21,11 +21,19 @@ select jsonb_build_object(
     select jsonb_agg(jsonb_build_object(
       'id', id,
       'name', name,
+      'owner', owner,
+      'owner_id', owner_id,
+      'created_at', created_at,
+      'updated_at', updated_at,
       'public', public,
+      'avif_autodetection', to_jsonb(b)->'avif_autodetection',
       'file_size_limit', file_size_limit,
-      'allowed_mime_types', allowed_mime_types
+      'allowed_mime_types', allowed_mime_types,
+      'type', type::text,
+      'versioning_status', to_jsonb(b)->'versioning_status',
+      'lifecycle_configuration', to_jsonb(b)->'lifecycle_configuration'
     ) order by id)
-    from storage.buckets
+    from storage.buckets b
   ), '[]'::jsonb),
   'policies', coalesce((
     select jsonb_agg(jsonb_build_object(
@@ -55,22 +63,26 @@ connection_env.update({
     "PGUSER": unquote(parsed.username or "postgres"),
     "PGPASSWORD": unquote(parsed.password or ""),
     "PGDATABASE": unquote(parsed.path.lstrip("/")),
+    "PGCONNECT_TIMEOUT": "15",
 })
 query_params = parse_qs(parsed.query)
 connection_env["PGSSLMODE"] = query_params.get("sslmode", ["require"])[0]
 result = subprocess.run(
     ["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", query],
-    check=True, capture_output=True, text=True, env=connection_env,
+    check=True, capture_output=True, text=True, env=connection_env, timeout=60,
 )
 snapshot = json.loads(result.stdout.strip())
+
 
 def lit(value):
     if value is None:
         return "NULL"
     return "'" + str(value).replace("'", "''") + "'"
 
+
 def ident(value):
     return '"' + str(value).replace('"', '""') + '"'
+
 
 statements = [
     "-- TIMOVO Storage metadata only; no object rows or file contents.",
@@ -83,15 +95,50 @@ for bucket in snapshot["buckets"]:
     )
     statements.append(
         "INSERT INTO storage.buckets "
-        "(id, name, public, file_size_limit, allowed_mime_types) VALUES "
+        "(id, name, owner, owner_id, created_at, updated_at, public, "
+        "avif_autodetection, file_size_limit, allowed_mime_types, type) VALUES "
         f"({lit(bucket['id'])}, {lit(bucket['name'])}, "
+        f"{lit(bucket['owner'])}::uuid, {lit(bucket['owner_id'])}, "
+        f"{lit(bucket['created_at'])}::timestamptz, {lit(bucket['updated_at'])}::timestamptz, "
         f"{'TRUE' if bucket['public'] else 'FALSE'}, "
+        f"{'TRUE' if bucket['avif_autodetection'] else 'FALSE'}, "
         f"{'NULL' if bucket['file_size_limit'] is None else int(bucket['file_size_limit'])}, "
-        f"{mime_sql}) ON CONFLICT (id) DO UPDATE SET "
-        "name=EXCLUDED.name, public=EXCLUDED.public, "
+        f"{mime_sql}, {lit(bucket['type'])}::storage.buckettype) "
+        "ON CONFLICT (id) DO UPDATE SET "
+        "name=EXCLUDED.name, owner=EXCLUDED.owner, owner_id=EXCLUDED.owner_id, "
+        "created_at=EXCLUDED.created_at, updated_at=EXCLUDED.updated_at, "
+        "public=EXCLUDED.public, avif_autodetection=EXCLUDED.avif_autodetection, "
         "file_size_limit=EXCLUDED.file_size_limit, "
-        "allowed_mime_types=EXCLUDED.allowed_mime_types;"
+        "allowed_mime_types=EXCLUDED.allowed_mime_types, type=EXCLUDED.type;"
     )
+    # Newer hosted Storage schemas expose these optional settings; older
+    # disposable/local stacks may not. Apply them only when the target schema
+    # actually contains the corresponding columns.
+    optional_updates = []
+    if bucket["versioning_status"] is not None:
+        optional_updates.append(
+            "IF EXISTS (SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema='storage' AND table_name='buckets' "
+            "AND column_name='versioning_status') THEN "
+            "EXECUTE 'UPDATE storage.buckets SET versioning_status = ' || "
+            f"quote_literal({lit(bucket['versioning_status'])}) || "
+            f"' WHERE id = ' || quote_literal({lit(bucket['id'])}); END IF;"
+        )
+    if bucket["lifecycle_configuration"] is not None:
+        optional_updates.append(
+            "IF EXISTS (SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema='storage' AND table_name='buckets' "
+            "AND column_name='lifecycle_configuration') THEN "
+            "EXECUTE 'UPDATE storage.buckets SET lifecycle_configuration = ' || "
+            f"quote_literal({lit(json.dumps(bucket['lifecycle_configuration']))}) || "
+            f"'::jsonb WHERE id = ' || quote_literal({lit(bucket['id'])}); END IF;"
+        )
+    if optional_updates:
+        statements.append(
+            "DO $timovo_bucket_optional$ BEGIN "
+            + " ".join(optional_updates)
+            + " END $timovo_bucket_optional$;"
+        )
 
 for policy in snapshot["policies"]:
     roles = policy["roles"] or ["public"]
