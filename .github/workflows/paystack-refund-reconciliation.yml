@@ -9,6 +9,7 @@ on:
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/admin-finalize-driver-payout-v2/**"
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/functions/_shared/paystack-mode.ts"
       - "supabase/functions/_shared/paystack-mode_test.ts"
@@ -72,6 +73,9 @@ jobs:
 
       - name: Type-check driver payout OTP finalization Edge Function
         run: deno check --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout/index.ts
+
+      - name: Type-check strict driver payout OTP finalization replacement
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout-v2/index.ts
 
       - name: Test strict driver payout transfer verification
         run: deno test --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/transfer_helpers_test.ts
