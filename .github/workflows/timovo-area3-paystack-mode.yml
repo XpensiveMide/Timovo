@@ -35,12 +35,12 @@ jobs:
         with:
           deno-version: v2.x
       - name: Test explicit Paystack payment and payout mode gates
-        run: deno test supabase/functions/_shared/paystack-mode_test.ts
+        run: deno test --config supabase/functions/deno.json supabase/functions/_shared/paystack-mode_test.ts
       - name: Type-check payout initiation
-        run: deno check supabase/functions/admin-initiate-driver-payout/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/index.ts
       - name: Type-check payout finalisation
-        run: deno check supabase/functions/admin-finalize-driver-payout/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/admin-finalize-driver-payout/index.ts
       - name: Type-check payout recipient registration
-        run: deno check supabase/functions/driver-payout-account/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/driver-payout-account/index.ts
       - name: Type-check Paystack webhook event routing
-        run: deno check supabase/functions/paystack-webhook/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/paystack-webhook/index.ts
