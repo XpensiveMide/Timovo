@@ -18228,7 +18228,7 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
    else ok=revealTarget("adminOperationsOverview");
   }else ok=revealTarget(item.target);
   if(!ok)return;
-  nav.querySelectorAll("[data-primary-nav-item]").forEach(b=>b.removeAttribute("aria-current"));
+  nav.querySelectorAll("[data-primary-nav-item], [data-secondary-nav-item]").forEach(b=>b.removeAttribute("aria-current"));
   if(button)button.setAttribute("aria-current","page");
   closeMore();
  }
@@ -18256,12 +18256,12 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
    button.append(icon,label);button.addEventListener("click",()=>navigate(item,button));
    if(index===0)button.setAttribute("aria-current","page");nav.appendChild(button);
   });
-  moreButton=document.createElement("button");moreButton.type="button";moreButton.className="tm-nav-more-trigger";moreButton.setAttribute("aria-expanded","false");moreButton.setAttribute("aria-haspopup","true");
+  moreButton=document.createElement("button");moreButton.type="button";moreButton.className="tm-nav-more-trigger";moreButton.setAttribute("aria-expanded","false");moreButton.setAttribute("aria-haspopup","true");moreButton.setAttribute("aria-controls","timovoPrimaryNavMoreMenu");
   const moreIcon=document.createElement("span");moreIcon.className="tm-nav-icon";moreIcon.setAttribute("aria-hidden","true");moreIcon.textContent="⋯";
   const moreLabel=document.createElement("span");moreLabel.textContent="More";moreButton.append(moreIcon,moreLabel);moreButton.addEventListener("click",toggleMore);nav.appendChild(moreButton);
-  menu=document.createElement("div");menu.className="tm-nav-more-menu";menu.hidden=true;menu.setAttribute("aria-label","More workspace sections");
+  menu=document.createElement("div");menu.id="timovoPrimaryNavMoreMenu";menu.className="tm-nav-more-menu";menu.hidden=true;menu.setAttribute("aria-label","More workspace sections");
   config.more.forEach(item=>{
-   const button=document.createElement("button");button.type="button";button.textContent=item.label;button.addEventListener("click",()=>navigate(item,null));menu.appendChild(button);
+   const button=document.createElement("button");button.type="button";button.dataset.secondaryNavItem="true";button.textContent=item.label;button.addEventListener("click",()=>navigate(item,button));menu.appendChild(button);
   });
   nav.appendChild(menu);nav.classList.add("is-visible");
  }
@@ -18269,7 +18269,7 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
   if(!document.body||document.getElementById("timovoPrimaryNav"))return;
   nav=document.createElement("nav");nav.id="timovoPrimaryNav";nav.setAttribute("aria-label","Primary workspace navigation");document.body.appendChild(nav);
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["data-workspace-role","class"]});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMore();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&menu&&!menu.hidden){closeMore();moreButton?.focus();}});
   document.addEventListener("click",event=>{if(menu&&!nav.contains(event.target))closeMore();});
   sync();
  }
