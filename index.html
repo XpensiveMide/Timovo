@@ -12869,6 +12869,10 @@ async function loadDriverVehiclesInternal() {
     fuelWrap.appendChild(fuelSelect);costDetails.appendChild(fuelWrap);costControls.fuel_type=fuelSelect;
     const costStatus=document.createElement("p");costStatus.className="muted";costStatus.setAttribute("aria-live","polite");
     costStatus.textContent="Loading saved cost profile…";costDetails.appendChild(costStatus);
+    const costDisclosure=document.createElement("p");costDisclosure.className="muted";
+    costDisclosure.style.cssText="font-size:11px;line-height:1.5;margin:6px 0 10px";
+    costDisclosure.textContent="These operating costs and target earnings are declared by you; TIMOVO does not treat them as independently verified. FairFare separately requires a fresh, administrator-verified local fuel price and an approved route estimate before issuing a protected fare. Update this profile when your real costs change.";
+    costDetails.appendChild(costDisclosure);
     const costSave=document.createElement("button");costSave.type="button";costSave.className="secondary";
     costSave.textContent="Save operating-cost profile";costSave.style.width="100%";
     costDetails.appendChild(costSave);item.appendChild(costDetails);
