@@ -71,7 +71,8 @@ jobs:
 
   ios:
     name: Build iOS simulator app (unsigned)
-    runs-on: macos-15
+    # Intel is the fallback runner while GitHub's macOS ARM64 pool is capacity-constrained.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
