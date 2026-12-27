@@ -80,7 +80,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
             'booking.status!=="completed"',
             'payment.status!=="succeeded"',
             'Number(payment.amount_refunded)!==0',
-            'Number(payment.amount)!==Number(transfer.gross_fare)',
+            'Math.round(Number(payment.amount)*100)!==grossKobo',
         ):
             with self.subTest(required=required):
                 self.assertIn(required, FINALIZE_V2)
@@ -90,7 +90,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         record = FINALIZE_V2.index('admin.rpc("record_paystack_driver_transfer_event"', verify)
         self.assertLess(preflight, finalize)
         self.assertLess(verify, record)
-        self.assertIn('["pending","otp","success","failed","reversed"]', FINALIZE_V2)
+        self.assertIn('["pending","otp","success","failed","reversed","rejected"]', FINALIZE_V2)
 
     def test_live_transfer_is_blocked_until_protected_otp_finalization_is_replaced(self):
         self.assertIn('mode === "test"', MODE)
