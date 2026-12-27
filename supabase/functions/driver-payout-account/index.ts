@@ -1,3 +1,4 @@
+import { isPaystackModeAllowed } from "../_shared/paystack-mode.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigin = (origin: string) => origin === "https://timovo.pages.dev" ||
@@ -51,6 +52,7 @@ Deno.serve(async (req: Request) => {
   if(driverError||!driver||driver.verification_status!=="approved") return response({error:"Only approved drivers can register a payout account"},403,origin);
   const paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY");
   if(!paystackKey) return response({error:"Paystack payout service is not configured. No bank details were saved."},503,origin);
+  if(action==="register"&&!isPaystackModeAllowed(paystackKey,"payouts",(name)=>Deno.env.get(name))) return response({error:"Live payout-recipient registration is locked until live payout launch is explicitly approved. No recipient was created."},503,origin);
   const headers={Authorization:`Bearer ${paystackKey}`,"Content-Type":"application/json"};
   if(action==="banks"){
     const banksResponse=await fetch("https://api.paystack.co/bank?currency=NGN&perPage=100",{headers:{Authorization:`Bearer ${paystackKey}`},signal:AbortSignal.timeout(10000)});
