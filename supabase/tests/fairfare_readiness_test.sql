@@ -3,15 +3,15 @@
 -- payout-ledger RLS test intentionally installs a different request-context fixture.
 create or replace function auth.uid()
 returns uuid language sql stable
-as $ select '00000000-0000-4000-8000-000000000001'::uuid $;
+as $$ select '00000000-0000-4000-8000-000000000001'::uuid $$;
 
 create or replace function auth.jwt()
 returns jsonb language sql stable
-as $ select '{"aal":"aal2"}'::jsonb $;
+as $$ select '{"aal":"aal2"}'::jsonb $$;
 
 create or replace function private.timovo_session_is_active()
 returns boolean language sql stable
-as $ select true $;
+as $$ select true $$;
 
 insert into public.drivers(id,verification_status,is_available,operating_state,operating_city)
 values ('10000000-0000-4000-8000-000000000001','approved',true,'Ekiti','Ado-Ekiti');
