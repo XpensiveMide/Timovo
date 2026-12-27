@@ -28,6 +28,8 @@ OTP_FINALIZATION_CLAIM = (
 class PaystackTransferSafetyTests(unittest.TestCase):
     def test_fairfare_fuel_admin_form_requires_https_and_nonfuture_observation(self):
         self.assertIn("observedAt.getTime()>Date.now()", APP)
+        self.assertIn('sourceUrlValid=parsedSourceUrl.protocol==="https:"', APP)
+        self.assertIn('id="ffFuelSourceUrl" type="url" maxlength="500" required', APP)
         self.assertIn("source.length<2", APP)
         self.assertIn("url.length>500", APP)
         self.assertIn("source_url:url||null", APP)
