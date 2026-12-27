@@ -39,6 +39,7 @@ function harness({ preview=false, active=false, user=true, updateError=null }={}
       async signOut(){signOutCalls++;return {error:null};}
     }},
     async timovoKeepOnlyCurrentSession(){keepCalls++;},
+    timovoPasswordIssue(password){if(password.length<12)return "Use at least 12 characters.";if(!/[A-Z]/.test(password))return "Add at least one uppercase letter.";if(!/[a-z]/.test(password))return "Add at least one lowercase letter.";if(!/[0-9]/.test(password))return "Add at least one number.";if(!/[^A-Za-z0-9]/.test(password))return "Add at least one symbol.";return "";},
     console
   };
   const fn=vm.runInNewContext(source+"\nupdatePassword;",context);
