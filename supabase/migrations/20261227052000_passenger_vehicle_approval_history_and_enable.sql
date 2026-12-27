@@ -142,7 +142,9 @@ begin
     raise exception 'Passenger vehicle confirmation is not enabled yet';
   end if;
   if v_user is null or not private.timovo_session_is_active()
-    or not exists(select 1 from public.profiles p where p.id=v_user and p.role='customer') then
+    or not exists(select 1 from public.profiles p where p.id=v_user and p.role='customer')
+    or exists(select 1 from public.drivers d where d.id=v_user)
+    or exists(select 1 from public.admin_users a where a.user_id=v_user) then
     raise exception 'Sign in with your active passenger TIMOVO session to view vehicle approval' using errcode='42501';
   end if;
   select * into v_booking from public.bookings
