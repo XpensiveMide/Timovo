@@ -6116,7 +6116,7 @@ function timovoPasswordIssue(password){
 }
 
 const TIMOVO_TERMS_VERSION="timovo-terms-2026-12-14";
-const TIMOVO_PRIVACY_VERSION="timovo-privacy-2026-12-14";
+const TIMOVO_PRIVACY_VERSION="timovo-privacy-2026-12-23";
 async function register(){
  if(IS_DEPLOY_PREVIEW){message("authMessage","Development preview only. Account registration is disabled here; please do not enter account details.");return;}
  const fullName=document.getElementById("signupFullName").value.trim().replace(/\s+/g," ");
@@ -6796,7 +6796,7 @@ async function refreshAccount(knownUser=null){
 
  timovoAccountHandoffStage="checking your one-time account confirmation";
  message("authMessage","Sign-in successful. Checking your one-time account confirmation...");
- const {data:consentRecord,error:consentLookupError}=await db.from("timovo_account_consents").select("user_id").eq("user_id",refreshUserId).maybeSingle();
+ const {data:consentRecord,error:consentLookupError}=await db.from("timovo_account_consents").select("user_id,terms_version,privacy_version,age_confirmed").eq("user_id",refreshUserId).maybeSingle();
  if(!isCurrentAccount())return;
  if(consentLookupError){
   setHidden(authForm,true);setHidden(loggedIn,true);setHidden(consentGate,false);
@@ -6809,13 +6809,13 @@ async function refreshAccount(knownUser=null){
   consentGate?.scrollIntoView({behavior:"smooth",block:"center"});
   return;
  }
- if(!consentRecord){
+ if(!consentRecord||consentRecord.terms_version!==TIMOVO_TERMS_VERSION||consentRecord.privacy_version!==TIMOVO_PRIVACY_VERSION||consentRecord.age_confirmed!==true){
   setHidden(authForm,true);setHidden(loggedIn,true);setHidden(consentGate,false);
   setHidden(bookingSection,true);setHidden(serviceSection,true);setHidden(notificationSection,true);setHidden(driverDashboard,true);
   setHidden(document.getElementById("driverApplicationEntry"),true);
   setHidden(document.getElementById("passengerBookingsPanel"),true);
   const gateMessage=document.getElementById("timovoConsentGateMessage");
-  if(gateMessage)gateMessage.textContent="This one-time confirmation is required before you can access your existing TIMOVO account.";
+  if(gateMessage)gateMessage.textContent=consentRecord?"TIMOVO’s Terms or Privacy Notice have been updated. Open both documents and confirm the current versions to continue.":"This one-time confirmation is required before you can access your existing TIMOVO account.";
   const gateButton=document.getElementById("timovoConsentGateButton");
   if(gateButton)gateButton.disabled=false;
   consentGate?.scrollIntoView({behavior:"smooth",block:"center"});
