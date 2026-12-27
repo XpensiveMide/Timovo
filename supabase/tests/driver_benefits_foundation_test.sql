@@ -31,7 +31,7 @@ begin
 end
 $owner_tests$;
 
-set local role authenticated;
+set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 do $driver_rls$
 declare v_count integer;
@@ -72,7 +72,7 @@ end
 $inactive_session$;
 reset role;
 
-set local role service_role;
+set role service_role;
 do $service_role$
 begin
  begin
