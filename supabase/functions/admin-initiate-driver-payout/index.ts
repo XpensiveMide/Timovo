@@ -48,7 +48,7 @@ Deno.serve(async(req:Request)=>{
  if(!verifyResponse)return reply({status:"initiating",message:"Paystack accepted the transfer but verification timed out. The reference is locked; reconcile it in Paystack before retrying."},202,origin);
  const verified=await verifyResponse.json().catch(()=>({}));const tx=verified.data;
  const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
- if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||(tx?.domain&&tx.domain!==expectedDomain))
+ if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||tx?.domain!==expectedDomain)
   return reply({status:"initiating",message:"Paystack verification did not match the submitted transfer. The reference is locked for manual reconciliation; no paid status was recorded."},202,origin);
  const providerStatus=String(tx?.status??"").toLowerCase();
  if(!["pending","otp","success","failed","reversed"].includes(providerStatus))return reply({status:"initiating",message:"Paystack returned a status requiring manual reconciliation. No paid status was recorded."},202,origin);
