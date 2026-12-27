@@ -6386,9 +6386,12 @@ document.addEventListener("click",event=>{
  void logout();
 },true);
 
+let timovoLogoutInProgress=false;
 async function logout(){
+ if(timovoLogoutInProgress)return;
+ timovoLogoutInProgress=true;
  const signOutButton=document.querySelector(".timovo-settings-signout");
- if(signOutButton?.disabled)return;
+ if(signOutButton?.disabled){timovoLogoutInProgress=false;return;}
  if(signOutButton)signOutButton.disabled=true;
  // Lock the old account immediately; never leave private workspace content on
  // screen while the local Auth sign-out request is still being processed.
@@ -6423,6 +6426,7 @@ async function logout(){
   try{await refreshAccount();}catch(_){}
  }finally{
   if(signOutButton)signOutButton.disabled=false;
+  timovoLogoutInProgress=false;
  }
 }
 
@@ -10304,6 +10308,9 @@ db.auth.onAuthStateChange((event,session)=>{
   tripChatPollers.clear();
  }
  currentUser=nextUser;
+ // logout() performs the single authoritative post-sign-out account refresh.
+ // Avoid racing it with a second refresh scheduled from Supabase's SIGNED_OUT event.
+ if(event==="SIGNED_OUT"&&timovoLogoutInProgress)return;
  if(event!=="SIGNED_IN"){setTimeout(async()=>{
   if((event==="INITIAL_SESSION"||event==="PASSWORD_RECOVERY")&&session){
    try{await timovoKeepOnlyCurrentSession();}
