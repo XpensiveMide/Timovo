@@ -1,0 +1,54 @@
+name: TIMOVO Area 8 privacy consent version safety
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "privacy.html"
+      - "supabase/migrations/20261227080000_align_current_privacy_consent_version.sql"
+      - "supabase/tests/privacy_consent_version_*.sql"
+      - ".github/workflows/timovo-area8-consent-legal-readiness.yml"
+  push:
+    branches: [fix/area8-privacy-consent-ops-readiness]
+    paths:
+      - "index.html"
+      - "privacy.html"
+      - "supabase/migrations/20261227080000_align_current_privacy_consent_version.sql"
+      - "supabase/tests/privacy_consent_version_*.sql"
+      - ".github/workflows/timovo-area8-consent-legal-readiness.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  privacy-consent-version-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create isolated consent test database
+        run: psql "postgresql://postgres:postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_consent_test"
+      - name: Prepare isolated consent fixture
+        run: psql "postgresql://postgres:postgres@localhost:5432/timovo_consent_test" --set ON_ERROR_STOP=1 --file supabase/tests/privacy_consent_version_setup.sql
+      - name: Apply current consent version migration
+        run: psql "postgresql://postgres:postgres@localhost:5432/timovo_consent_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227080000_align_current_privacy_consent_version.sql
+      - name: Test signup and existing-account re-consent
+        run: psql "postgresql://postgres:postgres@localhost:5432/timovo_consent_test" --set ON_ERROR_STOP=1 --file supabase/tests/privacy_consent_version_test.sql
