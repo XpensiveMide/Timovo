@@ -6467,6 +6467,7 @@ function renderTimovoRoleQuickAccess(role){
    ]],
    ["Performance",[
     ["Weekly goals","Your completed trips and goals","driverWeeklyGoals"],
+    ["Benefits & welfare","Verified driver programmes and activity","driverBenefitsSummary"],
     ["Trip history","Completed journeys and payment status","driverCompletedTrips"]
    ]],
    ["AI, safety & help",[
@@ -8210,6 +8211,54 @@ async function renderTripReview(container,bookingId){
 }
 
 let latestDriverWeeklyGoalsLoad=0;
+async function loadDriverBenefitsSummary(){
+ const area=document.getElementById("driverBenefitsSummary");
+ if(!area)return;
+ const loadId=(window.timovoDriverBenefitsLoadId||0)+1;
+ window.timovoDriverBenefitsLoadId=loadId;
+ const userId=currentUser?.id||null;
+ const isCurrent=()=>window.timovoDriverBenefitsLoadId===loadId&&!!userId&&currentUser?.id===userId&&window.timovoAccountRole==="driver"&&area.isConnected;
+ if(!isCurrent()){area.innerHTML="";return;}
+ area.innerHTML="<section class='panel'><h3>Driver benefits & welfare</h3><p class='muted'>Loading your benefits status…</p></section>";
+ const {data,error}=await db.rpc("driver_get_benefits_summary");
+ if(!isCurrent())return;
+ const card=document.createElement("section");card.className="panel";
+ card.style.cssText="margin:10px 0;padding:13px;border:1px solid #e2e9df;border-radius:14px;background:#fffefa";
+ const title=document.createElement("h3");title.textContent="Driver benefits & welfare";card.appendChild(title);
+ const detail=document.createElement("p");detail.className="muted";detail.setAttribute("aria-live","polite");
+ if(error||!data){
+  detail.textContent="Your benefits status could not be confirmed. Refresh your driver workspace to try again.";
+  card.appendChild(detail);area.replaceChildren(card);return;
+ }
+ if(data.enabled!==true){
+  detail.textContent=String(data.message||"Driver benefits are not currently active.");
+  card.appendChild(detail);
+  const note=document.createElement("p");note.className="muted";
+  note.textContent="Future programmes may include transparent performance rewards, training, safety and wellbeing support, maintenance assistance and gifts. Nothing is promised or payable until a programme is formally funded, published and activated.";
+  card.appendChild(note);area.replaceChildren(card);return;
+ }
+ const balance=Number(data.balance),earned=Number(data.lifetime_earned),redeemed=Number(data.lifetime_redeemed);
+ if(![balance,earned,redeemed].every(Number.isSafeInteger)||balance<0||earned<0||redeemed<0||redeemed>earned){
+  detail.textContent="Your benefits balance could not be verified. No value is displayed.";
+  card.appendChild(detail);area.replaceChildren(card);return;
+ }
+ detail.textContent="Points balance: "+balance.toLocaleString("en-NG")+" · Lifetime earned: "+earned.toLocaleString("en-NG")+" · Redeemed: "+redeemed.toLocaleString("en-NG")+". Points are separate from trip earnings and are not cash or payout funds.";
+ card.appendChild(detail);
+ const recent=Array.isArray(data.recent_activity)?data.recent_activity.slice(0,10):[];
+ if(recent.length){
+  const list=document.createElement("ul");
+  recent.forEach(entry=>{
+   const item=document.createElement("li");
+   const delta=Number(entry.points_delta);
+   item.textContent=(Number.isSafeInteger(delta)?(delta>0?"+":"")+delta+" points · ":"")+String(entry.description||"Benefits activity")+" · "+(entry.created_at?new Date(entry.created_at).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"}):"");
+   list.appendChild(item);
+  });
+  card.appendChild(list);
+ }else{
+  const empty=document.createElement("p");empty.className="muted";empty.textContent="No benefits activity yet.";card.appendChild(empty);
+ }
+ area.replaceChildren(card);
+}
 async function loadDriverWeeklyGoals(notice=""){
  const area=document.getElementById("driverWeeklyGoals");
  if(!area)return;
@@ -10594,6 +10643,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverVehicles"></div>
   <div id="driverAvailability"></div>
   <div id="driverWeeklyGoals"></div>
+  <div id="driverBenefitsSummary" aria-live="polite"></div>
   <div id="driverDemandInsights" aria-live="polite"></div>
   <div id="driverOpenBookings" role="region" aria-label="Available driver booking requests" aria-live="polite" aria-atomic="false"></div>
   <div id="driverActiveTrips" role="region" aria-label="Driver active trips" aria-live="polite" aria-atomic="false"></div>
@@ -10876,6 +10926,8 @@ async function loadDriverDashboard() {
   document.getElementById("driverAiPanel").classList.remove("hidden");
   document.getElementById("driverAiStatus").textContent = "Driver account detected · sign in required for each assistant request.";
   await loadDriverWeeklyGoals();
+  if(!dashboardIsCurrent())return;
+  await loadDriverBenefitsSummary();
   if(!dashboardIsCurrent())return;
   const demandPanel=document.getElementById("driverDemandInsights");
   if(demandPanel){
