@@ -13384,7 +13384,7 @@ function enhanceTimovoControlTower(){
  '<label>PRICE PER LITRE (₦)<input id="ffFuelPrice" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="Verified price"></label>'+
  '<label>OBSERVED AT<input id="ffFuelObservedAt" type="datetime-local"></label>'+
  '<label>SOURCE NAME<input id="ffFuelSource" type="text" maxlength="120" placeholder="e.g. named station / published source"></label>'+
- '<label>SOURCE URL (HTTPS)<input id="ffFuelSourceUrl" type="url" maxlength="500" placeholder="https://…"></label></div>'+
+ '<label>SOURCE URL (HTTPS)<input id="ffFuelSourceUrl" type="url" maxlength="500" required placeholder="https://…"></label></div>'+
  '<button id="ffFuelSave" class="primary" type="button">Save verified fuel price</button>'+
  '<p id="ffFuelStatus" class="muted" aria-live="polite">Fuel records have not been loaded.</p>'+
  '<details id="ffReadinessPanel" style="margin:14px 0"><summary style="cursor:pointer;font-weight:700">FairFare operational readiness</summary>'+
@@ -13511,8 +13511,9 @@ function enhanceTimovoControlTower(){
   const price=Number(document.getElementById("ffFuelPrice").value),observedValue=document.getElementById("ffFuelObservedAt").value;
   const source= document.getElementById("ffFuelSource").value.trim(),url=document.getElementById("ffFuelSourceUrl").value.trim();
   const observedAt=observedValue?new Date(observedValue):null;
-  if(!state||!city||!["petrol","diesel"].includes(type)||!Number.isFinite(price)||price<=0||price>100000||!observedAt||Number.isNaN(observedAt.getTime())||observedAt.getTime()>Date.now()||source.length<2||source.length>120||!/^https:\/\//i.test(url)||url.length>500){
-   ffFuelStatus.textContent="Complete every required field. Use a credible source, a required HTTPS source link, and an observation time that is not in the future.";return;
+  let sourceUrlValid=false;try{const parsedSourceUrl=new URL(url);sourceUrlValid=parsedSourceUrl.protocol==="https:"&&!!parsedSourceUrl.hostname&&url.length<=500;}catch{}
+  if(!state||!city||!["petrol","diesel"].includes(type)||!Number.isFinite(price)||price<=0||price>100000||!observedAt||Number.isNaN(observedAt.getTime())||observedAt.getTime()>Date.now()||source.length<2||source.length>120||!sourceUrlValid){
+   ffFuelStatus.textContent="Complete every required field. A valid HTTPS source URL and a non-future observation time are required.";return;
   }
   ffFuelBusy=true;const button=document.getElementById("ffFuelSave");button.disabled=true;button.textContent="Saving…";ffFuelStatus.textContent="Verifying administrator permissions and saving…";
   const {error}=await db.from("fairfare_fuel_prices").upsert({country:"Nigeria",state,city,fuel_type:type,price_per_litre:price,currency:"NGN",source_name:source,source_url:url||null,observed_at:observedAt.toISOString(),verified_at:new Date().toISOString(),verified_by:currentUser.id},{onConflict:"country,state,city,fuel_type"});
