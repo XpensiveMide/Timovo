@@ -25,7 +25,16 @@ declare
   v_dispatch_booking uuid;
   v_accept_booking uuid;
   v_dispatch_rejected boolean;
+  v_trigger_count integer;
 begin
+  select count(*)::integer into v_trigger_count
+  from pg_trigger
+  where tgrelid='public.bookings'::regclass
+    and tgname='validate_new_booking_trigger'
+    and not tgisinternal;
+  if v_trigger_count <> 1 then
+    raise exception 'Expected exactly one canonical booking validator trigger, found %',v_trigger_count;
+  end if;
   perform set_config('request.jwt.claim.sub',v_user::text,true);
   select id into v_akure from public.service_cities where city='Akure';
   select id into v_ado from public.service_cities where city='Ado-Ekiti';
