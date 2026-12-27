@@ -309,5 +309,74 @@ class DriverEarningsStatementTests(unittest.TestCase):
         self.assertIn("'failure_reason',case when t.status in ('failed','rejected')", EARNINGS_STATEMENT)
         self.assertNotIn("sum(amount_kobo)", EARNINGS_STATEMENT)
 
+
+CAR_FAIRFARE = (ROOT / "supabase/functions/fairfare-quote/index.ts").read_text(encoding="utf-8")
+MOTORCYCLE_FAIRFARE = (ROOT / "supabase/functions/fairfare-motorcycle-quote/index.ts").read_text(encoding="utf-8")
+
+
+class FairFareProviderAndEligibilityTests(unittest.TestCase):
+    def test_car_route_provider_fails_closed_until_all_privacy_and_license_approvals(self):
+        for required in (
+            'Deno.env.get("ORS_USER_COORDINATES_APPROVED") === "true"',
+            'Deno.env.get("ORS_LICENSE_APPROVED") === "true"',
+            'Deno.env.get("ORS_PRIVACY_NOTICE_PUBLISHED") === "true"',
+            "Live route pricing is disabled until all provider approvals are complete.",
+            "provider_approval_required",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, CAR_FAIRFARE)
+        self.assertLess(CAR_FAIRFARE.index("provider_approval_required"), CAR_FAIRFARE.index("fetch(API_URL"))
+
+    def test_motorcycle_route_provider_fails_closed_until_privacy_billing_and_notice_approvals(self):
+        for required in (
+            'Deno.env.get("GOOGLE_ROUTES_COORDINATES_APPROVED")==="true"',
+            'Deno.env.get("GOOGLE_ROUTES_BILLING_APPROVED")==="true"',
+            'Deno.env.get("GOOGLE_ROUTES_NOTICE_PUBLISHED")==="true"',
+            "Motorcycle routing remains disabled until coordinate privacy, billing/terms and privacy-notice approvals are completed.",
+            "provider_approval_required",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, MOTORCYCLE_FAIRFARE)
+        self.assertLess(MOTORCYCLE_FAIRFARE.index("provider_approval_required"), MOTORCYCLE_FAIRFARE.index("fetch(ROUTES_URL"))
+
+    def test_car_quotes_reject_wrong_service_type_and_unapproved_driver_vehicle_documents(self):
+        for required in (
+            'booking.service_type !== "ride"',
+            "driver.verification_status !== \\"approved\\"",
+            "driver.is_available !== true",
+            "vehicle.verification_status !== \\"approved\\"",
+            "vehicle_has_current_documents",
+            "driver_has_current_license",
+            "This city is not currently enabled for service",
+            "Date.now() - Date.parse(presence.updated_at) > 90000",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, CAR_FAIRFARE)
+
+    def test_motorcycle_quotes_require_local_express_parcel_and_reject_unsafe_dimensions(self):
+        for required in (
+            'booking.service_type!=="express"',
+            'booking.journey_type!=="local"',
+            'parcel.restricted_items_acknowledged!==true',
+            "Number(parcel.weight_kg)>20",
+            "Number(v)>60",
+            "vehicle.vehicle_type!==\\"motorcycle\\"",
+            "vehicle_has_current_documents",
+            "driver_has_current_license",
+            "Date.now()-Date.parse(presence.updated_at)>90000",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, MOTORCYCLE_FAIRFARE)
+
+    def test_both_quote_paths_require_complete_cost_profiles_and_fresh_verified_fuel(self):
+        for source in (CAR_FAIRFARE, MOTORCYCLE_FAIRFARE):
+            with self.subTest(source="car" if source is CAR_FAIRFARE else "motorcycle"):
+                self.assertIn("vehicle_cost_profiles", source)
+                self.assertIn("litres_per_100km", source)
+                self.assertIn("target_driver_earnings", source)
+                self.assertIn("fairfare_fuel_prices", source)
+                self.assertIn("verified_at", source)
+                self.assertIn("72 hours", source.lower())
+
 if __name__ == "__main__":
     unittest.main()
