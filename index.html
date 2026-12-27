@@ -4897,7 +4897,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 </style>
 </head>
 <body>
-<div id="timovoNetworkStatus" role="status" aria-live="polite" aria-atomic="true" hidden style="position:sticky;top:0;z-index:9999;padding:8px 12px;text-align:center;font-size:12px;background:#fff4d6;color:#654b00;border-bottom:1px solid #e5c979"></div>
+<div id="timovoNetworkStatus" role="status" aria-live="polite" aria-atomic="true" hidden style="display:none;position:sticky;top:0;z-index:9999;padding:8px 12px;text-align:center;font-size:12px;background:#fff4d6;color:#654b00;border-bottom:1px solid #e5c979"></div>
 <script>
 (()=>{
  const banner=document.getElementById("timovoNetworkStatus");
@@ -4905,8 +4905,8 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
  const show=(message,persistent=false)=>{
   if(!banner)return;
   if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}
-  banner.textContent=message;banner.hidden=false;
-  if(!persistent)hideTimer=setTimeout(()=>{if(navigator.onLine)banner.hidden=true;},8000);
+  banner.textContent=message;banner.hidden=false;banner.style.display="block";
+  if(!persistent)hideTimer=setTimeout(()=>{if(navigator.onLine){banner.hidden=true;banner.style.display="none";}},8000);
  };
  if(!navigator.onLine)show("You are offline. TIMOVO cannot confirm new bookings or messages until your connection returns. Do not assume an action succeeded.",true);
  window.addEventListener("offline",()=>show("Connection lost. TIMOVO cannot confirm new bookings, messages or payments while offline. Wait for reconnection before retrying.",true));
