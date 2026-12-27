@@ -11,6 +11,8 @@ on:
       - "supabase/functions/admin-finalize-driver-payout/**"
       - "supabase/functions/driver-payout-account/**"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
+      - "supabase/tests/driver_payout_otp_claim_*.sql"
       - ".github/workflows/timovo-area3-paystack-mode.yml"
   push:
     branches: [fix/area3-live-payout-mode-guard]
@@ -36,6 +38,13 @@ jobs:
           deno-version: v2.x
       - name: Test explicit Paystack payment and payout mode gates
         run: deno test --config supabase/functions/deno.json supabase/functions/_shared/paystack-mode_test.ts
+      - name: Create isolated OTP claim database
+        run: psql "postgresql://postgres:postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_otp_claim_test"
+      - name: Test single-use OTP transfer claim
+        run: |
+          psql "postgresql://postgres:postgres@localhost:5432/timovo_otp_claim_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_otp_claim_setup.sql
+          psql "postgresql://postgres:postgres@localhost:5432/timovo_otp_claim_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql
+          psql "postgresql://postgres:postgres@localhost:5432/timovo_otp_claim_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_otp_claim_test.sql
       - name: Type-check payout initiation
         run: deno check --config supabase/functions/deno.json supabase/functions/admin-initiate-driver-payout/index.ts
       - name: Type-check payout finalisation
