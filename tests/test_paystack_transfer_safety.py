@@ -342,9 +342,9 @@ class FairFareProviderAndEligibilityTests(unittest.TestCase):
     def test_car_quotes_reject_wrong_service_type_and_unapproved_driver_vehicle_documents(self):
         for required in (
             'booking.service_type !== "ride"',
-            "driver.verification_status !== \\"approved\\"",
+            'driver.verification_status !== "approved"',
             "driver.is_available !== true",
-            "vehicle.verification_status !== \\"approved\\"",
+            'vehicle.verification_status !== "approved"',
             "vehicle_has_current_documents",
             "driver_has_current_license",
             "This city is not currently enabled for service",
@@ -360,7 +360,7 @@ class FairFareProviderAndEligibilityTests(unittest.TestCase):
             'parcel.restricted_items_acknowledged!==true',
             "Number(parcel.weight_kg)>20",
             "Number(v)>60",
-            "vehicle.vehicle_type!==\\"motorcycle\\"",
+            'vehicle.vehicle_type!=="motorcycle"',
             "vehicle_has_current_documents",
             "driver_has_current_license",
             "Date.now()-Date.parse(presence.updated_at)>90000",
