@@ -59,5 +59,89 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn("grant execute on function public.admin_claim_driver_payout_transfer(uuid) to authenticated", CLAIM_MIGRATION)
 
 
+APP = (ROOT / "index.html").read_text(encoding="utf-8")
+CAR_QUOTE = (ROOT / "supabase/functions/fairfare-quote/index.ts").read_text(encoding="utf-8")
+MOTO_QUOTE = (ROOT / "supabase/functions/fairfare-motorcycle-quote/index.ts").read_text(encoding="utf-8")
+OFFER_MIGRATION = "\\n".join(
+    p.read_text(encoding="utf-8")
+    for p in sorted((ROOT / "supabase/migrations").glob("*.sql"))
+    if "driver_submit_fare_offer_with_quote" in p.read_text(encoding="utf-8")
+)
+
+
+class FairFareDriverProtectionTests(unittest.TestCase):
+    def test_driver_offer_requires_a_fresh_server_issued_quote(self):
+        self.assertIn('quoteFunction=job.service_type==="express"', APP)
+        self.assertIn('quote.status!=="quote_ready" || !quote.quoteId', APP)
+        self.assertIn("quote.expiresAt", APP)
+        self.assertIn('p_quote_id: quote.quoteId', APP)
+        self.assertIn("driver_submit_fare_offer_with_quote", APP)
+
+    def test_driver_sees_fee_net_and_minimum_before_confirming(self):
+        for required in (
+            "actualPlatformFee",
+            "actualDriverNet",
+            "requiredDriverNet",
+            "minimumPassengerFare",
+            "Your estimated driver net",
+            "TIMOVO fee on your fare",
+            "Protected minimum fare",
+            "window.confirm(fareReview)",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, APP)
+        self.assertIn("actualDriverNet+0.001<requiredDriverNet", APP)
+
+    def test_server_offer_rpc_locks_booking_and_consumes_quote_once(self):
+        self.assertTrue(OFFER_MIGRATION, "Offer RPC migration source must exist in the branch.")
+        for required in (
+            "private.timovo_session_is_active()",
+            "for update",
+            "v_quote.consumed_at is not null",
+            "v_quote.expires_at <= pg_catalog.now()",
+            "p_offered_fare < v_quote.minimum_passenger_fare",
+            "v_driver.verification_status <> 'approved'",
+            "v_driver.is_available is distinct from true",
+            "v_vehicle.verification_status = 'approved'",
+            "update private.fairfare_quotes set consumed_at",
+            "consumed_offer_id = v_offer_id",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, OFFER_MIGRATION)
+
+    def test_car_quotes_fail_closed_without_routing_approvals_and_fresh_inputs(self):
+        for required in (
+            "coordinateApproval",
+            "licenseApproval",
+            "noticeApproval",
+            "ORS_API_KEY",
+            "fairfare_consume_route_quota",
+            "verified_at",
+            "observed_at",
+            "interval '72 hours'",
+            "expiresAt",
+            "fairfare_store_quote",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, CAR_QUOTE)
+
+    def test_motorcycle_quotes_have_separate_provider_and_parcel_cost_protection(self):
+        for required in (
+            "GOOGLE_ROUTES_API_KEY",
+            "TWO_WHEELER",
+            "fairfare_consume_route_quota",
+            "parcel_handling_minutes",
+            "parcel_cost_per_kg",
+            "parcel_cost_per_litre_volume",
+            "fragile_parcel_surcharge",
+            "required_driver_net",
+            "google-routes-two-wheeler",
+            "fairfare_store_quote",
+            "expiresAt",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, MOTO_QUOTE)
+
+
 if __name__ == "__main__":
     unittest.main()
