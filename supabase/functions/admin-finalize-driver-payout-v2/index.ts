@@ -61,9 +61,13 @@ Deno.serve(async(req:Request)=>{
     if(compError||!comp||comp.decision_status!=="approved"||comp.driver_id!==transfer.driver_id||Math.round(Number(comp.amount)*100)!==amountKobo)
       return reply({error:"Approved compensation amount and driver must still match before OTP finalization"},409,origin);
   }else if(transfer.purpose==="trip_earnings"){
+    const grossKobo=Math.round(Number(transfer.gross_fare)*100);
+    const feeKobo=Math.round(Number(transfer.platform_fee)*100);
+    const netKobo=Math.round(Number(transfer.driver_net)*100);
     if(!transfer.booking_id||!transfer.payment_attempt_id||!transfer.fare_quote_id||
-      Number(transfer.driver_net)*100!==amountKobo||
-      Number(transfer.gross_fare)!==Number(transfer.platform_fee)+Number(transfer.driver_net)||
+      !Number.isSafeInteger(grossKobo)||!Number.isSafeInteger(feeKobo)||!Number.isSafeInteger(netKobo)||
+      grossKobo<=0||feeKobo<0||netKobo<=0||grossKobo!==feeKobo+netKobo||
+      netKobo!==amountKobo||
       !Number.isFinite(Number(transfer.commission_rate))||Number(transfer.commission_rate)<0||Number(transfer.commission_rate)>0.25)
       return reply({error:"Trip-earnings payout snapshot is incomplete or inconsistent"},409,origin);
     const {data:booking,error:bookingError}=await admin.from("bookings")
@@ -72,10 +76,10 @@ Deno.serve(async(req:Request)=>{
       .select("id,booking_id,payer_id,provider,amount,currency,status,amount_refunded,paid_at,provider_reference")
       .eq("id",transfer.payment_attempt_id).maybeSingle();
     if(bookingError||!booking||booking.status!=="completed"||booking.driver_id!==transfer.driver_id||
-      Number(booking.agreed_fare)!==Number(transfer.gross_fare)||booking.currency!=="NGN"||
+      Math.round(Number(booking.agreed_fare)*100)!==grossKobo||booking.currency!=="NGN"||
       paymentError||!payment||payment.booking_id!==booking.id||payment.payer_id!==booking.customer_id||
       payment.provider!=="paystack"||payment.currency!=="NGN"||payment.status!=="succeeded"||
-      Number(payment.amount)!==Number(transfer.gross_fare)||Number(payment.amount_refunded)!==0||
+      Math.round(Number(payment.amount)*100)!==grossKobo||Number(payment.amount_refunded)!==0||
       !payment.paid_at||!payment.provider_reference)
       return reply({error:"Completed trip and fully paid, non-refunded passenger payment must still match before OTP finalization"},409,origin);
   }else return reply({error:"Unsupported driver transfer purpose"},409,origin);
@@ -105,7 +109,7 @@ Deno.serve(async(req:Request)=>{
 
   const tx=verified.data as Record<string,unknown>;
   const status=String(tx.status??"").toLowerCase();
-  if(!["pending","otp","success","failed","reversed"].includes(status))return reply({status:"otp",message:"Transfer remains locked for manual reconciliation."},202,origin);
+  if(!["pending","otp","success","failed","reversed","rejected"].includes(status))return reply({status:"otp",message:"Transfer remains locked for manual reconciliation."},202,origin);
   const {error:recordError}=await admin.rpc("record_paystack_driver_transfer_event",{
     p_reference:transfer.reference,p_status:status,p_transfer_code:transfer.provider_transfer_code,
     p_verified_at:["success","failed","reversed"].includes(status)?new Date().toISOString():null,
