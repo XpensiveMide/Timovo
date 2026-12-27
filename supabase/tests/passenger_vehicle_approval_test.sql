@@ -98,11 +98,21 @@ begin
     raise exception 'Driver must not read passenger vehicle approval history';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.customer_get_assigned_vehicle_decision('30000000-0000-4000-8000-000000000002');
+    raise exception 'Driver must not read passenger vehicle approval decisions';
+  exception when insufficient_privilege then null;
+  end;
 
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
   begin
     perform public.customer_review_assigned_vehicle('30000000-0000-4000-8000-000000000003','approved');
     raise exception 'Administrator must not approve a passenger vehicle decision';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.customer_get_assigned_vehicle_decision('30000000-0000-4000-8000-000000000002');
+    raise exception 'Administrator must not read passenger vehicle approval decisions';
   exception when insufficient_privilege then null;
   end;
 
