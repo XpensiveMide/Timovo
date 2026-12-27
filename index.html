@@ -18122,6 +18122,14 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 @media(min-width:900px){#timovoPrimaryNav{bottom:16px;border:1px solid rgba(217,185,121,.25);border-radius:16px;padding:7px 9px}#timovoPrimaryNav button{min-height:48px;flex-direction:row;gap:8px;font-size:11px}body.timovo-signed-in{padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){#timovoPrimaryNav{scroll-behavior:auto}}
 </style>
+<style id="timovo-role-navigation-more-v1">
+#timovoPrimaryNav{position:relative}
+#timovoPrimaryNav .tm-nav-more-menu{position:absolute;right:8px;bottom:calc(100% + 10px);width:min(270px,calc(100vw - 24px));max-height:min(55svh,420px);overflow:auto;padding:8px;border:1px solid rgba(217,185,121,.34);border-radius:14px;background:#0b2026;box-shadow:0 16px 42px rgba(0,0,0,.28)}
+#timovoPrimaryNav .tm-nav-more-menu[hidden]{display:none}
+#timovoPrimaryNav .tm-nav-more-menu button{display:flex;min-height:44px;width:100%;flex-direction:row;justify-content:flex-start;padding:10px 12px;border-radius:9px;color:#f4f0e7;font-size:12px;text-align:left}
+#timovoPrimaryNav .tm-nav-more-menu button:hover{background:rgba(217,185,121,.13)}
+@media(min-width:900px){#timovoPrimaryNav .tm-nav-more-menu{right:0;bottom:calc(100% + 12px)}}
+</style>
 <style id="timovo-admin-desktop-sidebar-v1">
 /* Admin gets a persistent desktop control-rail; passenger and driver keep the compact mobile-first tab bar. */
 @media(min-width:1100px){
@@ -18144,11 +18152,38 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 <script id="timovo-role-primary-navigation-script">
 (()=>{
  const navSets={
-  passenger:[{label:"Home",icon:"⌂",action:"home"},{label:"Trips",icon:"↗",target:"passengerBookingsPanel"},{label:"Activity",icon:"◉",target:"notificationPanel"},{label:"Safety",icon:"✚",target:"safetySupportPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
-  driver:[{label:"Home",icon:"⌂",action:"home"},{label:"Requests",icon:"⇄",target:"driverOpenBookings"},{label:"Earnings",icon:"₦",target:"driverWeeklyGoals"},{label:"Safety",icon:"✚",target:"safetySupportPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
-  admin:[{label:"Overview",icon:"▦",target:"adminOperationsOverview"},{label:"Trips",icon:"↗",target:"adminBookingMonitor"},{label:"Drivers",icon:"♙",target:"adminApplications"},{label:"Safety",icon:"✚",target:"adminSafetyReports"},{label:"Support",icon:"?",target:"supportCasesPanel"}]
+  passenger:{
+   primary:[{label:"Home",icon:"⌂",action:"home"},{label:"Trips",icon:"↗",target:"passengerBookingsPanel"},{label:"Activity",icon:"◉",target:"notificationPanel"},{label:"Safety",icon:"✚",target:"safetySupportPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
+   more:[{label:"Support cases",target:"supportCasesPanel"},{label:"Saved places",target:"passengerSavedPlaces"},{label:"Preferences",target:"communicationSettingsPanel"},{label:"Privacy & security",target:"privacyControlsPanel"}]
+  },
+  driver:{
+   primary:[{label:"Home",icon:"⌂",action:"home"},{label:"Requests",icon:"⇄",target:"driverOpenBookings"},{label:"Earnings",icon:"₦",target:"driverWeeklyGoals"},{label:"Safety",icon:"✚",target:"safetySupportPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
+   more:[{label:"Driver application",target:"driverApplicationEntry"},{label:"Vehicles & documents",target:"driverVehicles"},{label:"Trip history",target:"driverCompletedTrips"},{label:"Support cases",target:"supportCasesPanel"},{label:"Notifications",target:"notificationPanel"},{label:"Privacy & security",target:"privacyControlsPanel"}]
+  },
+  admin:{
+   primary:[{label:"Overview",icon:"▦",target:"adminOperationsOverview"},{label:"Trips",icon:"↗",target:"adminBookingMonitor"},{label:"Drivers",icon:"♙",target:"adminApplications"},{label:"Safety",icon:"✚",target:"adminSafetyReports"},{label:"Support",icon:"?",target:"supportCasesPanel"}],
+   more:[{label:"Refunds",target:"adminRefundQueue"},{label:"Service areas",target:"adminServiceAreas"},{label:"Launch readiness",target:"adminLaunchReadiness"},{label:"Driver protection",target:"adminDriverProtection"},{label:"Payment disputes",target:"adminPaymentDisputeRefresh"},{label:"Access & security",target:"adminMfaPanel"}]
+  }
  };
  let activeRole="";
+ let nav,menu,moreButton;
+ function revealTarget(targetId){
+  const target=document.getElementById(targetId);
+  if(!target){const status=document.getElementById("authMessage");if(status)status.textContent="This section is temporarily unavailable. Your account is unchanged.";return false;}
+  const role=window.timovoAccountRole;
+  if(role==="driver"&&["driverOpenBookings","driverWeeklyGoals","driverApplicationEntry","driverVehicles","driverCompletedTrips"].includes(targetId)){
+   document.getElementById("driverDashboard")?.classList.remove("hidden");
+   target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+   return true;
+  }
+  const isHidden=target.classList.contains("hidden")||target.hidden;
+  if(isHidden&&typeof openAccountSection==="function")openAccountSection(targetId);
+  else{
+   const details=target.closest("details");if(details)details.open=true;
+   target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  }
+  return true;
+ }
  function navigate(item,button){
   const role=window.timovoAccountRole;
   if(!role||!document.body.classList.contains("timovo-signed-in"))return;
@@ -18157,52 +18192,60 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
    const status=document.getElementById("adminMessage");if(status)status.textContent="Complete administrator two-step verification before opening this section.";
    return;
   }
+  let ok=true;
   if(item.action==="home"){
    if(role==="passenger"&&typeof openPassengerBooking==="function")openPassengerBooking();
    else if(role==="driver")document.getElementById("driverDashboard")?.scrollIntoView({behavior:"smooth",block:"start"});
-   else document.getElementById("adminOperationsOverview")?.scrollIntoView({behavior:"smooth",block:"start"});
-  }else{
-   const target=document.getElementById(item.target);
-   if(!target){const status=document.getElementById("authMessage");if(status)status.textContent="This section is temporarily unavailable. Your account is unchanged.";return;}
-   if(role==="driver"&&["driverOpenBookings","driverWeeklyGoals"].includes(item.target)){
-    document.getElementById("driverDashboard")?.classList.remove("hidden");
-    target.scrollIntoView({behavior:"smooth",block:"start"});
-   }else{
-    const isHidden=target.classList.contains("hidden")||target.hidden;
-    if(isHidden&&typeof openAccountSection==="function")openAccountSection(item.target);
-    else{
-     const details=target.closest("details");if(details)details.open=true;
-     target.scrollIntoView({behavior:"smooth",block:"start"});
-    }
-   }
-  }
-  nav.querySelectorAll("button").forEach(b=>b.removeAttribute("aria-current"));
-  button.setAttribute("aria-current","page");
+   else ok=revealTarget("adminOperationsOverview");
+  }else ok=revealTarget(item.target);
+  if(!ok)return;
+  nav.querySelectorAll("[data-primary-nav-item]").forEach(b=>b.removeAttribute("aria-current"));
+  if(button)button.setAttribute("aria-current","page");
+  closeMore();
+ }
+ function closeMore(){
+  if(!menu||!moreButton)return;
+  menu.hidden=true;moreButton.setAttribute("aria-expanded","false");
+ }
+ function toggleMore(){
+  if(!menu||!moreButton)return;
+  const open=menu.hidden;menu.hidden=!open;moreButton.setAttribute("aria-expanded",String(open));
  }
  function sync(){
   const role=document.body.getAttribute("data-workspace-role")||"";
-  const nav=document.getElementById("timovoPrimaryNav");if(!nav)return;
-  if(!role||!navSets[role]||!document.body.classList.contains("timovo-signed-in")){
-   nav.classList.remove("is-visible");nav.replaceChildren();activeRole="";return;
+  const config=navSets[role];
+  if(!nav)return;
+  if(!config||!document.body.classList.contains("timovo-signed-in")){
+   nav.classList.remove("is-visible");nav.replaceChildren();activeRole="";menu=null;moreButton=null;return;
   }
   if(role===activeRole&&nav.children.length)return;
   activeRole=role;nav.replaceChildren();
-  navSets[role].forEach((item,index)=>{
-   const button=document.createElement("button");button.type="button";button.setAttribute("aria-label",item.label);
+  config.primary.forEach((item,index)=>{
+   const button=document.createElement("button");button.type="button";button.dataset.primaryNavItem="true";button.setAttribute("aria-label",item.label);
    const icon=document.createElement("span");icon.className="tm-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;
    const label=document.createElement("span");label.textContent=item.label;
    button.append(icon,label);button.addEventListener("click",()=>navigate(item,button));
    if(index===0)button.setAttribute("aria-current","page");nav.appendChild(button);
   });
-  nav.classList.add("is-visible");
+  moreButton=document.createElement("button");moreButton.type="button";moreButton.className="tm-nav-more-trigger";moreButton.setAttribute("aria-expanded","false");moreButton.setAttribute("aria-haspopup","true");
+  const moreIcon=document.createElement("span");moreIcon.className="tm-nav-icon";moreIcon.setAttribute("aria-hidden","true");moreIcon.textContent="⋯";
+  const moreLabel=document.createElement("span");moreLabel.textContent="More";moreButton.append(moreIcon,moreLabel);moreButton.addEventListener("click",toggleMore);nav.appendChild(moreButton);
+  menu=document.createElement("div");menu.className="tm-nav-more-menu";menu.hidden=true;menu.setAttribute("aria-label","More workspace sections");
+  config.more.forEach(item=>{
+   const button=document.createElement("button");button.type="button";button.textContent=item.label;button.addEventListener("click",()=>navigate(item,null));menu.appendChild(button);
+  });
+  nav.appendChild(menu);nav.classList.add("is-visible");
  }
  function init(){
   if(!document.body||document.getElementById("timovoPrimaryNav"))return;
-  const nav=document.createElement("nav");nav.id="timovoPrimaryNav";nav.setAttribute("aria-label","Primary workspace navigation");document.body.appendChild(nav);
-  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["data-workspace-role","class"]});sync();
+  nav=document.createElement("nav");nav.id="timovoPrimaryNav";nav.setAttribute("aria-label","Primary workspace navigation");document.body.appendChild(nav);
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["data-workspace-role","class"]});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMore();});
+  document.addEventListener("click",event=>{if(menu&&!nav.contains(event.target))closeMore();});
+  sync();
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
 </script>
 
-</html>
+</html></html>
