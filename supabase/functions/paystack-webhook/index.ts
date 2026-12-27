@@ -1,4 +1,5 @@
 import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
+import { isPaystackModeAllowed } from "../_shared/paystack-mode.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!secretKey || !supabaseUrl || !serviceKey) return new Response("Not configured", { status: 503 });
-  if (!/^sk_(test|live)_/.test(secretKey) || (secretKey.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response("Payments are locked until live launch is approved.", { status: 503 });
+  if (!/^sk_(test|live)_/.test(secretKey)) return new Response("Paystack key mode is invalid.", { status: 503 });
 
   const raw = new Uint8Array(await req.arrayBuffer());
   const newSignature = req.headers.get("Paystack-Signature");
@@ -48,6 +49,11 @@ Deno.serve(async (req) => {
 
   let event: any;
   try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response("Invalid JSON", { status: 400 }); }
+  const isTransferEvent = ["transfer.success", "transfer.failed", "transfer.reversed"].includes(String(event?.event ?? ""));
+  const operation = isTransferEvent ? "payouts" : "payments";
+  if (!isPaystackModeAllowed(secretKey, operation, (name) => Deno.env.get(name))) {
+    return new Response(isTransferEvent ? "Live payouts are locked until live payout launch is approved." : "Live payments are locked until live payment launch is approved.", { status: 503 });
+  }
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   const transferEvents: Record<string, string> = {
