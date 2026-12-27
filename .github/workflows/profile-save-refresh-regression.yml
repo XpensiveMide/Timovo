@@ -16,6 +16,7 @@ on:
     paths:
       - "index.html"
       - "scripts/test_profile_save_handler.mjs"
+      - "scripts/test_password_recovery_handler.mjs"
       - "scripts/test_mobile_readiness.mjs"
       - ".github/workflows/profile-save-refresh-regression.yml"
 
