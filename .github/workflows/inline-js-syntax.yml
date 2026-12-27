@@ -5,6 +5,7 @@ on:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, fix/compliance-evidence-lifecycle]
     paths:
       - 'index.html'
+      - 'scripts/test_passenger_notifications.mjs'
       - 'supabase/tests/passenger_vehicle_approval_*.sql'
       - 'supabase/migrations/20261227052000_passenger_vehicle_approval_history_and_enable.sql'
       - 'supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql'
@@ -74,6 +75,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'scripts/test_passenger_notifications.mjs'
       - 'supabase/tests/passenger_vehicle_approval_*.sql'
       - 'supabase/migrations/20261227052000_passenger_vehicle_approval_history_and_enable.sql'
       - 'supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql'
@@ -180,6 +182,8 @@ jobs:
         run: node scripts/test_passenger_booking_idempotency.mjs
       - name: Test passenger live availability freshness and privacy
         run: node scripts/test_passenger_live_availability.mjs
+      - name: Test passenger notification count and connection state
+        run: node scripts/test_passenger_notifications.mjs
       - name: Prepare isolated passenger booking database
         env:
           PGPASSWORD: postgres
