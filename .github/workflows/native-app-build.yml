@@ -24,6 +24,7 @@ on:
       - 'timovo-app-icon.svg'
       - 'manifests.webmanifest'
       - '.github/workflows/native-app-build.yml'
+      - '.github/workflows/native-signed-release.yml'
   workflow_dispatch:
 
 permissions:
