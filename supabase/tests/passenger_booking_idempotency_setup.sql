@@ -38,6 +38,7 @@ create table public.bookings(
     )
   )
 );
+grant insert on public.bookings to authenticated;
 create table public.booking_parcel_specs(
   id uuid primary key default gen_random_uuid(),booking_id uuid not null unique,customer_id uuid not null,
   parcel_category text not null,parcel_description text not null,weight_kg numeric not null,
