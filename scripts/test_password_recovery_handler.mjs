@@ -103,6 +103,7 @@ function resetHarness({preview=false,email="pilot@example.test",result={error:nu
   let calls=0, args=null;
   const context = {
     IS_DEPLOY_PREVIEW:preview,
+    timovoAuthRedirectUrl(){return "https://timovo.pages.dev";},
     document:{getElementById(id){return nodes.get(id)||null;}},
     message(id,value){messages.push({id,value});},
     db:{auth:{async resetPasswordForEmail(...values){calls++;args=values;if(throws)throw new Error("synthetic network failure");return result;}}},
