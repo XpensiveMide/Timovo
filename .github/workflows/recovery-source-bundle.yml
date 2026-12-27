@@ -1,0 +1,99 @@
+name: TIMOVO recovery source bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - recovery/synthetic-restore-drill
+    paths:
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/functions/trip-payment-status/**"
+      - ".github/workflows/recovery-source-bundle.yml"
+  pull_request:
+    branches:
+      - main
+      - integration/encrypted-backups-mainline
+    paths:
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/admin-submit-trip-refund/**"
+      - "supabase/functions/trip-payment-status/**"
+      - ".github/workflows/recovery-source-bundle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build secret-free Edge Function recovery bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          functions = {
+              "paystack-webhook": False,
+              "trip-payment-checkout": True,
+              "admin-submit-trip-refund": True,
+              "trip-payment-status": True,
+          }
+          root = pathlib.Path("supabase/functions")
+          out = pathlib.Path("recovery-edge-functions")
+          out.mkdir()
+          manifest = {"format": 1, "secret_values_included": False, "functions": []}
+          for slug, verify_jwt in functions.items():
+              source_dir = root / slug
+              sources = sorted(p for p in source_dir.rglob("*") if p.is_file() and p.suffix in {".ts", ".js", ".json"})
+              if not sources or not (source_dir / "index.ts").is_file():
+                  raise SystemExit(f"Missing function entry point or source files: {slug}")
+              item = {"slug": slug, "verify_jwt": verify_jwt, "files": []}
+              for source in sources:
+                  relative = source.relative_to(root)
+                  target = out / "supabase/functions" / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  data = source.read_bytes()
+                  target.write_bytes(data)
+                  item["files"].append({"path": target.relative_to(out).as_posix(), "sha256": hashlib.sha256(data).hexdigest()})
+              manifest["functions"].append(item)
+          (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          with zipfile.ZipFile("timovo-edge-function-recovery.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+              for file in sorted(out.rglob("*")):
+                  if file.is_file():
+                      archive.write(file, file.relative_to(out).as_posix())
+          print("Packaged tracked function source files; manifest contains paths, JWT settings, and SHA-256 only.")
+          PY
+          sha256sum timovo-edge-function-recovery.zip
+      - name: Verify recovery ZIP manifest and hashes
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile("timovo-edge-function-recovery.zip") as archive:
+              names = set(archive.namelist())
+              manifest = json.loads(archive.read("manifest.json"))
+              checked = 0
+              for function in manifest["functions"]:
+                  for item in function["files"]:
+                      path = item["path"]
+                      if path not in names:
+                          raise SystemExit(f"Manifest path missing from ZIP: {path}")
+                      digest = hashlib.sha256(archive.read(path)).hexdigest()
+                      if digest != item["sha256"]:
+                          raise SystemExit(f"SHA-256 mismatch: {path}")
+                      checked += 1
+              if checked == 0:
+                  raise SystemExit("Manifest contains no source files")
+              print(f"Verified valid JSON manifest and {checked} source-file hashes.")
+          PY
+      - name: Retain recovery bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: timovo-edge-function-recovery-${{ github.sha }}
+          path: timovo-edge-function-recovery.zip
+          if-no-files-found: error
+          retention-days: 90
