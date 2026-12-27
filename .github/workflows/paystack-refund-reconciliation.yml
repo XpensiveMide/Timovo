@@ -10,6 +10,8 @@ on:
       - "supabase/migrations/*fairfare*"
       - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
+      - "supabase/tests/driver_payout_otp_claim_*.sql"
+      - "supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/admin-finalize-driver-payout/**"
@@ -163,6 +165,24 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/fairfare_readiness_setup.sql
+
+      - name: Prepare isolated driver payout OTP claim fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_otp_claim_setup.sql
+
+      - name: Apply atomic driver payout OTP claim migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227034000_claim_driver_payout_otp_finalization.sql
+
+      - name: Test atomic OTP claim, single use and role boundaries
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_otp_claim_test.sql
 
       - name: Apply FairFare readiness migrations to disposable database
         env:
