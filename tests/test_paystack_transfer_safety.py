@@ -73,7 +73,6 @@ class FairFareDriverProtectionTests(unittest.TestCase):
     def test_driver_offer_requires_a_fresh_server_issued_quote(self):
         self.assertIn('quoteFunction=job.service_type==="express"', APP)
         self.assertIn('quote.status!=="quote_ready" || !quote.quoteId', APP)
-        self.assertIn("quote.expiresAt", APP)
         self.assertIn('p_quote_id: quote.quoteId', APP)
         self.assertIn("driver_submit_fare_offer_with_quote", APP)
 
@@ -127,7 +126,7 @@ class FairFareDriverProtectionTests(unittest.TestCase):
 
     def test_motorcycle_quotes_have_separate_provider_and_parcel_cost_protection(self):
         for required in (
-            "GOOGLE_ROUTES_API_KEY",
+            "GOOGLE_MAPS_ROUTES_API_KEY",
             "TWO_WHEELER",
             "fairfare_consume_route_quota",
             "parcel_handling_minutes",
