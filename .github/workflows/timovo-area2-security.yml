@@ -10,8 +10,8 @@ on:
       - "supabase/migrations/20261227060000_require_current_roadworthiness_for_dispatch.sql"
       - "supabase/tests/vehicle_document_readiness_*.sql"
       - "supabase/tests/driver_payout_ledger_mfa_*.sql"
-      - "supabase/migrations/20261227060000_require_roadworthiness_for_vehicle_dispatch.sql"
-      - "supabase/tests/vehicle_document_dispatch_gate_test.sql"
+      - "supabase/migrations/20261227060000_require_current_roadworthiness_for_dispatch.sql"
+      - "supabase/tests/vehicle_document_readiness_*.sql"
       - "supabase/tests/fairfare_readiness_*.sql"
       - ".github/workflows/timovo-area2-security.yml"
   push:
@@ -82,9 +82,3 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_fairfare_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227030000_require_https_fuel_sources_in_fairfare_readiness.sql
           psql "postgresql://postgres@localhost:5432/timovo_fairfare_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227032000_add_supply_counts_to_fairfare_readiness.sql
           psql "postgresql://postgres@localhost:5432/timovo_fairfare_test" --set ON_ERROR_STOP=1 --file supabase/tests/fairfare_readiness_test.sql
-      - name: Require current roadworthiness evidence for vehicle dispatch
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql "postgresql://postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_vehicle_test"
-          psql "postgresql://postgres@localhost:5432/timovo_vehicle_test" --set ON_ERROR_STOP=1 --file supabase/tests/vehicle_document_dispatch_gate_test.sql
