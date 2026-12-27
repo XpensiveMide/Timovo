@@ -17,11 +17,12 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn(r"/^sk_live_[A-Za-z0-9]+$/", MODE)
         self.assertIn("return null;", MODE)
 
-    def test_live_transfer_requires_explicit_exact_true_flag(self):
+    def test_live_transfer_is_blocked_until_protected_otp_finalization_is_replaced(self):
         self.assertIn('mode === "test"', MODE)
         self.assertIn('mode === "live" && flag === "true"', MODE)
-        self.assertIn("PAYSTACK_ALLOW_LIVE_PAYMENTS", INITIATE)
-        self.assertIn("livePaystackMutationsAllowed(keyMode", INITIATE)
+        self.assertIn('if(keyMode!=="test")', INITIATE)
+        self.assertIn("restricted to Paystack test mode", INITIATE)
+        self.assertNotIn("livePaystackMutationsAllowed", INITIATE)
 
     def test_provider_domain_must_match_key_mode_exactly(self):
         self.assertIn("return domain === mode;", MODE)
