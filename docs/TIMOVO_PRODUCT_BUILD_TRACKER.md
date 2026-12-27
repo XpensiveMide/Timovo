@@ -1,0 +1,190 @@
+# TIMOVO Product Build Tracker
+
+This is the working completion checklist for the unified TIMOVO platform. It supplements the product blueprint and completion standard. It is deliberately explicit so that features are not forgotten or advertised as complete before they work.
+
+**Current development lane:** `product/complete-workspace-structure`  
+**Production:** `https://timovo.pages.dev/` on Cloudflare Pages  
+**Safety rule:** no production deploy, merge, destructive migration, live dispatch, live payment or payout activation from this branch without the required review and approval.
+
+## Status meanings
+
+- **Existing — verify:** code or backend foundations already exist; must be tested end to end on real supported devices.
+- **Specified — build:** included in the product design but not yet proven complete in the app.
+- **Gated:** must remain disabled or clearly marked unavailable until legal, operational, provider or security prerequisites are met.
+- **Complete:** only use after implementation, automated checks and the required manual journey have passed.
+
+No feature is considered complete because a button, database column, mock-up or documentation entry exists.
+
+## 1. Public website and acquisition
+
+- [ ] Public landing page and service explanations.
+- [ ] Book-a-ride path with honest service-area availability.
+- [ ] Driver recruitment, requirements and application entry.
+- [ ] Driver application intent survives account creation and opens the correct application.
+- [ ] Coverage map/list distinguishes active, onboarding and coming-soon areas.
+- [ ] Safety centre, help/contact, terms, privacy and accessibility information.
+- [ ] Public pages responsive on iPhone Safari and Android Chrome.
+- [ ] Every CTA has a working action, visible progress and useful error recovery.
+
+## 2. Identity, authentication and account
+
+- [ ] Signup, email verification, sign-in, sign-out, password reset and expired-session recovery.
+- [ ] One Supabase client and one canonical auth-state listener.
+- [ ] Local sign-out clears the current device's account state without deleting unrelated storage or signing out other devices.
+- [ ] No stale dashboard reappears after logout or account switching.
+- [ ] Existing accounts retain their profiles, roles, bookings, messages and verification.
+- [ ] Role grants and role switching are server-authorised.
+- [ ] Profile update persists after a fresh read and page refresh, including avatar upload.
+- [ ] Phone/email verification and account recovery are understandable.
+- [ ] Session lifecycle verified in Safari, Android Chrome and Capacitor WebView.
+
+## 3. Passenger workspace
+
+- [ ] Home, service selector and real service-area availability.
+- [ ] Pickup and destination search, map pin, landmarks, saved places and pickup notes.
+- [ ] Location permission denied, inaccurate GPS and poor-network recovery.
+- [ ] Ride now and scheduled booking where supported.
+- [ ] Driver offers and transparent driver-set fare comparison.
+- [ ] Fare breakdown, vehicle/service details, cancellation terms and payment status before confirmation.
+- [ ] Booking request, matching, accepted, arriving, arrived, pickup verification, in-trip and completion states.
+- [ ] Driver photo, make/model, colour, plate and rating from verified current records.
+- [ ] Trip history, receipts, ratings, cancellation, refund/dispute and rebooking.
+- [ ] Notifications, trip chat, safety, support and account settings.
+- [ ] No fake driver, ETA, route, availability or completed booking is ever displayed.
+
+## 4. Driver workspace and recruitment
+
+- [ ] Recruitment information and vehicle/service eligibility.
+- [ ] One-account driver application entry and resumable application.
+- [ ] Identity, contact, operating area, service type, licence and vehicle information.
+- [ ] Private document upload, access control, file validation and upload recovery.
+- [ ] Application status: draft, submitted, under review, needs information, approved, rejected, appealed, expired or suspended.
+- [ ] Reviewer decision, reason, timestamp and audit record.
+- [ ] Resubmission and appeal path where permitted.
+- [ ] No-vehicle pathway only where a real approved vehicle-arrangement process exists.
+- [ ] Driver home: service-area eligibility, verification, availability and today's activity.
+- [ ] Server-confirmed online/offline state; stale connection cannot falsely show online.
+- [ ] Request inbox, request details, route, fare, accept/decline and duplicate-accept protection.
+- [ ] Arrived, pickup PIN, active trip, complete, cancellation and no-show states.
+- [ ] Trip history, transparent earnings ledger, fees, adjustments and payout status.
+- [ ] Ratings, quality, safety, passenger conduct reports and driver appeals.
+- [ ] Driver preferences, vehicles, documents, notifications and support.
+
+## 5. Pricing, dispatch and maps
+
+- [ ] Preserve TIMOVO's driver-set fare model; do not add passenger bidding/counteroffers.
+- [ ] Fare offer includes currency, expiry, included items and disclosed extras.
+- [ ] Accepted fare and policy snapshots cannot be retroactively changed.
+- [ ] Dispatch only uses approved, eligible, available drivers.
+- [ ] Atomic assignment prevents two drivers accepting the same request.
+- [ ] Matching expiry, no-driver, driver decline, passenger cancellation and driver cancellation have separate states.
+- [ ] Pickup/drop-off pins, route and live location are genuine backend data.
+- [ ] Stale location is clearly labelled; no decorative moving markers.
+- [ ] Demand maps and driver insights use actual aggregated activity, not fabricated demand.
+- [ ] City/service-area controls determine what can actually be booked.
+
+## 6. Safety, trust and identity
+
+- [ ] Identity and contact checks appropriate to service and local law.
+- [ ] Driver licence, vehicle registration, roadworthiness and insurance checks where applicable.
+- [ ] Pickup PIN/OTP and driver/vehicle confirmation.
+- [ ] Trusted contacts and trip sharing.
+- [ ] Emergency assistance routes to a real, maintained contact or service.
+- [ ] Incident reporting, lost property, block/report and unsafe-conduct escalation.
+- [ ] Passenger and driver ratings, moderation, appeals and audit.
+- [ ] Restricted access to sensitive incident and identity documents.
+- [ ] Do not claim insurance, regulatory approval, vetting or 24/7 response without evidence.
+
+## 7. Messaging, notifications and support
+
+- [ ] Trip-linked passenger/driver messaging with real sent/delivered/read states.
+- [ ] Phone privacy/masking where supported.
+- [ ] Voice notes, voice calls or video calls only after real provider, permission and privacy integration.
+- [ ] Push, email and SMS delivery states and user preferences.
+- [ ] Support cases have ID, owner, priority, status, event history and escalation.
+- [ ] Human support availability and response commitments match actual staffing.
+- [ ] Support case updates and attachments are permission-protected.
+
+## 8. Payments, refunds and driver payouts
+
+- [ ] Payment methods and provider onboarding complete.
+- [ ] Test and live credentials fully separated.
+- [ ] Payment intent, provider confirmation, charge, refund and payout are separate states.
+- [ ] Signed webhooks, idempotency, replay protection and provider reconciliation.
+- [ ] No browser redirect alone can mark a payment successful.
+- [ ] Refund review and execution are separately authorised and audited.
+- [ ] Driver ledger, fees, adjustments, payout account verification and payout reconciliation.
+- [ ] Receipts and transparent fee disclosures.
+- [ ] Live payments/payouts remain gated until provider activation, legal/operational readiness and end-to-end tests pass.
+
+## 9. Service catalogue and future modules
+
+- [ ] Ride / car services.
+- [ ] Motorcycle ride and courier, only where permitted and operationally supported.
+- [ ] Parcel delivery with parcel rules, recipient OTP and proof of handover.
+- [ ] Van, bus, truck and logistics services where vehicle supply and operating rules exist.
+- [ ] Executive and business transport.
+- [ ] Intercity journeys, scheduling, luggage/capacity and pickup points.
+- [ ] Each service is feature-flagged by approved area; unavailable services are not bookable.
+- [ ] Prohibited goods and parcel safety policy.
+
+## 10. Operations and administration
+
+- [ ] Admin MFA and role/permission checks.
+- [ ] Control tower and operational health.
+- [ ] Live trip board and dispatch exceptions.
+- [ ] Driver application and verification review.
+- [ ] Passenger account support and moderation.
+- [ ] Service-area setup, evidence, owner, hours, permitted services and approval.
+- [ ] Safety incident queue and restricted audit.
+- [ ] Support queue, ownership, priority and escalation.
+- [ ] Payment/refund review and reconciliation.
+- [ ] Reports, announcements, content and notification controls.
+- [ ] Admin audit log, access reviews, feature flags and rollback.
+- [ ] Sensitive actions require confirmation, reason and audit event.
+
+## 11. Nigeria-first readiness and global expansion
+
+- [ ] Nigeria phone and Naira formatting, local landmarks and connectivity resilience.
+- [ ] City-by-city operational owner, driver supply, support routing and approved services.
+- [ ] Existing city directory is not mistaken for an active operating area.
+- [ ] Recruitment may be open in inactive areas with honest messaging; ride dispatch remains gated.
+- [ ] Multi-currency, multi-country and time-zone-safe data model.
+- [ ] Local regulatory, insurance, tax, privacy and transport requirements reviewed before each market opens.
+- [ ] Global expansion is enabled market by market, not merely by changing a country dropdown.
+
+## 12. Reliability, accessibility, analytics and release
+
+- [ ] Loading, empty, error, offline, denied, pending, success and retry states on every screen.
+- [ ] 44px minimum touch targets, keyboard/focus support, contrast, text scaling and reduced motion.
+- [ ] Responsive layouts for small iPhones, large phones, tablets and desktop.
+- [ ] Idempotent requests, rate limits, secure uploads, RLS and least privilege.
+- [ ] Analytics distinguish live, delayed, estimated, test and unavailable data.
+- [ ] Automated unit, integration, security and end-to-end regression tests.
+- [ ] Manual passenger and driver journeys on iPhone Safari, Android Chrome and Android WebView.
+- [ ] Preview review before merge; production rollback plan and backup before schema changes.
+- [ ] Android signed release and Play Store review only after release checks.
+- [ ] iOS signing/App Store release after Apple Developer membership and device validation are available.
+- [ ] Public launch only after real driver supply, approved areas, support and safety operations are ready.
+
+## Immediate implementation sequence
+
+1. Auth/session/logout and profile persistence; reproduce and fix the reported dead-tap behaviour.
+2. Public driver registration and passenger entry; verify all CTA paths.
+3. Shared navigation and responsive workspace shell.
+4. Passenger booking and trip lifecycle.
+5. Driver application, verification, activation and trip lifecycle.
+6. Safety, messaging and support end to end.
+7. Admin operations and service-area approvals.
+8. Test-mode money flows, reconciliation and ledger.
+9. Delivery/intercity modules and market feature flags.
+10. Device testing, release packaging and staged public rollout.
+
+## Current branch delivery notes
+
+- Product blueprint and completion standard are written.
+- Responsive role-aware passenger/driver navigation is implemented.
+- Desktop admin sidebar is implemented; mobile admin remains compact.
+- Existing auth, profile, driver review, support security, AI booking context and session checks passed on the prior tested branch revision.
+- Refund-recovery workflow is blocked before tests by Deno failing to resolve `npm:@supabase/supabase-js@2`; fix dependency setup and rerun before treating that area as verified.
+- Full screen-by-screen redesign and hands-on iPhone/Android interaction testing are still outstanding.
