@@ -9161,7 +9161,8 @@ async function renderTripChat(container,bookingId){
      chatStatus.textContent="Message saved and delivery confirmed.";
      await load();return;
     }
-    chatStatus.textContent="Message could not be confirmed. Your text is still here; refresh chat before retrying.";
+    const sendError=String(error.message||"");
+    chatStatus.textContent=/message limit reached/i.test(sendError)?sendError:"Message could not be confirmed. Your text is still here; refresh chat before retrying.";
     return;
    }
    input.value="";composerCount.textContent="0/1000";
@@ -9178,7 +9179,10 @@ async function renderTripChat(container,bookingId){
     }catch(_){}
     if(!isChatCurrent())return;
     if(confirmed){input.value="";composerCount.textContent="0/1000";chatStatus.textContent="Message saved and delivery confirmed.";await load();}
-    else chatStatus.textContent="We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";
+    else{
+     const sendError=String(error?.message||"");
+     chatStatus.textContent=/message limit reached/i.test(sendError)?sendError:"We couldn't confirm delivery. Your text is still here; refresh chat before retrying.";
+    }
    }
   }finally{
    send.dataset.sending="false";send.textContent="Send message";
