@@ -1,0 +1,34 @@
+name: TIMOVO mobile readiness contract
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "scripts/test_mobile_readiness.mjs"
+      - ".github/workflows/mobile-readiness.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "scripts/test_mobile_readiness.mjs"
+      - ".github/workflows/mobile-readiness.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: timovo-mobile-readiness-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-source-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Run zero-dependency mobile readiness checks
+        run: node scripts/test_mobile_readiness.mjs
