@@ -16,6 +16,6 @@ assert.match(loader,/\.limit\(50\)/);
 assert.match(loader,/countAvailable=!unreadResult\.error&&Number\.isFinite\(Number\(unreadResult\.count\)\)/);
 assert.doesNotMatch(loader,/notificationRows\.filter\(n=>!n\.read_at\)/);
 assert.match(realtime,/notificationRealtimeStatus/);
-assert.match(realtime,/checking every 30 seconds while this screen is visible/);
+assert.match(realtime,/will check every 30 seconds while this screen is visible/);
 assert.match(html,/Live updates work while TIMOVO is open\. Background push notifications are not enabled yet\./);
 console.log("Passenger notification unread count, connection state and honest background-push messaging checks passed.");
