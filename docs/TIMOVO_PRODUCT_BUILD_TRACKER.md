@@ -243,3 +243,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - This is a source-level safeguard; real Supabase policy behaviour and iPhone/Android refresh persistence still require preview/device testing.
 
 - Profile regression harness updated to model the new post-update `profiles` read and now includes stale-read and read-failure cases. The previous CI failure was a test-double gap (the mock supported `update()` but not the new verification `select()` read); this harness has been corrected in commit `874383a365811c3628d0f6ff36b52296293ec68a`. Awaiting a fresh CI run before treating this as validated.
+
+
+## CI confirmation — 27 December 2026
+- Pull-request head `2744e3f26d32098b0a304ef799ab0d32209523c0` completed all 10 configured pull-request workflows successfully.
+- Passing checks: unified account regression; profile-save refresh regression; driver application review feedback; driver application rejection reasons; AI booking context regression; Admin Control Tower recovery visibility; inline JavaScript syntax; single-session validation; refund submission reconciliation recovery; support case triage security regression.
+- This confirms those automated checks only. It does not replace live Supabase, browser, iPhone/Android, operational, payment-provider or end-to-end dispatch verification.
+- PR #136 remains open and draft. No production deployment, production database mutation, or live payment/payout activation was performed.
