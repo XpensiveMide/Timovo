@@ -16,6 +16,8 @@ assert.match(script,/Number\(lat\)>=-90&&Number\(lat\)<=90/);
 assert.match(script,/Number\(lon\)>=-180&&Number\(lon\)<=180/);
 assert.match(script,/age>=0&&age<=90000/);
 assert.match(script,/clearDriverMarkers\(\)/);
+assert.match(script,/refreshAgain=true/);
+assert.match(script,/queueMicrotask\(\(\)=>void refresh\(\)\)/);
 assert.match(script,/refreshTimer=setInterval\(\(\)=>void refresh\(\),30000\)/);
 assert.match(script,/Updating availability for your selected vehicle and pickup area/);
 assert.match(html,/straight-line GPS estimates, not road distances or arrival times/);
