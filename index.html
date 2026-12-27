@@ -15900,8 +15900,7 @@ async function loadAdminDashboard() {
       driver.created_at ? new Date(driver.created_at).toISOString() : "",
       driver.is_available ? "online" : "offline"
     ]);
-    const csv = [columns, ...rows].map(row => row.map(quote).join(",")).join("\r
-");
+    const csv = [columns, ...rows].map(row => row.map(quote).join(",")).join(String.fromCharCode(13,10));
     const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
