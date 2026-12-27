@@ -7,18 +7,6 @@ declare
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 
-  -- The base migration keeps the gate disabled until the UI and release migration are ready.
-  if private.timovo_passenger_vehicle_approval_enabled() is distinct from false then
-    raise exception 'Base passenger vehicle approval flag must default off';
-  end if;
-
-  begin
-    perform public.customer_review_assigned_vehicle('30000000-0000-4000-8000-000000000001','approved');
-    raise exception 'Vehicle approval must not run while the feature flag is off';
-  exception when raise_exception then
-    if sqlerrm not like '%not enabled yet%' then raise; end if;
-  end;
-
   -- The release migration turns on the database gate after the UI is ready.
   if private.timovo_passenger_vehicle_approval_enabled() is distinct from true then
     raise exception 'Passenger vehicle approval release flag must be enabled';
