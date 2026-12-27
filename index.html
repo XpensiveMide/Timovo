@@ -8064,12 +8064,15 @@ async function syncNotificationsRealtime(){
  const subscribed=channel.subscribe(status=>{
   if(!isCurrent())return;
   const unread=document.getElementById("notificationUnread");
+  const liveStatus=document.getElementById("notificationRealtimeStatus");
   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
    realtimeDisconnected=true;
    if(unread)unread.title="Live updates disconnected; checking for new notifications every 30 seconds.";
+   if(liveStatus)liveStatus.textContent="Live notifications interrupted. TIMOVO will check every 30 seconds while this screen is visible.";
   }else if(status==="SUBSCRIBED"){
    realtimeDisconnected=false;
    if(unread)unread.title="Live notification updates connected.";
+   if(liveStatus)liveStatus.textContent="Live notifications connected while TIMOVO is open. Background push is not enabled yet.";
    void loadNotificationsInternal();
   }
  });
