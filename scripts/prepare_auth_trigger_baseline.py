@@ -17,7 +17,8 @@ SELECT COALESCE(
   jsonb_agg(
     jsonb_build_object(
       'trigger_name', t.tgname,
-      'function_name', p.proname
+      'function_name', p.proname,
+      'function_schema', pn.nspname
     ) ORDER BY t.tgname
   ),
   '[]'::jsonb
@@ -26,21 +27,21 @@ FROM pg_trigger t
 JOIN pg_class c ON c.oid = t.tgrelid
 JOIN pg_namespace n ON n.oid = c.relnamespace
 JOIN pg_proc p ON p.oid = t.tgfoid
+JOIN pg_namespace pn ON pn.oid = p.pronamespace
 WHERE n.nspname = 'auth'
   AND c.relname = 'users'
-  AND NOT t.tgisinternal
-  AND p.pronamespace = 'public'::regnamespace;
+  AND NOT t.tgisinternal;
 """
 
 
 def build_trigger_sql(rows):
-    actual = {row["trigger_name"]: row["function_name"] for row in rows}
-    if actual != EXPECTED:
+    actual = {row["trigger_name"]: (row["function_schema"], row["function_name"]) for row in rows}\n    expected = {name: ("public", function) for name, function in EXPECTED.items()}
+    if actual != expected:
         missing = sorted(set(EXPECTED) - set(actual))
         unexpected = sorted(set(actual) - set(EXPECTED))
         wrong = sorted(
             name for name in set(actual) & set(EXPECTED)
-            if actual[name] != EXPECTED[name]
+            if actual[name] != expected[name]
         )
         raise RuntimeError(
             "Unexpected TIMOVO Auth trigger inventory "
