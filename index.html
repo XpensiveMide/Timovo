@@ -13516,7 +13516,7 @@ function enhanceTimovoControlTower(){
    ffFuelStatus.textContent="Complete every required field. A valid HTTPS source URL and a non-future observation time are required.";return;
   }
   ffFuelBusy=true;const button=document.getElementById("ffFuelSave");button.disabled=true;button.textContent="Saving…";ffFuelStatus.textContent="Verifying administrator permissions and saving…";
-  const {error}=await db.from("fairfare_fuel_prices").upsert({country:"Nigeria",state,city,fuel_type:type,price_per_litre:price,currency:"NGN",source_name:source,source_url:url||null,observed_at:observedAt.toISOString(),verified_at:new Date().toISOString(),verified_by:currentUser.id},{onConflict:"country,state,city,fuel_type"});
+  const {error}=await db.from("fairfare_fuel_prices").upsert({country:"Nigeria",state,city,fuel_type:type,price_per_litre:price,currency:"NGN",source_name:source,source_url:url,observed_at:observedAt.toISOString(),verified_at:new Date().toISOString(),verified_by:currentUser.id},{onConflict:"country,state,city,fuel_type"});
   ffFuelBusy=false;button.disabled=false;button.textContent="Save verified fuel price";
   if(error){ffFuelStatus.textContent="Price was not saved. Confirm MFA, check the source and try again.";return;}
   ffFuelStatus.textContent="Verified market price saved. It will be eligible only while its observation remains within the freshness window.";
