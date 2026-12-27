@@ -23,6 +23,15 @@ begin
   if private.timovo_passenger_vehicle_approval_enabled() is distinct from true then
     raise exception 'Passenger vehicle approval release flag must be enabled';
   end if;
+  if public.customer_passenger_vehicle_approval_is_enabled() is distinct from true then
+    raise exception 'Passenger feature check RPC must expose the enabled state to the passenger';
+  end if;
+  begin
+    perform public.customer_review_assigned_vehicle('30000000-0000-4000-8000-000000000006','approved');
+    raise exception 'Passenger must not approve a vehicle before the driver arrives';
+  exception when raise_exception then
+    if sqlerrm not like '%after your assigned driver has arrived%' then raise; end if;
+  end;
 
   begin
     update public.bookings set status='in_progress' where id='30000000-0000-4000-8000-000000000001';
@@ -106,6 +115,9 @@ begin
   end;
 
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+  if has_table_privilege('authenticated','public.booking_vehicle_approval_events','INSERT') then
+    raise exception 'Passengers must not directly insert approval audit events';
+  end if;
   select id into v_vehicle from public.booking_vehicle_approval_events where booking_id='30000000-0000-4000-8000-000000000002' limit 1;
   begin
     update public.booking_vehicle_approval_events set decision='rejected' where id=v_vehicle;
