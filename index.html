@@ -7559,6 +7559,18 @@ document.getElementById("setPickupLocation")?.addEventListener("click",()=>{
   status.textContent=error.code===1?"Location permission was denied. You can still submit the typed pickup address.":"Could not get your location. You can still submit the typed pickup address.";
  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
 });
+async function getPassengerBookingRequestKey(userId,service,payload){
+ const encoded=new TextEncoder().encode(JSON.stringify(payload));
+ const digest=await crypto.subtle.digest("SHA-256",encoded);
+ const fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+ const storageKey="timovo.passengerBooking."+userId+"."+service+"."+fingerprint;
+ let requestId=sessionStorage.getItem(storageKey);
+ if(!requestId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)){
+  requestId=crypto.randomUUID();
+  sessionStorage.setItem(storageKey,requestId);
+ }
+ return {requestId,storageKey};
+}
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
@@ -7708,28 +7720,53 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
    destination_latitude:selectedDestinationCoordinates?.latitude??null,
    destination_longitude:selectedDestinationCoordinates?.longitude??null
   };
-  let error=null;
+  const parcelPayload=selectedService==="express"?{
+   category:document.getElementById("parcelCategory").value,
+   description:document.getElementById("parcelDescription").value.trim(),
+   weight:Number(document.getElementById("parcelWeight").value),
+   length:Number(document.getElementById("parcelLength").value),
+   width:Number(document.getElementById("parcelWidth").value),
+   height:Number(document.getElementById("parcelHeight").value),
+   declaredValue:Number(document.getElementById("parcelDeclaredValue").value||0),
+   fragile:document.getElementById("parcelFragile").checked,
+   instructions:document.getElementById("parcelInstructions").value.trim()||null,
+   restrictedAck:document.getElementById("parcelRestrictedAck").checked,
+   recipientName:document.getElementById("parcelRecipientName").value.trim(),
+   recipientPhone:document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,"")
+  }:null;
+  const requestKey=await getPassengerBookingRequestKey(bookingUserId,selectedService,{booking,parcel:parcelPayload});
+  let error=null,createdBookingId=null;
   if(selectedService==="express"){
    const result=await db.rpc("customer_create_motorcycle_parcel_booking",{
+    p_request_id:requestKey.requestId,
     p_pickup:cleanedPickup,p_destination:cleanedDestination,p_city:booking.city,p_state:booking.state,
     p_pickup_latitude:selectedPickupCoordinates.latitude,p_pickup_longitude:selectedPickupCoordinates.longitude,
     p_destination_latitude:selectedDestinationCoordinates.latitude,p_destination_longitude:selectedDestinationCoordinates.longitude,
-    p_scheduled_at:scheduledAt,p_category:document.getElementById("parcelCategory").value,
-    p_description:document.getElementById("parcelDescription").value.trim(),p_weight_kg:Number(document.getElementById("parcelWeight").value),
-    p_length_cm:Number(document.getElementById("parcelLength").value),p_width_cm:Number(document.getElementById("parcelWidth").value),p_height_cm:Number(document.getElementById("parcelHeight").value),
-    p_declared_value_ngn:Number(document.getElementById("parcelDeclaredValue").value||0),p_is_fragile:document.getElementById("parcelFragile").checked,
-    p_handling_instructions:document.getElementById("parcelInstructions").value.trim()||null,p_restricted_items_acknowledged:document.getElementById("parcelRestrictedAck").checked,
-    p_recipient_name:document.getElementById("parcelRecipientName").value.trim(),p_recipient_phone:document.getElementById("parcelRecipientPhone").value.trim().replace(/[\\s().-]/g,"")
+    p_scheduled_at:scheduledAt,p_category:parcelPayload.category,
+    p_description:parcelPayload.description,p_weight_kg:parcelPayload.weight,
+    p_length_cm:parcelPayload.length,p_width_cm:parcelPayload.width,p_height_cm:parcelPayload.height,
+    p_declared_value_ngn:parcelPayload.declaredValue,p_is_fragile:parcelPayload.fragile,
+    p_handling_instructions:parcelPayload.instructions,p_restricted_items_acknowledged:parcelPayload.restrictedAck,
+    p_recipient_name:parcelPayload.recipientName,p_recipient_phone:parcelPayload.recipientPhone
    });
-   error=result.error;
+   error=result.error;createdBookingId=result.data;
   }else{
-   const result=await db.from("bookings").insert(booking);error=result.error;
+   const result=await db.rpc("customer_create_ride_booking",{
+    p_request_id:requestKey.requestId,
+    p_pickup:booking.pickup,p_destination:booking.destination,p_city:booking.city,p_state:booking.state,
+    p_journey_type:booking.journey_type,p_destination_city:booking.destination_city,p_destination_state:booking.destination_state,
+    p_vehicle_type:booking.vehicle_type,p_scheduled_at:booking.scheduled_at,
+    p_pickup_latitude:booking.pickup_latitude,p_pickup_longitude:booking.pickup_longitude,
+    p_destination_latitude:booking.destination_latitude,p_destination_longitude:booking.destination_longitude
+   });
+   error=result.error;createdBookingId=result.data;
   }
   if(!isBookingSessionCurrent())return;
-  if(error){
-   message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
+  if(error||!createdBookingId){
+   message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again; your request key prevents duplicate creation.");
    return;
   }
+  sessionStorage.removeItem(requestKey.storageKey);
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
   message("bookingMessage",scheduledAt
    ?(chosenLocation?.is_active?"Your reservation has been saved for "+new Date(scheduledAt).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+". Drivers can respond within 30 minutes of pickup.":"Your reservation is recorded, but this area is not active yet.")
