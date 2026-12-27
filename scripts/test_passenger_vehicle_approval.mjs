@@ -29,8 +29,11 @@ assert.match(html, /renderAssignedDriverIdentity\(div,item\.id,driverIdentityByB
 assert.match(enableMigration,/create table if not exists public\.booking_vehicle_approval_events/i);
 assert.match(enableMigration,/booking_vehicle_approval_events_immutable/i);
 assert.match(enableMigration,/customer_get_assigned_vehicle_decision_history/i);
+assert.match(enableMigration,/customer_passenger_vehicle_approval_is_enabled/i);
 assert.match(enableMigration,/values\('passenger_vehicle_approval',true,now\(\)\)/i);
 assert.match(html,/window\.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED=true/);
+assert.match(html,/customer_passenger_vehicle_approval_is_enabled/);
+assert.match(html,/passengerVehicleApprovalEnabled&&bookingStatus==="arrived"/);
 assert.match(html,/bookingStatus==="arrived"/);
 assert.match(html,/Vehicle approval history/);
 assert.match(html,/When your driver arrives, check the driver's face/);
