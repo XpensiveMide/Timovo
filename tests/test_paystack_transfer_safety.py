@@ -368,6 +368,13 @@ class FairFareProviderAndEligibilityTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, MOTORCYCLE_FAIRFARE)
 
+    def test_both_quote_paths_reject_nonfinite_fuel_prices_and_missing_non_https_sources(self):
+        for source in (CAR_FAIRFARE, MOTORCYCLE_FAIRFARE):
+            with self.subTest(source="car" if source is CAR_FAIRFARE else "motorcycle"):
+                self.assertIn("Number.isFinite(Number(fuel.price_per_litre))", source)
+                self.assertIn("typeof fuel.source_url !== \"string\"", source) if source is CAR_FAIRFARE else self.assertIn('typeof fuel.source_url!=="string"', source)
+                self.assertIn("https:", source)
+
     def test_both_quote_paths_require_complete_cost_profiles_and_fresh_verified_fuel(self):
         for source in (CAR_FAIRFARE, MOTORCYCLE_FAIRFARE):
             with self.subTest(source="car" if source is CAR_FAIRFARE else "motorcycle"):
