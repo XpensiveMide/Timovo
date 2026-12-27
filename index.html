@@ -16647,7 +16647,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 
 <script id="timovo-live-availability-script">
 (()=>{
- let map=null,youMarker=null,driverMarkers=new Map(),lastPosition=null,refreshTimer=null,requestBusy=false,leafletPromise=null,active=false;
+ let map=null,youMarker=null,driverMarkers=new Map(),refreshTimer=null,requestBusy=false,leafletPromise=null,active=false,refreshSequence=0;
  const el=id=>document.getElementById(id);
  function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
@@ -16661,6 +16661,25 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  function markerIcon(kind){
   return window.L.divIcon({className:"",html:'<span class="timovo-live-marker '+kind+'">'+(kind==="you"?"●":"✓")+'</span>',iconSize:[26,26],iconAnchor:[13,13]});
  }
+ function clearDriverMarkers(){
+  for(const marker of driverMarkers.values()){try{if(map)map.removeLayer(marker);}catch(_){}}
+  driverMarkers.clear();
+ }
+ function renderDrivers(drivers,emptyMessage="No verified drivers are online and available near this location right now. No sample drivers or fake locations are shown."){
+  const list=el("passengerLiveDriverList");if(!list)return;
+  list.replaceChildren();
+  if(!drivers.length){
+   const empty=document.createElement("p");empty.className="timovo-live-empty";empty.textContent=emptyMessage;list.appendChild(empty);return;
+  }
+  drivers.forEach(driver=>{
+   const card=document.createElement("div");card.className="timovo-live-driver-card";
+   const name=document.createElement("strong");name.textContent=driver.driver_name||"Verified TIMOVO driver";
+   const meta=document.createElement("small");
+   const distance=Number(driver.distance_m);
+   meta.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(" ")+" · "+(Number.isFinite(distance)?(distance<1000?Math.round(distance)+" m":(distance/1000).toFixed(1)+" km"):"Distance unavailable")+" straight-line from you";
+   card.append(name,meta);list.appendChild(card);
+  });
+ }
  async function ensureMap(position){
   const L=await loadLeaflet();
   if(!map){
@@ -16673,68 +16692,90 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   setTimeout(()=>map&&map.invalidateSize(),100);
   return L;
  }
- function renderDrivers(drivers, emptyMessage="No verified drivers are online and available near this location right now. TIMOVO will keep checking while this screen is open. No sample drivers or fake locations are shown."){
-  const list=el("passengerLiveDriverList");if(!list)return;
-  list.replaceChildren();
-  if(!drivers.length){
-   const empty=document.createElement("p");empty.className="timovo-live-empty";
-   empty.textContent=emptyMessage;
-   list.appendChild(empty);return;
-  }
-  drivers.forEach((driver,index)=>{
-   const card=document.createElement("div");card.className="timovo-live-driver-card";
-   const name=document.createElement("strong");name.textContent=driver.driver_name||"Verified TIMOVO driver";
-   const meta=document.createElement("small");meta.textContent=[driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(" ")+" · "+(driver.distance_m<1000?driver.distance_m+" m":(driver.distance_m/1000).toFixed(1)+" km")+" straight-line from you";
-   card.append(name,meta);list.appendChild(card);
-  });
- }
  async function refresh(){
-  if(!active||requestBusy||!currentUser||window.timovoAccountRole!=="passenger")return;
+  const userId=currentUser?.id||null;
+  if(!active||requestBusy||!userId||window.timovoAccountRole!=="passenger")return;
   requestBusy=true;
+  const sequence=++refreshSequence;
+  const isCurrent=()=>active&&sequence===refreshSequence&&currentUser?.id===userId&&window.timovoAccountRole==="passenger";
   const status=el("passengerLiveStatus"),updated=el("passengerLiveUpdated");
   try{
-   const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:12000,timeout:18000}));
-   lastPosition=position;
+   const position=await new Promise((resolve,reject)=>{
+    if(!navigator.geolocation){reject({code:0});return;}
+    navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:12000,timeout:18000});
+   });
+   if(!isCurrent())return;
    let L=null;
-   try{L=await ensureMap(position);}catch(mapError){const mapPanel=el("passengerLiveMap");if(mapPanel)mapPanel.textContent="The map is temporarily unavailable. Nearby verified drivers will still appear in the list below.";}
+   try{L=await ensureMap(position);}catch(mapError){const mapPanel=el("passengerLiveMap");if(mapPanel)mapPanel.textContent="The map is temporarily unavailable. Verified drivers may still appear in the list below.";}
+   if(!isCurrent())return;
    const vehicle=el("vehicle")?.value||"Economy car";
    const category=bookingVehicleCategory(vehicle);
    const state=el("state")?.value||null,city=el("city")?.value||null;
-   const result=await db.rpc("customer_find_nearby_drivers",{p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category});
+   const result=await db.rpc("customer_find_nearby_drivers",{
+    p_latitude:position.coords.latitude,p_longitude:position.coords.longitude,
+    p_radius_m:5000,p_state:state,p_city:city,p_vehicle_category:category
+   });
+   if(!isCurrent())return;
    if(result.error)throw result.error;
-   const drivers=(result.data||[]).filter(d=>Number.isFinite(Number(d.approximate_latitude))&&Number.isFinite(Number(d.approximate_longitude)));
+   const now=Date.now();
+   const drivers=(result.data||[]).filter(driver=>{
+    const lat=driver.approximate_latitude,lon=driver.approximate_longitude;
+    const updatedAt=Date.parse(driver.location_updated_at||"");
+    const age=now-updatedAt;
+    return lat!==null&&lat!==undefined&&lon!==null&&lon!==undefined&&
+     Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&
+     Number(lat)>=-90&&Number(lat)<=90&&Number(lon)>=-180&&Number(lon)<=180&&
+     Number.isFinite(updatedAt)&&age>=0&&age<=90000;
+   });
    const activeIds=new Set();
-   drivers.forEach((driver,index)=>{
+   drivers.forEach(driver=>{
     if(!L)return;
-    const id=driver.driver_name+"|"+driver.approximate_latitude+"|"+driver.approximate_longitude;activeIds.add(id);
+    const id=[driver.driver_name,driver.approximate_latitude,driver.approximate_longitude].join("|");
+    activeIds.add(id);
     const point=[Number(driver.approximate_latitude),Number(driver.approximate_longitude)];
-    const popup=document.createElement("div");popup.textContent=[driver.driver_name,driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(" · ");
+    const popup=document.createElement("div");
+    popup.textContent=[driver.driver_name,driver.vehicle_color,driver.vehicle_make,driver.vehicle_model,driver.vehicle_type].filter(Boolean).join(" · ");
     if(driverMarkers.has(id))driverMarkers.get(id).setLatLng(point);
     else driverMarkers.set(id,L.marker(point,{icon:markerIcon("driver")}).addTo(map).bindPopup(popup));
    });
    if(L)for(const [id,marker] of driverMarkers){if(!activeIds.has(id)){map.removeLayer(marker);driverMarkers.delete(id);}}
    renderDrivers(drivers);
-   status.textContent=drivers.length?drivers.length+" verified driver"+(drivers.length===1?"":"s")+" available within 5 km.":"No verified drivers currently available within 5 km.";
-   updated.textContent="Updated "+new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
+   if(status)status.textContent=drivers.length?drivers.length+" verified driver"+(drivers.length===1?"":"s")+" available within 5 km.":"No verified drivers currently available within 5 km.";
+   if(updated)updated.textContent="Updated "+new Date().toLocaleTimeString("en-NG",{timeZone:"Africa/Lagos"});
   }catch(error){
-   if(error?.code===1)status.textContent="Location access is needed to show nearby drivers. Allow location for TIMOVO in your browser settings.";
-   else if(error?.code===2||error?.code===3)status.textContent="Your current location could not be read. Check device location services and refresh.";
-   else status.textContent="Live driver availability could not be refreshed. Retrying automatically.";
-   if(!lastPosition)renderDrivers([],status?.textContent||"Nearby driver availability could not be checked. Allow location access and try again.");
-  }finally{requestBusy=false;}
+   if(!isCurrent())return;
+   clearDriverMarkers();
+   const explanation=error?.code===1
+    ?"Location access is needed to show nearby drivers. Allow location for TIMOVO in your browser settings."
+    :error?.code===2||error?.code===3
+     ?"Your current location could not be read. Check device location services and refresh."
+     :"Live driver availability could not be verified. Refresh to try again.";
+   if(status)status.textContent=explanation;
+   if(updated)updated.textContent="Availability not verified";
+   renderDrivers([],explanation+" No previous driver locations are shown.");
+  }finally{
+   if(sequence===refreshSequence)requestBusy=false;
+  }
  }
  function start(){
   if(!currentUser||window.timovoAccountRole!=="passenger")return;
   if(active&&refreshTimer)return;
   active=true;
-  if(!navigator.geolocation){el("passengerLiveStatus").textContent="This device or browser does not support location access.";return;}
-  refresh();
+  if(!navigator.geolocation){
+   const status=el("passengerLiveStatus");if(status)status.textContent="This device or browser does not support location access.";
+   clearDriverMarkers();renderDrivers([], "Location access is not supported on this device.");
+   return;
+  }
+  void refresh();
   if(refreshTimer)clearInterval(refreshTimer);
-  // Driver presence updates every 30 seconds; match that cadence to avoid
-  // duplicate database reads while keeping the live network current.
-  refreshTimer=setInterval(refresh,30000);
+  refreshTimer=setInterval(()=>void refresh(),30000);
  }
- function stop(){active=false;if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
+ function stop(){
+  active=false;refreshSequence++;requestBusy=false;
+  if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
+  clearDriverMarkers();
+  renderDrivers([], "Live availability refreshes when you reopen this screen.");
+ }
  window.timovoStartPassengerLiveAvailability=start;
  window.timovoStopPassengerLiveAvailability=stop;
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(el("passengerLiveAvailability")&&!el("bookingForm")?.closest(".hidden"))start();});
@@ -16746,8 +16787,8 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
     else if(!document.hidden)start();
    }).observe(bookingPanel,{attributes:true,attributeFilter:["class"]});
   }
-  el("refreshPassengerLive")?.addEventListener("click",refresh);
-  ["vehicle","state","city"].forEach(id=>el(id)?.addEventListener("change",()=>{if(active)refresh();}));
+  el("refreshPassengerLive")?.addEventListener("click",()=>void refresh());
+  ["vehicle","state","city"].forEach(id=>el(id)?.addEventListener("change",()=>{if(active)void refresh();}));
  });
 })();
 </script>
