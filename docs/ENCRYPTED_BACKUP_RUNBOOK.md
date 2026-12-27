@@ -254,3 +254,48 @@ The current production verifier's managed-schema rejection must remain intact. A
 6. Obtain explicit approval before any paid resource, production export, or live configuration change.
 
 Until then, keep live export disabled, keep the approval variable unset, and retain the draft PR. This decision does not block continued local tests or passenger-car feature development; it does block claiming production disaster-recovery readiness.
+
+
+## Pilot incident recovery decision sheet
+
+Status: hosted recovery NOT PROVEN. This section defines operating targets and evidence requirements, not measured recovery capability.
+
+### Severity and ownership
+
+| Severity | Example | Immediate action |
+| --- | --- | --- |
+| SEV-1 | Wrong-account data exposure, unauthorized payments, widespread booking corruption | Pause affected booking/payment entry points; preserve evidence; appoint incident lead. |
+| SEV-2 | Login, dispatch, profile or refund outage without confirmed data exposure | Pause affected service if safe operation is uncertain; preserve logs and timestamps. |
+| SEV-3 | Isolated UI defect with safe workaround | Record reproduction and monitor; no restore without incident-lead approval. |
+
+One incident lead coordinates; one operator executes approved technical steps; a second person independently verifies target, scope and outcome. Record UTC timestamps, commit, incident ID, affected component and redacted evidence. Never paste credentials, user data, MFA seeds or object contents into the incident log.
+
+### Recovery objectives (proposed, not verified)
+
+- RPO target: at most 24 hours for application data once a verified daily backup exists. No current hosted RPO guarantee.
+- RTO target: four hours for essential pilot functions after a supported hosted recovery procedure and target exist. No current hosted RTO guarantee.
+- Essential functions: passenger authentication, profile access, car booking, dispatch, cancellation, support visibility and payment reconciliation. Live charges/payouts remain separately gated.
+- If either target cannot be demonstrated in an isolated drill, pilot sign-off remains blocked or must explicitly accept a revised target and mitigation.
+
+### Recovery order and stop conditions
+
+1. Contain incident; pause unsafe booking/payment paths without deleting evidence. Record last known good time and suspected data-loss window.
+2. Verify incident lead approval and second-person review. Never run candidate export or restore against production; keep repository approval variable unset.
+3. Identify last independently verified backup and source commit; check encryption/decryption access and manifest integrity in an approved isolated environment.
+4. Establish separate supported hosted target only after explicit approval and budget. Confirm target ID independently; never reuse production. If target, supported managed-schema procedure or required privileges are unavailable, STOP.
+5. Restore application schema/data using approved procedure; reconcile table counts and integrity constraints. Stop on missing or unexplained records.
+6. Validate Auth using synthetic accounts only; test sign-in, recovery and session isolation. Do not assume local synthetic success proves hosted compatibility.
+7. Restore Storage metadata/bytes through supported procedure; verify manifest counts, hashes, private-access denial and authorized access. Stop on missing bytes or unexpected public access.
+8. Reapply approved configuration, functions and secrets through separate secure process. Verify no production endpoint or live payment key is connected to the target.
+9. Run isolated booking, dispatch, cancellation and payment-reconciliation smoke tests with synthetic data; reconcile provider state separately without initiating real charges/refunds.
+10. Second reviewer signs off evidence; record actual RPO/RTO, gaps and residual risk. Production cutover requires a separate explicit approval and rollback plan; this runbook does not authorize cutover.
+
+### Minimum evidence before pilot sign-off
+
+- [ ] Named incident lead, backup operator and independent verifier.
+- [ ] Verified backup age and independently checked encrypted archive read-back/hash.
+- [ ] Supported separate hosted recovery target and documented managed-schema compatibility.
+- [ ] Synthetic Auth, private Storage, application data and booking smoke tests passed.
+- [ ] Actual elapsed RTO and observed RPO recorded, not inferred from local tests.
+- [ ] Payment reconciliation and live-mode lock verified; unresolved discrepancies assigned to an owner.
+- [ ] Explicit decision: GO / NO-GO / conditional acceptance with expiry, owner and compensating controls.
