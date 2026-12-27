@@ -1,3 +1,5 @@
+> **Canonical specification:** [TIMOVO Master Product Blueprint](./TIMOVO_MASTER_PRODUCT_BLUEPRINT.md). This tracker is the delivery checklist; the blueprint defines the full product contract. Build every domain without treating documentation or navigation as feature completion.
+
 # TIMOVO Product Build Tracker
 
 This is the working completion checklist for the unified TIMOVO platform. It supplements the product blueprint and completion standard. It is deliberately explicit so that features are not forgotten or advertised as complete before they work.
