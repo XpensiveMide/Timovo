@@ -142,5 +142,39 @@ class FairFareDriverProtectionTests(unittest.TestCase):
                 self.assertIn(required, MOTO_QUOTE)
 
 
+    def test_uncertain_provider_outcomes_stay_locked_for_manual_reconciliation(self):
+        self.assertIn('status:"initiating"', INITIATE)
+        self.assertIn("This reference is locked against duplicate initiation", INITIATE)
+        self.assertIn("The reference is locked; reconcile it in Paystack before retrying", INITIATE)
+        self.assertIn("The same reference is locked; check Paystack before any retry", INITIATE)
+        self.assertIn("manual reconciliation", INITIATE)
+        self.assertNotIn("retryTransfer", INITIATE)
+
+    def test_only_allowlisted_verified_provider_states_are_recorded(self):
+        self.assertIn('["pending","otp","success","failed","reversed"]', INITIATE)
+        self.assertIn('p_status:providerStatus', INITIATE)
+        self.assertIn('["success","failed","reversed"].includes(providerStatus)', INITIATE)
+        self.assertIn('providerStatus==="success"?"Paystack verified the transfer as successful."', INITIATE)
+        self.assertIn('no paid status was recorded', INITIATE)
+
+    def test_database_payment_and_recipient_snapshots_are_rechecked_before_claim(self):
+        for required in (
+            'recipient.status!=="active"',
+            'recipient.currency!=="NGN"',
+            'payment.status!=="succeeded"',
+            'Number(payment.amount_refunded)!==0',
+            'booking.status!=="completed"',
+            'booking.driver_id!==transfer.driver_id',
+            'Number(payment.amount)!==Number(transfer.gross_fare)',
+            'transfer.status!=="prepared"',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, INITIATE)
+        claim = INITIATE.index('user.rpc("admin_claim_driver_payout_transfer"')
+        provider_call = INITIATE.index('fetch("https://api.paystack.co/transfer"')
+        self.assertLess(claim, provider_call)
+
+
+
 if __name__ == "__main__":
     unittest.main()
