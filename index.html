@@ -7563,6 +7563,7 @@ document.getElementById("setPickupLocation")?.addEventListener("click",()=>{
 document.getElementById("bookingForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
+ if(selectedService==="express"){message("bookingMessage","TIMOVO Express is not accepting bookings yet. This service will open after licensing and safety approvals.");return;}
  refreshScheduledBookingLimits();
  const scheduleInput=document.getElementById("scheduledAt").value;
  let scheduledAt=null;
