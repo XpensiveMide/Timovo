@@ -12858,6 +12858,7 @@ async function loadDriverVehiclesInternal() {
     accessWrap.textContent="How you access this vehicle";
     const accessSelect=document.createElement("select");
     accessSelect.style.cssText="display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px";
+    const accessPlaceholder=document.createElement("option");accessPlaceholder.value="";accessPlaceholder.textContent="Choose vehicle access type";accessPlaceholder.disabled=true;accessPlaceholder.selected=true;accessSelect.appendChild(accessPlaceholder);
     [["owned","Owned (including fully paid-off)"],["rented","Rented / daily or weekly hire"],["financed","Financed / loan repayment"],["leased","Leased"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;accessSelect.appendChild(option);});
     accessWrap.appendChild(accessSelect);costDetails.appendChild(accessWrap);costControls.vehicle_access_type=accessSelect;
     const fuelWrap=document.createElement("label");fuelWrap.className="field";
@@ -12865,6 +12866,7 @@ async function loadDriverVehiclesInternal() {
     fuelWrap.textContent="Vehicle fuel type";
     const fuelSelect=document.createElement("select");
     fuelSelect.style.cssText="display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 11px;border:1px solid #d9e2d8;border-radius:9px;background:#fff;font-size:16px";
+    const fuelPlaceholder=document.createElement("option");fuelPlaceholder.value="";fuelPlaceholder.textContent="Choose fuel type";fuelPlaceholder.disabled=true;fuelPlaceholder.selected=true;fuelSelect.appendChild(fuelPlaceholder);
     [["petrol","Petrol"],["diesel","Diesel"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;fuelSelect.appendChild(option);});
     fuelWrap.appendChild(fuelSelect);costDetails.appendChild(fuelWrap);costControls.fuel_type=fuelSelect;
     const costStatus=document.createElement("p");costStatus.className="muted";costStatus.setAttribute("aria-live","polite");
@@ -12884,8 +12886,8 @@ async function loadDriverVehiclesInternal() {
       if(!isCurrent()||currentUser?.id!==profileOwner||!costDetails.isConnected)return;
       if(profileError){costStatus.textContent="Saved cost data could not be loaded. Check your connection; no values were changed.";costSave.disabled=true;return;}
       costFields.forEach(([key])=>{costControls[key].value=profile?.[key]??"";});
-      costControls.fuel_type.value=profile?.fuel_type||"petrol";
-      costControls.vehicle_access_type.value=profile?.vehicle_access_type||"owned";
+      costControls.fuel_type.value=profile?.fuel_type||"";
+      costControls.vehicle_access_type.value=profile?.vehicle_access_type||"";
       costStatus.textContent=profile?"Saved profile loaded. Update it whenever your real operating costs change.":"No profile saved yet. Add your vehicle's real costs to begin.";
       costSave.onclick=async()=>{
         if(!profileOwner||currentUser?.id!==profileOwner||window.timovoAccountRole!=="driver"){
