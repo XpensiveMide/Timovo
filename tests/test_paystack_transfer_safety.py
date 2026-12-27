@@ -117,7 +117,7 @@ class FairFareDriverProtectionTests(unittest.TestCase):
             "fairfare_consume_route_quota",
             "verified_at",
             "observed_at",
-            "interval '72 hours'",
+            "72 * 60 * 60 * 1000",
             "expiresAt",
             "fairfare_store_quote",
         ):
