@@ -188,7 +188,7 @@ No feature is considered complete because a button, database column, mock-up or 
 - Responsive role-aware passenger/driver navigation is implemented.
 - Desktop admin sidebar is implemented; mobile admin remains compact.
 - Existing auth, profile, driver review, support security, AI booking context and session checks passed on the prior tested branch revision.
-- Refund-recovery workflow is blocked before tests by Deno failing to resolve `npm:@supabase/supabase-js@2`; fix dependency setup and rerun before treating that area as verified.
+- Refund-recovery workflow dependency resolution was corrected with the repository Deno configuration; the latest pull-request run completed successfully. Real provider and end-to-end payment testing remain outstanding.
 - Full screen-by-screen redesign and hands-on iPhone/Android interaction testing are still outstanding.
 
 
@@ -242,7 +242,7 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Commit: `707d92b8839cce790b17cb21b3052c593273df87`.
 - This is a source-level safeguard; real Supabase policy behaviour and iPhone/Android refresh persistence still require preview/device testing.
 
-- Profile regression harness updated to model the new post-update `profiles` read and now includes stale-read and read-failure cases. The previous CI failure was a test-double gap (the mock supported `update()` but not the new verification `select()` read); this harness has been corrected in commit `874383a365811c3628d0f6ff36b52296293ec68a`. Awaiting a fresh CI run before treating this as validated.
+- Profile regression harness models the post-update `profiles` read and includes stale-read and read-failure cases. The test-double gap was corrected in commit `874383a365811c3628d0f6ff36b52296293ec68a`; the latest pull-request profile regression workflow passed.
 
 
 ## CI confirmation — 27 December 2026
@@ -250,3 +250,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Passing checks: unified account regression; profile-save refresh regression; driver application review feedback; driver application rejection reasons; AI booking context regression; Admin Control Tower recovery visibility; inline JavaScript syntax; single-session validation; refund submission reconciliation recovery; support case triage security regression.
 - This confirms those automated checks only. It does not replace live Supabase, browser, iPhone/Android, operational, payment-provider or end-to-end dispatch verification.
 - PR #136 remains open and draft. No production deployment, production database mutation, or live payment/payout activation was performed.
+
+
+## Latest branch-head CI confirmation — 27 December 2026
+- Commit `d633f3bf62d4ff8809919ede1202409a5b82d126` completed all 10 configured pull-request workflows successfully.
+- Passing: profile-save refresh regression; AI booking context regression; single-session validation; driver application rejection reason checks; unified account regression; refund submission reconciliation recovery; driver application review feedback; Admin Control Tower recovery visibility; support case triage security regression; inline JavaScript syntax.
+- This is automated regression evidence only. It does not establish live dispatch, real driver supply, service-area compliance approval, provider payment activation, or manual iPhone/Android journey completion.
+- PR #136 remains open and draft; production remains unchanged.
