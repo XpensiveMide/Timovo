@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
       tx?.reference !== reference || tx?.status !== expectedStatus ||
       tx?.currency !== transfer.currency || Number(tx?.amount) !== Number(transfer.amount_kobo) ||
       tx?.recipient?.recipient_code !== recipient.recipient_code ||
-      (tx?.domain && tx.domain !== expectedDomain)) {
+      tx?.domain !== expectedDomain) {
       return new Response("Paystack transfer verification mismatch", { status: 409 });
     }
     const { error: recordError } = await admin.rpc("record_paystack_driver_transfer_event", {
@@ -218,7 +218,7 @@ Deno.serve(async (req) => {
   const expectedKobo = Math.round(Number(attempt.amount) * 100);
   if (!verifyResponse.ok || !verification.status || tx?.status !== "success" || tx?.reference !== reference ||
       tx?.currency !== attempt.currency || Number(tx?.amount) !== expectedKobo ||
-      (tx?.domain && tx.domain !== expectedDomain) ||
+      tx?.domain !== expectedDomain ||
       String(tx?.metadata?.booking_id ?? "") !== String(attempt.booking_id)) return new Response("Payment verification mismatch", { status: 409 });
 
   const { data: recorded, error: updateError } = await admin.rpc("record_verified_paystack_success", {
