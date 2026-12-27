@@ -276,5 +276,38 @@ class DriverPayoutPreparationTests(unittest.TestCase):
         self.assertIn("not exists(select 1 from public.driver_payout_transfers", PAYOUT_CANDIDATES)
 
 
+
+EARNINGS_STATEMENT = (ROOT / "supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql").read_text(encoding="utf-8")
+
+
+class DriverEarningsStatementTests(unittest.TestCase):
+    def test_statement_is_session_bound_to_the_signed_in_driver(self):
+        self.assertIn("private.timovo_session_is_active()", EARNINGS_STATEMENT)
+        self.assertIn("v_driver uuid:=auth.uid()", EARNINGS_STATEMENT)
+        self.assertIn("not exists(select 1 from public.drivers d where d.id=v_driver)", EARNINGS_STATEMENT)
+        self.assertIn("exists(select 1 from public.admin_users a where a.user_id=v_driver)", EARNINGS_STATEMENT)
+        self.assertIn("grant execute on function public.driver_get_my_earnings_statement(integer) to authenticated", EARNINGS_STATEMENT)
+
+    def test_statement_restricts_history_window_and_never_exposes_other_driver_rows(self):
+        self.assertIn("p_limit<1 or p_limit>100", EARNINGS_STATEMENT)
+        self.assertIn("where driver_id=v_driver", EARNINGS_STATEMENT)
+        self.assertIn("where driver_id=v_driver and purpose='trip_earnings'", EARNINGS_STATEMENT)
+        for sensitive_field in ("provider_reference", "account_number", "recipient_code", "email", "phone"):
+            with self.subTest(field=sensitive_field):
+                self.assertNotIn("'" + sensitive_field + "'", EARNINGS_STATEMENT)
+
+    def test_only_verified_successes_count_as_paid_and_reversals_are_separate(self):
+        self.assertIn("sum(driver_net) filter(where provider_status='success')", EARNINGS_STATEMENT)
+        self.assertIn("sum(driver_net) filter(where provider_status='reversed')", EARNINGS_STATEMENT)
+        self.assertIn("'verified_net_paid'", EARNINGS_STATEMENT)
+        self.assertIn("'reversed_net'", EARNINGS_STATEMENT)
+        self.assertIn("where driver_id=v_driver", EARNINGS_STATEMENT)
+
+    def test_pending_and_failed_transfers_are_activity_not_paid_earnings(self):
+        self.assertIn("'transfer_activity'", EARNINGS_STATEMENT)
+        self.assertIn("where driver_id=v_driver and purpose='trip_earnings'", EARNINGS_STATEMENT)
+        self.assertIn("'failure_reason',case when t.status in ('failed','rejected')", EARNINGS_STATEMENT)
+        self.assertNotIn("sum(amount_kobo)", EARNINGS_STATEMENT)
+
 if __name__ == "__main__":
     unittest.main()
