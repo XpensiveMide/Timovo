@@ -5,11 +5,26 @@ on:
     branches: [main]
     paths:
       - 'package.json'
+      - 'scripts/**'
       - 'capacitor.config.json'
       - 'www/**'
       - 'timovo-app-icon.svg'
       - 'manifests.webmanifest'
       - '.github/workflows/native-app-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'scripts/**'
+      - 'capacitor.config.json'
+      - 'www/**'
+      - 'index.html'
+      - 'terms.html'
+      - 'privacy.html'
+      - 'timovo-app-icon.svg'
+      - 'manifests.webmanifest'
+      - '.github/workflows/native-app-build.yml'
+      - '.github/workflows/native-signed-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -30,23 +45,34 @@ jobs:
           java-version: '21'
       - name: Install Capacitor
         run: npm install
+      - name: Package the real TIMOVO application locally
+        run: npm run build:mobile
       - name: Generate Android project
         run: npx cap add android
+      - name: Configure native authentication callbacks
+        run: node scripts/configure-native-links.mjs
       - name: Sync TIMOVO app
         run: npx cap sync android
-      - name: Build Android app
+      - name: Build Android debug APK and unsigned release bundle
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug bundleRelease
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
           name: TIMOVO-Android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Upload unsigned Android App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIMOVO-Android-AAB-unsigned
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
 
   ios:
     name: Build iOS simulator app (unsigned)
-    runs-on: macos-latest
+    # Intel is the fallback runner while GitHub's macOS ARM64 pool is capacity-constrained.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,8 +80,12 @@ jobs:
           node-version: '22'
       - name: Install Capacitor
         run: npm install
+      - name: Package the real TIMOVO application locally
+        run: npm run build:mobile
       - name: Generate iOS project
         run: npx cap add ios
+      - name: Configure native authentication callbacks
+        run: node scripts/configure-native-links.mjs
       - name: Sync TIMOVO app
         run: npx cap sync ios
       - name: Install CocoaPods dependencies
