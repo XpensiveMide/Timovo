@@ -19,6 +19,10 @@ Deno.test("live payouts require their own separate approval flag", () => {
   if (!isPaystackModeAllowed("sk_live_example", "payouts", env({ PAYSTACK_ALLOW_LIVE_PAYOUTS: "true" }))) throw new Error("approved live payouts should be allowed");
 });
 
+Deno.test("live payout approval does not unlock live passenger payments", () => {
+  if (isPaystackModeAllowed("sk_live_example", "payments", env({ PAYSTACK_ALLOW_LIVE_PAYOUTS: "true" }))) throw new Error("payout approval must not unlock payments");
+});
+
 Deno.test("missing or malformed Paystack keys are denied", () => {
   for (const key of [undefined, "", "pk_test_public", "sk_staging_example", "sk_live_"]) {
     if (isPaystackModeAllowed(key, "payouts", env({ PAYSTACK_ALLOW_LIVE_PAYOUTS: "true" }))) throw new Error("invalid key was allowed");
