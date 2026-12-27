@@ -2,8 +2,10 @@ name: TIMOVO FairFare engine and route contract tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/compliance-evidence-lifecycle]
     paths:
+      - 'tests/test_paystack_transfer_safety.py'
+      - 'tests/test_paystack_transfer_safety.py'
       - 'fairfare-engine.js'
       - 'fairfare-route-contract.js'
       - 'scripts/test_fairfare_engine.mjs'
@@ -21,6 +23,7 @@ on:
       - 'supabase/migrations/*driver_protection*'
       - 'supabase/migrations/*driver_payment*'
       - 'supabase/migrations/*driver*'
+      - 'supabase/migrations/*payout*'
       - 'index.html'
       - '.github/workflows/fairfare-engine.yml'
   pull_request:
@@ -45,6 +48,12 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run payout, earnings, and FairFare eligibility safety tests
+        run: python -m unittest tests/test_paystack_transfer_safety.py -v
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
