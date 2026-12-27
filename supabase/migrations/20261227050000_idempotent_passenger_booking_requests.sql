@@ -80,7 +80,7 @@ begin
   if p_journey_type is null or p_journey_type not in ('local','intercity') then
     raise exception 'Invalid journey type';
   end if;
-  if p_vehicle_type is null or p_vehicle_type not in ('Motorcycle','Economy car','Comfort car','Executive car','Van','Truck') then
+  if p_vehicle_type is null or p_vehicle_type not in ('Economy car','Comfort car','Executive car') then
     raise exception 'Choose a supported vehicle type';
   end if;
   if p_scheduled_at is not null and (p_scheduled_at < now()+interval '1 hour' or p_scheduled_at > now()+interval '30 days') then
