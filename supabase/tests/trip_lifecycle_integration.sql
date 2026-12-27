@@ -136,11 +136,12 @@ $state_guard$;
 -- Five wrong codes lock the pickup attempt; even the right code is blocked
 -- until the lock expires.
 DO $lockout$
-DECLARE i integer; v jsonb;
+DECLARE i integer; v jsonb; v_wrong_code text;
 BEGIN
+  v_wrong_code := case when current_setting('test.timovo_pickup_code')='000000' then '000001' else '000000' end;
   FOR i IN 1..5 LOOP
     v := public.driver_update_trip_status(
-      '20000000-0000-4000-8000-000000000001','in_progress','000000');
+      '20000000-0000-4000-8000-000000000001','in_progress',v_wrong_code);
     IF v->>'ok' IS DISTINCT FROM 'false' THEN
       RAISE EXCEPTION 'Incorrect pickup code attempt % was not rejected', i;
     END IF;
@@ -189,9 +190,9 @@ BEGIN
     WHERE booking_id='20000000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'Pickup code was not deleted after completion';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM private.timovo_booking_pickup_codes
+  IF EXISTS (SELECT 1 FROM private.timovo_booking_pickup_codes
     WHERE booking_id='20000000-0000-4000-8000-000000000002') THEN
-    RAISE EXCEPTION 'An unrelated active booking pickup code was removed';
+    RAISE EXCEPTION 'Pickup code was not deleted after cancellation';
   END IF;
 END
 $cleanup$;
