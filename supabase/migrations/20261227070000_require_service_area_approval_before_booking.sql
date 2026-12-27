@@ -93,9 +93,9 @@ begin
 end;
 $function$;
 
--- Attach the validator in the migration itself. The disposable test fixture
--- also installs this trigger explicitly so it can exercise the same boundary.
-drop trigger if exists timovo_validate_booking_service_area on public.bookings;
-create trigger timovo_validate_booking_service_area
+-- Reuse the canonical validator trigger. Production already has this trigger;
+-- replacing it avoids running the same booking validator twice.
+drop trigger if exists validate_new_booking_trigger on public.bookings;
+create trigger validate_new_booking_trigger
 before insert on public.bookings
 for each row execute function public.validate_new_booking();
