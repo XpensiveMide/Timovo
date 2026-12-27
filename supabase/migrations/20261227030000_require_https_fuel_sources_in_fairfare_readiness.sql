@@ -58,7 +58,7 @@ begin
   where f.country = 'Nigeria' and f.currency = 'NGN'
     and f.price_per_litre > 0
     and f.source_name is not null and length(trim(f.source_name)) > 0
-    and f.source_url ~* '^https://[^[:space:]]+ >= now() - interval '72 hours'
+    and f.source_url ~* '^https://'
     and f.verified_at >= now() - interval '72 hours';
 
   select count(*)::integer into v_active_payout_recipients
@@ -89,7 +89,7 @@ begin
           and p.observed_at>=now()-interval '72 hours'
           and p.verified_at>=now()-interval '72 hours'
           and nullif(trim(p.source_name),'') is not null
-          and p.source_url ~* '^https://[^[:space:]]+      )
+          and p.source_url ~* '^https://'
     group by c.state,c.city
   ) gaps;
 
