@@ -31,6 +31,20 @@ permissions:
 jobs:
   payout-mode-safety:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
@@ -38,6 +52,10 @@ jobs:
           deno-version: v2.x
       - name: Test explicit Paystack payment and payout mode gates
         run: deno test --config supabase/functions/deno.json supabase/functions/_shared/paystack-mode_test.ts
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
       - name: Create isolated OTP claim database
         run: psql "postgresql://postgres:postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_otp_claim_test"
       - name: Test single-use OTP transfer claim
