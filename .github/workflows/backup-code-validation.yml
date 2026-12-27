@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/encrypted-backups-mainline
+      - fix/area7-recovery-drill-from-current-main
     paths:
       - "scripts/backup_supabase_storage.py"
       - "scripts/verify_storage_backup.py"
