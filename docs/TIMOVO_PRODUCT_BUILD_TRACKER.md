@@ -199,3 +199,17 @@ No feature is considered complete because a button, database column, mock-up or 
 - Fixed the signed-in passenger driver-recruitment path: it now reveals the dedicated driver application entry panel before loading the application, rather than revealing the full driver dashboard while the application form itself remains hidden.
 - Driver application submission, admin review, role transition, and post-review driver workspace still require end-to-end preview testing.
 - No production deployment, production database mutation, or live payment activation was performed.
+
+## Permanent product-structure lock and source audit — 27 December 2026
+
+This tracker and the master blueprint are the single product contract for TIMOVO. Do not create a competing architecture or restart the product. New implementation work must map to the existing public, passenger, driver, operations, and shared-platform domains above. Preserve existing accounts, records, and integrations; extend them safely.
+
+Source audit on `product/complete-workspace-structure`:
+- `index.html` contains 18,281 lines and 553 unique element IDs at this revision.
+- All 28 statically configured passenger, driver, and admin navigation target references resolve to existing element IDs.
+- The current role navigation exposes passenger Home/Trips/Activity/Safety/Account plus secondary support, benefits, preferences and privacy destinations; driver Home/Requests/Earnings/Safety/Account plus application, vehicles/documents, trip history, support, notifications and privacy; admin Overview/Trips/Drivers/Safety/Support plus refunds, service areas, launch readiness, driver protection, disputes and security.
+- This is a static source audit only. It does not prove every panel is visible in every role, that backend actions succeed, or that mobile/device journeys pass.
+- No GitHub Actions push workflow run was returned for head commit `e190ca56089c7b770484a63c40c999438aa44543`. Do not report the latest navigation/auth changes as CI-verified.
+- Full end-to-end passenger and driver workflows, admin permission checks, responsive/device testing, payment reconciliation and operational launch gates remain open until evidence is recorded here.
+
+Implementation rule: finish each existing domain against its acceptance criteria, record the exact tests and evidence, and keep unavailable or unapproved services visibly gated. A directory entry, mock panel, or documented feature is not a completed working feature.
