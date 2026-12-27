@@ -2,7 +2,6 @@
 """Capture only TIMOVO's three custom auth.users trigger attachments for isolated restore."""
 import json
 import os
-import re
 import subprocess
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -17,7 +16,8 @@ SELECT COALESCE(
   jsonb_agg(
     jsonb_build_object(
       'trigger_name', t.tgname,
-      'function_name', p.proname
+      'function_name', p.proname,
+      'function_schema', pn.nspname
     ) ORDER BY t.tgname
   ),
   '[]'::jsonb
@@ -26,21 +26,24 @@ FROM pg_trigger t
 JOIN pg_class c ON c.oid = t.tgrelid
 JOIN pg_namespace n ON n.oid = c.relnamespace
 JOIN pg_proc p ON p.oid = t.tgfoid
+JOIN pg_namespace pn ON pn.oid = p.pronamespace
 WHERE n.nspname = 'auth'
   AND c.relname = 'users'
-  AND NOT t.tgisinternal
-  AND p.pronamespace = 'public'::regnamespace;
+  AND NOT t.tgisinternal;
 """
 
 
 def build_trigger_sql(rows):
     actual = {row["trigger_name"]: row["function_name"] for row in rows}
-    if actual != EXPECTED:
+    actual_schemas = {row["trigger_name"]: row["function_schema"] for row in rows}
+    if actual != EXPECTED or any(
+        actual_schemas.get(name) != "public" for name in EXPECTED if name in actual
+    ):
         missing = sorted(set(EXPECTED) - set(actual))
         unexpected = sorted(set(actual) - set(EXPECTED))
         wrong = sorted(
             name for name in set(actual) & set(EXPECTED)
-            if actual[name] != EXPECTED[name]
+            if actual[name] != EXPECTED[name] or actual_schemas.get(name) != "public"
         )
         raise RuntimeError(
             "Unexpected TIMOVO Auth trigger inventory "
@@ -84,7 +87,9 @@ def capture(output_path=None, runner=subprocess.run):
     url = os.environ.get("TIMOVO_SCHEMA_SOURCE_DB_URL") or os.environ.get("TIMOVO_BACKUP_DB_URL")
     if not url:
         raise RuntimeError("Missing TIMOVO_SCHEMA_SOURCE_DB_URL")
-    if output_path is None:\n        output_path = os.environ.get("TIMOVO_AUTH_TRIGGER_BASELINE_OUTPUT", "/tmp/timovo-auth-trigger-baseline.sql")\n    result = runner(
+    if output_path is None:
+        output_path = os.environ.get("TIMOVO_AUTH_TRIGGER_BASELINE_OUTPUT", "/tmp/timovo-auth-trigger-baseline.sql")
+    result = runner(
         ["psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", QUERY],
         check=True,
         capture_output=True,
