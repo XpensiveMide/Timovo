@@ -34,7 +34,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn("source.length<2", APP)
         self.assertIn("url.length<=500", APP)
         self.assertIn("source_url:url", APP)
-        self.assertIn("required HTTPS source link", APP)
+        self.assertIn("valid HTTPS source URL", APP)
 
     def test_fairfare_readiness_requires_https_fuel_sources_for_counts_and_market_gaps(self):
         self.assertEqual(FAIRFARE_READINESS.count("source_url ~* '^https://'"), 2)
