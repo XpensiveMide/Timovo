@@ -6,6 +6,9 @@ const html=fs.readFileSync(new URL("index.html",root),"utf8");
 const migration=fs.readFileSync(new URL("supabase/migrations/20261227050000_idempotent_passenger_booking_requests.sql",root),"utf8");
 
 assert.match(migration,/create table if not exists public\.passenger_booking_request_keys/i);
+assert.match(migration,/revoke insert on public\.bookings from authenticated/i);
+assert.match(migration,/drop policy if exists "Passenger accounts create their own pending bookings"/i);
+assert.match(migration,/pg_advisory_xact_lock\(pg_catalog\.hashtextextended/);
 assert.match(migration,/primary key \(customer_id, request_id\)/i);
 assert.match(migration,/create or replace function public\.customer_create_ride_booking/i);
 assert.match(migration,/create or replace function public\.customer_create_motorcycle_parcel_booking\s*\(\s*p_request_id uuid/i);
