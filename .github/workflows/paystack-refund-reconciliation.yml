@@ -33,6 +33,8 @@ on:
     paths:
       - "supabase/functions/deno.json"
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/*fairfare*"
+      - "supabase/tests/fairfare_readiness_*.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
