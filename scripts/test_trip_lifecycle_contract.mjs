@@ -41,3 +41,35 @@ assert.match(migration, /public\.driver_has_current_license\(v_driver_id\)/);
 assert.match(migration, /public\.vehicle_has_current_documents\(v\.id\)/);
 
 console.log("TIMOVO passenger PIN release, driver pickup verification, completion confirmation, state transitions and refresh contracts passed.");
+
+// Passenger acceptance must call the transactional RPC with the selected offer;
+// the UI must not assign a driver merely by changing local booking state.
+assert.match(html, /Accept this driver and fare/);
+assert.match(html, /db\.rpc\("customer_accept_driver_offer",\{p_offer_id:offer\.id\}\)/);
+assert.match(html, /assignmentConfirmed=true/);
+assert.match(html, /Driver assigned successfully\. Your booking is now confirmed with this driver\./);
+
+// Drivers submit their own quoted fare through the quote-enforced RPC.
+// Passenger acceptance remains the only path that selects and assigns a driver.
+assert.match(html, /db\.rpc\("driver_submit_fare_offer_with_quote",\s*\{/);
+assert.match(html, /p_offered_fare:\s*amount/);
+assert.match(html, /Sending this offer does not assign the trip/);
+assert.match(html, /Assignment happens only after passenger acceptance/);
+
+// Dispatch remains fail-closed until each city/service combination has
+// verified compliance evidence. Do not weaken this gate to make demo trips work.
+const offerMigration = fs.readFileSync(
+  new URL("supabase/migrations/20261223015100_fairfare_quote_enforced_offer_rpc.sql", root),
+  "utf8"
+);
+const complianceMigration = fs.readFileSync(
+  new URL("supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql", root),
+  "utf8"
+);
+assert.match(offerMigration, /private\.fairfare_quotes/);
+assert.match(offerMigration, /v_quote\.consumed_at is not null or v_quote\.expires_at <= pg_catalog\.now\(\)/);
+assert.match(offerMigration, /public\.vehicle_has_current_documents\(v\.id\)/);
+assert.match(complianceMigration, /private\.timovo_service_area_dispatch_approved/);
+assert.match(complianceMigration, /verified evidence/);
+assert.match(complianceMigration, /before insert on public\.driver_offers/);
+assert.match(complianceMigration, /before update of driver_id,vehicle_id,status on public\.bookings/);
