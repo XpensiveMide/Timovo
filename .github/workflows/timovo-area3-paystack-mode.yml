@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "supabase/functions/deno.json"
       - "supabase/functions/_shared/paystack-mode.ts"
       - "supabase/functions/_shared/paystack-mode_test.ts"
       - "supabase/functions/admin-initiate-driver-payout/**"
