@@ -16647,7 +16647,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
 
 <script id="timovo-live-availability-script">
 (()=>{
- let map=null,youMarker=null,driverMarkers=new Map(),refreshTimer=null,requestBusy=false,leafletPromise=null,active=false,refreshSequence=0;
+ let map=null,youMarker=null,driverMarkers=new Map(),refreshTimer=null,requestBusy=false,refreshAgain=false,leafletPromise=null,active=false,refreshSequence=0;
  const el=id=>document.getElementById(id);
  function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
@@ -16694,7 +16694,8 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
  }
  async function refresh(){
   const userId=currentUser?.id||null;
-  if(!active||requestBusy||!userId||window.timovoAccountRole!=="passenger")return;
+  if(!active||!userId||window.timovoAccountRole!=="passenger")return;
+  if(requestBusy){refreshAgain=true;return;}
   requestBusy=true;
   const sequence=++refreshSequence;
   const isCurrent=()=>active&&sequence===refreshSequence&&currentUser?.id===userId&&window.timovoAccountRole==="passenger";
@@ -16758,7 +16759,10 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
    if(updated)updated.textContent="Availability not verified";
    renderDrivers([],explanation+" No previous driver locations are shown.");
   }finally{
-   if(sequence===refreshSequence)requestBusy=false;
+   if(sequence===refreshSequence){
+    requestBusy=false;
+    if(refreshAgain&&active){refreshAgain=false;queueMicrotask(()=>void refresh());}
+   }
   }
  }
  function start(){
@@ -16775,7 +16779,7 @@ main.wrap,#accountSettingsHub,#roleDashboardWorkspace,#passengerBookingsPanel,#d
   refreshTimer=setInterval(()=>void refresh(),30000);
  }
  function stop(){
-  active=false;refreshSequence++;requestBusy=false;
+  active=false;refreshSequence++;requestBusy=false;refreshAgain=false;
   if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
   clearDriverMarkers();
   renderDrivers([], "Live availability refreshes when you reopen this screen.");
