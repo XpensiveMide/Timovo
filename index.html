@@ -12213,8 +12213,7 @@ async function loadDriverOpenBookings() {
     requestDetails.style.cssText="margin:7px 0;padding:9px 10px;border-radius:9px;background:#f7f8fa;line-height:1.65";
     const pickupPinAvailable=job.pickup_latitude!==null&&job.pickup_latitude!==undefined&&job.pickup_longitude!==null&&job.pickup_longitude!==undefined;
     const destinationPinAvailable=job.destination_latitude!==null&&job.destination_latitude!==undefined&&job.destination_longitude!==null&&job.destination_longitude!==undefined;
-    requestDetails.textContent="Vehicle requested: "+(job.vehicle_type||"Not specified")+"
-Pickup map pin: "+(pickupPinAvailable?"Available":"Address only")+" · Destination map pin: "+(destinationPinAvailable?"Available":"Address only");
+    requestDetails.textContent="Vehicle requested: "+(job.vehicle_type||"Not specified")+String.fromCharCode(10)+"Pickup map pin: "+(pickupPinAvailable?"Available":"Address only")+" · Destination map pin: "+(destinationPinAvailable?"Available":"Address only");
     requestDetails.style.whiteSpace="pre-line";
     const requestAge=document.createElement("small");requestAge.className="muted";
     const requestAgeMinutes=Math.max(0,Math.floor((Date.now()-new Date(job.created_at).getTime())/60000));
