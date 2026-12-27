@@ -3,15 +3,19 @@ name: trip-lifecycle-security-regression
 on:
   pull_request:
     paths:
+      - "index.html"
       - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
       - "supabase/tests/check_trip_lifecycle_security.py"
+      - "scripts/test_trip_lifecycle_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
   push:
     branches:
       - product/complete-workspace-structure
     paths:
+      - "index.html"
       - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
       - "supabase/tests/check_trip_lifecycle_security.py"
+      - "scripts/test_trip_lifecycle_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
 
 permissions:
@@ -25,5 +29,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check pickup PIN and trip lifecycle invariants
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check pickup PIN and trip lifecycle security invariants
         run: python supabase/tests/check_trip_lifecycle_security.py
+      - name: Check passenger and driver trip lifecycle wiring
+        run: node scripts/test_trip_lifecycle_contract.mjs
