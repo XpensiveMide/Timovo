@@ -5,7 +5,8 @@
   "description": "TIMOVO cross-platform mobile app shell",
   "scripts": {
     "cap:android": "cap sync android",
-    "cap:ios": "cap sync ios"
+    "cap:ios": "cap sync ios",
+    "build:mobile": "node scripts/build-mobile.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
