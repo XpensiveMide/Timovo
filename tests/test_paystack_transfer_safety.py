@@ -8,6 +8,7 @@ HELPERS = (ROOT / "supabase/functions/admin-initiate-driver-payout/transfer_help
 INITIATE = (ROOT / "supabase/functions/admin-initiate-driver-payout/index.ts").read_text(encoding="utf-8")
 FINALIZE_V2 = (ROOT / "supabase/functions/admin-finalize-driver-payout-v2/index.ts").read_text(encoding="utf-8")
 RECONCILE_PAYOUT = (ROOT / "supabase/functions/admin-reconcile-driver-payout/index.ts").read_text(encoding="utf-8")
+PAYOUT_ACCOUNT = (ROOT / "supabase/functions/driver-payout-account/index.ts").read_text(encoding="utf-8")
 CLAIM_MIGRATION = (
     ROOT / "supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql"
 ).read_text(encoding="utf-8")
@@ -67,6 +68,20 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn(r"/^sk_test_[A-Za-z0-9]+$/", MODE)
         self.assertIn(r"/^sk_live_[A-Za-z0-9]+$/", MODE)
         self.assertIn("return null;", MODE)
+
+    def test_driver_payout_recipient_setup_is_test_only_and_verifies_ownership(self):
+        for required in (
+            'getPaystackKeyMode(paystackKey)!=="test"',
+            'timovo_validate_active_session',
+            'driver.verification_status!=="approved"',
+            'comparableName(String(profile.full_name))!==comparableName(accountName)',
+            'body.confirmed!==true',
+            'store_paystack_driver_recipient',
+            'p_account_number_last4:account.slice(-4)',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, PAYOUT_ACCOUNT)
+        self.assertNotIn('p_account_number:account', PAYOUT_ACCOUNT)
 
     def test_locked_payout_reconciliation_is_mfa_gated_test_only_and_verifies_before_recording(self):
         for required in (
