@@ -5,6 +5,9 @@ on:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, fix/compliance-evidence-lifecycle]
     paths:
       - 'index.html'
+      - 'scripts/test_passenger_booking_idempotency.mjs'
+      - 'supabase/tests/passenger_booking_idempotency_*.sql'
+      - 'supabase/migrations/20261227050000_idempotent_passenger_booking_requests.sql'
       - 'trip-share.html'
       - 'scripts/test_trip_share_security_contract.mjs'
       - 'scripts/test_nearby_driver_discovery_role_boundary.mjs'
@@ -159,6 +162,25 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/timovo_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/test_parcel_pin_lockout.sql
+
+      - name: Test passenger booking idempotency contracts
+        run: node scripts/test_passenger_booking_idempotency.mjs
+      - name: Prepare isolated passenger booking database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres passenger_booking_test
+      - name: Prepare passenger booking fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_booking_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_booking_idempotency_setup.sql
+      - name: Apply passenger booking idempotency migration
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_booking_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227050000_idempotent_passenger_booking_requests.sql
+      - name: Test idempotent ride and parcel booking creation
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_booking_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_booking_idempotency_test.sql
       - name: Verify driver earnings statement and privacy controls
         run: node scripts/test_driver_earnings_statement.mjs
       - name: Verify driver local demand pulse privacy and access
