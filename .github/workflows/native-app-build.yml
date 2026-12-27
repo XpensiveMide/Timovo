@@ -10,6 +10,18 @@ on:
       - 'timovo-app-icon.svg'
       - 'manifests.webmanifest'
       - '.github/workflows/native-app-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'www/**'
+      - 'index.html'
+      - 'terms.html'
+      - 'privacy.html'
+      - 'timovo-app-icon.svg'
+      - 'manifests.webmanifest'
+      - '.github/workflows/native-app-build.yml'
   workflow_dispatch:
 
 permissions:
