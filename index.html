@@ -10404,6 +10404,18 @@ document.getElementById("publicApplyDriver").addEventListener("click",async()=>{
   message("authMessage","Administrator accounts cannot register as drivers.");
   return;
  }
+ // Passenger accounts apply through the separate onboarding panel. Do not
+ // reveal the full driver workspace until the application has been reviewed
+ // and the account is actually assigned the driver role.
+ if(window.timovoAccountRole==="passenger"){
+  const entry=document.getElementById("driverApplicationEntry");
+  if(entry){
+   entry.classList.remove("hidden");
+   entry.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  }
+  await loadDriverDashboard();
+  return;
+ }
  const dashboard=document.getElementById("driverDashboard");
  if(dashboard){dashboard.classList.remove("hidden");dashboard.scrollIntoView({behavior:"smooth",block:"start"});}
  await loadDriverDashboard();
