@@ -8,11 +8,9 @@ on:
       - "supabase/migrations/20261227032000_add_supply_counts_to_fairfare_readiness.sql"
       - "supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql"
       - "supabase/migrations/20261227060000_require_current_roadworthiness_for_dispatch.sql"
-      - "supabase/tests/vehicle_document_readiness_*.sql"
       - "supabase/tests/driver_payout_ledger_mfa_*.sql"
-      - "supabase/migrations/20261227060000_require_current_roadworthiness_for_dispatch.sql"
-      - "supabase/tests/vehicle_document_readiness_*.sql"
       - "supabase/tests/fairfare_readiness_*.sql"
+      - "supabase/tests/vehicle_document_readiness_*.sql"
       - ".github/workflows/timovo-area2-security.yml"
   push:
     branches: [fix/area2-payout-fairfare-isolated]
@@ -20,8 +18,10 @@ on:
       - "supabase/migrations/20261227030000_require_https_fuel_sources_in_fairfare_readiness.sql"
       - "supabase/migrations/20261227032000_add_supply_counts_to_fairfare_readiness.sql"
       - "supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql"
+      - "supabase/migrations/20261227060000_require_current_roadworthiness_for_dispatch.sql"
       - "supabase/tests/driver_payout_ledger_mfa_*.sql"
       - "supabase/tests/fairfare_readiness_*.sql"
+      - "supabase/tests/vehicle_document_readiness_*.sql"
       - ".github/workflows/timovo-area2-security.yml"
 
 permissions:
@@ -56,6 +56,7 @@ jobs:
         run: |
           psql "postgresql://postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_ledger_test"
           psql "postgresql://postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_fairfare_test"
+          psql "postgresql://postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_vehicle_test"
       - name: Test payout ledger driver isolation and administrator MFA
         env:
           PGPASSWORD: postgres
@@ -63,10 +64,6 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_ledger_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_ledger_mfa_setup.sql
           psql "postgresql://postgres@localhost:5432/timovo_ledger_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227050000_require_mfa_for_admin_payout_ledger_reads.sql
           psql "postgresql://postgres@localhost:5432/timovo_ledger_test" --set ON_ERROR_STOP=1 --file supabase/tests/driver_payout_ledger_mfa_policy_test.sql
-      - name: Create isolated vehicle document readiness database
-        env:
-          PGPASSWORD: postgres
-        run: psql "postgresql://postgres@localhost:5432/postgres" --set ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_vehicle_test"
       - name: Test mandatory roadworthiness and current vehicle documents
         env:
           PGPASSWORD: postgres
