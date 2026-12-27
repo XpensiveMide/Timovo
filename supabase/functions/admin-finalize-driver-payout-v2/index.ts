@@ -90,13 +90,16 @@ Deno.serve(async(req:Request)=>{
     typeof recipient.recipient_code!=="string"||!recipient.recipient_code.trim())
     return reply({error:"Verified NGN Paystack payout recipient is unavailable"},409,origin);
 
+  const {data:claimed,error:claimError}=await admin.rpc("claim_driver_payout_otp_finalization",{p_reference:transfer.reference});
+  if(claimError||claimed!==true)return reply({error:"This OTP transfer is already being finalized or requires manual reconciliation"},409,origin);
+
   const finalize=await fetch("https://api.paystack.co/transfer/finalize_transfer",{
     method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},
     body:JSON.stringify({transfer_code:transfer.provider_transfer_code,otp}),signal:AbortSignal.timeout(12000),
   }).catch(()=>null);
   if(!finalize)return reply({status:"otp",message:"Paystack did not respond. The transfer remains awaiting reconciliation."},202,origin);
   const finalized=await finalize.json().catch(()=>({}));
-  if(!finalize.ok||finalized.status!==true)return reply({error:"Paystack did not accept the OTP. Check the code and transfer status before another attempt."},422,origin);
+  if(!finalize.ok||finalized.status!==true)return reply({status:"initiating",message:"Paystack did not confirm OTP finalization. The transfer remains locked for manual verification; do not retry it."},202,origin);
 
   const verify=await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(transfer.reference)}`,{
     headers:{Authorization:`Bearer ${paystack}`},signal:AbortSignal.timeout(10000),
