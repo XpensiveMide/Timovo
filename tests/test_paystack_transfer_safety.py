@@ -6,6 +6,7 @@ MODE = (ROOT / "supabase/functions/_shared/paystack-mode.ts").read_text(encoding
 IDENTITY = (ROOT / "supabase/functions/_shared/paystack-transfer-identity.ts").read_text(encoding="utf-8")
 HELPERS = (ROOT / "supabase/functions/admin-initiate-driver-payout/transfer_helpers.ts").read_text(encoding="utf-8")
 INITIATE = (ROOT / "supabase/functions/admin-initiate-driver-payout/index.ts").read_text(encoding="utf-8")
+FINALIZE_V2 = (ROOT / "supabase/functions/admin-finalize-driver-payout-v2/index.ts").read_text(encoding="utf-8")
 CLAIM_MIGRATION = (
     ROOT / "supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql"
 ).read_text(encoding="utf-8")
@@ -48,6 +49,33 @@ class PaystackTransferSafetyTests(unittest.TestCase):
         self.assertIn(r"/^sk_test_[A-Za-z0-9]+$/", MODE)
         self.assertIn(r"/^sk_live_[A-Za-z0-9]+$/", MODE)
         self.assertIn("return null;", MODE)
+
+    def test_v2_otp_finalization_is_test_only_and_uses_mfa_admin_queue(self):
+        self.assertIn('if(keyMode!=="test")', FINALIZE_V2)
+        self.assertIn('timovo_validate_active_session', FINALIZE_V2)
+        self.assertIn('admin_list_driver_payout_transfers', FINALIZE_V2)
+        self.assertIn('row.status!=="otp"', FINALIZE_V2)
+        self.assertIn('finalized.status!==true', FINALIZE_V2)
+        self.assertNotIn('tx?.domain&&', FINALIZE_V2)
+
+    def test_v2_otp_finalization_requires_exact_provider_identity_before_recording(self):
+        for required in (
+            "matchesPaystackTransferIdentity(verified",
+            "reference:row.reference",
+            "amountKobo",
+            "recipientCode:recipient.recipient_code",
+            "transferCode:row.provider_transfer_code",
+            "keyMode",
+            'recipient.status!=="active"',
+            'recipient.currency!=="NGN"',
+            'recipient.provider',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, FINALIZE_V2)
+        verify = FINALIZE_V2.index("matchesPaystackTransferIdentity(verified")
+        record = FINALIZE_V2.index('admin.rpc("record_paystack_driver_transfer_event"', verify)
+        self.assertLess(verify, record)
+        self.assertIn('["pending","otp","success","failed","reversed"]', FINALIZE_V2)
 
     def test_live_transfer_is_blocked_until_protected_otp_finalization_is_replaced(self):
         self.assertIn('mode === "test"', MODE)
