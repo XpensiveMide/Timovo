@@ -20,6 +20,9 @@ begin
     7.7,5.1,7.8,5.2
   );
   if v_first is distinct from v_retry then raise exception 'Ride retry must return the original booking'; end if;
+  if public.customer_get_booking_request_status('20000000-0000-4000-8000-000000000001') is distinct from v_first then
+    raise exception 'Passenger request-status recovery must return the original booking';
+  end if;
   select count(*) into v_count from public.bookings where id=v_first;
   if v_count<>1 then raise exception 'Ride retry created a duplicate booking'; end if;
 
@@ -105,5 +108,9 @@ begin
   exception when raise_exception then
     if sqlerrm not like '%not currently enabled%' then raise; end if;
   end;
+
+  if has_table_privilege('authenticated','public.bookings','INSERT') then
+    raise exception 'Authenticated clients must not insert bookings outside the idempotent RPC';
+  end if;
 end
 $test$;
