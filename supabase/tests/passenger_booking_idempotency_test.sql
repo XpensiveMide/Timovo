@@ -44,6 +44,17 @@ begin
   );
   if v_second=v_first then raise exception 'A new request key must create a new booking'; end if;
 
+  begin
+    perform public.customer_create_ride_booking(
+      '20000000-0000-4000-8000-000000000004',
+      'FUTA Gate','Akure Mall','Ado-Ekiti','Ekiti','local',null,null,'Motorcycle',null,
+      7.7,5.1,7.8,5.2
+    );
+    raise exception 'Passenger ride booking must not accept motorcycle transport';
+  exception when raise_exception then
+    if sqlerrm not like '%supported vehicle type%' then raise; end if;
+  end;
+
   v_second:=public.customer_create_ride_booking(
     '20000000-0000-4000-8000-000000000003',
     'Ado-Ekiti','Ikeja','Ado-Ekiti','Ekiti','intercity','Ikeja','Lagos','Comfort car',null,
