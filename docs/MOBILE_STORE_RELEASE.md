@@ -4,11 +4,12 @@ This guide covers the release path for the existing TIMOVO app. The iOS and Andr
 
 ## Current verified state
 
-- Latest native build commit: `5f8a99529ebc6bfdbe568910a2521786a57e11d4`.
-- GitHub Actions run [52144670209](https://github.com/XpensiveMide/Timovo/actions/runs/52144670209) completed successfully for both iOS simulator and Android jobs.
-- iOS simulator artifact: [TIMOVO-iOS-Simulator-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52144670209/artifacts/17990825242), 1,866,754 bytes; SHA-256 `aa583b28722fcb4b432603f6f6ac33e4806ce5eb699eaced7fe03bb71da1b6ad`.
-- Android debug APK: [TIMOVO-Android-debug](https://github.com/XpensiveMide/Timovo/actions/runs/52144670209/artifacts/17990292068), 4,090,500 bytes.
-- Android unsigned release AAB: [TIMOVO-Android-AAB-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52144670209/artifacts/17989788241), 3,143,801 bytes.
+- Latest native build commit: `0beff79ef93a1ff63e11b953f36bce306e087521`.
+- GitHub Actions run [52145104810](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810) completed successfully for both iOS simulator and Android jobs.
+- iOS simulator artifact: [TIMOVO-iOS-Simulator-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810/artifacts/17989943722), 1,866,780 bytes. Xcode log contains `** BUILD SUCCEEDED **`.
+- Android debug APK: [TIMOVO-Android-debug](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810/artifacts/17990595648), 4,090,505 bytes; SHA-256 `c260e9edb2cf8b1e9dc3a07ca310c271f4525fda98497a8a6d484c299a20c037`.
+- Android unsigned release AAB: [TIMOVO-Android-AAB-unsigned](https://github.com/XpensiveMide/Timovo/actions/runs/52145104810/artifacts/17989702942), 3,143,801 bytes; SHA-256 `b24d098c5705ed76297029077e1d21277ec60fdcc849720d0b9944413a7ac014`.
+- The iOS simulator artifact is a compile/package check only; it is not a signed, iPhone-installable IPA. The Android AAB is unsigned and not Play Store-ready.
 - App bundle ID: `com.timovo.app`.
 - Native callback URL: `com.timovo.app://auth/callback`.
 - These are unsigned development artifacts. The iOS simulator app is not an iPhone-installable signed IPA.
