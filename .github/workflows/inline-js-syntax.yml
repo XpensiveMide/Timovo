@@ -5,6 +5,9 @@ on:
     branches: [main, feat/vehicle-verification-foundation, feature/fair-fare-negotiation-mainline, fix/compliance-evidence-lifecycle]
     paths:
       - 'index.html'
+      - 'supabase/tests/passenger_cancellation_idempotency_*.sql'
+      - 'supabase/migrations/20261227055000_idempotent_passenger_cancellations.sql'
+      - 'scripts/test_passenger_cancellation_idempotency.mjs'
       - 'supabase/tests/trip_chat_rate_limit_*.sql'
       - 'supabase/migrations/20261227054000_trip_chat_rate_limits.sql'
       - 'scripts/test_profile_save_handler.mjs'
@@ -81,6 +84,9 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'supabase/tests/passenger_cancellation_idempotency_*.sql'
+      - 'supabase/migrations/20261227055000_idempotent_passenger_cancellations.sql'
+      - 'scripts/test_passenger_cancellation_idempotency.mjs'
       - 'supabase/tests/trip_chat_rate_limit_*.sql'
       - 'supabase/migrations/20261227054000_trip_chat_rate_limits.sql'
       - 'scripts/test_profile_save_handler.mjs'
@@ -215,6 +221,25 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql "postgres://postgres@localhost:5432/trip_chat_test" -v ON_ERROR_STOP=1 -f supabase/tests/trip_chat_rate_limit_test.sql
+
+      - name: Test passenger cancellation retry contracts
+        run: node scripts/test_passenger_cancellation_idempotency.mjs
+      - name: Prepare isolated passenger cancellation database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres passenger_cancel_test
+      - name: Prepare passenger cancellation fixture schema
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_cancel_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_cancellation_idempotency_setup.sql
+      - name: Apply passenger cancellation idempotency migration
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_cancel_test" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227055000_idempotent_passenger_cancellations.sql
+      - name: Test passenger cancellation retry and notification idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql "postgres://postgres@localhost:5432/passenger_cancel_test" -v ON_ERROR_STOP=1 -f supabase/tests/passenger_cancellation_idempotency_test.sql
       - name: Test passenger profile save and refresh persistence
         run: node scripts/test_profile_persistence.mjs
       - name: Test isolated profile save handler and avatar persistence
