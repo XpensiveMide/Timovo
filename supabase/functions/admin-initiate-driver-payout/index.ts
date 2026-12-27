@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getPaystackKeyMode, livePaystackMutationsAllowed } from "../_shared/paystack-mode.ts";
+import { getPaystackKeyMode } from "../_shared/paystack-mode.ts";
 import { validatePaystackTransferVerification } from "./transfer_helpers.ts";
 const allowedOrigin=(origin:string)=>origin==="https://timovo.pages.dev"||/^https:\/\/[a-z0-9-]+\.timovo\.pages\.dev$/.test(origin);
 function reply(body:unknown,status=200,origin=""){const headers=new Headers({"Content-Type":"application/json","Cache-Control":"no-store",Vary:"Origin"});if(allowedOrigin(origin))headers.set("Access-Control-Allow-Origin",origin);headers.set("Access-Control-Allow-Headers","authorization, x-client-info, apikey, content-type");headers.set("Access-Control-Allow-Methods","POST, OPTIONS");return new Response(JSON.stringify(body),{status,headers});}
@@ -15,7 +15,7 @@ Deno.serve(async(req:Request)=>{
  if(!token||!url||!anon||!service)return reply({error:"Sign in required or payout service unavailable"},401,origin);
  if(!paystack)return reply({error:"Paystack transfer service is not configured. No transfer was initiated."},503,origin);
  const keyMode=getPaystackKeyMode(paystack);
- if(!keyMode||!livePaystackMutationsAllowed(keyMode,Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS")))return reply({error:"Driver payouts are locked until live payments are explicitly approved."},503,origin);
+ if(keyMode!=="test")return reply({error:"Driver payouts are restricted to Paystack test mode until the protected OTP finalization flow is replaced and independently verified."},503,origin);
  const user=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await user.auth.getUser(token);if(authError||!authData.user)return reply({error:"Session could not be verified"},401,origin);
  const {data:sessionOk,error:sessionError}=await user.rpc("timovo_validate_active_session");if(sessionError||sessionOk!==true)return reply({error:"Sign in again on this device"},401,origin);
