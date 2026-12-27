@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TIMOVO">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED=true;</script>
 <!-- Preview validation: profile restoration after role confirmation. -->
 <title>TIMOVO — Every Move, Elevated.</title>
 <style>
@@ -8598,10 +8599,16 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
  identityCheck.textContent="Before boarding: match the driver's face to the TIMOVO profile and check the vehicle colour, make/model and number plate against these details. Do not enter a different vehicle or share your pickup code if anything does not match. Use the in-app safety report or contact TIMOVO support.";
  card.appendChild(identityCheck);
  let savedVehicleDecision=null;
- if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&["accepted","arrived"].includes(bookingStatus)&&data.vehicle_verified===true){
-  try{const {data:decisionData,error:decisionReadError}=await db.rpc("customer_get_assigned_vehicle_decision",{p_booking_id:bookingId});if(!decisionReadError)savedVehicleDecision=decisionData;}catch(_){}
+ let vehicleApprovalHistory=[];
+ if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&["accepted","arrived","in_progress","completed"].includes(bookingStatus)&&data.vehicle_verified===true){
+  try{
+   const {data:decisionData,error:decisionReadError}=await db.rpc("customer_get_assigned_vehicle_decision",{p_booking_id:bookingId});
+   if(!decisionReadError)savedVehicleDecision=decisionData;
+   const {data:historyData,error:historyError}=await db.rpc("customer_get_assigned_vehicle_decision_history",{p_booking_id:bookingId});
+   if(!historyError&&Array.isArray(historyData?.events))vehicleApprovalHistory=historyData.events;
+  }catch(_){}
  }
- if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&["accepted","arrived"].includes(bookingStatus)&&data.vehicle_verified===true&&![ "approved","rejected" ].includes(savedVehicleDecision?.decision)){
+ if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&bookingStatus==="arrived"&&data.vehicle_verified===true&&![ "approved","rejected" ].includes(savedVehicleDecision?.decision)){
   const approvalPanel=document.createElement("section");
   approvalPanel.className="offeritem";
   approvalPanel.style.cssText="margin-top:10px;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px";
@@ -8642,6 +8649,22 @@ async function renderAssignedDriverIdentity(container,bookingId,identityResult,b
   };
   approvalPanel.append(approvalTitle,approvalCopy,approveVehicle,rejectVehicle,approvalStatus);
   card.appendChild(approvalPanel);
+ }else if(window.TIMOVO_PASSENGER_VEHICLE_APPROVAL_ENABLED===true&&bookingStatus==="accepted"&&data.vehicle_verified===true&&!savedVehicleDecision?.decision){
+  const waiting=document.createElement("p");waiting.className="muted";
+  waiting.textContent="When your driver arrives, check the driver's face and the exact vehicle colour, make, model and plate. You must approve this vehicle before the trip can start.";
+  card.appendChild(waiting);
+ }
+ if(vehicleApprovalHistory.length>1){
+  const historyPanel=document.createElement("details");
+  const historySummary=document.createElement("summary");historySummary.textContent="Vehicle approval history ("+vehicleApprovalHistory.length+")";
+  const historyList=document.createElement("div");historyList.className="muted";
+  vehicleApprovalHistory.forEach(event=>{
+   const line=document.createElement("p");
+   const date=event.decided_at?new Date(event.decided_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"Date unavailable";
+   line.textContent=[event.decision==="approved"?"Approved":"Rejected",event.driver_name,event.vehicle_color,event.vehicle_make,event.vehicle_model,event.plate_number,date].filter(Boolean).join(" · ");
+   historyList.appendChild(line);
+  });
+  historyPanel.append(historySummary,historyList);card.appendChild(historyPanel);
  }
  if(savedVehicleDecision?.decision==="approved"){
   const approvedNote=document.createElement("p");approvedNote.className="muted";approvedNote.textContent="You approved this exact vehicle for this booking. TIMOVO will still recheck vehicle approval and current documents before the trip starts.";card.appendChild(approvedNote);
