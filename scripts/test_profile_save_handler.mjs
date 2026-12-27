@@ -54,6 +54,15 @@ function makeHarness(overrides = {}) {
               return overrides.writeResult ?? { data: savedProfile, error: null };
             } }; } };
           } };
+        },
+        select(columns) {
+          assert.equal(columns, "id,full_name,phone,avatar_url");
+          return { eq(id, userId) {
+            assert.equal(id, "id"); assert.equal(userId, user.id);
+            return { async maybeSingle(){
+              return overrides.readResult ?? { data: savedProfile, error: null };
+            } };
+          } };
         }
       };
     }
