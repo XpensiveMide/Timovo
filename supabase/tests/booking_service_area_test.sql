@@ -1,9 +1,6 @@
 insert into public.service_cities(city,state,is_active) values
  ('Akure','Ondo',true),('Ado-Ekiti','Ekiti',true),('Ikere-Ekiti','Ekiti',false);
 
-create trigger validate_new_booking_trigger
-before insert on public.bookings
-for each row execute function public.validate_new_booking();
 
 do $test$
 declare
