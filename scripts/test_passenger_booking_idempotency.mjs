@@ -11,6 +11,7 @@ assert.match(migration,/drop policy if exists "Passenger accounts create their o
 assert.match(migration,/pg_advisory_xact_lock\(pg_catalog\.hashtextextended/);
 assert.match(migration,/primary key \(customer_id, request_id\)/i);
 assert.match(migration,/create or replace function public\.customer_create_ride_booking/i);
+assert.match(migration,/p_vehicle_type not in \('Economy car','Comfort car','Executive car'\)/);
 assert.match(migration,/create or replace function public\.customer_create_motorcycle_parcel_booking\s*\(\s*p_request_id uuid/i);
 assert.match(migration,/customer_get_booking_request_status/);
 assert.equal((migration.match(/pg_advisory_xact_lock/g)||[]).length,3);
@@ -26,6 +27,9 @@ assert.match(html,/sessionStorage\.setItem\(storageKey/);
 assert.match(html,/customer_get_booking_request_status/);
 assert.match(html,/db\.rpc\("customer_create_ride_booking"/);
 assert.match(html,/db\.rpc\("customer_create_motorcycle_parcel_booking"/);
+assert.match(html,/vehicleField\.value="Motorcycle"/);
+assert.match(html,/else if\(!\["Economy car","Comfort car","Executive car"\]\.includes\(vehicleField\.value\)\)/);
+assert.doesNotMatch(html,/<option>Motorcycle<\/option>/);
 assert.match(html,/p_request_id:requestKey\.requestId/);
 assert.doesNotMatch(html,/db\.from\("bookings"\)\.insert\(booking\)/);
 assert.match(html,/Your previous request was already saved/);
