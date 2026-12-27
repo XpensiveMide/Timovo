@@ -1,5 +1,9 @@
 -- Server-authoritative, idempotent passenger booking creation for rides and motorcycle parcels.
 -- The client supplies a per-payload request UUID; this table binds it to one booking.
+-- All passenger bookings must pass through the server-issued idempotency boundary.
+drop policy if exists "Passenger accounts create their own pending bookings" on public.bookings;
+revoke insert on public.bookings from authenticated;
+
 create table if not exists public.passenger_booking_request_keys (
   customer_id uuid not null references auth.users(id) on delete cascade,
   request_id uuid not null,
@@ -85,8 +89,8 @@ begin
     or nullif(btrim(p_city),'') is null or nullif(btrim(p_state),'') is null then
     raise exception 'Pickup, destination and pickup area must be valid and distinct';
   end if;
-  if p_journey_type not in ('local','intercity') then raise exception 'Invalid journey type'; end if;
-  if p_vehicle_type not in ('Motorcycle','Economy car','Comfort car','Executive car','Van','Truck') then
+  if p_journey_type is null or p_journey_type not in ('local','intercity') then raise exception 'Invalid journey type'; end if;
+  if p_vehicle_type is null or p_vehicle_type not in ('Motorcycle','Economy car','Comfort car','Executive car','Van','Truck') then
     raise exception 'Choose a supported vehicle type';
   end if;
   if p_scheduled_at is not null and (p_scheduled_at < now()+interval '1 hour' or p_scheduled_at > now()+interval '30 days') then
@@ -214,7 +218,7 @@ begin
   if p_scheduled_at is not null and (p_scheduled_at < now()+interval '1 hour' or p_scheduled_at > now()+interval '30 days') then
     raise exception 'Scheduled parcel pickup must be 1 hour to 30 days ahead';
   end if;
-  if p_category not in ('documents','clothing','food','electronics','household','other')
+  if p_category is null or p_category not in ('documents','clothing','food','electronics','household','other')
     or nullif(btrim(p_description),'') is null or char_length(p_description)>300
     or p_weight_kg is null or p_weight_kg<=0 or p_weight_kg>20
     or p_length_cm is null or p_length_cm<=0 or p_length_cm>60
@@ -223,7 +227,69 @@ begin
     or p_declared_value_ngn is null or p_declared_value_ngn<0 or p_declared_value_ngn>10000000
     or coalesce(p_restricted_items_acknowledged,false) is not true
     or nullif(btrim(p_recipient_name),'') is null or char_length(p_recipient_name)>80
-    or p_recipient_phone !~ '^([+]?[0-9][0-9 -]{8,16})$'
+    or p_recipient_phone is null or p_recipient_phone !~ '^([+]?[0-9][0-9 -]{8,16})
+    or (p_handling_instructions is not null and char_length(p_handling_instructions)>300) then
+    raise exception 'Parcel details are incomplete or outside motorcycle handling limits';
+  end if;
+  if not exists(select 1 from public.service_cities s where s.country='Nigeria' and s.is_active=true
+    and lower(s.state)=lower(btrim(p_state)) and lower(s.city)=lower(btrim(p_city))) then
+    raise exception 'This pickup city is not currently enabled for TIMOVO service';
+  end if;
+
+  v_fingerprint:=md5(jsonb_build_object(
+    'service_type','express','pickup',btrim(p_pickup),'destination',btrim(p_destination),
+    'city',btrim(p_city),'state',btrim(p_state),'pickup_latitude',p_pickup_latitude,
+    'pickup_longitude',p_pickup_longitude,'destination_latitude',p_destination_latitude,
+    'destination_longitude',p_destination_longitude,'scheduled_at',p_scheduled_at,
+    'category',p_category,'description',btrim(p_description),'weight_kg',p_weight_kg,
+    'length_cm',p_length_cm,'width_cm',p_width_cm,'height_cm',p_height_cm,
+    'declared_value_ngn',p_declared_value_ngn,'is_fragile',coalesce(p_is_fragile,false),
+    'handling_instructions',nullif(btrim(coalesce(p_handling_instructions,'')),''),
+    'restricted_items_acknowledged',p_restricted_items_acknowledged,
+    'recipient_name',btrim(p_recipient_name),'recipient_phone',btrim(p_recipient_phone)
+  )::text);
+
+  insert into public.passenger_booking_request_keys(customer_id,request_id,payload_fingerprint)
+  values(v_user,p_request_id,v_fingerprint)
+  on conflict(customer_id,request_id) do nothing;
+  if not found then
+    select * into v_existing from public.passenger_booking_request_keys
+    where customer_id=v_user and request_id=p_request_id for update;
+    if v_existing.payload_fingerprint<>v_fingerprint then
+      raise exception 'This request key is already linked to different booking details';
+    end if;
+    if v_existing.booking_id is null then
+      raise exception 'This parcel request is still processing; refresh My bookings before retrying';
+    end if;
+    return v_existing.booking_id;
+  end if;
+
+  insert into public.bookings(
+    customer_id,service_type,pickup,destination,city,state,journey_type,vehicle_type,currency,status,
+    scheduled_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude
+  ) values (
+    v_user,'express',btrim(p_pickup),btrim(p_destination),btrim(p_city),btrim(p_state),'local','Motorcycle','NGN','pending',
+    p_scheduled_at,p_pickup_latitude,p_pickup_longitude,p_destination_latitude,p_destination_longitude
+  ) returning id into v_booking_id;
+  insert into public.booking_parcel_specs(
+    booking_id,customer_id,parcel_category,parcel_description,weight_kg,length_cm,width_cm,height_cm,
+    declared_value_ngn,is_fragile,handling_instructions,restricted_items_acknowledged
+  ) values (
+    v_booking_id,v_user,p_category,btrim(p_description),p_weight_kg,p_length_cm,p_width_cm,p_height_cm,
+    p_declared_value_ngn,coalesce(p_is_fragile,false),nullif(btrim(coalesce(p_handling_instructions,'')),''),true
+  );
+  insert into public.booking_parcel_recipient_contacts(booking_id,customer_id,recipient_name,recipient_phone)
+  values(v_booking_id,v_user,btrim(p_recipient_name),btrim(p_recipient_phone));
+
+  update public.passenger_booking_request_keys set booking_id=v_booking_id
+  where customer_id=v_user and request_id=p_request_id;
+  return v_booking_id;
+end;
+$function$;
+
+revoke all on function public.customer_create_motorcycle_parcel_booking(uuid,text,text,text,text,double precision,double precision,double precision,double precision,timestamptz,text,text,numeric,numeric,numeric,numeric,numeric,boolean,text,boolean,text,text) from public,anon;
+grant execute on function public.customer_create_motorcycle_parcel_booking(uuid,text,text,text,text,double precision,double precision,double precision,double precision,timestamptz,text,text,numeric,numeric,numeric,numeric,numeric,boolean,text,boolean,text,text) to authenticated;
+
     or (p_handling_instructions is not null and char_length(p_handling_instructions)>300) then
     raise exception 'Parcel details are incomplete or outside motorcycle handling limits';
   end if;
