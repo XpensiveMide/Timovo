@@ -126,6 +126,23 @@ function makeHarness(overrides = {}) {
   console.log("PASS: database errors do not produce a success state");
 }
 {
+  const h = makeHarness({ readResult: { data: {
+    id: "synthetic-user-1", full_name: "Stale Synthetic Name",
+    phone: "+2348012345678", avatar_url: ""
+  }, error: null } });
+  await h.handler();
+  assert.match(h.nodes.get("profileMessage").textContent, /could not verify the saved details/i);
+  assert.equal(h.nodes.get("dashboardProfileName").textContent, "");
+  console.log("PASS: profile save does not claim success when a fresh read returns stale details");
+}
+{
+  const h = makeHarness({ readResult: { data: null, error: { message: "synthetic read failure" } } });
+  await h.handler();
+  assert.match(h.nodes.get("profileMessage").textContent, /could not verify the saved details/i);
+  assert.equal(h.nodes.get("dashboardProfileName").textContent, "");
+  console.log("PASS: profile save does not claim success when the fresh persistence read fails");
+}
+{
   const h = makeHarness({ pendingWrite: true });
   const pending = h.handler();
   h.context.currentUser = { id: "different-user" };
