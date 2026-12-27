@@ -93,31 +93,36 @@ Deno.serve(async(req:Request)=>{
   const {data:claimed,error:claimError}=await admin.rpc("claim_driver_payout_otp_finalization",{p_reference:transfer.reference});
   if(claimError||claimed!==true)return reply({error:"This OTP transfer is already being finalized or requires manual reconciliation"},409,origin);
 
+  const {data:claimed,error:claimError}=await admin.rpc("claim_driver_payout_otp_finalization",{p_reference:transfer.reference});
+  if(claimError||claimed!==true)return reply({error:"This OTP finalization has already been claimed or requires manual reconciliation."},409,origin);
+
   const finalize=await fetch("https://api.paystack.co/transfer/finalize_transfer",{
     method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},
     body:JSON.stringify({transfer_code:transfer.provider_transfer_code,otp}),signal:AbortSignal.timeout(12000),
   }).catch(()=>null);
-  if(!finalize)return reply({status:"otp",message:"Paystack did not respond. The transfer remains awaiting reconciliation."},202,origin);
-  const finalized=await finalize.json().catch(()=>({}));
-  if(!finalize.ok||finalized.status!==true)return reply({status:"initiating",message:"Paystack did not confirm OTP finalization. The transfer remains locked for manual verification; do not retry it."},202,origin);
+  const finalized=finalize?await finalize.json().catch(()=>({})):({status:false});
 
+  // Verify even after a timeout or provider rejection. Only a verified OTP state may be released for another attempt.
   const verify=await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(transfer.reference)}`,{
     headers:{Authorization:`Bearer ${paystack}`},signal:AbortSignal.timeout(10000),
   }).catch(()=>null);
-  if(!verify)return reply({status:"otp",message:"OTP was accepted but transfer verification timed out. No paid status was recorded."},202,origin);
+  if(!verify)return reply({status:"initiating",message:"Paystack verification timed out. This transfer remains locked against duplicate OTP finalization."},202,origin);
   const verified=await verify.json().catch(()=>({}));
   if(!verify.ok||!matchesPaystackTransferIdentity(verified,{
     reference:transfer.reference,amountKobo,recipientCode:recipient.recipient_code,transferCode:transfer.provider_transfer_code,keyMode,
-  }))return reply({status:"otp",message:"Paystack verification did not match the expected reference, amount, NGN currency, recipient, transfer code and test domain. No paid status was recorded."},202,origin);
+  }))return reply({status:"initiating",message:"Paystack verification did not match the expected transfer. The OTP claim remains locked for manual reconciliation."},202,origin);
 
   const tx=verified.data as Record<string,unknown>;
   const status=String(tx.status??"").toLowerCase();
-  if(!["pending","otp","success","failed","reversed","rejected"].includes(status))return reply({status:"otp",message:"Transfer remains locked for manual reconciliation."},202,origin);
+  if(!["pending","otp","success","failed","reversed"].includes(status))return reply({status:"initiating",message:"Transfer remains locked for manual reconciliation."},202,origin);
   const {error:recordError}=await admin.rpc("record_paystack_driver_transfer_event",{
     p_reference:transfer.reference,p_status:status,p_transfer_code:transfer.provider_transfer_code,
     p_verified_at:["success","failed","reversed"].includes(status)?new Date().toISOString():null,
     p_failure_reason:status==="failed"?String((tx.failures as Record<string,unknown>|undefined)?.message??"Transfer failed").slice(0,500):null,
   });
-  if(recordError)return reply({status:"otp",message:"Provider verification succeeded but reconciliation failed. No paid status was recorded."},202,origin);
-  return reply({status,reference:transfer.reference,message:status==="success"?"Paystack verified successful payout.":status==="pending"?"OTP approved; transfer is processing.":"Paystack reports "+status+"."},200,origin);
+  if(recordError)return reply({status:"initiating",message:"Provider verification succeeded but reconciliation failed. The claim remains locked for manual reconciliation."},202,origin);
+  if(!finalize||!finalize.ok||finalized.status!==true){
+    if(status==="otp")return reply({status:"otp",message:"Paystack confirms the transfer is still awaiting OTP. The claim was safely released; check the code and retry."},422,origin);
+  }
+  return reply({status,reference:transfer.reference,message:status==="success"?"Paystack verified successful payout.":status==="pending"?"OTP approved; transfer is processing.":status==="otp"?"Transfer remains awaiting OTP approval.":"Paystack reports "+status+"."},200,origin);
 });
