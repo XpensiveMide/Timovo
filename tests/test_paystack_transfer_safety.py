@@ -68,7 +68,7 @@ class PaystackTransferSafetyTests(unittest.TestCase):
             "keyMode",
             'recipient.status!=="active"',
             'recipient.currency!=="NGN"',
-            'recipient.provider',
+            '.eq("provider","paystack")',
         ):
             with self.subTest(required=required):
                 self.assertIn(required, FINALIZE_V2)
