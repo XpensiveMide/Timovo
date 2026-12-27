@@ -51,7 +51,6 @@ jobs:
           else
             echo "::error::Required schema validation source is not configured."
             exit 1
-            echo "Schema replay safely skipped: add TIMOVO_SCHEMA_SOURCE_DB_URL to Actions secrets."
           fi
 
       - name: Dump public and private schema only from live TIMOVO
