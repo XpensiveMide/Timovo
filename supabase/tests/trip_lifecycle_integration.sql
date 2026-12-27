@@ -1,0 +1,146 @@
+\set ON_ERROR_STOP on
+BEGIN;
+
+INSERT INTO public.drivers(id,verification_status,licence_current)
+VALUES ('11111111-1111-4111-8111-111111111111','approved',true);
+INSERT INTO public.vehicles(id,driver_id,verification_status,documents_current)
+VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','approved',true);
+INSERT INTO public.bookings(id,customer_id,driver_id,vehicle_id,status)
+VALUES
+ ('20000000-0000-4000-8000-000000000001','99999999-9999-4999-8999-999999999999','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted'),
+ ('20000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted');
+
+-- Capture the random PIN through the privileged test session, never through
+-- a direct client grant. The production RPC remains the only client read path.
+SELECT set_config('test.timovo_pickup_code',
+  (SELECT pickup_code FROM private.timovo_booking_pickup_codes
+   WHERE booking_id='20000000-0000-4000-8000-000000000001'), true);
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
+
+DO $passenger$
+DECLARE v jsonb;
+BEGIN
+  v := public.customer_get_pickup_code('20000000-0000-4000-8000-000000000001');
+  IF v->>'pickup_code' IS DISTINCT FROM current_setting('test.timovo_pickup_code') THEN
+    RAISE EXCEPTION 'Assigned passenger did not receive the correct pickup code';
+  END IF;
+  BEGIN
+    PERFORM public.customer_get_pickup_code('20000000-0000-4000-8000-000000000002');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'Passenger could not retrieve their own second booking code: %', SQLERRM;
+  END;
+END
+$passenger$;
+
+-- A different passenger must not retrieve the first passenger's code.
+SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',true);
+DO $isolation$
+BEGIN
+  BEGIN
+    PERFORM public.customer_get_pickup_code('20000000-0000-4000-8000-000000000001');
+    RAISE EXCEPTION 'A different passenger unexpectedly read the pickup code';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN
+    NULL;
+  END;
+END
+$isolation$;
+
+-- The assigned driver alone can mark arrival; a different driver is rejected.
+SELECT set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+DO $wrong_driver$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000001','arrived',NULL);
+    RAISE EXCEPTION 'An unassigned driver unexpectedly updated the trip';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='An unassigned driver unexpectedly updated the trip' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'This trip is not assigned%' THEN RAISE; END IF;
+  END;
+END
+$wrong_driver$;
+
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+SELECT public.driver_update_trip_status(
+  '20000000-0000-4000-8000-000000000001','arrived',NULL);
+
+-- State skips are rejected before a trip can start.
+DO $state_guard$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000001','completed',NULL);
+    RAISE EXCEPTION 'Trip skipped directly from arrived to completed';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Trip skipped directly from arrived to completed' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'Only an active trip can be completed%' THEN RAISE; END IF;
+  END;
+END
+$state_guard$;
+
+-- Five wrong codes lock the pickup attempt; even the right code is blocked
+-- until the lock expires.
+DO $lockout$
+DECLARE i integer; v jsonb;
+BEGIN
+  FOR i IN 1..5 LOOP
+    v := public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000001','in_progress','000000');
+    IF v->>'ok' IS DISTINCT FROM 'false' THEN
+      RAISE EXCEPTION 'Incorrect pickup code attempt % was not rejected', i;
+    END IF;
+  END LOOP;
+  v := public.driver_update_trip_status(
+    '20000000-0000-4000-8000-000000000001','in_progress',
+    current_setting('test.timovo_pickup_code'));
+  IF v->>'ok' IS DISTINCT FROM 'false'
+    OR v->>'message' NOT LIKE 'Pickup code attempts are temporarily locked%' THEN
+    RAISE EXCEPTION 'Correct PIN was not blocked during the five-attempt lockout';
+  END IF;
+END
+$lockout$;
+
+RESET ROLE;
+-- Move the lock into the past to test the expiry path deterministically.
+UPDATE private.timovo_booking_pickup_codes
+SET locked_until=pg_catalog.now()-interval '1 second'
+WHERE booking_id='20000000-0000-4000-8000-000000000001';
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+DO $start$
+DECLARE v jsonb;
+BEGIN
+  v := public.driver_update_trip_status(
+    '20000000-0000-4000-8000-000000000001','in_progress',
+    current_setting('test.timovo_pickup_code'));
+  IF v->>'ok' IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'Correct pickup code did not start the trip: %',v;
+  END IF;
+  IF (SELECT status FROM public.bookings
+      WHERE id='20000000-0000-4000-8000-000000000001') <> 'in_progress' THEN
+    RAISE EXCEPTION 'Trip did not transition to in_progress';
+  END IF;
+END
+$start$;
+
+SELECT public.driver_update_trip_status(
+  '20000000-0000-4000-8000-000000000001','completed',NULL);
+
+RESET ROLE;
+DO $cleanup$
+BEGIN
+  IF EXISTS (SELECT 1 FROM private.timovo_booking_pickup_codes
+    WHERE booking_id='20000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'Pickup code was not deleted after completion';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM private.timovo_booking_pickup_codes
+    WHERE booking_id='20000000-0000-4000-8000-000000000002') THEN
+    RAISE EXCEPTION 'An unrelated active booking pickup code was removed';
+  END IF;
+END
+$cleanup$;
+
+ROLLBACK;
