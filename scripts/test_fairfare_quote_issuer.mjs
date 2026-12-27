@@ -39,6 +39,8 @@ assert.ok(quoteOfferMigration.includes("v_booking.service_type not in ('ride', '
 const accessMigration=readFileSync("supabase/migrations/20261223071000_vehicle_access_type_fairfare.sql","utf8").toLowerCase();
 for(const part of ["vehicle_access_type","owned","rented","financed","leased","check (vehicle_access_type in"]) assert.ok(accessMigration.includes(part),"Missing vehicle access classification: "+part);
 for(const part of ["How you access this vehicle","Owned (including fully paid-off)","Rented / daily or weekly hire","Financed / loan repayment","Leased","values.vehicle_access_type=costControls.vehicle_access_type.value"]) assert.ok(app.includes(part),"Missing driver vehicle access profile control: "+part);
+assert.ok(app.includes("These operating costs and target earnings are declared by you; TIMOVO does not treat them as independently verified."),"Driver cost profiles must be clearly identified as self-declared.");
+assert.ok(app.includes("FairFare separately requires a fresh, administrator-verified local fuel price and an approved route estimate"),"Driver UI must distinguish declared costs from verified fuel and routing inputs.");
 for(const part of ["Avoid double-counting","if that charge already covers wear or depreciation","Keep your time value separate from your additional target earnings"]) assert.ok(app.includes(part),"Missing FairFare cost-entry guidance: "+part);
 
 const motorcycleSource=readFileSync("supabase/functions/fairfare-motorcycle-quote/index.ts","utf8");
