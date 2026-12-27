@@ -67,6 +67,7 @@ jobs:
           psql "postgresql://postgres:postgres@localhost:5432/timovo_parcel_gate_test" --set ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN"
           psql "postgresql://postgres:postgres@localhost:5432/timovo_parcel_gate_test" --set ON_ERROR_STOP=1 -c "CREATE ROLE authenticated NOLOGIN"
           psql "postgresql://postgres:postgres@localhost:5432/timovo_parcel_gate_test" --set ON_ERROR_STOP=1 -c "CREATE SCHEMA private"
+          psql "postgresql://postgres:postgres@localhost:5432/timovo_parcel_gate_test" --set ON_ERROR_STOP=1 -c "CREATE TABLE public.bookings (id bigint generated always as identity primary key, service_type text)"
           psql "postgresql://postgres:postgres@localhost:5432/timovo_parcel_gate_test" --set ON_ERROR_STOP=1 --file supabase/migrations/20261227100000_close_parcel_booking_at_database_boundary.sql
       - name: Test database-level parcel circuit breaker
         run: psql "postgresql://postgres:postgres@localhost:5432/timovo_parcel_gate_test" --set ON_ERROR_STOP=1 --file supabase/tests/parcel_launch_gate_disposable_test.sql
