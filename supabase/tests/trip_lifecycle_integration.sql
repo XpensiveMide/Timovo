@@ -8,7 +8,9 @@ VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-11111111
 INSERT INTO public.bookings(id,customer_id,driver_id,vehicle_id,status)
 VALUES
  ('20000000-0000-4000-8000-000000000001','99999999-9999-4999-8999-999999999999','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted'),
- ('20000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted');
+ ('20000000-0000-4000-8000-000000000002','99999999-9999-4999-8999-999999999999','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted'),
+ ('20000000-0000-4000-8000-000000000003','99999999-9999-4999-8999-999999999999',null,null,'pending');
+INSERT INTO public.admin_users(user_id) VALUES ('33333333-3333-4333-8333-333333333333');
 
 -- Capture the random PIN through the privileged test session, never through
 -- a direct client grant. The production RPC remains the only client read path.
@@ -37,6 +39,22 @@ BEGIN
 END
 $passenger$;
 
+-- A pending request must not receive or reveal a pickup PIN before driver acceptance.
+DO $pending_booking$
+BEGIN
+  IF EXISTS (SELECT 1 FROM private.timovo_booking_pickup_codes
+    WHERE booking_id='20000000-0000-4000-8000-000000000003') THEN
+    RAISE EXCEPTION 'A pending booking received a pickup code before driver acceptance';
+  END IF;
+  BEGIN
+    PERFORM public.customer_get_pickup_code('20000000-0000-4000-8000-000000000003');
+    RAISE EXCEPTION 'Passenger retrieved a pickup code before driver acceptance';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN
+    NULL;
+  END;
+END
+$pending_booking$;
+
 -- A different passenger must not retrieve the first passenger's code.
 SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',true);
 DO $isolation$
@@ -64,6 +82,21 @@ BEGIN
   END;
 END
 $wrong_driver$;
+
+-- Administrator identities must never operate driver trip controls.
+SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+DO $admin_guard$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000001','arrived',NULL);
+    RAISE EXCEPTION 'Administrator unexpectedly updated a driver trip';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Administrator unexpectedly updated a driver trip' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'Administrator accounts cannot update driver trip status%' THEN RAISE; END IF;
+  END;
+END
+$admin_guard$;
 
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 SELECT public.driver_update_trip_status(
