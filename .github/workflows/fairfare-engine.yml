@@ -77,6 +77,7 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/driver-payout-account/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-initiate-driver-payout/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-finalize-driver-payout/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-finalize-driver-payout-v2/index.ts
           deno test --node-modules-dir=auto supabase/functions/paystack-webhook/helpers_test.ts
       - name: Run FairFare calculation tests
         run: node scripts/test_fairfare_engine.mjs
