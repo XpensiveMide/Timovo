@@ -14318,15 +14318,19 @@ async function loadAdminLaunchReadiness(messageBox){
   title.textContent=market.city+", "+market.state+(market.is_active?" · in location directory":" · directory inactive");
   const modes=document.createElement("div");
   modes.style.cssText="display:grid;gap:5px;margin-top:7px";
-  [["Car rides",market.car_ride_ready,market.car_ride_missing_checks],["Motorcycle parcels",market.motorcycle_parcel_ready,market.motorcycle_parcel_missing_checks]].forEach(([label,ready,missing])=>{
+  [["Car rides",market.car_ride_ready,market.car_ride_missing_checks,market.car_ride_operational_data_ready,market.car_ride_driver_vehicle_ready],["Motorcycle parcels",market.motorcycle_parcel_ready,market.motorcycle_parcel_missing_checks,market.motorcycle_parcel_operational_data_ready,market.motorcycle_parcel_driver_vehicle_ready]].forEach(([label,ready,missing,operationalReady,driverVehicleReady])=>{
    const line=document.createElement("div");
    const status=document.createElement("strong");
-   status.textContent=label+": "+(ready?"checks recorded complete":"NOT CLEARED");
+   status.textContent=label+": "+(ready?"compliance evidence recorded":"NOT CLEARED");
    const note=document.createElement("small");
    note.className="muted";
    note.style.display="block";
    note.textContent=ready?"Evidence recorded; independent verification and final operational review still required.":"Missing: "+(Array.isArray(missing)&&missing.length?missing.map(x=>String(x).replace(/_/g," ")).join(", "):"service-area record or approval evidence");
-   line.append(status,note);
+   const operations=document.createElement("small");
+   operations.className="muted";
+   operations.style.display="block";
+   operations.textContent="Driver, vehicle, FairFare and payout setup: "+(driverVehicleReady?"READY":"NOT READY")+" · Combined city data gate: "+(operationalReady?"READY":"NOT READY");
+   line.append(status,note,operations);
    modes.appendChild(line);
   });
   row.append(title,modes);
