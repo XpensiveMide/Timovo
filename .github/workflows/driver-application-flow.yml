@@ -1,0 +1,16 @@
+name: TIMOVO driver application flow regression
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "scripts/check-driver-application-flow.py"
+      - ".github/workflows/driver-application-flow.yml"
+permissions:
+  contents: read
+jobs:
+  driver-application:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check driver application submission and recovery contract
+        run: python3 scripts/check-driver-application-flow.py
