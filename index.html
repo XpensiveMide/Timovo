@@ -8770,7 +8770,7 @@ async function loadDriverCompletedTrips(){
   if(!isCurrent())return;
   const paymentDisputeByBooking=new Map();
   if(!paymentDisputeError&&Array.isArray(paymentDisputes))
-   paymentDisputes.forEach(row=>paymentDisputeByBooking.set(row.booking_id,row));
+   paymentDisputes.forEach(row=>{if(!paymentDisputeByBooking.has(row.booking_id))paymentDisputeByBooking.set(row.booking_id,row);});
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Showing your latest 50 completed trips. The 30-day activity summary above is calculated separately.</p>";
   const {data:earnings,error:earningsError}=await db.rpc("driver_get_my_earnings_statement",{p_limit:50});
   if(!isCurrent())return;
@@ -8884,9 +8884,19 @@ async function loadDriverCompletedTrips(){
     payment.textContent=details.join(" · ");
    }
    card.appendChild(payment);
+   const existingDispute=paymentDisputeByBooking.get(trip.id);
+   const activeDispute=!!existingDispute&&["open","investigating","needs_information"].includes(existingDispute.status);
+   if(existingDispute){
+    const disputeLine=document.createElement("p");disputeLine.className="muted";
+    const disputeLabels={open:"Payment issue: submitted · awaiting review",investigating:"Payment issue: under investigation",needs_information:"Payment issue: more information requested",resolved_driver_paid:"Payment issue: payout recorded as resolved",resolved_no_adjustment:"Payment issue: resolved without adjustment"};
+    disputeLine.textContent=disputeLabels[existingDispute.status]||"Payment issue: "+String(existingDispute.status||"status unavailable").replaceAll("_"," ");
+    if(existingDispute.resolution_note)disputeLine.textContent+=" · "+existingDispute.resolution_note;
+    card.appendChild(disputeLine);
+   }
    const disputeToggle=document.createElement("button");
    disputeToggle.type="button";disputeToggle.className="secondary";
-   disputeToggle.textContent="Report a payment issue";
+   disputeToggle.textContent=activeDispute?"Payment issue already submitted":"Report a payment issue";
+   disputeToggle.disabled=activeDispute;
    const disputePanel=document.createElement("div");
    disputePanel.className="offeritem";disputePanel.hidden=true;
    disputePanel.style.marginTop="10px";
