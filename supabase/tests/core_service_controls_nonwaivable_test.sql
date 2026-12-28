@@ -36,6 +36,7 @@ CREATE TABLE public.service_area_compliance_audit(
 INSERT INTO public.service_cities VALUES('10000000-0000-4000-8000-000000000001','Nigeria');
 INSERT INTO public.admin_users VALUES('20000000-0000-4000-8000-000000000001');
 \ir ../migrations/20261228200000_require_core_service_controls_approval.sql
+GRANT EXECUTE ON FUNCTION private.timovo_service_area_compliance_snapshot(uuid,text) TO authenticated;
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SET LOCAL ROLE authenticated;
