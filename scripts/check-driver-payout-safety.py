@@ -3,9 +3,9 @@
 from pathlib import Path
 import sys
 prepare=Path("supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql").read_text()
-reconcile=Path("supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql").read_text()
+payout_migration=Path("supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql").read_text()
 init=Path("supabase/functions/admin-initiate-driver-payout/index.ts").read_text()
-reconcile=Path("supabase/functions/admin-reconcile-driver-payout/index.ts").read_text()
+reconcile_endpoint=Path("supabase/functions/admin-reconcile-driver-payout/index.ts").read_text()
 finalize=Path("supabase/functions/admin-finalize-driver-payout/index.ts").read_text()
 webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
 ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
@@ -28,18 +28,18 @@ checks={
  "Paystack response must match reference amount currency and recipient": "tx?.reference!==transfer.reference" in init and "tx?.recipient?.recipient_code!==recipient.recipient_code" in init and "tx?.currency!==\"NGN\"" in init,
  "unverifiable initiation response stays locked without unsupported status": "p_status:\"rejected\"" not in init and "remains locked for manual reconciliation" in init and "status:\"initiating\"" in init,
  "live transfer initiation is not assumed from a queued request": "No transfer was initiated" in init and "manual reconciliation" in init,
- "reconciliation endpoint authenticates active admin MFA session": "admin_list_driver_payout_transfers" in reconcile and "timovo_validate_active_session" in reconcile and "Administrator MFA is required" in reconcile,
- "reconciliation endpoint only performs Paystack GET verification": 'method:"GET"' in reconcile and 'api.paystack.co/transfer/verify/' in reconcile and 'api.paystack.co/transfer",' not in reconcile,
- "reconciliation requires exact reference amount NGN and recipient match": "tx?.reference!==transfer.reference" in reconcile and "Number(tx?.amount)!==Number(transfer.amount_kobo)" in reconcile and 'tx?.currency!=="NGN"' in reconcile and "tx?.recipient?.recipient_code!==recipient.recipient_code" in reconcile,
- "reconciliation never auto-retries unresolved transfer": "do not initiate another transfer" in reconcile and '["initiating","pending"].includes' in reconcile,
+ "reconciliation endpoint authenticates active admin MFA session": "admin_list_driver_payout_transfers" in reconcile_endpoint and "timovo_validate_active_session" in reconcile_endpoint and "Administrator MFA is required" in reconcile_endpoint,
+ "reconciliation endpoint only performs Paystack GET verification": 'method:"GET"' in reconcile_endpoint and 'api.paystack.co/transfer/verify/' in reconcile_endpoint and 'api.paystack.co/transfer",' not in reconcile_endpoint,
+ "reconciliation requires exact reference amount NGN and recipient match": "tx?.reference!==transfer.reference" in reconcile_endpoint and "Number(tx?.amount)!==Number(transfer.amount_kobo)" in reconcile_endpoint and 'tx?.currency!=="NGN"' in reconcile_endpoint and "tx?.recipient?.recipient_code!==recipient.recipient_code" in reconcile_endpoint,
+ "reconciliation never auto-retries unresolved transfer": "do not initiate another transfer" in reconcile_endpoint and '["initiating","pending"].includes' in reconcile_endpoint,
  "admin UI exposes read-only reconciliation for unresolved transfers": 't.status==="initiating"||t.status==="pending"' in app and 'admin-reconcile-driver-payout' in app and "no new transfer" in app,
  "OTP finalization requires admin MFA queue": "admin_list_driver_payout_transfers" in finalize and "row.status!==\"otp\"" in finalize,
  "OTP payout is independently verified with Paystack": "transfer/finalize_transfer" in finalize and "transfer/verify/" in finalize,
  "webhook verifies signed event with replay window": "Paystack-Signature" in webhook and "Math.abs(Date.now() / 1000 - ts) <= 300" in webhook,
  "webhook independently verifies Paystack transfer details": "tx?.status !== expectedStatus" in webhook and "tx?.recipient?.recipient_code !== recipient.recipient_code" in webhook,
- "only service role can record verified transfer events": "coalesce(auth.role(),'')<>'service_role'" in reconcile and "grant execute on function public.record_paystack_driver_transfer_event" in reconcile,
- "duplicate successful webhooks are idempotent": "if exists(select 1 from public.driver_payout_ledger l" in reconcile and "return;" in reconcile,
- "reversal creates a separate audit record": "insert into public.driver_payout_reversals" in reconcile and "provider_status='reversed'" in reconcile,
+ "only service role can record verified transfer events": "coalesce(auth.role(),'')<>'service_role'" in payout_migration and "grant execute on function public.record_paystack_driver_transfer_event" in payout_migration,
+ "duplicate successful webhooks are idempotent": "if exists(select 1 from public.driver_payout_ledger l" in payout_migration and "return;" in payout_migration,
+ "reversal creates a separate audit record": "insert into public.driver_payout_reversals" in payout_migration and "provider_status='reversed'" in payout_migration,
  "payout ledger is readable only by owner or admin": "driver_reads_own_payout_ledger" in ledger and "admin_reads_payout_ledger" in ledger,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
