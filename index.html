@@ -14376,15 +14376,15 @@ async function loadAdminAreaCompliance(messageBox){
   const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.55fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #e5e9e4";
   const name=document.createElement("strong");name.textContent=label;name.style.fontSize="12px";
   const select=document.createElement("select");select.setAttribute("aria-label",label+" status");
-  [["pending","Pending"],["approved","Approved with evidence"],["not_required","Not required · justify"],["rejected","Rejected / blocked"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;select.appendChild(o);});
+  [["pending","Pending"],["approved","Approved with evidence"],["not_required","Not required · legal authority / local permits only"],["rejected","Rejected / blocked"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;if(v==="not_required"&&!["legal_authority","local_permits"].includes(key))o.disabled=true;select.appendChild(o);});
   const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Evidence reference or reason (required for approved / not required)";note.setAttribute("aria-label",label+" evidence or reason");note.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";
   row.append(name,select,note);fields.appendChild(row);statusInputs.set(key,select);noteInputs.set(key,note);
  });
- const generalNotes=document.createElement("textarea");generalNotes.rows=2;generalNotes.maxLength=3000;generalNotes.placeholder="Additional city/service notes, official contact, regulator correspondence reference...";
+ const complianceRule=document.createElement("p");complianceRule.className="muted";complianceRule.textContent="Insurance, driver verification, vehicle roadworthiness, safety, emergency response and customer support are mandatory controls. Only legal-authority and local-permit checks may be marked not required, with a documented reason.";const generalNotes=document.createElement("textarea");generalNotes.rows=2;generalNotes.maxLength=3000;generalNotes.placeholder="Additional city/service notes, official contact, regulator correspondence reference...";
  const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="Save compliance review";
  const status=document.createElement("p");status.className="muted";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px";controls.append(citySelect,modeSelect);
- body.append(controls,fields,generalNotes,save,status);details.append(summary,body);area.innerHTML="";area.appendChild(details);
+ body.append(controls,fields,complianceRule,generalNotes,save,status);details.append(summary,body);area.innerHTML="";area.appendChild(details);
  const loadSelected=()=>{
   const row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value),saved=row?.checks||{};
   checks.forEach(([key])=>{statusInputs.get(key).value=saved[key]?.status||"pending";noteInputs.get(key).value=saved[key]?.note||"";});
