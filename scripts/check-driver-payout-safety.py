@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Static regression checks for TIMOVO driver payout and settlement safety."""
+from pathlib import Path
+import sys
+prepare=Path("supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql").read_text()
+reconcile=Path("supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql").read_text()
+init=Path("supabase/functions/admin-initiate-driver-payout/index.ts").read_text()
+finalize=Path("supabase/functions/admin-finalize-driver-payout/index.ts").read_text()
+webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
+ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
+checks={
+ "payout preparation requires an active TIMOVO session": "private.timovo_session_is_active()" in prepare,
+ "payout preparation requires administrator MFA": "Administrator MFA required" in prepare and "aal2" in prepare,
+ "only completed NGN trips qualify": "v_booking.status<>'completed'" in prepare and "v_booking.currency<>'NGN'" in prepare,
+ "accepted offer, driver, vehicle and fare must match": "o.driver_id=v_booking.driver_id" in prepare and "o.vehicle_id=v_booking.vehicle_id" in prepare and "o.status='accepted'" in prepare,
+ "consumed FairFare quote must match accepted offer": "q.consumed_offer_id=v_offer.id" in prepare and "q.consumed_at is not null" in prepare,
+ "exactly one successful passenger payment is required": "if v_success_count<>1" in prepare and "v_payment.amount<>v_booking.agreed_fare" in prepare,
+ "refunded or incomplete payments cannot fund payout": "v_payment.amount_refunded<>0" in prepare and "v_payment.paid_at is null" in prepare,
+ "active NGN payout recipient is required": "r.status='active'" in prepare and "r.currency='NGN'" in prepare,
+ "driver net must satisfy FairFare earnings floor": "v_net<v_quote.required_driver_net" in prepare,
+ "one earnings payout per booking and payment attempt": "driver_payout_transfers_trip_earnings_booking_uidx" in prepare and "driver_payout_transfers_payment_attempt_uidx" in prepare,
+ "transfer endpoint authenticates user and active session": "auth.getUser(token)" in init and "timovo_validate_active_session" in init,
+ "transfer endpoint rechecks completed booking and passenger payment": "booking.status!==\"completed\"" in init and "payment.status!==\"succeeded\"" in init and "amount_refunded" in init,
+ "Paystack transfer initiation is locked after claim": "admin_claim_driver_payout_transfer" in init and "claimed.status!==\"initiating\"" in init,
+ "Paystack response must match reference amount currency and recipient": "tx?.reference!==transfer.reference" in init and "tx?.recipient?.recipient_code!==recipient.recipient_code" in init and "tx?.currency!==\"NGN\"" in init,
+ "live transfer initiation is not assumed from a queued request": "No transfer was initiated" in init and "manual reconciliation" in init,
+ "OTP finalization requires admin MFA queue": "admin_list_driver_payout_transfers" in finalize and "row.status!==\"otp\"" in finalize,
+ "OTP payout is independently verified with Paystack": "transfer/finalize_transfer" in finalize and "transfer/verify/" in finalize,
+ "webhook verifies signed event with replay window": "Paystack-Signature" in webhook and "Math.abs(Date.now() / 1000 - ts) <= 300" in webhook,
+ "webhook independently verifies Paystack transfer details": "tx?.status !== expectedStatus" in webhook and "tx?.recipient?.recipient_code !== recipient.recipient_code" in webhook,
+ "only service role can record verified transfer events": "coalesce(auth.role(),'')<>'service_role'" in reconcile and "grant execute on function public.record_paystack_driver_transfer_event" in reconcile,
+ "duplicate successful webhooks are idempotent": "if exists(select 1 from public.driver_payout_ledger l" in reconcile and "return;" in reconcile,
+ "reversal creates a separate audit record": "insert into public.driver_payout_reversals" in reconcile and "provider_status='reversed'" in reconcile,
+ "payout ledger is readable only by owner or admin": "driver_reads_own_payout_ledger" in ledger and "admin_reads_payout_ledger" in ledger,
+}
+failed=[]
+for label,ok in checks.items():
+ print(("PASS" if ok else "FAIL")+" — "+label)
+ if not ok: failed.append(label)
+print(f"\n{len(checks)-len(failed)}/{len(checks)} payout safety source checks passed")
+sys.exit(bool(failed))
