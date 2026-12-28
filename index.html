@@ -5121,21 +5121,40 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 #roleDashboardWorkspace #bookingForm #setDestinationPin{
  min-height:38px!important;margin-top:6px!important;padding:8px 10px!important;font-size:10px!important
 }
-#driverDashboard{gap:9px!important}
+#driverDashboard{display:flex!important;flex-direction:column!important;gap:9px!important}
+#driverDashboard>.driver-dashboard-heading{order:-1!important;margin:0 0 2px!important}
 #driverDashboard #driverMessage{order:0!important;margin:0!important;padding:9px 11px!important;font-size:11px!important}
 #driverDashboard #driverAvailability{order:1!important}
 #driverDashboard #driverOpenBookings{order:2!important}
 #driverDashboard #driverActiveTrips{order:3!important}
 #driverDashboard #driverWeeklyGoals{order:4!important}
-#driverDashboard #driverApplication{order:5!important}
-#driverDashboard #driverVehicles{order:6!important}
-#driverDashboard #driverDemandInsights{order:7!important}
-#driverDashboard #driverCompletedTrips{order:8!important}
+#driverDashboard #driverDemandInsights{order:5!important}
+#driverDashboard #driverCompletedTrips{order:6!important}
+#driverDashboard #driverApplication{order:7!important}
+#driverDashboard #driverVehicles{order:8!important}
+#driverDashboard>details{order:9!important;margin:0!important}
+#driverDashboard #driverAiPanel{order:10!important}
 @media(max-width:370px){
  #roleDashboardWorkspace #services{gap:5px!important}
  #roleDashboardWorkspace #services .service{min-height:65px!important;padding:6px 2px!important}
  #roleDashboardWorkspace #services .service .timovo-icon{width:20px!important;height:20px!important}
  #roleDashboardWorkspace #services .service b{font-size:8px!important}
+}
+</style>
+<style id="timovo-driver-workspace-flow-v2">
+/* Driver workspace uses a real vertical layout so CSS order controls the first-screen priorities. */
+#driverDashboard{min-width:0}
+#driverDashboard>details{padding:0!important;border:1px solid #e1e8df!important;border-radius:13px!important;background:#fff!important;overflow:hidden}
+#driverDashboard>details>summary{min-height:45px;padding:12px 13px!important;color:#29483b;font-size:12px!important;font-weight:800!important}
+#driverDashboard>details[open]{padding:0 12px 12px!important}
+#driverDashboard>details[open]>summary{margin:0 -12px 10px!important;border-bottom:1px solid #edf1eb}
+#driverDashboard #driverOpenBookings:empty,
+#driverDashboard #driverActiveTrips:empty,
+#driverDashboard #driverAvailability:empty{display:none!important}
+@media(max-width:600px){
+ #driverDashboard{gap:8px!important}
+ #driverDashboard>.driver-dashboard-heading{font-size:19px!important}
+ #driverDashboard>details>summary{min-height:42px;padding:11px!important}
 }
 </style>
 </head>
