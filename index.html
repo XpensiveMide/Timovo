@@ -5201,8 +5201,22 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
  #roleDashboardWorkspace>.panel:has(>#formTitle){padding:13px!important}
  #roleDashboardWorkspace #bookingForm .row{gap:7px!important}
  #roleDashboardWorkspace #bookingForm input,
- #roleDashboardWorkspace #bookingForm select{font-size:12px!important}
+ #roleDashboardWorkspace #bookingForm select{font-size:16px!important}
 }
+</style>
+<style id="timovo-mobile-booking-accessibility-v1">
+/* Readable controls and reliable touch targets on mobile without changing booking behavior. */
+#roleDashboardWorkspace #bookingForm label{font-size:11px!important;letter-spacing:.04em!important}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select,
+#roleDashboardWorkspace #bookingForm textarea{font-size:16px!important;min-height:44px!important;box-sizing:border-box}
+#roleDashboardWorkspace #bookingForm button,
+#roleDashboardWorkspace #bookingForm #setPickupLocation,
+#roleDashboardWorkspace #bookingForm #setDestinationPin{min-height:44px!important;font-size:12px!important}
+#roleDashboardWorkspace #bookingForm button[type="submit"]{min-height:48px!important;font-size:14px!important}
+#roleDashboardWorkspace #bookingForm .muted,
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming{font-size:12px!important;line-height:1.5!important}
+#roleDashboardWorkspace #bookingForm :is(input,select,textarea,button):focus-visible{outline:2px solid #214d3d;outline-offset:2px}
 </style>
 </head>
 <body>
