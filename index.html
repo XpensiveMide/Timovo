@@ -5251,6 +5251,20 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 }
 @media(prefers-reduced-motion:reduce){#services .service .timovo-icon svg{animation:none!important}}
 </style>
+<style id="timovo-service-strip-layout-fix-v2">
+/* #services is the grid itself, not a wrapper. Compact the actual service buttons. */
+@media(max-width:650px){
+ #roleDashboardWorkspace #services.servicegrid{display:flex!important;flex-wrap:nowrap!important;gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 1px 8px!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;max-width:100%;min-width:0}
+ #roleDashboardWorkspace #services.servicegrid>.service{flex:0 0 92px!important;min-width:92px!important;min-height:76px!important;padding:9px 7px!important;scroll-snap-align:start;text-align:center}
+ #roleDashboardWorkspace #services .service-photo{display:flex!important;align-items:center;justify-content:center;width:100%;height:24px!important;overflow:hidden}
+ #roleDashboardWorkspace #services .service-photo>img{display:none!important}
+ #roleDashboardWorkspace #services .service .timovo-icon{width:22px!important;height:22px!important;filter:none!important}
+ #roleDashboardWorkspace #services .service b{font-size:11px!important;margin-top:4px!important;line-height:1.25}
+ #roleDashboardWorkspace #services .service .timovo-icon svg{animation:none!important}
+ #roleDashboardWorkspace #services .service:focus-visible{outline:2px solid #214d3d!important;outline-offset:-3px}
+}
+@media(prefers-reduced-motion:reduce){#roleDashboardWorkspace #services .service .timovo-icon svg{animation:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
