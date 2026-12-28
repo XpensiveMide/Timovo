@@ -5218,6 +5218,16 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 #roleDashboardWorkspace #bookingForm #timovo-before-confirming{font-size:12px!important;line-height:1.5!important}
 #roleDashboardWorkspace #bookingForm :is(input,select,textarea,button):focus-visible{outline:2px solid #214d3d;outline-offset:2px}
 </style>
+<style id="timovo-driver-groups-order-v1">
+/* Order the actual direct-child groups created by compactTimovoDriverWorkspace. */
+#driverDashboard>#driverSetupGroup{order:7!important}
+#driverDashboard>#driverInsightsGroup{order:8!important}
+#driverDashboard>#driverAccountGroup{order:9!important}
+#driverDashboard>.timovo-driver-group>summary{min-height:44px;box-sizing:border-box}
+#driverDashboard>.timovo-driver-group>summary:focus-visible{outline:2px solid #214d3d;outline-offset:-3px}
+#driverDashboard>.timovo-driver-group-body{display:grid;gap:9px;min-width:0}
+#driverDashboard>.timovo-driver-group-body:empty{display:none}
+</style>
 </head>
 <body>
 <header class="top">
