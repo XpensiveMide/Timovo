@@ -277,3 +277,13 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - CI confirmation: all 18 workflow runs associated with this PR head completed successfully, including passenger payment recovery, refund reconciliation SQL, driver payout settlement, passenger-to-driver trip lifecycle, driver activation readiness, driver application, single-session validation, inline JavaScript syntax, profile persistence, AI booking context, support triage and admin recovery visibility.
 - Automated CI is not a substitute for real Paystack test transactions, Supabase policy verification, physical-device testing or complete passenger/driver journeys.
 - PR #136 remains open and draft. No production deployment, production database mutation, live dispatch or live payment/payout activation was performed.
+
+
+## Driver payout transparency and payment-dispute handling — 28 December 2026
+- Driver earnings now displays reversed payout amounts separately from confirmed net payouts; reversed transfers are not counted as money paid to the driver.
+- Completed-trip payment issue handling now retains the newest dispute per booking, displays existing dispute state, and disables a second report while a case is open, under investigation, or awaiting information. The server-side dispute RPC remains the authoritative duplicate guard.
+- Added a dedicated driver payment-dispute history regression workflow and assertions for newest-case selection, active-state detection, duplicate-report prevention, and status visibility.
+- Commits: `9ccbd22fe2f4efaf90a66a6a18a0253d2997875f` (earnings UI), `c2f815c545e64c04cb531462ca1b89a3619c4b67` (payout checks), `82551364fef2c983cb19e2d34d16682a58653f1b` (dispute UI), `d913980019ee53e2751ee8948a9151cf43c7aa39` (syntax correction), `90a6ae31c6e94e15ae0caa601025906052785fbc` (dispute test), `b200ff9049415ae612ecc9a7119c36aacfa71979` (test assertion correction).
+- Confirmed on latest head at time of update: driver payment-dispute history regression passed; driver payout settlement regression passed. Inline JavaScript syntax and Paystack refund reconciliation SQL checks were still running.
+- A prior dispute-history run exposed a stale test assertion; the assertion was corrected and the rerun passed. An earlier syntax run exposed a duplicate local variable; the duplicate UI block was removed and the corrected revision is under syntax validation.
+- This is source/CI evidence only. Real driver account testing, live support operations, Paystack test transactions and physical-device verification remain outstanding. PR #136 remains open/draft; production remains untouched.
