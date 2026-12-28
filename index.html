@@ -7611,9 +7611,13 @@ function updateCoverageNote(){
  note.textContent="AREA ENABLED · "+city+", "+state+". "+serviceName+" requests can be submitted here. This does not guarantee a driver is online; your request remains pending until an eligible driver responds.";
 }
 document.querySelectorAll(".service").forEach(button=>{
+ button.setAttribute("aria-pressed",String(button.classList.contains("active")));
  button.addEventListener("click",()=>{
-  document.querySelectorAll(".service").forEach(b=>b.classList.remove("active"));
-  button.classList.add("active");
+  document.querySelectorAll(".service").forEach(b=>{
+   const active=b===button;
+   b.classList.toggle("active",active);
+   b.setAttribute("aria-pressed",String(active));
+  });
   selectedService=button.dataset.service;
   document.getElementById("formTitle").textContent=messages[selectedService];
   const parcelFields=document.getElementById("parcelDetails");
