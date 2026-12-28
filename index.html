@@ -5070,6 +5070,14 @@ body[data-workspace-role="driver"] #driverDemandInsights{order:7!important}
 body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 @media(max-width:560px){#timovoWorkspaceHome{padding:4px 0!important}#timovoReferenceBrand .timovo-brand-mark{width:48px;height:48px}#timovoWorkspaceTitle{font-size:28px!important}}
 </style>
+<style id="timovo-approved-bottom-nav-v2">
+#timovoPrimaryNav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border:1px solid #e7ece8!important;border-bottom:0!important;border-radius:17px 17px 0 0!important;box-shadow:0 -5px 22px rgba(24,48,38,.09)!important}
+#timovoPrimaryNav button{min-height:52px!important;color:#65736b!important;font-size:10px!important;font-weight:650!important}
+#timovoPrimaryNav button .tm-nav-icon{color:#527665!important;font-size:18px!important}
+#timovoPrimaryNav button[aria-current="page"]{background:#edf4ef!important;border-color:#dce9df!important;color:#214d3d!important}
+#timovoPrimaryNav button[aria-current="page"] .tm-nav-icon{color:#214d3d!important}
+@media(min-width:900px){#timovoPrimaryNav{background:#fff!important;border:1px solid #e7ece8!important;border-radius:16px!important}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -18233,14 +18241,7 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
 </script>
 </body>
 
-<style id="timovo-approved-bottom-nav-v2">
-#timovoPrimaryNav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border:1px solid #e7ece8!important;border-bottom:0!important;border-radius:17px 17px 0 0!important;box-shadow:0 -5px 22px rgba(24,48,38,.09)!important}
-#timovoPrimaryNav button{min-height:52px!important;color:#65736b!important;font-size:10px!important;font-weight:650!important}
-#timovoPrimaryNav button .tm-nav-icon{color:#527665!important;font-size:18px!important}
-#timovoPrimaryNav button[aria-current="page"]{background:#edf4ef!important;border-color:#dce9df!important;color:#214d3d!important}
-#timovoPrimaryNav button[aria-current="page"] .tm-nav-icon{color:#214d3d!important}
-@media(min-width:900px){#timovoPrimaryNav{background:#fff!important;border:1px solid #e7ece8!important;border-radius:16px!important}}
-</style>
+
 </html>
 
 <!-- TIMOVO login-handoff preview validation -->
@@ -18597,8 +18598,15 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
    button.append(icon,label);button.addEventListener("click",()=>navigate(item,button));
    if(index===0)button.setAttribute("aria-current","page");nav.appendChild(button);
   });
-  /* Keep the approved four-tab navigation. Secondary tools remain available in the Account workspace. */
-  menu=null;moreButton=null;nav.classList.add("is-visible");
+  if(role==="admin"){
+   moreButton=document.createElement("button");moreButton.type="button";moreButton.className="tm-nav-more-trigger";moreButton.setAttribute("aria-expanded","false");moreButton.setAttribute("aria-haspopup","true");moreButton.setAttribute("aria-controls","timovoPrimaryNavMoreMenu");
+   const moreIcon=document.createElement("span");moreIcon.className="tm-nav-icon";moreIcon.setAttribute("aria-hidden","true");moreIcon.textContent="⋯";
+   const moreLabel=document.createElement("span");moreLabel.textContent="More";moreButton.append(moreIcon,moreLabel);moreButton.addEventListener("click",toggleMore);nav.appendChild(moreButton);
+   menu=document.createElement("div");menu.id="timovoPrimaryNavMoreMenu";menu.className="tm-nav-more-menu";menu.hidden=true;menu.setAttribute("aria-label","More administrator sections");
+   config.more.forEach(item=>{const button=document.createElement("button");button.type="button";button.dataset.secondaryNavItem="true";button.textContent=item.label;button.addEventListener("click",()=>navigate(item,button));menu.appendChild(button);});
+   nav.appendChild(menu);
+  }else{menu=null;moreButton=null;}
+  nav.classList.add("is-visible");
  }
  function init(){
   if(!document.body||document.getElementById("timovoPrimaryNav"))return;
