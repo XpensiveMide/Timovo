@@ -5228,6 +5228,17 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 #driverDashboard>.timovo-driver-group-body{display:grid;gap:9px;min-width:0}
 #driverDashboard>.timovo-driver-group-body:empty{display:none}
 </style>
+<style id="timovo-passenger-service-icons-v1">
+/* Signed-in service shortcuts: five compact icons, no stock-photo tiles. */
+#roleDashboardWorkspace #services{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+#roleDashboardWorkspace #services .service{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-width:0!important;min-height:72px!important;padding:5px 2px!important;border-radius:10px!important}
+#roleDashboardWorkspace #services .service-photo{display:grid!important;place-items:center!important;width:30px!important;height:30px!important;border-radius:8px!important;background:transparent!important;overflow:visible!important}
+#roleDashboardWorkspace #services .service-photo>img{display:none!important}
+#roleDashboardWorkspace #services .service-photo .timovo-icon{position:static!important;width:26px!important;height:26px!important;padding:4px!important;background:transparent!important;color:#214d3d!important}
+#roleDashboardWorkspace #services .service b{display:block!important;max-width:100%!important;font-size:8px!important;line-height:1.15!important;text-align:center!important;overflow-wrap:anywhere!important}
+#roleDashboardWorkspace #services .service:focus-visible{outline:2px solid #214d3d!important;outline-offset:2px}
+@media(max-width:340px){#roleDashboardWorkspace #services{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+</style>
 </head>
 <body>
 <header class="top">
