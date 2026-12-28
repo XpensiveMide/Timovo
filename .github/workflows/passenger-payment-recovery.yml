@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "index.html"
-      - "index.html"
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/paystack-webhook/**"
@@ -15,6 +14,7 @@ on:
     branches:
       - product/complete-workspace-structure
     paths:
+      - "index.html"
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/paystack-webhook/**"
