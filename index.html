@@ -4895,6 +4895,35 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(max-width:420px){#trustedContactsCard{padding:12px!important}#trustedContactForm input,#trustedContactForm select{font-size:16px!important}}
 </style>
 
+<style id="timovo-approved-home">
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #loggedIn{max-width:560px;margin-inline:auto}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceHome{background:transparent!important;border:0!important;box-shadow:none!important;color:#20382f!important;display:block!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceHome .timovo-workspace-eyebrow,
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceHome .timovo-workspace-actions{display:none!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceTitle{color:#20382f!important;font-size:24px!important;letter-spacing:-.04em}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #accountSettingsHub{display:flex!important;flex-direction:column!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace{order:-2;display:flex;flex-direction:column;gap:8px!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace>.panel{background:#fff!important;box-shadow:none!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #accountSettingsHub .timovo-profile-overview{order:1}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #accountSettingsHub .timovo-account-hub{order:2}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services{order:-2}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services .service{background:#f4f6f3!important;border:1px solid #e3e8e1!important;box-shadow:none!important;color:#20382f!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services .service.active{background:#e6eee5!important;border-color:#477451!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services .service-photo img{display:none!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #bookingForm{display:flex!important;flex-direction:column;gap:8px!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #bookingForm .field{width:100%}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #bookingForm button.primary{background:#214d3d!important;color:white!important;min-height:48px!important}
+body[data-workspace-role="passenger"] #smartBookingPanel{margin:8px 0!important}
+body[data-workspace-role="driver"] #driverDashboard{display:flex;flex-direction:column;gap:7px;background:transparent!important;border:0!important}
+body[data-workspace-role="driver"] #driverDashboard>div[id]{margin:0!important}
+body[data-workspace-role="driver"] #driverAvailability{order:-3;background:#214d3d!important;color:#fff!important;padding:16px!important}
+body[data-workspace-role="driver"] #driverAvailability :is(h2,h3,h4,strong,label,p,span){color:inherit}
+body[data-workspace-role="driver"] #driverOpenBookings{order:-2}
+body[data-workspace-role="driver"] #driverActiveTrips{order:-1}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group{background:#fff!important}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group>summary{min-height:48px!important}
+@media(max-width:600px){body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #loggedIn{padding-inline:8px!important}}
+</style>
 <style id="timovo-operational-layout">
 /* Signed-in operational surface, separate from public marketing and account tools. */
 body[data-workspace-role="passenger"] #timovoWorkspaceDescription,
