@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Static release gates for TIMOVO driver approval and dispatch activation."""
+from pathlib import Path
+import sys
+foundation = Path("supabase/migrations/202612100001_vehicle_verification_foundation.sql").read_text()
+readiness = Path("supabase/migrations/20261223045056_tighten_launch_readiness_driver_fare_profile_gate.sql").read_text()
+license_gate = Path("supabase/migrations/20261214023000_require_latest_driver_identity_and_license.sql").read_text()
+checks = {
+ "driver must be approved before availability changes": "v_driver.verification_status <> 'approved'" in foundation,
+ "online activation requires a locally active service area": "s.is_active = true" in foundation and "p_available and not exists" in foundation,
+ "online activation requires at least one approved vehicle": "v.verification_status = 'approved'" in foundation and "v_driver.vehicle_arrangement in" in foundation,
+ "vehicle approval requires approved registration document": "document_type = 'vehicle_registration'" in foundation and "review_status = 'approved'" in foundation,
+ "vehicle approval requires approved insurance document": "document_type = 'insurance'" in foundation and "review_status = 'approved'" in foundation,
+ "vehicle approval requires complete identifying details": "nullif(btrim(v_vehicle.plate_number),'') is null" in foundation,
+ "vehicle approval checks admin identity": "Administrator access required" in foundation,
+ "pilot readiness requires current driver licence": "public.driver_has_current_license(d.id)" in readiness,
+ "pilot readiness requires approved vehicle documents": "public.vehicle_has_current_documents(v.id)" in readiness,
+ "pilot readiness requires active payout recipient": "r.status='active'" in readiness and "r.confirmed_by_driver_at is not null" in readiness,
+ "pilot readiness requires complete FairFare profile": "p.target_driver_earnings is not null" in readiness and "p.vehicle_access_cost_per_trip is not null" in readiness,
+ "pilot readiness requires fresh verified local fuel data": "f.observed_at>=now()-interval '72 hours'" in readiness and "f.verified_at>=now()-interval '72 hours'" in readiness,
+ "licence migration requires latest identity and licence documents": "driver_has_current_license" in license_gate or "driver_identity" in license_gate.lower(),
+}
+failed=[]
+for name, ok in checks.items():
+ print(("PASS" if ok else "FAIL") + " — " + name)
+ if not ok: failed.append(name)
+print(f"\n{len(checks)-len(failed)}/{len(checks)} driver activation source checks passed")
+sys.exit(bool(failed))
