@@ -182,6 +182,6 @@ assert.ok(completedHistory.includes("if(!paymentDisputeByBooking.has(row.booking
 assert.ok(completedHistory.includes("const currentPaymentDispute=paymentDisputeByBooking.get(trip.id)"),"Completed trips must show the existing payment dispute.");
 assert.ok(completedHistory.includes("const activeDispute=!!existingDispute&&[\"open\",\"investigating\",\"needs_information\"].includes(existingDispute.status)"),"Active dispute states must be recognized before offering another report.");
 assert.ok(completedHistory.includes('disputeToggle.disabled=activeDispute'),"Drivers must not be prompted to open a duplicate active dispute.");
-assert.ok(completedHistory.includes("Payment issue: under investigation"),"Drivers must see clear investigation status.");
-assert.ok(completedHistory.includes("Payment issue: more information requested"),"Drivers must see when more information is required.");
+assert.ok(completedHistory.includes("Payment issue: under review"),"Drivers must see clear investigation status.");
+assert.ok(completedHistory.includes("Payment issue: TIMOVO needs more information"),"Drivers must see when more information is required.");
 console.log("Existing dispute visibility and duplicate-report prevention checks passed.");
