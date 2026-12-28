@@ -11,6 +11,20 @@ permissions:
 jobs:
   launch-readiness:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,3 +32,10 @@ jobs:
           node-version: "22"
       - name: Verify launch gates and market-by-market operational status
         run: node scripts/test_launch_readiness.mjs
+      - name: Apply per-market readiness migration in disposable PostgreSQL and verify each city
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/launch_readiness_market_details_test.sql
