@@ -5,6 +5,7 @@ import sys
 prepare=Path("supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql").read_text()
 reconcile=Path("supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql").read_text()
 init=Path("supabase/functions/admin-initiate-driver-payout/index.ts").read_text()
+reconcile=Path("supabase/functions/admin-reconcile-driver-payout/index.ts").read_text()
 finalize=Path("supabase/functions/admin-finalize-driver-payout/index.ts").read_text()
 webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
 ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
@@ -27,6 +28,11 @@ checks={
  "Paystack response must match reference amount currency and recipient": "tx?.reference!==transfer.reference" in init and "tx?.recipient?.recipient_code!==recipient.recipient_code" in init and "tx?.currency!==\"NGN\"" in init,
  "unverifiable initiation response stays locked without unsupported status": "p_status:\"rejected\"" not in init and "remains locked for manual reconciliation" in init and "status:\"initiating\"" in init,
  "live transfer initiation is not assumed from a queued request": "No transfer was initiated" in init and "manual reconciliation" in init,
+ "reconciliation endpoint authenticates active admin MFA session": "admin_list_driver_payout_transfers" in reconcile and "timovo_validate_active_session" in reconcile and "Administrator MFA is required" in reconcile,
+ "reconciliation endpoint only performs Paystack GET verification": 'method:"GET"' in reconcile and 'api.paystack.co/transfer/verify/' in reconcile and 'api.paystack.co/transfer",' not in reconcile,
+ "reconciliation requires exact reference amount NGN and recipient match": "tx?.reference!==transfer.reference" in reconcile and "Number(tx?.amount)!==Number(transfer.amount_kobo)" in reconcile and 'tx?.currency!=="NGN"' in reconcile and "tx?.recipient?.recipient_code!==recipient.recipient_code" in reconcile,
+ "reconciliation never auto-retries unresolved transfer": "do not initiate another transfer" in reconcile and '["initiating","pending"].includes' in reconcile,
+ "admin UI exposes read-only reconciliation for unresolved transfers": 't.status==="initiating"||t.status==="pending"' in app and 'admin-reconcile-driver-payout' in app and "no new transfer" in app,
  "OTP finalization requires admin MFA queue": "admin_list_driver_payout_transfers" in finalize and "row.status!==\"otp\"" in finalize,
  "OTP payout is independently verified with Paystack": "transfer/finalize_transfer" in finalize and "transfer/verify/" in finalize,
  "webhook verifies signed event with replay window": "Paystack-Signature" in webhook and "Math.abs(Date.now() / 1000 - ts) <= 300" in webhook,
