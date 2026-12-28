@@ -4895,6 +4895,38 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(max-width:420px){#trustedContactsCard{padding:12px!important}#trustedContactForm input,#trustedContactForm select{font-size:16px!important}}
 </style>
 
+<style id="timovo-operational-layout">
+/* Signed-in operational surface, separate from public marketing and account tools. */
+body[data-workspace-role="passenger"] #timovoWorkspaceDescription,
+body[data-workspace-role="driver"] #timovoWorkspaceDescription{display:none}
+body[data-workspace-role="passenger"] #timovoWorkspaceHome,
+body[data-workspace-role="driver"] #timovoWorkspaceHome{padding:10px 0!important;margin:0!important}
+body[data-workspace-role="passenger"] #timovoWorkspaceHome h1,
+body[data-workspace-role="driver"] #timovoWorkspaceHome h1{font-size:21px!important;margin:3px 0 8px!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace,
+body[data-workspace-role="driver"] #roleDashboardWorkspace{padding-top:10px!important;gap:8px!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace>.panel,
+body[data-workspace-role="driver"] #roleDashboardWorkspace>#driverDashboard{padding:12px!important;border-radius:14px!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #services{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+body[data-workspace-role="passenger"] #services .service{min-height:56px!important;padding:7px 4px!important}
+body[data-workspace-role="passenger"] #smartBookingPanel .timovo-ai-launch-copy,
+body[data-workspace-role="passenger"] #smartBookingStatus{display:none}
+body[data-workspace-role="passenger"] #smartBookingPanel{margin:6px 0!important;padding:8px!important}
+body[data-workspace-role="passenger"] #bookingForm>.field:first-child p{display:none}
+body[data-workspace-role="passenger"] #passengerLiveAvailability{margin:8px 0!important}
+body[data-workspace-role="driver"] #driverDashboard .driver-photo-sticker,
+body[data-workspace-role="driver"] #driverDashboard .driver-visual-banner{display:none!important}
+body[data-workspace-role="driver"] #driverDashboard>h2{margin-bottom:6px!important}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group{margin-top:6px!important}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group>summary{padding:11px 12px!important}
+body[data-workspace-role="driver"] #driverDashboard .driverjob{padding:10px!important;margin:6px 0!important}
+body[data-workspace-role="driver"] #driverDashboard #driverAvailability{margin:6px 0!important}
+@media(max-width:380px){
+ body[data-workspace-role="passenger"] #roleDashboardWorkspace>.panel,
+ body[data-workspace-role="driver"] #roleDashboardWorkspace>#driverDashboard{padding:10px!important}
+ body[data-workspace-role="passenger"] #services .service b{font-size:10px!important}
+}
+</style>
 <style id="timovo-clean-workspace-redesign">
 /* Quiet, compact passenger and driver workspaces: fewer pictures, less copy, clear actions. */
 #roleDashboardWorkspace{gap:12px!important;padding-top:12px!important}
@@ -6633,6 +6665,9 @@ function renderTimovoRoleQuickAccess(role){
 function moveTimovoRolePanelsIntoAccount(){
  const host=document.getElementById("roleDashboardWorkspace");
  if(!host)return;
+ const hub=host.parentElement;
+ const shortcuts=hub?.querySelector(".timovo-account-hub");
+ if(shortcuts&&shortcuts.parentElement===hub&&host.nextElementSibling!==shortcuts)hub.insertBefore(host,shortcuts);
  // Keep the actual booking controls in the signed-in workspace, not on the public page.
  const servicesPanel=document.getElementById("services")?.parentElement;
  const bookingPanel=document.getElementById("bookingForm")?.parentElement;
@@ -6966,8 +7001,8 @@ async function refreshAccount(knownUser=null){
  message("authMessage","Your TIMOVO account is ready.");
  renderTimovoRoleQuickAccess(role);
  if(role!=="passenger")timovoTrustedContacts=[];
- setHidden(bookingSection,true);
- setHidden(serviceSection,true);
+ setHidden(bookingSection,role!=="passenger");
+ setHidden(serviceSection,role!=="passenger");
  setHidden(document.getElementById("passengerBookingsPanel"),true);
  setHidden(accountSection,false);
  setHidden(document.querySelector(".timovo-account-hub"),false);
