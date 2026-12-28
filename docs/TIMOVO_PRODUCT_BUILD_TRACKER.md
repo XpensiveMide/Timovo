@@ -1,0 +1,349 @@
+> **Canonical specification:** [TIMOVO Master Product Blueprint](./TIMOVO_MASTER_PRODUCT_BLUEPRINT.md). This tracker is the delivery checklist; the blueprint defines the full product contract. Build every domain without treating documentation or navigation as feature completion.
+
+# TIMOVO Product Build Tracker
+
+This is the working completion checklist for the unified TIMOVO platform. It supplements the product blueprint and completion standard. It is deliberately explicit so that features are not forgotten or advertised as complete before they work.
+
+**Current development lane:** `product/complete-workspace-structure`  
+**Production:** `https://timovo.pages.dev/` on Cloudflare Pages  
+**Safety rule:** no production deploy, merge, destructive migration, live dispatch, live payment or payout activation from this branch without the required review and approval.
+
+## Status meanings
+
+- **Existing — verify:** code or backend foundations already exist; must be tested end to end on real supported devices.
+- **Specified — build:** included in the product design but not yet proven complete in the app.
+- **Gated:** must remain disabled or clearly marked unavailable until legal, operational, provider or security prerequisites are met.
+- **Complete:** only use after implementation, automated checks and the required manual journey have passed.
+
+No feature is considered complete because a button, database column, mock-up or documentation entry exists.
+
+## 1. Public website and acquisition
+
+- [ ] Public landing page and service explanations.
+- [ ] Book-a-ride path with honest service-area availability.
+- [ ] Driver recruitment, requirements and application entry.
+- [ ] Driver application intent survives account creation and opens the correct application.
+- [ ] Coverage map/list distinguishes active, onboarding and coming-soon areas.
+- [ ] Safety centre, help/contact, terms, privacy and accessibility information.
+- [ ] Public pages responsive on iPhone Safari and Android Chrome.
+- [ ] Every CTA has a working action, visible progress and useful error recovery.
+
+## 2. Identity, authentication and account
+
+- [ ] Signup, email verification, sign-in, sign-out, password reset and expired-session recovery.
+- [ ] One Supabase client and one canonical auth-state listener.
+- [ ] Local sign-out clears the current device's account state without deleting unrelated storage or signing out other devices.
+- [ ] No stale dashboard reappears after logout or account switching.
+- [ ] Existing accounts retain their profiles, roles, bookings, messages and verification.
+- [ ] Role grants and role switching are server-authorised.
+- [ ] Profile update persists after a fresh read and page refresh, including avatar upload.
+- [ ] Phone/email verification and account recovery are understandable.
+- [ ] Session lifecycle verified in Safari, Android Chrome and Capacitor WebView.
+
+## 3. Passenger workspace
+
+- [ ] Home, service selector and real service-area availability.
+- [ ] Pickup and destination search, map pin, landmarks, saved places and pickup notes.
+- [ ] Location permission denied, inaccurate GPS and poor-network recovery.
+- [ ] Ride now and scheduled booking where supported.
+- [ ] Driver offers and transparent driver-set fare comparison.
+- [ ] Fare breakdown, vehicle/service details, cancellation terms and payment status before confirmation.
+- [ ] Booking request, matching, accepted, arriving, arrived, pickup verification, in-trip and completion states.
+- [ ] Driver photo, make/model, colour, plate and rating from verified current records.
+- [ ] Trip history, receipts, ratings, cancellation, refund/dispute and rebooking.
+- [ ] Notifications, trip chat, safety, support and account settings.
+- [ ] No fake driver, ETA, route, availability or completed booking is ever displayed.
+
+## 4. Driver workspace and recruitment
+
+- [ ] Recruitment information and vehicle/service eligibility.
+- [ ] One-account driver application entry and resumable application.
+- [ ] Identity, contact, operating area, service type, licence and vehicle information.
+- [ ] Private document upload, access control, file validation and upload recovery.
+- [ ] Application status: draft, submitted, under review, needs information, approved, rejected, appealed, expired or suspended.
+- [ ] Reviewer decision, reason, timestamp and audit record.
+- [ ] Resubmission and appeal path where permitted.
+- [ ] No-vehicle pathway only where a real approved vehicle-arrangement process exists.
+- [ ] Driver home: service-area eligibility, verification, availability and today's activity.
+- [ ] Server-confirmed online/offline state; stale connection cannot falsely show online.
+- [ ] Request inbox, request details, route, fare, accept/decline and duplicate-accept protection.
+- [ ] Arrived, pickup PIN, active trip, complete, cancellation and no-show states.
+- [ ] Trip history, transparent earnings ledger, fees, adjustments and payout status.
+- [ ] Ratings, quality, safety, passenger conduct reports and driver appeals.
+- [ ] Driver preferences, vehicles, documents, notifications and support.
+
+## 5. Pricing, dispatch and maps
+
+- [ ] Preserve TIMOVO's driver-set fare model; do not add passenger bidding/counteroffers.
+- [ ] Fare offer includes currency, expiry, included items and disclosed extras.
+- [ ] Accepted fare and policy snapshots cannot be retroactively changed.
+- [ ] Dispatch only uses approved, eligible, available drivers.
+- [ ] Atomic assignment prevents two drivers accepting the same request.
+- [ ] Matching expiry, no-driver, driver decline, passenger cancellation and driver cancellation have separate states.
+- [ ] Pickup/drop-off pins, route and live location are genuine backend data.
+- [ ] Stale location is clearly labelled; no decorative moving markers.
+- [ ] Demand maps and driver insights use actual aggregated activity, not fabricated demand.
+- [ ] City/service-area controls determine what can actually be booked.
+
+## 6. Safety, trust and identity
+
+- [ ] Identity and contact checks appropriate to service and local law.
+- [ ] Driver licence, vehicle registration, roadworthiness and insurance checks where applicable.
+- [ ] Pickup PIN/OTP and driver/vehicle confirmation.
+- [ ] Trusted contacts and trip sharing.
+- [ ] Emergency assistance routes to a real, maintained contact or service.
+- [ ] Incident reporting, lost property, block/report and unsafe-conduct escalation.
+- [ ] Passenger and driver ratings, moderation, appeals and audit.
+- [ ] Restricted access to sensitive incident and identity documents.
+- [ ] Do not claim insurance, regulatory approval, vetting or 24/7 response without evidence.
+
+## 7. Messaging, notifications and support
+
+- [ ] Trip-linked passenger/driver messaging with real sent/delivered/read states.
+- [ ] Phone privacy/masking where supported.
+- [ ] Voice notes, voice calls or video calls only after real provider, permission and privacy integration.
+- [ ] Push, email and SMS delivery states and user preferences.
+- [ ] Support cases have ID, owner, priority, status, event history and escalation.
+- [ ] Human support availability and response commitments match actual staffing.
+- [ ] Support case updates and attachments are permission-protected.
+
+## 8. Payments, refunds and driver payouts
+
+- [ ] Payment methods and provider onboarding complete.
+- [ ] Test and live credentials fully separated.
+- [ ] Payment intent, provider confirmation, charge, refund and payout are separate states.
+- [ ] Signed webhooks, idempotency, replay protection and provider reconciliation.
+- [ ] No browser redirect alone can mark a payment successful.
+- [ ] Refund review and execution are separately authorised and audited.
+- [ ] Driver ledger, fees, adjustments, payout account verification and payout reconciliation.
+- [ ] Receipts and transparent fee disclosures.
+- [ ] Live payments/payouts remain gated until provider activation, legal/operational readiness and end-to-end tests pass.
+
+## 9. Service catalogue and future modules
+
+- [ ] Ride / car services.
+- [ ] Motorcycle ride and courier, only where permitted and operationally supported.
+- [ ] Parcel delivery with parcel rules, recipient OTP and proof of handover.
+- [ ] Van, bus, truck and logistics services where vehicle supply and operating rules exist.
+- [ ] Executive and business transport.
+- [ ] Intercity journeys, scheduling, luggage/capacity and pickup points.
+- [ ] Each service is feature-flagged by approved area; unavailable services are not bookable.
+- [ ] Prohibited goods and parcel safety policy.
+
+## 10. Operations and administration
+
+- [ ] Admin MFA and role/permission checks.
+- [ ] Control tower and operational health.
+- [ ] Live trip board and dispatch exceptions.
+- [ ] Driver application and verification review.
+- [ ] Passenger account support and moderation.
+- [ ] Service-area setup, evidence, owner, hours, permitted services and approval.
+- [ ] Safety incident queue and restricted audit.
+- [ ] Support queue, ownership, priority and escalation.
+- [ ] Payment/refund review and reconciliation.
+- [ ] Reports, announcements, content and notification controls.
+- [ ] Admin audit log, access reviews, feature flags and rollback.
+- [ ] Sensitive actions require confirmation, reason and audit event.
+
+## 11. Nigeria-first readiness and global expansion
+
+- [ ] Nigeria phone and Naira formatting, local landmarks and connectivity resilience.
+- [ ] City-by-city operational owner, driver supply, support routing and approved services.
+- [ ] Existing city directory is not mistaken for an active operating area.
+- [ ] Recruitment may be open in inactive areas with honest messaging; ride dispatch remains gated.
+- [ ] Multi-currency, multi-country and time-zone-safe data model.
+- [ ] Local regulatory, insurance, tax, privacy and transport requirements reviewed before each market opens.
+- [ ] Global expansion is enabled market by market, not merely by changing a country dropdown.
+
+## 12. Reliability, accessibility, analytics and release
+
+- [ ] Loading, empty, error, offline, denied, pending, success and retry states on every screen.
+- [ ] 44px minimum touch targets, keyboard/focus support, contrast, text scaling and reduced motion.
+- [ ] Responsive layouts for small iPhones, large phones, tablets and desktop.
+- [ ] Idempotent requests, rate limits, secure uploads, RLS and least privilege.
+- [ ] Analytics distinguish live, delayed, estimated, test and unavailable data.
+- [ ] Automated unit, integration, security and end-to-end regression tests.
+- [ ] Manual passenger and driver journeys on iPhone Safari, Android Chrome and Android WebView.
+- [ ] Preview review before merge; production rollback plan and backup before schema changes.
+- [ ] Android signed release and Play Store review only after release checks.
+- [ ] iOS signing/App Store release after Apple Developer membership and device validation are available.
+- [ ] Public launch only after real driver supply, approved areas, support and safety operations are ready.
+
+## Immediate implementation sequence
+
+1. Auth/session/logout and profile persistence; reproduce and fix the reported dead-tap behaviour.
+2. Public driver registration and passenger entry; verify all CTA paths.
+3. Shared navigation and responsive workspace shell.
+4. Passenger booking and trip lifecycle.
+5. Driver application, verification, activation and trip lifecycle.
+6. Safety, messaging and support end to end.
+7. Admin operations and service-area approvals.
+8. Test-mode money flows, reconciliation and ledger.
+9. Delivery/intercity modules and market feature flags.
+10. Device testing, release packaging and staged public rollout.
+
+## Current branch delivery notes
+
+- Product blueprint and completion standard are written.
+- Responsive role-aware passenger/driver navigation is implemented.
+- Desktop admin sidebar is implemented; mobile admin remains compact.
+- Existing auth, profile, driver review, support security, AI booking context and session checks passed on the prior tested branch revision.
+- Refund-recovery workflow dependency resolution was corrected with the repository Deno configuration; the latest pull-request run completed successfully. Real provider and end-to-end payment testing remain outstanding.
+- Full screen-by-screen redesign and hands-on iPhone/Android interaction testing are still outstanding.
+
+
+## Latest implementation notes — 27 December 2026
+- Driver-application handoff now retains the user's session intent until the dedicated application panel is actually present; a temporary missing panel no longer silently consumes the intent. Preview verification remains outstanding.
+- Corrected account-section navigation so tapping an already-open destination keeps it open instead of hiding it; navigation now behaves as an idempotent "open destination" action. Preview verification remains outstanding.
+- Sign-out button now uses delegated capture-phase handling so the action remains bound across mobile taps and account-workspace re-renders. Device verification remains outstanding.
+- Fixed the signed-in passenger driver-recruitment path: it now reveals the dedicated driver application entry panel before loading the application, rather than revealing the full driver dashboard while the application form itself remains hidden.
+- Driver application submission, admin review, role transition, and post-review driver workspace still require end-to-end preview testing.
+- No production deployment, production database mutation, or live payment activation was performed.
+
+## Permanent product-structure lock and source audit — 27 December 2026
+
+This tracker and the master blueprint are the single product contract for TIMOVO. Do not create a competing architecture or restart the product. New implementation work must map to the existing public, passenger, driver, operations, and shared-platform domains above. Preserve existing accounts, records, and integrations; extend them safely.
+
+Source audit on `product/complete-workspace-structure`:
+- `index.html` contains 18,281 lines and 553 unique element IDs at this revision.
+- All 28 statically configured passenger, driver, and admin navigation target references resolve to existing element IDs.
+- The current role navigation exposes passenger Home/Trips/Activity/Safety/Account plus secondary support, benefits, preferences and privacy destinations; driver Home/Requests/Earnings/Safety/Account plus application, vehicles/documents, trip history, support, notifications and privacy; admin Overview/Trips/Drivers/Safety/Support plus refunds, service areas, launch readiness, driver protection, disputes and security.
+- This is a static source audit only. It does not prove every panel is visible in every role, that backend actions succeed, or that mobile/device journeys pass.
+- No GitHub Actions push workflow run was returned for head commit `e190ca56089c7b770484a63c40c999438aa44543`. Do not report the latest navigation/auth changes as CI-verified.
+- Full end-to-end passenger and driver workflows, admin permission checks, responsive/device testing, payment reconciliation and operational launch gates remain open until evidence is recorded here.
+
+Implementation rule: finish each existing domain against its acceptance criteria, record the exact tests and evidence, and keep unavailable or unapproved services visibly gated. A directory entry, mock panel, or documented feature is not a completed working feature.
+
+## Admin navigation implementation — 27 December 2026
+- Expanded the admin workspace More menu to expose driver applications, driver documents, vehicle verification, safety reports, refunds, service areas, area compliance, FairFare/fuel, launch readiness, driver protection, payment disputes, and access/security.
+- Rechecked all 12 configured admin destinations against the current HTML element IDs; no missing target IDs were found.
+- This verifies navigation target wiring in source only. It does not verify panel permissions, data loading, or admin workflows in a browser/device.
+- Commit: `a42701f8dcddfc8b09d387e8f70c941a03e3af36`.
+
+## Workspace navigation accessibility refinement — 27 December 2026
+- The More trigger now declares the ID of its controlled menu.
+- Secondary navigation selections now receive the same `aria-current="page"` state as primary destinations.
+- Escape closes the open More menu and returns keyboard focus to its trigger.
+- Source recheck: menuHasStableId=true; triggerControlsMenu=true; secondaryButtonsTrackCurrent=true; escapeRestoresFocus=true.
+- This remains source-level validation; screen-reader and physical-device verification are still required.
+- Commit: `fce7e3079a23e2f328f4b28d5d4fe50eaa140e5e`.
+
+## Sign-out refresh race guard — 27 December 2026
+- Added a single-flight guard so repeated sign-out taps cannot start concurrent logout operations.
+- The Supabase `SIGNED_OUT` listener now skips its deferred account refresh while the logout operation is active; `logout()` performs the authoritative refresh once after the sign-out result.
+- Source checks confirmed the guard, listener race check, and finally-block reset are present.
+- This is source-level validation only. Real Supabase sign-out, browser session persistence, and iPhone/Android tap behaviour still require preview/device testing.
+- Commit: `90d7d45f6cc0fe52de062c5c7ec0bcdf49b7d76a`.
+
+## Profile persistence verification refinement — 27 December 2026
+- Profile details now require a fresh read of the canonical `profiles` row after the update response.
+- The save flow compares the persisted user ID, name, phone and avatar URL with the confirmed update result before displaying success.
+- If the fresh read fails or differs, the UI reports that persistence could not be verified rather than claiming the profile was saved.
+- Commit: `707d92b8839cce790b17cb21b3052c593273df87`.
+- This is a source-level safeguard; real Supabase policy behaviour and iPhone/Android refresh persistence still require preview/device testing.
+
+- Profile regression harness models the post-update `profiles` read and includes stale-read and read-failure cases. The test-double gap was corrected in commit `874383a365811c3628d0f6ff36b52296293ec68a`; the latest pull-request profile regression workflow passed.
+
+
+## CI confirmation — 27 December 2026
+- Pull-request head `2744e3f26d32098b0a304ef799ab0d32209523c0` completed all 10 configured pull-request workflows successfully.
+- Passing checks: unified account regression; profile-save refresh regression; driver application review feedback; driver application rejection reasons; AI booking context regression; Admin Control Tower recovery visibility; inline JavaScript syntax; single-session validation; refund submission reconciliation recovery; support case triage security regression.
+- This confirms those automated checks only. It does not replace live Supabase, browser, iPhone/Android, operational, payment-provider or end-to-end dispatch verification.
+- PR #136 remains open and draft. No production deployment, production database mutation, or live payment/payout activation was performed.
+
+
+## Latest branch-head CI confirmation — 27 December 2026
+- Commit `d633f3bf62d4ff8809919ede1202409a5b82d126` completed all 10 configured pull-request workflows successfully.
+- Passing: profile-save refresh regression; AI booking context regression; single-session validation; driver application rejection reason checks; unified account regression; refund submission reconciliation recovery; driver application review feedback; Admin Control Tower recovery visibility; support case triage security regression; inline JavaScript syntax.
+- This is automated regression evidence only. It does not establish live dispatch, real driver supply, service-area compliance approval, provider payment activation, or manual iPhone/Android journey completion.
+- PR #136 remains open and draft; production remains unchanged.
+
+
+## Workspace accessibility and CI confirmation — 28 December 2026
+- Commit `d729447d01f363bd9ef3e33cd7b20411994cb892` adds 44px disclosure touch targets, visible keyboard focus, compact expanded-summary spacing, and reduced-motion handling for passenger/driver workspace disclosures.
+- Source audit confirmed the disclosure selectors exist in the workspace and the new rules remain inside the stylesheet.
+- All 11 pull-request workflows and the trip-lifecycle push workflow completed successfully for this commit. The 11 PR workflows cover account, profile persistence, driver review/rejection, AI booking context, admin visibility, support security, session validation, refund reconciliation, trip lifecycle, and inline JavaScript syntax.
+- These are automated checks, not a substitute for real iPhone Safari, Android Chrome/WebView, screen-reader, low-bandwidth, or end-to-end user journey testing.
+- PR #136 remains open and draft. No production merge, Cloudflare deployment, production database mutation, or live payment/payout activation was performed.
+
+
+## Passenger/driver payment-history separation and branch CI — 28 December 2026
+
+- Passenger booking history now presents online payment status, amount, refund amount and relevant timestamp as a distinct payment record; refund-request progress is shown separately.
+- The passenger history explicitly states that an online payment record does not confirm driver payout. When no online attempt exists, it does not imply that cash was collected or verified.
+- Driver completed-trip history keeps passenger online-payment status separate from the driver earnings statement. Only Paystack-verified successful transfers count as paid earnings; gross agreed fares remain an activity metric, not take-home income.
+- Added regression assertions for passenger payment states, refund-request separation, cash-payment uncertainty, driver payout separation, and the use of the verified earnings statement.
+- Commit: `ca44c09c5c98730e73d261fb03fb63d2dca2fddb`.
+- CI confirmation: all 18 workflow runs associated with this PR head completed successfully, including passenger payment recovery, refund reconciliation SQL, driver payout settlement, passenger-to-driver trip lifecycle, driver activation readiness, driver application, single-session validation, inline JavaScript syntax, profile persistence, AI booking context, support triage and admin recovery visibility.
+- Automated CI is not a substitute for real Paystack test transactions, Supabase policy verification, physical-device testing or complete passenger/driver journeys.
+- PR #136 remains open and draft. No production deployment, production database mutation, live dispatch or live payment/payout activation was performed.
+
+
+## Driver payout transparency and payment-dispute handling — 28 December 2026
+- Driver earnings now displays reversed payout amounts separately from confirmed net payouts; reversed transfers are not counted as money paid to the driver.
+- Completed-trip payment issue handling now retains the newest dispute per booking, displays existing dispute state, and disables a second report while a case is open, under investigation, or awaiting information. The server-side dispute RPC remains the authoritative duplicate guard.
+- Added a dedicated driver payment-dispute history regression workflow and assertions for newest-case selection, active-state detection, duplicate-report prevention, and status visibility.
+- Commits: `9ccbd22fe2f4efaf90a66a6a18a0253d2997875f` (earnings UI), `c2f815c545e64c04cb531462ca1b89a3619c4b67` (payout checks), `82551364fef2c983cb19e2d34d16682a58653f1b` (dispute UI), `d913980019ee53e2751ee8948a9151cf43c7aa39` (syntax correction), `90a6ae31c6e94e15ae0caa601025906052785fbc` (dispute test), `b200ff9049415ae612ecc9a7119c36aacfa71979` (test assertion correction).
+- Confirmed on latest head at time of update: driver payment-dispute history regression passed; driver payout settlement regression passed. Inline JavaScript syntax and Paystack refund reconciliation SQL checks were still running.
+- A prior dispute-history run exposed a stale test assertion; the assertion was corrected and the rerun passed. An earlier syntax run exposed a duplicate local variable; the duplicate UI block was removed and the corrected revision is under syntax validation.
+- This is source/CI evidence only. Real driver account testing, live support operations, Paystack test transactions and physical-device verification remain outstanding. PR #136 remains open/draft; production remains untouched.
+
+
+## Driver cancellation compensation accuracy and latest CI — 28 December 2026
+- Confirmed the existing compensation migration allows a declined decision to have a null amount and records the decline with `amount = null`; this avoids representing a declined case as a fictional ₦1 payment.
+- Strengthened the driver protection regression to assert the decline path stores null, rejects the old placeholder pattern, and permits null amounts only for declined decisions. The dispute-history workflow now also runs when the compensation migration changes.
+- Commits: `cc8467024191ae63b5586e81f6cc016167033cfb` (regression assertions), `58fdf90c9b91cada8156beb4ed42ebf1d7a14a98` (workflow path coverage).
+- All 18 configured pull-request workflows passed on the preceding head `9806b683769d909922bd93a4c13d333e58755fdf`, including inline JavaScript syntax, Paystack refund reconciliation SQL, driver dispute history, driver payout settlement and trip lifecycle.
+- All 18 configured pull-request workflows then completed successfully on head `58fdf90c9b91cada8156beb4ed42ebf1d7a14a98`, including the strengthened driver cancellation-compensation assertion, inline JavaScript syntax, Paystack refund reconciliation SQL, and the disposable PostgreSQL trip-lifecycle/dispatch integration tests.
+- This remains source/CI evidence only. Real Paystack test transfers, hosted Supabase behaviour and physical-device passenger/driver journeys remain outstanding. PR #136 remains open and draft; production is unchanged.
+
+
+## Paystack initiation ambiguity handling — 28 December 2026
+- Found that the initiation endpoint attempted to record the unsupported transfer status `rejected`, while the verified transfer-event RPC only accepts `pending`, `otp`, `success`, `failed`, and `reversed`.
+- Corrected the uncertain/mismatched provider-response path: it now leaves the claimed reference in `initiating` for manual reconciliation, does not claim a payout failed or succeeded, and avoids retrying a possibly-created transfer.
+- Added a driver-payout regression assertion that rejects the unsupported status and requires the locked reconciliation response.
+- Commits: `047f8418ce89187c5be23d8dcde9be029dd3dae5` (endpoint correction), `048b5486adf84c5930f9296a443440d5dfb80ea2` (regression assertion).
+- Full PR workflow suite has started on `048b5486adf84c5930f9296a443440d5dfb80ea2`; results are pending.
+- This is code-level and CI validation only. No real Paystack transfer was initiated, no database migration was applied to hosted Supabase, and no production deployment or merge occurred.
+
+
+## Read-only recovery for uncertain driver payouts — 28 December 2026
+- Added `admin-reconcile-driver-payout`, an administrator-MFA and active-session-gated Edge Function that verifies the existing Paystack transfer reference using the provider's read-only GET verification endpoint.
+- The reconciliation path checks exact transfer reference, NGN amount/currency, recipient and environment. It records only an independently verified Paystack state through the service-role-only event RPC.
+- It never calls Paystack's transfer-creation endpoint and never automatically retries an uncertain transfer. Unknown/mismatched responses remain locked for manual review.
+- Added an admin queue action for `initiating` and `pending` transfers: **Check Paystack status (no new transfer)**.
+- Added regression checks for admin/MFA gates, read-only provider access, exact match checks, no automatic retry, and admin UI wiring.
+- Commits: `0627d96eb5e0f290dc25eef24cddcb2c10b8afd9` (reconciliation endpoint), `d6dde69eb96f5fa52834b2a98f1dccaf37d40205` (admin UI), `8134f20949d3ed91589206764c7dbec1a336e259` (regression), `bdc40d0d844ee660d10a3aa62af9d9d3e854b104` (workflow path), `a5555af0d96aafb71e3828b1cc4fc89d49738995` (test-source separation correction).
+- CI: all 18 configured pull-request workflows passed on head `a5555af0d96aafb71e3828b1cc4fc89d49738995`, including driver payout safety, inline JavaScript/Edge Function syntax, Paystack refund reconciliation SQL, refund recovery, single-session security and trip-lifecycle PostgreSQL integration.
+- CI is automated source and disposable-database evidence only. Hosted Supabase deployment, Paystack test-account verification and real device workflows remain outstanding. No real transfer was sent; no production database, Cloudflare Pages deployment or live Paystack configuration was changed. PR #136 remains open and unmerged.
+
+
+## Per-market operational readiness visibility — 28 December 2026
+- Extended the MFA-protected launch-readiness snapshot with separate per-city fields for driver/vehicle/FairFare/payout setup and a combined operational-data gate for car rides and motorcycle parcels.
+- A market's combined data gate is true only when its service-directory entry is active, its city/service-mode compliance evidence is complete, and its own city-specific approved driver/vehicle/FairFare/payout setup is ready.
+- Kept the four-market rollout sequential: Ado-Ekiti first, then Akure, Abuja and Lagos. This enhancement does not activate service areas, mark regulatory approval, or override external launch gates.
+- Updated the admin Control Tower to show compliance evidence separately from driver/vehicle/FairFare/payout readiness for each service mode and market.
+- Added a dedicated launch-readiness regression workflow and disposable PostgreSQL integration fixture covering four distinct outcomes: Ado-Ekiti ready in the fixture, Akure missing its own driver/vehicle setup, Abuja inactive, and Lagos missing compliance evidence.
+- The PostgreSQL integration test exposed a brittle whitespace assumption in the migration's guarded function-definition patch. The migration anchor was corrected to avoid indentation dependence, then the migration was successfully applied and verified against disposable PostgreSQL.
+- Commits: `f723e129742925ec0e7381b46b36ab357ae1f237` (migration), `cf83af778c69b40713e32382cd5e5fe22a752e2e` (admin UI), `0f394a9ef2e53768113ef56eae4847c48058195a` (static regression), `a6058358463e0d6749977e44dc7a7ae91233c18b` (PostgreSQL fixture), `339632e472386850a2e74309f65fa273d20000a4` and `670e388677f34f002a035628bf9177369b8b0ff4` (workflow), `e0b82b29320c035f607810bc66e9e0704e21e092` (migration anchor correction).
+- CI: all 20 configured pull-request workflows passed on code head `e0b82b29320c035f607810bc66e9e0704e21e092`, including the new per-market PostgreSQL integration test, existing driver activation and payout safeguards, trip lifecycle, refund reconciliation, session security and inline JavaScript syntax.
+- This validates source and disposable test database behavior only. No hosted Supabase migration was applied, no production records or service-area flags were changed, and no Cloudflare Pages deployment or live payment action occurred. PR #136 remains open and unmerged.
+
+
+## Ado-Ekiti motorcycle pilot readiness scope — 28 December 2026
+- Corrected the top-level `pilot_motorcycle_parcel_ready` snapshot so it also requires a motorcycle driver/vehicle/FairFare/payout setup specifically in Ado-Ekiti, not merely an approved motorcycle elsewhere.
+- Dispatch gates were already city-specific; this closes the mismatch in the admin launch-readiness summary.
+- Added a disposable PostgreSQL regression fixture proving an otherwise ready Abuja motorcycle driver cannot make the Ado-Ekiti pilot appear ready.
+- Initial test-fixture formatting mismatch was corrected; the final per-market launch-readiness workflow passed on the current PR head.
+- No production Supabase migration was applied and no service was activated. PR #136 remains open and unmerged.
+
+
+## Non-waivable city/service safety controls — 28 December 2026
+- Tightened the city/service compliance register: only `legal_authority` and `local_permits` may be recorded as `not_required`, and only with a documented reason.
+- Insurance/liability, driver verification, vehicle roadworthiness, safety plan, emergency response and customer support require an `approved` status with evidence; administrators cannot waive these through the compliance RPC.
+- The readiness snapshot independently rejects legacy/directly inserted `not_required` values for core controls, so old records cannot bypass dispatch gating.
+- The admin form disables the not-required choice for core controls and explains the mandatory evidence rule. Server-side enforcement remains authoritative.
+- Added disposable PostgreSQL integration coverage for allowed legal/permit exceptions, rejected insurance waiver attempts, and legacy snapshot rejection; added UI/source regression checks and a dedicated workflow.
+- Commits: `36d5167222e20de772a51eddb7107dbbca3dfd40` (migration), `ca0e955bbbc55ae753407e463cf8e7f0de55d29c` (admin UI), `9e54c7389ce03d0f877f4c3f8bd062d0a60ee5de` / `e89eb7373852a3058f472af7f0aeaad8571ee032` / `0ca72bfa6aa36a4ec251fc0c1c09e62a061b27f6` (integration fixture), `3a5767d3cb48c2caf34c36210a5f81d362add240` (source regression), `6c0172e86722f419a3ebee085bf2cd42b3b8defb` (workflow).
+- No production database change or deployment was performed. The migration remains pending review and explicit approval.
+- Verification update: the first disposable PostgreSQL run exposed a missing `anon` role in the test fixture, not a product migration defect. The fixture now creates the Supabase roles explicitly; the dedicated core-service-controls workflow passed on `50723c25b4cd705982a253634b00b8627c72a724`. The preceding 20 product workflows passed on the implementation revision; the only follow-up was this isolated test-fixture correction.
