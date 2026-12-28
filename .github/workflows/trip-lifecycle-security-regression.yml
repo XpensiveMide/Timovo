@@ -7,6 +7,8 @@ on:
       - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
       - "supabase/tests/check_trip_lifecycle_security.py"
       - "supabase/tests/trip_lifecycle_fixture.sql"
+      - "supabase/tests/dispatch_compliance_trigger_integration.sql"
+      - "supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql"
       - "supabase/tests/trip_lifecycle_integration.sql"
       - "scripts/test_trip_lifecycle_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
@@ -18,6 +20,8 @@ on:
       - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
       - "supabase/tests/check_trip_lifecycle_security.py"
       - "supabase/tests/trip_lifecycle_fixture.sql"
+      - "supabase/tests/dispatch_compliance_trigger_integration.sql"
+      - "supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql"
       - "supabase/tests/trip_lifecycle_integration.sql"
       - "scripts/test_trip_lifecycle_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
@@ -64,3 +68,6 @@ jobs:
         run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214060000_trip_pickup_verification_pin.sql
       - name: Run passenger and driver database integration tests
         run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_integration.sql
+
+      - name: Verify unapproved dispatch fails closed using actual database triggers
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/dispatch_compliance_trigger_integration.sql
