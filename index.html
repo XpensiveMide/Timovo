@@ -5044,6 +5044,32 @@ body[data-workspace-role="driver"] #driverAvailability button{min-height:48px}
 body[data-workspace-role="driver"] #driverOpenBookings:not(:empty){background:white;border-radius:16px;padding:14px!important}
 @media(max-width:380px){body[data-workspace-role="passenger"] #roleDashboardWorkspace #services .service b{font-size:11px!important}}
 </style>
+<style id="timovo-reference-home-polish">
+#timovoWorkspaceHome{padding:0!important;margin:0 0 12px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#timovoReferenceBrand{display:flex;align-items:center;gap:11px;margin:0 0 22px}
+#timovoReferenceBrand .timovo-brand-mark{width:54px;height:54px;border-radius:15px;background:#193f35;color:white;display:grid;place-items:center;font-size:29px;font-weight:800;flex:none}
+#timovoReferenceBrand .timovo-brand-name{display:block;font-size:20px;font-weight:800;line-height:1.15;color:#111}
+#timovoReferenceBrand .timovo-brand-role{display:block;font-size:16px;color:#626762;margin-top:3px}
+#timovoReferenceBrand button{margin-left:auto;border:0;background:transparent;color:#254b3e;padding:8px}
+#timovoReferenceBrand button svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2}
+#timovoWorkspaceTitle{font-size:29px!important;line-height:1.12!important;letter-spacing:-.8px!important;margin:0 0 16px!important;color:#101310!important}
+#timovoWorkspaceDescription,#timovoWorkspaceHome>.timovo-workspace-eyebrow,.timovo-workspace-actions{display:none!important}
+#roleDashboardWorkspace #services .service-photo{display:none!important}
+#roleDashboardWorkspace #services .service{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:#fff!important;border:0!important;border-radius:15px!important;min-height:90px!important;padding:12px 8px!important;box-shadow:none!important}
+#roleDashboardWorkspace #services .service .timovo-icon{display:block!important}
+#roleDashboardWorkspace #services .service b{font-size:14px!important;line-height:1.2!important;font-weight:650!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
+body[data-workspace-role="driver"] #driverDashboard{display:flex!important;flex-direction:column!important;gap:12px!important}
+body[data-workspace-role="driver"] #driverDashboard>.driver-dashboard-heading{display:none!important}
+body[data-workspace-role="driver"] #driverAvailability{order:1!important}
+body[data-workspace-role="driver"] #driverOpenBookings{order:2!important}
+body[data-workspace-role="driver"] #driverActiveTrips{order:3!important}
+body[data-workspace-role="driver"] #driverWeeklyGoals{order:4!important}
+body[data-workspace-role="driver"] #driverApplication{order:5!important}
+body[data-workspace-role="driver"] #driverVehicles{order:6!important}
+body[data-workspace-role="driver"] #driverDemandInsights{order:7!important}
+body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
+@media(max-width:560px){#timovoWorkspaceHome{padding:4px 0!important}#timovoReferenceBrand .timovo-brand-mark{width:48px;height:48px}#timovoWorkspaceTitle{font-size:28px!important}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -6746,6 +6772,20 @@ function initTimovoReferenceHome(){
   });
   document.getElementById("loggedIn")?.appendChild(nav);
  }
+ const title=document.getElementById("timovoWorkspaceTitle");
+ if(title)title.textContent=window.timovoAccountRole==="passenger"?"Where to?":window.timovoAccountRole==="driver"?"Driver home":"Operations";
+ const home=document.getElementById("timovoWorkspaceHome");
+ if(home&&!document.getElementById("timovoReferenceBrand")){
+  const brand=document.createElement("div");brand.id="timovoReferenceBrand";
+  brand.innerHTML='<span class="timovo-brand-mark" aria-hidden="true">T</span><span><span class="timovo-brand-name">TIMOVO</span><span class="timovo-brand-role">'+(window.timovoAccountRole==="driver"?"Driver":window.timovoAccountRole==="passenger"?"Passenger":"Administrator")+'</span></span><button type="button" aria-label="Open account" onclick="openAccountSection(\'profilePanel\')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>';
+  home.prepend(brand);
+ }
+ const serviceLabels={ride:"Ride",express:"Express",logistics:"Logistics",executive:"Executive",business:"Business"};
+ document.querySelectorAll("#roleDashboardWorkspace #services .service").forEach(item=>{
+  const label=item.querySelector("b"),key=item.dataset.service;
+  if(label&&serviceLabels[key])label.textContent=serviceLabels[key];
+ });
+
  const nav=document.getElementById("timovoMobileNav");
  const sync=()=>{
   const role=window.timovoAccountRole;
