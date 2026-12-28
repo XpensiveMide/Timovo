@@ -1,0 +1,20 @@
+name: TIMOVO per-market launch readiness regression
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/**"
+      - "scripts/test_launch_readiness.mjs"
+      - ".github/workflows/launch-readiness-regression.yml"
+permissions:
+  contents: read
+jobs:
+  launch-readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify launch gates and market-by-market operational status
+        run: node scripts/test_launch_readiness.mjs
