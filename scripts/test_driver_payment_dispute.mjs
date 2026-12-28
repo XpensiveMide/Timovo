@@ -46,6 +46,9 @@ const compensationAdmin=readFileSync("supabase/migrations/20261223041000_admin_l
 for(const part of ["create table if not exists public.driver_cancellation_compensations","unique references public.driver_cancellation_reviews","administrator mfa required","decision_status='approved'","only verified payment webhook may record compensation","to service_role"])
  assert.ok(compensation.includes(part),"Missing cancellation compensation ledger safeguard: "+part);
 assert.ok(compensationFix.includes("decision_status='declined' and amount is null"),"Declined decisions must not create a fake amount.");
+assert.ok(compensationFix.includes("v_review.driver_id,null,'declined'"),"Declined decisions must store a null amount rather than a placeholder.");
+assert.ok(!compensationFix.includes("v_review.driver_id,1,'declined'"),"Declined decisions must never store a fake NGN 1 amount.");
+assert.ok(compensationFix.includes("alter column amount drop not null"),"The compensation ledger must permit an absent amount for declined decisions.");
 assert.ok(compensationAdmin.includes("coalesce(auth.jwt()->>'aal','aal1')<>'aal2'"),"Admin compensation history must require MFA.");
 assert.ok(compensationAdmin.includes("admin_list_driver_cancellation_compensations"),"Admin compensation history RPC is missing.");
 assert.ok(app.includes('db.rpc("admin_decide_driver_cancellation_compensation"'),"Admin dashboard must save audited compensation decisions.");
