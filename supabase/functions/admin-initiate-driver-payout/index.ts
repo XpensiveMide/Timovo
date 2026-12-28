@@ -39,8 +39,10 @@ Deno.serve(async(req:Request)=>{
  if(!transferResponse)return reply({status:"initiating",message:"Paystack response timed out. This reference is locked against duplicate initiation; reconcile it in Paystack before retrying."},202,origin);
  const provider=await transferResponse.json().catch(()=>({}));
  if(!transferResponse.ok||provider.status!==true||provider.data?.reference!==transfer.reference||Number(provider.data?.amount)!==Number(transfer.amount_kobo)||provider.data?.currency!=="NGN"){
-  await admin.rpc("record_paystack_driver_transfer_event",{p_reference:transfer.reference,p_status:"rejected",p_transfer_code:String(provider.data?.transfer_code??""),p_verified_at:new Date().toISOString(),p_failure_reason:String(provider.message??"Paystack rejected transfer").slice(0,500)});
-  return reply({error:"Paystack rejected the transfer request. No paid status was recorded.",providerMessage:String(provider.message??"Transfer rejected")},502,origin);
+  // The provider response did not prove whether a transfer was created.
+  // Keep the claimed reference locked for manual reconciliation; do not send
+  // an unsupported status to the verified-event RPC or risk a duplicate retry.
+  return reply({status:"initiating",error:"Paystack did not return a verifiable matching transfer response. This reference remains locked for manual reconciliation; no paid status was recorded.",providerMessage:String(provider.message??"Transfer response could not be verified")},202,origin);
  }
  const verifyResponse=await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(transfer.reference)}`,{headers:{Authorization:`Bearer ${paystack}`},signal:AbortSignal.timeout(10000)}).catch(()=>null);
  if(!verifyResponse)return reply({status:"initiating",message:"Paystack accepted the transfer but verification timed out. The reference is locked; reconcile it in Paystack before retrying."},202,origin);
