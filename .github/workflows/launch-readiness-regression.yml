@@ -4,6 +4,7 @@ on:
     paths:
       - "index.html"
       - "supabase/migrations/**"
+      - "supabase/tests/launch_readiness_market_details_test.sql"
       - "scripts/test_launch_readiness.mjs"
       - ".github/workflows/launch-readiness-regression.yml"
 permissions:
