@@ -3,6 +3,8 @@ name: TIMOVO passenger payment recovery regression
 on:
   pull_request:
     paths:
+      - "index.html"
+      - "index.html"
       - "supabase/functions/trip-payment-checkout/**"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/paystack-webhook/**"
