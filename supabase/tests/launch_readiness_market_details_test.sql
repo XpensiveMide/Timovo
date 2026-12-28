@@ -83,7 +83,7 @@ returns jsonb language plpgsql security definer set search_path='' as $function$
 declare
  v_parcel_pilot_ready boolean:=true;
 begin
- return jsonb_build_object('pilot_motorcycle_parcel_ready',v_parcel_pilot_ready);
+  return jsonb_build_object('pilot_motorcycle_parcel_ready',v_parcel_pilot_ready);
 end;
 $function$;
 
