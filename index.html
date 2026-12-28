@@ -5158,6 +5158,52 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
  #driverDashboard>details>summary{min-height:42px;padding:11px!important}
 }
 </style>
+<style id="timovo-passenger-booking-compact-v4">
+/* Keep the passenger booking form practical, readable and compact without removing any fields or safety guidance. */
+#roleDashboardWorkspace>.panel:has(>#formTitle){
+ padding:16px!important;border-radius:16px!important
+}
+#roleDashboardWorkspace #bookingForm{display:flex!important;flex-direction:column!important;gap:8px!important}
+#roleDashboardWorkspace #bookingForm .field{margin:0!important;min-width:0}
+#roleDashboardWorkspace #bookingForm label{
+ display:block!important;margin:0!important;font-size:9px!important;
+ letter-spacing:.07em!important;line-height:1.35!important
+}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select,
+#roleDashboardWorkspace #bookingForm textarea{
+ min-height:42px!important;margin-top:5px!important;padding:10px 11px!important;
+ border-radius:10px!important;font-size:13px!important
+}
+#roleDashboardWorkspace #bookingForm .muted{
+ margin:5px 0 0!important;font-size:10px!important;line-height:1.4!important
+}
+#roleDashboardWorkspace #bookingForm .row{gap:8px!important}
+#roleDashboardWorkspace #bookingForm button{
+ min-height:40px!important;padding:9px 11px!important;font-size:11px!important;
+ border-radius:10px!important
+}
+#roleDashboardWorkspace #bookingForm button[type="submit"]{
+ min-height:48px!important;background:#214d3d!important;color:#fff!important;
+ box-shadow:0 5px 14px rgba(33,77,61,.14)!important;font-size:13px!important;
+ font-weight:800!important
+}
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming{
+ margin-top:4px!important;padding:10px 11px!important;border-radius:11px!important;
+ font-size:10px!important;line-height:1.45!important
+}
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming ul{
+ margin:6px 0;padding-left:17px!important
+}
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming li{margin:3px 0!important}
+#roleDashboardWorkspace #bookingForm #journeyOptions{margin:4px 0!important;padding:9px!important;font-size:10px!important}
+@media(max-width:420px){
+ #roleDashboardWorkspace>.panel:has(>#formTitle){padding:13px!important}
+ #roleDashboardWorkspace #bookingForm .row{gap:7px!important}
+ #roleDashboardWorkspace #bookingForm input,
+ #roleDashboardWorkspace #bookingForm select{font-size:12px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
