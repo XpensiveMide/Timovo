@@ -296,3 +296,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - All 18 configured pull-request workflows passed on the preceding head `9806b683769d909922bd93a4c13d333e58755fdf`, including inline JavaScript syntax, Paystack refund reconciliation SQL, driver dispute history, driver payout settlement and trip lifecycle.
 - All 18 configured pull-request workflows then completed successfully on head `58fdf90c9b91cada8156beb4ed42ebf1d7a14a98`, including the strengthened driver cancellation-compensation assertion, inline JavaScript syntax, Paystack refund reconciliation SQL, and the disposable PostgreSQL trip-lifecycle/dispatch integration tests.
 - This remains source/CI evidence only. Real Paystack test transfers, hosted Supabase behaviour and physical-device passenger/driver journeys remain outstanding. PR #136 remains open and draft; production is unchanged.
+
+
+## Paystack initiation ambiguity handling — 28 December 2026
+- Found that the initiation endpoint attempted to record the unsupported transfer status `rejected`, while the verified transfer-event RPC only accepts `pending`, `otp`, `success`, `failed`, and `reversed`.
+- Corrected the uncertain/mismatched provider-response path: it now leaves the claimed reference in `initiating` for manual reconciliation, does not claim a payout failed or succeeded, and avoids retrying a possibly-created transfer.
+- Added a driver-payout regression assertion that rejects the unsupported status and requires the locked reconciliation response.
+- Commits: `047f8418ce89187c5be23d8dcde9be029dd3dae5` (endpoint correction), `048b5486adf84c5930f9296a443440d5dfb80ea2` (regression assertion).
+- Full PR workflow suite has started on `048b5486adf84c5930f9296a443440d5dfb80ea2`; results are pending.
+- This is code-level and CI validation only. No real Paystack transfer was initiated, no database migration was applied to hosted Supabase, and no production deployment or merge occurred.
