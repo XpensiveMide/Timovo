@@ -25,6 +25,7 @@ checks={
  "transfer endpoint rechecks completed booking and passenger payment": "booking.status!==\"completed\"" in init and "payment.status!==\"succeeded\"" in init and "amount_refunded" in init,
  "Paystack transfer initiation is locked after claim": "admin_claim_driver_payout_transfer" in init and "claimed.status!==\"initiating\"" in init,
  "Paystack response must match reference amount currency and recipient": "tx?.reference!==transfer.reference" in init and "tx?.recipient?.recipient_code!==recipient.recipient_code" in init and "tx?.currency!==\"NGN\"" in init,
+ "unverifiable initiation response stays locked without unsupported status": "p_status:\"rejected\"" not in init and "remains locked for manual reconciliation" in init and "status:\"initiating\"" in init,
  "live transfer initiation is not assumed from a queued request": "No transfer was initiated" in init and "manual reconciliation" in init,
  "OTP finalization requires admin MFA queue": "admin_list_driver_payout_transfers" in finalize and "row.status!==\"otp\"" in finalize,
  "OTP payout is independently verified with Paystack": "transfer/finalize_transfer" in finalize and "transfer/verify/" in finalize,
