@@ -4,6 +4,7 @@ on:
     paths:
       - "index.html"
       - "supabase/migrations/20261223024500_driver_payment_dispute_intake.sql"
+      - "supabase/migrations/20261223040500_fix_declined_compensation_amount.sql"
       - "scripts/test_driver_payment_dispute.mjs"
       - ".github/workflows/driver-payment-dispute-history.yml"
 permissions:
