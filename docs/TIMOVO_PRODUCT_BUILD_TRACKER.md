@@ -265,3 +265,15 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - All 11 pull-request workflows and the trip-lifecycle push workflow completed successfully for this commit. The 11 PR workflows cover account, profile persistence, driver review/rejection, AI booking context, admin visibility, support security, session validation, refund reconciliation, trip lifecycle, and inline JavaScript syntax.
 - These are automated checks, not a substitute for real iPhone Safari, Android Chrome/WebView, screen-reader, low-bandwidth, or end-to-end user journey testing.
 - PR #136 remains open and draft. No production merge, Cloudflare deployment, production database mutation, or live payment/payout activation was performed.
+
+
+## Passenger/driver payment-history separation and branch CI — 28 December 2026
+
+- Passenger booking history now presents online payment status, amount, refund amount and relevant timestamp as a distinct payment record; refund-request progress is shown separately.
+- The passenger history explicitly states that an online payment record does not confirm driver payout. When no online attempt exists, it does not imply that cash was collected or verified.
+- Driver completed-trip history keeps passenger online-payment status separate from the driver earnings statement. Only Paystack-verified successful transfers count as paid earnings; gross agreed fares remain an activity metric, not take-home income.
+- Added regression assertions for passenger payment states, refund-request separation, cash-payment uncertainty, driver payout separation, and the use of the verified earnings statement.
+- Commit: `ca44c09c5c98730e73d261fb03fb63d2dca2fddb`.
+- CI confirmation: all 18 workflow runs associated with this PR head completed successfully, including passenger payment recovery, refund reconciliation SQL, driver payout settlement, passenger-to-driver trip lifecycle, driver activation readiness, driver application, single-session validation, inline JavaScript syntax, profile persistence, AI booking context, support triage and admin recovery visibility.
+- Automated CI is not a substitute for real Paystack test transactions, Supabase policy verification, physical-device testing or complete passenger/driver journeys.
+- PR #136 remains open and draft. No production deployment, production database mutation, live dispatch or live payment/payout activation was performed.
