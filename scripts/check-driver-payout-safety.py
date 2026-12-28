@@ -8,6 +8,8 @@ init=Path("supabase/functions/admin-initiate-driver-payout/index.ts").read_text(
 finalize=Path("supabase/functions/admin-finalize-driver-payout/index.ts").read_text()
 webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
 ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
+statement=Path("supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql").read_text()
+app=Path("index.html").read_text()
 checks={
  "payout preparation requires an active TIMOVO session": "private.timovo_session_is_active()" in prepare,
  "payout preparation requires administrator MFA": "Administrator MFA required" in prepare and "aal2" in prepare,
@@ -32,6 +34,8 @@ checks={
  "duplicate successful webhooks are idempotent": "if exists(select 1 from public.driver_payout_ledger l" in reconcile and "return;" in reconcile,
  "reversal creates a separate audit record": "insert into public.driver_payout_reversals" in reconcile and "provider_status='reversed'" in reconcile,
  "payout ledger is readable only by owner or admin": "driver_reads_own_payout_ledger" in ledger and "admin_reads_payout_ledger" in ledger,
+ "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
+ "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
 failed=[]
 for label,ok in checks.items():
