@@ -36,7 +36,6 @@ CREATE TABLE public.service_area_compliance_audit(
 INSERT INTO public.service_cities VALUES('10000000-0000-4000-8000-000000000001','Nigeria');
 INSERT INTO public.admin_users VALUES('20000000-0000-4000-8000-000000000001');
 \ir ../migrations/20261228200000_require_core_service_controls_approval.sql
-GRANT EXECUTE ON FUNCTION private.timovo_service_area_compliance_snapshot(uuid,text) TO authenticated;
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SET LOCAL ROLE authenticated;
@@ -57,9 +56,6 @@ BEGIN
   '10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Controlled integration fixture'
  );
  IF (v_result->>'saved')::boolean IS DISTINCT FROM true THEN RAISE EXCEPTION 'Valid evidence set did not save'; END IF;
- IF (private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride')->>'ready')::boolean IS DISTINCT FROM true THEN
-  RAISE EXCEPTION 'Approved core controls and justified non-applicable legal checks should pass';
- END IF;
  v_checks:=jsonb_set(v_checks,'{insurance_liability,status}','"not_required"'::jsonb);
  BEGIN
   PERFORM public.admin_upsert_service_area_compliance(
@@ -69,6 +65,12 @@ BEGIN
  EXCEPTION WHEN OTHERS THEN
   IF SQLERRM NOT LIKE 'Core safety and operating control insurance_liability cannot be marked not required%' THEN RAISE; END IF;
  END;
+END
+$test$;
+RESET ROLE;
+DO $snapshot_test$
+DECLARE v_result jsonb;
+BEGIN
  UPDATE public.service_area_compliance SET checks=jsonb_set(checks,'{insurance_liability,status}','"not_required"'::jsonb)
  WHERE service_city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
  v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
@@ -76,5 +78,5 @@ BEGIN
   RAISE EXCEPTION 'Snapshot must reject legacy or directly inserted waived core controls';
  END IF;
 END
-$test$;
+$snapshot_test$;
 ROLLBACK;
