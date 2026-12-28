@@ -257,3 +257,11 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Passing: profile-save refresh regression; AI booking context regression; single-session validation; driver application rejection reason checks; unified account regression; refund submission reconciliation recovery; driver application review feedback; Admin Control Tower recovery visibility; support case triage security regression; inline JavaScript syntax.
 - This is automated regression evidence only. It does not establish live dispatch, real driver supply, service-area compliance approval, provider payment activation, or manual iPhone/Android journey completion.
 - PR #136 remains open and draft; production remains unchanged.
+
+
+## Workspace accessibility and CI confirmation — 28 December 2026
+- Commit `d729447d01f363bd9ef3e33cd7b20411994cb892` adds 44px disclosure touch targets, visible keyboard focus, compact expanded-summary spacing, and reduced-motion handling for passenger/driver workspace disclosures.
+- Source audit confirmed the disclosure selectors exist in the workspace and the new rules remain inside the stylesheet.
+- All 11 pull-request workflows and the trip-lifecycle push workflow completed successfully for this commit. The 11 PR workflows cover account, profile persistence, driver review/rejection, AI booking context, admin visibility, support security, session validation, refund reconciliation, trip lifecycle, and inline JavaScript syntax.
+- These are automated checks, not a substitute for real iPhone Safari, Android Chrome/WebView, screen-reader, low-bandwidth, or end-to-end user journey testing.
+- PR #136 remains open and draft. No production merge, Cloudflare deployment, production database mutation, or live payment/payout activation was performed.
