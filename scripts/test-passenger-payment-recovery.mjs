@@ -67,6 +67,33 @@ assert.match(returnFlow, /cleanPaymentReturnUrl/);
 assert.match(returnFlow, /paymentUserId/);
 assert.match(returnFlow, /loadBookings/);
 
+// Passenger booking history must show online payment state and refund-request
+// state separately, and must never imply that passenger payment equals driver payout.
+const passengerHistoryStart = app.indexOf('const paymentLine=document.createElement("section")');
+const passengerHistoryEnd = app.indexOf('div.appendChild(paymentLine);', passengerHistoryStart);
+assert.ok(passengerHistoryStart >= 0 && passengerHistoryEnd > passengerHistoryStart, "passenger payment history panel must exist");
+const passengerHistory = app.slice(passengerHistoryStart, passengerHistoryEnd + 40);
+for (const state of ["succeeded", "partially_refunded", "refunded", "created", "pending", "failed", "cancelled", "abandoned", "reversed"]) {
+  assert.ok(passengerHistory.includes(state), "passenger history missing payment state " + state);
+}
+assert.match(passengerHistory, /Passenger payment record only; it does not confirm driver payout/);
+assert.match(passengerHistory, /No online payment attempt is recorded/);
+assert.match(passengerHistory, /Cash collection and driver payout are not confirmed/);
+assert.match(passengerHistory, /Refund request:/);
+
+// Driver earnings remain sourced from the verified earnings RPC, not passenger
+// checkout attempts or gross agreed-fare activity totals.
+const driverHistoryStart = app.indexOf('async function loadDriverCompletedTrips(){');
+const driverHistoryEnd = app.indexOf('async function ', driverHistoryStart + 40);
+assert.ok(driverHistoryStart >= 0 && driverHistoryEnd > driverHistoryStart, "driver completed-trip history must exist");
+const driverHistory = app.slice(driverHistoryStart, driverHistoryEnd);
+assert.match(driverHistory, /driver_get_my_earnings_statement/);
+assert.match(driverHistory, /Only Paystack-verified successful transfers count as paid earnings/);
+assert.match(driverHistory, /NET PAYOUTS CONFIRMED/);
+assert.match(driverHistory, /This is an activity summary, not a payout statement/);
+assert.match(driverHistory, /driver_get_my_completed_trip_payment_statuses/);
+assert.doesNotMatch(driverHistory, /trip_payment_attempts/);
+
 // Database uniqueness and reconciliation are required safety boundaries.
 assert.match(migrations, /trip_payment_attempts_one_open_paystack_per_booking/);
 assert.match(migrations, /record_verified_paystack_success/);
