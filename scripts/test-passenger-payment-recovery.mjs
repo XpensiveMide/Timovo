@@ -44,7 +44,7 @@ assert.match(status, /Do not pay again/);
 
 assert.match(status, /attempt\.status === "failed" \|\| attempt\.status === "cancelled"/);
 assert.match(status, /return reply\(\{ status: attempt\.status, reference \}, 200, origin\)/);
-\n// A delayed success webhook may recover a locally failed attempt, but only
+// A delayed success webhook may recover a locally failed attempt, but only
 // after a fresh Paystack verification of reference, amount, currency and booking.
 assert.match(webhook, /\["pending", "failed"\]\.includes\(attempt\.status\)/);
 assert.match(webhook, /tx\?\.status !== "success"/);
