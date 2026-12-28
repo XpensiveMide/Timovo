@@ -18729,7 +18729,7 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
  function revealTarget(targetId){
   const target=document.getElementById(targetId);
   if(!target){const status=document.getElementById("authMessage");if(status)status.textContent="This section is temporarily unavailable. Your account is unchanged.";return false;}
-  const role=window.timovoAccountRole;
+  const role=document.body.getAttribute("data-workspace-role")||window.timovoAccountRole;
   if(role==="driver"&&["driverOpenBookings","driverWeeklyGoals","driverApplicationEntry","driverVehicles","driverCompletedTrips"].includes(targetId)){
    document.getElementById("driverDashboard")?.classList.remove("hidden");
    /* Secondary driver tools live in collapsed groups; open their parent before scrolling. */
@@ -18747,10 +18747,10 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
   return true;
  }
  function navigate(item,button){
-  const role=window.timovoAccountRole;
+  const role=document.body.getAttribute("data-workspace-role")||window.timovoAccountRole;
   if(!role||!document.body.classList.contains("timovo-signed-in"))return;
   if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
-   document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+   document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
    const status=document.getElementById("adminMessage");if(status)status.textContent="Complete administrator two-step verification before opening this section.";
    return;
   }
