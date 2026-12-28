@@ -21,7 +21,7 @@ assert.match(checkout, /booking\.currency !== "NGN"/);
 // outcome is unknown. Age alone must never release a pending Paystack attempt.
 assert.match(checkout, /existingPending\?\.checkout_url/);
 assert.match(checkout, /Never expire a pending payment locally based only on age/);
-assert.match(checkout, /Your previous payment is still being prepared/);
+assert.match(checkout, /A payment attempt is already being prepared/);
 assert.match(checkout, /No second checkout was started/);
 assert.match(checkout, /Idempotency-Key/);
 assert.match(checkout, /trip_payment_attempts_one_open_paystack_per_booking|recovered/);
