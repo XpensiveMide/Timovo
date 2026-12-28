@@ -328,3 +328,11 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Commits: `f723e129742925ec0e7381b46b36ab357ae1f237` (migration), `cf83af778c69b40713e32382cd5e5fe22a752e2e` (admin UI), `0f394a9ef2e53768113ef56eae4847c48058195a` (static regression), `a6058358463e0d6749977e44dc7a7ae91233c18b` (PostgreSQL fixture), `339632e472386850a2e74309f65fa273d20000a4` and `670e388677f34f002a035628bf9177369b8b0ff4` (workflow), `e0b82b29320c035f607810bc66e9e0704e21e092` (migration anchor correction).
 - CI: all 20 configured pull-request workflows passed on code head `e0b82b29320c035f607810bc66e9e0704e21e092`, including the new per-market PostgreSQL integration test, existing driver activation and payout safeguards, trip lifecycle, refund reconciliation, session security and inline JavaScript syntax.
 - This validates source and disposable test database behavior only. No hosted Supabase migration was applied, no production records or service-area flags were changed, and no Cloudflare Pages deployment or live payment action occurred. PR #136 remains open and unmerged.
+
+
+## Ado-Ekiti motorcycle pilot readiness scope — 28 December 2026
+- Corrected the top-level `pilot_motorcycle_parcel_ready` snapshot so it also requires a motorcycle driver/vehicle/FairFare/payout setup specifically in Ado-Ekiti, not merely an approved motorcycle elsewhere.
+- Dispatch gates were already city-specific; this closes the mismatch in the admin launch-readiness summary.
+- Added a disposable PostgreSQL regression fixture proving an otherwise ready Abuja motorcycle driver cannot make the Ado-Ekiti pilot appear ready.
+- Initial test-fixture formatting mismatch was corrected; the final per-market launch-readiness workflow passed on the current PR head.
+- No production Supabase migration was applied and no service was activated. PR #136 remains open and unmerged.
