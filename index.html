@@ -10814,26 +10814,62 @@ async function verifyReturnedPayment(){
  const paymentUserId=currentUser?.id||null;
  const paymentRole=window.timovoAccountRole||null;
  const isPaymentReturnCurrent=()=>!!paymentUserId&&paymentRole==="passenger"&&currentUser?.id===paymentUserId&&window.timovoAccountRole===paymentRole;
- if(!reference){if(paymentRole==="passenger")message("bookingMessage","You returned from Paystack, but no payment reference was provided. Refresh bookings to check the latest payment status.");return;}
- if(!paymentUserId||paymentRole!=="passenger"){if(!paymentUserId)message("bookingMessage","Sign in to the passenger account linked to this payment.");return;}
- message("bookingMessage","Verifying your payment securely with Paystack…");
+ const cleanPaymentReturnUrl=()=>{
+  params.delete("payment");params.delete("reference");params.delete("trxref");
+  const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;
+  window.history.replaceState({},document.title,cleanUrl);
+ };
+ if(!reference){if(paymentRole==="passenger")message("bookingMessage","You returned from Paystack, but no payment reference was provided. Open My bookings and refresh to check the latest payment status.");return;}
+ if(!paymentUserId||paymentRole!=="passenger"){if(!paymentUserId)message("bookingMessage","Sign in to the passenger account linked to this payment. TIMOVO will not display another account's payment details.");return;}
+ message("bookingMessage","Checking your Paystack payment securely…");
  try{
   const {data,error}=await db.functions.invoke("trip-payment-status",{body:{reference}});
   if(!isPaymentReturnCurrent())return;
-  if(error){message("bookingMessage","We could not verify this payment automatically. It will not be marked paid until Paystack confirms it. Refresh bookings in a moment.");return;}
-  if(data?.status==="succeeded"){
-   message("bookingMessage","Payment verified successfully. Your TIMOVO booking has been updated.");
+  if(error){
+   message("bookingMessage","We could not confirm the payment status yet. No payment is marked as successful. Do not pay again; refresh My bookings shortly or contact TIMOVO support.");
+   await loadBookings();
+   return;
+  }
+  const state=String(data?.status||"pending").toLowerCase();
+  if(state==="succeeded"){
+   message("bookingMessage","Payment successful — Paystack has verified it and your TIMOVO booking is being refreshed.");
    await loadBookings();
    if(!isPaymentReturnCurrent())return;
-   params.delete("payment");params.delete("reference");params.delete("trxref");
-   const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;
-   window.history.replaceState({},document.title,cleanUrl);
-  }else{
-   message("bookingMessage","Paystack has not confirmed a successful payment yet. Do not pay again immediately; refresh bookings and check the status first.");
-   await loadBookings();
+   cleanPaymentReturnUrl();
+   return;
   }
+  if(state==="partially_refunded"){
+   message("bookingMessage","Your payment was successful and a partial refund is recorded. Check the booking payment details for the latest balance.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  if(state==="refunded"){
+   message("bookingMessage","This payment has been refunded. Your booking payment record is being refreshed.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  if(state==="failed"||state==="abandoned"){
+   message("bookingMessage","Paystack confirms this payment did not complete. No successful payment was recorded. You can return to the booking and start a new checkout.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  if(state==="cancelled"){
+   message("bookingMessage","The checkout was cancelled. No successful payment is recorded. Check My bookings before starting another checkout.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  message("bookingMessage","Your payment is still pending or processing. Do not pay again. Refresh My bookings in a moment; TIMOVO will only mark it paid after Paystack confirms it.");
+  await loadBookings();
  }catch(_){
-  if(isPaymentReturnCurrent())message("bookingMessage","Payment verification was interrupted. No payment is treated as confirmed until the server verifies it. Refresh bookings before retrying.");
+  if(isPaymentReturnCurrent())message("bookingMessage","Payment verification was interrupted. Your payment is not marked successful. Do not pay again yet; refresh My bookings before retrying.");
  }
 }
 
