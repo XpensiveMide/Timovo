@@ -72,3 +72,32 @@ begin
  end if;
 end
 $test$;
+
+-- A driver/vehicle setup in Abuja must not satisfy the Ado-Ekiti parcel pilot.
+create or replace function private.timovo_pilot_driver_vehicle_setup_ready(p_city text,p_state text,p_service_mode text)
+returns boolean language sql stable set search_path='' as $$
+ select p_city='Abuja';
+$$;
+create or replace function public.admin_get_launch_readiness()
+returns jsonb language plpgsql security definer set search_path='' as $function$
+declare
+ v_parcel_pilot_ready boolean:=true;
+begin
+ return jsonb_build_object('pilot_motorcycle_parcel_ready',v_parcel_pilot_ready);
+end;
+$function$;
+
+\ir ../migrations/20261228193000_scope_motorcycle_pilot_readiness_to_first_market.sql
+
+do $test$
+declare v_result jsonb;
+begin
+ if private.timovo_pilot_driver_vehicle_setup_ready('Abuja','Federal Capital Territory','motorcycle_parcel') is distinct from true then
+  raise exception 'Fixture must contain motorcycle driver/vehicle readiness in Abuja';
+ end if;
+ v_result:=public.admin_get_launch_readiness();
+ if (v_result->>'pilot_motorcycle_parcel_ready')::boolean is distinct from false then
+  raise exception 'Ado-Ekiti motorcycle pilot must remain not ready when the only ready driver/vehicle is in Abuja';
+ end if;
+end
+$test$;
