@@ -130,3 +130,9 @@ export async function fetchAuthoritativeProcessedRefundTotal(
   }
   return { processedRefundKobo: second.processedRefundKobo, observedAt };
 }
+
+export function normalizeRefundProviderStatus(value: unknown): "pending"|"processing"|"processed"|"failed"|"needs_attention" {
+ const status=String(value??"pending").toLowerCase().replaceAll("-","_");
+ return ["pending","processing","processed","failed","needs_attention"].includes(status)
+  ? status as "pending"|"processing"|"processed"|"failed"|"needs_attention" : "pending";
+}
