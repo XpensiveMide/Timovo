@@ -12,12 +12,12 @@ begin
     return;
   end if;
 
-  v_anchor:='      ''car_ride_missing_checks'',coalesce(private.timovo_service_area_compliance_snapshot(c.id,''car_ride'')->''missing_checks'',''[]''::jsonb),';
+  v_anchor:='''car_ride_missing_checks'',coalesce(private.timovo_service_area_compliance_snapshot(c.id,''car_ride'')->''missing_checks'',''[]''::jsonb),';
   v_replacement:=v_anchor||chr(10)||
-    '      ''car_ride_driver_vehicle_ready'',coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''car_ride''),false),'||chr(10)||
-    '      ''car_ride_operational_data_ready'',coalesce(c.is_active,false) and coalesce((private.timovo_service_area_compliance_snapshot(c.id,''car_ride'')->>''ready'')::boolean,false) and coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''car_ride''),false),'||chr(10)||
-    '      ''motorcycle_parcel_driver_vehicle_ready'',coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''motorcycle_parcel''),false),'||chr(10)||
-    '      ''motorcycle_parcel_operational_data_ready'',coalesce(c.is_active,false) and coalesce((private.timovo_service_area_compliance_snapshot(c.id,''motorcycle_parcel'')->>''ready'')::boolean,false) and coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''motorcycle_parcel''),false),';
+    '''car_ride_driver_vehicle_ready'',coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''car_ride''),false),'||chr(10)||
+    '''car_ride_operational_data_ready'',coalesce(c.is_active,false) and coalesce((private.timovo_service_area_compliance_snapshot(c.id,''car_ride'')->>''ready'')::boolean,false) and coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''car_ride''),false),'||chr(10)||
+    '''motorcycle_parcel_driver_vehicle_ready'',coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''motorcycle_parcel''),false),'||chr(10)||
+    '''motorcycle_parcel_operational_data_ready'',coalesce(c.is_active,false) and coalesce((private.timovo_service_area_compliance_snapshot(c.id,''motorcycle_parcel'')->>''ready'')::boolean,false) and coalesce(private.timovo_pilot_driver_vehicle_setup_ready(c.city,c.state,''motorcycle_parcel''),false),';
   if position(v_anchor in v_definition)=0 then
     raise exception 'Launch readiness market JSON anchor changed; refusing to patch';
   end if;
