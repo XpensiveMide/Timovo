@@ -305,3 +305,14 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Commits: `047f8418ce89187c5be23d8dcde9be029dd3dae5` (endpoint correction), `048b5486adf84c5930f9296a443440d5dfb80ea2` (regression assertion).
 - Full PR workflow suite has started on `048b5486adf84c5930f9296a443440d5dfb80ea2`; results are pending.
 - This is code-level and CI validation only. No real Paystack transfer was initiated, no database migration was applied to hosted Supabase, and no production deployment or merge occurred.
+
+
+## Read-only recovery for uncertain driver payouts — 28 December 2026
+- Added `admin-reconcile-driver-payout`, an administrator-MFA and active-session-gated Edge Function that verifies the existing Paystack transfer reference using the provider's read-only GET verification endpoint.
+- The reconciliation path checks exact transfer reference, NGN amount/currency, recipient and environment. It records only an independently verified Paystack state through the service-role-only event RPC.
+- It never calls Paystack's transfer-creation endpoint and never automatically retries an uncertain transfer. Unknown/mismatched responses remain locked for manual review.
+- Added an admin queue action for `initiating` and `pending` transfers: **Check Paystack status (no new transfer)**.
+- Added regression checks for admin/MFA gates, read-only provider access, exact match checks, no automatic retry, and admin UI wiring.
+- Commits: `0627d96eb5e0f290dc25eef24cddcb2c10b8afd9` (reconciliation endpoint), `d6dde69eb96f5fa52834b2a98f1dccaf37d40205` (admin UI), `8134f20949d3ed91589206764c7dbec1a336e259` (regression), `bdc40d0d844ee660d10a3aa62af9d9d3e854b104` (workflow path), `a5555af0d96aafb71e3828b1cc4fc89d49738995` (test-source separation correction).
+- CI: all 18 configured pull-request workflows passed on head `a5555af0d96aafb71e3828b1cc4fc89d49738995`, including driver payout safety, inline JavaScript/Edge Function syntax, Paystack refund reconciliation SQL, refund recovery, single-session security and trip-lifecycle PostgreSQL integration.
+- CI is automated source and disposable-database evidence only. Hosted Supabase deployment, Paystack test-account verification and real device workflows remain outstanding. No real transfer was sent; no production database, Cloudflare Pages deployment or live Paystack configuration was changed. PR #136 remains open and unmerged.
