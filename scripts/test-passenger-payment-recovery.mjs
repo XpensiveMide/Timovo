@@ -54,7 +54,7 @@ assert.match(webhook, /Paystack-Signature/);
 assert.match(webhook, /Math\.abs\(Date\.now\(\) \/ 1000 - ts\) <= 300/);
 
 // Passenger-facing return messaging distinguishes final, pending and unknown states.
-const returnFlow = app.slice(app.indexOf("async function verifyReturnedPayment(){"), app.indexOf("\\nasync function start(){"));
+const returnFlow = app.slice(app.indexOf("async function verifyReturnedPayment(){"), app.indexOf("async function start(){", app.indexOf("async function verifyReturnedPayment(){")));
 assert.ok(returnFlow.length > 0, "payment return handler must exist");
 for (const state of ["succeeded", "partially_refunded", "refunded", "failed", "abandoned", "cancelled"]) {
   assert.ok(returnFlow.includes('state==="' + state + '"'), "missing explicit UI handling for " + state);
