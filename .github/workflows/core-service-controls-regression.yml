@@ -7,6 +7,15 @@ on:
       - "supabase/tests/core_service_controls_nonwaivable_test.sql"
       - "scripts/test_core_service_controls.mjs"
       - ".github/workflows/core-service-controls-regression.yml"
+  push:
+    branches:
+      - product/complete-workspace-structure
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261228200000_require_core_service_controls_approval.sql"
+      - "supabase/tests/core_service_controls_nonwaivable_test.sql"
+      - "scripts/test_core_service_controls.mjs"
+      - ".github/workflows/core-service-controls-regression.yml"
 permissions:
   contents: read
 jobs:
