@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/admin-reconcile-driver-payout/**"
       - "supabase/functions/admin-finalize-driver-payout/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/migrations/**"
