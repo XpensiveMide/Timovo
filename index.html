@@ -9973,17 +9973,54 @@ async function loadBookingsInternal(loadId){
    fareSummary.textContent="Agreed driver fare: "+formatBookingMoney(item.agreed_fare);
    div.appendChild(fareSummary);
    const payment=paymentByBooking.get(item.id);
-   if(payment?.status==="succeeded"||payment?.status==="partially_refunded"||payment?.status==="refunded"){
-    const paid=document.createElement("p");paid.className="muted";
-    if(payment.status==="succeeded")paid.textContent="Payment confirmed · "+formatBookingMoney(payment.amount);
-    else if(payment.status==="partially_refunded")paid.textContent="Payment partially refunded · "+formatBookingMoney(payment.amount_refunded||0)+" refunded of "+formatBookingMoney(payment.amount);
-    else paid.textContent="Payment fully refunded · "+formatBookingMoney(payment.amount_refunded||payment.amount||0);
-    div.appendChild(paid);
-   }else if(payment?.status==="pending" && ["accepted","arrived","in_progress"].includes(item.status)){
-    const pending=document.createElement("p");pending.className="muted";pending.textContent="Payment is awaiting confirmation. Do not make another payment while this transaction is being checked.";div.appendChild(pending);
-   }else if(payment?.status==="failed"){
-    const failed=document.createElement("p");failed.className="muted";failed.textContent="The previous payment attempt was not confirmed. You can retry securely using the payment button below.";div.appendChild(failed);
+   const paymentLine=document.createElement("section");
+   paymentLine.className="timovo-booking-status-guidance";
+   paymentLine.style.cssText="margin-top:8px;padding:10px 12px";
+   const paymentHeading=document.createElement("strong");
+   paymentHeading.textContent="ONLINE PAYMENT";
+   paymentLine.appendChild(paymentHeading);
+   const paymentCopy=document.createElement("p");
+   paymentCopy.style.cssText="margin:5px 0 0";
+   const paymentLabels={
+    succeeded:"Payment confirmed",
+    partially_refunded:"Payment partially refunded",
+    refunded:"Payment fully refunded",
+    created:"Checkout created · payment not confirmed",
+    pending:"Payment pending · confirmation not yet received",
+    failed:"Payment failed · no successful charge is recorded",
+    cancelled:"Payment cancelled",
+    abandoned:"Checkout abandoned",
+    reversed:"Payment reversed",
+    requires_attention:"Payment needs attention"
+   };
+   if(!payment){
+    paymentCopy.textContent="No online payment attempt is recorded for this booking. Cash collection and driver payout are not confirmed by this online payment record.";
+   }else{
+    const state=String(payment.status||"unknown");
+    const parts=[paymentLabels[state]||("Payment status: "+state.replaceAll("_"," "))];
+    const amount=Number(payment.amount);
+    if(Number.isFinite(amount)&&amount>=0)parts.push("Checkout amount "+formatBookingMoney(amount));
+    const refunded=Number(payment.amount_refunded);
+    if(Number.isFinite(refunded)&&refunded>0)parts.push("Refunded "+formatBookingMoney(refunded));
+    const dateValue=payment.paid_at||payment.refunded_at||payment.created_at;
+    if(dateValue){
+     const date=new Date(dateValue);
+     if(!Number.isNaN(date.getTime()))parts.push((payment.paid_at?"Paid ":payment.refunded_at?"Refund updated ":"Attempted ")+date.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    }
+    parts.push("Passenger payment record only; it does not confirm driver payout.");
+    paymentCopy.textContent=parts.join(" · ");
    }
+   paymentLine.appendChild(paymentCopy);
+   const refundRecord=refundByBooking.get(item.id);
+   if(refundRecord){
+    const refundLabels={requested:"Received · awaiting review",approved:"Approved · awaiting provider submission",processing:"With payment provider",pending:"Pending bank processing",needs_attention:"Needs attention · contact support",rejected:"Not approved",failed:"Could not be completed · contact support",processed:"Provider reports processed · bank timing may vary"};
+    const refundCopy=document.createElement("p");
+    refundCopy.className="muted";
+    refundCopy.style.cssText="margin:6px 0 0";
+    refundCopy.textContent="Refund request: "+(refundLabels[refundRecord.status]||String(refundRecord.status||"status unavailable").replaceAll("_"," "))+" · "+formatBookingMoney(refundRecord.amount||0);
+    paymentLine.appendChild(refundCopy);
+   }
+   div.appendChild(paymentLine);
    if(item.status==="accepted" && !capturedPaymentStates.has(payment?.status)){
     const payButton=document.createElement("button");
     payButton.className="primary";payButton.type="button";payButton.style.marginTop="8px";
