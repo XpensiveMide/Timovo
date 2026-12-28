@@ -18707,6 +18707,12 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
   margin-left:195px!important;margin-right:10px!important;
  }
 }
+
+/* TIMOVO compact disclosure accessibility */
+#roleDashboardWorkspace :is(.timovo-quick-access,.timovo-settings-security,#driverReadinessChecklist)>summary{min-height:44px;cursor:pointer}
+#roleDashboardWorkspace :is(.timovo-quick-access,.timovo-settings-security,#driverReadinessChecklist)>summary:focus-visible{outline:2px solid #214D3D;outline-offset:3px}
+#roleDashboardWorkspace :is(.timovo-quick-access,.timovo-settings-security,#driverReadinessChecklist)[open]>summary{margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){#roleDashboardWorkspace *,#roleDashboardWorkspace *::before,#roleDashboardWorkspace *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
 </style>
 <script id="timovo-role-primary-navigation-script">
 (()=>{
