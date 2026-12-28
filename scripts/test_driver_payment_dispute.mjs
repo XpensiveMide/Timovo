@@ -179,7 +179,7 @@ for(const part of [
 
 const completedHistory=app.slice(app.indexOf("async function loadDriverCompletedTrips(){"));
 assert.ok(completedHistory.includes("if(!paymentDisputeByBooking.has(row.booking_id))paymentDisputeByBooking.set(row.booking_id,row)"),"Completed-trip history must retain the newest dispute per booking.");
-assert.ok(completedHistory.includes("const existingDispute=paymentDisputeByBooking.get(trip.id)"),"Completed trips must show the existing payment dispute.");
+assert.ok(completedHistory.includes("const currentPaymentDispute=paymentDisputeByBooking.get(trip.id)"),"Completed trips must show the existing payment dispute.");
 assert.ok(completedHistory.includes("const activeDispute=!!existingDispute&&[\"open\",\"investigating\",\"needs_information\"].includes(existingDispute.status)"),"Active dispute states must be recognized before offering another report.");
 assert.ok(completedHistory.includes('disputeToggle.disabled=activeDispute'),"Drivers must not be prompted to open a duplicate active dispute.");
 assert.ok(completedHistory.includes("Payment issue: under investigation"),"Drivers must see clear investigation status.");
