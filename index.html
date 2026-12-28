@@ -5022,6 +5022,28 @@ body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group{backgro
 body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group>summary{min-height:48px!important}
 @media(max-width:600px){body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #loggedIn{padding-inline:8px!important}}
 </style>
+<style id="timovo-reference-navigation">
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #loggedIn:not(.hidden){padding-bottom:84px!important}
+#timovoMobileNav{display:none}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoMobileNav{display:grid;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);grid-template-columns:repeat(4,1fr);background:#f4f5f2;border-top:1px solid #dce1da;padding:8px 12px max(8px,env(safe-area-inset-bottom));z-index:1000}
+#timovoMobileNav button{border:0;background:none;color:#68756d;display:grid;justify-items:center;gap:3px;padding:7px 2px;font-size:11px;min-height:48px;cursor:pointer}
+#timovoMobileNav button[aria-current="page"]{color:#214d3d;font-weight:700}
+#timovoMobileNav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #bookingForm input:is(#pickup,#destination){border:0;border-bottom:1px solid #e1e5df;border-radius:0;background:#fff;font-size:16px;min-height:52px;padding:10px 8px}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #bookingForm label:has(+ input:is(#pickup,#destination)){font-size:13px;color:#477451}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #bookingForm button[type="submit"]{min-height:52px!important;border-radius:12px}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #services .service b{font-size:13px!important;overflow-wrap:normal!important;word-break:normal!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #services .service{min-height:74px!important}
+#timovoNearbyDisclosure{order:2;border:0!important;background:transparent!important;padding:4px 0!important}
+#timovoNearbyDisclosure>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;color:#20382f}
+#timovoNearbyDisclosure>summary::after{content:"›";font-size:24px}
+#timovoNearbyDisclosure[open]>summary::after{transform:rotate(90deg)}
+#timovoNearbyDisclosure #passengerLiveAvailability{margin:4px 0!important}
+body[data-workspace-role="driver"] #driverAvailability{border-radius:16px!important;min-height:126px}
+body[data-workspace-role="driver"] #driverAvailability button{min-height:48px}
+body[data-workspace-role="driver"] #driverOpenBookings:not(:empty){background:white;border-radius:16px;padding:14px!important}
+@media(max-width:380px){body[data-workspace-role="passenger"] #roleDashboardWorkspace #services .service b{font-size:11px!important}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -6692,6 +6714,56 @@ function renderTimovoRoleQuickAccess(role){
  const coming=document.querySelector("#accountSettingsHub .timovo-account-coming");
  if(coming)coming.hidden=role!=="passenger";
 }
+function initTimovoReferenceHome(){
+ const host=document.getElementById("roleDashboardWorkspace");
+ if(!host)return;
+ if(!document.getElementById("timovoMobileNav")){
+  const nav=document.createElement("nav");
+  nav.id="timovoMobileNav";nav.setAttribute("aria-label","Main navigation");
+  const icons={
+   home:'<path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/>',
+   trips:'<path d="M3 12a9 9 0 1 1 3 7M3 5v7h7m2-5v5l4 2"/>',
+   wallet:'<path d="M3 6h16v14H3zM3 6l13-3v3m3 5h3v5h-3a2 2 0 0 1 0-5z"/>',
+   support:'<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 12H2v6h4v-6zm16 0h2v6h-4v-6zM18 20h-5"/>',
+   account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+  };
+  nav.innerHTML='<button type="button" data-home-tab="home" aria-current="page"><svg viewBox="0 0 24 24">'+icons.home+'</svg>Home</button><button type="button" data-home-tab="trips" data-passenger-label="Trips" data-driver-label="Earnings"><svg viewBox="0 0 24 24">'+icons.trips+'</svg><span>Trips</span></button><button type="button" data-home-tab="support"><svg viewBox="0 0 24 24">'+icons.support+'</svg>Support</button><button type="button" data-home-tab="account"><svg viewBox="0 0 24 24">'+icons.account+'</svg>Account</button>';
+  nav.addEventListener("click",event=>{
+   const button=event.target.closest("button[data-home-tab]");
+   if(!button||!["passenger","driver"].includes(window.timovoAccountRole))return;
+   nav.querySelectorAll("button").forEach(b=>b.removeAttribute("aria-current"));
+   button.setAttribute("aria-current","page");
+   const tab=button.dataset.homeTab,role=window.timovoAccountRole;
+   if(tab==="home"){host.scrollIntoView({block:"start"});return;}
+   if(tab==="support"){void openSupportCases();return;}
+   if(tab==="account"){
+    const profile=document.getElementById("profilePanel");
+    if(profile?.classList.contains("hidden"))openAccountSection("profilePanel");
+    else profile?.scrollIntoView({block:"start"});
+    return;
+   }
+   openAccountSection(role==="passenger"?"passengerBookingsPanel":"driverPayoutAccountPanel");
+  });
+  document.getElementById("loggedIn")?.appendChild(nav);
+ }
+ const nav=document.getElementById("timovoMobileNav");
+ const sync=()=>{
+  const role=window.timovoAccountRole;
+  const button=nav?.querySelector('[data-home-tab="trips"]');
+  const label=button?.querySelector("span");
+  if(label)label.textContent=role==="driver"?"Earnings":"Trips";
+  if(button)button.querySelector("svg").innerHTML=role==="driver"?'<path d="M3 6h16v14H3zM3 6l13-3v3m3 5h3v5h-3a2 2 0 0 1 0-5z"/>':'<path d="M3 12a9 9 0 1 1 3 7M3 5v7h7m2-5v5l4 2"/>';
+ };
+ sync();
+ const map=document.getElementById("passengerLiveAvailability");
+ if(map&&!document.getElementById("timovoNearbyDisclosure")){
+  const details=document.createElement("details");details.id="timovoNearbyDisclosure";
+  const summary=document.createElement("summary");summary.textContent="Nearby drivers · View map";
+  map.before(details);details.append(summary,map);
+  details.addEventListener("toggle",()=>{if(details.open&&window.timovoAccountRole==="passenger"&&typeof window.timovoStartPassengerLiveAvailability==="function")window.timovoStartPassengerLiveAvailability();});
+ }
+}
+
 function moveTimovoRolePanelsIntoAccount(){
  const host=document.getElementById("roleDashboardWorkspace");
  if(!host)return;
@@ -7019,6 +7091,7 @@ async function refreshAccount(knownUser=null){
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
  document.body.dataset.workspaceRole=role;
+ initTimovoReferenceHome();
  const workspaceTitle=document.getElementById("timovoWorkspaceTitle");
  const workspaceDescription=document.getElementById("timovoWorkspaceDescription");
  if(workspaceTitle)workspaceTitle.textContent=role==="passenger"?"Passenger home":role==="driver"?"Driver home":"Administrator home";
