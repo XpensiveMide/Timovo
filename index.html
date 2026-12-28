@@ -8884,15 +8884,8 @@ async function loadDriverCompletedTrips(){
     payment.textContent=details.join(" · ");
    }
    card.appendChild(payment);
-   const existingDispute=paymentDisputeByBooking.get(trip.id);
-   const activeDispute=!!existingDispute&&["open","investigating","needs_information"].includes(existingDispute.status);
-   if(existingDispute){
-    const disputeLine=document.createElement("p");disputeLine.className="muted";
-    const disputeLabels={open:"Payment issue: submitted · awaiting review",investigating:"Payment issue: under investigation",needs_information:"Payment issue: more information requested",resolved_driver_paid:"Payment issue: payout recorded as resolved",resolved_no_adjustment:"Payment issue: resolved without adjustment"};
-    disputeLine.textContent=disputeLabels[existingDispute.status]||"Payment issue: "+String(existingDispute.status||"status unavailable").replaceAll("_"," ");
-    if(existingDispute.resolution_note)disputeLine.textContent+=" · "+existingDispute.resolution_note;
-    card.appendChild(disputeLine);
-   }
+   const currentPaymentDispute=paymentDisputeByBooking.get(trip.id);
+   const activeDispute=!!currentPaymentDispute&&["open","investigating","needs_information"].includes(currentPaymentDispute.status);
    const disputeToggle=document.createElement("button");
    disputeToggle.type="button";disputeToggle.className="secondary";
    disputeToggle.textContent=activeDispute?"Payment issue already submitted":"Report a payment issue";
