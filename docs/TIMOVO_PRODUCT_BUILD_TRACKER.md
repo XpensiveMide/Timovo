@@ -336,3 +336,13 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Added a disposable PostgreSQL regression fixture proving an otherwise ready Abuja motorcycle driver cannot make the Ado-Ekiti pilot appear ready.
 - Initial test-fixture formatting mismatch was corrected; the final per-market launch-readiness workflow passed on the current PR head.
 - No production Supabase migration was applied and no service was activated. PR #136 remains open and unmerged.
+
+
+## Non-waivable city/service safety controls — 28 December 2026
+- Tightened the city/service compliance register: only `legal_authority` and `local_permits` may be recorded as `not_required`, and only with a documented reason.
+- Insurance/liability, driver verification, vehicle roadworthiness, safety plan, emergency response and customer support require an `approved` status with evidence; administrators cannot waive these through the compliance RPC.
+- The readiness snapshot independently rejects legacy/directly inserted `not_required` values for core controls, so old records cannot bypass dispatch gating.
+- The admin form disables the not-required choice for core controls and explains the mandatory evidence rule. Server-side enforcement remains authoritative.
+- Added disposable PostgreSQL integration coverage for allowed legal/permit exceptions, rejected insurance waiver attempts, and legacy snapshot rejection; added UI/source regression checks and a dedicated workflow.
+- Commits: `36d5167222e20de772a51eddb7107dbbca3dfd40` (migration), `ca0e955bbbc55ae753407e463cf8e7f0de55d29c` (admin UI), `9e54c7389ce03d0f877f4c3f8bd062d0a60ee5de` / `e89eb7373852a3058f472af7f0aeaad8571ee032` / `0ca72bfa6aa36a4ec251fc0c1c09e62a061b27f6` (integration fixture), `3a5767d3cb48c2caf34c36210a5f81d362add240` (source regression), `6c0172e86722f419a3ebee085bf2cd42b3b8defb` (workflow).
+- No production database change or deployment was performed. The migration remains pending review and explicit approval.
