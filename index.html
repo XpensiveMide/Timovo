@@ -5078,6 +5078,66 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 #timovoPrimaryNav button[aria-current="page"] .tm-nav-icon{color:#214d3d!important}
 @media(min-width:900px){#timovoPrimaryNav{background:#fff!important;border:1px solid #e7ece8!important;border-radius:16px!important}}
 </style>
+<style id="timovo-approved-passenger-driver-layout-v3">
+/* Approved compact workspace: service choices first, booking action next, live map as a secondary tool. */
+#roleDashboardWorkspace #services{
+ grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:7px!important
+}
+#roleDashboardWorkspace #services .service{
+ min-width:0!important;min-height:70px!important;padding:8px 4px!important;
+ align-items:center!important;justify-content:center!important;gap:5px!important;
+ border-radius:12px!important;text-align:center!important
+}
+#roleDashboardWorkspace #services .service-photo{
+ display:grid!important;place-items:center!important;height:auto!important;
+ min-height:23px!important;background:transparent!important;overflow:visible!important
+}
+#roleDashboardWorkspace #services .service-photo>img{display:none!important}
+#roleDashboardWorkspace #services .service .timovo-icon{
+ display:block!important;width:23px!important;height:23px!important;margin:0!important
+}
+#roleDashboardWorkspace #services .service b{
+ display:block!important;min-height:0!important;padding:0!important;
+ font-size:clamp(8px,2.35vw,10px)!important;line-height:1.2!important;
+ text-align:center!important;overflow-wrap:anywhere!important
+}
+#roleDashboardWorkspace #services .service.active:after{
+ top:4px!important;right:4px!important;padding:2px 4px!important;font-size:7px!important
+}
+#roleDashboardWorkspace>.panel:not(.hidden):has(>#formTitle){
+ display:flex!important;flex-direction:column!important;gap:9px!important
+}
+#roleDashboardWorkspace #formTitle{order:0!important;margin:0!important;font-size:21px!important;letter-spacing:-.035em!important;color:#214d3d!important}
+#roleDashboardWorkspace #formTitle+p.muted{order:1!important;margin:0!important;font-size:11px!important}
+#roleDashboardWorkspace #bookingForm{order:2!important}
+#roleDashboardWorkspace #smartBookingPanel{order:3!important;margin:0!important}
+#roleDashboardWorkspace #passengerLiveAvailability{order:4!important;margin:0!important}
+#roleDashboardWorkspace #bookingMessage{order:5!important;margin:0!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-map{height:160px!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head h3{font-size:14px!important}
+#roleDashboardWorkspace #bookingForm>.field:first-child>p.muted{font-size:10px!important}
+#roleDashboardWorkspace #bookingForm #setPickupLocation,
+#roleDashboardWorkspace #bookingForm #setDestinationPin{
+ min-height:38px!important;margin-top:6px!important;padding:8px 10px!important;font-size:10px!important
+}
+#driverDashboard{gap:9px!important}
+#driverDashboard #driverMessage{order:0!important;margin:0!important;padding:9px 11px!important;font-size:11px!important}
+#driverDashboard #driverAvailability{order:1!important}
+#driverDashboard #driverOpenBookings{order:2!important}
+#driverDashboard #driverActiveTrips{order:3!important}
+#driverDashboard #driverWeeklyGoals{order:4!important}
+#driverDashboard #driverApplication{order:5!important}
+#driverDashboard #driverVehicles{order:6!important}
+#driverDashboard #driverDemandInsights{order:7!important}
+#driverDashboard #driverCompletedTrips{order:8!important}
+@media(max-width:370px){
+ #roleDashboardWorkspace #services{gap:5px!important}
+ #roleDashboardWorkspace #services .service{min-height:65px!important;padding:6px 2px!important}
+ #roleDashboardWorkspace #services .service .timovo-icon{width:20px!important;height:20px!important}
+ #roleDashboardWorkspace #services .service b{font-size:8px!important}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -5411,8 +5471,8 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 </section>
 
 <section class="panel hidden">
-<h2 id="formTitle">Book your ride</h2>
-<p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
+<h2 id="formTitle">Where to?</h2>
+<p class="muted">Set your pickup and destination. Your driver sets the fare.</p>
 
 <section id="passengerLiveAvailability" class="timovo-live-availability" aria-live="polite">
  <div class="timovo-live-head"><div><span class="timovo-live-kicker">TIMOVO LIVE NETWORK</span><h3>Drivers near you</h3><p id="passengerLiveStatus">Finding verified drivers around your pickup location…</p></div><span class="timovo-live-indicator"><i></i> LIVE</span></div>
