@@ -287,3 +287,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Confirmed on latest head at time of update: driver payment-dispute history regression passed; driver payout settlement regression passed. Inline JavaScript syntax and Paystack refund reconciliation SQL checks were still running.
 - A prior dispute-history run exposed a stale test assertion; the assertion was corrected and the rerun passed. An earlier syntax run exposed a duplicate local variable; the duplicate UI block was removed and the corrected revision is under syntax validation.
 - This is source/CI evidence only. Real driver account testing, live support operations, Paystack test transactions and physical-device verification remain outstanding. PR #136 remains open/draft; production remains untouched.
+
+
+## Driver cancellation compensation accuracy and latest CI — 28 December 2026
+- Confirmed the existing compensation migration allows a declined decision to have a null amount and records the decline with `amount = null`; this avoids representing a declined case as a fictional ₦1 payment.
+- Strengthened the driver protection regression to assert the decline path stores null, rejects the old placeholder pattern, and permits null amounts only for declined decisions. The dispute-history workflow now also runs when the compensation migration changes.
+- Commits: `cc8467024191ae63b5586e81f6cc016167033cfb` (regression assertions), `58fdf90c9b91cada8156beb4ed42ebf1d7a14a98` (workflow path coverage).
+- All 18 configured pull-request workflows passed on the preceding head `9806b683769d909922bd93a4c13d333e58755fdf`, including inline JavaScript syntax, Paystack refund reconciliation SQL, driver dispute history, driver payout settlement and trip lifecycle.
+- The full pull-request suite has restarted for head `58fdf90c9b91cada8156beb4ed42ebf1d7a14a98`; results for this newer head are pending and must not be described as passed yet.
+- This remains source/CI evidence only. Real Paystack test transfers, hosted Supabase behaviour and physical-device passenger/driver journeys remain outstanding. PR #136 remains open and draft; production is unchanged.
