@@ -5,6 +5,7 @@ const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
 const checkout = read("../supabase/functions/trip-payment-checkout/index.ts");
 const status = read("../supabase/functions/trip-payment-status/index.ts");
 const webhook = read("../supabase/functions/paystack-webhook/index.ts");
+const app = read("../index.html");
 const migrationsDir = new URL("../supabase/migrations/", import.meta.url);
 const migrations = fs.readdirSync(migrationsDir)
   .filter((name) => name.endsWith(".sql"))
@@ -51,6 +52,18 @@ assert.match(webhook, /metadata\?\.booking_id/);
 assert.match(webhook, /record_verified_paystack_success/);
 assert.match(webhook, /Paystack-Signature/);
 assert.match(webhook, /Math\.abs\(Date\.now\(\) \/ 1000 - ts\) <= 300/);
+
+// Passenger-facing return messaging distinguishes final, pending and unknown states.
+const returnFlow = app.slice(app.indexOf("async function verifyReturnedPayment(){"), app.indexOf("\\nasync function start(){"));
+assert.ok(returnFlow.length > 0, "payment return handler must exist");
+for (const state of ["succeeded", "partially_refunded", "refunded", "failed", "abandoned", "cancelled"]) {
+  assert.ok(returnFlow.includes('state==="' + state + '"'), "missing explicit UI handling for " + state);
+}
+assert.match(returnFlow, /still pending or processing/);
+assert.match(returnFlow, /Do not pay again/);
+assert.match(returnFlow, /cleanPaymentReturnUrl/);
+assert.match(returnFlow, /paymentUserId/);
+assert.match(returnFlow, /loadBookings/);
 
 // Database uniqueness and reconciliation are required safety boundaries.
 assert.match(migrations, /trip_payment_attempts_one_open_paystack_per_booking/);
