@@ -1,4 +1,4 @@
-name: TIMOVO non-waivable service safety controls
+name: TIMOVO non-waivable service safety controls v2
 on:
   pull_request:
     paths:
