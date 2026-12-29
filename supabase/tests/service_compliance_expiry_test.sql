@@ -18,3 +18,34 @@ begin
  end if;
 end;
 $$;
+
+-- Exercise the public readiness snapshot consumed by driver-offer and assignment guards.
+do $snapshot_expiry$
+declare v_result jsonb; v_checks jsonb;
+begin
+ v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
+ if (v_result->>'ready')::boolean is distinct from false
+    or not (v_result->'missing_checks' ? 'insurance_liability')
+    or not (v_result->'missing_checks' ? 'vehicle_roadworthiness') then
+  raise exception 'Snapshot must block approved insurance and roadworthiness without expiry';
+ end if;
+ select checks into v_checks from public.service_area_compliance
+ where service_city_id='10000000-0000-4000-8000-000000000001' and service_mode='car_ride';
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,valid_until}','"2999-12-31"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{vehicle_roadworthiness,valid_until}','"2999-12-31"'::jsonb);
+ update public.service_area_compliance set checks=v_checks
+ where service_city_id='10000000-0000-4000-8000-000000000001' and service_mode='car_ride';
+ v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
+ if (v_result->>'ready')::boolean is distinct from true then
+  raise exception 'Snapshot should pass when all mandatory evidence has future expiry';
+ end if;
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,valid_until}','"2000-01-01"'::jsonb);
+ update public.service_area_compliance set checks=v_checks
+ where service_city_id='10000000-0000-4000-8000-000000000001' and service_mode='car_ride';
+ v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
+ if (v_result->>'ready')::boolean is distinct from false
+    or not (v_result->'missing_checks' ? 'insurance_liability') then
+  raise exception 'Snapshot must reject expired insurance evidence';
+ end if;
+end;
+$snapshot_expiry$;
