@@ -67,7 +67,7 @@ checks={
  "payout initiation timeout keeps the original reference locked": "AbortSignal.timeout(12000)" in init and "Paystack response timed out" in init and "locked against duplicate initiation" in init,
  "payout reconciliation is read-only and never posts a replacement transfer": 'method:"GET"' in reconcile_endpoint and 'api.paystack.co/transfer/verify/' in reconcile_endpoint and 'api.paystack.co/transfer",' not in reconcile_endpoint and "do not initiate another transfer" in reconcile_endpoint,
  "Paystack webhook authenticates signature before processing events": "if (!valid) return new Response(\"Invalid signature\", { status: 401 });" in webhook and "hmacSha512" in webhook,
- "refund webhook cannot roll processed requests back": '"processed": [],' in webhook and '.neq("status", "processed")' in webhook,
+ "refund webhook cannot roll processed requests back": "processed: []," in webhook and '.neq("status", "processed")' in webhook,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
