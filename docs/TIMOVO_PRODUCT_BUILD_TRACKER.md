@@ -656,3 +656,11 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - Warnings: one intended anonymous token-based live-trip share RPC; leaked-password protection disabled; 13 RLS initialization-plan performance warnings; 2 multiple-permissive-policy warnings; 80 authenticated SECURITY DEFINER RPC warnings requiring function-level context review.
 - Inspected the public trip-share endpoint: 32-byte cryptographic random token, SHA-256 hash at rest, bounded expiry, revocation and active-trip checks. Passenger create/status/revoke operations enforce active TIMOVO sessions.
 - No Supabase Auth setting, grant, policy or database object was changed. See `docs/MIGRATION_CHAIN_TEST_BLOCKERS.md` for context and follow-up.
+
+
+## Driver availability regression repair verified — 29 December 2026
+
+- Core service-safety workflow run **52624912290** completed successfully: **40 steps, zero failures** on code/test commit `4f1f2001fe54304687eda666caf16ef80a6dc29f`.
+- The expanded disposable PostgreSQL driver-online test now passes with the restored active-session guard, admin rejection, partner vehicle permission/contact, rental-provider requirement, current driver licence, current vehicle documents, active service-city requirement, active-trip exclusion, and stale-presence cleanup when going offline.
+- The same workflow also passed the two-session safety-document submission/dispatch concurrency test and the final concurrent refund-insertion versus payout-eligibility test.
+- This verifies the branch migration and fixture behavior in the isolated PostgreSQL workflow only. It does not apply the migration to hosted Supabase or prove hosted app/device journeys.
