@@ -37,6 +37,7 @@ checks={
  "driver net must satisfy FairFare earnings floor": "v_net<v_quote.required_driver_net" in prepare,
  "one earnings payout per booking and payment attempt": "driver_payout_transfers_trip_earnings_booking_uidx" in prepare and "driver_payout_transfers_payment_attempt_uidx" in prepare,
  "transfer endpoint authenticates user and active session": "auth.getUser(token)" in init and "timovo_validate_active_session" in init,
+ "driver payout cents comparison is integer-safe": "Math.round(Number(transfer.driver_net)*100)!==Number(transfer.amount_kobo)" in init,
  "transfer endpoint rechecks completed booking and passenger payment": "booking.status!==\"completed\"" in init and "payment.status!==\"succeeded\"" in init and "amount_refunded" in init,
  "Paystack transfer initiation is locked after claim": "admin_claim_driver_payout_transfer" in init and "claimed.status!==\"initiating\"" in init,
  "Paystack response must match reference amount currency and original recipient snapshot": "tx?.reference!==transfer.reference" in init and "tx?.recipient?.recipient_code!==payoutRecipientCode" in init and "recipient_code_snapshot" in init and "tx?.currency!==\"NGN\"" in init,
