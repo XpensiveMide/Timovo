@@ -125,5 +125,5 @@ jobs:
             if psql -h localhost -U postgres -d timovo_test -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname='timovo_test' AND state='active' AND query LIKE '%pg_sleep(3)%'" | grep -q '^1; then break; fi
             sleep 0.1
           done
-          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -c "BEGIN; SELECT id FROM public.timovo_refund_payout_race_booking WHERE id=1 FOR UPDATE; DO \\$check\\$ BEGIN IF NOT EXISTS(SELECT 1 FROM public.timovo_refund_payout_race_request WHERE booking_id=1 AND status='requested') THEN RAISE EXCEPTION 'Payout-side transaction missed refund committed before booking lock release'; END IF; END \\$check\\$; COMMIT;"
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -c "BEGIN; SELECT id FROM public.timovo_refund_payout_race_booking WHERE id=1 FOR UPDATE; SELECT CASE WHEN EXISTS(SELECT 1 FROM public.timovo_refund_payout_race_request WHERE booking_id=1 AND status='requested') THEN 1 ELSE 1/0 END; COMMIT;"
           wait "$holder"
