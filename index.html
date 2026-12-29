@@ -18906,11 +18906,11 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
    button.append(icon,label);button.addEventListener("click",()=>navigate(item,button));
    if(index===0)button.setAttribute("aria-current","page");nav.appendChild(button);
   });
-  if(role==="admin"){
+  if(config.more?.length){
    moreButton=document.createElement("button");moreButton.type="button";moreButton.className="tm-nav-more-trigger";moreButton.setAttribute("aria-expanded","false");moreButton.setAttribute("aria-haspopup","true");moreButton.setAttribute("aria-controls","timovoPrimaryNavMoreMenu");
    const moreIcon=document.createElement("span");moreIcon.className="tm-nav-icon";moreIcon.setAttribute("aria-hidden","true");moreIcon.textContent="⋯";
    const moreLabel=document.createElement("span");moreLabel.textContent="More";moreButton.append(moreIcon,moreLabel);moreButton.addEventListener("click",toggleMore);nav.appendChild(moreButton);
-   menu=document.createElement("div");menu.id="timovoPrimaryNavMoreMenu";menu.className="tm-nav-more-menu";menu.hidden=true;menu.setAttribute("aria-label","More administrator sections");
+   menu=document.createElement("div");menu.id="timovoPrimaryNavMoreMenu";menu.className="tm-nav-more-menu";menu.hidden=true;menu.setAttribute("aria-label","More "+role+" sections");
    config.more.forEach(item=>{const button=document.createElement("button");button.type="button";button.dataset.secondaryNavItem="true";button.textContent=item.label;button.addEventListener("click",()=>navigate(item,button));menu.appendChild(button);});
    nav.appendChild(menu);
   }else{menu=null;moreButton=null;}
