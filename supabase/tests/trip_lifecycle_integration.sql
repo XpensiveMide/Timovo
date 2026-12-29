@@ -215,7 +215,6 @@ BEGIN
       current_setting('test.timovo_pickup_code_2'));
     RAISE EXCEPTION 'Trip started with a vehicle no longer owned by the assigned driver';
   EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM='Trip started with a vehicle no longer approved%' THEN NULL; END IF;
     IF SQLERRM='Trip started with a vehicle no longer owned by the assigned driver' THEN RAISE; END IF;
     IF SQLERRM NOT LIKE 'The vehicle assigned to this trip is no longer approved%' THEN RAISE; END IF;
   END;
