@@ -99,6 +99,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/payout_transfer_state_machine_test.sql
+      - name: Test trip-earnings payout ledger idempotency and reversal
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql
       - name: Test driver payment dispute row-level visibility and MFA
         env:
           PGPASSWORD: postgres
