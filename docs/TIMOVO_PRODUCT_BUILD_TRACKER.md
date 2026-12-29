@@ -493,3 +493,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Candidate rows also require a non-null FairFare commission rate within the approved 0–25% range, avoiding entries that preparation would reject.
 - Added source-contract coverage. The core-service-controls workflow passed all 22 checks in [run 52461079220](https://github.com/XpensiveMide/Timovo/actions/runs/52461079220); the passenger payment recovery regression also passed in [run 52461079178](https://github.com/XpensiveMide/Timovo/actions/runs/52461079178).
 - These checks ran against repository code and disposable PostgreSQL. No hosted Supabase migration, live Paystack operation, production deployment or PR merge was performed.
+
+
+## Payout recipient data access — 29 December 2026
+
+- Closed a direct-read access gap in the payout recipient table. Drivers can read only their own payout-recipient record while their TIMOVO session is active; administrators need both an active session and aal2 MFA to read recipient records.
+- Replaced the earlier broad owner/admin SELECT policies. Added disposable PostgreSQL RLS coverage for driver ownership, unrelated-account isolation, admin without MFA, revoked admin session, and active MFA admin access.
+- The consolidated core-service-controls workflow passed all 22 checks in [run 52461373711](https://github.com/XpensiveMide/Timovo/actions/runs/52461373711), including the payout-recipient RLS test. No hosted Supabase migration or production deployment was performed.
