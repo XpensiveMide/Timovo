@@ -46,4 +46,17 @@ assert.match(html,/Combined city data gate:/);
 assert.match(html, /id="publicBookRide" onclick="openPublicBooking\(\)">Book a ride/);
 assert.match(html, /function openPublicBooking\(\)[\s\S]*?function openPassengerBooking\(\)/);
 assert.match(html, /Please sign in or create a passenger account to continue booking/);
-console.log("TIMOVO launch readiness, four-market coverage, regulatory research and public booking CTA checks passed.");
+// The passenger CTA must reveal the real booking controls only for a signed-in
+// passenger, and the submit handler must enforce role, coverage and confirmation.
+assert.match(html,/function openPassengerBooking\(\)[\s\S]*?if\(!currentUser\|\|window\.timovoAccountRole!=="passenger"\)return;[\s\S]*?bookingSection\.classList\.remove\("hidden"\)/);
+assert.match(html,/document\.getElementById\("bookingForm"\)\.addEventListener\("submit",async event=>\{/);
+const bookingHandler=html.slice(html.indexOf('document.getElementById("bookingForm").addEventListener("submit"'));
+assert.match(bookingHandler,/if\(!selectedArea\|\|!selectedArea\.is_active\)/);
+assert.match(bookingHandler,/if\(window\.timovoAccountRole!=="passenger"\)/);
+assert.match(bookingHandler,/if\(!window\.confirm\(reviewLines\.join\(/);
+assert.match(bookingHandler,/const bookingUserId=currentUser\.id/);
+assert.match(bookingHandler,/const isBookingSessionCurrent=\(\)=>currentUser\?\.id===bookingUserId&&window\.timovoAccountRole===bookingRole&&bookingRole==="passenger"/);
+assert.match(bookingHandler,/Your request will not dispatch a driver automatically/);
+assert.match(bookingHandler,/customer_create_motorcycle_parcel_booking/);
+assert.match(bookingHandler,/Refresh My bookings before trying again to avoid creating a duplicate request/);
+console.log("TIMOVO launch readiness, four-market coverage, regulatory research and public booking CTA and authenticated passenger journey checks passed.");
