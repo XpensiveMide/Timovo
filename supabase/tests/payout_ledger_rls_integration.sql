@@ -28,7 +28,7 @@ CREATE TABLE public.driver_payout_ledger(
 ALTER TABLE public.driver_payout_ledger ENABLE ROW LEVEL SECURITY;
 GRANT USAGE ON SCHEMA public,auth,private TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
-GRANT SELECT ON public.driver_payout_ledger TO authenticated;
+GRANT SELECT ON public.driver_payout_ledger,public.admin_users TO authenticated;
 INSERT INTO public.admin_users VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
 INSERT INTO public.driver_payout_ledger(id,booking_id,driver_id,gross_fare,platform_fee,driver_net,provider,provider_reference,provider_status,verified_at) VALUES
  ('a0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111',10000,1000,9000,'paystack','tmv_test_driver_0001','success',now()),
