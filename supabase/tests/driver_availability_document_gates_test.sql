@@ -69,10 +69,10 @@ insert into public.vehicle_verification_documents values
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-do $ begin
+do $$ begin
  begin perform public.driver_set_availability(true); raise exception 'expired roadworthiness unexpectedly allowed online';
  exception when others then if sqlerrm='expired roadworthiness unexpectedly allowed online' then raise; end if; end;
-end $;
+end $$;
 commit;
 delete from public.vehicle_verification_documents where id='19191919-1919-4919-8919-191919191919';
 
@@ -82,10 +82,10 @@ insert into public.vehicle_verification_documents values
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-do $ begin
+do $$ begin
  begin perform public.driver_set_availability(true); raise exception 'superseded vehicle registration unexpectedly allowed online';
  exception when others then if sqlerrm='superseded vehicle registration unexpectedly allowed online' then raise; end if; end;
-end $;
+end $$;
 commit;
 delete from public.vehicle_verification_documents where id='20202020-2020-4020-8020-202020202020';
 
