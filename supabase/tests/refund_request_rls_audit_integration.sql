@@ -210,21 +210,35 @@ BEGIN
  IF v->>'action'<>'reconcile' OR v->>'request_status'<>'processing' THEN
   RAISE EXCEPTION 'Processing refund did not return a lookup-only reconciliation contract: %',v;
  END IF;
- UPDATE public.trip_refund_requests SET status='pending'
- WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+END
+$claim_ok$;
+RESET ROLE;
+UPDATE public.trip_refund_requests SET status='pending'
+WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+SET LOCAL ROLE authenticated;
+DO $claim_pending$
+DECLARE v jsonb;
+BEGIN
  v:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
  IF v->>'action'<>'reconcile' OR v->>'request_status'<>'pending' THEN
   RAISE EXCEPTION 'Pending refund did not return a lookup-only reconciliation contract: %',v;
  END IF;
- UPDATE public.trip_payment_attempts SET status='refunded',amount_refunded=250
- WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
- UPDATE public.trip_refund_requests SET status='processed'
- WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+END
+$claim_pending$;
+RESET ROLE;
+UPDATE public.trip_payment_attempts SET status='refunded',amount_refunded=250
+WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+UPDATE public.trip_refund_requests SET status='processed'
+WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+SET LOCAL ROLE authenticated;
+DO $claim_processed$
+DECLARE v jsonb;
+BEGIN
  v:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
  IF v->>'action'<>'reconcile' OR v->>'request_status'<>'processed' THEN
   RAISE EXCEPTION 'Processed refund with fully-refunded payment did not remain lookup-only: %',v;
  END IF;
 END
-$claim_ok$;
+$claim_processed$;
 RESET ROLE;
 ROLLBACK;
