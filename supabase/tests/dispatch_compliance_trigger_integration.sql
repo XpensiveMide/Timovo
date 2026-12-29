@@ -5,9 +5,12 @@ CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE public.service_cities(id uuid PRIMARY KEY,country text,city text,state text,is_active boolean);
 CREATE TABLE public.bookings(id uuid PRIMARY KEY,driver_id uuid,vehicle_id uuid,status text,service_type text,vehicle_type text,city text,state text);
 CREATE TABLE public.driver_offers(id uuid PRIMARY KEY,booking_id uuid REFERENCES public.bookings(id));
--- Controlled fixture: no city has verified evidence.
-CREATE FUNCTION private.timovo_service_area_compliance_snapshot(uuid,text)
-RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{"ready":false}'::jsonb $$;
+-- Controlled fixture lets the test revoke and restore a city's evidence.
+CREATE TABLE public.test_service_compliance(city_id uuid PRIMARY KEY REFERENCES public.service_cities(id),ready boolean NOT NULL DEFAULT false);
+CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
+RETURNS jsonb LANGUAGE sql STABLE AS $
+  SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.test_service_compliance WHERE city_id=p_city_id),false))
+$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
 INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
 \ir ../migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql
@@ -34,4 +37,43 @@ BEGIN
   END IF;
 END
 $test$;
+
+-- The same city may lose approval after assignment. The final trip-start
+-- transition must recheck evidence and fail closed until it is restored.
+INSERT INTO public.test_service_compliance(city_id,ready)
+VALUES ('10000000-0000-4000-8000-000000000001',true);
+INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state)
+VALUES ('20000000-0000-4000-8000-000000000002',
+        '40000000-0000-4000-8000-000000000001',
+        '50000000-0000-4000-8000-000000000001',
+        'arrived','ride','car','Ado Ekiti','Ekiti');
+\\ir ../migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql
+UPDATE public.test_service_compliance SET ready=false
+WHERE city_id='10000000-0000-4000-8000-000000000001';
+DO $trip_start_compliance$
+BEGIN
+  BEGIN
+    UPDATE public.bookings SET status='in_progress'
+    WHERE id='20000000-0000-4000-8000-000000000002';
+    RAISE EXCEPTION 'Trip started after city/service approval was revoked';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Trip started after city/service approval was revoked' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'TIMOVO service approval for this city is no longer current%' THEN RAISE; END IF;
+  END;
+  IF (SELECT status FROM public.bookings WHERE id='20000000-0000-4000-8000-000000000002') <> 'arrived' THEN
+    RAISE EXCEPTION 'Blocked trip-start transition changed the booking state';
+  END IF;
+END
+$trip_start_compliance$;
+UPDATE public.test_service_compliance SET ready=true
+WHERE city_id='10000000-0000-4000-8000-000000000001';
+UPDATE public.bookings SET status='in_progress'
+WHERE id='20000000-0000-4000-8000-000000000002';
+DO $trip_start_allowed$
+BEGIN
+  IF (SELECT status FROM public.bookings WHERE id='20000000-0000-4000-8000-000000000002') <> 'in_progress' THEN
+    RAISE EXCEPTION 'Trip did not start after service approval was restored';
+  END IF;
+END
+$trip_start_allowed$;
 ROLLBACK;
