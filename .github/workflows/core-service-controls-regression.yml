@@ -9,6 +9,7 @@ on:
       - "supabase/functions/**"
       - "scripts/*.py"
       - "scripts/*.mjs"
+      - "scripts/*.sh"
       - ".github/workflows/*.yml"
   push:
     branches:
@@ -21,6 +22,7 @@ on:
       - "supabase/functions/**"
       - "scripts/*.py"
       - "scripts/*.mjs"
+      - "scripts/*.sh"
       - ".github/workflows/*.yml"
 permissions:
   contents: read
@@ -114,3 +116,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/refund_request_rls_audit_integration.sql
+      - name: Test concurrent refund insertion serializes before payout eligibility read
+        env:
+          PGPASSWORD: postgres
+        run: bash scripts/test-refund-payout-concurrency.sh
