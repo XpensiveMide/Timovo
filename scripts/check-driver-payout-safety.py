@@ -15,6 +15,10 @@ transfer_mfa=Path("supabase/migrations/20261229080000_require_mfa_for_direct_pay
 dispute_mfa=Path("supabase/migrations/20261229090000_require_mfa_for_direct_payment_dispute_reads.sql").read_text()
 compensation_mfa=Path("supabase/migrations/20261229100000_require_active_session_for_compensation_reads.sql").read_text()
 refund_security=Path("supabase/migrations/20261229110000_secure_refund_request_reads_and_audit.sql").read_text()
+refund_submit=Path("supabase/functions/admin-submit-trip-refund/index.ts").read_text()
+refund_claim=Path("supabase/migrations/20261221090800_refund_submission_reconciliation_only.sql").read_text()
+refund_helpers=Path("supabase/functions/admin-submit-trip-refund/refund_submission_helpers.ts").read_text()
+webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
 app=Path("index.html").read_text()
 checks={
  "payout preparation requires an active TIMOVO session": "private.timovo_session_is_active()" in prepare,
@@ -56,6 +60,14 @@ checks={
  "refund request direct reads require active session and admin MFA": "drop policy if exists trip_refund_requests_select_own_or_admin" in refund_security and "private.timovo_session_is_active()" in refund_security and "aal2" in refund_security,
  "refund request changes create append-only audit events": "create table if not exists private.trip_refund_request_audit_events" in refund_security and "after insert or update on public.trip_refund_requests" in refund_security,
  "refund audit history cannot be updated or deleted": "before update or delete on private.trip_refund_request_audit_events" in refund_security and "Refund audit events are append-only" in refund_security,
+ "refund approved state is the only state that can claim a new provider submission": "if v_request.status='approved' then" in refund_claim and "v_action := 'submit';" in refund_claim and "v_request.status in ('processing','needs_attention')" in refund_claim and "v_action := 'reconcile';" in refund_claim,
+ "refund timeout and ambiguous POST results switch to lookup-only reconciliation": "claim.action === \"reconcile\"" in refund_submit and "claim.action === \"submit\"" in refund_submit and "submission_timeout_unconfirmed" in refund_submit and "TIMOVO has paused further submissions" in refund_submit,
+ "refund reconciliation never resubmits a provider refund": "findExistingRefund(fetch, secret, claim)" in refund_submit and "No verifiable Paystack refund was found. TIMOVO has not resubmitted it" in refund_submit,
+ "refund lookup requires exactly one matching provider refund and exact transaction identity": "matches.length!==1" in refund_helpers and "validateRefundMatch(matches[0],Number(tx.id),claim)" in refund_helpers,
+ "payout initiation timeout keeps the original reference locked": "AbortSignal.timeout(12000)" in init and "Paystack response timed out" in init and "locked against duplicate initiation" in init,
+ "payout reconciliation is read-only and never posts a replacement transfer": 'method:"GET"' in reconcile_endpoint and 'api.paystack.co/transfer/verify/' in reconcile_endpoint and 'api.paystack.co/transfer",' not in reconcile_endpoint and "do not initiate another transfer" in reconcile_endpoint,
+ "Paystack webhook authenticates signature before processing events": "if (!valid) return new Response(\"Invalid signature\", { status: 401 });" in webhook and "hmacSha512" in webhook,
+ "refund webhook cannot roll processed requests back": '"processed": [],' in webhook and '.neq("status", "processed")' in webhook,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
