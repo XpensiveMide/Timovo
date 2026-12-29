@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     await admin.from("trip_refund_requests").update({
       status: "needs_attention", provider_status: "provider_response_mismatch",
       updated_at: new Date().toISOString(),
-    }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+    }).eq("id", claim.request_id).in("status", ["processing", "pending", "needs_attention"]);
     return new Response(JSON.stringify({
       status: "needs_attention", reference: claim.refund_reference,
       message: "Paystack refund details could not be matched to the approved transaction. Further submissions are paused.",
