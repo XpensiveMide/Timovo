@@ -58,7 +58,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          sed '/^rollback;[[:space:]]*$/Id' supabase/tests/core_service_controls_nonwaivable_test.sql > /tmp/timovo_core_fixture.sql
+          sed -e '/^rollback;[[:space:]]*$/Id' -e "s|\\\\ir ../migrations/|\\\\ir $GITHUB_WORKSPACE/supabase/migrations/|" supabase/tests/core_service_controls_nonwaivable_test.sql > /tmp/timovo_core_fixture.sql
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f /tmp/timovo_core_fixture.sql
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229050400_block_expired_service_compliance_evidence.sql
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/service_compliance_expiry_test.sql
