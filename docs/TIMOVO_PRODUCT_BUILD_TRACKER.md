@@ -459,3 +459,13 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The complete consolidated workflow passed all 22 steps in [run 52459552806](https://github.com/XpensiveMide/Timovo/actions/runs/52459552806), including the recipient snapshot claim test, transfer state machine, trip-earnings exactly-once ledger/reversal integration, refund audit and RLS/MFA tests. Source-contract checks for initiation, webhook, read-only reconciliation and OTP finalization all passed.
 - Earlier payout-ledger integration coverage also passed in [run 52458567580](https://github.com/XpensiveMide/Timovo/actions/runs/52458567580), including exactly-once success, generated net earnings, duplicate success events and reversal replay.
 - These changes are on the development branch only. No hosted Supabase migration, live Paystack transfer, production deployment, or PR merge was performed.
+
+
+## Earnings statement reversal and payout response consistency — 29 December 2026
+
+- Extended the real trip-earnings PostgreSQL integration test to apply the driver's earnings statement read model and call `driver_get_my_earnings_statement` after a verified reversal.
+- The test verifies reversed driver net is reported separately from currently verified net paid, and the reversal is counted once. This covers the driver-facing financial summary, not only the underlying ledger row.
+- Payout initiation, manual reconciliation and OTP finalization now re-read the stored transfer status after recording Paystack's verified result. If the provider status was safely ignored because it conflicts with the database's terminal state, the endpoint returns a manual-review conflict rather than reporting an unpersisted status as final.
+- The migration-order fixture applies the trip-earnings recorder before the later transfer-state-machine migration, matching the actual chronological migration sequence, then verifies stale provider events are ignored after terminal states.
+- The complete consolidated workflow passed all 22 checks in [run 52460141726](https://github.com/XpensiveMide/Timovo/actions/runs/52460141726), including payout source-contract checks, transfer state-machine tests, exactly-once trip-earnings ledger/reversal tests, and the driver earnings statement assertion.
+- This is disposable PostgreSQL and source-contract verification only. No hosted Supabase migration, live Paystack operation, production deployment, or PR merge was performed.
