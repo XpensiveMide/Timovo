@@ -568,3 +568,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Consolidated non-waivable service safety workflow passed in [run 52514815882](https://github.com/XpensiveMide/Timovo/actions/runs/52514815882).
 - This run validates repository checks and disposable PostgreSQL integration tests; it does not execute live Paystack refunds, deploy the Edge Function, apply hosted Supabase migrations, or prove production concurrency/load behavior.
 - No production deployment, hosted migration, live payment/refund/payout or PR merge was performed.
+
+
+## Paystack refund helper regression added to CI — 29 December 2026
+
+- The non-waivable service safety workflow now installs Deno and runs `supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts` directly, covering exact refund identity/transaction/amount/currency matching, status normalization, lookup-only reconciliation, unavailable/ambiguous/mismatched provider results, and stable processed-refund totals.
+- The pending refund status persistence filters and the helper test CI step passed in [run 52514981922](https://github.com/XpensiveMide/Timovo/actions/runs/52514981922). All workflow steps completed successfully, including PostgreSQL RLS/audit and the two-session concurrency test.
+- Verification is repository CI and disposable PostgreSQL/Deno tests only; no live Paystack call, hosted Supabase migration, browser/device test, production deploy, or operational launch approval was performed.
