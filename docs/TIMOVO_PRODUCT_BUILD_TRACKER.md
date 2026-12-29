@@ -673,3 +673,14 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - Confirmed a permissive-policy OR issue on `trip_refund_requests`: the SELECT ownership/admin policy can grant access without an active-session check even though a separate ALL policy checks the session. The SELECT policy must independently include the session predicate.
 - These are high-priority production security gaps. Corresponding branch migrations and isolated tests exist, but no production policy was changed. Do not treat financial direct-table reads as fully hardened until the policy migrations are safely reconciled, staged and approved.
 - Current CI recheck on the development branch: trip-lifecycle security **20/20 passed**; non-waivable service safety **40/40 passed**; driver activation readiness **5/5 passed**; per-market launch readiness **10/10 passed**; refund RPC PostgreSQL test **20/20 passed**.
+
+
+## Refund migration parity repair and hosted-effect classification — 29 December 2026
+
+- Compared the hosted refund RPC definitions with the unresolved branch migration `20261229170000_require_active_session_for_refund_rpcs.sql`.
+- Found that the local replacement for `customer_request_trip_refund` did not preserve two stronger hosted safeguards: it omitted the `profiles.role='customer'` check and selected the newest Paystack attempt before checking its status, allowing a later failed checkout to hide an earlier successful refundable payment.
+- Corrected the local migration to retain the passenger-profile role check and select the newest successful/partially-refunded payment that still has a refundable balance. Added source assertions to `scripts/test-passenger-payment-recovery.mjs`.
+- Code commits: `fa151226f9cfb89ae01311c9974662583fcf569d` and `0cbb3a2b6ccd5a43f0626865f0cfbb812e00c68b`. The migration-effect audit was then committed as `2f441215657a5b6dbcff1978f5a5901ead7e6237`.
+- Fresh read-only hosted catalog/function comparison classified the unresolved payout/refund migrations: direct payout, transfer, dispute, compensation and refund SELECT policies are missing active-session/MFA predicates; refund audit table/triggers, payout transition trigger, recipient-code snapshot and atomic payout revalidation are absent; the trip-payout snapshot constraint is already represented; all three refund RPCs already have active-session checks, so the local 291700 migration must not be replayed until full function equivalence is confirmed; the hosted refund-claim lock order remains outdated.
+- GitHub Actions automatically queued 21 workflows for the updated PR head `2f441215657a5b6dbcff1978f5a5901ead7e6237`. Results are pending at this tracker update. Ignore the legacy Netlify status check; TIMOVO remains Cloudflare Pages-only.
+- No hosted schema, data, migration history, Auth settings, Paystack operation, merge or deployment was changed. PR #136 remains the protected development lane.
