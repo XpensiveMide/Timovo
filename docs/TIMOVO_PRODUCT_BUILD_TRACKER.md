@@ -353,3 +353,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The consolidated job completed successfully on commit `43750e4e27abd600e427af2abcb094597e6f7eeb`, run [52451631485](https://github.com/XpensiveMide/Timovo/actions/runs/52451631485). All 16 named test/check steps succeeded, including both disposable PostgreSQL test steps.
 - The check scripts include static source-contract checks and synthetic handler tests; passing them does not establish real browser/device journeys, hosted Supabase behavior, live Paystack processing, driver supply, insurance, permits or operational support readiness.
 - No production Cloudflare Pages deployment, hosted Supabase migration, live payment/payout, or PR merge was performed. PR #136 remains open and unmerged.
+
+## Passenger, driver and admin row-visibility regression — 29 December 2026
+
+- Added `supabase/tests/booking_rls_visibility_integration.sql`, an isolated PostgreSQL integration fixture applying the real booking/vehicle/driver-offer visibility migration.
+- The fixture verifies passenger-owned booking history, offer and vehicle visibility; isolation from unrelated passenger accounts; assigned-driver visibility; pending-dispatch visibility only for a verified, eligible local driver; and MFA-gated administrator booking visibility.
+- The first run exposed a test-fixture flaw: an overly broad permissive fixture policy bypassed the policy being tested. Removed that fixture policy so the migration's actual visibility rules are the only permissive read policies.
+- Final CI run passed: [run 52453814070](https://github.com/XpensiveMide/Timovo/actions/runs/52453814070). All 17 checks passed, including the new passenger/driver/admin PostgreSQL row-visibility test and the two compliance-control PostgreSQL suites.
+- This is isolated-schema regression coverage, not proof of hosted Supabase production configuration, real-user/device journeys, live payment processing, or operational readiness.
+- No production deployment, hosted migration, live payment activation, or PR merge was performed.
