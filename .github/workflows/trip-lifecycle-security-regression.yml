@@ -78,6 +78,8 @@ jobs:
       - name: Run passenger and driver database integration tests
         run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_integration.sql
 
+      - name: Create isolated active-trip concurrency database
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_active_trip_test"
       - name: Verify simultaneous bookings cannot claim one driver
         run: bash scripts/test-driver-active-trip-concurrency.sh
 
