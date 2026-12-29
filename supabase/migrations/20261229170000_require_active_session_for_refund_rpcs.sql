@@ -15,7 +15,8 @@ BEGIN
   RAISE EXCEPTION 'TIMOVO session is no longer active. Sign in again.' USING errcode='42501';
  END IF;
  IF v_user IS NULL OR EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=v_user)
-   OR EXISTS(SELECT 1 FROM public.drivers d WHERE d.id=v_user) THEN
+   OR EXISTS(SELECT 1 FROM public.drivers d WHERE d.id=v_user)
+   OR NOT EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=v_user AND p.role='customer') THEN
   RAISE EXCEPTION 'Passenger account required' USING errcode='42501';
  END IF;
  IF char_length(v_reason)<5 OR char_length(v_reason)>500 THEN
@@ -26,14 +27,18 @@ BEGIN
  IF NOT FOUND OR v_booking.status<>'cancelled' THEN
   RAISE EXCEPTION 'Only your cancelled bookings can be submitted for refund review';
  END IF;
+ -- A later failed checkout must not hide an earlier captured payment.
  SELECT * INTO v_payment FROM public.trip_payment_attempts
- WHERE booking_id=p_booking_id AND payer_id=v_user AND provider='paystack'
- ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
- IF NOT FOUND OR v_payment.status NOT IN ('succeeded','partially_refunded') THEN
+ WHERE booking_id=p_booking_id
+   AND payer_id=v_user
+   AND provider='paystack'
+   AND status IN ('succeeded','partially_refunded')
+   AND amount>amount_refunded
+ ORDER BY created_at DESC
+ LIMIT 1
+ FOR UPDATE;
+ IF NOT FOUND THEN
   RAISE EXCEPTION 'No successful refundable online payment was found';
- END IF;
- IF v_payment.amount-v_payment.amount_refunded<=0 THEN
-  RAISE EXCEPTION 'This payment has already been fully refunded';
  END IF;
  INSERT INTO public.trip_refund_requests(
   payment_attempt_id,booking_id,passenger_id,amount,currency,passenger_reason
