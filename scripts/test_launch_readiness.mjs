@@ -59,4 +59,11 @@ assert.match(bookingHandler,/const isBookingSessionCurrent=\(\)=>currentUser\?\.
 assert.match(bookingHandler,/Your request will not dispatch a driver automatically/);
 assert.match(bookingHandler,/customer_create_motorcycle_parcel_booking/);
 assert.match(bookingHandler,/Refresh My bookings before trying again to avoid creating a duplicate request/);
+// Booking history is passenger-only and must not fetch or render after a role switch.
+const bookingHistoryLoader=html.slice(html.indexOf("async function loadBookingsInternal(loadId){"),html.indexOf("async function loadBookings(){",html.indexOf("async function loadBookingsInternal(loadId){")));
+assert.match(bookingHistoryLoader,/if\(!currentUser\|\|window\.timovoAccountRole!==\"passenger\"\)return;/);
+assert.match(bookingHistoryLoader,/\.eq\("customer_id",currentUser\.id\)/);
+assert.match(bookingHistoryLoader,/loadId!==latestPassengerBookingsLoad\|\|currentUser\?\.id!==userId\|\|window\.timovoAccountRole!==userRole/);
+assert.match(bookingHistoryLoader,/window\.timovoAccountRole!==\"passenger\"\)return;/);
+assert.match(html,/async function loadBookings\(\)[\s\S]*?await syncDispatchRealtime\(\)/);
 console.log("TIMOVO launch readiness, four-market coverage, regulatory research and public booking CTA and authenticated passenger journey checks passed.");
