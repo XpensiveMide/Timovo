@@ -49,6 +49,7 @@ INSERT INTO public.admin_users VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
 INSERT INTO public.trip_payment_attempts VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 INSERT INTO public.bookings VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 \ir ../migrations/20261229110000_secure_refund_request_reads_and_audit.sql
+\ir ../migrations/20261229170000_require_active_session_for_refund_rpcs.sql
 
 -- Passenger request creation creates an audit event; own reads require active session.
 INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,passenger_reason,status)
