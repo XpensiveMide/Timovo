@@ -46,7 +46,7 @@ begin
     raise exception 'A valid expiry date is required for approved %',v_key;
    end if;
    if v_expiry_text is not null then
-    if v_expiry_text !~ '^\\d{4}-\\d{2}-\\d{2}$' then
+    if v_expiry_text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
      raise exception 'Expiry date for % must use YYYY-MM-DD',v_key;
     end if;
     begin
