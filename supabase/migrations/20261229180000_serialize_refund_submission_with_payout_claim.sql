@@ -50,18 +50,28 @@ BEGIN
    OR v_request.booking_id IS DISTINCT FROM v_initial.booking_id
    OR v_request.payment_attempt_id IS DISTINCT FROM v_initial.payment_attempt_id
    OR v_request.passenger_id IS DISTINCT FROM v_initial.passenger_id
-   OR v_request.status NOT IN ('approved','processing') THEN
+   OR v_request.status NOT IN ('approved','processing','pending','needs_attention','processed') THEN
   RAISE EXCEPTION 'Refund is not approved for submission';
  END IF;
- IF v_request.amount > v_payment.amount-v_payment.amount_refunded THEN
+ IF v_request.currency<>'NGN' OR v_payment.currency<>'NGN'
+   OR nullif(btrim(v_payment.provider_reference),'') IS NULL
+   OR v_request.amount<=0 THEN
+  RAISE EXCEPTION 'Refund payment identity or amount is incomplete';
+ END IF;
+ IF v_request.status='approved'
+   AND v_request.amount > v_payment.amount-v_payment.amount_refunded THEN
   RAISE EXCEPTION 'Refund exceeds remaining paid amount';
  END IF;
 
- UPDATE public.trip_refund_requests
- SET status='processing',updated_at=now()
- WHERE id=p_request_id AND status='approved';
+ IF v_request.status='approved' THEN
+  UPDATE public.trip_refund_requests
+  SET status='processing',updated_at=now()
+  WHERE id=p_request_id AND status='approved';
+ END IF;
 
  RETURN jsonb_build_object(
+  'action',CASE WHEN v_request.status='approved' THEN 'submit' ELSE 'reconcile' END,
+  'request_status',v_request.status,
   'request_id',v_request.id,
   'payment_reference',v_payment.provider_reference,
   'amount_kobo',round(v_request.amount*100)::bigint,
