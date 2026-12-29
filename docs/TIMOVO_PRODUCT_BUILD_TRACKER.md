@@ -583,3 +583,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Added a source regression assertion requiring all three lookup-only persistence paths to include pending. Passenger payment recovery run [52515222896](https://github.com/XpensiveMide/Timovo/actions/runs/52515222896) passed.
 - Service safety runs [52515222917](https://github.com/XpensiveMide/Timovo/actions/runs/52515222917) and [52515195553](https://github.com/XpensiveMide/Timovo/actions/runs/52515195553) completed successfully, including Deno refund-helper tests and disposable PostgreSQL service-control checks.
 - Verification remains limited to repository CI and disposable test databases; no hosted Supabase or live Paystack operations, browser/device test, merge, or production deploy.
+
+
+## Refund Edge Function compile-time verification — 29 December 2026
+
+- Added `deno check supabase/functions/admin-submit-trip-refund/index.ts` to the consolidated core service workflow so the full Edge Function and its imports are type-checked, not only its helper tests.
+- Full run [52515533595](https://github.com/XpensiveMide/Timovo/actions/runs/52515533595) passed, including the new Deno type-check, refund helper tests, source regressions, disposable PostgreSQL policy/audit tests, and refund/payout concurrency regression.
+- No hosted Supabase deployment, live Paystack operation, merge, production deployment, or device/browser test was performed.
