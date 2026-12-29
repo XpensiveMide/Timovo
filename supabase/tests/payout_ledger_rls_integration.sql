@@ -42,7 +42,7 @@ INSERT INTO public.driver_payout_transfers VALUES
  ('c0000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111','trip_earnings','success',900000),
  ('c0000000-0000-4000-8000-000000000002','22222222-2222-4222-8222-222222222222','trip_earnings','success',1080000);
 \ir ../migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql
-\\ir ../migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql
+\ir ../migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql
 
 -- Driver can read only their own payout rows.
 SET LOCAL ROLE authenticated;
