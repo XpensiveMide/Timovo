@@ -26,6 +26,12 @@ begin
   where reference=p_reference for update;
   if not found then raise exception 'Unknown transfer reference'; end if;
 
+  -- A stale provider event must not reopen any terminal transfer state.
+  -- The database state machine is authoritative; ignore invalid late events.
+  if not private.timovo_payout_transfer_status_transition_allowed(v_transfer.status,p_status) then
+    return;
+  end if;
+
   if p_status='success' and v_transfer.purpose='trip_earnings' then
     if exists(select 1 from public.driver_payout_ledger l
       where l.booking_id=v_transfer.booking_id and l.provider='paystack'
