@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
     provider_refund_reference: String(refundData.reference ?? claim.refund_reference),
     updated_at: new Date().toISOString(),
     processed_at: status === "processed" ? (refundData.refunded_at ?? new Date().toISOString()) : null,
-  }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"])
+  }).eq("id", claim.request_id).in("status", ["processing", "pending", "needs_attention"])
     .select("payment_attempt_id").maybeSingle();
 
   if (saveError) return new Response(JSON.stringify({ error: "Paystack accepted the request but TIMOVO could not save its status. Reconcile using the refund reference.", reference: claim.refund_reference }), { status: 500, headers });
