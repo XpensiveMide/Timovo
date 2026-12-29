@@ -106,4 +106,39 @@ BEGIN
   END IF;
 END
 $parcel_mode_allowed$;
+
+-- Revocation must not strand a trip already in progress.
+UPDATE public.test_service_compliance SET ready=false;
+UPDATE public.service_cities SET is_active=false
+WHERE id='10000000-0000-4000-8000-000000000001';
+UPDATE public.bookings SET status='completed'
+WHERE id IN ('20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003');
+DO $completion_after_revocation$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.bookings
+    WHERE id IN ('20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003')
+      AND status <> 'completed'
+  ) THEN RAISE EXCEPTION 'Revocation stranded an already-started trip'; END IF;
+END
+$completion_after_revocation$;
+
+-- Unsupported service/vehicle combinations cannot bypass the final start gate.
+INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state)
+VALUES ('20000000-0000-4000-8000-000000000004',
+        '40000000-0000-4000-8000-000000000001',
+        '50000000-0000-4000-8000-000000000001',
+        'arrived','ride','motorcycle','Ado Ekiti','Ekiti');
+DO $unsupported_mode$
+BEGIN
+  BEGIN
+    UPDATE public.bookings SET status='in_progress'
+    WHERE id='20000000-0000-4000-8000-000000000004';
+    RAISE EXCEPTION 'Unsupported combination started';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE 'This TIMOVO service and vehicle combination is not enabled for trip start%' THEN RAISE; END IF;
+  END;
+END
+$unsupported_mode$;
+
 ROLLBACK;
