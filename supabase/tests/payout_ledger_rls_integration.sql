@@ -29,11 +29,16 @@ CREATE TABLE public.driver_payout_transfers(
  id uuid PRIMARY KEY, driver_id uuid NOT NULL, purpose text NOT NULL,
  status text NOT NULL, amount_kobo bigint NOT NULL
 );
+CREATE TABLE public.driver_cancellation_compensations(
+ id uuid PRIMARY KEY, driver_id uuid NOT NULL, amount numeric NOT NULL,
+ decision_status text NOT NULL
+);
 ALTER TABLE public.driver_payout_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.driver_payout_transfers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.driver_cancellation_compensations ENABLE ROW LEVEL SECURITY;
 GRANT USAGE ON SCHEMA public,auth,private TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
-GRANT SELECT ON public.driver_payout_ledger,public.driver_payout_transfers,public.admin_users TO authenticated;
+GRANT SELECT ON public.driver_payout_ledger,public.driver_payout_transfers,public.driver_cancellation_compensations,public.admin_users TO authenticated;
 INSERT INTO public.admin_users VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
 INSERT INTO public.driver_payout_ledger(id,booking_id,driver_id,gross_fare,platform_fee,driver_net,provider,provider_reference,provider_status,verified_at) VALUES
  ('a0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111',10000,1000,9000,'paystack','tmv_test_driver_0001','success',now()),
@@ -41,8 +46,12 @@ INSERT INTO public.driver_payout_ledger(id,booking_id,driver_id,gross_fare,platf
 INSERT INTO public.driver_payout_transfers VALUES
  ('c0000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111','trip_earnings','success',900000),
  ('c0000000-0000-4000-8000-000000000002','22222222-2222-4222-8222-222222222222','trip_earnings','success',1080000);
+INSERT INTO public.driver_cancellation_compensations VALUES
+ ('e0000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111',5000,'approved'),
+ ('e0000000-0000-4000-8000-000000000002','22222222-2222-4222-8222-222222222222',6000,'approved');
 \ir ../migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql
 \ir ../migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql
+\ir ../migrations/20261229100000_require_active_session_for_compensation_reads.sql
 
 -- Driver can read only their own payout rows.
 SET LOCAL ROLE authenticated;
@@ -56,6 +65,8 @@ BEGIN
  IF n<>1 THEN RAISE EXCEPTION 'Driver should see only own payout ledger rows; saw %',n; END IF;
  SELECT count(*) INTO n FROM public.driver_payout_transfers;
  IF n<>1 THEN RAISE EXCEPTION 'Driver should see only own payout transfer rows; saw %',n; END IF;
+ SELECT count(*) INTO n FROM public.driver_cancellation_compensations;
+ IF n<>1 THEN RAISE EXCEPTION 'Driver should see only own compensation rows; saw %',n; END IF;
 END
 $driver$;
 RESET ROLE;
@@ -69,6 +80,7 @@ DO $unrelated$
 BEGIN
  IF EXISTS(SELECT 1 FROM public.driver_payout_ledger) THEN RAISE EXCEPTION 'Unrelated account read payout ledger'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_payout_transfers) THEN RAISE EXCEPTION 'Unrelated account read payout transfers'; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Unrelated account read compensation'; END IF;
 END
 $unrelated$;
 RESET ROLE;
@@ -82,6 +94,7 @@ DO $admin_low$
 BEGIN
  IF EXISTS(SELECT 1 FROM public.driver_payout_ledger) THEN RAISE EXCEPTION 'Admin without MFA read payout ledger'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_payout_transfers) THEN RAISE EXCEPTION 'Admin without MFA read payout transfers'; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Admin without MFA read compensation'; END IF;
 END
 $admin_low$;
 
@@ -92,6 +105,7 @@ DO $revoked$
 BEGIN
  IF EXISTS(SELECT 1 FROM public.driver_payout_ledger) THEN RAISE EXCEPTION 'Revoked admin session read payout ledger'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_payout_transfers) THEN RAISE EXCEPTION 'Revoked admin session read payout transfers'; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Revoked admin session read compensation'; END IF;
 END
 $revoked$;
 
@@ -104,6 +118,7 @@ BEGIN
  IF n<>2 THEN RAISE EXCEPTION 'Active MFA admin should see all payout rows; saw %',n; END IF;
  SELECT count(*) INTO n FROM public.driver_payout_transfers;
  IF n<>2 THEN RAISE EXCEPTION 'Active MFA admin should see all payout transfer rows; saw %',n; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Admin bypassed compensation MFA review RPC'; END IF;
 END
 $admin_mfa$;
 RESET ROLE;
