@@ -548,3 +548,5 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Expanded disposable PostgreSQL regression coverage for blocked refund states and unchanged prepared-transfer state.
 - [Core service safety workflow 52508090780](https://github.com/XpensiveMide/Timovo/actions/runs/52508090780) completed successfully.
 - Development branch only; hosted Supabase and production were not modified. This is not a concurrent-load test.
+
+- Driver earnings statement reversal clarification: confirmed net excludes verified reversals; reversed amount is a separate breakdown, not a second deduction. Restored explicit Paystack verification wording. Latest commit `854de38f48960801f609644419b7e22ac0c736e5` passed GitHub Actions runs #52508949383, #52508949282 and #52508949319. No production deployment, live Paystack, hosted Supabase or browser/device verification.
