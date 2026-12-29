@@ -172,9 +172,9 @@ INSERT INTO public.driver_payout_transfers(
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-00000000000b',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT set_config('timovo.session_active','true',true);
-SET LOCAL ROLE authenticated;
 UPDATE public.trip_payment_attempts SET amount_refunded=1
 WHERE id='20000000-0000-4000-8000-000000000004';
+SET LOCAL ROLE authenticated;
 DO $claim_reject_refund$
 BEGIN
  BEGIN
@@ -191,8 +191,10 @@ BEGIN
  END IF;
 END
 $claim_reject_refund$;
+RESET ROLE;
 UPDATE public.trip_payment_attempts SET amount_refunded=0
 WHERE id='20000000-0000-4000-8000-000000000004';
+SET LOCAL ROLE authenticated;
 DO $claim$
 DECLARE v record;
 BEGIN
