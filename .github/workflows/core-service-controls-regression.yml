@@ -6,6 +6,7 @@ on:
       - "supabase/migrations/20261228200000_require_core_service_controls_approval.sql"
       - "supabase/tests/core_service_controls_nonwaivable_test.sql"
       - "supabase/migrations/20261229050400_block_expired_service_compliance_evidence.sql"
+      - "supabase/migrations/20261229060000_validate_service_compliance_expiry_on_write.sql"
       - "supabase/tests/service_compliance_expiry_test.sql"
       - "scripts/test_core_service_controls.mjs"
       - ".github/workflows/core-service-controls-regression.yml"
@@ -60,6 +61,7 @@ jobs:
         run: |
           sed -e '/^rollback;[[:space:]]*$/Id' -e "s|\\\\ir ../migrations/|\\\\ir $GITHUB_WORKSPACE/supabase/migrations/|" supabase/tests/core_service_controls_nonwaivable_test.sql > /tmp/timovo_expiry_fixture.sql
           cat supabase/migrations/20261229050400_block_expired_service_compliance_evidence.sql >> /tmp/timovo_expiry_fixture.sql
+          cat supabase/migrations/20261229060000_validate_service_compliance_expiry_on_write.sql >> /tmp/timovo_expiry_fixture.sql
           cat supabase/tests/service_compliance_expiry_test.sql >> /tmp/timovo_expiry_fixture.sql
           echo 'ROLLBACK;' >> /tmp/timovo_expiry_fixture.sql
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f /tmp/timovo_expiry_fixture.sql
