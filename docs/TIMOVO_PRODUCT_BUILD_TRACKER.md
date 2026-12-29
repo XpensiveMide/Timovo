@@ -407,3 +407,16 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The consolidated PostgreSQL integration run passed in [run 52454999463](https://github.com/XpensiveMide/Timovo/actions/runs/52454999463); the source-contract check also passed in [run 52455019480](https://github.com/XpensiveMide/Timovo/actions/runs/52455019480).
 - This is isolated database regression coverage, not hosted Supabase production verification or live payout evidence.
 - No production deployment, hosted migration, live payment/payout, or PR merge was performed.
+
+## Refund request privacy and append-only financial audit — 29 December 2026
+
+- Added `supabase/migrations/20261229110000_secure_refund_request_reads_and_audit.sql`.
+- Direct refund-request reads now require an active TIMOVO session; passenger access remains owner-only, and administrator reads require both administrator membership and MFA level `aal2`.
+- Added private `trip_refund_request_audit_events` history for request creation, approval/rejection, submission claims and provider-state changes.
+- Audit records are append-only: database triggers reject updates and deletes. Client roles receive no direct access to the private audit table.
+- Added `supabase/tests/refund_request_rls_audit_integration.sql` to verify passenger ownership, inactive-session denial, unrelated-account isolation, admin MFA/session requirements, automatic creation/decision audit events, and audit immutability.
+- Extended `scripts/check-driver-payout-safety.py` with source-contract checks for refund access and audit protections.
+- The complete disposable PostgreSQL workflow, including the new refund integration test, passed in [run 52455498523](https://github.com/XpensiveMide/Timovo/actions/runs/52455498523).
+- The initial fixture run exposed a missing `service_role` role in the synthetic database setup. The fixture was corrected to create that Supabase role before rerunning; no production change was involved.
+- This test does not prove hosted Supabase production configuration, live Paystack refunds, or real passenger/admin journeys.
+- No production deployment, hosted migration, live refund/payment/payout, or PR merge was performed.
