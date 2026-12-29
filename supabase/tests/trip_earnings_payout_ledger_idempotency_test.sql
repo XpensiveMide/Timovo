@@ -147,6 +147,17 @@ BEGIN
 END
 $success$;
 
+INSERT INTO private.fairfare_quotes(id) VALUES
+ ('20000000-0000-4000-8000-000000000008'),
+ ('20000000-0000-4000-8000-000000000009');
+INSERT INTO public.trip_payment_attempts(
+ id,booking_id,payer_id,provider,currency,status,amount,amount_refunded,paid_at,provider_reference
+) VALUES
+ ('20000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000008',
+  '20000000-0000-4000-8000-000000000003','paystack','NGN','succeeded',100,0,now(),'charge_ref_bad_8'),
+ ('20000000-0000-4000-8000-000000000009','20000000-0000-4000-8000-000000000009',
+  '20000000-0000-4000-8000-000000000003','paystack','NGN','succeeded',100,0,now(),'charge_ref_bad_9');
+
 -- Null commission and an inconsistent fee cannot satisfy the payout snapshot.
 DO $snapshot_constraints$
 BEGIN
