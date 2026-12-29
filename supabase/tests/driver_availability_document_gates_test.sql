@@ -142,6 +142,8 @@ do $$ begin
  exception when others then if sqlerrm='unauthenticated activation unexpectedly succeeded' then raise; end if; end;
 end $$;
 
+delete from public.bookings where id='18181818-1818-4818-8818-181818181818';
+
 -- Partner-owned vehicles require explicit owner permission and contact details.
 update public.drivers set vehicle_arrangement='partner_vehicle' where id='11111111-1111-4111-8111-111111111111';
 begin;
