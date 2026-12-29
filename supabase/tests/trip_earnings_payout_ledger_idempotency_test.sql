@@ -12,9 +12,9 @@ $roles$;
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE OR REPLACE FUNCTION auth.role() RETURNS text
-LANGUAGE sql STABLE AS $
+LANGUAGE sql STABLE AS $auth_role$
  SELECT coalesce(current_setting('request.jwt.claim.role',true),'')
-$;
+$auth_role$;
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
 LANGUAGE sql STABLE AS $auth_uid$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
