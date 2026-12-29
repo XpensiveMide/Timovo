@@ -11,11 +11,11 @@ as $function$
   select case
     when p_old = p_new then true
     when p_old = 'prepared' then p_new = 'initiating'
-    when p_old = 'initiating' then p_new in ('pending','otp','success','failed')
+    when p_old = 'initiating' then p_new in ('pending','otp','success','failed','rejected')
     when p_old = 'pending' then p_new in ('otp','success','failed')
     when p_old = 'otp' then p_new in ('pending','success','failed')
     when p_old = 'success' then p_new = 'reversed'
-    when p_old in ('failed','reversed') then false
+    when p_old in ('failed','reversed','rejected') then false
     else false
   end;
 $function$;
