@@ -20,8 +20,8 @@ assert.match(html,/Fee /);
 assert.match(html,/Net /);
 // Reversals are excluded from current paid totals and reported separately.
 // The reversal is a breakdown, never a second subtraction in the UI.
-assert.match(migration,/v_verified_net:=round\(v_verified_net,2\)/);
-assert.match(migration,/v_reversed_net:=round\(v_reversed_net,2\)/);
+assert.match(migration,/sum\(driver_net\) filter\(where provider_status='success'\)/);
+assert.match(migration,/sum\(driver_net\) filter\(where provider_status='reversed'\)/);
 assert.match(migration,/and not exists\(select 1 from public\.driver_payout_transfers t/);
 assert.match(migration,/provider_status='reversed'/);
 assert.match(migration,/'verified_net_paid',v_verified_net/);
