@@ -476,3 +476,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The payout initiation edge function now compares driver net and gross/fee/net snapshots in integer kobo using `Math.round`, avoiding floating-point edge cases such as a decimal fare multiplying to a value infinitesimally below an integer.
 - Added a source-contract regression for both amount checks. The consolidated workflow passed all 22 checks in [run 52460318703](https://github.com/XpensiveMide/Timovo/actions/runs/52460318703), including the new integer-kobo assertions and the PostgreSQL earnings-statement/reversal test.
 - This remains development-branch verification only; no hosted migration, live payout, production deployment or PR merge was performed.
+
+
+## Complete trip-payout snapshot constraints — 29 December 2026
+
+- Tightened the database check for `trip_earnings` transfers so required fare, fee, driver net, payment attempt, FairFare quote and commission-rate fields cannot be null.
+- The database now independently verifies that the platform fee equals the rounded gross fare multiplied by the saved commission rate, that gross fare equals fee plus driver net, and that the transfer amount equals driver net in kobo.
+- Extended the disposable PostgreSQL payout integration test to apply the actual preparation and constraint migrations and prove that a null commission rate and a fee inconsistent with the saved commission rate are rejected. The same test still verifies generated driver net, duplicate success/reversal events, stale events, and the driver earnings statement after reversal.
+- The full 22-step consolidated workflow passed in [run 52460945795](https://github.com/XpensiveMide/Timovo/actions/runs/52460945795).
+- This verifies migrations and logic in disposable PostgreSQL only. No hosted Supabase migration, live Paystack payout, production deployment or PR merge was performed.
