@@ -5265,6 +5265,35 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 }
 @media(prefers-reduced-motion:reduce){#roleDashboardWorkspace #services .service .timovo-icon svg{animation:none!important}}
 </style>
+
+<style id="timovo-three-action-public-home">
+/* Public entry stays focused on the three requested actions. Driver onboarding
+   continues through the account intent flow, not the public information panel. */
+body:not(.timovo-signed-in) #publicSmartBookingPanel,
+body:not(.timovo-signed-in) #driveSection,
+body:not(.timovo-signed-in) .timovo-promise-strip,
+body:not(.timovo-signed-in) .timovo-public-actions>p,
+body:not(.timovo-signed-in) .timovo-landing-showcase .hero>details{
+  display:none!important;
+}
+body:not(.timovo-signed-in) .timovo-landing-showcase .hero{
+  min-height:clamp(300px,48vh,470px)!important;
+}
+body:not(.timovo-signed-in) .timovo-public-actions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+body:not(.timovo-signed-in) .timovo-public-actions #publicBookRide,
+body:not(.timovo-signed-in) .timovo-public-actions #publicApplyDriver{
+  width:100%!important;min-height:48px!important;
+}
+@media(max-width:650px){
+ body:not(.timovo-signed-in) .timovo-public-actions{
+   grid-template-columns:minmax(0,1fr)!important;
+ }
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -5287,7 +5316,7 @@ body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
 <div id="timovo-prelaunch-notice" role="status" style="margin:16px 0;padding:13px 15px;border:1px solid rgba(198,243,106,.35);border-radius:13px;background:rgba(3,15,24,.58);color:#f2f5ed;font-size:12px;line-height:1.65"><strong style="display:block;color:#d7f58c;letter-spacing:1.2px;font-size:10px;margin-bottom:4px">EARLY ACCESS · PRE-LAUNCH</strong>Create your TIMOVO account and register your interest across every state/FCT with towns listed in our directory. Rides and parcel deliveries open area by area only after the required approvals and operational checks.</div>
 <div class="timovo-public-actions" aria-label="TIMOVO public actions">
  <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
- <button class="secondary" type="button" id="publicApplyDriver">Register as a TIMOVO driver</button>
+ <button class="secondary" type="button" id="publicApplyDriver">Apply as a driver</button>
 <p style="grid-column:1/-1;margin:4px 0 0;font-size:12px;line-height:1.6;color:#d9b76b">Driver recruitment is open. Create your account, submit your application and await review. You can register before local rides begin. No approval or earnings are guaranteed.</p>
 </div>
 <details class="panel drive-opportunities-wrap" id="driveSection">
