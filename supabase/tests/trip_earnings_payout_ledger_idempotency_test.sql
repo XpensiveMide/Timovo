@@ -24,7 +24,7 @@ LANGUAGE sql STABLE AS $auth_jwt$
  SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
 $auth_jwt$;
 CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean
-LANGUAGE sql STABLE AS $active_session$ SELECT true $active_session$;
+LANGUAGE sql STABLE AS $active_session$ SELECT coalesce(nullif(current_setting('timovo.session_active',true),''),'false')::boolean $active_session$;
 CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
 
 CREATE TABLE public.driver_payout_transfers(
