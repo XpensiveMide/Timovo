@@ -12,6 +12,7 @@ declare
   v_driver public.drivers%rowtype;
 begin
   if v_user_id is null then raise exception 'You must be signed in.'; end if;
+  if p_available is null then raise exception 'Availability must be true or false.'; end if;
 
   -- Serialize availability changes with offer acceptance, which also locks the driver row.
   select * into v_driver
