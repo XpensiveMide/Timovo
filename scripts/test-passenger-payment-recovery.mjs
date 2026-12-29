@@ -110,6 +110,11 @@ assert.ok(bookingLock(claim) >= 0 && bookingLock(claim) < claimPaymentLock);
 assert.ok(bookingLock(refundQueue) >= 0 && bookingLock(refundQueue) < refundPaymentLock);
 assert.match(claim, /FROM public\.trip_refund_requests r[\s\S]*?FOR UPDATE;[\s\S]*?IF EXISTS/i);
 
+const refundRpcMigration = read("../supabase/migrations/20261229170000_require_active_session_for_refund_rpcs.sql");
+assert.match(refundRpcMigration, /profiles p WHERE p.id=v_user AND p.role='customer'/i);
+assert.match(refundRpcMigration, /status IN \('succeeded','partially_refunded'\)[\\s\\S]*amount>amount_refunded[\\s\\S]*ORDER BY created_at DESC[\\s\\S]*LIMIT 1[\\s\\S]*FOR UPDATE/i);
+assert.doesNotMatch(refundRpcMigration, /ORDER BY created_at DESC LIMIT 1 FOR UPDATE;[\\s\\S]*v_payment.status NOT IN/i);
+
 const refundClaim = read("../supabase/migrations/20261229180000_serialize_refund_submission_with_payout_claim.sql");
 const refundBookingLock = refundClaim.search(/from public\.bookings[\s\S]*?for update/i);
 const refundAttemptLock = refundClaim.search(/from public\.trip_payment_attempts[\s\S]*?for update/i);
