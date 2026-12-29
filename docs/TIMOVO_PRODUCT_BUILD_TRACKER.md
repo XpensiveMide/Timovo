@@ -444,6 +444,8 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The state machine permits a provider rejection only from `initiating`, then treats `rejected` as terminal. Same-state duplicate delivery remains safe.
 - A separate ledger review found that the trip-earnings settlement function attempted to insert into `driver_net`, a generated column. Corrected both `20261223062000_reconcile_trip_earnings_payouts.sql` and `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql` to omit the generated field and let PostgreSQL calculate it from gross fare minus platform fee. Added a source-contract regression assertion; it passed in the same consolidated run.
 - This is a database migration and disposable PostgreSQL/source-contract verification, not a hosted Supabase migration or live Paystack transfer test.
+- The payout event recorder now consults the database state machine before applying a provider event. Stale pending/OTP/success events after failed, rejected or reversed states are safely ignored rather than causing webhook retries. Added an integration case for a delayed pending event after a failed transfer.
+- The expanded consolidated workflow passed all 22 steps in [run 52459730893](https://github.com/XpensiveMide/Timovo/actions/runs/52459730893), including source-contract checks, the payout state-machine PostgreSQL test, and the trip-earnings ledger idempotency/reversal integration test.
 - No production deployment, hosted migration, live payment/refund/payout, or PR merge was performed.
 
 
