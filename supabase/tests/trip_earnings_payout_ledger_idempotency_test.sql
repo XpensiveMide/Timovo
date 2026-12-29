@@ -205,6 +205,26 @@ BEGIN
  END IF;
 END
 $claim_reject_open_refund$;
+DO $refund_states$
+DECLARE s text;
+BEGIN
+ FOR s IN SELECT unnest(ARRAY['requested','approved','pending','needs_attention','processed']) LOOP
+  UPDATE public.trip_refund_requests SET status=s
+  WHERE id='20000000-0000-4000-8000-00000000000c';
+  BEGIN
+   PERFORM * FROM public.admin_claim_driver_payout_transfer(
+    '20000000-0000-4000-8000-000000000005');
+   RAISE EXCEPTION 'Payout claim accepted blocked refund state %',s;
+  EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM LIKE 'Payout claim accepted blocked refund state%' THEN RAISE; END IF;
+  END;
+  IF NOT EXISTS(SELECT 1 FROM public.driver_payout_transfers
+   WHERE id='20000000-0000-4000-8000-000000000005' AND status='prepared') THEN
+   RAISE EXCEPTION 'Blocked refund state % changed transfer state',s;
+  END IF;
+ END LOOP;
+END
+$refund_states$;
 DELETE FROM public.trip_refund_requests
 WHERE id='20000000-0000-4000-8000-00000000000c';
 SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
