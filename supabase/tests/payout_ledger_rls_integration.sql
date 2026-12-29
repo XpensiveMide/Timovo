@@ -4,13 +4,18 @@ BEGIN;
 DO $roles$
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
 END
 $roles$;
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS private;
-CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$$;
+$;
+CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $
+ SELECT coalesce(current_setting('request.jwt.claim.role',true),'')
+$;
 CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
 $$;
@@ -18,6 +23,9 @@ CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LA
  SELECT coalesce(nullif(current_setting('timovo.session_active',true),''),'true')::boolean
 $$;
 CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
+CREATE TABLE public.drivers(id uuid PRIMARY KEY);
+\ir ../migrations/20261223045000_driver_payout_recipient_onboarding.sql
+\ir ../migrations/20261229150000_require_active_session_mfa_for_payout_recipient_reads.sql
 CREATE TABLE public.driver_payout_ledger(
  id uuid PRIMARY KEY, booking_id uuid NOT NULL, driver_id uuid NOT NULL,
  gross_fare numeric NOT NULL, platform_fee numeric NOT NULL,
@@ -40,6 +48,15 @@ GRANT USAGE ON SCHEMA public,auth,private TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
 GRANT SELECT ON public.driver_payout_ledger,public.driver_payout_transfers,public.driver_cancellation_compensations,public.admin_users TO authenticated;
 INSERT INTO public.admin_users VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+INSERT INTO public.drivers(id) VALUES
+ ('11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222');
+INSERT INTO public.driver_payout_recipients(
+ driver_id,recipient_code,bank_code,bank_name,account_name,account_number_last4,
+ currency,status,confirmed_by_driver_at
+) VALUES
+ ('11111111-1111-4111-8111-111111111111','RCP_OWNER001','001','Test Bank','Owner Driver','1234','NGN','active',now()),
+ ('22222222-2222-4222-8222-222222222222','RCP_OTHER002','002','Other Bank','Other Driver','5678','NGN','active',now());
 INSERT INTO public.driver_payout_ledger(id,booking_id,driver_id,gross_fare,platform_fee,driver_net,provider,provider_reference,provider_status,verified_at) VALUES
  ('a0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111',10000,1000,9000,'paystack','tmv_test_driver_0001','success',now()),
  ('a0000000-0000-4000-8000-000000000002','b0000000-0000-4000-8000-000000000002','22222222-2222-4222-8222-222222222222',12000,1200,10800,'paystack','tmv_test_driver_0002','success',now());
@@ -67,6 +84,8 @@ BEGIN
  IF n<>1 THEN RAISE EXCEPTION 'Driver should see only own payout transfer rows; saw %',n; END IF;
  SELECT count(*) INTO n FROM public.driver_cancellation_compensations;
  IF n<>1 THEN RAISE EXCEPTION 'Driver should see only own compensation rows; saw %',n; END IF;
+ SELECT count(*) INTO n FROM public.driver_payout_recipients;
+ IF n<>1 THEN RAISE EXCEPTION 'Driver should see only own payout recipient; saw %',n; END IF;
 END
 $driver$;
 RESET ROLE;
@@ -81,6 +100,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.driver_payout_ledger) THEN RAISE EXCEPTION 'Unrelated account read payout ledger'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_payout_transfers) THEN RAISE EXCEPTION 'Unrelated account read payout transfers'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Unrelated account read compensation'; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_payout_recipients) THEN RAISE EXCEPTION 'Unrelated account read payout recipient'; END IF;
 END
 $unrelated$;
 RESET ROLE;
@@ -95,6 +115,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.driver_payout_ledger) THEN RAISE EXCEPTION 'Admin without MFA read payout ledger'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_payout_transfers) THEN RAISE EXCEPTION 'Admin without MFA read payout transfers'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Admin without MFA read compensation'; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_payout_recipients) THEN RAISE EXCEPTION 'Admin without MFA read payout recipient'; END IF;
 END
 $admin_low$;
 
@@ -106,6 +127,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.driver_payout_ledger) THEN RAISE EXCEPTION 'Revoked admin session read payout ledger'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_payout_transfers) THEN RAISE EXCEPTION 'Revoked admin session read payout transfers'; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Revoked admin session read compensation'; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_payout_recipients) THEN RAISE EXCEPTION 'Revoked admin session read payout recipient'; END IF;
 END
 $revoked$;
 
@@ -119,6 +141,8 @@ BEGIN
  SELECT count(*) INTO n FROM public.driver_payout_transfers;
  IF n<>2 THEN RAISE EXCEPTION 'Active MFA admin should see all payout transfer rows; saw %',n; END IF;
  IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN RAISE EXCEPTION 'Admin bypassed compensation MFA review RPC'; END IF;
+ SELECT count(*) INTO n FROM public.driver_payout_recipients;
+ IF n<>2 THEN RAISE EXCEPTION 'Active MFA admin should see all payout recipients; saw %',n; END IF;
 END
 $admin_mfa$;
 RESET ROLE;
