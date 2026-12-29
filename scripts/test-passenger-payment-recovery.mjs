@@ -102,9 +102,9 @@ assert.match(migrations, /record_verified_paystack_success/);
 // locking the payment, and payout claim locks existing refunds before checking.
 const claim = read("../supabase/migrations/20261229160000_revalidate_payout_before_transfer_claim.sql");
 const refundQueue = read("../supabase/migrations/20261214160000_queue_refund_for_payment_after_cancellation.sql");
-const bookingLock = (sql) => sql.search(/from public\\.bookings[\\s\\S]*?for update/i);
-const paymentLock = (sql) => sql.search(/from public\\.trip_payment_attempts[\\s\\S]*?for update/i);
+const bookingLock = (sql) => sql.search(/from public\.bookings[\s\S]*?for update/i);
+const paymentLock = (sql) => sql.search(/from public\.trip_payment_attempts[\s\S]*?for update/i);
 assert.ok(bookingLock(claim) >= 0 && bookingLock(claim) < paymentLock(claim));
 assert.ok(bookingLock(refundQueue) >= 0 && bookingLock(refundQueue) < paymentLock(refundQueue));
-assert.match(claim, /FROM public\\.trip_refund_requests r[\\s\\S]*?FOR UPDATE;[\\s\\S]*?IF EXISTS/i);
+assert.match(claim, /FROM public\.trip_refund_requests r[\s\S]*?FOR UPDATE;[\s\S]*?IF EXISTS/i);
 console.log("TIMOVO passenger payment recovery and duplicate-charge safeguards passed.");
