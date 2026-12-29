@@ -80,7 +80,7 @@ CREATE TABLE public.driver_cancellation_compensations(
 );
 CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensation(
  uuid,text,text,text,timestamptz
-) RETURNS void LANGUAGE plpgsql AS $ BEGIN RETURN; END; $;
+) RETURNS void LANGUAGE plpgsql AS $stub$ BEGIN RETURN; END; $stub$;
 
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
 
