@@ -664,3 +664,12 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - The expanded disposable PostgreSQL driver-online test now passes with the restored active-session guard, admin rejection, partner vehicle permission/contact, rental-provider requirement, current driver licence, current vehicle documents, active service-city requirement, active-trip exclusion, and stale-presence cleanup when going offline.
 - The same workflow also passed the two-session safety-document submission/dispatch concurrency test and the final concurrent refund-insertion versus payout-eligibility test.
 - This verifies the branch migration and fixture behavior in the isolated PostgreSQL workflow only. It does not apply the migration to hosted Supabase or prove hosted app/device journeys.
+
+
+## Hosted financial RLS gap audit — 29 December 2026
+
+- Added `docs/MIGRATION_EFFECT_AUDIT.md` after checking actual hosted `pg_policies` predicates, not just migration names.
+- Confirmed that direct driver/admin policies on payout ledger, payout transfers, payout recipients, payment disputes and cancellation compensation do not independently enforce the branch's active-session/MFA requirements.
+- Confirmed a permissive-policy OR issue on `trip_refund_requests`: the SELECT ownership/admin policy can grant access without an active-session check even though a separate ALL policy checks the session. The SELECT policy must independently include the session predicate.
+- These are high-priority production security gaps. Corresponding branch migrations and isolated tests exist, but no production policy was changed. Do not treat financial direct-table reads as fully hardened until the policy migrations are safely reconciled, staged and approved.
+- Current CI recheck on the development branch: trip-lifecycle security **20/20 passed**; non-waivable service safety **40/40 passed**; driver activation readiness **5/5 passed**; per-market launch readiness **10/10 passed**; refund RPC PostgreSQL test **20/20 passed**.
