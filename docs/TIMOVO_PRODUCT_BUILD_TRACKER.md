@@ -362,3 +362,16 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Final CI run passed: [run 52453814070](https://github.com/XpensiveMide/Timovo/actions/runs/52453814070). All 17 checks passed, including the new passenger/driver/admin PostgreSQL row-visibility test and the two compliance-control PostgreSQL suites.
 - This is isolated-schema regression coverage, not proof of hosted Supabase production configuration, real-user/device journeys, live payment processing, or operational readiness.
 - No production deployment, hosted migration, live payment activation, or PR merge was performed.
+
+## Payout-ledger row visibility and MFA regression — 29 December 2026
+
+- Added `supabase/tests/payout_ledger_rls_integration.sql`, an isolated PostgreSQL test applying the payout-ledger read-policy migration.
+- Verified a driver sees only their own payout ledger rows.
+- Verified an unrelated account cannot read payout ledger rows.
+- Verified an administrator without aal2 cannot read payout ledger rows.
+- Verified an administrator with aal2 but a revoked TIMOVO session cannot read payout ledger rows.
+- Verified an active administrator with aal2 can read the fixture ledger.
+- Added the integration test to the consolidated core-service regression workflow.
+- The complete workflow passed all 18 checks in run [52454361846](https://github.com/XpensiveMide/Timovo/actions/runs/52454361846).
+- This is an isolated PostgreSQL integration fixture. It does not prove hosted Supabase production configuration, real-user/device journeys, provider payout execution, or operational readiness.
+- No production deployment, hosted migration, live payment/payout, or PR merge was performed.
