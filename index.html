@@ -8776,7 +8776,7 @@ async function loadDriverCompletedTrips(){
   if(!isCurrent())return;
   const statement=document.createElement("section");statement.className="bookingitem";statement.style.cssText="margin:12px 0;padding:13px;border:1px solid #dfe7df;border-radius:13px;background:#fbfdf9";
   const heading=document.createElement("strong");heading.textContent="Your earnings statement";statement.appendChild(heading);
-  const note=document.createElement("p");note.className="muted";note.textContent=earningsError?"Verified payout details are temporarily unavailable. Refresh to try again.":"Confirmed net deducts verified reversals. Reversed payouts are shown separately as a breakdown, not an additional deduction. Gross trip fares and prepared transfers are not take-home money.";statement.appendChild(note);
+  const note=document.createElement("p");note.className="muted";note.textContent=earningsError?"Verified payout details are temporarily unavailable. Refresh to try again.":"Only Paystack-verified successful transfers count as paid earnings. Confirmed net deducts verified reversals. Reversed payouts are shown separately as a breakdown, not an additional deduction. Gross trip fares and prepared transfers are not take-home money.";statement.appendChild(note);
   if(!earningsError&&earnings){
    const totals=earnings.totals||{};const money=value=>"₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
    const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0";
