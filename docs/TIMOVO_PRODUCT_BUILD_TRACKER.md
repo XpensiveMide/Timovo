@@ -575,3 +575,11 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The non-waivable service safety workflow now installs Deno and runs `supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts` directly, covering exact refund identity/transaction/amount/currency matching, status normalization, lookup-only reconciliation, unavailable/ambiguous/mismatched provider results, and stable processed-refund totals.
 - The pending refund status persistence filters and the helper test CI step passed in [run 52514981922](https://github.com/XpensiveMide/Timovo/actions/runs/52514981922). All workflow steps completed successfully, including PostgreSQL RLS/audit and the two-session concurrency test.
 - Verification is repository CI and disposable PostgreSQL/Deno tests only; no live Paystack call, hosted Supabase migration, browser/device test, production deploy, or operational launch approval was performed.
+
+
+## Pending refund reconciliation save-path regression closed — 29 December 2026
+
+- The final provider-result persistence update now accepts `pending` requests, matching the lookup-only reconciliation contract. Previously the error and mismatch paths accepted pending, but the successful provider-result save path did not.
+- Added a source regression assertion requiring all three lookup-only persistence paths to include pending. Passenger payment recovery run [52515222896](https://github.com/XpensiveMide/Timovo/actions/runs/52515222896) passed.
+- Service safety runs [52515222917](https://github.com/XpensiveMide/Timovo/actions/runs/52515222917) and [52515195553](https://github.com/XpensiveMide/Timovo/actions/runs/52515195553) completed successfully, including Deno refund-helper tests and disposable PostgreSQL service-control checks.
+- Verification remains limited to repository CI and disposable test databases; no hosted Supabase or live Paystack operations, browser/device test, merge, or production deploy.
