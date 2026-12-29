@@ -590,3 +590,11 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Added `deno check supabase/functions/admin-submit-trip-refund/index.ts` to the consolidated core service workflow so the full Edge Function and its imports are type-checked, not only its helper tests.
 - Full run [52515533595](https://github.com/XpensiveMide/Timovo/actions/runs/52515533595) passed, including the new Deno type-check, refund helper tests, source regressions, disposable PostgreSQL policy/audit tests, and refund/payout concurrency regression.
 - No hosted Supabase deployment, live Paystack operation, merge, production deployment, or device/browser test was performed.
+
+
+## All Paystack trip-payment Edge Functions type-checked and helper-tested — 29 December 2026
+
+- Consolidated core CI now runs Deno type-checks for the refund submission, checkout, payment-status, and Paystack webhook Edge Functions.
+- It also runs the refund, checkout, payment-status, and webhook helper test suites directly.
+- Full run [52515708097](https://github.com/XpensiveMide/Timovo/actions/runs/52515708097) passed, including all four Edge Function type-checks/helper suites plus the service-control, payout/refund RLS, audit, idempotency, and concurrency checks.
+- These are CI checks and disposable PostgreSQL tests. They do not establish live Paystack credentials/webhooks, hosted Supabase migration success, production deployment, real-world device/browser journeys, or operational launch readiness.
