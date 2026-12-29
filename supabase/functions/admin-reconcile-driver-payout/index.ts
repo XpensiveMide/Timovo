@@ -72,6 +72,9 @@ Deno.serve(async(req:Request)=>{
   p_failure_reason:providerStatus==="failed"?String(tx?.failures?.message??"Transfer failed"):null
  });
  if(recordError)return reply({status:"initiating",message:"Paystack was checked, but TIMOVO could not save the verified result. The original reference remains locked; reconcile it manually before any retry."},202,origin);
+ const {data:storedState,error:storedStateError}=await admin.from("driver_payout_transfers").select("status").eq("reference",transfer.reference).maybeSingle();
+ if(storedStateError||!storedState)return reply({status:"initiating",message:"Paystack was verified but TIMOVO could not confirm the saved state. The reference remains locked for manual review."},202,origin);
+ if(storedState.status!==providerStatus)return reply({status:storedState.status,providerStatus,reconciliationRequired:true,message:"Paystack's verified status conflicts with TIMOVO's protected transfer state. Manual review is required; do not initiate another transfer."},409,origin);
  return reply({status:providerStatus,reference:transfer.reference,amountKobo:transfer.amount_kobo,
   message:providerStatus==="success"?"Paystack verified this transfer as successful.":
    providerStatus==="otp"?"Paystack requires administrator OTP approval.":
