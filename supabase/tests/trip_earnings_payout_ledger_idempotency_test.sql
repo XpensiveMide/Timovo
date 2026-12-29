@@ -20,6 +20,7 @@ CREATE TABLE public.driver_payout_transfers(
  id uuid PRIMARY KEY,
  reference text NOT NULL UNIQUE,
  purpose text NOT NULL,
+ compensation_id uuid,
  booking_id uuid,
  driver_id uuid NOT NULL,
  payment_attempt_id uuid,
@@ -79,7 +80,7 @@ CREATE TABLE public.driver_cancellation_compensations(
 );
 CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensation(
  uuid,text,text,text,timestamptz
-) RETURNS void LANGUAGE sql AS $$ SELECT $$;
+) RETURNS void LANGUAGE plpgsql AS $ BEGIN RETURN; END; $;
 
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
 
