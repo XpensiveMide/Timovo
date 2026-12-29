@@ -6,10 +6,10 @@ CREATE TABLE public.service_cities(id uuid PRIMARY KEY,country text,city text,st
 CREATE TABLE public.bookings(id uuid PRIMARY KEY,driver_id uuid,vehicle_id uuid,status text,service_type text,vehicle_type text,city text,state text);
 CREATE TABLE public.driver_offers(id uuid PRIMARY KEY,booking_id uuid REFERENCES public.bookings(id));
 -- Controlled fixture lets the test revoke and restore a city's evidence.
-CREATE TABLE public.test_service_compliance(city_id uuid PRIMARY KEY REFERENCES public.service_cities(id),ready boolean NOT NULL DEFAULT false);
+CREATE TABLE public.test_service_compliance(city_id uuid REFERENCES public.service_cities(id),service_mode text NOT NULL,ready boolean NOT NULL DEFAULT false,PRIMARY KEY(city_id,service_mode));
 CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
 RETURNS jsonb LANGUAGE sql STABLE AS $function$
-  SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.test_service_compliance WHERE city_id=p_city_id),false))
+  SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.test_service_compliance WHERE city_id=p_city_id AND service_mode=p_service_mode),false))
 $function$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
 INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
@@ -40,8 +40,8 @@ $test$;
 
 -- The same city may lose approval after assignment. The final trip-start
 -- transition must recheck evidence and fail closed until it is restored.
-INSERT INTO public.test_service_compliance(city_id,ready)
-VALUES ('10000000-0000-4000-8000-000000000001',true);
+INSERT INTO public.test_service_compliance(city_id,service_mode,ready)
+VALUES ('10000000-0000-4000-8000-000000000001','car_ride',true);
 INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state)
 VALUES ('20000000-0000-4000-8000-000000000002',
         '40000000-0000-4000-8000-000000000001',
@@ -49,7 +49,7 @@ VALUES ('20000000-0000-4000-8000-000000000002',
         'arrived','ride','car','Ado Ekiti','Ekiti');
 \ir ../migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql
 UPDATE public.test_service_compliance SET ready=false
-WHERE city_id='10000000-0000-4000-8000-000000000001';
+WHERE city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
 DO $trip_start_compliance$
 BEGIN
   BEGIN
@@ -66,7 +66,7 @@ BEGIN
 END
 $trip_start_compliance$;
 UPDATE public.test_service_compliance SET ready=true
-WHERE city_id='10000000-0000-4000-8000-000000000001';
+WHERE city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
 UPDATE public.bookings SET status='in_progress'
 WHERE id='20000000-0000-4000-8000-000000000002';
 DO $trip_start_allowed$
@@ -76,4 +76,34 @@ BEGIN
   END IF;
 END
 $trip_start_allowed$;
+
+-- Car-ride approval must not silently authorize motorcycle parcel operations.
+INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state)
+VALUES ('20000000-0000-4000-8000-000000000003',
+        '40000000-0000-4000-8000-000000000001',
+        '50000000-0000-4000-8000-000000000001',
+        'arrived','express','motorcycle','Ado Ekiti','Ekiti');
+DO $parcel_mode_denied$
+BEGIN
+  BEGIN
+    UPDATE public.bookings SET status='in_progress'
+    WHERE id='20000000-0000-4000-8000-000000000003';
+    RAISE EXCEPTION 'Car-ride approval incorrectly authorized motorcycle parcel trip';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Car-ride approval incorrectly authorized motorcycle parcel trip' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'TIMOVO service approval for this city is no longer current%' THEN RAISE; END IF;
+  END;
+END
+$parcel_mode_denied$;
+INSERT INTO public.test_service_compliance(city_id,service_mode,ready)
+VALUES ('10000000-0000-4000-8000-000000000001','motorcycle_parcel',true);
+UPDATE public.bookings SET status='in_progress'
+WHERE id='20000000-0000-4000-8000-000000000003';
+DO $parcel_mode_allowed$
+BEGIN
+  IF (SELECT status FROM public.bookings WHERE id='20000000-0000-4000-8000-000000000003') <> 'in_progress' THEN
+    RAISE EXCEPTION 'Motorcycle parcel trip did not start after its own approval was added';
+  END IF;
+END
+$parcel_mode_allowed$;
 ROLLBACK;
