@@ -12,9 +12,16 @@ $roles$;
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE OR REPLACE FUNCTION auth.role() RETURNS text
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE AS $
  SELECT coalesce(current_setting('request.jwt.claim.role',true),'')
-$$;
+$;
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
+LANGUAGE sql STABLE AS $auth_uid$
+ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$auth_uid$;
+CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean
+LANGUAGE sql STABLE AS $active_session$ SELECT true $active_session$;
+CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
 
 CREATE TABLE public.driver_payout_transfers(
  id uuid PRIMARY KEY,
@@ -34,6 +41,7 @@ CREATE TABLE public.driver_payout_transfers(
  provider_transfer_code text,
  failure_reason text,
  initiated_at timestamptz,
+ prepared_at timestamptz NOT NULL DEFAULT now(),
  verified_at timestamptz,
  updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -43,7 +51,9 @@ CREATE TABLE public.bookings(
  status text NOT NULL,
  driver_id uuid NOT NULL,
  agreed_fare numeric(12,2) NOT NULL,
- customer_id uuid NOT NULL
+ customer_id uuid NOT NULL,
+ service_type text NOT NULL DEFAULT 'Ride',
+ city text NOT NULL DEFAULT 'Ado-Ekiti'
 );
 CREATE TABLE public.trip_payment_attempts(
  id uuid PRIMARY KEY,
@@ -86,6 +96,7 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
 \ir ../migrations/20261229120000_guard_payout_transfer_status_transitions.sql
 \ir ../migrations/20261223062000_reconcile_trip_earnings_payouts.sql
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
+\ir ../migrations/20261223091000_driver_earnings_statement_read_model.sql
 
 INSERT INTO public.drivers(id) VALUES
  ('20000000-0000-4000-8000-000000000002');
@@ -189,6 +200,7 @@ SELECT public.record_paystack_driver_transfer_event(
 
 DO $final$
 DECLARE v_count integer; v_reversals integer; v_transfer_status text; v_ledger_status text;
+ v_statement jsonb;
 BEGIN
  SELECT count(*),max(provider_status) INTO v_count,v_ledger_status
  FROM public.driver_payout_ledger
@@ -199,6 +211,14 @@ BEGIN
  WHERE reference='tmv_trip_earnings_200000000001';
  IF v_count<>1 OR v_reversals<>1 OR v_transfer_status<>'reversed' OR v_ledger_status<>'reversed' THEN
   RAISE EXCEPTION 'Duplicate or stale provider events changed the final payout state';
+ END IF;
+ PERFORM set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+ v_statement:=public.driver_get_my_earnings_statement(50);
+ IF (v_statement->'totals'->>'verified_net_paid')::numeric<>0
+    OR (v_statement->'totals'->>'reversed_net')::numeric<>80
+    OR (v_statement->'totals'->>'verified_count')::integer<>0
+    OR (v_statement->'totals'->>'reversed_count')::integer<>1 THEN
+  RAISE EXCEPTION 'Driver earnings statement did not separate reversed net from verified net paid';
  END IF;
 END
 $final$;
