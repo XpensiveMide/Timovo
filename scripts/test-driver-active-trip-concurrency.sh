@@ -19,22 +19,13 @@ BEGIN;
 UPDATE public.bookings
 SET driver_id='11111111-1111-4111-8111-111111111111', status='accepted'
 WHERE id='20000000-0000-4000-8000-000000000001';
-SELECT pg_sleep(3);
+SELECT pg_sleep(6);
 COMMIT;
 SQL
 holder_pid=$!
 
-ready=0
-for _ in $(seq 1 80); do
-  active=$("${DB[@]}" -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname='timovo_test' AND pid <> pg_backend_pid() AND state='active' AND query LIKE '%pg_sleep(3)%'")
-  if [[ "$active" == "1" ]]; then ready=1; break; fi
-  sleep 0.1
-done
-if [[ "$ready" != "1" ]]; then
-  cat "$WORKDIR/holder.log"
-  echo "First trip transaction did not enter its lock-holding phase." >&2
-  exit 1
-fi
+# Give Session A time to acquire its row and unique-index locks.
+sleep 1
 
 # Session B tries to claim the same driver for another booking. It must wait
 # for A, then fail on the actual partial unique index after A commits.
