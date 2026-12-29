@@ -41,7 +41,7 @@ for (const id of ["publicSignIn", "publicBookRide", "publicApplyDriver"]) {
 if (!html.includes('id="publicApplyDriver">Apply as a driver</button>')) {
   throw new Error("Public driver action must clearly say Apply as a driver.");
 }
-const publicEntryStyle = html.match(/<style id="timovo-three-action-public-home">([\\s\\S]*?)<\\/style>/);
+const publicEntryStyle = html.match(/<style id="timovo-three-action-public-home">([\s\S]*?)<\/style>/);
 if (!publicEntryStyle) throw new Error("Missing focused three-action public entry layout.");
 for (const selector of ["#publicSmartBookingPanel", "#driveSection", ".timovo-promise-strip", ".timovo-public-actions>p"]) {
   if (!publicEntryStyle[1].includes(selector)) throw new Error("Public homepage still exposes an extra section: " + selector);
