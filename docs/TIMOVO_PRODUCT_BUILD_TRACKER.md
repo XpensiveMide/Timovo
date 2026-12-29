@@ -375,3 +375,15 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The complete workflow passed all 18 checks in run [52454361846](https://github.com/XpensiveMide/Timovo/actions/runs/52454361846).
 - This is an isolated PostgreSQL integration fixture. It does not prove hosted Supabase production configuration, real-user/device journeys, provider payout execution, or operational readiness.
 - No production deployment, hosted migration, live payment/payout, or PR merge was performed.
+
+## Payout-transfer row visibility and MFA regression — 29 December 2026
+
+- Added `supabase/migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql`.
+- Driver transfer activity is now restricted to the driver's own rows and an active TIMOVO session.
+- Direct administrator transfer visibility requires an active TIMOVO session, administrator membership and MFA level `aal2`.
+- Expanded `supabase/tests/payout_ledger_rls_integration.sql` to apply both payout read-policy migrations and enable row-level security on both fixture tables.
+- The integration test verifies owner-only driver visibility, unrelated-account isolation, no administrator visibility without MFA, no visibility after session revocation, and full visibility for an active MFA administrator across both ledger and transfer records.
+- The consolidated workflow passed all 18 checks in run [52454716687](https://github.com/XpensiveMide/Timovo/actions/runs/52454716687).
+- The first expanded fixture run exposed a test setup omission (RLS was not enabled on the transfer fixture and its migration was not included); both were corrected before the successful run.
+- This remains an isolated PostgreSQL integration test, not proof of hosted Supabase configuration, production user journeys, or live payout execution.
+- No production deployment, hosted migration, live payment/payout, or PR merge was performed.
