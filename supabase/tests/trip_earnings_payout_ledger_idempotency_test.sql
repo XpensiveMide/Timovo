@@ -172,6 +172,34 @@ INSERT INTO public.driver_payout_transfers(
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-00000000000b',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT set_config('timovo.session_active','true',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+DO $claim_reject_no_mfa$
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_claim_driver_payout_transfer(
+   '20000000-0000-4000-8000-000000000005'
+  );
+  RAISE EXCEPTION 'Payout claim accepted administrator without MFA';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Payout claim accepted administrator without MFA' THEN RAISE; END IF;
+ END;
+END
+$claim_reject_no_mfa$;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','false',true);
+DO $claim_reject_revoked_session$
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_claim_driver_payout_transfer(
+   '20000000-0000-4000-8000-000000000005'
+  );
+  RAISE EXCEPTION 'Payout claim accepted administrator with revoked session';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Payout claim accepted administrator with revoked session' THEN RAISE; END IF;
+ END;
+END
+$claim_reject_revoked_session$;
+SELECT set_config('timovo.session_active','true',true);
 UPDATE public.trip_payment_attempts SET amount_refunded=1
 WHERE id='20000000-0000-4000-8000-000000000004';
 DO $claim_reject_refund$
