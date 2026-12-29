@@ -223,3 +223,15 @@ No production data, schema, function, trigger, policy, migration registry or dep
 ### Correction to migration-name counts — 29 December 2026
 
 The initial exact-name comparison counted hosted names with embedded timestamp prefixes as unmatched. The refined normalized comparison strips that optional prefix and supersedes those earlier counts: **178 normalized name matches, 34 unresolved local names, and 132 remote-only names**. The full current mapping is in `docs/MIGRATION_REGISTRY_RECONCILIATION.md`. This changes the name-match inventory only; it does not prove SQL equivalence or change the no-production-migration decision.
+
+
+## Supabase advisor/security posture snapshot — 29 December 2026
+
+A read-only advisor scan returned **zero critical-severity findings**. Warning-level findings included:
+
+- One anonymous-executable SECURITY DEFINER RPC: `public.get_public_trip_share(text)`. Inspection confirms this is the intended public token-link endpoint: the token is generated from 32 cryptographically random bytes, only its SHA-256 hash is stored, links expire within a bounded 15–120 minute window, can be revoked, and only resolve while the trip is active. The passenger create/status/revoke RPCs have active-session checks. Keep this endpoint public by design, but retain token entropy, expiry, revocation and active-trip checks.
+- Leaked-password protection is disabled in Supabase Auth. This is an account-level Auth setting and remains a security-hardening follow-up; no setting was changed.
+- 13 RLS initialization-plan performance warnings, 2 multiple-permissive-policy warnings, and 80 authenticated SECURITY DEFINER function warnings. These advisor findings require contextual review; SECURITY DEFINER RPCs are intentionally exposed to authenticated clients where the function body independently enforces role/session/MFA. Do not blanket-revoke them without checking application call paths.
+- The 13 RLS performance warnings include payout, compensation, FairFare and parcel read policies; the existing branch optimization migration and later policy definitions need to be reconciled and tested together.
+
+This scan is advisory evidence, not a penetration test. No critical findings were returned; no Auth settings, function grants, policies or database objects were modified.
