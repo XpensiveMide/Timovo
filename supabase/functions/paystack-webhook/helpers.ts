@@ -275,6 +275,23 @@ export function parseRefundWebhookAmount(
   return parsed;
 }
 
+
+const REFUND_WEBHOOK_TRANSITIONS: Record<string, string[]> = {
+  requested: ["pending", "processing", "needs_attention", "failed", "processed"],
+  approved: ["pending", "processing", "needs_attention", "failed", "processed"],
+  processing: ["needs_attention", "failed", "processed"],
+  pending: ["processing", "needs_attention", "failed", "processed"],
+  needs_attention: ["processing", "failed", "processed"],
+  failed: ["processed"],
+  processed: [],
+};
+
+/** Processed is terminal; duplicate events for the same state remain idempotently acceptable. */
+export function canApplyRefundWebhookTransition(currentStatus: string, nextStatus: string): boolean {
+  return currentStatus === nextStatus ||
+    (REFUND_WEBHOOK_TRANSITIONS[currentStatus] ?? []).includes(nextStatus);
+}
+
 export function matchUniqueRefundRequest(
   rows: Array<{id:string;status:string;amount:number;provider_refund_id:string|null}>,
   amountKobo: number,
