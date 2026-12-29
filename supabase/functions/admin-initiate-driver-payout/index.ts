@@ -33,9 +33,10 @@ Deno.serve(async(req:Request)=>{
  const {data:claim,error:claimError}=await user.rpc("admin_claim_driver_payout_transfer",{p_transfer_id:transferId});
  if(claimError||!claim?.length)return reply({error:claimError?.message??"Transfer could not be claimed"},403,origin);
  const item=claim[0];
- const {data:claimed,error:claimedError}=await admin.from("driver_payout_transfers").select("status,reference,amount_kobo").eq("id",transferId).maybeSingle();
- if(claimedError||!claimed||claimed.status!=="initiating"||claimed.reference!==item.transfer_reference||Number(claimed.amount_kobo)!==Number(item.amount_kobo))return reply({error:"Transfer claim could not be verified"},409,origin);
- const transferResponse=await fetch("https://api.paystack.co/transfer",{method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},body:JSON.stringify({source:"balance",amount:Number(transfer.amount_kobo),recipient:recipient.recipient_code,reference:transfer.reference,currency:"NGN",reason:transfer.purpose==="trip_earnings"?"TIMOVO verified driver trip earnings":"TIMOVO approved driver cancellation compensation"}),signal:AbortSignal.timeout(12000)}).catch(()=>null);
+ const {data:claimed,error:claimedError}=await admin.from("driver_payout_transfers").select("status,reference,amount_kobo,recipient_code_snapshot").eq("id",transferId).maybeSingle();
+ if(claimedError||!claimed||claimed.status!=="initiating"||claimed.reference!==item.transfer_reference||Number(claimed.amount_kobo)!==Number(item.amount_kobo)||!claimed.recipient_code_snapshot)return reply({error:"Transfer claim or recipient snapshot could not be verified"},409,origin);
+ const payoutRecipientCode=claimed.recipient_code_snapshot;
+ const transferResponse=await fetch("https://api.paystack.co/transfer",{method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},body:JSON.stringify({source:"balance",amount:Number(transfer.amount_kobo),recipient:payoutRecipientCode,reference:transfer.reference,currency:"NGN",reason:transfer.purpose==="trip_earnings"?"TIMOVO verified driver trip earnings":"TIMOVO approved driver cancellation compensation"}),signal:AbortSignal.timeout(12000)}).catch(()=>null);
  if(!transferResponse)return reply({status:"initiating",message:"Paystack response timed out. This reference is locked against duplicate initiation; reconcile it in Paystack before retrying."},202,origin);
  const provider=await transferResponse.json().catch(()=>({}));
  if(!transferResponse.ok||provider.status!==true||provider.data?.reference!==transfer.reference||Number(provider.data?.amount)!==Number(transfer.amount_kobo)||provider.data?.currency!=="NGN"){
@@ -48,7 +49,7 @@ Deno.serve(async(req:Request)=>{
  if(!verifyResponse)return reply({status:"initiating",message:"Paystack accepted the transfer but verification timed out. The reference is locked; reconcile it in Paystack before retrying."},202,origin);
  const verified=await verifyResponse.json().catch(()=>({}));const tx=verified.data;
  const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
- if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||(tx?.domain&&tx.domain!==expectedDomain))
+ if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==payoutRecipientCode||(tx?.domain&&tx.domain!==expectedDomain))
   return reply({status:"initiating",message:"Paystack verification did not match the submitted transfer. The reference is locked for manual reconciliation; no paid status was recorded."},202,origin);
  const providerStatus=String(tx?.status??"").toLowerCase();
  if(!["pending","otp","success","failed","reversed"].includes(providerStatus))return reply({status:"initiating",message:"Paystack returned a status requiring manual reconciliation. No paid status was recorded."},202,origin);
