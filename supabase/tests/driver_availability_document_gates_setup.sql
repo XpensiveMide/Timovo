@@ -11,8 +11,18 @@ grant execute on function auth.uid() to authenticated;
 
 create table public.drivers(
  id uuid primary key, verification_status text not null, is_available boolean not null,
- operating_state text, operating_city text, vehicle_arrangement text
+ operating_state text, operating_city text, vehicle_arrangement text,
+ partner_vehicle_permission boolean, partner_vehicle_owner_name text,
+ partner_vehicle_owner_phone text, rental_provider text
 );
+create table public.admin_users(user_id uuid primary key);
+create table public.driver_presence(
+ driver_id uuid primary key references public.drivers(id),
+ latitude double precision, longitude double precision, updated_at timestamptz default now()
+);
+create or replace function private.timovo_session_is_active()
+returns boolean language sql stable set search_path='pg_catalog'
+as $ select coalesce(current_setting('request.jwt.claim.timovo_session_active',true),'true')='true' $;
 create table public.vehicles(
  id uuid primary key, driver_id uuid not null references public.drivers(id),
  verification_status text not null
