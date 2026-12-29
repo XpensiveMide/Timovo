@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- Minimal disposable representation of the production bookings columns used
 -- by the exact one-active-trip partial unique index migration.
 CREATE TABLE public.bookings (
