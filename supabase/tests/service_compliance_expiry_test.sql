@@ -23,6 +23,9 @@ $$;
 do $snapshot_expiry$
 declare v_result jsonb; v_checks jsonb;
 begin
+ update public.service_area_compliance
+ set checks=jsonb_set(checks,'{insurance_liability,status}','"approved"'::jsonb)
+ where service_city_id='10000000-0000-4000-8000-000000000001' and service_mode='car_ride';
  v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
  if (v_result->>'ready')::boolean is distinct from false
     or not (v_result->'missing_checks' ? 'insurance_liability')
