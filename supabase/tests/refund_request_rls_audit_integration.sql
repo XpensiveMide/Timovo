@@ -41,7 +41,7 @@ CREATE TABLE public.trip_refund_requests(
  updated_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE public.trip_refund_requests ENABLE ROW LEVEL SECURITY;
-GRANT USAGE ON SCHEMA public,auth TO authenticated;
+GRANT USAGE ON SCHEMA public,auth,private TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
 GRANT SELECT ON public.trip_refund_requests,public.admin_users TO authenticated;
 INSERT INTO public.admin_users VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
