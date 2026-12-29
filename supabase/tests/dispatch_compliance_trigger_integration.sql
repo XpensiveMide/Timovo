@@ -47,7 +47,7 @@ VALUES ('20000000-0000-4000-8000-000000000002',
         '40000000-0000-4000-8000-000000000001',
         '50000000-0000-4000-8000-000000000001',
         'arrived','ride','car','Ado Ekiti','Ekiti');
-\\ir ../migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql
+\ir ../migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql
 UPDATE public.test_service_compliance SET ready=false
 WHERE city_id='10000000-0000-4000-8000-000000000001';
 DO $trip_start_compliance$
