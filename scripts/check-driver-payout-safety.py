@@ -8,6 +8,7 @@ init=Path("supabase/functions/admin-initiate-driver-payout/index.ts").read_text(
 reconcile_endpoint=Path("supabase/functions/admin-reconcile-driver-payout/index.ts").read_text()
 finalize=Path("supabase/functions/admin-finalize-driver-payout/index.ts").read_text()
 webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
+webhook_helpers=Path("supabase/functions/paystack-webhook/helpers.ts").read_text()
 ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
 statement=Path("supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql").read_text()
 ledger_mfa=Path("supabase/migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql").read_text()
@@ -67,7 +68,7 @@ checks={
  "payout initiation timeout keeps the original reference locked": "AbortSignal.timeout(12000)" in init and "Paystack response timed out" in init and "locked against duplicate initiation" in init,
  "payout reconciliation is read-only and never posts a replacement transfer": 'method:"GET"' in reconcile_endpoint and 'api.paystack.co/transfer/verify/' in reconcile_endpoint and 'api.paystack.co/transfer",' not in reconcile_endpoint and "do not initiate another transfer" in reconcile_endpoint,
  "Paystack webhook authenticates signature before processing events": "if (!valid) return new Response(\"Invalid signature\", { status: 401 });" in webhook and "hmacSha512" in webhook,
- "refund webhook cannot roll processed requests back": 'processed: [],' in webhook and 'processed: []' in webhook.split("const allowedRefundTransitions",1)[-1].split("};",1)[0] and '.neq("status", "processed")' in webhook,
+ "refund webhook cannot roll processed requests back": "canApplyRefundWebhookTransition(request.status, refundStatus)" in webhook and "processed: []" in webhook_helpers and "processed" in webhook_helpers and '.neq("status", "processed")' in webhook,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
