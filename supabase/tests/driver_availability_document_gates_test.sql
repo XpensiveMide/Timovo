@@ -118,3 +118,25 @@ do $$ begin
 end $$;
 
 select 'driver availability document and dispatch gates passed' as result;
+
+
+-- Review cannot approve an older vehicle document after a replacement exists.
+insert into public.vehicle_verification_documents values
+ ('21212121-2121-4121-8121-212121212121','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','pending',current_date+90,now()+interval '5 seconds'),
+ ('22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','pending',current_date+90,now()+interval '6 seconds');
+do $$ begin
+ begin
+  update public.vehicle_verification_documents set review_status='approved'
+  where id='21212121-2121-4121-8121-212121212121';
+  raise exception 'superseded approval unexpectedly succeeded';
+ exception when others then
+  if sqlerrm not like 'A newer vehicle safety document exists%' then raise; end if;
+ end;
+end $$;
+update public.vehicle_verification_documents set review_status='approved'
+where id='22222222-2222-4222-8222-222222222222';
+do $$ begin
+ if (select review_status from public.vehicle_verification_documents where id='22222222-2222-4222-8222-222222222222') <> 'approved' then
+  raise exception 'latest vehicle document could not be approved';
+ end if;
+end $$;
