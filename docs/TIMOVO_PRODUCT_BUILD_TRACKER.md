@@ -559,3 +559,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The corrected concurrency test and all preceding consolidated service-safety checks passed in [run 52513499013](https://github.com/XpensiveMide/Timovo/actions/runs/52513499013).
 - This exercises the shared booking-lock serialization protocol in disposable PostgreSQL; it is not a full production-load test or a simultaneous live invocation of the hosted refund and payout RPCs. Hosted Supabase, live Paystack, browser/device journeys and operational readiness remain unverified.
 - No production deployment, hosted migration, live payment/refund/payout or PR merge was performed.
+
+
+## Refund reconciliation pending-state persistence — 29 December 2026
+
+- Reviewed the actual `admin-submit-trip-refund` Edge Function after restoring the database claim response contract. Found that pending refunds could be selected for lookup-only reconciliation but were excluded from two status-update filters, preventing a verified provider result or mismatch status from being persisted.
+- Updated both affected filters to include `pending`; approved refunds remain submit-once, while processing/pending/needs-attention/processed requests remain lookup-only and are never resubmitted by the reconciliation path.
+- Consolidated non-waivable service safety workflow passed in [run 52514815882](https://github.com/XpensiveMide/Timovo/actions/runs/52514815882).
+- This run validates repository checks and disposable PostgreSQL integration tests; it does not execute live Paystack refunds, deploy the Edge Function, apply hosted Supabase migrations, or prove production concurrency/load behavior.
+- No production deployment, hosted migration, live payment/refund/payout or PR merge was performed.
