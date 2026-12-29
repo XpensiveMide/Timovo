@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
-insert into public.drivers values
- ('11111111-1111-4111-8111-111111111111','approved',false,'Ekiti','Ado-Ekiti','own_vehicle');
+insert into public.drivers(id,verification_status,is_available,operating_state,operating_city,vehicle_arrangement)
+ values ('11111111-1111-4111-8111-111111111111','approved',false,'Ekiti','Ado-Ekiti','own_vehicle');
 insert into public.vehicles values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','approved');
 insert into public.service_cities values('Ekiti','Ado-Ekiti','Nigeria',true);
@@ -19,6 +19,29 @@ commit;
 do $$ begin
  if not (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then raise exception 'valid driver could not go online'; end if;
 end $$;
+
+-- A revoked TIMOVO session cannot change availability.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select set_config('request.jwt.claim.timovo_session_active','false',true);
+do $ begin
+ begin perform public.driver_set_availability(false); raise exception 'revoked session unexpectedly changed availability';
+ exception when others then if sqlerrm='revoked session unexpectedly changed availability' then raise; end if; end;
+end $;
+commit;
+
+-- Administrator identities cannot use driver availability controls.
+insert into public.admin_users values('11111111-1111-4111-8111-111111111111');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $ begin
+ begin perform public.driver_set_availability(false); raise exception 'admin unexpectedly changed driver availability';
+ exception when others then if sqlerrm='admin unexpectedly changed driver availability' then raise; end if; end;
+end $;
+commit;
+delete from public.admin_users where user_id='11111111-1111-4111-8111-111111111111';
 
 -- Null availability must never silently bypass online checks.
 begin;
@@ -42,12 +65,14 @@ do $$ begin
 end $$;
 commit;
 
--- Going offline remains available even when documents have expired.
+-- Going offline remains available even when documents have expired and clears stale presence.
+insert into public.driver_presence(driver_id,latitude,longitude) values('11111111-1111-4111-8111-111111111111',7.6,5.2);
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 select public.driver_set_availability(false);
 commit;
+do $ begin if exists(select 1 from public.driver_presence where driver_id='11111111-1111-4111-8111-111111111111') then raise exception 'going offline did not clear stale driver presence'; end if; end $;
 
 -- Restore a current latest licence, then expired insurance fails closed.
 insert into public.driver_verification_documents values
@@ -117,7 +142,31 @@ do $$ begin
  exception when others then if sqlerrm='unauthenticated activation unexpectedly succeeded' then raise; end if; end;
 end $$;
 
-select 'driver availability document and dispatch gates passed' as result;
+-- Partner-owned vehicles require explicit owner permission and contact details.
+update public.drivers set vehicle_arrangement='partner_vehicle' where id='11111111-1111-4111-8111-111111111111';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $ begin
+ begin perform public.driver_set_availability(true); raise exception 'partner vehicle without owner permission unexpectedly went online';
+ exception when others then if sqlerrm='partner vehicle without owner permission unexpectedly went online' then raise; end if; end;
+end $;
+commit;
+update public.drivers set partner_vehicle_permission=true,partner_vehicle_owner_name='Vehicle Owner',partner_vehicle_owner_phone='08000000000',vehicle_arrangement='own_vehicle' where id='11111111-1111-4111-8111-111111111111';
+
+-- A rented or leased vehicle must identify its rental provider.
+update public.drivers set vehicle_arrangement='rented_leased' where id='11111111-1111-4111-8111-111111111111';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $ begin
+ begin perform public.driver_set_availability(true); raise exception 'rented vehicle without provider unexpectedly went online';
+ exception when others then if sqlerrm='rented vehicle without provider unexpectedly went online' then raise; end if; end;
+end $;
+commit;
+update public.drivers set vehicle_arrangement='own_vehicle' where id='11111111-1111-4111-8111-111111111111';
+
+select 'driver availability session, role, arrangement, document and dispatch gates passed' as result;
 
 
 -- Review cannot approve an older vehicle document after a replacement exists.
