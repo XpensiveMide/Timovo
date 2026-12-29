@@ -1,0 +1,179 @@
+-- Exercise the real trip-earnings Paystack transfer recorder against a disposable schema.
+-- Covers generated driver_net, duplicate success/reversal events and stale events after reversal.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $roles$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+END
+$roles$;
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE OR REPLACE FUNCTION auth.role() RETURNS text
+LANGUAGE sql STABLE AS $$
+ SELECT coalesce(current_setting('request.jwt.claim.role',true),'')
+$$;
+
+CREATE TABLE public.driver_payout_transfers(
+ id uuid PRIMARY KEY,
+ reference text NOT NULL UNIQUE,
+ purpose text NOT NULL,
+ booking_id uuid,
+ driver_id uuid NOT NULL,
+ payment_attempt_id uuid,
+ fare_quote_id uuid,
+ gross_fare numeric(12,2),
+ platform_fee numeric(12,2),
+ driver_net numeric(12,2),
+ commission_rate numeric(7,6),
+ amount_kobo bigint NOT NULL,
+ status text NOT NULL,
+ provider_transfer_code text,
+ failure_reason text,
+ initiated_at timestamptz,
+ verified_at timestamptz,
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.bookings(
+ id uuid PRIMARY KEY,
+ status text NOT NULL,
+ driver_id uuid NOT NULL,
+ agreed_fare numeric(12,2) NOT NULL,
+ customer_id uuid NOT NULL
+);
+CREATE TABLE public.trip_payment_attempts(
+ id uuid PRIMARY KEY,
+ booking_id uuid NOT NULL,
+ payer_id uuid NOT NULL,
+ provider text NOT NULL,
+ currency text NOT NULL,
+ status text NOT NULL,
+ amount numeric(12,2) NOT NULL,
+ amount_refunded numeric(12,2) NOT NULL DEFAULT 0,
+ paid_at timestamptz,
+ provider_reference text
+);
+CREATE TABLE public.driver_payout_ledger(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ booking_id uuid NOT NULL UNIQUE,
+ driver_id uuid NOT NULL,
+ currency text NOT NULL DEFAULT 'NGN',
+ gross_fare numeric(14,2) NOT NULL,
+ platform_fee numeric(14,2) NOT NULL,
+ driver_net numeric(14,2) GENERATED ALWAYS AS (gross_fare-platform_fee) STORED,
+ provider text NOT NULL,
+ provider_reference text NOT NULL UNIQUE,
+ provider_status text NOT NULL,
+ verified_at timestamptz NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.driver_cancellation_compensations(
+ id uuid PRIMARY KEY,
+ decision_status text,
+ provider text,
+ provider_reference text,
+ provider_status text,
+ paid_at timestamptz
+);
+CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensation(
+ uuid,text,text,text,timestamptz
+) RETURNS void LANGUAGE sql AS $$ SELECT $$;
+
+\ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
+
+INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id) VALUES
+ ('20000000-0000-4000-8000-000000000001','completed',
+  '20000000-0000-4000-8000-000000000002',100.00,
+  '20000000-0000-4000-8000-000000000003');
+INSERT INTO public.trip_payment_attempts(
+ id,booking_id,payer_id,provider,currency,status,amount,amount_refunded,paid_at,provider_reference
+) VALUES (
+ '20000000-0000-4000-8000-000000000004',
+ '20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000003',
+ 'paystack','NGN','succeeded',100.00,0,now(),'charge_ref_200000000001'
+);
+INSERT INTO public.driver_payout_transfers(
+ id,reference,purpose,booking_id,driver_id,payment_attempt_id,fare_quote_id,
+ gross_fare,platform_fee,driver_net,commission_rate,amount_kobo,status
+) VALUES (
+ '20000000-0000-4000-8000-000000000005','tmv_trip_earnings_200000000001',
+ 'trip_earnings','20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000004',
+ '20000000-0000-4000-8000-000000000006',
+ 100.00,20.00,80.00,0.20,8000,'pending'
+);
+
+SELECT set_config('request.jwt.claim.role','service_role',true);
+SELECT public.record_paystack_driver_transfer_event(
+ 'tmv_trip_earnings_200000000001','success','trf_200000000001',now(),null
+);
+
+DO $success$
+DECLARE v_count integer; v_net numeric; v_status text;
+BEGIN
+ SELECT count(*),max(driver_net) INTO v_count,v_net
+ FROM public.driver_payout_ledger
+ WHERE booking_id='20000000-0000-4000-8000-000000000001'
+   AND provider_reference='tmv_trip_earnings_200000000001'
+   AND provider_status='success';
+ IF v_count<>1 OR v_net<>80.00 THEN
+  RAISE EXCEPTION 'Successful payout ledger row or generated net amount is incorrect';
+ END IF;
+ SELECT status INTO v_status FROM public.driver_payout_transfers
+ WHERE reference='tmv_trip_earnings_200000000001';
+ IF v_status<>'success' THEN RAISE EXCEPTION 'Transfer did not reach success'; END IF;
+END
+$success$;
+
+-- Duplicate success must not create a second ledger row.
+SELECT public.record_paystack_driver_transfer_event(
+ 'tmv_trip_earnings_200000000001','success','trf_200000000001',now(),null
+);
+
+SELECT public.record_paystack_driver_transfer_event(
+ 'tmv_trip_earnings_200000000001','reversed','trf_200000000001',now(),null
+);
+
+DO $reversal$
+DECLARE v_count integer; v_status text; v_reversals integer;
+BEGIN
+ SELECT count(*),max(provider_status) INTO v_count,v_status
+ FROM public.driver_payout_ledger
+ WHERE booking_id='20000000-0000-4000-8000-000000000001'
+   AND provider_reference='tmv_trip_earnings_200000000001';
+ SELECT count(*) INTO v_reversals FROM public.driver_payout_reversals
+ WHERE transfer_reference='tmv_trip_earnings_200000000001';
+ IF v_count<>1 OR v_status<>'reversed' OR v_reversals<>1 THEN
+  RAISE EXCEPTION 'Reversal did not adjust the ledger exactly once';
+ END IF;
+END
+$reversal$;
+
+-- Replayed reversal and stale pending events must remain idempotent.
+SELECT public.record_paystack_driver_transfer_event(
+ 'tmv_trip_earnings_200000000001','reversed','trf_200000000001',now(),null
+);
+SELECT public.record_paystack_driver_transfer_event(
+ 'tmv_trip_earnings_200000000001','pending','trf_200000000001',null,null
+);
+
+DO $final$
+DECLARE v_count integer; v_reversals integer; v_transfer_status text; v_ledger_status text;
+BEGIN
+ SELECT count(*),max(provider_status) INTO v_count,v_ledger_status
+ FROM public.driver_payout_ledger
+ WHERE booking_id='20000000-0000-4000-8000-000000000001';
+ SELECT count(*) INTO v_reversals FROM public.driver_payout_reversals
+ WHERE transfer_reference='tmv_trip_earnings_200000000001';
+ SELECT status INTO v_transfer_status FROM public.driver_payout_transfers
+ WHERE reference='tmv_trip_earnings_200000000001';
+ IF v_count<>1 OR v_reversals<>1 OR v_transfer_status<>'reversed' OR v_ledger_status<>'reversed' THEN
+  RAISE EXCEPTION 'Duplicate or stale provider events changed the final payout state';
+ END IF;
+END
+$final$;
+ROLLBACK;
