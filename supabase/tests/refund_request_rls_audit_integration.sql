@@ -196,13 +196,25 @@ DO $claim_ok$
 DECLARE v jsonb;
 BEGIN
  v:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
- IF v->>'payment_reference'<>'TIMOVO_TEST_PAYMENT'
+ IF v->>'action'<>'submit'
+   OR v->>'request_status'<>'approved'
+   OR v->>'payment_reference'<>'TIMOVO_TEST_PAYMENT'
    OR (v->>'amount_kobo')::bigint<>25000
    OR v->>'currency'<>'NGN' THEN
-  RAISE EXCEPTION 'Refund submission returned an invalid provider payload: %',v;
+  RAISE EXCEPTION 'Approved refund returned an invalid submit contract: %',v;
  END IF;
  IF (SELECT status FROM public.trip_refund_requests WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>'processing' THEN
   RAISE EXCEPTION 'Approved refund was not atomically moved to processing';
+ END IF;
+ v:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+ IF v->>'action'<>'reconcile' OR v->>'request_status'<>'processing' THEN
+  RAISE EXCEPTION 'Processing refund did not return a lookup-only reconciliation contract: %',v;
+ END IF;
+ UPDATE public.trip_refund_requests SET status='pending'
+ WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ v:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+ IF v->>'action'<>'reconcile' OR v->>'request_status'<>'pending' THEN
+  RAISE EXCEPTION 'Pending refund did not return a lookup-only reconciliation contract: %',v;
  END IF;
 END
 $claim_ok$;
