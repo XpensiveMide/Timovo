@@ -5,6 +5,7 @@ const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
 const checkout = read("../supabase/functions/trip-payment-checkout/index.ts");
 const status = read("../supabase/functions/trip-payment-status/index.ts");
 const webhook = read("../supabase/functions/paystack-webhook/index.ts");
+const refundEdge = read("../supabase/functions/admin-submit-trip-refund/index.ts");
 const app = read("../index.html");
 const migrationsDir = new URL("../supabase/migrations/", import.meta.url);
 const migrations = fs.readdirSync(migrationsDir)
@@ -116,4 +117,9 @@ const refundRequestLock = refundClaim.search(/from public\.trip_refund_requests\
 assert.ok(refundBookingLock >= 0 && refundBookingLock < refundAttemptLock && refundAttemptLock < refundRequestLock);
 assert.match(refundClaim, /timovo_session_is_active/);
 assert.match(refundClaim, /v_request\.payment_attempt_id IS DISTINCT FROM v_initial\.payment_attempt_id/);
+assert.match(refundEdge, /\["approved", "processing", "pending", "needs_attention", "processed"\]/);
+assert.equal((refundEdge.match(/\.in\("status", \["processing", "pending", "needs_attention"\]\)/g) || []).length, 3,
+  "all lookup-only refund persistence paths must include pending requests");
+assert.match(refundEdge, /claim\.action === "reconcile"/);
+assert.match(refundEdge, /claim\.request_status === "processed"/);
 console.log("TIMOVO passenger payment recovery and duplicate-charge safeguards passed.");
