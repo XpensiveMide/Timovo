@@ -203,6 +203,8 @@ UPDATE public.drivers SET verification_status='approved'
 WHERE id='11111111-1111-4111-8111-111111111111';
 
 -- A vehicle reassigned to another driver cannot be used for this accepted trip.
+INSERT INTO public.drivers(id,verification_status,licence_current)
+VALUES ('22222222-2222-4222-8222-222222222222','approved',true);
 UPDATE public.vehicles SET driver_id='22222222-2222-4222-8222-222222222222'
 WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 SET LOCAL ROLE authenticated;
