@@ -41,4 +41,9 @@ assert.match(html,/market\.car_ride_operational_data_ready/);
 assert.match(html,/market\.motorcycle_parcel_operational_data_ready/);
 assert.match(html,/Driver, vehicle, FairFare and payout setup:/);
 assert.match(html,/Combined city data gate:/);
-console.log("TIMOVO launch readiness, four-market coverage and regulatory research checks passed.");
+// The public ride CTA must enter the passenger booking/authentication path,
+// not the early-access interest flow (which explicitly does not book a ride).
+assert.match(html, /id="publicBookRide" onclick="openPublicBooking\(\)">Book a ride/);
+assert.match(html, /function openPublicBooking\(\)[\s\S]*?function openPassengerBooking\(\)/);
+assert.match(html, /Please sign in or create a passenger account to continue booking/);
+console.log("TIMOVO launch readiness, four-market coverage, regulatory research and public booking CTA checks passed.");
