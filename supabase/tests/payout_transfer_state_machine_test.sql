@@ -20,7 +20,8 @@ INSERT INTO public.driver_payout_transfers(id,status) VALUES
  ('10000000-0000-4000-8000-000000000002','initiating'),
  ('10000000-0000-4000-8000-000000000003','success'),
  ('10000000-0000-4000-8000-000000000004','failed'),
- ('10000000-0000-4000-8000-000000000005','reversed');
+ ('10000000-0000-4000-8000-000000000005','reversed'),
+ ('10000000-0000-4000-8000-000000000006','initiating');
 
 -- Valid progression: preparation claim, provider pending/OTP, success, reversal.
 UPDATE public.driver_payout_transfers SET status='initiating'
@@ -43,14 +44,16 @@ BEGIN
  IF NOT private.timovo_payout_transfer_status_transition_allowed('pending','otp')
     OR NOT private.timovo_payout_transfer_status_transition_allowed('otp','pending')
     OR NOT private.timovo_payout_transfer_status_transition_allowed('success','reversed')
-    OR NOT private.timovo_payout_transfer_status_transition_allowed('failed','failed') THEN
+    OR NOT private.timovo_payout_transfer_status_transition_allowed('failed','failed')
+    OR NOT private.timovo_payout_transfer_status_transition_allowed('initiating','rejected') THEN
    RAISE EXCEPTION 'Expected valid transfer transition was rejected';
  END IF;
  IF private.timovo_payout_transfer_status_transition_allowed('failed','pending')
     OR private.timovo_payout_transfer_status_transition_allowed('failed','success')
     OR private.timovo_payout_transfer_status_transition_allowed('reversed','pending')
     OR private.timovo_payout_transfer_status_transition_allowed('success','pending')
-    OR private.timovo_payout_transfer_status_transition_allowed('prepared','success') THEN
+    OR private.timovo_payout_transfer_status_transition_allowed('prepared','success')
+    OR private.timovo_payout_transfer_status_transition_allowed('rejected','pending') THEN
    RAISE EXCEPTION 'Invalid or terminal transfer transition was accepted';
  END IF;
 END
@@ -81,6 +84,20 @@ BEGIN
  END;
 END
 $reversed_terminal$;
+
+-- A provider rejection is terminal and cannot be reopened.
+UPDATE public.driver_payout_transfers SET status='rejected'
+ WHERE id='10000000-0000-4000-8000-000000000006';
+DO $rejected_terminal$
+BEGIN
+ BEGIN
+  UPDATE public.driver_payout_transfers SET status='pending'
+   WHERE id='10000000-0000-4000-8000-000000000006';
+  RAISE EXCEPTION 'Rejected transfer was reopened by a delayed pending event';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END
+$rejected_terminal$;
 
 -- Duplicate same-state delivery is safe and idempotent.
 UPDATE public.driver_payout_transfers SET status='failed'
