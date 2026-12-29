@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PGPASSWORD=postgres
-DB=(psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1)
+DB=(psql -h localhost -U postgres -d timovo_active_trip_test -v ON_ERROR_STOP=1)
 WORKDIR="$(mktemp -d)"
 holder_pid=""
 cleanup() {
