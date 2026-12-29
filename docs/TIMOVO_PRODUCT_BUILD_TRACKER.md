@@ -500,3 +500,6 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Closed a direct-read access gap in the payout recipient table. Drivers can read only their own payout-recipient record while their TIMOVO session is active; administrators need both an active session and aal2 MFA to read recipient records.
 - Replaced the earlier broad owner/admin SELECT policies. Added disposable PostgreSQL RLS coverage for driver ownership, unrelated-account isolation, admin without MFA, revoked admin session, and active MFA admin access.
 - The consolidated core-service-controls workflow passed all 22 checks in [run 52461373711](https://github.com/XpensiveMide/Timovo/actions/runs/52461373711), including the payout-recipient RLS test. No hosted Supabase migration or production deployment was performed.
+
+
+- Follow-up test added explicit proof that a driver's own payout-recipient row also disappears when their TIMOVO session is revoked. The complete 22-step workflow passed again in [run 52461514630](https://github.com/XpensiveMide/Timovo/actions/runs/52461514630).
