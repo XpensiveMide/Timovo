@@ -99,6 +99,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/core_service_controls_nonwaivable_test.sql
+      - name: Test concurrent safety document submission and dispatch
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_document_race_test
+          bash scripts/test-safety-document-dispatch-concurrency.sh
       - name: Test driver online activation rechecks current documents
         env:
           PGPASSWORD: postgres
