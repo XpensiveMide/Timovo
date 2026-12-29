@@ -47,7 +47,7 @@ Confirm all of these before enabling availability:
 6. Driver's operating state and city match an active TIMOVO service city.
 7. Driver explicitly chooses to go online and explicitly enables location sharing.
 
-The discovery service only includes eligible drivers with fresh, opted-in location. A location pin is not a booking or dispatch confirmation.
+The `driver_set_availability(true)` server RPC independently rechecks the driver's current approved licence, at least one approved vehicle with current required documents, and the active Nigerian service city. The client checklist is guidance only; it is not the authority for online status. Going offline remains possible even if documents have expired. The discovery service only includes eligible drivers with fresh, opted-in location. A location pin is not a booking or dispatch confirmation.
 
 ## 5. Administrator security
 
