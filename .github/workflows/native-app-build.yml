@@ -1,4 +1,4 @@
-name: TIMOVO native app builds
+name: TIMOVO Android app build
 
 on:
   push:
@@ -42,31 +42,4 @@ jobs:
         with:
           name: TIMOVO-Android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-  ios:
-    name: Build iOS simulator app (unsigned)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install Capacitor
-        run: npm install
-      - name: Generate iOS project
-        run: npx cap add ios
-      - name: Sync TIMOVO app
-        run: npx cap sync ios
-      - name: Install CocoaPods dependencies
-        run: cd ios/App && pod install
-      - name: Build iOS simulator app
-        run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: cd build/Build/Products/Debug-iphonesimulator && zip -r "$GITHUB_WORKSPACE/TIMOVO-iOS-Simulator.zip" App.app
-      - name: Upload iOS simulator build
-        uses: actions/upload-artifact@v4
-        with:
-          name: TIMOVO-iOS-Simulator-unsigned
-          path: TIMOVO-iOS-Simulator.zip
           if-no-files-found: error
