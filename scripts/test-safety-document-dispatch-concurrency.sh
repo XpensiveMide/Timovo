@@ -12,7 +12,7 @@ CREATE TABLE public.driver_verification_documents(id uuid primary key,driver_id 
 CREATE TABLE public.vehicle_verification_documents(id uuid primary key,driver_id uuid,vehicle_id uuid,document_type text,review_status text);
 INSERT INTO public.drivers VALUES ('00000000-0000-0000-0000-000000000001');
 SQL
-psql -h localhost -U postgres -d "$db" -v ON_ERROR_STOP=1 -f supabase/migrations/20261229200000_serialize_safety_document_submission_with_dispatch.sql
+psql -h localhost -U postgres -d "$db" -v ON_ERROR_STOP=1 -f supabase/migrations/20261229200100_serialize_safety_document_submission_with_dispatch.sql
 # Submission wins: acceptance must see pending evidence after obtaining driver lock.
 psql -h localhost -U postgres -d "$db" -v ON_ERROR_STOP=1 <<'SQL' &
 BEGIN;
