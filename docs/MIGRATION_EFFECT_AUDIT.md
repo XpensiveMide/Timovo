@@ -62,3 +62,22 @@ These checks resolve the above nine *specific effects*; they do not establish a 
 5. Only after a clean rehearsal, present the exact production migration batch for approval.
 
 **No production schema, data, function, policy, migration registry, Auth setting, Paystack action or deployment was changed during this audit.**
+
+
+## Follow-up: direct financial-table RLS policy comparison
+
+A read-only inspection of the actual hosted `pg_policies` rows found the following exact predicates:
+
+| Table | Hosted policy | Current predicate | Branch control still missing in hosted policy |
+|---|---|---|---|
+| `driver_payout_ledger` | `driver_reads_own_payout_ledger` | `driver_id = auth.uid()` | Active TIMOVO session |
+| `driver_payout_ledger` | `admin_reads_payout_ledger` | admin membership only | Active TIMOVO session + JWT aal2 MFA |
+| `driver_payout_transfers` | `driver_reads_own_payout_transfers` | `driver_id = auth.uid()` | Active TIMOVO session |
+| `driver_payout_recipients` | `driver_reads_own_payout_recipient` | `driver_id = auth.uid()` | Active TIMOVO session; admin MFA boundary |
+| `driver_payment_disputes` | `driver_read_own_payment_disputes` | `driver_id = (select auth.uid())` | Active TIMOVO session |
+| `driver_cancellation_compensations` | `driver_reads_own_cancellation_compensation` | `driver_id = auth.uid()` | Active TIMOVO session |
+| `trip_refund_requests` | `trip_refund_requests_select_own_or_admin` | passenger ownership OR admin aal2 | Explicit active-session predicate within this permissive SELECT policy |
+
+**Important RLS interaction:** `trip_refund_requests` also has an ALL policy requiring an active session. PostgreSQL permissive policies are OR-combined for the same command, so the separate SELECT policy can independently grant access without the ALL policy's session predicate. The branch's replacement SELECT policy must itself require the active session; relying on the ALL policy does not close the gap.
+
+These are confirmed hosted-policy gaps relative to the branch's intended controls, not merely migration-name mismatches. The branch already contains the corresponding MFA/session migrations and integration tests, but they have not been applied to the hosted project. Treat payout, recipient, dispute, compensation and refund-request direct table reads as a high-priority production security remediation. No live policy was altered because that could change account access and must be rehearsed and explicitly approved first.
