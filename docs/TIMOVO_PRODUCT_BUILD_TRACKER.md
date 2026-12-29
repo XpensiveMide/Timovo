@@ -639,3 +639,12 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - Added `docs/MIGRATION_REGISTRY_RECONCILIATION.md` with a line-by-line inventory: 171 local migration filenames have an exact name match in the hosted registry (name match only, not SQL equivalence); 41 local migration names are unresolved; 139 hosted migration names have no same-named local file.
 - This corrects the earlier simplistic interpretation of the 49 later-timestamped local files: some local files use different timestamps from same-named hosted migrations. Timestamp comparison alone cannot classify them as unapplied.
 - The 13 remaining duplicate local version groups and the 41 unresolved local names require per-migration effect mapping. No migration push or bulk renumbering is safe until this is complete.
+
+
+## Live schema marker audit and corrected migration mapping — 29 December 2026
+
+- Refined hosted/local migration name matching by stripping an optional leading timestamp from hosted migration names: 178 normalized-name matches, 34 unresolved local names, 132 hosted migration names without a same-named local file. Full mapping is in `docs/MIGRATION_REGISTRY_RECONCILIATION.md`. Matching is not SQL-equivalence proof.
+- Read-only hosted catalog checks found these exact branch effects absent: expiry-aware compliance helper; trip-start compliance trigger; two document-submission serialization triggers; superseded vehicle-document approval trigger; private refund audit table; advanced feature-gate table; recipient-code snapshot column; per-market readiness marker; strict expiry-write validation marker; atomic payout successful-payment revalidation marker; refund booking/payment/request lock-order marker.
+- The complete trip-earnings payout snapshot constraint was present in hosted schema. This does not imply all other payout migrations are present.
+- These exact missing markers make the production migration gap concrete. Keep affected production workflows blocked until each migration is mapped, staged and approved.
+- The driver availability function regression repair and expanded fixture are on the development branch; check the corresponding CI workflow before treating the repair as verified.
