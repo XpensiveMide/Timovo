@@ -40,7 +40,19 @@ CREATE TABLE public.driver_payout_transfers(
  verified_at timestamptz,
  updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE TABLE private.fairfare_quotes(id uuid PRIMARY KEY);
+CREATE TABLE private.fairfare_quotes(
+ id uuid PRIMARY KEY,booking_id uuid,driver_id uuid,vehicle_id uuid,
+ consumed_offer_id uuid,consumed_at timestamptz,currency text,
+ commission_rate numeric(7,6),required_driver_net numeric(12,2),created_at timestamptz DEFAULT now()
+);
+CREATE TABLE public.driver_offers(
+ id uuid PRIMARY KEY,booking_id uuid,driver_id uuid,vehicle_id uuid,status text,
+ offered_fare numeric(12,2),passenger_counter_fare numeric(12,2),
+ driver_counter_fare numeric(12,2),created_at timestamptz DEFAULT now()
+);
+CREATE TABLE public.driver_payout_recipients(
+ driver_id uuid PRIMARY KEY,provider text,currency text,status text
+);
 CREATE TABLE public.drivers(id uuid PRIMARY KEY);
 CREATE TABLE public.bookings(
  id uuid PRIMARY KEY,
@@ -48,6 +60,9 @@ CREATE TABLE public.bookings(
  driver_id uuid NOT NULL,
  agreed_fare numeric(12,2) NOT NULL,
  customer_id uuid NOT NULL,
+ vehicle_id uuid,
+ trip_completed_at timestamptz,
+ currency text NOT NULL DEFAULT 'NGN',
  service_type text NOT NULL DEFAULT 'Ride',
  city text NOT NULL DEFAULT 'Ado-Ekiti'
 );
