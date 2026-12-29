@@ -530,3 +530,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Full 22-step core-service-controls workflow passed in [run 52464072021](https://github.com/XpensiveMide/Timovo/actions/runs/52464072021).
 - Existing earnings statement semantics were also reviewed: only Paystack-confirmed successful ledger entries contribute to paid totals; reversals are separately counted and transfer activity is not treated as money paid.
 - Repository/disposable database tests only. No hosted Supabase migration, live Paystack refund/transfer, production deployment or merge.
+
+
+## Refund RPC active-session enforcement — 29 December 2026
+
+- Audited security-definer refund RPCs after tightening direct refund-table RLS. Found that the customer refund-request RPC and administrator list/decision RPCs bypass table RLS and did not independently check the active TIMOVO session.
+- Added migration `20261229170000_require_active_session_for_refund_rpcs.sql`. Customer refund requests now require an active session; administrator refund listing and decisions require both an active session and aal2 MFA. The existing provider submission/reconciliation claim already enforced these controls.
+- Extended the refund RLS/audit integration test to prove that administrator list and decision RPCs reject revoked sessions while an active MFA administrator can list requests. Added a source regression for the passenger RPC guard.
+- Full 22-step core-service-controls workflow passed in [run 52464340557](https://github.com/XpensiveMide/Timovo/actions/runs/52464340557).
+- Verification used the disposable PostgreSQL test environment and repository checks. No hosted Supabase migration, Paystack refund, production deployment or merge.
