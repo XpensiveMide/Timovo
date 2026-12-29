@@ -275,6 +275,40 @@ END
 $claim_reject_refund$;
 UPDATE public.trip_payment_attempts SET amount_refunded=0
 WHERE id='20000000-0000-4000-8000-000000000004';
+-- Duplicate successful charges and partial refunds must not authorize a payout.
+INSERT INTO public.trip_payment_attempts(id,booking_id,payer_id,provider,currency,status,amount,amount_refunded,paid_at,provider_reference)
+VALUES ('20000000-0000-4000-8000-00000000000d','20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000003','paystack','NGN','succeeded',100,0,now(),'duplicate_charge_test');
+DO $duplicate_charge$
+DECLARE rejected boolean:=false;
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_claim_driver_payout_transfer('20000000-0000-4000-8000-000000000005');
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM<>'Exactly one successful Paystack passenger payment is required at transfer claim' THEN RAISE; END IF;
+  rejected:=true;
+ END;
+ IF NOT rejected OR (SELECT status FROM public.driver_payout_transfers WHERE id='20000000-0000-4000-8000-000000000005') IS DISTINCT FROM 'prepared' THEN
+  RAISE EXCEPTION 'Duplicate passenger charge was not safely rejected';
+ END IF;
+END
+$duplicate_charge$;
+DELETE FROM public.trip_payment_attempts WHERE id='20000000-0000-4000-8000-00000000000d';
+UPDATE public.trip_payment_attempts SET status='partially_refunded',amount_refunded=1 WHERE id='20000000-0000-4000-8000-000000000004';
+DO $partial_refund$
+DECLARE rejected boolean:=false;
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_claim_driver_payout_transfer('20000000-0000-4000-8000-000000000005');
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM<>'Exactly one successful Paystack passenger payment is required at transfer claim' THEN RAISE; END IF;
+  rejected:=true;
+ END;
+ IF NOT rejected OR (SELECT status FROM public.driver_payout_transfers WHERE id='20000000-0000-4000-8000-000000000005') IS DISTINCT FROM 'prepared' THEN
+  RAISE EXCEPTION 'Partial refund was not safely rejected';
+ END IF;
+END
+$partial_refund$;
+UPDATE public.trip_payment_attempts SET status='succeeded',amount_refunded=0 WHERE id='20000000-0000-4000-8000-000000000004';
 DO $claim$
 DECLARE v record;
 BEGIN
