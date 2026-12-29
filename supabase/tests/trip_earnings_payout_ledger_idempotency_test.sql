@@ -83,6 +83,7 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
  uuid,text,text,text,timestamptz
 ) RETURNS void LANGUAGE plpgsql AS $stub$ BEGIN RETURN; END; $stub$;
 
+\ir ../migrations/20261229120000_guard_payout_transfer_status_transitions.sql
 \ir ../migrations/20261223062000_reconcile_trip_earnings_payouts.sql
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
 
@@ -133,6 +134,26 @@ BEGIN
  IF v_status<>'success' THEN RAISE EXCEPTION 'Transfer did not reach success'; END IF;
 END
 $success$;
+
+-- A delayed pending event after a failed transfer is safely ignored.
+INSERT INTO public.driver_payout_transfers(
+ id,reference,purpose,booking_id,driver_id,amount_kobo,status
+) VALUES (
+ '20000000-0000-4000-8000-000000000007','tmv_failed_transfer_200000000007',
+ 'trip_earnings','20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000002',8000,'failed'
+);
+SELECT public.record_paystack_driver_transfer_event(
+ 'tmv_failed_transfer_200000000007','pending','trf_failed_200000000007',null,null
+);
+DO $failed_stale$
+DECLARE v_status text;
+BEGIN
+ SELECT status INTO v_status FROM public.driver_payout_transfers
+ WHERE reference='tmv_failed_transfer_200000000007';
+ IF v_status<>'failed' THEN RAISE EXCEPTION 'A stale pending event reopened a failed payout'; END IF;
+END
+$failed_stale$;
 
 -- Duplicate success must not create a second ledger row.
 SELECT public.record_paystack_driver_transfer_event(
