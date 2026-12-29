@@ -18,4 +18,14 @@ assert.match(html,/Not yet confirmed as paid/);
 assert.match(html,/Gross /);
 assert.match(html,/Fee /);
 assert.match(html,/Net /);
+// Reversals are excluded from current paid totals and reported separately.
+// The reversal is a breakdown, never a second subtraction in the UI.
+assert.match(migration,/v_verified_net:=round\(v_verified_net,2\)/);
+assert.match(migration,/v_reversed_net:=round\(v_reversed_net,2\)/);
+assert.match(migration,/and not exists\(select 1 from public\.driver_payout_transfers t/);
+assert.match(migration,/provider_status='reversed'/);
+assert.match(migration,/'verified_net_paid',v_verified_net/);
+assert.match(migration,/'reversed_net',v_reversed_net/);
+assert.match(html,/REVERSED \(BREAKDOWN\)/);
+assert.match(html,/not an additional deduction/);
 console.log("Driver earnings statement ownership, payout status separation and UI checks passed.");
