@@ -397,3 +397,13 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The consolidated workflow passed the dispute integration step in run [52454904126](https://github.com/XpensiveMide/Timovo/actions/runs/52454904126).
 - This is isolated PostgreSQL integration coverage, not proof of hosted Supabase production configuration or live support operations.
 - No production deployment, hosted migration, live payment/payout, or PR merge was performed.
+
+## Driver cancellation-compensation read isolation — 29 December 2026
+
+- Added `supabase/migrations/20261229100000_require_active_session_for_compensation_reads.sql`.
+- Driver direct reads of cancellation-compensation records now require an active TIMOVO session and remain restricted to the driver's own records.
+- Administrator access remains through the existing MFA-protected compensation review RPC rather than a broad direct table policy.
+- Extended `supabase/tests/payout_ledger_rls_integration.sql` to verify driver ownership, unrelated-account isolation, revoked-session denial, and no direct administrator bypass for compensation records.
+- The consolidated PostgreSQL integration run passed in [run 52454999463](https://github.com/XpensiveMide/Timovo/actions/runs/52454999463); the source-contract check also passed in [run 52455019480](https://github.com/XpensiveMide/Timovo/actions/runs/52455019480).
+- This is isolated database regression coverage, not hosted Supabase production verification or live payout evidence.
+- No production deployment, hosted migration, live payment/payout, or PR merge was performed.
