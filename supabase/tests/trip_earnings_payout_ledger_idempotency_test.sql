@@ -56,6 +56,15 @@ CREATE TABLE public.driver_offers(
  offered_fare numeric(12,2),passenger_counter_fare numeric(12,2),
  driver_counter_fare numeric(12,2),created_at timestamptz DEFAULT now()
 );
+CREATE TABLE public.trip_refund_requests(
+ id uuid PRIMARY KEY,
+ payment_attempt_id uuid NOT NULL,
+ booking_id uuid NOT NULL,
+ passenger_id uuid NOT NULL,
+ amount numeric(12,2) NOT NULL,
+ currency text NOT NULL,
+ status text NOT NULL
+);
 CREATE TABLE public.driver_payout_recipients(
  driver_id uuid PRIMARY KEY,provider text,currency text,status text,recipient_code text
 );
@@ -172,6 +181,32 @@ INSERT INTO public.driver_payout_transfers(
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-00000000000b',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT set_config('timovo.session_active','true',true);
+INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,currency,status)
+VALUES(
+ '20000000-0000-4000-8000-00000000000c',
+ '20000000-0000-4000-8000-000000000004',
+ '20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000003',
+ 100,'NGN','processing'
+);
+DO $claim_reject_open_refund$
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_claim_driver_payout_transfer(
+   '20000000-0000-4000-8000-000000000005'
+  );
+  RAISE EXCEPTION 'Payout claim accepted while passenger refund was processing';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Payout claim accepted while passenger refund was processing' THEN RAISE; END IF;
+ END;
+ IF NOT EXISTS(SELECT 1 FROM public.driver_payout_transfers
+  WHERE id='20000000-0000-4000-8000-000000000005' AND status='prepared') THEN
+  RAISE EXCEPTION 'Refund-blocked payout claim changed transfer state';
+ END IF;
+END
+$claim_reject_open_refund$;
+DELETE FROM public.trip_refund_requests
+WHERE id='20000000-0000-4000-8000-00000000000c';
 SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
 DO $claim_reject_no_mfa$
 BEGIN
