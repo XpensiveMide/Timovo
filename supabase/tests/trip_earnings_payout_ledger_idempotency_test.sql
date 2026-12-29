@@ -19,6 +19,10 @@ CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
 LANGUAGE sql STABLE AS $auth_uid$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $auth_uid$;
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb
+LANGUAGE sql STABLE AS $auth_jwt$
+ SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
+$auth_jwt$;
 CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean
 LANGUAGE sql STABLE AS $active_session$ SELECT true $active_session$;
 CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
@@ -113,13 +117,16 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
 \ir ../migrations/20261223091000_driver_earnings_statement_read_model.sql
 
 \ir ../migrations/20261229140000_require_complete_trip_payout_snapshots.sql
+\ir ../migrations/20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql
+\ir ../migrations/20261229160000_revalidate_payout_before_transfer_claim.sql
 
 INSERT INTO public.drivers(id) VALUES
  ('20000000-0000-4000-8000-000000000002');
-INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id) VALUES
+INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id,vehicle_id,trip_completed_at,currency) VALUES
  ('20000000-0000-4000-8000-000000000001','completed',
   '20000000-0000-4000-8000-000000000002',100.00,
-  '20000000-0000-4000-8000-000000000003');
+  '20000000-0000-4000-8000-000000000003',
+  '20000000-0000-4000-8000-000000000007',now(),'NGN');
 INSERT INTO public.trip_payment_attempts(
  id,booking_id,payer_id,provider,currency,status,amount,amount_refunded,paid_at,provider_reference
 ) VALUES (
@@ -128,7 +135,27 @@ INSERT INTO public.trip_payment_attempts(
  '20000000-0000-4000-8000-000000000003',
  'paystack','NGN','succeeded',100.00,0,now(),'charge_ref_200000000001'
 );
-INSERT INTO private.fairfare_quotes(id) VALUES ('20000000-0000-4000-8000-000000000006');
+INSERT INTO private.fairfare_quotes(
+ id,booking_id,driver_id,vehicle_id,consumed_offer_id,consumed_at,currency,commission_rate,required_driver_net
+) VALUES (
+ '20000000-0000-4000-8000-000000000006',
+ '20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000007',
+ '20000000-0000-4000-8000-00000000000a',now(),'NGN',0.20,75.00
+);
+INSERT INTO public.driver_offers(
+ id,booking_id,driver_id,vehicle_id,status,offered_fare
+) VALUES (
+ '20000000-0000-4000-8000-00000000000a',
+ '20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000007','accepted',100.00
+);
+INSERT INTO public.driver_payout_recipients(driver_id,provider,currency,status)
+VALUES('20000000-0000-4000-8000-000000000002','paystack','NGN','active');
+INSERT INTO public.admin_users(user_id)
+VALUES('20000000-0000-4000-8000-00000000000b');
 
 INSERT INTO public.driver_payout_transfers(
  id,reference,purpose,booking_id,driver_id,payment_attempt_id,fare_quote_id,
@@ -139,9 +166,34 @@ INSERT INTO public.driver_payout_transfers(
  '20000000-0000-4000-8000-000000000002',
  '20000000-0000-4000-8000-000000000004',
  '20000000-0000-4000-8000-000000000006',
- 100.00,20.00,80.00,0.20,8000,'pending'
+ 100.00,20.00,80.00,0.20,8000,'prepared'
 );
 
+SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-00000000000b',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $claim$
+DECLARE v record;
+BEGIN
+ SELECT * INTO v FROM public.admin_claim_driver_payout_transfer(
+  '20000000-0000-4000-8000-000000000005'
+ );
+ IF v.transfer_reference<>'tmv_trip_earnings_200000000001'
+    OR v.amount_kobo<>8000
+    OR v.purpose<>'trip_earnings' THEN
+  RAISE EXCEPTION 'Atomic payout claim returned an unexpected snapshot';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.driver_payout_transfers
+  WHERE id='20000000-0000-4000-8000-000000000005'
+    AND status='initiating'
+    AND recipient_code_snapshot IS NOT NULL) THEN
+  RAISE EXCEPTION 'Payout claim did not atomically snapshot recipient and mark initiating';
+ END IF;
+END
+$claim$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.role','service_role',true);
 SELECT set_config('request.jwt.claim.role','service_role',true);
 SELECT public.record_paystack_driver_transfer_event(
  'tmv_trip_earnings_200000000001','success','trf_200000000001',now(),null
