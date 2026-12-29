@@ -235,3 +235,10 @@ A read-only advisor scan returned **zero critical-severity findings**. Warning-l
 - The 13 RLS performance warnings include payout, compensation, FairFare and parcel read policies; the existing branch optimization migration and later policy definitions need to be reconciled and tested together.
 
 This scan is advisory evidence, not a penetration test. No critical findings were returned; no Auth settings, function grants, policies or database objects were modified.
+
+
+### Driver availability regression repair — CI verification complete
+
+Core service-safety workflow run `52624912290` completed successfully with **40 steps and zero failures** on commit `4f1f2001fe54304687eda666caf16ef80a6dc29f`. The repaired driver availability replacement and expanded disposable PostgreSQL tests passed, including active-session, admin-role, partner/rental vehicle, current-document, service-area, active-trip and offline-presence checks. The same workflow passed safety-document dispatch concurrency and refund/payout concurrency checks.
+
+This closes the branch-level regression test only. The hosted function remains unchanged; migration mapping, isolated Supabase integration and explicit production approval are still required.
