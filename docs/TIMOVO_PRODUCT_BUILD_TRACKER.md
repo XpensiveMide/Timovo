@@ -503,3 +503,11 @@ Implementation rule: finish each existing domain against its acceptance criteria
 
 
 - Follow-up test added explicit proof that a driver's own payout-recipient row also disappears when their TIMOVO session is revoked. The complete 22-step workflow passed again in [run 52461514630](https://github.com/XpensiveMide/Timovo/actions/runs/52461514630).
+
+
+## Driver payout read-session revocation coverage — 29 December 2026
+
+- Extended the disposable PostgreSQL RLS integration test to verify that revoking a driver's active TIMOVO session removes direct access to all four payout data surfaces: payout ledger, payout transfers, cancellation compensation records and payout recipient details.
+- This complements the existing ownership isolation, administrator MFA and revoked-admin-session checks.
+- The full 22-step core-service-controls workflow passed in [run 52461894015](https://github.com/XpensiveMide/Timovo/actions/runs/52461894015).
+- This is a disposable PostgreSQL verification; no hosted Supabase migration, live Paystack payout or production deployment was performed.
