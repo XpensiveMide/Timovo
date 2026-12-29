@@ -469,3 +469,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The migration-order fixture applies the trip-earnings recorder before the later transfer-state-machine migration, matching the actual chronological migration sequence, then verifies stale provider events are ignored after terminal states.
 - The complete consolidated workflow passed all 22 checks in [run 52460141726](https://github.com/XpensiveMide/Timovo/actions/runs/52460141726), including payout source-contract checks, transfer state-machine tests, exactly-once trip-earnings ledger/reversal tests, and the driver earnings statement assertion.
 - This is disposable PostgreSQL and source-contract verification only. No hosted Supabase migration, live Paystack operation, production deployment, or PR merge was performed.
+
+
+## Integer-safe trip payout validation — 29 December 2026
+
+- The payout initiation edge function now compares driver net and gross/fee/net snapshots in integer kobo using `Math.round`, avoiding floating-point edge cases such as a decimal fare multiplying to a value infinitesimally below an integer.
+- Added a source-contract regression for both amount checks. The consolidated workflow passed all 22 checks in [run 52460318703](https://github.com/XpensiveMide/Timovo/actions/runs/52460318703), including the new integer-kobo assertions and the PostgreSQL earnings-statement/reversal test.
+- This remains development-branch verification only; no hosted migration, live payout, production deployment or PR merge was performed.
