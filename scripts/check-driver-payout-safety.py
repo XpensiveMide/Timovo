@@ -42,7 +42,8 @@ checks={
  "duplicate successful webhooks are idempotent": "if exists(select 1 from public.driver_payout_ledger l" in payout_migration and "return;" in payout_migration,
  "reversal creates a separate audit record": "insert into public.driver_payout_reversals" in payout_migration and "provider_status='reversed'" in payout_migration,
  "payout ledger is readable only by owner or MFA admin": "driver_reads_own_payout_ledger" in ledger and "admin_reads_payout_ledger" in ledger,
- "direct admin payout ledger reads require active session and aal2": "private.timovo_session_is_active()" in ledger_mfa and "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in ledger_mfa and "drop policy if exists admin_reads_payout_ledger" in ledger_mfa,
+ "driver payout ledger reads require an active session": "drop policy if exists driver_reads_own_payout_ledger" in ledger_mfa and "private.timovo_session_is_active()" in ledger_mfa and "driver_id=auth.uid()" in ledger_mfa,
+ "direct admin payout ledger reads require active session and aal2": "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in ledger_mfa and "drop policy if exists admin_reads_payout_ledger" in ledger_mfa,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
