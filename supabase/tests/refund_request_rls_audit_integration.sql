@@ -216,6 +216,14 @@ BEGIN
  IF v->>'action'<>'reconcile' OR v->>'request_status'<>'pending' THEN
   RAISE EXCEPTION 'Pending refund did not return a lookup-only reconciliation contract: %',v;
  END IF;
+ UPDATE public.trip_payment_attempts SET status='refunded',amount_refunded=250
+ WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ UPDATE public.trip_refund_requests SET status='processed'
+ WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ v:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+ IF v->>'action'<>'reconcile' OR v->>'request_status'<>'processed' THEN
+  RAISE EXCEPTION 'Processed refund with fully-refunded payment did not remain lookup-only: %',v;
+ END IF;
 END
 $claim_ok$;
 RESET ROLE;
