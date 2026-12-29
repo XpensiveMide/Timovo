@@ -7,7 +7,6 @@ on:
       - "index.html"
       - "scripts/check_unified_account.py"
       - "scripts/check_auth_reliability.py"
-      - "scripts/check_auth_reliability.py"
       - "scripts/validate_dashboard_ux.mjs"
       - ".github/workflows/unified-account.yml"
   pull_request:
