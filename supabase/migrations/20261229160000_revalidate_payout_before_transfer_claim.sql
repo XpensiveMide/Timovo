@@ -114,6 +114,7 @@ BEGIN
     FOR SHARE;
     IF NOT FOUND
        OR v_quote.commission_rate IS NULL
+       OR v_quote.required_driver_net IS NULL
        OR v_quote.commission_rate NOT BETWEEN 0 AND 0.25
        OR v.commission_rate IS DISTINCT FROM v_quote.commission_rate
        OR v.platform_fee<>round(v.gross_fare*v_quote.commission_rate,2)
