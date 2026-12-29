@@ -511,3 +511,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - This complements the existing ownership isolation, administrator MFA and revoked-admin-session checks.
 - The full 22-step core-service-controls workflow passed in [run 52461894015](https://github.com/XpensiveMide/Timovo/actions/runs/52461894015).
 - This is a disposable PostgreSQL verification; no hosted Supabase migration, live Paystack payout or production deployment was performed.
+
+
+## Atomic payout claim revalidation — 29 December 2026
+
+- Added a database-side revalidation step to `admin_claim_driver_payout_transfer`. The claim now rechecks trip completion, driver/vehicle/fare, the accepted offer, the consumed FairFare quote and commission calculation, and the exact passenger Paystack payment before the transfer can move from prepared to initiating.
+- The claim locks the booking, existing payment attempts, selected payment, offer, quote, payout recipient and (for cancellation compensation) compensation record. This closes the gap where eligibility could change after the Edge Function's preflight checks but before a Paystack transfer was claimed.
+- The database claim also independently requires an active TIMOVO session and administrator aal2 MFA. The disposable PostgreSQL test verifies that missing MFA, a revoked session, a refunded passenger payment and invalid state cannot claim the transfer; it then verifies the valid claim snapshots the recipient and proceeds through successful payout-ledger recording.
+- The full 22-step core-service-controls workflow passed in [run 52462963156](https://github.com/XpensiveMide/Timovo/actions/runs/52462963156).
+- This is a disposable PostgreSQL and repository regression only. No hosted Supabase migration, live Paystack transfer, production deployment or PR merge was performed.
