@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/native-app-build.yml"
       - "deno.json"
       - "supabase/migrations/**"
       - "supabase/tests/**"
@@ -75,6 +78,8 @@ jobs:
         run: python3 scripts/check-driver-payout-safety.py
       - name: Check passenger-to-driver trip lifecycle wiring
         run: python3 scripts/check-trip-lifecycle-flow.py
+      - name: Check Android-only native build configuration
+        run: node scripts/test_native_app_build_config.mjs
       - name: Check profile persistence and account recovery
         run: node scripts/test_profile_save_handler.mjs
       - name: Check driver payment dispute history
