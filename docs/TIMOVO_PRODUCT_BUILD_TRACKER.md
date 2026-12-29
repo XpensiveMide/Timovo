@@ -648,3 +648,11 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - The complete trip-earnings payout snapshot constraint was present in hosted schema. This does not imply all other payout migrations are present.
 - These exact missing markers make the production migration gap concrete. Keep affected production workflows blocked until each migration is mapped, staged and approved.
 - The driver availability function regression repair and expanded fixture are on the development branch; check the corresponding CI workflow before treating the repair as verified.
+
+
+## Supabase advisor posture snapshot — 29 December 2026
+
+- Read-only advisor scan: zero critical-severity findings.
+- Warnings: one intended anonymous token-based live-trip share RPC; leaked-password protection disabled; 13 RLS initialization-plan performance warnings; 2 multiple-permissive-policy warnings; 80 authenticated SECURITY DEFINER RPC warnings requiring function-level context review.
+- Inspected the public trip-share endpoint: 32-byte cryptographic random token, SHA-256 hash at rest, bounded expiry, revocation and active-trip checks. Passenger create/status/revoke operations enforce active TIMOVO sessions.
+- No Supabase Auth setting, grant, policy or database object was changed. See `docs/MIGRATION_CHAIN_TEST_BLOCKERS.md` for context and follow-up.
