@@ -39,3 +39,7 @@ Keep nationwide driver recruitment open where appropriate, but do not describe n
 The hosted Supabase migration registry and repository migration history are not yet reconciled. Several branch safety and financial controls are absent from the hosted schema. Do not apply migrations to production until the migration mapping, schema-only baseline and isolated Supabase integration tests are complete and explicitly approved.
 
 No production data, service-area flags, migrations, Auth settings, payment-provider actions or deployments were changed during this review.
+
+## Business registration
+
+As last reported on 25 December 2026, the CAC name reservation had been approved and the fee paid, but the company registration approval and CAC certificate were still pending. Do not represent TIMOVO as fully incorporated or begin regulated operations on the assumption that the certificate has been issued. Refresh this status against the actual CAC certificate before launch.
