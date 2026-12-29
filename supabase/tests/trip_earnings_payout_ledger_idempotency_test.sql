@@ -37,6 +37,7 @@ CREATE TABLE public.driver_payout_transfers(
  verified_at timestamptz,
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE public.drivers(id uuid PRIMARY KEY);
 CREATE TABLE public.bookings(
  id uuid PRIMARY KEY,
  status text NOT NULL,
@@ -85,6 +86,8 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
 \ir ../migrations/20261223062000_reconcile_trip_earnings_payouts.sql
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
 
+INSERT INTO public.drivers(id) VALUES
+ ('20000000-0000-4000-8000-000000000002');
 INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id) VALUES
  ('20000000-0000-4000-8000-000000000001','completed',
   '20000000-0000-4000-8000-000000000002',100.00,
