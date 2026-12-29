@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 insert into public.drivers values
  ('11111111-1111-4111-8111-111111111111','approved',false,'Ekiti','Ado-Ekiti','own_vehicle');
 insert into public.vehicles values
