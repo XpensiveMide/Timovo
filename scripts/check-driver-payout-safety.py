@@ -19,6 +19,7 @@ ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sq
 statement=Path("supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql").read_text()
 ledger_mfa=Path("supabase/migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql").read_text()
 transfer_mfa=Path("supabase/migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql").read_text()
+recipient_mfa=Path("supabase/migrations/20261229150000_require_active_session_mfa_for_payout_recipient_reads.sql").read_text()
 dispute_mfa=Path("supabase/migrations/20261229090000_require_mfa_for_direct_payment_dispute_reads.sql").read_text()
 compensation_mfa=Path("supabase/migrations/20261229100000_require_active_session_for_compensation_reads.sql").read_text()
 refund_security=Path("supabase/migrations/20261229110000_secure_refund_request_reads_and_audit.sql").read_text()
@@ -61,6 +62,7 @@ checks={
  "payout ledger is readable only by owner or MFA admin": "driver_reads_own_payout_ledger" in ledger and "admin_reads_payout_ledger" in ledger,
  "driver payout ledger reads require an active session": "drop policy if exists driver_reads_own_payout_ledger" in ledger_mfa and "private.timovo_session_is_active()" in ledger_mfa and "driver_id=auth.uid()" in ledger_mfa,
  "direct admin payout ledger reads require active session and aal2": "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in ledger_mfa and "drop policy if exists admin_reads_payout_ledger" in ledger_mfa,
+ "payout recipient reads require driver ownership or active-session MFA admin": "private.timovo_session_is_active()" in recipient_mfa and "driver_id=auth.uid()" in recipient_mfa and "aal2" in recipient_mfa and "Admin without MFA read payout recipient" in Path("supabase/tests/payout_ledger_rls_integration.sql").read_text() and "Revoked admin session read payout recipient" in Path("supabase/tests/payout_ledger_rls_integration.sql").read_text(),
  "payout transfer reads require active sessions for drivers": "drop policy if exists driver_reads_own_payout_transfers" in transfer_mfa and "private.timovo_session_is_active()" in transfer_mfa and "driver_id=auth.uid()" in transfer_mfa,
  "direct admin payout transfer reads require active session and aal2": "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in transfer_mfa and "drop policy if exists admin_reads_payout_transfers" in transfer_mfa,
  "driver payment dispute reads require an active session": "drop policy if exists driver_read_own_payment_disputes" in dispute_mfa and "private.timovo_session_is_active()" in dispute_mfa and "driver_id=(select auth.uid())" in dispute_mfa,
