@@ -63,6 +63,32 @@ do $$ begin
 end $$;
 commit;
 
+-- If roadworthiness is submitted, its latest version must be approved and current.
+insert into public.vehicle_verification_documents values
+ ('19191919-1919-4919-8919-191919191919','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','roadworthiness','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '3 seconds');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $ begin
+ begin perform public.driver_set_availability(true); raise exception 'expired roadworthiness unexpectedly allowed online';
+ exception when others then if sqlerrm='expired roadworthiness unexpectedly allowed online' then raise; end if; end;
+end $;
+commit;
+delete from public.vehicle_verification_documents where id='19191919-1919-4919-8919-191919191919';
+
+-- A newer pending vehicle-registration upload supersedes the older approval.
+insert into public.vehicle_verification_documents values
+ ('20202020-2020-4020-8020-202020202020','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vehicle_registration','pending',null,now()+interval '4 seconds');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $ begin
+ begin perform public.driver_set_availability(true); raise exception 'superseded vehicle registration unexpectedly allowed online';
+ exception when others then if sqlerrm='superseded vehicle registration unexpectedly allowed online' then raise; end if; end;
+end $;
+commit;
+delete from public.vehicle_verification_documents where id='20202020-2020-4020-8020-202020202020';
+
 -- No active local service area or active trip can pass online activation.
 delete from public.vehicle_verification_documents where id='17171717-1717-4717-8717-171717171717';
 update public.service_cities set is_active=false;
