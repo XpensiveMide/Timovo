@@ -109,11 +109,11 @@ begin
       raise exception 'Passenger payment is no longer eligible for driver payout';
     end if;
     insert into public.driver_payout_ledger(
-      booking_id,driver_id,currency,gross_fare,platform_fee,driver_net,
+      booking_id,driver_id,currency,gross_fare,platform_fee,
       provider,provider_reference,provider_status,verified_at
     ) values (
       v_transfer.booking_id,v_transfer.driver_id,'NGN',v_transfer.gross_fare,
-      v_transfer.platform_fee,v_transfer.driver_net,'paystack',p_reference,'success',p_verified_at
+      v_transfer.platform_fee,'paystack',p_reference,'success',p_verified_at
     ) returning * into v_ledger;
   elsif p_status='reversed' and v_transfer.purpose='trip_earnings' then
     update public.driver_payout_ledger
