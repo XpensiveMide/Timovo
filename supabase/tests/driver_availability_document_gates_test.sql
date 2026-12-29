@@ -1,0 +1,84 @@
+\\set ON_ERROR_STOP on
+insert into public.drivers values
+ ('11111111-1111-4111-8111-111111111111','approved',false,'Ekiti','Ado-Ekiti','own_vehicle');
+insert into public.vehicles values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','approved');
+insert into public.service_cities values('Ekiti','Ado-Ekiti','Nigeria',true);
+insert into public.driver_verification_documents values
+ ('12121212-1212-4212-8212-121212121212','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
+insert into public.vehicle_verification_documents values
+ ('13131313-1313-4313-8313-131313131313','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vehicle_registration','approved',null,now()),
+ ('14141414-1414-4414-8414-141414141414','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
+
+-- Valid driver and current documents can go online.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select public.driver_set_availability(true);
+commit;
+do $$ begin
+ if not (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then raise exception 'valid driver could not go online'; end if;
+end $$;
+
+-- Expired latest licence fails closed.
+insert into public.driver_verification_documents values
+ ('15151515-1515-4515-8515-151515151515','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $$ begin
+ begin perform public.driver_set_availability(true); raise exception 'expired licence unexpectedly allowed online'; 
+ exception when others then if sqlerrm='expired licence unexpectedly allowed online' then raise; end if; end;
+end $$;
+commit;
+
+-- Going offline remains available even when documents have expired.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select public.driver_set_availability(false);
+commit;
+
+-- Restore a current latest licence, then expired insurance fails closed.
+insert into public.driver_verification_documents values
+ ('16161616-1616-4616-8616-161616161616','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '2 seconds');
+insert into public.vehicle_verification_documents values
+ ('17171717-1717-4717-8717-171717171717','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $$ begin
+ begin perform public.driver_set_availability(true); raise exception 'expired insurance unexpectedly allowed online';
+ exception when others then if sqlerrm='expired insurance unexpectedly allowed online' then raise; end if; end;
+end $$;
+commit;
+
+-- No active local service area or active trip can pass online activation.
+delete from public.vehicle_verification_documents where id='17171717-1717-4717-8717-171717171717';
+update public.service_cities set is_active=false;
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $$ begin
+ begin perform public.driver_set_availability(true); raise exception 'inactive city unexpectedly allowed online';
+ exception when others then if sqlerrm='inactive city unexpectedly allowed online' then raise; end if; end;
+end $$;
+commit;
+update public.service_cities set is_active=true;
+insert into public.bookings values('18181818-1818-4818-8818-181818181818','11111111-1111-4111-8111-111111111111','in_progress');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $$ begin
+ begin perform public.driver_set_availability(true); raise exception 'driver with active trip unexpectedly went online';
+ exception when others then if sqlerrm='driver with active trip unexpectedly went online' then raise; end if; end;
+end $$;
+commit;
+
+-- Unauthenticated activation is denied.
+do $$ begin
+ begin perform public.driver_set_availability(true); raise exception 'unauthenticated activation unexpectedly succeeded';
+ exception when others then if sqlerrm='unauthenticated activation unexpectedly succeeded' then raise; end if; end;
+end $$;
+
+select 'driver availability document and dispatch gates passed' as result;
