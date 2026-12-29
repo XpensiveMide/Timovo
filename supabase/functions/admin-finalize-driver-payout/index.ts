@@ -19,8 +19,9 @@ Deno.serve(async(req:Request)=>{
  const row=queue.find((item:Record<string,unknown>)=>item.id===transferId);
  if(!row||row.status!=="otp"||!row.provider_transfer_code)return reply({error:"This transfer is not awaiting OTP approval"},409,origin);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:recipient,error:recipientError}=await admin.from("driver_payout_recipients").select("recipient_code").eq("driver_id",row.driver_id).maybeSingle();
- if(recipientError||!recipient)return reply({error:"Verified payout recipient is unavailable"},409,origin);
+ const {data:transferSnapshot,error:snapshotError}=await admin.from("driver_payout_transfers").select("recipient_code_snapshot").eq("id",transferId).maybeSingle();
+ const recipientCodeSnapshot=String(transferSnapshot?.recipient_code_snapshot??"");
+ if(snapshotError||!/^RCP_[A-Za-z0-9]+$/.test(recipientCodeSnapshot))return reply({error:"Original payout recipient snapshot is unavailable. Escalate for manual reconciliation."},409,origin);
  const finalize=await fetch("https://api.paystack.co/transfer/finalize_transfer",{method:"POST",headers:{Authorization:`Bearer ${paystack}`,"Content-Type":"application/json"},body:JSON.stringify({transfer_code:row.provider_transfer_code,otp}),signal:AbortSignal.timeout(12000)}).catch(()=>null);
  if(!finalize)return reply({error:"Paystack did not respond. Check the transfer status before retrying."},202,origin);
  const finalized=await finalize.json().catch(()=>({}));
@@ -29,7 +30,7 @@ Deno.serve(async(req:Request)=>{
  if(!verify)return reply({status:"otp",message:"OTP accepted but transfer verification timed out. No paid status was recorded."},202,origin);
  const result=await verify.json().catch(()=>({}));const tx=result.data;
  const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
- if(!verify.ok||result.status!==true||tx?.reference!==row.reference||Number(tx?.amount)!==Number(row.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||(tx?.domain&&tx.domain!==expectedDomain))
+ if(!verify.ok||result.status!==true||tx?.reference!==row.reference||Number(tx?.amount)!==Number(row.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipientCodeSnapshot||(tx?.domain&&tx.domain!==expectedDomain))
   return reply({status:"otp",message:"Paystack verification did not match the expected transfer. No paid status was recorded; manual reconciliation is required."},202,origin);
  const status=String(tx?.status??"").toLowerCase();if(!["pending","success","failed","reversed"].includes(status))return reply({status:"otp",message:"Transfer remains pending verification."},202,origin);
  const {error:recordError}=await admin.rpc("record_paystack_driver_transfer_event",{p_reference:row.reference,p_status:status,p_transfer_code:String(tx?.transfer_code??row.provider_transfer_code),p_verified_at:["success","failed","reversed"].includes(status)?new Date().toISOString():null,p_failure_reason:status==="failed"?String(tx?.failures?.message??"Transfer failed"):null});
