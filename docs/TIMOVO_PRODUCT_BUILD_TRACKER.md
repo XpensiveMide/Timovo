@@ -632,3 +632,10 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - Fresh read-only migration inventory: hosted Supabase reports 310 applied migration records, latest `20261223065554`. The current repository has 212 migration files / 195 unique local version values; only 28 version values match exactly, while 166 local unique versions are not exact matches in the remote registry. These are version/name mismatches, not proof that 166 SQL changes are absent: the repository and remote registry contain alternate timestamps/names, so every migration needs an explicit content/effect mapping before staging or production application.
 - The 49 local migration files later than the hosted latest timestamp remain a separate unverified newer set. No inference that all 49 are safe or wholly unapplied is permitted without reviewing their dependencies and the registry mapping.
 - The live hosted `driver_set_availability` function was read only for comparison; no hosted function, migration record, row, or policy was changed. New branch CI is pending.
+
+
+## Local-to-hosted migration name mapping — 29 December 2026
+
+- Added `docs/MIGRATION_REGISTRY_RECONCILIATION.md` with a line-by-line inventory: 171 local migration filenames have an exact name match in the hosted registry (name match only, not SQL equivalence); 41 local migration names are unresolved; 139 hosted migration names have no same-named local file.
+- This corrects the earlier simplistic interpretation of the 49 later-timestamped local files: some local files use different timestamps from same-named hosted migrations. Timestamp comparison alone cannot classify them as unapplied.
+- The 13 remaining duplicate local version groups and the 41 unresolved local names require per-migration effect mapping. No migration push or bulk renumbering is safe until this is complete.
