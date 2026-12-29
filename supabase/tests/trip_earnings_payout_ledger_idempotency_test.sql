@@ -30,12 +30,6 @@ CREATE TABLE public.driver_payout_transfers(
  compensation_id uuid,
  booking_id uuid,
  driver_id uuid NOT NULL,
- payment_attempt_id uuid,
- fare_quote_id uuid,
- gross_fare numeric(12,2),
- platform_fee numeric(12,2),
- driver_net numeric(12,2),
- commission_rate numeric(7,6),
  amount_kobo bigint NOT NULL,
  currency text NOT NULL DEFAULT 'NGN',
  status text NOT NULL,
@@ -46,6 +40,7 @@ CREATE TABLE public.driver_payout_transfers(
  verified_at timestamptz,
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE private.fairfare_quotes(id uuid PRIMARY KEY);
 CREATE TABLE public.drivers(id uuid PRIMARY KEY);
 CREATE TABLE public.bookings(
  id uuid PRIMARY KEY,
@@ -99,6 +94,8 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
 \ir ../migrations/20261229120000_guard_payout_transfer_status_transitions.sql
 \ir ../migrations/20261223091000_driver_earnings_statement_read_model.sql
 
+\ir ../migrations/20261229140000_require_complete_trip_payout_snapshots.sql
+
 INSERT INTO public.drivers(id) VALUES
  ('20000000-0000-4000-8000-000000000002');
 INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id) VALUES
@@ -113,6 +110,8 @@ INSERT INTO public.trip_payment_attempts(
  '20000000-0000-4000-8000-000000000003',
  'paystack','NGN','succeeded',100.00,0,now(),'charge_ref_200000000001'
 );
+INSERT INTO private.fairfare_quotes(id) VALUES ('20000000-0000-4000-8000-000000000006');
+
 INSERT INTO public.driver_payout_transfers(
  id,reference,purpose,booking_id,driver_id,payment_attempt_id,fare_quote_id,
  gross_fare,platform_fee,driver_net,commission_rate,amount_kobo,status
@@ -147,12 +146,48 @@ BEGIN
 END
 $success$;
 
+-- Null commission and an inconsistent fee cannot satisfy the payout snapshot.
+DO $snapshot_constraints$
+BEGIN
+ BEGIN
+  INSERT INTO public.driver_payout_transfers(
+   id,reference,purpose,booking_id,driver_id,payment_attempt_id,fare_quote_id,
+   gross_fare,platform_fee,driver_net,commission_rate,amount_kobo,status
+  ) VALUES (
+   '20000000-0000-4000-8000-000000000008','tmv_bad_snapshot_null_rate',
+   'trip_earnings','20000000-0000-4000-8000-000000000008',
+   '20000000-0000-4000-8000-000000000002',
+   '20000000-0000-4000-8000-000000000008',
+   '20000000-0000-4000-8000-000000000008',
+   100,20,80,null,8000,'prepared'
+  );
+  RAISE EXCEPTION 'Null commission rate was accepted';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  INSERT INTO public.driver_payout_transfers(
+   id,reference,purpose,booking_id,driver_id,payment_attempt_id,fare_quote_id,
+   gross_fare,platform_fee,driver_net,commission_rate,amount_kobo,status
+  ) VALUES (
+   '20000000-0000-4000-8000-000000000009','tmv_bad_snapshot_fee',
+   'trip_earnings','20000000-0000-4000-8000-000000000009',
+   '20000000-0000-4000-8000-000000000002',
+   '20000000-0000-4000-8000-000000000009',
+   '20000000-0000-4000-8000-000000000009',
+   100,19,81,0.20,8100,'prepared'
+  );
+  RAISE EXCEPTION 'Fee inconsistent with commission rate was accepted';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END
+$snapshot_constraints$;
+
 -- A delayed pending event after a failed transfer is safely ignored.
 INSERT INTO public.driver_payout_transfers(
  id,reference,purpose,booking_id,driver_id,amount_kobo,status
 ) VALUES (
  '20000000-0000-4000-8000-000000000007','tmv_failed_transfer_200000000007',
- 'trip_earnings','20000000-0000-4000-8000-000000000001',
+ 'cancellation_compensation',null,
  '20000000-0000-4000-8000-000000000002',8000,'failed'
 );
 SELECT public.record_paystack_driver_transfer_event(
