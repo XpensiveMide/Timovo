@@ -61,6 +61,16 @@ BEGIN
       RAISE EXCEPTION 'Completed trip no longer matches the prepared payout snapshot';
     END IF;
 
+    -- Lock every existing payment attempt for this booking before counting
+    -- successful charges, so a concurrent status change cannot slip past the check.
+    PERFORM 1
+    FROM public.trip_payment_attempts p
+    WHERE p.booking_id=v.booking_id
+      AND p.payer_id=v_booking.customer_id
+      AND p.provider='paystack'
+      AND p.currency='NGN'
+    FOR UPDATE;
+
     SELECT count(*) INTO v_success_count
     FROM public.trip_payment_attempts p
     WHERE p.booking_id=v.booking_id
