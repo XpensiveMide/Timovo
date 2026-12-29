@@ -147,6 +147,8 @@ SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
 DO $admin_low$
 BEGIN
  IF EXISTS(SELECT 1 FROM public.bookings) THEN RAISE EXCEPTION 'Admin without MFA read bookings'; END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_offers) THEN RAISE EXCEPTION 'Admin without MFA read driver offers'; END IF;
+ IF EXISTS(SELECT 1 FROM public.vehicles) THEN RAISE EXCEPTION 'Admin without MFA read vehicles'; END IF;
 END
 $admin_low$;
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
@@ -155,6 +157,10 @@ DECLARE n integer;
 BEGIN
  SELECT count(*) INTO n FROM public.bookings;
  IF n<>3 THEN RAISE EXCEPTION 'MFA admin should see all fixture bookings; saw %',n; END IF;
+ SELECT count(*) INTO n FROM public.driver_offers;
+ IF n<>2 THEN RAISE EXCEPTION 'MFA admin should see all fixture driver offers; saw %',n; END IF;
+ SELECT count(*) INTO n FROM public.vehicles;
+ IF n<>2 THEN RAISE EXCEPTION 'MFA admin should see all fixture vehicles; saw %',n; END IF;
 END
 $admin_mfa$;
 RESET ROLE;
