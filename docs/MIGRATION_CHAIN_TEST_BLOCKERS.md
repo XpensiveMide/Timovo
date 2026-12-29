@@ -170,3 +170,23 @@ The previously missing disposable integration check has now passed on feature-br
 - Private Storage access passed for the owner and AAL2 admin; unrelated access was denied. Synthetic users and the fake object were cleaned up, and the local stack shut down.
 
 **Updated blocker status:** The clean schema replay plus local Auth/TOTP/Storage integration gap is closed for this tested commit. The overall release blocker remains open: focused concurrency suites have passed separately, but they have not yet been run as two-session races against this integrated replay schema; a hosted isolated staging project, authenticated end-to-end passenger/driver journeys, deployed staging Edge Functions, Paystack test-mode webhook/checkout, device/browser validation, security-advisor review and operational readiness are still outstanding. No production migration, merge, Edge Function deployment or website deployment is implied by this CI success.
+
+
+## Updated hosted registry comparison — 29 December 2026
+
+The earlier 10 December inventory above is historical and must not be used as the current migration count. A fresh read-only call to the connected TIMOVO Supabase project returned **310 applied migration records**, with latest version `20261223065554`.
+
+At development commit `60fd0dba96295333002f73608fba902c67ae75f9`, the repository had 212 SQL migration files, 194 unique version values and 14 duplicate-version groups. The safety-document serialization migration has since been assigned unique version `20261229200100`, leaving 212 files, 195 unique versions and 13 older duplicate-version groups.
+
+Only 28 local version values match exactly with the remote registry; 166 local unique versions are not exact matches. Because local files and remote records often use different timestamps and migration names, this does **not** mean 166 code changes are definitely absent. Nor does the latest remote version imply that every local file with a later timestamp is safe to push. The migration set needs a reviewed mapping by SQL content/effect, dependency, and remote migration record before any migration operation.
+
+### New regression found and repaired in development
+
+The hosted `public.driver_set_availability(boolean)` function was inspected read-only. The branch's newer replacement had accidentally dropped the existing active-session check, admin-account rejection, partner-vehicle owner permission/contact checks, rental-provider requirement, and offline driver-presence cleanup. The branch migration now preserves those controls while adding current-document checks; disposable regression coverage was expanded. This repair has not been applied to hosted Supabase and its CI result must be checked before relying on it.
+
+### Current safe decision
+
+- Keep production migration operations blocked.
+- Do not bulk-rename the 13 historical duplicate-version groups: their versions may correspond to changes already represented under different remote versions, and blind renumbering risks replaying schema changes.
+- Build a per-migration mapping of local SQL content to remote migration names and inspect current schema/function/policy effects. Reconcile baseline and migration history in an isolated Supabase environment before preparing an ordered deployment batch.
+- Do not use live production as the migration test environment.
