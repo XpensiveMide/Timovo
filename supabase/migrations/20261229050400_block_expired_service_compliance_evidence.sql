@@ -18,25 +18,40 @@ end;
 $$;
 revoke all on function private.timovo_compliance_evidence_current(text,jsonb) from public,anon,authenticated;
 
--- Preserve the existing snapshot contract and add expiry as an independent fail-closed gate.
-alter function private.timovo_service_area_compliance_snapshot(uuid,text)
- rename to timovo_service_area_compliance_snapshot_before_expiry;
-revoke all on function private.timovo_service_area_compliance_snapshot_before_expiry(uuid,text) from public,anon,authenticated;
-create function private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
-returns jsonb language sql stable security definer set search_path='' as $$
- with base as (
-  select private.timovo_service_area_compliance_snapshot_before_expiry(p_city_id,p_service_mode) as result
- ), expired as (
-  select coalesce(jsonb_agg(k order by k),'[]'::jsonb) as keys
-  from public.service_area_compliance s
-  cross join lateral jsonb_object_keys(s.checks) k
+-- Replace the snapshot in place so existing SQL dependencies (including dispatch)
+-- resolve to the expiry-aware implementation rather than a renamed legacy OID.
+create or replace function private.timovo_service_area_compliance_snapshot(
+ p_city_id uuid, p_service_mode text
+) returns jsonb language sql stable security definer set search_path='' as $$
+ with required(key) as (
+  select unnest(array[
+   'legal_authority','local_permits','insurance_liability','driver_verification',
+   'vehicle_roadworthiness','safety_plan','emergency_response','customer_support'
+  ]::text[])
+ ), current_row as (
+  select s.checks,s.updated_at from public.service_area_compliance s
   where s.service_city_id=p_city_id and s.service_mode=p_service_mode
-    and not private.timovo_compliance_evidence_current(k,s.checks->k)
+ ), evaluated as (
+  select r.key,
+   coalesce(
+    (
+     (
+      (c.checks->r.key->>'status')='approved'
+      or (
+       r.key in ('legal_authority','local_permits')
+       and (c.checks->r.key->>'status')='not_required'
+      )
+     )
+     and char_length(btrim(coalesce(c.checks->r.key->>'note','')))>=10
+     and private.timovo_compliance_evidence_current(r.key,c.checks->r.key)
+    ),false
+   ) as complete
+  from required r left join current_row c on true
  )
- select base.result || jsonb_build_object(
-  'ready',coalesce((base.result->>'ready')::boolean,false) and jsonb_array_length(expired.keys)=0,
-  'missing_checks',(select coalesce(jsonb_agg(distinct x order by x),'[]'::jsonb)
-    from jsonb_array_elements_text(coalesce(base.result->'missing_checks','[]'::jsonb)||expired.keys) x)
- ) from base cross join expired;
+ select jsonb_build_object(
+  'ready',coalesce(bool_and(e.complete),false),
+  'missing_checks',coalesce(jsonb_agg(e.key order by e.key) filter(where not e.complete),'[]'::jsonb),
+  'updated_at',(select updated_at from current_row)
+ ) from evaluated e;
 $$;
 revoke all on function private.timovo_service_area_compliance_snapshot(uuid,text) from public,anon,authenticated;
