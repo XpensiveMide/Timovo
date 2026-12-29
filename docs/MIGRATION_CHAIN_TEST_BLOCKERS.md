@@ -218,3 +218,8 @@ This confirms that the branch contains several safety and financial controls not
 The hosted `driver_set_availability` function was also compared with the branch replacement. Its pre-existing security and vehicle-arrangement controls have now been restored in the branch replacement and regression fixture. That repair remains pending CI and has not been deployed.
 
 No production data, schema, function, trigger, policy, migration registry or deployment was changed.
+
+
+### Correction to migration-name counts — 29 December 2026
+
+The initial exact-name comparison counted hosted names with embedded timestamp prefixes as unmatched. The refined normalized comparison strips that optional prefix and supersedes those earlier counts: **178 normalized name matches, 34 unresolved local names, and 132 remote-only names**. The full current mapping is in `docs/MIGRATION_REGISTRY_RECONCILIATION.md`. This changes the name-match inventory only; it does not prove SQL equivalence or change the no-production-migration decision.
