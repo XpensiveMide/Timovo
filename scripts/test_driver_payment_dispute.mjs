@@ -75,6 +75,7 @@ assert.ok(app.includes("No funds have been sent."),"Transfer preparation must be
 const recipientMigration=readFileSync("supabase/migrations/20261223045000_driver_payout_recipient_onboarding.sql","utf8").toLowerCase();
 const claimMigration=readFileSync("supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql","utf8").toLowerCase();
 const recipientFn=readFileSync("supabase/functions/driver-payout-account/index.ts","utf8");
+const recipientSnapshotMigration=readFileSync("supabase/migrations/20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql","utf8").toLowerCase();
 const initiateFn=readFileSync("supabase/functions/admin-initiate-driver-payout/index.ts","utf8");
 for(const part of ["driver_payout_recipients","recipient_code text not null unique","account_number_last4","store_paystack_driver_recipient","to service_role"])
  assert.ok(recipientMigration.includes(part),"Missing payout recipient safeguard: "+part);
@@ -82,7 +83,7 @@ for(const part of ["admin_claim_driver_payout_transfer","status='initiating'","a
  assert.ok(claimMigration.includes(part),"Missing transfer initiation claim safeguard: "+part);
 for(const part of ['"banks","resolve","register"','/bank/resolve','/transferrecipient','confirmaccountname','confirmed!==true','account_number_last4','only approved drivers','timovo_validate_active_session'])
  assert.ok(recipientFn.toLowerCase().includes(part),"Missing driver payout onboarding safeguard: "+part);
-for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient.recipient_code','/transfer/verify/','tx?.reference!==transfer.reference','tx?.recipient?.recipient_code!==recipient.recipient_code','status:"initiating"','no transfer was initiated'])
+for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient_code_snapshot','recipient:payoutRecipientCode','/transfer/verify/','tx?.reference!==transfer.reference','tx?.recipient?.recipient_code!==payoutRecipientCode','status:"initiating"','no transfer was initiated'])
  assert.ok(initiateFn.toLowerCase().includes(part.toLowerCase()),"Missing admin transfer initiation safeguard: "+part);
 for(const part of ["driverPayoutAccountPanel","driver-payout-account","driverPayoutConfirmName","admin-initiate-driver-payout","window.confirm"])
  assert.ok(app.includes(part),"Missing payout dashboard control: "+part);
@@ -94,12 +95,14 @@ assert.ok(!recipientMigration.toLowerCase().includes("account_number text"),"Do 
 assert.ok(recipientFn.includes("accountNumberLast4")&&recipientFn.includes("account.slice(-4)"),"Only masked bank account details should be returned to the client.");
 
 const finalizeFn=readFileSync("supabase/functions/admin-finalize-driver-payout/index.ts","utf8");
-for(const part of ["admin_list_driver_payout_transfers","transfer/finalize_transfer","transfer/verify/","tx?.reference!==row.reference","tx?.recipient?.recipient_code!==recipient.recipient_code","record_paystack_driver_transfer_event"])
+for(const part of ["admin_list_driver_payout_transfers","transfer/finalize_transfer","transfer/verify/","tx?.reference!==row.reference","recipient_code_snapshot","tx?.recipient?.recipient_code!==recipientCodeSnapshot","record_paystack_driver_transfer_event"])
  assert.ok(finalizeFn.includes(part),"Missing OTP payout safeguard: "+part);
+assert.ok(finalizeFn.includes("recipient_code_snapshot")&&finalizeFn.includes("tx?.recipient?.recipient_code!==recipientCodeSnapshot"),"OTP finalization must verify the original recipient snapshot.");
 assert.ok(app.includes("admin-finalize-driver-payout"),"Admin dashboard must provide OTP transfer approval.");
 
 const paystackWebhook=readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
-assert.ok(paystackWebhook.includes('tx?.recipient?.recipient_code !== recipient.recipient_code'),"Paystack webhook must verify that payout went to the driver's registered recipient.");
+assert.ok(paystackWebhook.includes('recipient_code_snapshot')&&paystackWebhook.includes('tx?.recipient?.recipient_code !== recipientCodeSnapshot'),"Paystack webhook must verify the original recipient snapshot.");
+assert.ok(recipientSnapshotMigration.includes('recipient_code_snapshot')&&recipientSnapshotMigration.includes('for update'),"Payout claim must atomically snapshot the original recipient.");
 assert.ok(paystackWebhook.includes('signal: AbortSignal.timeout(10000)'),"Paystack webhook verification must have a timeout.");
 
 const tripEarningsMigration=readFileSync("supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql","utf8").toLowerCase();
