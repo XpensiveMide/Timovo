@@ -20,7 +20,7 @@ CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LA
  SELECT coalesce(nullif(current_setting('timovo.session_active',true),''),'false')::boolean
 $$;
 CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
-CREATE TABLE public.trip_payment_attempts(id uuid PRIMARY KEY,booking_id uuid,payer_id uuid,provider text,status text,amount numeric(12,2),amount_refunded numeric(12,2) DEFAULT 0,provider_reference text,created_at timestamptz DEFAULT now());
+CREATE TABLE public.trip_payment_attempts(id uuid PRIMARY KEY,booking_id uuid,payer_id uuid,provider text,status text,amount numeric(12,2),currency text NOT NULL DEFAULT 'NGN',amount_refunded numeric(12,2) DEFAULT 0,provider_reference text,created_at timestamptz DEFAULT now());
 CREATE TABLE public.bookings(id uuid PRIMARY KEY,customer_id uuid,status text);
 CREATE TABLE public.trip_refund_requests(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
