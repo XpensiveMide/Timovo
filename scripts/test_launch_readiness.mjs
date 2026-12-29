@@ -66,4 +66,8 @@ assert.match(bookingHistoryLoader,/\.eq\("customer_id",currentUser\.id\)/);
 assert.match(bookingHistoryLoader,/loadId!==latestPassengerBookingsLoad\|\|currentUser\?\.id!==userId\|\|window\.timovoAccountRole!==userRole/);
 assert.match(bookingHistoryLoader,/window\.timovoAccountRole!==\"passenger\"\)return;/);
 assert.match(html,/async function loadBookings\(\)[\s\S]*?await syncDispatchRealtime\(\)/);
+// Account switches invalidate in-flight passenger booking reads and clear the prior history.
+const accountCleanup=html.slice(html.indexOf("function clearAccountScopedWorkspace()"),html.indexOf("async function loadAdminPassengerSupport"));
+assert.match(accountCleanup,/latestPassengerBookingsLoad\+\+/);
+assert.match(accountCleanup,/"bookingHistory"[\s\S]*?element\.replaceChildren\(\)/);
 console.log("TIMOVO launch readiness, four-market coverage, regulatory research and public booking CTA and authenticated passenger journey checks passed.");
