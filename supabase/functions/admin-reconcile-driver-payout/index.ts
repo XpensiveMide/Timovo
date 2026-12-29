@@ -43,12 +43,11 @@ Deno.serve(async(req:Request)=>{
 
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:transfer,error:transferError}=await admin.from("driver_payout_transfers")
-  .select("id,reference,amount_kobo,currency,status,purpose,driver_id")
+  .select("id,reference,amount_kobo,currency,status,purpose,driver_id,recipient_code_snapshot")
   .eq("id",transferId).maybeSingle();
  if(transferError||!transfer||!["initiating","pending"].includes(transfer.status)||transfer.currency!=="NGN")return reply({error:"Transfer is no longer eligible for read-only reconciliation"},409,origin);
- const {data:recipient,error:recipientError}=await admin.from("driver_payout_recipients")
-  .select("recipient_code,status,currency").eq("driver_id",transfer.driver_id).eq("provider","paystack").maybeSingle();
- if(recipientError||!recipient||recipient.status!=="active"||recipient.currency!=="NGN")return reply({error:"The transfer recipient could not be verified. Escalate for manual review."},409,origin);
+ const recipientCodeSnapshot=String(transfer.recipient_code_snapshot??"");
+ if(!/^RCP_[A-Za-z0-9]+$/.test(recipientCodeSnapshot))return reply({error:"Original payout recipient snapshot is unavailable. Escalate for manual reconciliation; do not initiate another transfer."},409,origin);
 
  // This endpoint is deliberately read-only against Paystack: GET verify only.
  // It must never POST /transfer or create a replacement transfer.
@@ -59,7 +58,7 @@ Deno.serve(async(req:Request)=>{
  const verified=await verifyResponse.json().catch(()=>({}));
  const tx=verified.data;
  const expectedDomain=paystack.startsWith("sk_live_")?"live":"test";
- if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipient.recipient_code||(tx?.domain&&tx.domain!==expectedDomain)){
+ if(!verifyResponse.ok||verified.status!==true||tx?.reference!==transfer.reference||Number(tx?.amount)!==Number(transfer.amount_kobo)||tx?.currency!=="NGN"||tx?.recipient?.recipient_code!==recipientCodeSnapshot||(tx?.domain&&tx.domain!==expectedDomain)){
   return reply({status:"initiating",message:"Paystack has not returned a verifiable matching transfer. The original reference remains locked for manual reconciliation; do not initiate another transfer."},202,origin);
  }
  const providerStatus=String(tx?.status??"").toLowerCase();
