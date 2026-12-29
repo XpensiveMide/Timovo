@@ -112,7 +112,7 @@ assert.match(claim, /FROM public\.trip_refund_requests r[\s\S]*?FOR UPDATE;[\s\S
 const refundClaim = read("../supabase/migrations/20261229180000_serialize_refund_submission_with_payout_claim.sql");
 const refundBookingLock = refundClaim.search(/from public\\.bookings[\\s\\S]*?for update/i);
 const refundAttemptLock = refundClaim.search(/from public\\.trip_payment_attempts[\\s\\S]*?for update/i);
-const refundRequestLock = refundClaim.search(/from public\\.trip_refund_requests[\\s\\S]*?for update/i);
+const refundRequestLock = refundClaim.search(/from public\\.trip_refund_requests\\s+where id=p_request_id for update/i);
 assert.ok(refundBookingLock >= 0 && refundBookingLock < refundAttemptLock && refundAttemptLock < refundRequestLock);
 assert.match(refundClaim, /timovo_session_is_active/);
 assert.match(refundClaim, /v_request\\.payment_attempt_id IS DISTINCT FROM v_initial\\.payment_attempt_id/);
