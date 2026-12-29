@@ -190,3 +190,31 @@ The hosted `public.driver_set_availability(boolean)` function was inspected read
 - Do not bulk-rename the 13 historical duplicate-version groups: their versions may correspond to changes already represented under different remote versions, and blind renumbering risks replaying schema changes.
 - Build a per-migration mapping of local SQL content to remote migration names and inspect current schema/function/policy effects. Reconcile baseline and migration history in an isolated Supabase environment before preparing an ordered deployment batch.
 - Do not use live production as the migration test environment.
+
+
+### Normalized-name and live-object follow-up — 29 December 2026
+
+The migration-name comparison was refined to strip a leading 14-digit timestamp from hosted migration names. On the inspected repository snapshot this yields **178 normalized name matches**, **34 local names unresolved**, and **132 hosted migration names with no matching local file**. The 178 are still name matches only, not SQL-equivalence proof. See `docs/MIGRATION_REGISTRY_RECONCILIATION.md` for the full map and unresolved lists.
+
+A second read-only catalog/function-marker audit confirmed that several critical branch effects are not present in the hosted schema:
+
+| Effect checked in hosted schema | Present |
+|---|---|
+| Expiry-aware compliance evidence helper | No |
+| Compliance recheck trigger at trip start | No |
+| Driver/vehicle safety-document submission serialization triggers | No |
+| Superseded vehicle-document approval trigger | No |
+| Append-only refund-request audit table | No |
+| Disabled-by-default advanced feature-gate table | No |
+| Payout recipient-code snapshot column | No |
+| Complete trip-earnings payout snapshot constraint | Yes |
+| Per-market launch-readiness output marker | No |
+| Strict compliance evidence-expiry write validation marker | No |
+| Atomic payout claim's exactly-one-successful-payment revalidation | No |
+| Refund claim's booking/payment/request lock-order marker | No |
+
+This confirms that the branch contains several safety and financial controls not yet represented in the hosted schema. The presence of a single constraint does not prove the whole migration containing it is applied; the absence of a marker is limited to the exact object/function marker queried. The earlier hosted migration registry remains unchanged.
+
+The hosted `driver_set_availability` function was also compared with the branch replacement. Its pre-existing security and vehicle-arrangement controls have now been restored in the branch replacement and regression fixture. That repair remains pending CI and has not been deployed.
+
+No production data, schema, function, trigger, policy, migration registry or deployment was changed.
