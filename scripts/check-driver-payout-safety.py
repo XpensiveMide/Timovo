@@ -10,6 +10,7 @@ finalize=Path("supabase/functions/admin-finalize-driver-payout/index.ts").read_t
 webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
 ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
 statement=Path("supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql").read_text()
+ledger_mfa=Path("supabase/migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql").read_text()
 app=Path("index.html").read_text()
 checks={
  "payout preparation requires an active TIMOVO session": "private.timovo_session_is_active()" in prepare,
@@ -40,7 +41,8 @@ checks={
  "only service role can record verified transfer events": "coalesce(auth.role(),'')<>'service_role'" in payout_migration and "grant execute on function public.record_paystack_driver_transfer_event" in payout_migration,
  "duplicate successful webhooks are idempotent": "if exists(select 1 from public.driver_payout_ledger l" in payout_migration and "return;" in payout_migration,
  "reversal creates a separate audit record": "insert into public.driver_payout_reversals" in payout_migration and "provider_status='reversed'" in payout_migration,
- "payout ledger is readable only by owner or admin": "driver_reads_own_payout_ledger" in ledger and "admin_reads_payout_ledger" in ledger,
+ "payout ledger is readable only by owner or MFA admin": "driver_reads_own_payout_ledger" in ledger and "admin_reads_payout_ledger" in ledger,
+ "direct admin payout ledger reads require active session and aal2": "private.timovo_session_is_active()" in ledger_mfa and "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in ledger_mfa and "drop policy if exists admin_reads_payout_ledger" in ledger_mfa,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
