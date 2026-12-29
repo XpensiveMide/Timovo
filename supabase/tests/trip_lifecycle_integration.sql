@@ -157,6 +157,74 @@ $vehicle_guard$;
 RESET ROLE;
 UPDATE public.vehicles SET documents_current=true
 WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+-- A vehicle that loses approval after passenger acceptance cannot start.
+UPDATE public.vehicles SET verification_status='pending'
+WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+DO $vehicle_approval_guard$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000002','in_progress',
+      current_setting('test.timovo_pickup_code_2'));
+    RAISE EXCEPTION 'Trip started after vehicle approval was revoked';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Trip started after vehicle approval was revoked' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'The vehicle assigned to this trip is no longer approved%' THEN RAISE; END IF;
+  END;
+END
+$vehicle_approval_guard$;
+RESET ROLE;
+UPDATE public.vehicles SET verification_status='approved'
+WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+-- A driver whose approval is revoked after acceptance cannot start.
+UPDATE public.drivers SET verification_status='pending'
+WHERE id='11111111-1111-4111-8111-111111111111';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+DO $driver_approval_guard$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000002','in_progress',
+      current_setting('test.timovo_pickup_code_2'));
+    RAISE EXCEPTION 'Trip started after driver approval was revoked';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Trip started after driver approval was revoked' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'Your driver approval or licence is no longer current%' THEN RAISE; END IF;
+  END;
+END
+$driver_approval_guard$;
+RESET ROLE;
+UPDATE public.drivers SET verification_status='approved'
+WHERE id='11111111-1111-4111-8111-111111111111';
+
+-- A vehicle reassigned to another driver cannot be used for this accepted trip.
+UPDATE public.vehicles SET driver_id='22222222-2222-4222-8222-222222222222'
+WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+DO $vehicle_owner_guard$
+BEGIN
+  BEGIN
+    PERFORM public.driver_update_trip_status(
+      '20000000-0000-4000-8000-000000000002','in_progress',
+      current_setting('test.timovo_pickup_code_2'));
+    RAISE EXCEPTION 'Trip started with a vehicle no longer owned by the assigned driver';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Trip started with a vehicle no longer approved%' THEN NULL; END IF;
+    IF SQLERRM='Trip started with a vehicle no longer owned by the assigned driver' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'The vehicle assigned to this trip is no longer approved%' THEN RAISE; END IF;
+  END;
+END
+$vehicle_owner_guard$;
+RESET ROLE;
+UPDATE public.vehicles SET driver_id='11111111-1111-4111-8111-111111111111'
+WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
 UPDATE public.bookings SET status='cancelled'
 WHERE id='20000000-0000-4000-8000-000000000002';
 
