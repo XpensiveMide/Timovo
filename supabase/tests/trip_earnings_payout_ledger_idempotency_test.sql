@@ -32,6 +32,8 @@ CREATE TABLE public.driver_payout_transfers(
  driver_id uuid NOT NULL,
  amount_kobo bigint NOT NULL,
  currency text NOT NULL DEFAULT 'NGN',
+ provider text,
+ prepared_by uuid,
  status text NOT NULL,
  provider_transfer_code text,
  failure_reason text,
