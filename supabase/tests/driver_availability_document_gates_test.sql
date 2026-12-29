@@ -27,7 +27,7 @@ select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111'
 do $$ begin
  begin perform public.driver_set_availability(null); raise exception 'null availability unexpectedly succeeded';
  exception when others then if sqlerrm <> 'Availability must be true or false.' then raise; end if; end;
-end $;
+end $$;
 commit;
 
 -- Expired latest licence fails closed.
