@@ -23,8 +23,8 @@ CREATE TABLE public.driver_payout_recipients(
  status text NOT NULL,recipient_code text NOT NULL
 );
 CREATE TABLE public.driver_payout_transfers(
- id uuid PRIMARY KEY,status text NOT NULL,reference text NOT NULL,amount_kobo bigint NOT NULL,
- driver_id uuid NOT NULL,purpose text NOT NULL,compensation_id uuid,
+ id uuid PRIMARY KEY,status text NOT NULL,reference text,amount_kobo bigint,
+ driver_id uuid,purpose text,compensation_id uuid,
  initiated_at timestamptz,updated_at timestamptz NOT NULL DEFAULT now()
 );
 \ir ../migrations/20261229120000_guard_payout_transfer_status_transitions.sql
