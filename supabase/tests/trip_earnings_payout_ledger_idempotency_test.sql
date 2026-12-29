@@ -57,7 +57,7 @@ CREATE TABLE public.driver_offers(
  driver_counter_fare numeric(12,2),created_at timestamptz DEFAULT now()
 );
 CREATE TABLE public.driver_payout_recipients(
- driver_id uuid PRIMARY KEY,provider text,currency text,status text
+ driver_id uuid PRIMARY KEY,provider text,currency text,status text,recipient_code text
 );
 CREATE TABLE public.drivers(id uuid PRIMARY KEY);
 CREATE TABLE public.bookings(
@@ -152,8 +152,8 @@ INSERT INTO public.driver_offers(
  '20000000-0000-4000-8000-000000000002',
  '20000000-0000-4000-8000-000000000007','accepted',100.00
 );
-INSERT INTO public.driver_payout_recipients(driver_id,provider,currency,status)
-VALUES('20000000-0000-4000-8000-000000000002','paystack','NGN','active');
+INSERT INTO public.driver_payout_recipients(driver_id,provider,currency,status,recipient_code)
+VALUES('20000000-0000-4000-8000-000000000002','paystack','NGN','active','RCP_TEST0001');
 INSERT INTO public.admin_users(user_id)
 VALUES('20000000-0000-4000-8000-00000000000b');
 
