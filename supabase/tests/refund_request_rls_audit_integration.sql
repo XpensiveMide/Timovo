@@ -55,6 +55,41 @@ INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passeng
 VALUES('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',250,'Synthetic test refund reason','requested');
 
+-- Security-definer admin RPCs must enforce the active-session boundary themselves.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','false',true);
+DO $admin_rpc_revoked$
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_list_trip_refund_requests(10);
+  RAISE EXCEPTION 'Refund admin list RPC accepted a revoked session';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Refund admin list RPC accepted a revoked session' THEN RAISE; END IF;
+  IF SQLERRM NOT LIKE '%session is no longer active%' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM public.admin_decide_trip_refund(
+   'cccccccc-cccc-4ccc-8ccc-cccccccccccc',true,'Synthetic decision note'
+  );
+  RAISE EXCEPTION 'Refund decision RPC accepted a revoked session';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Refund decision RPC accepted a revoked session' THEN RAISE; END IF;
+  IF SQLERRM NOT LIKE '%session is no longer active%' THEN RAISE; END IF;
+ END;
+END
+$admin_rpc_revoked$;
+SELECT set_config('timovo.session_active','true',true);
+DO $admin_rpc_active$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.admin_list_trip_refund_requests(10);
+ IF n<>1 THEN RAISE EXCEPTION 'Active MFA admin RPC should list the refund request'; END IF;
+END
+$admin_rpc_active$;
+RESET ROLE;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
