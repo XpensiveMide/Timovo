@@ -82,6 +82,7 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
  uuid,text,text,text,timestamptz
 ) RETURNS void LANGUAGE plpgsql AS $stub$ BEGIN RETURN; END; $stub$;
 
+\ir ../migrations/20261223062000_reconcile_trip_earnings_payouts.sql
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
 
 INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id) VALUES
