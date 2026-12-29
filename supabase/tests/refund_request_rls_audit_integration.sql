@@ -1,0 +1,137 @@
+\set ON_ERROR_STOP on
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+DO $roles$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+END
+$roles$;
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
+ SELECT coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
+$$;
+CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT coalesce(nullif(current_setting('timovo.session_active',true),''),'false')::boolean
+$$;
+CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
+CREATE TABLE public.trip_payment_attempts(id uuid PRIMARY KEY);
+CREATE TABLE public.bookings(id uuid PRIMARY KEY);
+CREATE TABLE public.trip_refund_requests(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ payment_attempt_id uuid NOT NULL REFERENCES public.trip_payment_attempts(id),
+ booking_id uuid NOT NULL REFERENCES public.bookings(id),
+ passenger_id uuid NOT NULL,
+ amount numeric(12,2) NOT NULL,
+ currency text NOT NULL DEFAULT 'NGN',
+ passenger_reason text NOT NULL,
+ status text NOT NULL DEFAULT 'requested',
+ admin_id uuid,
+ admin_note text,
+ provider_refund_id text,
+ provider_refund_reference text,
+ provider_status text,
+ decided_at timestamptz,
+ processed_at timestamptz,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.trip_refund_requests ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA public,auth TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
+GRANT SELECT ON public.trip_refund_requests,public.admin_users TO authenticated;
+INSERT INTO public.admin_users VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+INSERT INTO public.trip_payment_attempts VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+INSERT INTO public.bookings VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+\ir ../migrations/20261229110000_secure_refund_request_reads_and_audit.sql
+
+-- Passenger request creation creates an audit event; own reads require active session.
+INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,passenger_reason,status)
+VALUES('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111',250,'Synthetic test refund reason','requested');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+SELECT set_config('timovo.session_active','true',true);
+DO $passenger$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.trip_refund_requests;
+ IF n<>1 THEN RAISE EXCEPTION 'Passenger with active session should see own refund; saw %',n; END IF;
+END
+$passenger$;
+SELECT set_config('timovo.session_active','false',true);
+DO $inactive$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.trip_refund_requests) THEN RAISE EXCEPTION 'Inactive passenger session read refund request'; END IF;
+END
+$inactive$;
+RESET ROLE;
+
+-- Unrelated account cannot read; admin requires both active session and aal2.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+DO $unrelated$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.trip_refund_requests) THEN RAISE EXCEPTION 'Unrelated account read refund request'; END IF;
+END
+$unrelated$;
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+SELECT set_config('timovo.session_active','true',true);
+DO $admin_low$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.trip_refund_requests) THEN RAISE EXCEPTION 'Admin without MFA read refund request'; END IF;
+END
+$admin_low$;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','false',true);
+DO $revoked$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.trip_refund_requests) THEN RAISE EXCEPTION 'Revoked admin session read refund request'; END IF;
+END
+$revoked$;
+SELECT set_config('timovo.session_active','true',true);
+DO $admin_ok$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.trip_refund_requests;
+ IF n<>1 THEN RAISE EXCEPTION 'Active MFA admin should see refund request; saw %',n; END IF;
+END
+$admin_ok$;
+RESET ROLE;
+
+-- A status decision is captured automatically and audit rows cannot be changed.
+SELECT set_config('request.jwt.claim.sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd',false);
+UPDATE public.trip_refund_requests
+SET status='approved',admin_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+ admin_note='Synthetic approval audit',decided_at=now()
+WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+DO $audit$
+DECLARE n integer; v_type text;
+BEGIN
+ SELECT count(*) INTO n FROM private.trip_refund_request_audit_events;
+ IF n<>2 THEN RAISE EXCEPTION 'Expected creation and decision audit events; saw %',n; END IF;
+ SELECT event_type INTO v_type FROM private.trip_refund_request_audit_events
+ WHERE new_status='approved';
+ IF v_type<>'decision_recorded' THEN RAISE EXCEPTION 'Decision audit event type incorrect: %',v_type; END IF;
+ BEGIN
+  UPDATE private.trip_refund_request_audit_events SET new_status='tampered'
+  WHERE new_status='approved';
+  RAISE EXCEPTION 'Expected audit mutation to be blocked';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Expected audit mutation to be blocked' THEN RAISE; END IF;
+  IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+ END;
+END
+$audit$;
+ROLLBACK;
