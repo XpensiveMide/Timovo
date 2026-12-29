@@ -1,5 +1,6 @@
 -- An approved status alone is not sufficient to go online: licence and
 -- current vehicle documents are rechecked at the availability boundary.
+-- Preserve the existing TIMOVO session, role and vehicle-arrangement gates.
 create or replace function public.driver_set_availability(p_available boolean)
 returns jsonb
 language plpgsql
@@ -11,8 +12,15 @@ declare
   v_available boolean;
   v_driver public.drivers%rowtype;
 begin
+  if not private.timovo_session_is_active() then
+    raise exception 'TIMOVO session is no longer active. Sign in again.' using errcode = '42501';
+  end if;
+
   if v_user_id is null then raise exception 'You must be signed in.'; end if;
   if p_available is null then raise exception 'Availability must be true or false.'; end if;
+  if exists (select 1 from public.admin_users a where a.user_id = v_user_id) then
+    raise exception 'Administrator accounts cannot use driver availability controls' using errcode = '42501';
+  end if;
 
   -- Serialize availability changes with offer acceptance, which also locks the driver row.
   select * into v_driver
@@ -21,7 +29,21 @@ begin
   for update;
 
   if not found or v_driver.verification_status <> 'approved' then
-    raise exception 'Only approved drivers can change availability.'; 
+    raise exception 'Only approved drivers can change availability.';
+  end if;
+
+  if p_available and v_driver.vehicle_arrangement = 'partner_vehicle'
+    and (
+      v_driver.partner_vehicle_permission is distinct from true
+      or nullif(btrim(v_driver.partner_vehicle_owner_name), '') is null
+      or nullif(btrim(v_driver.partner_vehicle_owner_phone), '') is null
+    ) then
+    raise exception 'Partner vehicle owner details and permission must be saved before going online.';
+  end if;
+
+  if p_available and v_driver.vehicle_arrangement = 'rented_leased'
+    and nullif(btrim(v_driver.rental_provider), '') is null then
+    raise exception 'Your rental or leasing provider must be saved before going online.';
   end if;
 
   if p_available and not public.driver_has_current_license(v_user_id) then
@@ -29,8 +51,7 @@ begin
   end if;
 
   if p_available and exists (
-    select 1
-    from public.bookings b
+    select 1 from public.bookings b
     where b.driver_id = v_user_id
       and b.status in ('accepted','arrived','in_progress')
   ) then
@@ -58,6 +79,10 @@ begin
   set is_available = p_available
   where id = v_user_id
   returning is_available into v_available;
+
+  if not v_available then
+    delete from public.driver_presence where driver_id = v_user_id;
+  end if;
 
   return jsonb_build_object('is_available',v_available);
 end;
