@@ -609,3 +609,16 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Pull request #136 remains open, draft, unmerged and mergeable. No merge or production deployment was performed.
 - These results establish repository CI and disposable PostgreSQL/Deno regression coverage only. They do not establish successful hosted Supabase migration application, live Paystack processing, real driver supply, legal approvals, real-device/browser journeys, staffed support, or operational readiness.
 - Next verification priorities: refresh the dated operational supply snapshot from the authorised hosted source; complete real passenger, driver and administrator journeys using controlled test accounts; verify Cloudflare Pages deployment status and hosted Supabase migration state without changing production; then independently close each market's legal, insurance, support and driver-supply gates before any public launch decision.
+
+
+## Live hosted Supabase readiness and migration-drift audit — 29 December 2026
+
+Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (project status `ACTIVE_HEALTHY`). No records, schema, migrations, functions or settings were changed.
+
+- Hosted migration history currently ends at `20261223065554` (`improve_scheduled_reminder_reliability`). The development repository contains 212 migration files, with 49 timestamped migrations later than that hosted version; the newest local migration is `20261229210000_prevent_superseded_vehicle_safety_document_approval.sql`.
+- This is a material development/production schema gap. Recent repository CI success does not mean these 49 migrations have been applied to hosted Supabase. Do not enable affected production workflows or claim hosted verification until migration contents and dependencies are reviewed and an authorised, staged migration plan is approved.
+- Current hosted aggregate counts: 1 driver record, 0 approved drivers, 0 approved-and-available drivers; 1 vehicle record, 0 approved vehicles; 233 listed service towns, 31 marked active across 25 states/FCT entries; 0 service-area compliance records.
+- The current active-town flags are broader than the intended first-market rollout (Ekiti, Ondo, Lagos and Abuja/FCT). The zero compliance records mean the newer compliance gate has no recorded approvals. Do not change activation flags or compliance evidence as a shortcut; verify the intended city/service scope and record only genuine, reviewed evidence.
+- The earlier `docs/OPERATIONS_READINESS.md` snapshot is stale. Replace it only after the intended first-market scope is agreed and the current operational counts and migration state are revalidated.
+- Immediate blockers: no approved driver or vehicle; no service-area compliance evidence; broad active-city flags beyond the intended initial markets; 49 local migrations absent from hosted migration history. Public launch remains NO-GO.
+- All queries in this audit were read-only aggregate/schema/migration-history queries. No personal customer or driver details were retrieved. No hosted migration, production deployment, Paystack operation, merge or data mutation was performed.
