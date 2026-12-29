@@ -539,3 +539,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Extended the refund RLS/audit integration test to prove that administrator list and decision RPCs reject revoked sessions while an active MFA administrator can list requests. Added a source regression for the passenger RPC guard.
 - Full 22-step core-service-controls workflow passed in [run 52464340557](https://github.com/XpensiveMide/Timovo/actions/runs/52464340557).
 - Verification used the disposable PostgreSQL test environment and repository checks. No hosted Supabase migration, Paystack refund, production deployment or merge.
+
+
+## Refund-to-driver-payout consistency — 29 December 2026
+
+- Payout claim locks existing refund requests for the passenger payment before evaluating eligibility.
+- Requested, approved, processing, pending, needs-attention and processed refund requests block trip-earnings payout. Processed requests remain blocked even if the payment snapshot has not yet recorded the refund, preventing payout during reconciliation lag.
+- Expanded disposable PostgreSQL regression coverage for blocked refund states and unchanged prepared-transfer state.
+- [Core service safety workflow 52508090780](https://github.com/XpensiveMide/Timovo/actions/runs/52508090780) completed successfully.
+- Development branch only; hosted Supabase and production were not modified. This is not a concurrent-load test.
