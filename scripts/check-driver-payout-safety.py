@@ -14,6 +14,7 @@ ledger_mfa=Path("supabase/migrations/20261229070000_require_mfa_for_direct_admin
 transfer_mfa=Path("supabase/migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql").read_text()
 dispute_mfa=Path("supabase/migrations/20261229090000_require_mfa_for_direct_payment_dispute_reads.sql").read_text()
 compensation_mfa=Path("supabase/migrations/20261229100000_require_active_session_for_compensation_reads.sql").read_text()
+refund_security=Path("supabase/migrations/20261229110000_secure_refund_request_reads_and_audit.sql").read_text()
 app=Path("index.html").read_text()
 checks={
  "payout preparation requires an active TIMOVO session": "private.timovo_session_is_active()" in prepare,
@@ -52,6 +53,9 @@ checks={
  "driver payment dispute reads require an active session": "drop policy if exists driver_read_own_payment_disputes" in dispute_mfa and "private.timovo_session_is_active()" in dispute_mfa and "driver_id=(select auth.uid())" in dispute_mfa,
  "direct admin dispute read and write requires active session and aal2": "drop policy if exists admin_manage_payment_disputes" in dispute_mfa and "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in dispute_mfa and "with check" in dispute_mfa,
  "driver cancellation compensation reads require an active session": "drop policy if exists driver_reads_own_cancellation_compensation" in compensation_mfa and "private.timovo_session_is_active()" in compensation_mfa and "driver_id=auth.uid()" in compensation_mfa,
+ "refund request direct reads require active session and admin MFA": "drop policy if exists trip_refund_requests_select_own_or_admin" in refund_security and "private.timovo_session_is_active()" in refund_security and "aal2" in refund_security,
+ "refund request changes create append-only audit events": "create table if not exists private.trip_refund_request_audit_events" in refund_security and "after insert or update on public.trip_refund_requests" in refund_security,
+ "refund audit history cannot be updated or deleted": "before update or delete on private.trip_refund_request_audit_events" in refund_security and "Refund audit events are append-only" in refund_security,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
