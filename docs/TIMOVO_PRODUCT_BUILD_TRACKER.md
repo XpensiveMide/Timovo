@@ -387,3 +387,13 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The first expanded fixture run exposed a test setup omission (RLS was not enabled on the transfer fixture and its migration was not included); both were corrected before the successful run.
 - This remains an isolated PostgreSQL integration test, not proof of hosted Supabase configuration, production user journeys, or live payout execution.
 - No production deployment, hosted migration, live payment/payout, or PR merge was performed.
+
+## Payment-dispute direct-access MFA regression — 29 December 2026
+
+- Added `supabase/migrations/20261229090000_require_mfa_for_direct_payment_dispute_reads.sql`.
+- Driver dispute reads require an active TIMOVO session and are restricted to the driver's own records.
+- Administrator direct dispute reads and writes require an active TIMOVO session, administrator membership and MFA level `aal2`.
+- Added `supabase/tests/payment_dispute_rls_integration.sql`, which verifies driver ownership, unrelated-account isolation, no admin read/update without MFA, no access after session revocation, and permitted admin review with active MFA.
+- The consolidated workflow passed the dispute integration step in run [52454904126](https://github.com/XpensiveMide/Timovo/actions/runs/52454904126).
+- This is isolated PostgreSQL integration coverage, not proof of hosted Supabase production configuration or live support operations.
+- No production deployment, hosted migration, live payment/payout, or PR merge was performed.
