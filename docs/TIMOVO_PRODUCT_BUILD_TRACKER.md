@@ -445,3 +445,14 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - A separate ledger review found that the trip-earnings settlement function attempted to insert into `driver_net`, a generated column. Corrected both `20261223062000_reconcile_trip_earnings_payouts.sql` and `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql` to omit the generated field and let PostgreSQL calculate it from gross fare minus platform fee. Added a source-contract regression assertion; it passed in the same consolidated run.
 - This is a database migration and disposable PostgreSQL/source-contract verification, not a hosted Supabase migration or live Paystack transfer test.
 - No production deployment, hosted migration, live payment/refund/payout, or PR merge was performed.
+
+
+## Payout recipient identity snapshot — 29 December 2026
+
+- Added `supabase/migrations/20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql`. The atomic, row-locked admin claim now captures the exact Paystack recipient code on the transfer record at the same time it changes the transfer from prepared to initiating.
+- The initiation endpoint uses the claimed recipient snapshot, rather than trusting a recipient lookup made before the claim.
+- Signed Paystack transfer webhooks, read-only reconciliation, and OTP finalization now compare Paystack's verified recipient against the original transfer snapshot. Later changes to a driver's bank recipient therefore cannot make an older transfer appear to belong to a different destination.
+- Older unresolved transfers without a saved snapshot fail closed for manual reconciliation; TIMOVO does not guess which recipient was originally used or initiate a replacement transfer.
+- Added source-contract regression checks for the migration and all three payout paths. Current CI runs: [recipient migration run 52459131988](https://github.com/XpensiveMide/Timovo/actions/runs/52459131988) and [payout endpoint follow-up run 52459137283](https://github.com/XpensiveMide/Timovo/actions/runs/52459137283). These are still running at the time of this tracker update; do not mark the new checks passed until they complete successfully.
+- Earlier payout-ledger integration coverage passed in [run 52458567580](https://github.com/XpensiveMide/Timovo/actions/runs/52458567580), including exactly-once success, generated net earnings, duplicate success events and reversal replay.
+- These changes are on the development branch only. No hosted Supabase migration, live Paystack transfer, production deployment, or PR merge was performed.
