@@ -53,11 +53,8 @@ ALTER TABLE public.vehicles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.driver_offers ENABLE ROW LEVEL SECURITY;
 
--- The application has other permissive policies; this fixture grants only
--- the table-level read needed to exercise the visibility policy under test.
-CREATE POLICY fixture_read ON public.vehicles FOR SELECT TO authenticated USING (true);
-CREATE POLICY fixture_read ON public.bookings FOR SELECT TO authenticated USING (true);
-CREATE POLICY fixture_read ON public.driver_offers FOR SELECT TO authenticated USING (true);
+-- Table grants expose SELECT only; the migration below supplies the sole
+-- permissive visibility policies, so the test cannot bypass them with a fixture policy.
 GRANT USAGE ON SCHEMA public,auth,private TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt() TO authenticated;
 GRANT SELECT ON public.vehicles,public.bookings,public.driver_offers TO authenticated;
