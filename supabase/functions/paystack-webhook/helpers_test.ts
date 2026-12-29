@@ -1,5 +1,6 @@
 import {
   aggregateProcessedRefunds,
+  canApplyRefundWebhookTransition,
   matchUniqueRefundRequest,
   parseRefundWebhookAmount,
   fetchAuthoritativeProcessedRefundTotal,
@@ -235,6 +236,25 @@ Deno.test("a failed refund remains matchable for a later processed retry", () =>
   const rows = [{ id: "a", status: "failed", amount: 250, provider_refund_id: "901" }];
   const match = matchUniqueRefundRequest(rows, 25000, "901", false, ["processing", "pending", "needs_attention", "failed", "processed"]);
   if (match?.id !== "a") throw new Error("Failed refund retry could not match its exact provider ID");
+});
+
+
+Deno.test("refund webhook transition rules keep processed terminal and accept duplicate events", () => {
+  if (!canApplyRefundWebhookTransition("processed", "processed")) {
+    throw new Error("A duplicate processed event should be idempotently accepted");
+  }
+  if (canApplyRefundWebhookTransition("processed", "pending") ||
+      canApplyRefundWebhookTransition("processed", "failed") ||
+      canApplyRefundWebhookTransition("processed", "processing")) {
+    throw new Error("A processed refund must never roll back");
+  }
+  if (!canApplyRefundWebhookTransition("needs_attention", "processing") ||
+      !canApplyRefundWebhookTransition("failed", "processed")) {
+    throw new Error("Documented provider retry transitions should remain allowed");
+  }
+  if (canApplyRefundWebhookTransition("failed", "pending")) {
+    throw new Error("A failed refund must not move backwards to pending");
+  }
 });
 
 Deno.test("refund webhook requires matching currency and a positive safe integer amount within the payment", () => {
