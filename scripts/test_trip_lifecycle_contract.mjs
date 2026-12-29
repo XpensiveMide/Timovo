@@ -73,3 +73,25 @@ assert.match(complianceMigration, /private\.timovo_service_area_dispatch_approve
 assert.match(complianceMigration, /verified evidence/);
 assert.match(complianceMigration, /before insert on public\.driver_offers/);
 assert.match(complianceMigration, /before update of driver_id,vehicle_id,status on public\.bookings/);
+
+
+// Passenger booking submission must fail closed on role, area and input checks.
+// The form is not allowed to create a booking for a driver/admin or inactive city.
+const bookingStart = html.indexOf('document.getElementById("bookingForm").addEventListener("submit"');
+assert.notEqual(bookingStart, -1, "Passenger booking form submit handler exists");
+const bookingEnd = html.indexOf('let latestNotificationsLoad', bookingStart);
+assert.ok(bookingEnd > bookingStart, "Passenger booking handler has a bounded source section");
+const bookingHandler = html.slice(bookingStart, bookingEnd);
+assert.match(bookingHandler, /if\(bookingSubmissionInProgress\)return/);
+assert.match(bookingHandler, /window\.timovoAccountRole!=="passenger"/);
+assert.match(bookingHandler, /if\(!currentUser\)/);
+assert.match(bookingHandler, /!selectedArea\|\|!selectedArea\.is_active/);
+assert.match(bookingHandler, /normalizedPickup===normalizedDestination/);
+assert.match(bookingHandler, /\^\(\?:\\\+\?234\|0\)\[789\]\\d\{9\}\$/);
+assert.match(bookingHandler, /const isBookingSessionCurrent=\(\)=>currentUser\?\.id===bookingUserId&&window\.timovoAccountRole===bookingRole&&bookingRole==="passenger"/);
+assert.match(bookingHandler, /if\(!isBookingSessionCurrent\(\)\)return/);
+assert.match(bookingHandler, /Your request will not dispatch a driver automatically/);
+assert.match(bookingHandler, /if\(profileError\)[\s\S]*?return;[\s\S]*?db\.from\("bookings"\)\.insert\(booking\)/);
+assert.match(bookingHandler, /db\.rpc\("customer_create_motorcycle_parcel_booking"/);
+assert.match(bookingHandler, /For a protected motorcycle parcel request, add both pickup and destination map pins/);
+assert.match(bookingHandler, /refresh My bookings before trying again to avoid creating a duplicate request/i);
