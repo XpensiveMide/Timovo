@@ -22,7 +22,7 @@ create table public.driver_presence(
 );
 create or replace function private.timovo_session_is_active()
 returns boolean language sql stable set search_path='pg_catalog'
-as $ select coalesce(current_setting('request.jwt.claim.timovo_session_active',true),'true')='true' $;
+as 'select coalesce(current_setting(''request.jwt.claim.timovo_session_active'',true),''true'')=''true''';
 create table public.vehicles(
  id uuid primary key, driver_id uuid not null references public.drivers(id),
  verification_status text not null
