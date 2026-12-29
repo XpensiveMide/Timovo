@@ -26,3 +26,11 @@ for name, ok in checks.items():
  if not ok: failed.append(name)
 print(f"\n{len(checks)-len(failed)}/{len(checks)} driver activation source checks passed")
 sys.exit(bool(failed))
+
+availability = Path("supabase/migrations/20261229190000_require_current_documents_before_driver_online.sql").read_text()
+checks.update({
+ "going online rechecks the latest approved current driver licence": "public.driver_has_current_license(v_user_id)" in availability,
+ "going online requires at least one approved vehicle with current required documents": "public.vehicle_has_current_documents(v.id)" in availability and "v.verification_status = 'approved'" in availability,
+ "availability RPC retains active local service-area check": "s.is_active = true" in availability and "s.country = 'Nigeria'" in availability,
+ "availability RPC remains authenticated-only": "revoke all on function public.driver_set_availability(boolean) from public, anon" in availability and "grant execute on function public.driver_set_availability(boolean) to authenticated" in availability,
+})
