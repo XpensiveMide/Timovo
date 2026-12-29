@@ -89,6 +89,7 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
  uuid,text,text,text,timestamptz
 ) RETURNS void LANGUAGE plpgsql AS $stub$ BEGIN RETURN; END; $stub$;
 
+\ir ../migrations/20261223061000_secure_trip_earnings_payout_preparation.sql
 \ir ../migrations/20261223062000_reconcile_trip_earnings_payouts.sql
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
 \ir ../migrations/20261229120000_guard_payout_transfer_status_transitions.sql
