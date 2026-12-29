@@ -27,7 +27,7 @@ holder_pid=$!
 # Do not start the contender until Session A is demonstrably holding the lock.
 ready=0
 for _ in $(seq 1 80); do
-  active=$("${DB[@]}" -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname='timovo_test' AND state='active' AND query LIKE '%pg_sleep(3)%'")
+  active=$("${DB[@]}" -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname='timovo_test' AND pid <> pg_backend_pid() AND state='active' AND query LIKE '%pg_sleep(3)%'")
   if [[ "$active" == "1" ]]; then ready=1; break; fi
   sleep 0.1
 done
@@ -41,7 +41,7 @@ fi
 "${DB[@]}" >"$WORKDIR/contender.log" 2>&1 <<'SQL' &
 BEGIN;
 SELECT id FROM public.timovo_refund_payout_race_booking WHERE id=1 FOR UPDATE;
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.timovo_refund_payout_race_request
@@ -50,14 +50,14 @@ BEGIN
     RAISE EXCEPTION 'Payout eligibility read did not observe the committed refund request';
   END IF;
 END;
-$;
+$$;
 COMMIT;
 SQL
 contender_pid=$!
 
 blocked=0
 for _ in $(seq 1 80); do
-  waiting=$("${DB[@]}" -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname='timovo_test' AND wait_event_type='Lock' AND query LIKE '%timovo_refund_payout_race_booking%'")
+  waiting=$("${DB[@]}" -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname='timovo_test' AND pid <> pg_backend_pid() AND wait_event_type='Lock' AND query LIKE '%timovo_refund_payout_race_booking%'")
   if [[ "$waiting" == "1" ]]; then blocked=1; break; fi
   sleep 0.1
 done
