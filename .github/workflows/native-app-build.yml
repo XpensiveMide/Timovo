@@ -2,7 +2,7 @@ name: TIMOVO Android app build
 
 on:
   push:
-    branches: [main]
+    branches: [main, product/complete-workspace-structure]
     paths:
       - 'package.json'
       - 'capacitor.config.json'
