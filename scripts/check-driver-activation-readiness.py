@@ -20,12 +20,6 @@ checks = {
  "pilot readiness requires fresh verified local fuel data": "f.observed_at>=now()-interval '72 hours'" in readiness and "f.verified_at>=now()-interval '72 hours'" in readiness,
  "licence migration requires latest identity and licence documents": "driver_has_current_license" in license_gate or "driver_identity" in license_gate.lower(),
 }
-failed=[]
-for name, ok in checks.items():
- print(("PASS" if ok else "FAIL") + " — " + name)
- if not ok: failed.append(name)
-print(f"\n{len(checks)-len(failed)}/{len(checks)} driver activation source checks passed")
-sys.exit(bool(failed))
 
 availability = Path("supabase/migrations/20261229190000_require_current_documents_before_driver_online.sql").read_text()
 checks.update({
@@ -34,3 +28,11 @@ checks.update({
  "availability RPC retains active local service-area check": "s.is_active = true" in availability and "s.country = 'Nigeria'" in availability,
  "availability RPC remains authenticated-only": "revoke all on function public.driver_set_availability(boolean) from public, anon" in availability and "grant execute on function public.driver_set_availability(boolean) to authenticated" in availability,
 })
+
+
+failed=[]
+for name, ok in checks.items():
+ print(("PASS" if ok else "FAIL") + " — " + name)
+ if not ok: failed.append(name)
+print(f"\n{len(checks)-len(failed)}/{len(checks)} driver activation source checks passed")
+sys.exit(bool(failed))
