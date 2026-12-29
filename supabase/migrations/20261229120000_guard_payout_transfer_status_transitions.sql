@@ -15,6 +15,7 @@ as $function$
     when p_old = 'pending' then p_new in ('otp','success','failed')
     when p_old = 'otp' then p_new in ('pending','success','failed')
     when p_old = 'success' then p_new = 'reversed'
+    when p_old in ('failed','reversed') then false
     else false
   end;
 $function$;
