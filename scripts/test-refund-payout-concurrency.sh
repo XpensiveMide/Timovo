@@ -41,10 +41,16 @@ fi
 "${DB[@]}" >"$WORKDIR/contender.log" 2>&1 <<'SQL' &
 BEGIN;
 SELECT id FROM public.timovo_refund_payout_race_booking WHERE id=1 FOR UPDATE;
-SELECT CASE WHEN EXISTS (
-  SELECT 1 FROM public.timovo_refund_payout_race_request
-  WHERE booking_id=1 AND status='requested'
-) THEN 1 ELSE 1/0 END;
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.timovo_refund_payout_race_request
+    WHERE booking_id=1 AND status='requested'
+  ) THEN
+    RAISE EXCEPTION 'Payout eligibility read did not observe the committed refund request';
+  END IF;
+END;
+$;
 COMMIT;
 SQL
 contender_pid=$!
@@ -65,7 +71,7 @@ wait "$holder_pid"
 holder_pid=""
 wait "$contender_pid"
 contender_pid=""
-grep -qx '1' "$WORKDIR/contender.log" || {
+grep -q 'DO' "$WORKDIR/contender.log" || {
   cat "$WORKDIR/contender.log"
   echo "Payout eligibility read did not observe the committed refund request." >&2
   exit 1
