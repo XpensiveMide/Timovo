@@ -432,3 +432,14 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - After that successful run, the static assertion was strengthened to explicitly inspect the terminal refund transition map. The follow-up commit is [80b3b87](https://github.com/XpensiveMide/Timovo/commit/80b3b87f47f1ca852096c5907c8ac075bb4d4939); its own CI result is pending and must not be inferred from the earlier run.
 - These are code and isolated regression checks only. They do not prove hosted Supabase settings, live Paystack behavior, or a real admin/passenger/driver journey.
 - No production deployment, hosted migration, live payment/refund/payout, or PR merge was performed.
+
+
+## Driver payout transfer terminal-state protection — 29 December 2026
+
+- Added `supabase/migrations/20261229120000_guard_payout_transfer_status_transitions.sql` with a database trigger enforcing the transfer state machine, including a one-way transition from successful to reversed.
+- Failed transfers are terminal. Delayed pending, OTP or success events cannot reopen a failed transfer; reversed transfers cannot return to a payable state. Same-state duplicate events remain idempotent.
+- Added `supabase/tests/payout_transfer_state_machine_test.sql` to exercise valid progression, failed/reversed terminal states, rejected stale updates and duplicate same-state delivery.
+- Added the test to the consolidated PostgreSQL regression workflow and extended the payout source-contract checker.
+- The migration itself passed its initial workflow migration check in [run 52457279891](https://github.com/XpensiveMide/Timovo/actions/runs/52457279891). The expanded state-machine integration test and latest checker are awaiting CI verification; do not treat them as passed yet.
+- This is a database migration and disposable PostgreSQL test, not a hosted Supabase migration or live Paystack transfer test.
+- No production deployment, hosted migration, live payment/refund/payout, or PR merge was performed.
