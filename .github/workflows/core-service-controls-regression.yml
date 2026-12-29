@@ -83,3 +83,9 @@ jobs:
           cat supabase/tests/service_compliance_expiry_test.sql >> /tmp/timovo_expiry_fixture.sql
           echo 'ROLLBACK;' >> /tmp/timovo_expiry_fixture.sql
           psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f /tmp/timovo_expiry_fixture.sql
+      - name: Test passenger, driver and admin row-level visibility
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/booking_rls_visibility_integration.sql
