@@ -19,12 +19,58 @@ begin
 end;
 $$;
 
+-- The privileged admin RPC must reject missing, malformed and expired approved evidence.
+do $write_expiry$
+declare v_checks jsonb; v_result jsonb;
+begin
+ select checks into v_checks from public.service_area_compliance
+ where service_city_id='10000000-0000-4000-8000-000000000001' and service_mode='car_ride';
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,status}','"approved"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,note}','"Verified active liability cover"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{vehicle_roadworthiness,note}','"Verified current roadworthiness"'::jsonb);
+ begin
+  perform public.admin_upsert_service_area_compliance('10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Expiry validation test');
+  raise exception 'Admin RPC must reject approved insurance without expiry';
+ exception when others then
+  if sqlerrm not like 'A valid expiry date is required for approved insurance_liability%' then raise; end if;
+ end;
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,valid_until}','"2999-12-31"'::jsonb);
+ begin
+  perform public.admin_upsert_service_area_compliance('10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Expiry validation test');
+  raise exception 'Admin RPC must reject approved roadworthiness without expiry';
+ exception when others then
+  if sqlerrm not like 'A valid expiry date is required for approved vehicle_roadworthiness%' then raise; end if;
+ end;
+ v_checks:=jsonb_set(v_checks,'{vehicle_roadworthiness,valid_until}','"2999-12-31"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,valid_until}','"not-a-date"'::jsonb);
+ begin
+  perform public.admin_upsert_service_area_compliance('10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Expiry validation test');
+  raise exception 'Admin RPC must reject malformed expiry dates';
+ exception when others then
+  if sqlerrm not like 'Expiry date for insurance_liability must use YYYY-MM-DD%' then raise; end if;
+ end;
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,valid_until}','"2000-01-01"'::jsonb);
+ begin
+  perform public.admin_upsert_service_area_compliance('10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Expiry validation test');
+  raise exception 'Admin RPC must reject expired evidence';
+ exception when others then
+  if sqlerrm not like 'Approved evidence for insurance_liability has already expired%' then raise; end if;
+ end;
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,valid_until}','"2999-12-31"'::jsonb);
+ v_result:=public.admin_upsert_service_area_compliance('10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Expiry validation test');
+ if (v_result->>'saved')::boolean is distinct from true then
+  raise exception 'Admin RPC should save complete future-dated evidence';
+ end if;
+end;
+$write_expiry$;
+
 -- Exercise the public readiness snapshot consumed by driver-offer and assignment guards.
 do $snapshot_expiry$
 declare v_result jsonb; v_checks jsonb;
 begin
  update public.service_area_compliance
- set checks=jsonb_set(checks,'{insurance_liability,status}','"approved"'::jsonb)
+ set checks=(checks #- '{insurance_liability,valid_until}' #- '{vehicle_roadworthiness,valid_until}')
+   || jsonb_build_object('insurance_liability',jsonb_set(checks->'insurance_liability','{status}','"approved"'::jsonb))
  where service_city_id='10000000-0000-4000-8000-000000000001' and service_mode='car_ride';
  v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
  if (v_result->>'ready')::boolean is distinct from false
