@@ -20,8 +20,8 @@ CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LA
  SELECT coalesce(nullif(current_setting('timovo.session_active',true),''),'false')::boolean
 $$;
 CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
-CREATE TABLE public.trip_payment_attempts(id uuid PRIMARY KEY);
-CREATE TABLE public.bookings(id uuid PRIMARY KEY);
+CREATE TABLE public.trip_payment_attempts(id uuid PRIMARY KEY,booking_id uuid,payer_id uuid,provider text,status text,amount numeric(12,2),amount_refunded numeric(12,2) DEFAULT 0,provider_reference text,created_at timestamptz DEFAULT now());
+CREATE TABLE public.bookings(id uuid PRIMARY KEY,customer_id uuid,status text);
 CREATE TABLE public.trip_refund_requests(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  payment_attempt_id uuid NOT NULL REFERENCES public.trip_payment_attempts(id),
@@ -46,10 +46,12 @@ GRANT USAGE ON SCHEMA public,auth,private TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
 GRANT SELECT ON public.trip_refund_requests,public.admin_users TO authenticated;
 INSERT INTO public.admin_users VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
-INSERT INTO public.trip_payment_attempts VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
-INSERT INTO public.bookings VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+INSERT INTO public.trip_payment_attempts(id,booking_id,payer_id,provider,status,amount,amount_refunded,provider_reference) VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','paystack','succeeded',250,0,'TIMOVO_TEST_PAYMENT');
+INSERT INTO public.bookings(id,customer_id,status) VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','cancelled');
+\ir ../migrations/20261215101000_secure_admin_refund_submission_claim.sql
 \ir ../migrations/20261229110000_secure_refund_request_reads_and_audit.sql
 \ir ../migrations/20261229170000_require_active_session_for_refund_rpcs.sql
+\ir ../migrations/20261229180000_serialize_refund_submission_with_payout_claim.sql
 
 -- Passenger request creation creates an audit event; own reads require active session.
 INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,passenger_reason,status)
@@ -171,4 +173,38 @@ BEGIN
  END;
 END
 $audit$;
+
+-- The final refund-submission claim must enforce active session + MFA, lock
+-- booking -> payment -> request, and return the exact provider payload.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','false',true);
+DO $claim_revoked$
+BEGIN
+ BEGIN
+  PERFORM public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  RAISE EXCEPTION 'Refund submission accepted a revoked session';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Refund submission accepted a revoked session' THEN RAISE; END IF;
+  IF SQLERRM NOT LIKE '%session is no longer active%' THEN RAISE; END IF;
+ END;
+END
+$claim_revoked$;
+SELECT set_config('timovo.session_active','true',true);
+DO $claim_ok$
+DECLARE v jsonb;
+BEGIN
+ v:=public.admin_claim_trip_refund_submission('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+ IF v->>'payment_reference'<>'TIMOVO_TEST_PAYMENT'
+   OR (v->>'amount_kobo')::bigint<>25000
+   OR v->>'currency'<>'NGN' THEN
+  RAISE EXCEPTION 'Refund submission returned an invalid provider payload: %',v;
+ END IF;
+ IF (SELECT status FROM public.trip_refund_requests WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>'processing' THEN
+  RAISE EXCEPTION 'Approved refund was not atomically moved to processing';
+ END IF;
+END
+$claim_ok$;
+RESET ROLE;
 ROLLBACK;
