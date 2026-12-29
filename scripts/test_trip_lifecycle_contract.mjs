@@ -95,3 +95,56 @@ assert.match(bookingHandler, /if\(profileError\)[\s\S]*?return;[\s\S]*?db\.from\
 assert.match(bookingHandler, /db\.rpc\("customer_create_motorcycle_parcel_booking"/);
 assert.match(bookingHandler, /For a protected motorcycle parcel request, add both pickup and destination map pins/);
 assert.match(bookingHandler, /refresh My bookings before trying again to avoid creating a duplicate request/i);
+
+// Passenger acceptance is serialized at the booking and driver rows. The
+// selected offer, current driver/vehicle eligibility and quote are rechecked
+// inside the RPC; acceptance must not rely on stale UI state.
+const acceptanceMigration = fs.readFileSync(
+  new URL("supabase/migrations/20261216043026_strict_driver_quote_acceptance_and_notifications.sql", root),
+  "utf8"
+);
+const acceptanceStart = acceptanceMigration.indexOf("create or replace function public.customer_accept_driver_offer");
+const acceptanceEnd = acceptanceMigration.indexOf("$function$;", acceptanceStart);
+assert.ok(acceptanceStart >= 0 && acceptanceEnd > acceptanceStart, "Passenger acceptance RPC exists");
+const acceptanceRpc = acceptanceMigration.slice(acceptanceStart, acceptanceEnd);
+const bookingLock = acceptanceRpc.indexOf("where id = v_booking_id for update");
+const driverLock = acceptanceRpc.indexOf("from public.drivers where id = v_driver_id for update");
+const offerLock = acceptanceRpc.indexOf("where id = p_offer_id and booking_id = v_booking_id and driver_id = v_driver_id");
+const vehicleLock = acceptanceRpc.indexOf("for share;");
+assert.ok(bookingLock >= 0 && driverLock > bookingLock && offerLock > driverLock && vehicleLock > offerLock,
+  "Acceptance locks booking, then driver, then selected offer, then approved vehicle");
+assert.match(acceptanceRpc, /v_booking\.status <> 'pending' or v_booking\.driver_id is not null/);
+assert.match(acceptanceRpc, /v_driver\.is_available is distinct from true/);
+assert.match(acceptanceRpc, /p\.updated_at >= pg_catalog\.now\(\) - interval '90 seconds'/);
+assert.match(acceptanceRpc, /active_trip\.status in \('accepted','arrived','in_progress'\)/);
+assert.match(acceptanceRpc, /public\.driver_has_current_license\(v_driver_id\)/);
+assert.match(acceptanceRpc, /public\.vehicle_has_current_documents\(v\.id\)/);
+assert.match(acceptanceRpc, /v_offer\.status <> 'pending'/);
+assert.match(acceptanceRpc, /v_fare := v_offer\.offered_fare/);
+assert.match(acceptanceRpc, /where booking_id = v_booking_id and status = 'pending'/);
+assert.match(acceptanceRpc, /where driver_id = v_driver_id and id <> p_offer_id and status = 'pending'/);
+assert.match(acceptanceRpc, /update public\.drivers set is_available = false where id = v_driver_id/);
+
+// Offer submission takes the same booking -> driver lock order. This prevents
+// a quote from being inserted against a booking while passenger acceptance
+// is committing, and serializes simultaneous bookings competing for one driver.
+const offerRpcStart = offerMigration.indexOf("create or replace function public.driver_submit_fare_offer_with_quote");
+const offerRpcEnd = offerMigration.indexOf("$function$;", offerRpcStart);
+const offerRpc = offerMigration.slice(offerRpcStart, offerRpcEnd);
+const submitBookingLock = offerRpc.indexOf("where id = p_booking_id for update");
+const submitDriverLock = offerRpc.indexOf("from public.drivers d where d.id = v_driver_id for update");
+assert.ok(submitBookingLock >= 0 && submitDriverLock > submitBookingLock,
+  "Driver offer submission locks booking before driver");
+assert.match(offerRpc, /v_booking\.status <> 'pending' or v_booking\.driver_id is not null/);
+assert.match(offerRpc, /v_driver\.is_available is distinct from true/);
+assert.match(offerRpc, /v_quote\.consumed_at is not null or v_quote\.expires_at <= pg_catalog\.now\(\)/);
+assert.match(offerRpc, /public\.vehicle_has_current_documents\(v\.id\)/);
+assert.match(offerRpc, /where id = p_quote_id and consumed_at is null/);
+
+// The database assignment trigger is the final dispatch compliance gate even
+// if a client calls the acceptance RPC directly or its UI has stale data.
+assert.match(complianceMigration, /create trigger timovo_guard_booking_assignment_service_area/);
+assert.match(complianceMigration, /before update of driver_id,vehicle_id,status on public\.bookings/);
+assert.match(complianceMigration, /old\.driver_id is null and new\.driver_id is not null/);
+
+console.log("TIMOVO competing-offer serialization, stale-offer rejection, driver reservation and assignment compliance contracts passed.");
