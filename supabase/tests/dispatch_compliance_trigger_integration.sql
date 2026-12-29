@@ -8,9 +8,9 @@ CREATE TABLE public.driver_offers(id uuid PRIMARY KEY,booking_id uuid REFERENCES
 -- Controlled fixture lets the test revoke and restore a city's evidence.
 CREATE TABLE public.test_service_compliance(city_id uuid PRIMARY KEY REFERENCES public.service_cities(id),ready boolean NOT NULL DEFAULT false);
 CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
-RETURNS jsonb LANGUAGE sql STABLE AS $
+RETURNS jsonb LANGUAGE sql STABLE AS $function$
   SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.test_service_compliance WHERE city_id=p_city_id),false))
-$;
+$function$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
 INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
 \ir ../migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql
