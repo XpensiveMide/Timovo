@@ -35,5 +35,8 @@ Deno.serve(async(req:Request)=>{
  const status=String(tx?.status??"").toLowerCase();if(!["pending","success","failed","reversed"].includes(status))return reply({status:"otp",message:"Transfer remains pending verification."},202,origin);
  const {error:recordError}=await admin.rpc("record_paystack_driver_transfer_event",{p_reference:row.reference,p_status:status,p_transfer_code:String(tx?.transfer_code??row.provider_transfer_code),p_verified_at:["success","failed","reversed"].includes(status)?new Date().toISOString():null,p_failure_reason:status==="failed"?String(tx?.failures?.message??"Transfer failed"):null});
  if(recordError)return reply({status:"otp",message:"Transfer verification succeeded but reconciliation failed. No paid status was recorded."},202,origin);
+ const {data:storedState,error:storedStateError}=await admin.from("driver_payout_transfers").select("status").eq("reference",row.reference).maybeSingle();
+ if(storedStateError||!storedState)return reply({status:"otp",message:"Paystack was verified but TIMOVO could not confirm the saved state. Manual review is required."},202,origin);
+ if(storedState.status!==status)return reply({status:storedState.status,providerStatus:status,reconciliationRequired:true,message:"Paystack's verified status conflicts with TIMOVO's protected transfer state. Manual review is required; do not retry the payout."},409,origin);
  return reply({status,reference:row.reference,message:status==="success"?"Paystack verified successful payout.":status==="pending"?"OTP approved; transfer is processing.":"Paystack reports "+status+"."},200,origin);
 });
