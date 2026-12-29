@@ -3,6 +3,7 @@
 from pathlib import Path
 import sys
 prepare=Path("supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql").read_text()
+candidates=Path("supabase/migrations/20261223064000_admin_trip_earnings_payout_candidates.sql").read_text()
 payout_migration=Path("supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql").read_text()
 init=Path("supabase/functions/admin-initiate-driver-payout/index.ts").read_text()
 reconcile_endpoint=Path("supabase/functions/admin-reconcile-driver-payout/index.ts").read_text()
@@ -29,6 +30,7 @@ app=Path("index.html").read_text()
 checks={
  "payout preparation requires an active TIMOVO session": "private.timovo_session_is_active()" in prepare,
  "payout preparation requires administrator MFA": "Administrator MFA required" in prepare and "aal2" in prepare,
+ "payout candidate list excludes duplicate passenger charges and invalid FairFare rates": "select count(*) from public.trip_payment_attempts" in candidates and ")=1" in candidates and "q.commission_rate is not null" in candidates and "q.commission_rate between 0 and 0.25" in candidates,
  "only completed NGN trips qualify": "v_booking.status<>'completed'" in prepare and "v_booking.currency<>'NGN'" in prepare,
  "accepted offer, driver, vehicle and fare must match": "o.driver_id=v_booking.driver_id" in prepare and "o.vehicle_id=v_booking.vehicle_id" in prepare and "o.status='accepted'" in prepare,
  "consumed FairFare quote must match accepted offer": "q.consumed_offer_id=v_offer.id" in prepare and "q.consumed_at is not null" in prepare,
