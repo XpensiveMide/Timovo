@@ -28,6 +28,9 @@ on:
       - "supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql"
       - "supabase/migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql"
       - "supabase/tests/trip_lifecycle_integration.sql"
+      - "supabase/migrations/20261214140000_enforce_one_active_trip_per_driver.sql"
+      - "supabase/tests/driver_active_trip_concurrency_setup.sql"
+      - "scripts/test-driver-active-trip-concurrency.sh"
       - "scripts/test_trip_lifecycle_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
 
