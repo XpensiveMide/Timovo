@@ -346,3 +346,10 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Added disposable PostgreSQL integration coverage for allowed legal/permit exceptions, rejected insurance waiver attempts, and legacy snapshot rejection; added UI/source regression checks and a dedicated workflow.
 - Commits: `36d5167222e20de772a51eddb7107dbbca3dfd40` (migration), `ca0e955bbbc55ae753407e463cf8e7f0de55d29c` (admin UI), `9e54c7389ce03d0f877f4c3f8bd062d0a60ee5de` / `e89eb7373852a3058f472af7f0aeaad8571ee032` / `0ca72bfa6aa36a4ec251fc0c1c09e62a061b27f6` (integration fixture), `3a5767d3cb48c2caf34c36210a5f81d362add240` (source regression), `6c0172e86722f419a3ebee085bf2cd42b3b8defb` (workflow).
 - No production database change or deployment was performed. The migration remains pending review and explicit approval.
+
+
+## Consolidated launch regression coverage — 29 December 2026
+- Expanded `.github/workflows/core-service-controls-regression.yml` to run the existing driver activation, driver application, payout safety, passenger/driver trip lifecycle, profile persistence, payment dispute, market readiness, passenger payment recovery, trip lifecycle contract, admin compliance, non-waivable control PostgreSQL and evidence-expiry PostgreSQL checks in one branch regression job.
+- The consolidated job completed successfully on commit `43750e4e27abd600e427af2abcb094597e6f7eeb`, run [52451631485](https://github.com/XpensiveMide/Timovo/actions/runs/52451631485). All 16 named test/check steps succeeded, including both disposable PostgreSQL test steps.
+- The check scripts include static source-contract checks and synthetic handler tests; passing them does not establish real browser/device journeys, hosted Supabase behavior, live Paystack processing, driver supply, insurance, permits or operational support readiness.
+- No production Cloudflare Pages deployment, hosted Supabase migration, live payment/payout, or PR merge was performed. PR #136 remains open and unmerged.
