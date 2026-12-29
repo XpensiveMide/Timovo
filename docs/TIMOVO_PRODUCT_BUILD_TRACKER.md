@@ -420,3 +420,15 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The initial fixture run exposed a missing `service_role` role in the synthetic database setup. The fixture was corrected to create that Supabase role before rerunning; no production change was involved.
 - This test does not prove hosted Supabase production configuration, live Paystack refunds, or real passenger/admin journeys.
 - No production deployment, hosted migration, live refund/payment/payout, or PR merge was performed.
+
+
+## Paystack ambiguous refund/payout submission and webhook terminal-state regression — 29 December 2026
+
+- Refund submission claims permit a new provider POST only from the approved state. Processing and needs-attention claims use lookup-only reconciliation; an ambiguous POST or timeout does not automatically submit a second refund.
+- Refund reconciliation requires one uniquely matching provider refund and exact transaction identity. A processed request is not downgraded when Paystack lookup does not confirm that same processed refund.
+- Payout initiation remains locked to its original transfer reference after an ambiguous provider result. Reconciliation uses Paystack verification only and does not issue a replacement transfer.
+- The webhook verifies its signature before processing and independently verifies transfer details. Refund state transitions treat processed as terminal and ignore stale or invalid transitions; duplicate processed events cannot roll the request backwards.
+- The consolidated workflow passed all 20 steps, including the expanded 49 payout/refund source-contract checks and the disposable PostgreSQL access/audit tests, in [run 52456729144](https://github.com/XpensiveMide/Timovo/actions/runs/52456729144).
+- After that successful run, the static assertion was strengthened to explicitly inspect the terminal refund transition map. The follow-up commit is [80b3b87](https://github.com/XpensiveMide/Timovo/commit/80b3b87f47f1ca852096c5907c8ac075bb4d4939); its own CI result is pending and must not be inferred from the earlier run.
+- These are code and isolated regression checks only. They do not prove hosted Supabase settings, live Paystack behavior, or a real admin/passenger/driver journey.
+- No production deployment, hosted migration, live payment/refund/payout, or PR merge was performed.
