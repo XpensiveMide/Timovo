@@ -9,12 +9,30 @@ BEGIN
 END
 $roles$;
 CREATE SCHEMA IF NOT EXISTS private;
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $
+ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$;
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $
+ SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
+$;
+CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
+CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
+CREATE TABLE public.driver_payout_recipients(
+ driver_id uuid PRIMARY KEY,provider text NOT NULL,currency text NOT NULL,
+ status text NOT NULL,recipient_code text NOT NULL
+);
 CREATE TABLE public.driver_payout_transfers(
- id uuid PRIMARY KEY,
- status text NOT NULL
+ id uuid PRIMARY KEY,status text NOT NULL,reference text NOT NULL,amount_kobo bigint NOT NULL,
+ driver_id uuid NOT NULL,purpose text NOT NULL,compensation_id uuid,
+ initiated_at timestamptz,updated_at timestamptz NOT NULL DEFAULT now()
 );
 \ir ../migrations/20261229120000_guard_payout_transfer_status_transitions.sql
+\ir ../migrations/20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql
 
+INSERT INTO public.admin_users(user_id) VALUES ('10000000-0000-4000-8000-000000000099');
+INSERT INTO public.driver_payout_recipients(driver_id,provider,currency,status,recipient_code)
+ VALUES ('10000000-0000-4000-8000-000000000008','paystack','NGN','active','RCP_ORIGINAL001');
 INSERT INTO public.driver_payout_transfers(id,status) VALUES
  ('10000000-0000-4000-8000-000000000001','prepared'),
  ('10000000-0000-4000-8000-000000000002','initiating'),
@@ -22,6 +40,26 @@ INSERT INTO public.driver_payout_transfers(id,status) VALUES
  ('10000000-0000-4000-8000-000000000004','failed'),
  ('10000000-0000-4000-8000-000000000005','reversed'),
  ('10000000-0000-4000-8000-000000000006','initiating');
+
+-- The admin claim snapshots the original recipient while atomically claiming the transfer.
+INSERT INTO public.driver_payout_transfers(id,status,reference,amount_kobo,driver_id,purpose)
+ VALUES ('10000000-0000-4000-8000-000000000008','prepared','tmv_payout_snapshot_000008',25000,
+ '10000000-0000-4000-8000-000000000008','trip_earnings');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000099',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT * FROM public.admin_claim_driver_payout_transfer('10000000-0000-4000-8000-000000000008');
+UPDATE public.driver_payout_recipients SET recipient_code='RCP_UPDATED002'
+ WHERE driver_id='10000000-0000-4000-8000-000000000008';
+DO $recipient_snapshot$
+DECLARE v_snapshot text; v_status text;
+BEGIN
+ SELECT recipient_code_snapshot,status INTO v_snapshot,v_status
+ FROM public.driver_payout_transfers WHERE id='10000000-0000-4000-8000-000000000008';
+ IF v_snapshot<>'RCP_ORIGINAL001' OR v_status<>'initiating' THEN
+  RAISE EXCEPTION 'Payout claim did not preserve the original recipient identity';
+ END IF;
+END
+$recipient_snapshot$;
 
 -- Valid progression: preparation claim, provider pending/OTP, success, reversal.
 UPDATE public.driver_payout_transfers SET status='initiating'
