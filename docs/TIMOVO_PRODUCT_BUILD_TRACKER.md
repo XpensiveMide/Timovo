@@ -520,3 +520,13 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - The database claim also independently requires an active TIMOVO session and administrator aal2 MFA. The disposable PostgreSQL test verifies that missing MFA, a revoked session, a refunded passenger payment and invalid state cannot claim the transfer; it then verifies the valid claim snapshots the recipient and proceeds through successful payout-ledger recording.
 - The full 22-step core-service-controls workflow passed in [run 52462963156](https://github.com/XpensiveMide/Timovo/actions/runs/52462963156).
 - This is a disposable PostgreSQL and repository regression only. No hosted Supabase migration, live Paystack transfer, production deployment or PR merge was performed.
+
+
+## Refund-to-payout race protection — 29 December 2026
+
+- Audited the driver earnings statement and passenger refund lifecycle together. The refund flow marks a request as open/processing before Paystack's cumulative refund webhook necessarily updates the payment attempt; the earlier payout claim only checked the payment row, leaving a window where a driver transfer could be claimed while a passenger refund was already underway.
+- Extended the atomic trip-payout claim to reject any matching refund request in requested, approved, processing, pending or needs-attention states. It checks the refund request after locking the booking and payment attempt. The check intentionally does not lock the refund row, avoiding a lock-order inversion with the refund submission path.
+- Added a disposable PostgreSQL regression proving a processing passenger refund blocks the payout claim without changing the transfer from prepared; after removing the synthetic open refund, the existing MFA/session/refund checks and valid payout claim continue.
+- Full 22-step core-service-controls workflow passed in [run 52464072021](https://github.com/XpensiveMide/Timovo/actions/runs/52464072021).
+- Existing earnings statement semantics were also reviewed: only Paystack-confirmed successful ledger entries contribute to paid totals; reversals are separately counted and transfer activity is not treated as money paid.
+- Repository/disposable database tests only. No hosted Supabase migration, live Paystack refund/transfer, production deployment or merge.
