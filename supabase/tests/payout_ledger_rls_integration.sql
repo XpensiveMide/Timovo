@@ -91,6 +91,15 @@ $driver$;
 SELECT set_config('timovo.session_active','false',true);
 DO $driver_revoked$
 BEGIN
+ IF EXISTS(SELECT 1 FROM public.driver_payout_ledger) THEN
+  RAISE EXCEPTION 'Driver with revoked session read payout ledger';
+ END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_payout_transfers) THEN
+  RAISE EXCEPTION 'Driver with revoked session read payout transfers';
+ END IF;
+ IF EXISTS(SELECT 1 FROM public.driver_cancellation_compensations) THEN
+  RAISE EXCEPTION 'Driver with revoked session read compensation';
+ END IF;
  IF EXISTS(SELECT 1 FROM public.driver_payout_recipients) THEN
   RAISE EXCEPTION 'Driver with revoked session read payout recipient';
  END IF;
