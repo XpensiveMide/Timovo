@@ -100,12 +100,11 @@ BEGIN
 
     -- A refund request may be in-flight before Paystack's cumulative refund
     -- webhook updates the payment row. Do not pay the driver during that window.
-    PERFORM 1
-    FROM public.trip_refund_requests r
-    WHERE r.payment_attempt_id=v.payment_attempt_id
-      AND r.status IN ('requested','approved','processing','pending','needs_attention')
-    FOR UPDATE;
-    IF FOUND THEN
+    IF EXISTS (
+      SELECT 1 FROM public.trip_refund_requests r
+      WHERE r.payment_attempt_id=v.payment_attempt_id
+        AND r.status IN ('requested','approved','processing','pending','needs_attention')
+    ) THEN
       RAISE EXCEPTION 'Passenger refund is open or awaiting provider reconciliation';
     END IF;
 
