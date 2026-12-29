@@ -11,6 +11,7 @@ webhook=Path("supabase/functions/paystack-webhook/index.ts").read_text()
 webhook_helpers=Path("supabase/functions/paystack-webhook/helpers.ts").read_text()
 transfer_state=Path("supabase/migrations/20261229120000_guard_payout_transfer_status_transitions.sql").read_text()
 transfer_state_test=Path("supabase/tests/payout_transfer_state_machine_test.sql").read_text()
+ledger_integration_test=Path("supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql").read_text()
 ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
 statement=Path("supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql").read_text()
 ledger_mfa=Path("supabase/migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql").read_text()
@@ -73,6 +74,7 @@ checks={
  "refund webhook cannot roll processed requests back": "canApplyRefundWebhookTransition(request.status, refundStatus)" in webhook and "processed: []" in webhook_helpers and "processed" in webhook_helpers and '.neq("status", "processed")' in webhook,
  "payout transfer state machine makes failed and reversed states terminal": "when p_old in ('failed','reversed','rejected') then false" in transfer_state and "when p_old = 'success' then p_new = 'reversed'" in transfer_state and "p_new in ('pending','otp','success','failed','rejected')" in transfer_state and "Rejected transfer was reopened" in transfer_state_test and "before update of status on public.driver_payout_transfers" in transfer_state and "Failed transfer was reopened" in transfer_state_test and "Reversed transfer was reopened" in transfer_state_test,
  "trip-earnings ledger insert leaves generated net calculation to PostgreSQL": "driver_net numeric(14,2) generated always as (gross_fare-platform_fee) stored" in ledger and "platform_fee,'paystack',p_reference,'success',p_verified_at" in payout_migration and "platform_fee,v_transfer.driver_net,'paystack'" not in payout_migration,
+ "trip-earnings webhook ledger is tested for generated net, duplicate success and reversal": "\\ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql" in ledger_integration_test and "driver_net numeric(14,2) GENERATED ALWAYS AS (gross_fare-platform_fee) STORED" in ledger_integration_test and "Duplicate or stale provider events changed the final payout state" in ledger_integration_test,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
