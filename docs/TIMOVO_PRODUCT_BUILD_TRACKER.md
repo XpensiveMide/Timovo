@@ -485,3 +485,11 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Extended the disposable PostgreSQL payout integration test to apply the actual preparation and constraint migrations and prove that a null commission rate and a fee inconsistent with the saved commission rate are rejected. The same test still verifies generated driver net, duplicate success/reversal events, stale events, and the driver earnings statement after reversal.
 - The full 22-step consolidated workflow passed in [run 52460945795](https://github.com/XpensiveMide/Timovo/actions/runs/52460945795).
 - This verifies migrations and logic in disposable PostgreSQL only. No hosted Supabase migration, live Paystack payout, production deployment or PR merge was performed.
+
+
+## Admin payout candidate eligibility — 29 December 2026
+
+- Tightened the MFA-protected trip-earnings candidate query to list only trips with exactly one successful Paystack passenger payment, matching the preparation function's rule. Duplicate successful charges are no longer shown as payout-ready candidates.
+- Candidate rows also require a non-null FairFare commission rate within the approved 0–25% range, avoiding entries that preparation would reject.
+- Added source-contract coverage. The core-service-controls workflow passed all 22 checks in [run 52461079220](https://github.com/XpensiveMide/Timovo/actions/runs/52461079220); the passenger payment recovery regression also passed in [run 52461079178](https://github.com/XpensiveMide/Timovo/actions/runs/52461079178).
+- These checks ran against repository code and disposable PostgreSQL. No hosted Supabase migration, live Paystack operation, production deployment or PR merge was performed.
