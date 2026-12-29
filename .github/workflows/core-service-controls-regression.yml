@@ -18,6 +18,7 @@ on:
       - "supabase/migrations/20261228200000_require_core_service_controls_approval.sql"
       - "supabase/tests/core_service_controls_nonwaivable_test.sql"
       - "supabase/migrations/20261229050400_block_expired_service_compliance_evidence.sql"
+      - "supabase/migrations/20261229060000_validate_service_compliance_expiry_on_write.sql"
       - "supabase/tests/service_compliance_expiry_test.sql"
       - "scripts/test_core_service_controls.mjs"
       - ".github/workflows/core-service-controls-regression.yml"
