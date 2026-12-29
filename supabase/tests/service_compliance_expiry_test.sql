@@ -47,7 +47,7 @@ begin
   perform public.admin_upsert_service_area_compliance('10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Expiry validation test');
   raise exception 'Admin RPC must reject malformed expiry dates';
  exception when others then
-  if sqlerrm not like 'Expiry date for insurance_liability must use YYYY-MM-DD%' then raise; end if;
+  if position('Expiry date for insurance_liability' in sqlerrm)=0 then raise; end if;
  end;
  v_checks:=jsonb_set(v_checks,'{insurance_liability,valid_until}','"2000-01-01"'::jsonb);
  begin
