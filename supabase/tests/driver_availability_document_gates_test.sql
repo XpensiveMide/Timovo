@@ -20,6 +20,16 @@ do $$ begin
  if not (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then raise exception 'valid driver could not go online'; end if;
 end $$;
 
+-- Null availability must never silently bypass online checks.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $ begin
+ begin perform public.driver_set_availability(null); raise exception 'null availability unexpectedly succeeded';
+ exception when others then if sqlerrm <> 'Availability must be true or false.' then raise; end if; end;
+end $;
+commit;
+
 -- Expired latest licence fails closed.
 insert into public.driver_verification_documents values
  ('15151515-1515-4515-8515-151515151515','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
