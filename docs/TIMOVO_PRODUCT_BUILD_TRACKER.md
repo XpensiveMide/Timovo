@@ -550,3 +550,12 @@ Implementation rule: finish each existing domain against its acceptance criteria
 - Development branch only; hosted Supabase and production were not modified. This is not a concurrent-load test.
 
 - Driver earnings statement reversal clarification: confirmed net excludes verified reversals; reversed amount is a separate breakdown, not a second deduction. Restored explicit Paystack verification wording. Latest commit `854de38f48960801f609644419b7e22ac0c736e5` passed GitHub Actions runs #52508949383, #52508949282 and #52508949319. No production deployment, live Paystack, hosted Supabase or browser/device verification.
+
+
+## Refund/payout lock-order concurrency regression — 29 December 2026
+
+- Added a two-session PostgreSQL regression that holds the booking row lock while a refund request is inserted, then verifies a competing payout-eligibility read waits on the same booking lock and observes the committed refund request after the lock is released.
+- The first test attempt exposed two test-harness defects (an invalid PL/pgSQL dollar-quote delimiter and a session-monitor query that could count its own connection). Both were corrected; the monitoring queries now exclude their own backend PID.
+- The corrected concurrency test and all preceding consolidated service-safety checks passed in [run 52513499013](https://github.com/XpensiveMide/Timovo/actions/runs/52513499013).
+- This exercises the shared booking-lock serialization protocol in disposable PostgreSQL; it is not a full production-load test or a simultaneous live invocation of the hosted refund and payout RPCs. Hosted Supabase, live Paystack, browser/device journeys and operational readiness remain unverified.
+- No production deployment, hosted migration, live payment/refund/payout or PR merge was performed.
