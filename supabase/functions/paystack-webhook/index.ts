@@ -1,4 +1,4 @@
-import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
+import { canApplyRefundWebhookTransition, fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -148,19 +148,8 @@ Deno.serve(async (req) => {
     if (!requests?.length) return new Response("Refund request not found", { status: 404 });
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
-    // needs_attention can return to processing after a Paystack retry.
-    // Processed remains terminal; stale pending events cannot roll states back.
-    const allowedRefundTransitions: Record<string, string[]> = {
-      requested: ["pending", "processing", "needs_attention", "failed", "processed"],
-      approved: ["pending", "processing", "needs_attention", "failed", "processed"],
-      processing: ["needs_attention", "failed", "processed"],
-      pending: ["processing", "needs_attention", "failed", "processed"],
-      needs_attention: ["processing", "failed", "processed"],
-      failed: ["processed"],
-      processed: [],
-    };
-    if (request.status !== refundStatus &&
-        !(allowedRefundTransitions[request.status] ?? []).includes(refundStatus)) {
+    // Processed is terminal; same-state duplicate events remain idempotent.
+    if (!canApplyRefundWebhookTransition(request.status, refundStatus)) {
       return new Response("Stale or invalid refund event ignored", { status: 200 });
     }
     const update: Record<string, unknown> = {
