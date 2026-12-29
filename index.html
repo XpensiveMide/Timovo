@@ -9742,7 +9742,9 @@ async function submitSupportCase(){
 
 let latestPassengerBookingsLoad=0;
 async function loadBookingsInternal(loadId){
- if(!currentUser)return;
+ // This loader is passenger-only. Refuse to query or render booking history
+ // if a role switch occurs before the next refresh begins.
+ if(!currentUser||window.timovoAccountRole!=="passenger")return;
  const userId=currentUser.id;
  const userRole=window.timovoAccountRole||null;
  const isBookingActionCurrent=()=>loadId===latestPassengerBookingsLoad&&currentUser?.id===userId&&window.timovoAccountRole===userRole&&userRole==="passenger";
