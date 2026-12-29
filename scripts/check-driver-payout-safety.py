@@ -12,6 +12,7 @@ ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sq
 statement=Path("supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql").read_text()
 ledger_mfa=Path("supabase/migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql").read_text()
 transfer_mfa=Path("supabase/migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql").read_text()
+dispute_mfa=Path("supabase/migrations/20261229090000_require_mfa_for_direct_payment_dispute_reads.sql").read_text()
 app=Path("index.html").read_text()
 checks={
  "payout preparation requires an active TIMOVO session": "private.timovo_session_is_active()" in prepare,
@@ -47,6 +48,8 @@ checks={
  "direct admin payout ledger reads require active session and aal2": "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in ledger_mfa and "drop policy if exists admin_reads_payout_ledger" in ledger_mfa,
  "payout transfer reads require active sessions for drivers": "drop policy if exists driver_reads_own_payout_transfers" in transfer_mfa and "private.timovo_session_is_active()" in transfer_mfa and "driver_id=auth.uid()" in transfer_mfa,
  "direct admin payout transfer reads require active session and aal2": "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in transfer_mfa and "drop policy if exists admin_reads_payout_transfers" in transfer_mfa,
+ "driver payment dispute reads require an active session": "drop policy if exists driver_read_own_payment_disputes" in dispute_mfa and "private.timovo_session_is_active()" in dispute_mfa and "driver_id=(select auth.uid())" in dispute_mfa,
+ "direct admin dispute read and write requires active session and aal2": "drop policy if exists admin_manage_payment_disputes" in dispute_mfa and "coalesce(auth.jwt()->>'aal','aal1')='aal2'" in dispute_mfa and "with check" in dispute_mfa,
  "reversed transfers are excluded from confirmed net payout totals": "verified_net_paid\x27,coalesce(sum(driver_net) filter(where provider_status=\x27success\x27),0)" in statement and "reversed_net\x27,coalesce(sum(driver_net) filter(where provider_status=\x27reversed\x27),0)" in statement,
  "driver earnings UI displays reversed payout amounts separately": "PAYOUTS REVERSED" in app and "totals.reversed_net" in app,
 }
