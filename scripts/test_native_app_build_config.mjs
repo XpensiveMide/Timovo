@@ -25,6 +25,9 @@ assert.ok(!workflow.includes('\\n      -'),'workflow path entries must be real Y
 assert.ok(!/^  ios:/m.test(workflow),'iOS builds must remain paused until explicitly resumed');
 assert.ok(!workflow.includes('xcodebuild'));
 assert.ok(workflow.includes('upload-artifact@v4'));
+assert.ok(workflow.includes('runs-on: ubuntu-24.04'));
+assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.run_emulator"),'hosted emulator must be opt-in because virtualization is unavailable on standard runners');
+assert.ok(workflow.includes('run_emulator:'),'manual workflow must expose an explicit emulator opt-in');
 assert.ok(workflow.includes('reactivecircus/android-emulator-runner@v2'));
 assert.ok(workflow.includes('scripts/test_native_android_emulator.sh'));
 const emulatorSmoke=fs.readFileSync('scripts/test_native_android_emulator.sh','utf8');
@@ -34,7 +37,7 @@ assert.ok(emulatorSmoke.includes('FATAL EXCEPTION'));
 assert.ok(app.includes('async function timovoCheckCurrentSession()'));
 assert.ok(app.includes('db.rpc("timovo_validate_active_session")'));
 assert.ok(app.includes('position.timestamp')&&app.includes('const p=position.coords;')&&app.includes('p.accuracy'));
-assert.ok(app.includes('driverPresenceWriteBusy=false;\n  const status=document.getElementById(\'driverLocationStatus\');'));
+assert.ok(app.includes('driverPresenceWriteBusy=false;\\n  const status=document.getElementById(\\'driverLocationStatus\\');'));
 assert.ok(app.includes('timovoStartNativeDriverPresence(ownerUserId)'));
 assert.ok(app.includes('await plugin.start({supabaseUrl:SUPABASE_URL'));
 assert.ok(app.includes('await nativePlugin.stop()'));
