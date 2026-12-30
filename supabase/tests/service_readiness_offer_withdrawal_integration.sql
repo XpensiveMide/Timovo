@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE public.service_cities(
@@ -73,8 +73,8 @@ INSERT INTO public.driver_offers VALUES
  ('50000000-0000-4000-8000-000000000003','40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000002','pending','open',null),
  ('50000000-0000-4000-8000-000000000004','40000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','pending','open',null);
 
-\\ir ../migrations/20261230190000_withdraw_offers_when_service_readiness_is_lost.sql
-\\ir ../migrations/20261230200000_withdraw_offers_when_driver_documents_unready.sql
+\ir ../migrations/20261230190000_withdraw_offers_when_service_readiness_is_lost.sql
+\ir ../migrations/20261230200000_withdraw_offers_when_driver_documents_unready.sql
 
 -- Loss of required city/service-mode approval withdraws only unassigned pending offers.
 INSERT INTO public.service_area_compliance VALUES(
@@ -145,6 +145,12 @@ INSERT INTO public.driver_verification_documents VALUES(
 DO $$ BEGIN
  IF (SELECT status FROM public.bookings WHERE id='40000000-0000-4000-8000-000000000005') <> 'accepted' THEN
   RAISE EXCEPTION 'Document trigger interrupted an already accepted trip';
+ END IF;
+ IF (SELECT status FROM public.driver_offers WHERE id='50000000-0000-4000-8000-000000000005') <> 'pending' THEN
+  RAISE EXCEPTION 'Document trigger withdrew an offer attached to an accepted trip';
+ END IF;
+ IF NOT (SELECT is_available FROM public.drivers WHERE id='20000000-0000-4000-8000-000000000002') THEN
+  RAISE EXCEPTION 'Document trigger took an active-trip driver offline';
  END IF;
 END $$;
 
