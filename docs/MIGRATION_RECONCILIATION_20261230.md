@@ -89,6 +89,31 @@ These were read-only checks using the production migration registry, `pg_indexes
 
 **Remaining action:** repair the development repository's duplicate version prefixes in a controlled, reviewed history-reconciliation change. Do not reapply these 31 effects. First determine the authoritative unique version/name for each source file and whether its source SQL is identical to the deployed migration or merely functionally equivalent. The three catalog-confirmed equivalents must be explicitly marked as already deployed in the reconciliation plan. Do not run `db push` or full replay until the entire migration directory has unique versions and all 55 unmatched names have been reconciled.
 
+## Triage of the 16 earlier unmatched migration names
+
+A second read-only pass inspected the earlier unmatched migrations and checked their intended effects against the live production catalog. Findings are deliberately classified rather than treating every missing registry name as a missing production feature:
+
+| Development migration | Production finding | Disposition |
+|---|---|---|
+| `202612100009_nationwide_university_town_recruitment.sql` | Production currently has 233 service-city rows, 202 inactive. This does not prove every one of the 231 seed entries matches. | Compare the exact seed set before marking reconciled. |
+| `202612100013_admin_mfa_aal2_enforcement.sql` | Its own header says branch-only/not applied. Its `is_admin_aal2()` helper is absent; production uses separate MFA controls. | Do not replay this older policy bundle without reviewing current MFA architecture. |
+| `202612100015_serialize_vehicle_detail_edits.sql` | `driver_update_vehicle_details` exists, authenticated users have no direct UPDATE grant on `public.vehicles`, and the RPC checks active session. | Core control represented; compare complete RPC body and locking behavior before marking exact-equivalent. |
+| `20261214015500_clear_driver_presence_when_unavailable.sql` | Trigger exists on production. The live trigger function also withdraws pending offers and notifies affected passengers. | Represented by a later/expanded production implementation. |
+| `20261214140000_enforce_one_active_trip_per_driver.sql` | Unique partial index `bookings_one_active_trip_per_driver_idx` exists with the expected active statuses. | Verified represented. |
+| `20261214140000_restrict_internal_verification_helpers.sql` | Both helper functions are executable only by `postgres` and `service_role`. | Verified represented. |
+| `20261214141000_withdraw_offers_when_driver_unavailable.sql` | Live `clear_driver_presence_when_unavailable()` function updates pending driver offers as well as clearing presence. | Verified represented by expanded implementation. |
+| `20261214150000_exclude_busy_drivers_from_nearby_matching.sql` | Live nearby-driver function excludes drivers with accepted, arrived, or in-progress bookings and requires an active TIMOVO session. | Verified represented. |
+| `20261215084000_align_driver_fare_offer_identity_with_registered_driver.sql` | The old public fare-offer RPC is now deliberately disabled and requires a server-issued FairFare quote through the newer flow. | Superseded; do not replay the older fare-offer implementation. |
+| `20261215150000_add_booking_pickup_coordinates.sql` | Both pickup coordinate columns, validation constraint and pending-pickup index exist. | Verified represented. |
+| `20261215180000_validate_trip_chat_message_length.sql` | The trip-message body-length constraint exists. | Verified represented. |
+| `20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql` | The storage cleanup policy exists. | Verified represented. |
+| `20261223150000_passenger_vehicle_approval_gate.sql` | The approval table and feature-gate table are absent. | Not deployed; keep disabled until the feature is approved and fully tested. |
+| `20261223160000_evidence_based_trip_no_show_disputes.sql` | No-show report table and associated RPCs are absent. | Not deployed; requires product, support and abuse-review approval before rollout. |
+| `20261223170000_advanced_platform_foundations.sql` | Its anomaly, demand, incentive, opt-in matching, parcel-stop and intercity-quote tables are absent. | Not deployed; optional advanced features remain out of production. |
+| `20261223180000_optimize_auth_rls_initplans.sql` | Exact policy-by-policy equivalence has not yet been established against later production policy changes. | Requires targeted policy comparison; do not replay wholesale. |
+
+The production checks were read-only. No missing optional feature was activated, and no production migration was applied. This pass reduces uncertainty but does not complete the reconciliation of all 55 unmatched filenames; the 39 late-December files still need the same effect-by-effect review.
+
 ## Schema-replay workflow scope finding
 
 Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
