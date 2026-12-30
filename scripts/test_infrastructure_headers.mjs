@@ -26,7 +26,7 @@ console.log("TIMOVO infrastructure headers and service-worker cache checks passe
 // Execute the production client bootstrap with mocked dependencies; never contact a backend.
 const app=fs.readFileSync(new URL("index.html",root),"utf8");
 const start=app.indexOf("const SUPABASE_URL =");
-const end=app.indexOf('const db = window.supabase.createClient',start);
+const end=app.indexOf('if(!IS_DEPLOY_PREVIEW&&window.Capacitor',start);
 assert.ok(start>=0&&end>start,"Supabase bootstrap boundaries must exist");
 const bootstrap=app.slice(start,end);
 for(const [hostname,preview] of [
@@ -42,7 +42,6 @@ for(const [hostname,preview] of [
  const context=vm.createContext({window,Response});
  vm.runInContext(bootstrap,context,{timeout:1000});
  assert.equal(vm.runInContext("IS_DEPLOY_PREVIEW",context),preview,hostname);
- config=vm.runInContext("({options:{auth:{persistSession:!IS_DEPLOY_PREVIEW,autoRefreshToken:!IS_DEPLOY_PREVIEW,detectSessionInUrl:!IS_DEPLOY_PREVIEW},...(IS_DEPLOY_PREVIEW?{global:{fetch:timovoPreviewFetch}}:{})}})",context);
  assert.equal(config.options.auth.persistSession,!preview,hostname);
  const direct=await vm.runInContext("timovoNetworkFetch",context)("/api/ai/chat");
  assert.equal(direct.status,preview?503:200,hostname);
