@@ -18666,7 +18666,7 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
 </style>
 
 <script id="timovo-installable-app-v1">
-(()=>{if(!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;document.body.appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
+(()=>{if(!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;(document.querySelector('footer')||document.body).appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
 </script>
 </body>
 
@@ -19055,4 +19055,35 @@ body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 })();
 </script>
 
+
+<style id="timovo-mobile-preview-polish-v1">
+/* Keep the install action in the footer instead of floating over booking controls. */
+#timovoInstallApp{
+ position:static!important;inset:auto!important;display:inline-flex!important;
+ width:auto!important;max-width:100%;margin:14px auto 0!important;
+ padding:9px 13px!important;border:1px solid rgba(201,169,110,.42)!important;
+ border-radius:999px!important;background:rgba(255,255,255,.08)!important;
+ color:#f7f5ef!important;font-size:11px!important;line-height:1.3!important;
+ box-shadow:none!important;white-space:normal!important;
+}
+footer{overflow-wrap:anywhere}
+#timovo-prelaunch-notice{
+ color:#f2f5ed!important;background:rgba(3,15,24,.9)!important;
+ border-color:rgba(198,243,106,.48)!important;
+ font-size:13px!important;line-height:1.7!important;
+}
+#timovo-prelaunch-notice strong{color:#d7f58c!important}
+main.wrap>section.panel:first-child{
+ background:#fffefa!important;color:#172433!important;
+ border:1px solid #ded9cc!important;box-shadow:0 8px 24px rgba(14,29,43,.07)!important;
+}
+main.wrap>section.panel:first-child strong{color:#10202c!important}
+main.wrap>section.panel:first-child p{color:#53616a!important;line-height:1.65!important}
+.timovo-landing-showcase .hero>small{display:block;position:relative;z-index:1;line-height:1.45;margin:0 0 4px}
+@media(max-width:600px){
+ .timovo-landing-showcase .hero{overflow:visible}
+ .timovo-landing-showcase .hero>small{letter-spacing:1.6px!important}
+ #timovo-prelaunch-notice{margin:12px 0!important;padding:13px!important}
+}
+</style>
 </html>
