@@ -44,3 +44,13 @@ assert.match(app, /cancelTrip\.disabled=true/);
 assert.match(app, /customer_cancel_assigned_booking/);
 assert.match(app, /customer_cancel_pending_booking/);
 assert.match(app, /driver_cancel_assigned_booking/);
+
+
+// Driver fare-offer submission must not be retried from a stale card when the
+// network outcome is uncertain; a fresh request list is required first.
+assert.match(app, /let offerOutcomeUncertain=false/);
+assert.match(app, /This action is locked until your requests are refreshed and the offer status is checked/);
+assert.match(app, /send\.disabled=true;\s*send\.textContent="Refresh requests"/);
+assert.match(app, /if\(isCurrent\(\)&&!offerOutcomeUncertain\)/);
+assert.match(app, /driver_submit_fare_offer_with_quote/);
+assert.match(app, /p_quote_id: quote\.quoteId/);
