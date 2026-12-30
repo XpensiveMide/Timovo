@@ -59,3 +59,18 @@ Run tests against each of the five tables and all relevant RPCs. Also test multi
 ## Explicit non-actions
 
 No production migration was applied. No Supabase project or branch was created. No production data was copied. No payout, refund, or transfer was initiated. This document is a development-branch planning artifact only.
+
+
+## Additional production grant audit — payout recipients
+
+A read-only `information_schema.role_table_grants` inspection found that `authenticated` has SELECT, REFERENCES, TRIGGER, and TRUNCATE privileges on `public.driver_payout_recipients`. No authenticated INSERT, UPDATE, or DELETE grant appeared in the result.
+
+This is a material least-privilege issue: PostgreSQL TRUNCATE is not governed by row-level security. The development branch therefore adds `20261230120000_revoke_excess_payout_recipient_table_privileges.sql`, which revokes INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, and TRIGGER from `authenticated`, leaving the existing SELECT grant in place. The intended controlled onboarding/update path must be verified through its SECURITY DEFINER RPCs and integration tests before any environment applies the migration.
+
+The other four audited financial tables showed only SELECT for `authenticated` in the same grant query. The service_role grants are expected to be privileged and must remain server-side; never expose the service-role key to clients.
+
+Staging acceptance must include:
+- Authenticated direct SELECT remains subject to RLS and active-session checks.
+- Authenticated direct INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER are denied.
+- Intended payout-recipient onboarding and update RPCs still work for the owner, reject another driver, and reject revoked sessions.
+- Server-side payout processing remains functional without exposing service-role credentials.
