@@ -22,3 +22,27 @@ for (const [name, source] of [['reconciliation', reconciliation], ['initiation',
 }
 
 console.log('Shared payout webhook definitions preserve the rejected transfer state in either migration order.');
+
+const cancellationFiles = [
+  '20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql',
+  '20261223031000_classify_assigned_trip_cancellation_actor.sql',
+];
+const cancellationSql = await Promise.all(cancellationFiles.map((file) => readFile(path.join(migrationDir, file), 'utf8')));
+const [capture, classify] = cancellationSql;
+for (const [name, source] of [['capture', capture], ['classify', classify]]) {
+  assert.match(source, /add column if not exists cancelled_by_role/i,
+    `${name} migration must establish the actor-role column before defining its trigger`);
+  assert.match(source, /old\.driver_id is not null then/i,
+    `${name} migration must retain the assigned driver when cancellation clears the current assignment`);
+  assert.match(source, /new\.cancelled_by=old\.customer_id then 'passenger'/i,
+    `${name} migration must classify passenger cancellations`);
+  assert.match(source, /new\.cancelled_by=old\.driver_id then 'driver'/i,
+    `${name} migration must classify driver cancellations`);
+  assert.match(source, /else 'unknown'/i,
+    `${name} migration must safely classify unknown cancellation actors`);
+}
+assert.equal(
+  capture.slice(capture.indexOf('create or replace function'), capture.indexOf('revoke all on function')),
+  classify.slice(classify.indexOf('create or replace function'), classify.indexOf('revoke all on function')),
+  'Both same-version migrations must install the same cancellation review trigger definition',
+);
