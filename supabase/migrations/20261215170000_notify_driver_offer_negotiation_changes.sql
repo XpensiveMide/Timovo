@@ -85,11 +85,8 @@ begin
 end;
 $$;
 
+-- The transactional dispatch notification trigger is the single source of truth.
+-- Do not recreate this legacy trigger after the earlier cleanup migration.
 drop trigger if exists trg_notify_driver_offer_changes on public.driver_offers;
-create trigger trg_notify_driver_offer_changes
-after insert or update of status, negotiation_status
-on public.driver_offers
-for each row
-execute function public.notify_driver_offer_changes();
 
 revoke all on function public.notify_driver_offer_changes() from public, anon, authenticated;
