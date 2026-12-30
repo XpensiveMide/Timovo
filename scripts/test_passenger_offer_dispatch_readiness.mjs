@@ -5,6 +5,7 @@ const root = new URL("../", import.meta.url);
 const migration = fs.readFileSync(new URL("supabase/migrations/20261230210000_require_dispatch_readiness_for_passenger_offer_summary.sql", root), "utf8");
 const app = fs.readFileSync(new URL("index.html", root), "utf8");
 const availabilityMigration = fs.readFileSync(new URL("supabase/migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql", root), "utf8");
+const dispatchNotificationMigration = fs.readFileSync(new URL("supabase/migrations/20261230170000_gate_driver_discovery_and_notifications_on_service_compliance.sql", root), "utf8");
 const carQuote = fs.readFileSync(new URL("supabase/functions/fairfare-quote/index.ts", root), "utf8");
 const motorcycleQuote = fs.readFileSync(new URL("supabase/functions/fairfare-motorcycle-quote/index.ts", root), "utf8");
 
@@ -67,6 +68,10 @@ assert.match(availabilityMigration, /'car_ride'/);
 assert.match(availabilityMigration, /'motorcycle_parcel'/);
 assert.match(availabilityMigration, /private\.timovo_service_area_dispatch_approved\(/);
 assert.match(availabilityMigration, /before update of is_available on public\.drivers/i);
+
+// Driver-facing booking notifications must preserve TIMOVO's driver-set-fare model.
+assert.match(dispatchNotificationMigration, /review the journey and set your fare/i);
+assert.doesNotMatch(dispatchNotificationMigration, /send a fare offer/i);
 
 // Quote issuance is short-lived and bound to the authenticated driver,
 // pending booking, approved vehicle, current documents and fresh presence.
