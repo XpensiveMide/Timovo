@@ -1,0 +1,29 @@
+name: TIMOVO migration version collision guard
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "scripts/check_migration_version_collisions.mjs"
+      - ".github/workflows/migration-version-collision-guard.yml"
+  push:
+    branches:
+      - product/complete-workspace-structure
+    paths:
+      - "supabase/migrations/**"
+      - "scripts/check_migration_version_collisions.mjs"
+      - ".github/workflows/migration-version-collision-guard.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  migration-version-collision-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Reject new or changed migration version collisions
+        run: node scripts/check_migration_version_collisions.mjs
