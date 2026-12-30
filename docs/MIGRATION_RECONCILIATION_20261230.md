@@ -181,6 +181,18 @@ This refines the previous summary: the nearby-driver function's session and acti
 
 The checks are based on the live function bodies and trigger catalog, not filename-only inference. No production object or data was changed.
 
+## Current production launch-readiness snapshot (read-only)
+
+A fresh production query returned:
+- Approved drivers: **0**
+- Approved vehicles: **0**
+- Service-area compliance records: **0**
+- Compliance-ready city/service modes: **0**
+- Active driver-presence records updated within 90 seconds: **0**
+- Nigerian service-city rows: **233 total, 31 active**
+
+Therefore no city/service can currently be treated as dispatch-ready, even before the missing late-December enforcement controls are repaired. The service-city list is not proof of legal or operational launch approval. Driver recruitment can proceed separately, but do not enable live rides or motorcycle parcel dispatch until verified drivers, vehicles, local compliance evidence and all server-side gates are in place.
+
 ## Schema-replay workflow scope finding
 
 Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
