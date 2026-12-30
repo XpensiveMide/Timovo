@@ -764,3 +764,19 @@ No production policy, grant, table, function, migration ledger or data was chang
 The hosted `private.timovo_session_is_active()` dependency used by the branch policy replacements is present. Read-only inspection confirmed it is SECURITY DEFINER, pins `search_path` to `pg_catalog`, returns false for missing/invalid user or session identifiers, and checks the JWT session ID against `auth.sessions` for the authenticated user. EXECUTE is granted to `authenticated`, not `anon` or `service_role`. This removes one dependency uncertainty for the policy rehearsal; it does not make the policy migrations safe to apply directly to production.
 
 Next: rehearse the complete affected-table policy set and administrator/driver access matrix in an isolated database, including interactions with existing permissive and restrictive policies. No production changes were made.
+
+
+## Live financial RLS predicate verification — 30 December 2026
+
+A direct read-only query of `pg_policies` on the linked production project verified the effective predicates for the affected financial tables against the branch remediation SQL:
+
+- `driver_payout_ledger`: both live SELECT policies currently omit `private.timovo_session_is_active()`; the live admin policy also omits the AAL2 predicate. The branch migration `20261229070000` adds both checks to the driver and admin SELECT policies.
+- `driver_payout_transfers`: the live driver SELECT policy omits active-session enforcement and no live admin SELECT policy was returned. Branch migration `20261229080000` defines active-session driver access and active-session + admin + AAL2 admin access.
+- `driver_payout_recipients`: the live driver SELECT policy omits active-session enforcement and no live admin SELECT policy was returned. Branch migration `20261229150000` defines driver active-session and admin active-session + AAL2 policies. A later branch migration `20261230110000` replaces only the driver policy; it does not itself add or remove the admin policy.
+- `driver_payment_disputes`: the live driver SELECT policy omits active-session enforcement and no live admin policy was returned. Branch migration `20261229090000` defines active-session driver reads and active-session + admin + AAL2 administrator management.
+- `driver_cancellation_compensations`: the live driver SELECT policy omits active-session enforcement. Branch migration `20261229100000` adds it.
+- `trip_refund_requests`: the live permissive passenger/admin SELECT predicate omits the active-session condition, but a separate live RESTRICTIVE ALL policy applies `private.timovo_session_is_active()` to both USING and WITH CHECK. PostgreSQL combines the restrictive condition with permissive access, so the table's SELECT path is session-gated; do not misclassify this table as lacking the effective session gate.
+
+This verifies the effective live policy text, not just the migration ledger. It also corrects the earlier broad wording: refund requests do have an effective active-session restriction through the separate restrictive policy. The five driver financial tables above still have confirmed missing active-session protections; payout ledger additionally lacks admin AAL2, while the expected direct-admin policies for transfers, recipients and disputes are absent in the live policy inventory.
+
+**Next safe step:** rehearse these exact branch policy definitions and all existing grants/policies in a disposable isolated database, then run positive and negative driver/admin/session/AAL2 access tests. Do not apply any of these migrations to production until migration-history and full policy-interaction reconciliation is complete and separately approved. No production writes, migrations, customer-row reads, payouts or payment operations were performed in this audit.
