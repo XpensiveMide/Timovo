@@ -27,3 +27,5 @@ jobs:
           node-version: 22
       - name: Reject new or changed migration version collisions
         run: node scripts/check_migration_version_collisions.mjs
+      - name: Check duplicate payout migration compatibility
+        run: node scripts/test_duplicate_transfer_migration_compatibility.mjs
