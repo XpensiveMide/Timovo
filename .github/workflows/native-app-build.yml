@@ -17,6 +17,22 @@ on:
       - 'capacitor.config.json'
       - 'www/**'
       - '.github/workflows/native-app-build.yml'
+  pull_request:
+    branches: [main, product/complete-workspace-structure]
+    paths:
+      - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'manifests.webmanifest'
+      - 'timovo-app-icon.svg'
+      - 'scripts/test_native_app_build_config.mjs'
+      - 'scripts/prepare_native_android.mjs'
+      - 'scripts/prepare_native_web_assets.mjs'
+      - 'native/android/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'www/**'
+      - '.github/workflows/native-app-build.yml'
   workflow_dispatch:
 
 permissions:
