@@ -83,21 +83,21 @@ assert.doesNotMatch(complianceAdmin,/new Map\(rows\.map\(x=>\[x\.city_id/);
 // Validate real map pins, handling limits, restricted-item acknowledgement,
 // recipient contact, and all related booking/parcel/contact records.
 const motorcycleParcelMigration=fs.readFileSync(new URL("supabase/migrations/20261230150000_require_compliance_before_motorcycle_parcel_booking.sql",root),"utf8");
-assert.match(motorcycleParcelMigration,/create or replace function public\\.customer_create_motorcycle_parcel_booking\\(/i);
-assert.match(motorcycleParcelMigration,/private\\.timovo_session_is_active\\(\\)/);
+assert.match(motorcycleParcelMigration,/create or replace function public\.customer_create_motorcycle_parcel_booking\(/i);
+assert.match(motorcycleParcelMigration,/private\.timovo_session_is_active\(\)/);
 assert.match(motorcycleParcelMigration,/Only passenger accounts can create parcel requests/);
-assert.match(motorcycleParcelMigration,/public\\.drivers/);
-assert.match(motorcycleParcelMigration,/public\\.admin_users/);
-assert.match(motorcycleParcelMigration,/public\\.service_cities/);
-assert.match(motorcycleParcelMigration,/private\\.timovo_service_area_dispatch_approved\\(p_city,p_state,'motorcycle_parcel'\\)/);
+assert.match(motorcycleParcelMigration,/public\.drivers/);
+assert.match(motorcycleParcelMigration,/public\.admin_users/);
+assert.match(motorcycleParcelMigration,/public\.service_cities/);
+assert.match(motorcycleParcelMigration,/private\.timovo_service_area_dispatch_approved\(p_city,p_state,'motorcycle_parcel'\)/);
 assert.match(motorcycleParcelMigration,/Valid pickup and destination map pins are required/);
 assert.match(motorcycleParcelMigration,/p_weight_kg>20/);
 assert.match(motorcycleParcelMigration,/p_length_cm>60/);
 assert.match(motorcycleParcelMigration,/p_declared_value_ngn>10000000/);
-assert.match(motorcycleParcelMigration,/p_restricted_items_acknowledged,false\\) is not true/);
+assert.match(motorcycleParcelMigration,/p_restricted_items_acknowledged,false\) is not true/);
 assert.match(motorcycleParcelMigration,/p_recipient_phone !~/);
-assert.match(motorcycleParcelMigration,/insert into public\\.bookings/);
-assert.match(motorcycleParcelMigration,/insert into public\\.booking_parcel_specs/);
-assert.match(motorcycleParcelMigration,/insert into public\\.booking_parcel_recipient_contacts/);
+assert.match(motorcycleParcelMigration,/insert into public\.bookings/);
+assert.match(motorcycleParcelMigration,/insert into public\.booking_parcel_specs/);
+assert.match(motorcycleParcelMigration,/insert into public\.booking_parcel_recipient_contacts/);
 
 console.log("TIMOVO launch readiness, four-market coverage, protected motorcycle parcel booking, regulatory research and authenticated passenger journey checks passed.");
