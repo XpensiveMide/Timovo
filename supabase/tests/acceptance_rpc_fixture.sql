@@ -83,7 +83,8 @@ FOR EACH ROW EXECUTE FUNCTION public.timovo_protect_accepted_booking_assignment(
 INSERT INTO public.service_cities VALUES
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Igbara-Odo','Ekiti','Nigeria',true);
 INSERT INTO auth.sessions(id,user_id) VALUES
- ('99999999-9999-4999-8999-999999999999','90000000-0000-4000-8000-000000000001');
+ ('99999999-9999-4999-8999-999999999999','90000000-0000-4000-8000-000000000001'),
+ ('88888888-8888-4888-8888-888888888888','90000000-0000-4000-8000-000000000002');
 
 INSERT INTO public.drivers(id,verification_status,is_available,operating_state,operating_city,licence_current) VALUES
  ('11111111-1111-4111-8111-111111111111','approved',true,'Ekiti','Igbara-Odo',true),
