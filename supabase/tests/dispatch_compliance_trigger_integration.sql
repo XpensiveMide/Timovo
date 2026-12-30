@@ -20,6 +20,10 @@ CREATE TABLE public.vehicles(
 );
 CREATE FUNCTION public.vehicle_has_current_documents(p_vehicle_id uuid)
 RETURNS boolean LANGUAGE sql STABLE AS $function$ SELECT true $function$;
+CREATE FUNCTION public.driver_has_current_license(p_driver_id uuid)
+RETURNS boolean LANGUAGE sql STABLE AS $function$ SELECT true $function$;
+CREATE TABLE public.driver_presence(driver_id uuid,updated_at timestamptz,latitude double precision,longitude double precision);
+CREATE TABLE public.notifications(user_id uuid,booking_id uuid,notification_type text,title text,body text);
 -- Controlled fixture lets the test revoke and restore a city's evidence.
 CREATE TABLE public.test_service_compliance(city_id uuid REFERENCES public.service_cities(id),service_mode text NOT NULL,ready boolean NOT NULL DEFAULT false,PRIMARY KEY(city_id,service_mode));
 CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
@@ -59,6 +63,20 @@ BEGIN
 END
 $test$;
 
+-- New-booking notifications must also remain silent while the service is unapproved.
+INSERT INTO public.driver_presence(driver_id,updated_at,latitude,longitude)
+VALUES ('40000000-0000-4000-8000-000000000011',now(),6.6,4.9);
+INSERT INTO public.bookings(id,status,service_type,vehicle_type,city,state,customer_id)
+VALUES ('20000000-0000-4000-8000-000000000011','pending','ride','car','Ado Ekiti','Ekiti',
+        '60000000-0000-4000-8000-000000000011');
+DO $notification_denied$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.notifications WHERE booking_id='20000000-0000-4000-8000-000000000011') THEN
+    RAISE EXCEPTION 'Unapproved service generated a driver dispatch notification';
+  END IF;
+END
+$notification_denied$;
+
 -- Driver availability must be denied before the matching city/service evidence exists.
 DO $driver_online_denied$
 BEGIN
@@ -89,6 +107,18 @@ BEGIN
   END IF;
 END
 $driver_online_allowed$;
+
+INSERT INTO public.bookings(id,status,service_type,vehicle_type,city,state,customer_id)
+VALUES ('20000000-0000-4000-8000-000000000012','pending','ride','car','Ado Ekiti','Ekiti',
+        '60000000-0000-4000-8000-000000000012');
+DO $notification_allowed$
+BEGIN
+  IF (SELECT count(*) FROM public.notifications WHERE booking_id='20000000-0000-4000-8000-000000000012'
+      AND notification_type='driver_new_booking_request') <> 1 THEN
+    RAISE EXCEPTION 'Approved service did not notify the eligible nearby driver';
+  END IF;
+END
+$notification_allowed$;
 
 INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state)
 VALUES ('20000000-0000-4000-8000-000000000002',
