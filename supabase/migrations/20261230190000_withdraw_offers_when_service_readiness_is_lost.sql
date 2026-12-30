@@ -31,11 +31,11 @@ begin
     return new;
   end if;
 
-  if tg_table_name = 'service_cities' and new.is_active is true then
-    return new;
-  end if;
-
-  if tg_table_name = 'service_area_compliance' then
+  if tg_table_name = 'service_cities' then
+    if new.is_active is true then
+      return new;
+    end if;
+  elsif tg_table_name = 'service_area_compliance' then
     v_ready := private.timovo_service_area_dispatch_approved(v_city,v_state,v_mode);
     if v_ready then
       return new;
