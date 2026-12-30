@@ -25,7 +25,7 @@ assert.match(notificationGate,/revoke all on function public\.notify_dispatch_re
 
 assert.match(notificationGate,/if exists \(select 1 from pg_catalog\.pg_roles where rolname=.anon.\)/i);
 assert.match(notificationGate,/rolname=.authenticated./i);
-assert.match(notificationGate,/exception when others then[\s\\S]*?TIMOVO driver booking notifications could not be saved/i);
+assert.match(notificationGate,/exception when others then[\\s\\S]*?TIMOVO driver booking notifications could not be saved/i);
 
 const offlineOnRevocation=fs.readFileSync(new URL("supabase/migrations/20261231002000_offline_drivers_when_service_compliance_is_revoked.sql",root),"utf8");
 assert.match(offlineOnRevocation,/create or replace function private\.timovo_offline_drivers_without_compliant_service/i);
