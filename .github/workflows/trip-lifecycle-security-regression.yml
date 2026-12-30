@@ -5,6 +5,10 @@ on:
     paths:
       - "index.html"
       - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
+      - "supabase/migrations/20261216043026_strict_driver_quote_acceptance_and_notifications.sql"
+      - "supabase/migrations/20261223015100_fairfare_quote_enforced_offer_rpc.sql"
+      - "supabase/migrations/20261223021500_require_fairfare_quote_for_driver_offers.sql"
+      - "supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql"
       - "supabase/tests/check_trip_lifecycle_security.py"
       - "supabase/tests/trip_lifecycle_fixture.sql"
       - "supabase/tests/dispatch_compliance_trigger_integration.sql"
