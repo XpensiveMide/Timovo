@@ -10633,15 +10633,19 @@ async function loadBookingsInternal(loadId){
         if(!confirmOffer)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
         let assignmentConfirmed=false;
+        let acceptanceMustStayLocked=false;
         try{
           const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(!isBookingActionCurrent())return;
           if(acceptError){
+            acceptanceMustStayLocked=true;
+            accept.disabled=true;
+            accept.textContent="Refresh bookings";
             const detail=String(acceptError.message||"").toLowerCase();
-            const lostRace=detail.includes("no longer available")||detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
+            const lostRace=detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
             message("bookingMessage",lostRace
-              ?"This booking or offer has just changed, possibly because another driver was assigned. Refresh My bookings to see the confirmed result."
-              :"We could not accept this offer. Refresh My bookings to check its current status before trying again.");
+              ?"This booking or offer has changed and can no longer be accepted from this screen. Refresh My bookings to see its current status."
+              :"We could not confirm acceptance. This offer is locked until My bookings is refreshed and its current status is checked.");
             try{await loadBookings();}catch(_){}
             return;
           }
@@ -10654,12 +10658,17 @@ async function loadBookingsInternal(loadId){
           }
         }catch(error){
           if(!isBookingActionCurrent())return;
+          if(!assignmentConfirmed){
+            acceptanceMustStayLocked=true;
+            accept.disabled=true;
+            accept.textContent="Refresh bookings";
+          }
           message("bookingMessage",assignmentConfirmed
             ?"Your driver assignment was confirmed. Refresh My bookings to load the latest trip details."
-            :"We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
+            :"We couldn't confirm the result. This offer is locked until My bookings is refreshed; don't submit acceptance again yet.");
           if(!assignmentConfirmed){try{await loadBookings();}catch(_){}}
         }finally{
-          if(isBookingActionCurrent()&&!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
+          if(isBookingActionCurrent()&&!assignmentConfirmed&&!acceptanceMustStayLocked){accept.disabled=false;accept.textContent=acceptLabel;}
         }
       };
       card.appendChild(accept);
