@@ -33,6 +33,23 @@ RETURNS boolean LANGUAGE sql STABLE AS $function$ SELECT true $function$;
 CREATE FUNCTION public.driver_has_current_license(p_driver_id uuid)
 RETURNS boolean LANGUAGE sql STABLE AS $function$ SELECT true $function$;
 CREATE TABLE public.driver_presence(driver_id uuid,updated_at timestamptz,latitude double precision,longitude double precision);
+-- Mirror the hosted driver-offline cleanup trigger used by production.
+CREATE FUNCTION public.clear_driver_presence_when_unavailable()
+RETURNS trigger LANGUAGE plpgsql AS $function$
+BEGIN
+  IF NEW.is_available IS DISTINCT FROM true
+     OR NEW.verification_status IS DISTINCT FROM 'approved' THEN
+    DELETE FROM public.driver_presence WHERE driver_id=NEW.id;
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER trg_clear_driver_presence_when_unavailable
+AFTER UPDATE OF is_available,verification_status ON public.drivers
+FOR EACH ROW
+WHEN (OLD.is_available IS DISTINCT FROM NEW.is_available
+   OR OLD.verification_status IS DISTINCT FROM NEW.verification_status)
+EXECUTE FUNCTION public.clear_driver_presence_when_unavailable();
 CREATE TABLE public.notifications(user_id uuid,booking_id uuid,notification_type text,title text,body text);
 CREATE FUNCTION public.test_fail_one_driver_notification()
 RETURNS trigger LANGUAGE plpgsql AS $function$
