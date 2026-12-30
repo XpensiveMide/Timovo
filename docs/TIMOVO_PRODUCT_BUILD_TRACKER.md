@@ -757,3 +757,10 @@ A further read-only comparison inspected the live `pg_policies` definitions for 
 The corresponding branch migrations were read and their intended predicates checked. This is a concrete production security gap, not merely a migration timestamp/name mismatch. It is still **not** permission to apply those migrations: first verify dependencies, grants, function availability, policy interactions and the complete affected-table policy set in an isolated disposable database.
 
 No production policy, grant, table, function, migration ledger or data was changed. No migration was applied. Financial direct-table reads remain a release blocker until a rehearsed and approved forward-only remediation is available.
+
+
+### Financial-policy remediation prerequisite check — 30 December 2026
+
+The hosted `private.timovo_session_is_active()` dependency used by the branch policy replacements is present. Read-only inspection confirmed it is SECURITY DEFINER, pins `search_path` to `pg_catalog`, returns false for missing/invalid user or session identifiers, and checks the JWT session ID against `auth.sessions` for the authenticated user. EXECUTE is granted to `authenticated`, not `anon` or `service_role`. This removes one dependency uncertainty for the policy rehearsal; it does not make the policy migrations safe to apply directly to production.
+
+Next: rehearse the complete affected-table policy set and administrator/driver access matrix in an isolated database, including interactions with existing permissive and restrictive policies. No production changes were made.
