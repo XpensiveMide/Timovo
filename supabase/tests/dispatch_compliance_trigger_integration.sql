@@ -25,16 +25,17 @@ RETURNS boolean LANGUAGE sql STABLE AS $function$ SELECT true $function$;
 CREATE TABLE public.driver_presence(driver_id uuid,updated_at timestamptz,latitude double precision,longitude double precision);
 CREATE TABLE public.notifications(user_id uuid,booking_id uuid,notification_type text,title text,body text);
 -- Controlled fixture lets the test revoke and restore a city's evidence.
-CREATE TABLE public.test_service_compliance(city_id uuid REFERENCES public.service_cities(id),service_mode text NOT NULL,ready boolean NOT NULL DEFAULT false,PRIMARY KEY(city_id,service_mode));
+CREATE TABLE public.service_area_compliance(service_city_id uuid REFERENCES public.service_cities(id),service_mode text NOT NULL,ready boolean NOT NULL DEFAULT false,PRIMARY KEY(service_city_id,service_mode));
 CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
 RETURNS jsonb LANGUAGE sql STABLE AS $function$
-  SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.test_service_compliance WHERE city_id=p_city_id AND service_mode=p_service_mode),false))
+  SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.service_area_compliance WHERE city_id=p_city_id AND service_mode=p_service_mode),false))
 $function$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
 INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
 \ir ../migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql
 \ir ../migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql
 \ir ../migrations/20261231001000_gate_new_booking_notifications_on_service_compliance.sql
+\ir ../migrations/20261231002000_offline_drivers_when_service_compliance_is_revoked.sql
 CREATE TRIGGER test_notify_dispatch_ready_drivers_of_new_booking AFTER INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.notify_dispatch_ready_drivers_of_new_booking();
 INSERT INTO public.drivers(id,is_available,operating_state,operating_city)
 VALUES ('40000000-0000-4000-8000-000000000011',false,'Ekiti','Ado Ekiti');
@@ -99,7 +100,7 @@ $driver_online_denied$;
 
 -- The same city may lose approval after assignment. The final trip-start
 -- transition must recheck evidence and fail closed until it is restored.
-INSERT INTO public.test_service_compliance(city_id,service_mode,ready)
+INSERT INTO public.service_area_compliance(service_city_id,service_mode,ready)
 VALUES ('10000000-0000-4000-8000-000000000001','car_ride',true);
 UPDATE public.drivers SET is_available=true
 WHERE id='40000000-0000-4000-8000-000000000011';
@@ -110,6 +111,21 @@ BEGIN
   END IF;
 END
 $driver_online_allowed$;
+
+-- Revoking car-ride evidence immediately takes an already-online car driver offline.
+UPDATE public.service_area_compliance SET ready=false
+WHERE service_city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
+DO $car_driver_offline_after_revocation$
+BEGIN
+  IF (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000011') THEN
+    RAISE EXCEPTION 'Driver remained online after car-ride compliance was revoked';
+  END IF;
+END
+$car_driver_offline_after_revocation$;
+UPDATE public.service_area_compliance SET ready=true
+WHERE service_city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
+UPDATE public.drivers SET is_available=true
+WHERE id='40000000-0000-4000-8000-000000000011';
 
 INSERT INTO public.bookings(id,status,service_type,vehicle_type,city,state,customer_id)
 VALUES ('20000000-0000-4000-8000-000000000012','pending','ride','car','Ado Ekiti','Ekiti',
@@ -129,8 +145,8 @@ VALUES ('20000000-0000-4000-8000-000000000002',
         '50000000-0000-4000-8000-000000000001',
         'arrived','ride','car','Ado Ekiti','Ekiti');
 \ir ../migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql
-UPDATE public.test_service_compliance SET ready=false
-WHERE city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
+UPDATE public.service_area_compliance SET ready=false
+WHERE service_city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
 DO $trip_start_compliance$
 BEGIN
   BEGIN
@@ -146,8 +162,8 @@ BEGIN
   END IF;
 END
 $trip_start_compliance$;
-UPDATE public.test_service_compliance SET ready=true
-WHERE city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
+UPDATE public.service_area_compliance SET ready=true
+WHERE service_city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
 UPDATE public.bookings SET status='in_progress'
 WHERE id='20000000-0000-4000-8000-000000000002';
 DO $trip_start_allowed$
@@ -194,7 +210,7 @@ BEGIN
 END
 $motorcycle_online_requires_own_mode$;
 
-INSERT INTO public.test_service_compliance(city_id,service_mode,ready)
+INSERT INTO public.service_area_compliance(service_city_id,service_mode,ready)
 VALUES ('10000000-0000-4000-8000-000000000001','motorcycle_parcel',true);
 UPDATE public.bookings SET status='in_progress'
 WHERE id='20000000-0000-4000-8000-000000000003';
@@ -217,7 +233,7 @@ END
 $parcel_mode_allowed$;
 
 -- Revocation must not strand a trip already in progress.
-UPDATE public.test_service_compliance SET ready=false;
+UPDATE public.service_area_compliance SET ready=false;
 UPDATE public.service_cities SET is_active=false
 WHERE id='10000000-0000-4000-8000-000000000001';
 UPDATE public.bookings SET status='completed'
