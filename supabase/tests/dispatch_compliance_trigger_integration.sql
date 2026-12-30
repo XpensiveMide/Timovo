@@ -289,6 +289,19 @@ $motorcycle_online_allowed$;
 -- Moving compliance evidence must reconcile both the old and new city.
 INSERT INTO public.service_cities(id,country,city,state,is_active)
 VALUES ('10000000-0000-4000-8000-000000000002','Nigeria','Ibadan','Oyo',true);
+UPDATE public.drivers SET operating_city='Ibadan',operating_state='Oyo'
+WHERE id='40000000-0000-4000-8000-000000000011';
+DO $driver_city_change_offlines_driver$
+BEGIN
+  IF (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000011') THEN
+    RAISE EXCEPTION 'Driver remained online after moving to a city without car-ride approval';
+  END IF;
+END
+$driver_city_change_offlines_driver$;
+UPDATE public.drivers SET operating_city='Ado Ekiti',operating_state='Ekiti'
+WHERE id='40000000-0000-4000-8000-000000000011';
+UPDATE public.drivers SET is_available=true
+WHERE id='40000000-0000-4000-8000-000000000011';
 UPDATE public.service_area_compliance
 SET service_city_id='10000000-0000-4000-8000-000000000002'
 WHERE service_city_id='10000000-0000-4000-8000-000000000001'
