@@ -266,3 +266,10 @@ The web app uses the native service on Android and browser geolocation on ordina
 The Android build workflow now prepares a local web bundle, generates the Capacitor project, copies/registers the native plugin, applies manifest permissions/service declaration, runs static security-contract checks, syncs Capacitor, and builds a debug APK. The malformed literal newline sequence in the previous workflow path filter was replaced with valid YAML.
 
 Release caveats: this is a first native implementation and has not yet been compiled by CI or exercised on physical Android hardware. Test Android 10–15, permission denial/revocation, battery saver/doze, app swipe-away/process kill, network loss/recovery, access-token expiry/refresh, session takeover, and stop-sharing. Android OEM battery managers may still terminate foreground services. Google Play foreground-location policy and disclosure requirements must be reviewed before public distribution. No production web deployment or database change was made.
+
+
+### Native location session isolation follow-up
+
+Each queued Android location write now captures the exact Supabase URL, publishable key, access token and driver ID that were active when that GPS fix was received. A later account switch or token refresh cannot relabel a queued coordinate with a different driver's ID. A write from an old session cannot update the new session's watchdog success timestamp or stop the new session's service on an old-token rejection. The last confirmed write timestamp is volatile across the network worker and service watchdog.
+
+The production `driver_presence` catalog was also checked read-only: `driver_id` is the primary key, so the service's `on_conflict=driver_id` upsert targets the actual unique constraint. No production data was modified.
