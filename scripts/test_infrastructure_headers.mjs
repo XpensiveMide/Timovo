@@ -25,6 +25,10 @@ console.log("TIMOVO infrastructure headers and service-worker cache checks passe
  
 // Execute the production client bootstrap with mocked dependencies; never contact a backend.
 const app=fs.readFileSync(new URL("index.html",root),"utf8");
+const tripShare=fs.readFileSync(new URL("trip-share.html",root),"utf8");
+assert.match(tripShare,/const IS_DEPLOY_PREVIEW=location\.hostname\.startsWith\("deploy-preview-"\)/);
+assert.match(tripShare,/if\(IS_DEPLOY_PREVIEW\)return \{data:null,error:new Error\("TIMOVO visual preview: backend access is disabled\."\)\};/);
+assert.ok(tripShare.indexOf("if(IS_DEPLOY_PREVIEW)return")<tripShare.indexOf("await fetch(SUPABASE_URL+"));
 const start=app.indexOf("const SUPABASE_URL =");
 const end=app.indexOf('if(!IS_DEPLOY_PREVIEW&&window.Capacitor',start);
 assert.ok(start>=0&&end>start,"Supabase bootstrap boundaries must exist");
