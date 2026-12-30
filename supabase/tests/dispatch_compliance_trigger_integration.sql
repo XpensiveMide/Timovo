@@ -126,6 +126,21 @@ INSERT INTO public.service_area_compliance(service_city_id,service_mode,ready)
 VALUES ('10000000-0000-4000-8000-000000000001','car_ride',true);
 UPDATE public.drivers SET is_available=true
 WHERE id='40000000-0000-4000-8000-000000000011';
+
+-- An already-assigned trip must retain live location while compliance changes.
+INSERT INTO public.drivers(id,is_available,operating_state,operating_city)
+VALUES ('40000000-0000-4000-8000-000000000014',false,'Ekiti','Ado Ekiti');
+INSERT INTO public.vehicles(id,driver_id,verification_status,vehicle_type)
+VALUES ('50000000-0000-4000-8000-000000000014',
+        '40000000-0000-4000-8000-000000000014','approved','car');
+INSERT INTO public.driver_presence(driver_id,updated_at,latitude,longitude)
+VALUES ('40000000-0000-4000-8000-000000000014',now(),6.6,4.9);
+UPDATE public.drivers SET is_available=true
+WHERE id='40000000-0000-4000-8000-000000000014';
+INSERT INTO public.bookings(id,driver_id,status,service_type,vehicle_type,city,state,customer_id)
+VALUES ('20000000-0000-4000-8000-000000000014',
+        '40000000-0000-4000-8000-000000000014','in_progress','ride','car','Ado Ekiti','Ekiti',
+        '60000000-0000-4000-8000-000000000014');
 DO $driver_online_allowed$
 BEGIN
   IF NOT (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000011') THEN
@@ -144,6 +159,16 @@ BEGIN
   END IF;
 END
 $car_driver_offline_after_revocation$;
+DO $active_trip_presence_preserved$
+BEGIN
+  IF NOT (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000014') THEN
+    RAISE EXCEPTION 'Compliance revocation interrupted an active-trip driver availability state';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.driver_presence WHERE driver_id='40000000-0000-4000-8000-000000000014') THEN
+    RAISE EXCEPTION 'Compliance revocation cleared live location during an active trip';
+  END IF;
+END
+$active_trip_presence_preserved$;
 UPDATE public.service_area_compliance SET ready=true
 WHERE service_city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
 UPDATE public.drivers SET is_available=true
@@ -300,13 +325,31 @@ UPDATE public.service_cities SET is_active=false
 WHERE id='10000000-0000-4000-8000-000000000001';
 DO $city_deactivation_offlines_drivers$
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.drivers WHERE is_available IS TRUE) THEN
-    RAISE EXCEPTION 'Drivers remained online after their service city was deactivated';
+  IF EXISTS (
+    SELECT 1 FROM public.drivers d
+    WHERE d.is_available IS TRUE
+      AND NOT EXISTS (SELECT 1 FROM public.bookings b WHERE b.driver_id=d.id AND b.status IN ('accepted','arrived','in_progress'))
+  ) THEN
+    RAISE EXCEPTION 'A driver without an active trip remained online after city deactivation';
+  END IF;
+  IF NOT (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000014') THEN
+    RAISE EXCEPTION 'City deactivation interrupted an active-trip driver';
   END IF;
 END
 $city_deactivation_offlines_drivers$;
 UPDATE public.bookings SET status='completed'
 WHERE id IN ('20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003');
+SELECT private.timovo_offline_drivers_without_compliant_service('Ado Ekiti','Ekiti');
+DO $active_trip_offline_after_completion$
+BEGIN
+  IF (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000014') THEN
+    RAISE EXCEPTION 'Driver remained online after active trip ended in an unapproved city';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.driver_presence WHERE driver_id='40000000-0000-4000-8000-000000000014') THEN
+    RAISE EXCEPTION 'Driver presence was not cleared after trip completion and compliance revocation';
+  END IF;
+END
+$active_trip_offline_after_completion$;
 DO $completion_after_revocation$
 BEGIN
   IF EXISTS (
