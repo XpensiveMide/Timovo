@@ -39,8 +39,10 @@ INSERT INTO public.driver_payment_disputes(id,booking_id,driver_id,issue_type,de
 -- Only the owner SELECT and MFA-protected admin ALL policies may grant
 -- financial visibility. PUBLIC and inherited roles are included.
 DO $policy_contract$
-DECLARE n integer;
+DECLARE n integer; rls_enabled boolean;
 BEGIN
+ SELECT c.relrowsecurity INTO rls_enabled FROM pg_class c JOIN pg_namespace ns ON ns.oid=c.relnamespace WHERE ns.nspname='public' AND c.relname='driver_payment_disputes';
+ IF coalesce(rls_enabled,false)=false THEN RAISE EXCEPTION 'RLS disabled on driver_payment_disputes'; END IF;
  SELECT count(*) INTO n FROM pg_policies
  WHERE schemaname='public' AND tablename='driver_payment_disputes'
    AND permissive='PERMISSIVE' AND cmd IN ('ALL','SELECT')
