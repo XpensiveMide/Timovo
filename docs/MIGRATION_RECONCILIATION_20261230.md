@@ -132,6 +132,38 @@ The production migration registry currently ends at `20261223065554`; these late
 
 **Release implication:** per-market readiness details, expiry-aware compliance validation, and active-session/MFA protections for direct financial-table reads must be verified in an isolated environment before launch. No production change was made during this audit.
 
+## Further late-December production verification: finance and dispatch gates
+
+A second catalog audit checked the 29–31 December migrations against production function definitions, triggers, policies, table privileges and columns. The following controls are **not present in production**:
+
+### Financial security and payout integrity
+- Cancellation-compensation direct SELECT policy does not require an active TIMOVO session.
+- Refund-request direct SELECT policy does not require an active session for passengers or administrators (the administrator AAL2 check exists, but the session check is missing).
+- The append-only private refund audit table and its write trigger are absent.
+- Payout-transfer state-transition guard function/trigger is absent.
+- The immutable recipient-code snapshot column is absent.
+- The live payout-claim RPC does not contain the newer payment/refund/FairFare revalidation or recipient snapshot logic.
+- Payout-recipient SELECT policy does not require an active session.
+- Authenticated still has TRUNCATE privilege on `public.driver_payout_recipients`; the migration intended to revoke it is not represented.
+- Refund submission/decision/list/claim RPCs do check active sessions, but the refund claim still lacks the newer booking -> payment -> refund lock-order implementation.
+- Route-quota RPC does not enforce an active session.
+- Scheduled reminder SECURITY DEFINER function still has default execute ACL, rather than the explicit client-role revocation.
+
+### Driver and service readiness
+- Driver availability has no additional trigger enforcing the matching city's compliance approval at the online boundary (the RPC does check licence/current vehicle documents).
+- Trip start has no final service-area compliance trigger.
+- Safety-document submission serialization and superseded vehicle-document approval triggers are absent.
+- Motorcycle parcel booking RPC does not contain the newer service-area compliance gate.
+- Driver discovery/notification, offer creation, passenger offer summary, stale offer withdrawal, driver-offline reconciliation and parcel pickup revalidation controls from the remaining late-December migrations are not yet verified as present; several corresponding trigger/function objects are absent from production.
+
+### What is already present
+- Passenger refund request, admin refund list/decision, and refund submission claim RPCs each enforce an active TIMOVO session.
+- The trip-earnings payout snapshot check constraint exists.
+- Driver availability RPC already requires a current driver licence and at least one approved vehicle with current documents.
+- The production nearby-driver function already excludes drivers with active trips and requires an active TIMOVO session (verified in the earlier audit).
+
+These are read-only production catalog findings. They do not authorize a live patch. Because the latest production migration registry ends at `20261223065554`, the 29–31 December controls must be reconciled and tested in an isolated database before any controlled release. In particular, do not initiate live transfers or refunds while payout claim hardening remains unverified.
+
 ## Schema-replay workflow scope finding
 
 Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
