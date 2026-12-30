@@ -34,6 +34,18 @@ CREATE FUNCTION public.driver_has_current_license(p_driver_id uuid)
 RETURNS boolean LANGUAGE sql STABLE AS $function$ SELECT true $function$;
 CREATE TABLE public.driver_presence(driver_id uuid,updated_at timestamptz,latitude double precision,longitude double precision);
 CREATE TABLE public.notifications(user_id uuid,booking_id uuid,notification_type text,title text,body text);
+CREATE FUNCTION public.test_fail_one_driver_notification()
+RETURNS trigger LANGUAGE plpgsql AS $function$
+BEGIN
+  IF NEW.booking_id='20000000-0000-4000-8000-000000000013' THEN
+    RAISE EXCEPTION 'Simulated notification persistence outage';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER test_fail_one_driver_notification
+BEFORE INSERT ON public.notifications
+FOR EACH ROW EXECUTE FUNCTION public.test_fail_one_driver_notification();
 -- Controlled fixture lets the test revoke and restore a city's evidence.
 CREATE TABLE public.service_area_compliance(service_city_id uuid REFERENCES public.service_cities(id),service_mode text NOT NULL,ready boolean NOT NULL DEFAULT false,PRIMARY KEY(service_city_id,service_mode));
 CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
@@ -148,6 +160,21 @@ BEGIN
   END IF;
 END
 $notification_allowed$;
+
+-- Notification storage failure must not roll back a valid passenger booking.
+INSERT INTO public.bookings(id,status,service_type,vehicle_type,city,state,customer_id)
+VALUES ('20000000-0000-4000-8000-000000000013','pending','ride','car','Ado Ekiti','Ekiti',
+        '60000000-0000-4000-8000-000000000013');
+DO $booking_survives_notification_failure$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.bookings WHERE id='20000000-0000-4000-8000-000000000013') THEN
+    RAISE EXCEPTION 'Notification failure incorrectly prevented passenger booking creation';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.notifications WHERE booking_id='20000000-0000-4000-8000-000000000013') THEN
+    RAISE EXCEPTION 'Failed notification unexpectedly persisted';
+  END IF;
+END
+$booking_survives_notification_failure$;
 
 INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state)
 VALUES ('20000000-0000-4000-8000-000000000002',
