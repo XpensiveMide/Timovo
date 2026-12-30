@@ -135,7 +135,7 @@ public class TimovoDriverLocationService extends Service implements LocationList
         long age = now - location.getTime();
         if (age < -30000L || age > MAX_FIX_AGE_MS || !location.hasAccuracy() ||
             location.getAccuracy() <= 0f || location.getAccuracy() > MAX_ACCURACY_M ||
-            !Double.isFinite(location.getLatitude()) || !Double.isFinite(location.getLongitude()) ||
+            Double.isNaN(location.getLatitude()) || Double.isInfinite(location.getLatitude()) || Double.isNaN(location.getLongitude()) || Double.isInfinite(location.getLongitude()) ||
             Math.abs(location.getLatitude()) > 90d || Math.abs(location.getLongitude()) > 180d) return;
         if (now - lastWriteAttemptAtMs < MIN_WRITE_MS) return;
         lastWriteAttemptAtMs = now;
@@ -228,7 +228,7 @@ public class TimovoDriverLocationService extends Service implements LocationList
             (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0) | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
-        builder.setSmallIcon(getApplicationInfo().icon)
+        builder.setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("TIMOVO driver location")
             .setContentText(message)
             .setOngoing(true)
