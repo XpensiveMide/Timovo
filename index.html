@@ -10734,13 +10734,14 @@ async function loadBookingsInternal(loadId){
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
         if(!isBookingActionCurrent())return;
-        if(cancelError){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status before trying again.");return;}
+        if(cancelError){cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings";message("bookingMessage","We could not confirm the cancellation. This action is locked until My bookings is refreshed and the trip status is checked.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Trip cancelled. The driver has been notified.");
         await loadBookings();
       }catch(error){
         if(!isBookingActionCurrent())return;
-        cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the trip status before trying again.");
+        cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked until My bookings is refreshed and the trip status is checked.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancelAssigned);
@@ -10757,13 +10758,14 @@ async function loadBookingsInternal(loadId){
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
         if(!isBookingActionCurrent())return;
-        if(cancelError){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the booking status before trying again.");return;}
+        if(cancelError){cancel.disabled=true;cancel.textContent="Refresh bookings";message("bookingMessage","We could not confirm the cancellation. This action is locked until My bookings is refreshed and the booking status is checked.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Your booking request has been cancelled.");
         await loadBookings();
       }catch(error){
         if(!isBookingActionCurrent())return;
-        cancel.disabled=false;cancel.textContent="Cancel booking";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the status before trying again.");
+        cancel.disabled=true;cancel.textContent="Refresh bookings";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked until My bookings is refreshed and the booking status is checked.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancel);
@@ -12539,7 +12541,9 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
           if(!isCurrent())return;
           if(cancelError){
-            statusMessage("Cancellation could not be confirmed. Refresh active trips and check the booking status before trying again.");
+            cancelTrip.disabled=true;
+            cancelTrip.textContent="Refresh active trips";
+            statusMessage("Cancellation could not be confirmed. This action is locked until active trips are refreshed and the booking status is checked.");
             await loadDriverActiveTrips();
             return;
           }
@@ -12551,7 +12555,8 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           statusMessage("We couldn't confirm cancellation. Refresh active trips before trying again.");
           try{await loadDriverActiveTrips();}catch{}
         }finally{
-          if(isCurrent()&&cancelTrip.isConnected)cancelTrip.disabled=false;
+          // Keep uncertain cancellation submissions locked; only a refreshed trip
+          // card may offer another cancellation action.
         }
       };
       card.appendChild(cancelTrip);
