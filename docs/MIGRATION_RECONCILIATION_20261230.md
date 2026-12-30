@@ -54,6 +54,26 @@ A fresh read-only comparison was run against the production Supabase migration r
 
 This is an exact normalized-name comparison, not a schema-diff result and not proof that all 55 effects are absent from production. Some entries may be represented by differently named production migrations, merged migrations, or later corrective migrations. Each must be resolved by comparing SQL effects and current catalog definitions before any replay decision. The earlier 39-file figure was only the late-December subset, not the full unmatched set.
 
+## Critical migration-version collision finding
+
+A filename audit of all 246 development-branch SQL migrations found **13 duplicate 14-digit migration version groups affecting 31 files**. Supabase migration versions are derived from the numeric filename prefix, so multiple files sharing the same prefix cannot be treated as an unambiguous ordered migration history. The colliding groups are:
+
+- `20261214120000`: `harden_intercity_booking_routes.sql`, `move_vehicle_storage_upload_guard_into_private_schema.sql`, `prevent_duplicate_open_paystack_attempts.sql`
+- `20261214130000`: `enforce_scheduled_dispatch_window_during_negotiation.sql`, `fix_refund_selection_after_failed_retry.sql`, `optimize_verified_driver_discovery_indexes.sql`
+- `20261214133000`: `index_support_and_refund_foreign_keys.sql`, `require_fresh_driver_presence_for_dispatch.sql`
+- `20261214140000`: `enforce_one_active_trip_per_driver.sql`, `remove_duplicate_driver_offer_notifications.sql`, `restrict_internal_verification_helpers.sql`
+- `20261214150000`: `exclude_busy_drivers_from_nearby_matching.sql`, `prevent_approval_of_superseded_driver_documents.sql`, `throttle_driver_trip_location_writes.sql`
+- `20261214160000`: `harden_admin_safety_report_review_concurrency.sql`, `queue_refund_for_payment_after_cancellation.sql`, `revalidate_driver_eligibility_when_countering_fares.sql`
+- `20261214170000`: `bound_driver_and_passenger_fares_to_supported_ngn_range.sql`, `prefer_captured_payment_in_driver_trip_summary.sql`
+- `20261215170000`: `add_transactional_dispatch_offer_notifications.sql`, `notify_driver_offer_negotiation_changes.sql`
+- `20261223031000`: `capture_assigned_driver_cancellation_when_assignment_cleared.sql`, `classify_assigned_trip_cancellation_actor.sql`
+- `20261223032000`: `normalize_driver_cancellation_actor_classification.sql`, `require_admin_mfa_for_driver_protection_reviews.sql`
+- `20261223040500`: `fairfare_readiness_fuel_coverage_gaps.sql`, `fix_declined_compensation_amount.sql`
+- `20261223043500`: `reconcile_reversed_driver_transfers.sql`, `support_case_audit_and_admin_triage.sql`
+- `20261223045500`: `driver_payout_transfer_initiation_claim.sql`, `fairfare_motorcycle_parcel_cost_components.sql`
+
+This is a release-blocking repository migration-history defect until resolved. Do not run a full Supabase CLI migration replay or attempt `db push` with these collisions. Do not resolve by casually renaming files: first establish intended dependency/order, inspect whether each effect is already in production, and choose unique version prefixes in a controlled migration-history repair. Any renaming of migrations already recorded in a deployed environment needs a deliberate baseline/registry reconciliation plan. Production remains untouched.
+
 ## Schema-replay workflow scope finding
 
 Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
