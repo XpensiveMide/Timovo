@@ -43,7 +43,6 @@ BEGIN
  v_existing := public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000001');
  IF v_existing->>'action'<>'reconcile' OR v_existing->>'request_status'<>'processing' THEN RAISE EXCEPTION 'Existing provider ID must be lookup-only: %',v_existing; END IF;
  IF v_existing->>'refund_reference'<>'TIMOVO_REFUND_00000000000000000000000000000001' THEN RAISE EXCEPTION 'Stable reference missing: %',v_existing; END IF;
- IF (SELECT provider_refund_id FROM public.trip_refund_requests WHERE id='00000000-0000-0000-0000-000000000001')<>'paystack-refund-existing-1' THEN RAISE EXCEPTION 'Existing provider refund ID was overwritten'; END IF;
  v_reference := public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000003');
  IF v_reference->>'action'<>'reconcile' THEN RAISE EXCEPTION 'Existing provider reference/status must be lookup-only: %',v_reference; END IF;
  v_first := public.admin_claim_trip_refund_submission('00000000-0000-0000-0000-000000000002');
@@ -62,4 +61,7 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $auth_guards$;
 RESET ROLE;
+DO $ BEGIN
+ IF (SELECT provider_refund_id FROM public.trip_refund_requests WHERE id='00000000-0000-0000-0000-000000000001')<>'paystack-refund-existing-1' THEN RAISE EXCEPTION 'Existing provider refund ID was overwritten'; END IF;
+END $;
 SELECT 'PASS: pre-existing provider identity never receives a second submission claim' AS test_result;
