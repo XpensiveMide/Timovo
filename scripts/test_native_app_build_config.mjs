@@ -15,4 +15,14 @@ assert.ok(!/^  ios:/m.test(workflow),'iOS builds must remain paused until explic
 assert.ok(!workflow.includes('iphonesimulator'));
 assert.ok(!workflow.includes('xcodebuild'));
 assert.ok(workflow.includes('upload-artifact@v4'));
-console.log('TIMOVO Android-only native build configuration checks passed.');
+
+const webApp=fs.readFileSync('index.html','utf8');
+assert.ok(webApp.includes('async function timovoCheckCurrentSession()'),'Android remote web runtime must include active-session validation');
+assert.ok(webApp.includes('db.rpc("timovo_validate_active_session")'),'Android remote web runtime must validate the server-side session');
+assert.ok(webApp.includes('setInterval(()=>{\n if(document.visibilityState==="visible")void timovoCheckCurrentSession();\n},60000);'),'Android foreground session revalidation must remain enabled');
+assert.ok(webApp.includes('navigator.geolocation.watchPosition(onPosition,onError,options)'),'Android WebView driver presence must use the shared GPS watcher');
+assert.ok(webApp.includes('position.timestamp')&&webApp.includes('position.coords.accuracy'),'Android GPS writes must retain fix-age and accuracy validation');
+assert.ok(webApp.includes('newLogin&&role==="driver"'),'Android driver login must apply the same new-device offline reset');
+assert.ok(config.server.url==='https://timovo.pages.dev','Android shell currently loads the production web app; branch web changes require an approved web deployment');
+
+console.log('TIMOVO Android build and shared web-security contract checks passed.');
