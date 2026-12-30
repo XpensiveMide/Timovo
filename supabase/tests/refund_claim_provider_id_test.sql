@@ -18,7 +18,8 @@ CREATE TABLE public.trip_payment_attempts(
 CREATE TABLE public.trip_refund_requests(
  id uuid PRIMARY KEY, booking_id uuid NOT NULL, payment_attempt_id uuid NOT NULL, passenger_id uuid NOT NULL,
  amount numeric(12,2) NOT NULL, currency text NOT NULL, passenger_reason text NOT NULL, status text NOT NULL,
- provider_refund_id text, provider_refund_reference text, provider_status text
+ provider_refund_id text, provider_refund_reference text, provider_status text,
+ updated_at timestamptz NOT NULL DEFAULT now()
 );
 INSERT INTO public.admin_users VALUES ('00000000-0000-0000-0000-000000000099');
 INSERT INTO public.bookings VALUES
