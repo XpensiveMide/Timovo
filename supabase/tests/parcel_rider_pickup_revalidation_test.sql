@@ -33,9 +33,10 @@ CREATE TABLE private.parcel_delivery_events(
 CREATE TABLE public.parcel_test_readiness(
  driver_license_ok boolean NOT NULL,
  vehicle_docs_ok boolean NOT NULL,
+ eligible_vehicle_id uuid,
  service_area_ok boolean NOT NULL
 );
-INSERT INTO public.parcel_test_readiness VALUES(false,false,false);
+INSERT INTO public.parcel_test_readiness VALUES(false,false,NULL,false);
 
 CREATE OR REPLACE FUNCTION public.driver_has_current_license(p_driver_id uuid)
 RETURNS boolean LANGUAGE sql STABLE AS $$
@@ -43,7 +44,7 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
 $$;
 CREATE OR REPLACE FUNCTION public.vehicle_has_current_documents(p_vehicle_id uuid)
 RETURNS boolean LANGUAGE sql STABLE AS $$
- SELECT coalesce((SELECT vehicle_docs_ok FROM public.parcel_test_readiness),false)
+ SELECT coalesce((SELECT vehicle_docs_ok AND eligible_vehicle_id=p_vehicle_id FROM public.parcel_test_readiness),false)
 $$;
 CREATE OR REPLACE FUNCTION private.timovo_service_area_dispatch_approved(
  p_city text,p_state text,p_service_mode text
@@ -56,6 +57,9 @@ INSERT INTO public.drivers VALUES
  ('11111111-1111-4111-8111-111111111111','approved');
 INSERT INTO public.vehicles VALUES
  ('22222222-2222-4222-8222-222222222222',
+  '11111111-1111-4111-8111-111111111111','Motorcycle','approved');
+INSERT INTO public.vehicles VALUES
+ ('44444444-4444-4444-8444-444444444444',
   '11111111-1111-4111-8111-111111111111','Motorcycle','approved');
 INSERT INTO public.bookings VALUES
  ('33333333-3333-4333-8333-333333333333',
@@ -101,7 +105,21 @@ BEGIN
 END
 $missing_vehicle_docs$;
 
-UPDATE public.parcel_test_readiness SET vehicle_docs_ok=true;
+UPDATE public.parcel_test_readiness SET vehicle_docs_ok=true,eligible_vehicle_id='44444444-4444-4444-8444-444444444444';
+DO $wrong_vehicle$
+BEGIN
+ BEGIN
+  PERFORM public.driver_update_parcel_delivery(
+   '33333333-3333-4333-8333-333333333333','picked_up',NULL
+  );
+  RAISE EXCEPTION 'Pickup accepted using another motorcycle documents';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='Pickup accepted using another motorcycle documents' THEN RAISE; END IF;
+  IF SQLERRM NOT LIKE '%current registration, insurance%' THEN RAISE; END IF;
+ END;
+END
+$wrong_vehicle$;
+UPDATE public.parcel_test_readiness SET eligible_vehicle_id='22222222-2222-4222-8222-222222222222';
 DO $missing_service_approval$
 BEGIN
  BEGIN
