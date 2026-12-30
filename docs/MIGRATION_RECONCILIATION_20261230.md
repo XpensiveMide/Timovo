@@ -250,3 +250,14 @@ The migration collision CI workflow now runs both the filename inventory and the
 A cross-group ordering review found that `20261214140000_remove_duplicate_driver_offer_notifications.sql` drops the legacy `trg_notify_driver_offer_changes` trigger, but the later `20261215170000_notify_driver_offer_negotiation_changes.sql` migration recreated it. The newer `20261215170000_add_transactional_dispatch_offer_notifications.sql` also installs `trg_notify_dispatch_offer_events`. With both active, a single offer insert/update could generate duplicate notifications.
 
 **Branch correction:** the later legacy migration now explicitly drops (and does not recreate) `trg_notify_driver_offer_changes`. The transactional dispatch notification trigger remains the active notification path. The compatibility regression script now asserts this relationship. This is a cross-prefix ordering defect, not an additional duplicate numeric-prefix group. CI must still confirm the new regression run. No production database was changed.
+
+
+## Duplicate-prefix groups reviewed: `20261214130000` and `20261214133000` (31 December 2026)
+
+Source-level object review of these two groups found no direct same-prefix object replacement:
+
+- `20261214130000`: scheduled-dispatch negotiation functions, cancelled-booking refund selection, and verified-driver discovery indexes touch distinct named functions/indexes within the group.
+- The `driver_counter_customer_offer` function is also replaced by the later `20261214160000_revalidate_driver_eligibility_when_countering_fares.sql`. The later definition retains the scheduled-pickup time-window checks while adding current driver, vehicle/license, service-area, active-trip and fresh-presence eligibility checks. This is an intentional later hardening replacement based on source comparison, not a duplicate-prefix collision.
+- `20261214133000`: support/refund foreign-key indexes are distinct from the dispatch RPC definitions (`customer_accept_driver_offer`, `driver_respond_to_counteroffer`, and `driver_submit_fare_offer`). No same-prefix function, trigger, policy or constraint replacement was identified in these two files during this review.
+
+This is a source-level overlap review only; it does not prove the complete migration chain is replayable or that production schema matches the branch. The migration-version guard remains necessary, and the remaining duplicate-prefix groups still require review.
