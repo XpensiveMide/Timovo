@@ -114,7 +114,7 @@ begin
   end if;
 
   select pg_catalog.jsonb_build_object(
-    'full_name', coalesce(nullif(pg_catalog.trim(p.full_name), ''), 'TIMOVO driver'),
+    'full_name', coalesce(nullif(pg_catalog.btrim(p.full_name), ''), 'TIMOVO driver'),
     'avatar_url', p.avatar_url,
     'verified_driver', (
       d.verification_status = 'approved'
