@@ -25,5 +25,5 @@ assert.match(notificationGate,/revoke all on function public\.notify_dispatch_re
 
 assert.match(notificationGate,/if exists \(select 1 from pg_catalog\.pg_roles where rolname=.anon.\)/i);
 assert.match(notificationGate,/rolname=.authenticated./i);
-assert.match(notificationGate,/exception when others then[\\s\\S]*?TIMOVO driver booking notifications could not be saved/i);
+assert.match(notificationGate,/exception when others then[\s\\S]*?TIMOVO driver booking notifications could not be saved/i);
 console.log("TIMOVO city/service dispatch approval gates passed.");
