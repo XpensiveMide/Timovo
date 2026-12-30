@@ -102,3 +102,13 @@ assert.match(app, /availabilityOutcomeUncertain=true/);
 assert.match(app, /This control is locked until your driver dashboard is refreshed/);
 assert.match(app, /button\.disabled=true;button\.textContent="Refresh driver dashboard"/);
 assert.match(app, /!availabilityOutcomeUncertain/);
+
+
+// Stale online-presence rows are retained only briefly after they cease to be dispatch-eligible.
+
+const stalePresenceCleanup = fs.readFileSync(new URL("supabase/migrations/20261230220000_cleanup_stale_driver_presence.sql", root), "utf8");
+assert.match(stalePresenceCleanup, /create or replace function private\.cleanup_stale_driver_presence\(\)/i);
+assert.match(stalePresenceCleanup, /updated_at < pg_catalog\.clock_timestamp\(\) - interval '10 minutes'/);
+assert.match(stalePresenceCleanup, /revoke all on function private\.cleanup_stale_driver_presence\(\) from authenticated/i);
+assert.match(stalePresenceCleanup, /timovo-clean-stale-driver-presence/);
+assert.match(stalePresenceCleanup, /'\*\/5 \* \* \* \*'/);
