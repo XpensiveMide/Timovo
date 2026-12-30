@@ -14549,12 +14549,20 @@ async function loadAdminAreaCompliance(messageBox){
  const {data:rows,error}=await db.rpc("admin_list_service_area_compliance");
  if(!isCurrent())return;
  if(error||!Array.isArray(rows)){area.textContent="Compliance register unavailable. Complete administrator MFA and refresh.";return;}
+ // The compliance table starts empty. Build the selector from the service-area
+ // directory so an administrator can create the first city/service record.
+ const {data:directory,error:directoryError}=await db.from("service_cities")
+  .select("id,city,state,is_active").eq("country","Nigeria").order("state").order("city");
+ if(!isCurrent())return;
+ if(directoryError||!Array.isArray(directory)||!directory.length){
+  area.textContent="Nigerian service-area directory unavailable. Compliance records cannot be created until it loads.";
+  return;
+ }
  const details=document.createElement("details");details.className="bookingitem";details.style.margin="8px 0";
- const summary=document.createElement("summary");summary.textContent="Open city-by-city compliance register · "+rows.length+" service checks";summary.style.cursor="pointer";summary.style.fontWeight="800";
+ const summary=document.createElement("summary");summary.textContent="Open city-by-city compliance register · "+directory.length+" towns";summary.style.cursor="pointer";summary.style.fontWeight="800";
  const body=document.createElement("div");body.style.cssText="display:grid;gap:10px;margin-top:12px";
  const citySelect=document.createElement("select");citySelect.setAttribute("aria-label","Compliance city");
- const cities=[...new Map(rows.map(x=>[x.city_id,{id:x.city_id,city:x.city,state:x.state}])).values()];
- cities.forEach(city=>{const o=document.createElement("option");o.value=city.id;o.textContent=city.city+", "+city.state;citySelect.appendChild(o);});
+ directory.forEach(city=>{const o=document.createElement("option");o.value=city.id;o.textContent=city.city+", "+city.state+(city.is_active?"":" · inactive directory entry");citySelect.appendChild(o);});
  const modeSelect=document.createElement("select");modeSelect.setAttribute("aria-label","Compliance service type");
  [["car_ride","Car ride-hailing"],["motorcycle_parcel","Motorcycle parcel delivery"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;modeSelect.appendChild(o);});
  const checks=[["legal_authority","Legal authority and regulatory review"],["local_permits","State and local permits / operating approvals"],["insurance_liability","Passenger, driver and third-party insurance / liability"],["driver_verification","Driver identity, licence and background checks"],["vehicle_roadworthiness","Vehicle registration, insurance and roadworthiness"],["safety_plan","Operational safety plan and incident handling"],["emergency_response","Emergency escalation and response procedures"],["customer_support","Customer support coverage and complaint handling"]];
@@ -14588,10 +14596,11 @@ async function loadAdminAreaCompliance(messageBox){
    const {data,error}=await db.rpc("admin_upsert_service_area_compliance",{p_city_id:citySelect.value,p_service_mode:modeSelect.value,p_checks:checksPayload,p_notes:generalNotes.value.trim()});
    if(!isCurrent())return;
    if(error){status.textContent="Not saved: "+error.message;return;}
-   const row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value);
+   let row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value);
    if(row){row.checks=checksPayload;row.notes=generalNotes.value.trim();row.updated_at=data?.updated_at||new Date().toISOString();}
+   else{row={city_id:citySelect.value,service_mode:modeSelect.value,checks:checksPayload,notes:generalNotes.value.trim(),updated_at:data?.updated_at||new Date().toISOString()};rows.push(row);}
    status.textContent="Compliance review saved to the restricted audit register. This is an internal record, not regulatory approval.";
-   summary.textContent="Open city-by-city compliance register · "+rows.length+" service checks · saved";
+   summary.textContent="Open city-by-city compliance register · "+directory.length+" towns · review saved";
    if(messageBox)messageBox.textContent="City compliance review saved.";
   }catch(_){status.textContent="Save could not be confirmed. Refresh the register before retrying.";}
   finally{if(isCurrent()){save.disabled=false;save.textContent="Save compliance review";}}
