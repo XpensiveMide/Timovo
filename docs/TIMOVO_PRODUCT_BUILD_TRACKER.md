@@ -694,3 +694,11 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - Navigation implementation commit: `f27621a65e4d6e12999a500918ffddc0f98d1ba7`. Validator corrections: `08b2eb77de393dfded6e36e93fdba050fcbeab77` and regex correction `e7d97edb65a38a08c2692d1553fef9229bb8b8f3`.
 - The initial workflow failure was the stale validator at the compact-dashboard/public-entry check; the authentication/account checks before it passed. The corrected validator and all subsequent changes are awaiting a fresh CI run on the latest PR head.
 - No merge, production deployment, Cloudflare Pages change, hosted Supabase migration, live payment or payout operation was performed. Ignore the repository's legacy Netlify status; TIMOVO's deployment target remains Cloudflare Pages.
+
+## Branch-head verification — 30 December 2026
+
+- Commit `5fb80420746d9ff545b4685aec89b1588ea138a0` completed all **27/27** associated GitHub Actions workflow runs successfully.
+- Coverage includes refund provider-identity claim/reconciliation, Paystack refund SQL and recovery, passenger payment recovery, driver payout settlement, driver activation/application, per-market launch readiness, FairFare/route contracts, non-waivable service controls, trip-lifecycle security and concurrency, unified account/session security, support-case security, profile persistence, and inline JavaScript syntax.
+- Android debug build and packaged-APK smoke test passed. The emulator install/launch step was skipped; physical-device install, launch, permissions, background location and real passenger/driver journeys remain unverified. The debug APK artifact is attached to [workflow run 52810876375](https://github.com/XpensiveMide/Timovo/actions/runs/52810876375).
+- PR #136 remains open, draft, unmerged and mergeable. This is branch CI evidence only; it does not prove hosted Supabase migration parity, live Paystack operation, regulatory approvals, approved driver/vehicle supply, staffed support, or permission to dispatch.
+- No production migration, Cloudflare production deployment, live payment/refund/payout, market activation or PR merge was performed. Public dispatch remains NO-GO.
