@@ -2,11 +2,21 @@
 
 This checklist is for visual review of a Cloudflare Pages preview from a phone. It is not a live-service test.
 
-Preview URL: Use the Cloudflare Pages preview URL generated for the current pull request. Do not use Netlify or an old preview URL. If no Cloudflare preview deployment is available, do not substitute the production site or another hosting provider; use the source-level and automated checks until a safe preview exists.
+## Current preview
+
+- URL: https://76988276.timovo.pages.dev
+- Cloudflare Pages project: `timovo`
+- Environment: Preview (not production)
+- Branch: `product/complete-workspace-structure`
+- Source commit: `d06bfd64bc9f98ccdf4123f7f860f408da3bace9`
+- Deployment: successful on 2026-12-30.
+- Production branch remains `main`.
+
+Use a fresh Cloudflare Pages preview generated for the current pull request after later commits. Do not use Netlify, an old preview URL, or the production site as a substitute if a preview is unavailable.
 
 ## Safe preview boundary
 
-- The Deploy Preview is for visual/code review only.
+- This Deploy Preview is for visual/code review only.
 - Do not create an account, sign in, request a password reset, upload a document, submit a booking, send a driver offer, or attempt a payment in this preview.
 - Do not enter real phone numbers, addresses, passwords, vehicle plates or identity details.
 - A Cloudflare Pages preview does not by itself provide an isolated Supabase staging project or deploy staging Edge Functions. Treat authentication and all data-changing actions as unavailable unless an isolated staging backend and test credentials have been explicitly configured and verified.
