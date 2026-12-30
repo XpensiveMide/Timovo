@@ -5829,10 +5829,19 @@ async function timovoWriteDriverPresence(position,expectedUserId=currentUser?.id
  if(!userId||currentUser?.id!==userId||window.timovoAccountRole!=="driver"||driverPresenceStopping||driverPresenceWriteBusy||Date.now()-lastDriverPresenceWriteAt<20000)return;
  driverPresenceWriteBusy=true;
  const p=position.coords;
+ const fixTimestamp=Number(position.timestamp);
+ const fixAgeMs=Date.now()-fixTimestamp;
+ const accuracyMeters=Number(p.accuracy);
+ const coordinatesValid=Number.isFinite(p.latitude)&&p.latitude>=-90&&p.latitude<=90&&Number.isFinite(p.longitude)&&p.longitude>=-180&&p.longitude<=180;
+ if(!Number.isFinite(fixTimestamp)||fixAgeMs>90000||fixAgeMs< -30000||!coordinatesValid||!Number.isFinite(accuracyMeters)||accuracyMeters<=0||accuracyMeters>250){
+  const status=document.getElementById('driverLocationStatus');
+  if(status)status.textContent='GPS fix is too old or imprecise to share safely. Keep location services enabled and wait for a newer, more accurate fix.';
+  return;
+ }
  const write=(async()=>{
   try{
    if(currentUser?.id!==userId||window.timovoAccountRole!=="driver"||driverPresenceStopping)return;
-   const {error}=await db.from('driver_presence').upsert({driver_id:userId,latitude:p.latitude,longitude:p.longitude,accuracy_m:Number.isFinite(p.accuracy)?Math.round(p.accuracy):null,heading_deg:Number.isFinite(p.heading)&&p.heading>=0?p.heading:null},{onConflict:'driver_id'});
+   const {error}=await db.from('driver_presence').upsert({driver_id:userId,latitude:p.latitude,longitude:p.longitude,accuracy_m:Math.round(accuracyMeters),heading_deg:Number.isFinite(p.heading)&&p.heading>=0?p.heading:null},{onConflict:'driver_id'});
    const status=document.getElementById('driverLocationStatus');
    if(currentUser?.id!==userId||window.timovoAccountRole!=="driver")return;
    if(error){if(status)status.textContent='Location update failed. Check your connection and online status.';return;}
