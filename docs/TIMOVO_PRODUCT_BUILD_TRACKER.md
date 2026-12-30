@@ -702,3 +702,13 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - Android debug build and packaged-APK smoke test passed. The emulator install/launch step was skipped; physical-device install, launch, permissions, background location and real passenger/driver journeys remain unverified. The debug APK artifact is attached to [workflow run 52810876375](https://github.com/XpensiveMide/Timovo/actions/runs/52810876375).
 - PR #136 remains open, draft, unmerged and mergeable. This is branch CI evidence only; it does not prove hosted Supabase migration parity, live Paystack operation, regulatory approvals, approved driver/vehicle supply, staffed support, or permission to dispatch.
 - No production migration, Cloudflare production deployment, live payment/refund/payout, market activation or PR merge was performed. Public dispatch remains NO-GO.
+
+
+## Android location endpoint hardening and full branch CI verification — 30 December 2026
+
+- Commit `4eb94e5e8655678419b2a25e83a6e5e4703ec246` restricts the native Android background-location plugin to TIMOVO's exact Supabase HTTPS host and default port. It rejects URL credentials, custom ports, paths, query strings, fragments and malformed endpoints before passing a session token to the native service.
+- The matching Android security-contract regression passed. The Android debug build and packaged APK smoke test also passed; the APK upload step succeeded in workflow [52812551323](https://github.com/XpensiveMide/Timovo/actions/runs/52812551323).
+- The emulator install/launch step was skipped. No physical Android device test has been performed; background-location permission behavior and real device operation remain unverified.
+- The commit completed 28 successful checks and 2 neutral checks, with no failed or pending checks. Refund provider-identity PostgreSQL regression also passed.
+- PR #136 remains open, draft, unmerged and mergeable. No production migration, Cloudflare production deployment, live Paystack operation, market activation or public dispatch was performed.
+- Next blockers remain the protected driver payout-finalization contract, complete isolated encrypted-backup restore proof, hosted Supabase migration/effect reconciliation, market compliance and real operational supply. Do not weaken repository safeguards or enable production backup/export to make progress appear complete.
