@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - product/complete-workspace-structure
       - feat/vehicle-verification-foundation
       - release/safe-driver-discovery
       - feature/fair-fare-negotiation-mainline
