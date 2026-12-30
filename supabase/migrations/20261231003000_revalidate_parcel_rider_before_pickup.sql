@@ -57,7 +57,8 @@ begin
     if not exists(
       select 1
       from public.vehicles v
-      where v.driver_id=v_driver
+      where v.id=v_booking.vehicle_id
+        and v.driver_id=v_driver
         and lower(btrim(v.vehicle_type))='motorcycle'
         and v.verification_status='approved'
         and public.vehicle_has_current_documents(v.id)
