@@ -126,6 +126,12 @@ jobs:
         run: |
           createdb -h localhost -U postgres timovo_driver_offer_test
           psql -h localhost -U postgres -d timovo_driver_offer_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_offer_service_compliance_trigger_test.sql
+      - name: Test parcel rider eligibility immediately before pickup
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_parcel_pickup_test
+          psql -h localhost -U postgres -d timovo_parcel_pickup_test -v ON_ERROR_STOP=1 -f supabase/tests/parcel_rider_pickup_revalidation_test.sql
       - name: Test evidence expiry and fail-closed dispatch snapshot
         env:
           PGPASSWORD: postgres
