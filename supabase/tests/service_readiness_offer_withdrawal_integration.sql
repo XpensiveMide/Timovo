@@ -12,7 +12,7 @@ CREATE TABLE public.service_area_compliance(
 );
 CREATE TABLE public.drivers(id uuid PRIMARY KEY,is_available boolean NOT NULL);
 CREATE TABLE public.bookings(
- id uuid PRIMARY KEY, driver_id uuid, status text NOT NULL,
+ id uuid PRIMARY KEY, driver_id uuid, customer_id uuid, status text NOT NULL,
  city text NOT NULL,state text NOT NULL,vehicle_type text NOT NULL
 );
 CREATE TABLE public.driver_offers(
@@ -62,7 +62,7 @@ INSERT INTO public.driver_verification_documents VALUES
  ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','approved',current_date+90,now()),
  ('30000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','approved',current_date+90,now());
 
-INSERT INTO public.bookings VALUES
+INSERT INTO public.bookings(id,driver_id,status,city,state,vehicle_type) VALUES
  ('40000000-0000-4000-8000-000000000001',null,'pending','Ado-Ekiti','Ekiti','car'),
  ('40000000-0000-4000-8000-000000000002',null,'pending','Ado-Ekiti','Ekiti','car'),
  ('40000000-0000-4000-8000-000000000003',null,'pending','Ado-Ekiti','Ekiti','car'),
@@ -133,7 +133,7 @@ DO $$ BEGIN
 END $$;
 
 -- Assigned or active trips are never cancelled by the pending-offer withdrawal trigger.
-INSERT INTO public.bookings VALUES
+INSERT INTO public.bookings(id,driver_id,status,city,state,vehicle_type) VALUES
  ('40000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000002','accepted','Ado-Ekiti','Ekiti','car');
 UPDATE public.drivers SET is_available=true WHERE id='20000000-0000-4000-8000-000000000002';
 INSERT INTO public.driver_offers VALUES
