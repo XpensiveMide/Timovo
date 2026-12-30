@@ -24,6 +24,10 @@ assert.match(offerRender, /item\.status==="pending" \? offer\.status==="pending"
 assert.match(offerRender, /offerSummaries\.get\(offer\.id\)\?\.verified_driver===true/);
 assert.match(offerRender, /offerSummaries\.get\(offer\.id\)\?\.dispatch_ready===true/);
 assert.match(app, /db\.rpc\("customer_accept_driver_offer",\{p_offer_id:offer\.id\}\)/);
-assert.match(app, /This booking or offer has just changed/);
+assert.match(app, /This booking or offer has changed and can no longer be accepted from this screen/);
+assert.match(app, /let acceptanceMustStayLocked=false/);
+assert.match(app, /acceptanceMustStayLocked=true/);
+assert.match(app, /accept\.textContent="Refresh bookings"/);
+assert.match(app, /!acceptanceMustStayLocked/);
 
 console.log("TIMOVO passenger offer dispatch-readiness contract passed.");
