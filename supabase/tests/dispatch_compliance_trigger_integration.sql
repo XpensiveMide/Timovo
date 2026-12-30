@@ -33,6 +33,9 @@ $function$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
 INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
 \ir ../migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql
+\ir ../migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql
+\ir ../migrations/20261231001000_gate_new_booking_notifications_on_service_compliance.sql
+CREATE TRIGGER test_notify_dispatch_ready_drivers_of_new_booking AFTER INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.notify_dispatch_ready_drivers_of_new_booking();
 INSERT INTO public.drivers(id,is_available,operating_state,operating_city)
 VALUES ('40000000-0000-4000-8000-000000000011',false,'Ekiti','Ado Ekiti');
 INSERT INTO public.vehicles(id,driver_id,verification_status,vehicle_type)
