@@ -114,6 +114,12 @@ jobs:
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229190000_require_current_documents_before_driver_online.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229210000_prevent_superseded_vehicle_safety_document_approval.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_availability_document_gates_test.sql
+      - name: Test service-area and driver-document offer withdrawal integration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_service_readiness_test
+          psql -h localhost -U postgres -d timovo_service_readiness_test -v ON_ERROR_STOP=1 -f supabase/tests/service_readiness_offer_withdrawal_integration.sql
       - name: Test evidence expiry and fail-closed dispatch snapshot
         env:
           PGPASSWORD: postgres
