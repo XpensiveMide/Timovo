@@ -93,3 +93,12 @@ assert.match(app, /fixAgeMs>90000\|\|fixAgeMs< -30000/);
 assert.match(app, /accuracyMeters>250/);
 assert.match(app, /coordinatesValid/);
 assert.match(app, /GPS fix is too old or imprecise to share safely/);
+
+ 
+// Availability must remain locked after an uncertain RPC/network outcome.
+// A fresh dashboard load is required before another online/offline transition.
+assert.match(app, /let availabilityOutcomeUncertain=false/);
+assert.match(app, /availabilityOutcomeUncertain=true/);
+assert.match(app, /This control is locked until your driver dashboard is refreshed/);
+assert.match(app, /button\.disabled=true;button\.textContent="Refresh driver dashboard"/);
+assert.match(app, /!availabilityOutcomeUncertain/);
