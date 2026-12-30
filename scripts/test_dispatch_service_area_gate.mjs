@@ -37,5 +37,6 @@ assert.match(offlineOnRevocation,/private\.timovo_service_area_dispatch_approved
 assert.match(offlineOnRevocation,/after insert or update or delete on public\.service_area_compliance/i);
 assert.match(offlineOnRevocation,/old\.service_city_id is distinct from new\.service_city_id/i);
 assert.match(offlineOnRevocation,/after update of is_active,city,state,country or delete on public\.service_cities/i);
+assert.match(offlineOnRevocation,/after update of operating_city,operating_state on public\.drivers/i);
 
 console.log("TIMOVO city/service dispatch approval gates passed.");
