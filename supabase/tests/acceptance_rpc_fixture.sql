@@ -9,6 +9,13 @@ END
 $roles$;
 
 CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL);
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE SET search_path=''
+AS $ SELECT jsonb_build_object('session_id',nullif(current_setting('request.jwt.claim.session_id',true),'')) $;
+CREATE OR REPLACE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $ SELECT jsonb_build_object('ready',coalesce(nullif(current_setting('test.service_area_ready',true),''),'true')='true','service_mode',p_service_mode) $;
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid LANGUAGE sql STABLE SET search_path=''
 AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
@@ -31,7 +38,7 @@ CREATE TABLE public.vehicles(
 );
 CREATE TABLE public.bookings(
  id uuid PRIMARY KEY,customer_id uuid NOT NULL,driver_id uuid,vehicle_id uuid,
- status text NOT NULL,state text NOT NULL,city text NOT NULL,vehicle_type text NOT NULL,
+ status text NOT NULL,state text NOT NULL,city text NOT NULL,vehicle_type text NOT NULL,service_type text NOT NULL DEFAULT 'ride',
  scheduled_at timestamptz,agreed_fare numeric
 );
 CREATE TABLE public.driver_offers(
@@ -75,6 +82,8 @@ FOR EACH ROW EXECUTE FUNCTION public.timovo_protect_accepted_booking_assignment(
 
 INSERT INTO public.service_cities VALUES
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Igbara-Odo','Ekiti','Nigeria',true);
+INSERT INTO auth.sessions(id,user_id) VALUES
+ ('99999999-9999-4999-8999-999999999999','90000000-0000-4000-8000-000000000001');
 
 INSERT INTO public.drivers(id,verification_status,is_available,operating_state,operating_city,licence_current) VALUES
  ('11111111-1111-4111-8111-111111111111','approved',true,'Ekiti','Igbara-Odo',true),
