@@ -9,8 +9,8 @@ const files = (await readdir(migrationDir))
 
 const groups = new Map();
 for (const file of files) {
-  const match = /^(\d{14})_/.exec(file);
-  assert.ok(match, `Migration filename has no 14-digit version prefix: ${file}`);
+  const match = /^((?:\\d{12}|\\d{14}))_/.exec(file);
+  assert.ok(match, `Migration filename has no 12- or 14-digit version prefix: ${file}`);
   const version = match[1];
   groups.set(version, [...(groups.get(version) ?? []), file]);
 }
