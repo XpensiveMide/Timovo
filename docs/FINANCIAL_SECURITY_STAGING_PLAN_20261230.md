@@ -83,3 +83,12 @@ A read-only inspection found `private.notify_scheduled_booking_participants()` i
 The branch now adds `20261230130000_restrict_scheduled_booking_reminder_function_execute.sql`, revoking EXECUTE from PUBLIC, anon, and authenticated. The function owner and scheduler execution path should retain the ability to run it. Verify the cron job still succeeds after the migration in staging and that direct authenticated RPC invocation is denied.
 
 This finding reinforces that private-schema functions still need explicit EXECUTE grants when the schema is accessible to a client role. Audit all SECURITY DEFINER routines for both schema USAGE and effective EXECUTE privileges; the function-level linter alone does not tell whether a role can reach a private-schema function.
+
+
+## Additional RPC review — session and state-transition checks
+
+The 2026-12-30 production function-body audit confirmed active-session and role checks on sampled payout/refund admin RPCs, driver dispute/earnings RPCs, nearby-driver lookup, and trip/parcel state transitions. See docs/PRODUCTION_SECURITY_REVIEW_20261230.md for the inspected function names and details.
+
+One concrete follow-up is public.fairfare_consume_route_quota(): it is SECURITY DEFINER and authenticated-executable, but only rejects a null auth.uid() and does not call private.timovo_session_is_active(). Its sibling motorcycle monthly quota function does enforce active-session validation. Review every caller before changing this helper, then test revoked/replaced sessions in staging. This helper updates quota state, so the observed gap is a session-consistency issue rather than evidence of direct payout-data exposure.
+
+Also test a driver whose licence or motorcycle/vehicle documents expire or are revoked after parcel rider assignment but before pickup/completion. The inspected parcel transition RPC checks active session, approved driver, assigned express motorcycle booking, legal status transitions, and recipient PIN attempts, but does not visibly re-check current licence/document validity within that function body.
