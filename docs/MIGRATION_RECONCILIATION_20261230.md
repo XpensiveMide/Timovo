@@ -31,6 +31,10 @@ The exact filenames are present in `supabase/migrations/` on the development bra
 
 The Supabase project branch inventory returned only the default `main` branch. No separate development/staging database branch was present at the time of this check. No staging branch or project was created, because provisioning can incur charges and requires a deliberate cost decision.
 
+## Schema-replay workflow scope finding
+
+Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
+
 ## CI evidence correction
 
 The pull-request history for commit `6a6686e32c8142e148567fb3a1bc41f498834e31` contains 24 successful PR workflows and no full schema-replay workflow. The latest verified PR commit `12056d127de15cdd0a0f296cb3d2f9cb0e190a51` contains 25 successful PR workflows, also without a full schema-replay workflow.
