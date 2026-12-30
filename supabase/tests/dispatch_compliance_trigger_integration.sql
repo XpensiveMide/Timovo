@@ -3,8 +3,23 @@
 BEGIN;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE public.service_cities(id uuid PRIMARY KEY,country text,city text,state text,is_active boolean);
-CREATE TABLE public.bookings(id uuid PRIMARY KEY,driver_id uuid,vehicle_id uuid,status text,service_type text,vehicle_type text,city text,state text);
+CREATE TABLE public.bookings(id uuid PRIMARY KEY,driver_id uuid,vehicle_id uuid,status text,service_type text,vehicle_type text,city text,state text,customer_id uuid,scheduled_at timestamptz);
 CREATE TABLE public.driver_offers(id uuid PRIMARY KEY,booking_id uuid REFERENCES public.bookings(id));
+CREATE TABLE public.drivers(
+  id uuid PRIMARY KEY,
+  is_available boolean NOT NULL DEFAULT false,
+  operating_state text,
+  operating_city text,
+  verification_status text NOT NULL DEFAULT 'approved'
+);
+CREATE TABLE public.vehicles(
+  id uuid PRIMARY KEY,
+  driver_id uuid NOT NULL REFERENCES public.drivers(id),
+  verification_status text NOT NULL,
+  vehicle_type text NOT NULL
+);
+CREATE FUNCTION public.vehicle_has_current_documents(p_vehicle_id uuid)
+RETURNS boolean LANGUAGE sql STABLE AS $function$ SELECT true $function$;
 -- Controlled fixture lets the test revoke and restore a city's evidence.
 CREATE TABLE public.test_service_compliance(city_id uuid REFERENCES public.service_cities(id),service_mode text NOT NULL,ready boolean NOT NULL DEFAULT false,PRIMARY KEY(city_id,service_mode));
 CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
@@ -14,6 +29,12 @@ $function$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
 INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
 \ir ../migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql
+INSERT INTO public.drivers(id,is_available,operating_state,operating_city)
+VALUES ('40000000-0000-4000-8000-000000000011',false,'Ekiti','Ado Ekiti');
+INSERT INTO public.vehicles(id,driver_id,verification_status,vehicle_type)
+VALUES ('50000000-0000-4000-8000-000000000011',
+        '40000000-0000-4000-8000-000000000011','approved','car');
+
 DO $test$
 BEGIN
   IF private.timovo_service_area_dispatch_approved('Ado Ekiti','Ekiti','car_ride') IS DISTINCT FROM false THEN
@@ -38,10 +59,37 @@ BEGIN
 END
 $test$;
 
+-- Driver availability must be denied before the matching city/service evidence exists.
+DO $driver_online_denied$
+BEGIN
+  BEGIN
+    UPDATE public.drivers SET is_available=true
+    WHERE id='40000000-0000-4000-8000-000000000011';
+    RAISE EXCEPTION 'Driver went online without city/service compliance';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Driver went online without city/service compliance' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'You cannot go online until your operating city%' THEN RAISE; END IF;
+  END;
+  IF (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000011') THEN
+    RAISE EXCEPTION 'Denied online transition changed driver availability';
+  END IF;
+END
+$driver_online_denied$;
+
 -- The same city may lose approval after assignment. The final trip-start
 -- transition must recheck evidence and fail closed until it is restored.
 INSERT INTO public.test_service_compliance(city_id,service_mode,ready)
 VALUES ('10000000-0000-4000-8000-000000000001','car_ride',true);
+UPDATE public.drivers SET is_available=true
+WHERE id='40000000-0000-4000-8000-000000000011';
+DO $driver_online_allowed$
+BEGIN
+  IF NOT (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000011') THEN
+    RAISE EXCEPTION 'Driver could not go online after matching car-ride compliance was approved';
+  END IF;
+END
+$driver_online_allowed$;
+
 INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state)
 VALUES ('20000000-0000-4000-8000-000000000002',
         '40000000-0000-4000-8000-000000000001',
