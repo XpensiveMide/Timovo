@@ -54,7 +54,7 @@ insert into public.bookings(id,city,state,vehicle_type) values
  ('00000000-0000-4000-8000-000000000001','Ado-Ekiti','Ekiti','Car'),
  ('00000000-0000-4000-8000-000000000002','Akure','Ondo','Motorcycle'),
  ('00000000-0000-4000-8000-000000000003','Lagos','Lagos','Van'),
- ('00000000-0000-4000-8000-000000000004','Ado-Ekiti','Ekiti','Car');
+ ('00000000-0000-4000-8000-000000000004','Ikeja','Lagos','Car');
 
 \ir ../migrations/20261230180000_gate_driver_offers_on_service_compliance.sql
 
