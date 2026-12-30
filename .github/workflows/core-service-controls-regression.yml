@@ -120,6 +120,12 @@ jobs:
         run: |
           createdb -h localhost -U postgres timovo_service_readiness_test
           psql -h localhost -U postgres -d timovo_service_readiness_test -v ON_ERROR_STOP=1 -f supabase/tests/service_readiness_offer_withdrawal_integration.sql
+      - name: Test driver-offer service compliance trigger in isolated PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_driver_offer_test
+          psql -h localhost -U postgres -d timovo_driver_offer_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_offer_service_compliance_trigger_test.sql
       - name: Test evidence expiry and fail-closed dispatch snapshot
         env:
           PGPASSWORD: postgres
