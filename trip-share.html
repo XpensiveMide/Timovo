@@ -58,10 +58,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:28px}
 <script>
 const SUPABASE_URL="https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY="sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
+const IS_DEPLOY_PREVIEW=location.hostname.startsWith("deploy-preview-")||(location.hostname.endsWith(".timovo.pages.dev")&&location.hostname!=="timovo.pages.dev");
 // This public, read-only page needs one RPC only. Avoid loading a third-party
 // JavaScript bundle on a page whose URL contains a private trip-sharing token.
 const db={rpc:async(name,args)=>{
  if(name!=="get_public_trip_share")return {data:null,error:new Error("This public page does not support that operation.")};
+ if(IS_DEPLOY_PREVIEW)return {data:null,error:new Error("TIMOVO visual preview: backend access is disabled.")};
  try{
   const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/get_public_trip_share",{
    method:"POST",
