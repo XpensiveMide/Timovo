@@ -31,3 +31,16 @@ assert.match(app, /accept\.textContent="Refresh bookings"/);
 assert.match(app, /!acceptanceMustStayLocked/);
 
 console.log("TIMOVO passenger offer dispatch-readiness contract passed.");
+
+
+// Cancellation requests are not blindly re-enabled after an uncertain response.
+// A fresh booking/trip load must determine whether the cancellation committed.
+assert.match(app, /This action is locked until My bookings is refreshed and the trip status is checked/);
+assert.match(app, /This action is locked until My bookings is refreshed and the booking status is checked/);
+assert.match(app, /cancelAssigned\.disabled=true;cancelAssigned\.textContent="Refresh bookings"/);
+assert.match(app, /cancel\.disabled=true;cancel\.textContent="Refresh bookings"/);
+assert.match(app, /Cancellation could not be confirmed\. This action is locked until active trips are refreshed/);
+assert.match(app, /cancelTrip\.disabled=true/);
+assert.match(app, /customer_cancel_assigned_booking/);
+assert.match(app, /customer_cancel_pending_booking/);
+assert.match(app, /driver_cancel_assigned_booking/);
