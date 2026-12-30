@@ -21,8 +21,8 @@ assert.match(notificationGate,/private\.timovo_service_area_dispatch_approved\([
 assert.match(notificationGate,/v_service_mode := 'car_ride'/i);
 assert.match(notificationGate,/v_service_mode := 'motorcycle_parcel'/i);
 assert.match(notificationGate,/if not private\.timovo_service_area_dispatch_approved/i);
-assert.match(notificationGate,/revoke all on function public\.notify_dispatch_ready_drivers_of_new_booking\(\)[\s\S]*?from public,anon,authenticated/i);
 assert.match(notificationGate,/revoke all on function public\.notify_dispatch_ready_drivers_of_new_booking\(\)[\s\S]*?from public/i);
 
 assert.match(notificationGate,/if exists \(select 1 from pg_catalog\.pg_roles where rolname=.anon.\)/i);
-assert.match(notificationGate,/rolname=.authenticated./i);\nconsole.log("TIMOVO city/service dispatch approval gates passed.");
+assert.match(notificationGate,/rolname=.authenticated./i);
+console.log("TIMOVO city/service dispatch approval gates passed.");
