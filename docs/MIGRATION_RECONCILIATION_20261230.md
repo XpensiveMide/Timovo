@@ -31,6 +31,29 @@ The exact filenames are present in `supabase/migrations/` on the development bra
 
 The Supabase project branch inventory returned only the default `main` branch. No separate development/staging database branch was present at the time of this check. No staging branch or project was created, because provisioning can incur charges and requires a deliberate cost decision.
 
+## Expanded exact-name reconciliation (30 December 2026)
+
+A fresh read-only comparison was run against the production Supabase migration registry and the recursive development-branch Git tree. It found 310 production migration records and 246 SQL migration files in the development branch. After normalizing migration names (removing numeric prefixes and the `.sql` suffix), 191 branch files have an exact name match in the production registry and 55 do not. The 55 comprise the 39 late-December files listed above plus 16 earlier files:
+
+- `202612100009_nationwide_university_town_recruitment.sql`
+- `202612100013_admin_mfa_aal2_enforcement.sql`
+- `202612100015_serialize_vehicle_detail_edits.sql`
+- `20261214015500_clear_driver_presence_when_unavailable.sql`
+- `20261214140000_enforce_one_active_trip_per_driver.sql`
+- `20261214140000_restrict_internal_verification_helpers.sql`
+- `20261214141000_withdraw_offers_when_driver_unavailable.sql`
+- `20261214150000_exclude_busy_drivers_from_nearby_matching.sql`
+- `20261215084000_align_driver_fare_offer_identity_with_registered_driver.sql`
+- `20261215150000_add_booking_pickup_coordinates.sql`
+- `20261215180000_validate_trip_chat_message_length.sql`
+- `20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql`
+- `20261223150000_passenger_vehicle_approval_gate.sql`
+- `20261223160000_evidence_based_trip_no_show_disputes.sql`
+- `20261223170000_advanced_platform_foundations.sql`
+- `20261223180000_optimize_auth_rls_initplans.sql`
+
+This is an exact normalized-name comparison, not a schema-diff result and not proof that all 55 effects are absent from production. Some entries may be represented by differently named production migrations, merged migrations, or later corrective migrations. Each must be resolved by comparing SQL effects and current catalog definitions before any replay decision. The earlier 39-file figure was only the late-December subset, not the full unmatched set.
+
 ## Schema-replay workflow scope finding
 
 Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
