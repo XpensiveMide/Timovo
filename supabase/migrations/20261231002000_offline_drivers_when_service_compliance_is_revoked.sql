@@ -92,7 +92,8 @@ begin
 
   if new.is_active is distinct from old.is_active
      or new.city is distinct from old.city
-     or new.state is distinct from old.state then
+     or new.state is distinct from old.state
+     or new.country is distinct from old.country then
     perform private.timovo_offline_drivers_without_compliant_service(old.city,old.state);
     perform private.timovo_offline_drivers_without_compliant_service(new.city,new.state);
   end if;
@@ -106,6 +107,6 @@ revoke all on function private.timovo_reconcile_driver_presence_after_city_chang
 drop trigger if exists timovo_reconcile_driver_presence_after_city_change
   on public.service_cities;
 create trigger timovo_reconcile_driver_presence_after_city_change
-after update of is_active,city,state or delete on public.service_cities
+after update of is_active,city,state,country or delete on public.service_cities
 for each row
 execute function private.timovo_reconcile_driver_presence_after_city_change();
