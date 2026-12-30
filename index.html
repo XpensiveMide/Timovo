@@ -5794,12 +5794,20 @@ body:not(.timovo-signed-in) .timovo-public-actions #publicApplyDriver{
 const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-if(window.Capacitor?.getPlatform?.()==="android"&&typeof window.Capacitor.registerPlugin==="function"){
- window.TimovoDriverLocation=window.Capacitor.registerPlugin("TimovoDriverLocation");
-}
 const PREVIEW_HOST = window.location.hostname;
 const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
+// A preview must not send Supabase requests, restore a production session, or refresh tokens.
+const timovoPreviewFetch = async () => new Response(
+ JSON.stringify({message:"TIMOVO visual preview: backend access is disabled."}),
+ {status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}}
+);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+ auth:{persistSession:!IS_DEPLOY_PREVIEW,autoRefreshToken:!IS_DEPLOY_PREVIEW,detectSessionInUrl:!IS_DEPLOY_PREVIEW},
+ ...(IS_DEPLOY_PREVIEW?{global:{fetch:timovoPreviewFetch}}:{})
+});
+if(!IS_DEPLOY_PREVIEW&&window.Capacitor?.getPlatform?.()==="android"&&typeof window.Capacitor.registerPlugin==="function"){
+ window.TimovoDriverLocation=window.Capacitor.registerPlugin("TimovoDriverLocation");
+}
 if(IS_DEPLOY_PREVIEW){
   document.querySelector("main.wrap")?.insertAdjacentHTML("afterbegin",
     '<section class="panel" role="alert" style="border:2px solid #d9b76b"><strong>VISUAL PREVIEW ONLY · LIVE DATABASE CONNECTED</strong><p class="muted">This development preview is connected to TIMOVO’s live database. Interactive actions are disabled here. Do not sign in, register, upload documents, book a ride, submit an application or enter personal information. Use this page only to inspect the layout.</p></section>');
