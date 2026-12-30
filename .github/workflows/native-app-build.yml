@@ -66,6 +66,8 @@ jobs:
       - name: Build Android app
         working-directory: android
         run: ./gradlew assembleDebug
+      - name: Smoke-test packaged Android APK
+        run: python3 scripts/test_native_apk_artifact.py android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
