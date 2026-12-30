@@ -231,22 +231,11 @@ Supabase's current session documentation notes that single-session-per-user Auth
 No production settings, auth sessions, driver rows, or live presence records were modified. These changes are on the development PR only and require staging tests with two devices, including active-trip continuity, pending-offer withdrawal, old-device wake-up, token-refresh races, and network failures.
 
 
-## Android wrapper parity check — 2026-12-30
+## Android wrapper parity check — 2026-12-30 (superseded)
 
-The repository does not contain a checked-in native Android project. The Android APK workflow generates a Capacitor 7 Android shell and loads `https://timovo.pages.dev` remotely. Therefore, the website's shared JavaScript session validation, driver takeover-offline reset, and foreground GPS watcher are the runtime implementation used by the Android WebView too; changes on this development branch do not reach the installed APK until an approved Cloudflare Pages deployment updates the remote site.
+The initial wrapper-parity note below was written before the native Android service was implemented. It is superseded by the native foreground service section immediately following it. The current Android build bundles the development branch web runtime and includes the native Capacitor location plugin; it no longer relies on the production website as its remote runtime.
 
-Extended the native-app configuration regression to assert that the shared web runtime still contains:
-- server-side active-session validation and visible-page periodic revalidation;
-- the shared driver GPS watcher plus GPS fix timestamp/accuracy validation;
-- the fresh-login driver offline reset;
-- the expected HTTPS production remote URL.
-
-The Android build workflow now runs this contract test before generating/building the debug APK and is triggered by changes to `index.html` and the test itself.
-
-Important platform limitation: this wrapper currently uses browser geolocation in a foreground WebView. The repository does not contain a native Android background-location service or the required Android-specific background permission/notification flow. Do not promise continuous driver tracking while the app is backgrounded or terminated. A dedicated native Android location implementation, explicit runtime permissions, foreground service notification, battery-policy handling and Play policy review are still required before background driver tracking can be supported safely.
-
-No APK was installed or tested on a physical Android device in this step. No production website was deployed and no iOS work was resumed.
-
+The current implementation still requires real-device testing for permission flows, foreground notification behavior, battery management, process termination, network recovery, token refresh, account takeover, and stop-sharing. Do not describe background location as production-ready until those tests and the applicable Google Play policy review are complete.
 
 ## Native Android foreground driver-location service — 2026-12-30
 
@@ -265,7 +254,9 @@ The web app uses the native service on Android and browser geolocation on ordina
 
 The Android build workflow now prepares a local web bundle, generates the Capacitor project, copies/registers the native plugin, applies manifest permissions/service declaration, runs static security-contract checks, syncs Capacitor, and builds a debug APK. The malformed literal newline sequence in the previous workflow path filter was replaced with valid YAML.
 
-Release caveats: this is a first native implementation and has not yet been compiled by CI or exercised on physical Android hardware. Test Android 10–15, permission denial/revocation, battery saver/doze, app swipe-away/process kill, network loss/recovery, access-token expiry/refresh, session takeover, and stop-sharing. Android OEM battery managers may still terminate foreground services. Google Play foreground-location policy and disclosure requirements must be reviewed before public distribution. No production web deployment or database change was made.
+Build verification: GitHub Actions successfully generated and compiled the Android debug APK, ran the native security-contract tests, and ran a packaged-APK smoke test that checks the Capacitor configuration, bundled web runtime/privacy notice, compiled native plugin/service classes, and required manifest permission strings. The latest verified APK artifact was produced from commit 9b21784bff88215f75f597776952e845cdce9084. The APK archive was also downloaded and independently checked for ZIP integrity and the expected packaged assets/classes/manifest declarations. This is CI/package verification only, not physical-device verification.
+
+Before public distribution, test Android 10–15 on supported physical devices: permission grant/denial/revocation, foreground notification behavior, battery saver/doze, app swipe-away/process kill, network loss/recovery, access-token expiry/refresh, session takeover, and stop-sharing. Confirm that a new session cannot continue the previous account's location service. Android OEM battery managers may still terminate foreground services. Google Play foreground-location policy and disclosure requirements must be reviewed before public distribution. No production web deployment or database change was made.
 
 
 ### Native location session isolation follow-up
