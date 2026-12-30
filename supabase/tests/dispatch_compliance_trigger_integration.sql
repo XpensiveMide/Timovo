@@ -234,6 +234,31 @@ BEGIN
 END
 $motorcycle_online_allowed$;
 
+-- Moving compliance evidence must reconcile both the old and new city.
+INSERT INTO public.service_cities(id,country,city,state,is_active)
+VALUES ('10000000-0000-4000-8000-000000000002','Nigeria','Ibadan','Oyo',true);
+UPDATE public.service_area_compliance
+SET service_city_id='10000000-0000-4000-8000-000000000002'
+WHERE service_city_id='10000000-0000-4000-8000-000000000001'
+  AND service_mode='motorcycle_parcel';
+DO $reassigned_compliance_offlines_old_city$
+BEGIN
+  IF (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000013') THEN
+    RAISE EXCEPTION 'Motorcycle driver remained online in the old city after its approval moved';
+  END IF;
+  IF NOT (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000011') THEN
+    RAISE EXCEPTION 'Car driver was taken offline despite retaining independent car-ride approval';
+  END IF;
+END
+$reassigned_compliance_offlines_old_city$;
+UPDATE public.service_area_compliance
+SET service_city_id='10000000-0000-4000-8000-000000000001'
+WHERE service_city_id='10000000-0000-4000-8000-000000000002'
+  AND service_mode='motorcycle_parcel';
+UPDATE public.drivers SET is_available=true
+WHERE id='40000000-0000-4000-8000-000000000013';
+
+
 DO $parcel_mode_allowed$
 BEGIN
   IF (SELECT status FROM public.bookings WHERE id='20000000-0000-4000-8000-000000000003') <> 'in_progress' THEN
