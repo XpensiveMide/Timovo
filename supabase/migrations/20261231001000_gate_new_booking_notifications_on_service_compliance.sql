@@ -55,7 +55,7 @@ begin
   begin
     insert into public.notifications(user_id,booking_id,notification_type,title,body)
     select distinct d.id,new.id,'driver_new_booking_request','New trip request in your area',
-    'A passenger has requested a '||v_vehicle_category||' in '||new.city||', '||new.state||'. Open Available booking requests to review the journey and send a fare offer.'
+    'A passenger has requested a '||v_vehicle_category||' in '||new.city||', '||new.state||'. Open Available booking requests to review the journey and set your fare.'
   from public.drivers d
   join public.driver_presence dp
     on dp.driver_id=d.id
