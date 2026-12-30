@@ -31,7 +31,7 @@ assert.ok(start>=0&&end>start,"Supabase bootstrap boundaries must exist");
 const bootstrap=app.slice(start,end);
 for(const [hostname,preview] of [
  ["timovo.pages.dev",false],
- ["www.timovo.pages.dev",false],
+ ["www.timovo.pages.dev",true],
  ["localhost",false],
  ["b20ef6ac.timovo.pages.dev",true],
  ["product-branch.timovo.pages.dev",true],
