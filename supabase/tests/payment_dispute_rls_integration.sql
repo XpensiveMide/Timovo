@@ -49,6 +49,20 @@ END
 $driver$;
 RESET ROLE;
 
+-- A driver's revoked session must hide even their own dispute.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+SELECT set_config('timovo.session_active','false',true);
+DO $driver_revoked$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.driver_payment_disputes) THEN
+  RAISE EXCEPTION 'Driver with revoked session read a payment dispute';
+ END IF;
+END
+$driver_revoked$;
+RESET ROLE;
+
 -- Unrelated accounts and administrators without MFA cannot inspect disputes.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',true);
