@@ -54,6 +54,27 @@ INSERT INTO public.bookings(id,customer_id,status) VALUES('bbbbbbbb-bbbb-4bbb-8b
 \ir ../migrations/20261229180000_serialize_refund_submission_with_payout_claim.sql
 \ir ../migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql
 
+-- Refund reads must have exactly one permissive SELECT/ALL policy, and it
+-- must not be broadened to PUBLIC, anon, or an inherited role.
+DO $policy_contract$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM pg_policies
+ WHERE schemaname='public' AND tablename='trip_refund_requests'
+   AND permissive='PERMISSIVE' AND cmd IN ('ALL','SELECT')
+   AND EXISTS (
+    SELECT 1 FROM unnest(roles) AS policy_role(role_name)
+    WHERE CASE
+     WHEN role_name='public' THEN true
+     WHEN role_name IN ('authenticated','anon') THEN true
+     ELSE pg_has_role('authenticated',role_name::text,'MEMBER')
+       OR pg_has_role('anon',role_name::text,'MEMBER')
+    END
+   );
+ IF n<>1 THEN RAISE EXCEPTION 'Unexpected permissive refund read policy count: %',n; END IF;
+END
+$policy_contract$;
+
 -- Passenger request creation creates an audit event; own reads require active session.
 INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,passenger_reason,status)
 VALUES('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
