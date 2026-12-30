@@ -55,10 +55,14 @@ public class TimovoDriverLocationPlugin extends Plugin {
     }
 
     private void startService(PluginCall call) {
-        String url = call.getString("supabaseUrl", "");
-        String key = call.getString("anonKey", "");
-        String token = call.getString("accessToken", "");
-        String driverId = call.getString("driverId", "");
+        String url = call.getString("supabaseUrl");
+        if (url == null) url = "";
+        String key = call.getString("anonKey");
+        if (key == null) key = "";
+        String token = call.getString("accessToken");
+        if (token == null) token = "";
+        String driverId = call.getString("driverId");
+        if (driverId == null) driverId = "";
         Long expiresAt = call.getLong("expiresAt");
         if (url.isEmpty() || !url.startsWith("https://") || key.isEmpty() || token.isEmpty() || driverId.isEmpty()) {
             call.reject("A valid authenticated TIMOVO session is required.");
