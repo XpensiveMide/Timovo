@@ -148,3 +148,62 @@ assert.match(complianceMigration, /before update of driver_id,vehicle_id,status 
 assert.match(complianceMigration, /old\.driver_id is null and new\.driver_id is not null/);
 
 console.log("TIMOVO competing-offer serialization, stale-offer rejection, driver reservation and assignment compliance contracts passed.");
+
+
+// Assigned-trip cancellation protection: cancellation capture must use the
+// pre-update assignment so clearing driver_id in the same cancellation update
+// cannot silently bypass the driver-protection ledger.
+const cancellationCapture = fs.readFileSync(
+  new URL("supabase/migrations/20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql", root),
+  "utf8"
+);
+const duplicateCancellationCapture = fs.readFileSync(
+  new URL("supabase/migrations/20261223031000_classify_assigned_trip_cancellation_actor.sql", root),
+  "utf8"
+);
+const cancellationActor = fs.readFileSync(
+  new URL("supabase/migrations/20261223031500_classify_driver_cancellation_actor.sql", root),
+  "utf8"
+);
+const cancellationNormalize = fs.readFileSync(
+  new URL("supabase/migrations/20261223032000_normalize_driver_cancellation_actor_classification.sql", root),
+  "utf8"
+);
+const cancellationMfa = fs.readFileSync(
+  new URL("supabase/migrations/20261223032000_require_admin_mfa_for_driver_protection_reviews.sql", root),
+  "utf8"
+);
+const compensationLedger = fs.readFileSync(
+  new URL("supabase/migrations/20261223040000_driver_cancellation_compensation_ledger.sql", root),
+  "utf8"
+);
+const declinedCompensationFix = fs.readFileSync(
+  new URL("supabase/migrations/20261223040500_fix_declined_compensation_amount.sql", root),
+  "utf8"
+);
+const transferReconciliation = fs.readFileSync(
+  new URL("supabase/migrations/20261223043500_reconcile_reversed_driver_transfers.sql", root),
+  "utf8"
+);
+
+assert.equal(cancellationCapture, duplicateCancellationCapture,
+  "The two 20261223031000 files must remain functionally identical");
+assert.match(cancellationCapture, /new\.status='cancelled'[\s\S]*?old\.driver_id is not null/);
+assert.doesNotMatch(cancellationCapture, /new\.driver_id is not null/,
+  "Cancellation review must still be recorded when assignment is cleared");
+assert.match(cancellationCapture, /driver_id,cancelled_by,cancelled_by_role/);
+assert.match(cancellationActor, /new\.cancelled_by is null then 'unknown'/);
+assert.match(cancellationActor, /new\.cancelled_by=old\.driver_id then 'driver'/);
+assert.match(cancellationActor, /new\.cancelled_by=old\.customer_id then 'passenger'/);
+assert.match(cancellationActor, /else 'admin_or_system'/);
+assert.match(cancellationNormalize, /'driver','passenger','admin_or_system','unknown'/);
+assert.match(cancellationMfa, /coalesce\(\(select auth\.jwt\(\)->>'aal'\),'aal1'\)='aal2'/);
+assert.match(compensationLedger, /p_decision not in \('approved','declined'\)/);
+assert.match(compensationLedger, /Only verified payment webhook may record compensation/);
+assert.match(compensationLedger, /decision_status='paid'/);
+assert.match(declinedCompensationFix, /decision_status='declined' and amount is null/);
+assert.match(declinedCompensationFix, /values\(p_review_id,v_review\.booking_id,v_review\.driver_id,null,'declined'/);
+assert.match(transferReconciliation, /p_status='reversed' and v_transfer\.purpose='cancellation_compensation'/);
+assert.match(transferReconciliation, /decision_status='paid' and provider_reference=p_reference/);
+
+console.log("TIMOVO assigned-trip cancellation capture, actor classification, MFA review, compensation decisions and reversal contracts passed.");
