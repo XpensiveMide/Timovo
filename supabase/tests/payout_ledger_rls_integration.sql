@@ -72,6 +72,7 @@ INSERT INTO public.driver_cancellation_compensations VALUES
 \ir ../migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql
 
 -- Fail closed if a future permissive policy silently widens financial access.
+-- Include PUBLIC and inherited role grants: PostgreSQL combines permissive policies with OR.
 DO $policy_contract$
 DECLARE t text; n integer;
 BEGIN
@@ -81,7 +82,13 @@ BEGIN
   END IF;
   SELECT count(*) INTO n FROM pg_policies
    WHERE schemaname='public' AND tablename=t AND permissive='PERMISSIVE'
-   AND cmd IN ('ALL','SELECT') AND 'authenticated'=ANY(roles);
+   AND cmd IN ('ALL','SELECT')
+   AND EXISTS (
+    SELECT 1 FROM unnest(roles) AS policy_role(role_name)
+    WHERE role_name='public'
+       OR pg_has_role('authenticated',role_name::text,'MEMBER')
+       OR pg_has_role('anon',role_name::text,'MEMBER')
+   );
   IF (t='driver_cancellation_compensations' AND n<>1) OR (t<>'driver_cancellation_compensations' AND n<>2) THEN
    RAISE EXCEPTION 'Unexpected permissive financial read policy count on %: %',t,n;
   END IF;
