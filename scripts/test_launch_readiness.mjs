@@ -86,12 +86,12 @@ assert.doesNotMatch(complianceAdmin,/new Map\(rows\.map\(x=>\[x\.city_id/);
 // has a complete, approved compliance snapshot. A directory-active city alone
 // is not regulatory clearance.
 const driverOnlineComplianceMigration=fs.readFileSync(new URL("supabase/migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql",root),"utf8");
-assert.match(driverOnlineComplianceMigration,/create or replace function private\\.guard_driver_availability_service_compliance\\(\\)/i);
-assert.match(driverOnlineComplianceMigration,/new\\.is_available is true and old\\.is_available is distinct from true/i);
-assert.match(driverOnlineComplianceMigration,/private\\.timovo_service_area_dispatch_approved\\(\\s*new\\.operating_city,\\s*new\\.operating_state,\\s*'car_ride'\\s*\\)/i);
-assert.match(driverOnlineComplianceMigration,/private\\.timovo_service_area_dispatch_approved\\(\\s*new\\.operating_city,\\s*new\\.operating_state,\\s*'motorcycle_parcel'\\s*\\)/i);
-assert.match(driverOnlineComplianceMigration,/before update of is_available on public\\.drivers/i);
-assert.match(driverOnlineComplianceMigration,/raise exception[\\s\\S]*until your operating city and at least one approved vehicle are cleared/i);
+assert.match(driverOnlineComplianceMigration,/create or replace function private\.guard_driver_availability_service_compliance\(\)/i);
+assert.match(driverOnlineComplianceMigration,/new\.is_available is true and old\.is_available is distinct from true/i);
+assert.match(driverOnlineComplianceMigration,/private\.timovo_service_area_dispatch_approved\(\s*new\.operating_city,\s*new\.operating_state,\s*'car_ride'\s*\)/i);
+assert.match(driverOnlineComplianceMigration,/private\.timovo_service_area_dispatch_approved\(\s*new\.operating_city,\s*new\.operating_state,\s*'motorcycle_parcel'\s*\)/i);
+assert.match(driverOnlineComplianceMigration,/before update of is_available on public\.drivers/i);
+assert.match(driverOnlineComplianceMigration,/raise exception[\s\S]*until your operating city and at least one approved vehicle are cleared/i);
 
 const motorcycleParcelMigration=fs.readFileSync(new URL("supabase/migrations/20261230150000_require_compliance_before_motorcycle_parcel_booking.sql",root),"utf8");
 assert.match(motorcycleParcelMigration,/create or replace function public\.customer_create_motorcycle_parcel_booking\(/i);
