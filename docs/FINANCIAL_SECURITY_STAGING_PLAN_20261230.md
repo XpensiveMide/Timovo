@@ -1,0 +1,61 @@
+# TIMOVO Financial Security — Migration Reconciliation & Staging Plan
+
+Date: 2026-12-30
+
+## Environment facts checked
+
+- Connected Supabase production project: `xgtqeoeuxlvqwyqyolki`.
+- The migration history returned by Supabase currently ends at version `20261223065554` (`improve_scheduled_reminder_reliability`).
+- The GitHub development branch contains later financial access-policy migrations dated 2026-12-29 and 2026-12-30. They are not present in the production migration history returned by Supabase.
+- Supabase branch listing returned only the default `main` branch. No isolated staging branch/database is currently available through this project connection.
+- Therefore no staging application or migration execution has been claimed, and no production changes have been made.
+
+## Migration candidates requiring staged validation
+
+1. `20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql`
+2. `20261229080000_require_mfa_for_direct_payout_transfer_reads.sql`
+3. `20261229090000_require_mfa_for_direct_payment_dispute_reads.sql`
+4. `20261229100000_require_active_session_for_compensation_reads.sql`
+5. `20261230110000_require_active_session_for_payout_recipient_reads.sql`
+
+Before applying, inspect the complete migration set and reconcile every filename/version against the actual migration ledger. Confirm there are no timestamp collisions, missing dependencies, or migrations that assume a schema state not present in the target database.
+
+## Policy-specific review items
+
+- Payout ledger: driver self-read must require ownership and an active session; direct admin reads, if retained, must require admin membership, AAL2, and an active session.
+- Payout transfers: driver self-read must require ownership and an active session. Decide whether administrators need direct table reads or should use the existing guarded admin RPC.
+- Payment disputes: driver self-read must require ownership and an active session; admin mutations must require admin membership, AAL2, and an active session. Verify all command policies, grants, and RPCs together.
+- Cancellation compensation: driver self-read must require ownership and an active session. Admin review should remain through the guarded review workflow unless a separately justified read policy is designed.
+- Payout recipients: driver self-read must require ownership and an active session. Verify recipient changes remain restricted to the intended onboarding/update RPCs and cannot be directly altered by clients.
+
+## Required staging test matrix
+
+Use synthetic accounts and synthetic financial records only. Do not copy production personal or payment data into staging.
+
+| Actor / state | Expected direct-table result |
+|---|---|
+| Anonymous | No financial rows |
+| Ordinary passenger | No driver financial rows |
+| Owning driver, active session | Own permitted rows only |
+| Owning driver, revoked session | No rows |
+| Non-owning driver | No rows belonging to another driver |
+| Admin, AAL1 | No privileged direct access |
+| Admin, AAL2 + active session | Only explicitly approved admin reads/actions |
+| Admin, revoked session | No privileged access |
+| Service role | Only explicitly documented server-side workflows |
+
+Run tests against each of the five tables and all relevant RPCs. Also test multiple sessions, session replacement/revocation, malformed or absent session claims, and policy composition (permissive OR plus restrictive AND). Confirm that table grants do not bypass the intended RLS design and that no other permissive policy restores access.
+
+## Release gates
+
+- A dedicated staging environment exists and is isolated from production.
+- Migration versions and dependencies are reconciled before execution.
+- All migration SQL is reviewed for idempotency and rollback/recovery implications.
+- The staging matrix passes with synthetic records.
+- Security and performance advisors are reviewed after migration.
+- Application flows for driver payout setup, earnings visibility, dispute intake/review, and compensation visibility pass integration tests.
+- Production rollout has a written rollback plan and receives explicit owner approval.
+
+## Explicit non-actions
+
+No production migration was applied. No Supabase project or branch was created. No production data was copied. No payout, refund, or transfer was initiated. This document is a development-branch planning artifact only.
