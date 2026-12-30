@@ -14,7 +14,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 @CapacitorPlugin(
     name = "TimovoDriverLocation",
     permissions = {
-        @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION })
+        @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
     }
 )
 public class TimovoDriverLocationPlugin extends Plugin {
@@ -24,6 +25,19 @@ public class TimovoDriverLocationPlugin extends Plugin {
             requestPermissionForAlias("location", call, "locationPermissionResult");
             return;
         }
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "notificationPermissionResult");
+            return;
+        }
+        startService(call);
+    }
+
+    @PermissionCallback
+    private void notificationPermissionResult(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            call.reject("TIMOVO needs notification permission to show when background location sharing is active.");
+            return;
+        }
         startService(call);
     }
 
@@ -31,6 +45,10 @@ public class TimovoDriverLocationPlugin extends Plugin {
     private void locationPermissionResult(PluginCall call) {
         if (getPermissionState("location") != PermissionState.GRANTED) {
             call.reject("TIMOVO needs location permission to share driver location.");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "notificationPermissionResult");
             return;
         }
         startService(call);
@@ -67,13 +85,7 @@ public class TimovoDriverLocationPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
-        Intent intent = new Intent(getContext(), TimovoDriverLocationService.class);
-        intent.setAction(TimovoDriverLocationService.ACTION_STOP);
-        try {
-            getContext().startService(intent);
-        } catch (Exception ignored) {
-            getContext().stopService(new Intent(getContext(), TimovoDriverLocationService.class));
-        }
+        getContext().stopService(new Intent(getContext(), TimovoDriverLocationService.class));
         call.resolve();
     }
 }
