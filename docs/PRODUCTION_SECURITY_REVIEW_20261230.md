@@ -205,3 +205,12 @@ Read-only production inspection confirmed `driver_set_availability(boolean)` req
 A client race remained: the availability handler re-enabled its button in `finally` even after a thrown/network-uncertain RPC outcome. The client now leaves the control disabled and labels it "Refresh driver dashboard" when the result is uncertain. The user must reload current server state before attempting another transition. Explicit returned RPC errors remain refresh-and-retry cases; confirmed success continues through the existing dashboard reload flow.
 
 Static regression assertions were added. They have not yet been executed by CI or on a device. No production schema, RPC, RLS, presence rows, or deployment was changed. Stage testing should simulate a dropped response after server commit for both online and offline transitions, and confirm the refreshed dashboard reflects the server's actual state.
+
+
+## Stale driver-presence retention — 2026-12-30
+
+Production discovery and FairFare quote paths already exclude `driver_presence` rows older than 90 seconds. Existing online/offline transitions and GPS-error handling delete presence immediately where possible, but page suspension or device/network loss can leave an obsolete row stored indefinitely. Production has pg_cron 1.6.4 and active scheduled jobs, but no stale-driver-presence cleanup job was present.
+
+Added a development migration defining a private SECURITY DEFINER cleanup routine that deletes only general driver-presence rows older than 10 minutes, returns the number deleted, revokes direct execution from PUBLIC/anon/authenticated, and schedules the routine every five minutes under a stable job name. This is retention cleanup only: it does not change driver availability, offers, assigned trips, trip-location records or dispatch eligibility. The 90-second read-time cutoff remains the immediate safety gate.
+
+The migration is committed to the development PR only. It has not been applied to production. Before production rollout, validate pg_cron scheduling permissions and function ownership in an isolated staging database, confirm the job runs under the intended database role, verify deletion is limited to stale `driver_presence` rows, and confirm fresh rows and active-trip location records are unaffected. No live presence rows were inspected or deleted.
