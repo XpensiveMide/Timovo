@@ -105,6 +105,7 @@ public class TimovoDriverLocationService extends Service implements LocationList
 
     private void startLocationUpdates() {
         try {
+            if (locationManager != null) locationManager.removeUpdates(this);
             if (locationManager == null) throw new IllegalStateException("Location service unavailable");
             boolean requested = false;
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
