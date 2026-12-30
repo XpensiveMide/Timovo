@@ -5801,6 +5801,7 @@ const timovoPreviewFetch = async () => new Response(
  JSON.stringify({message:"TIMOVO visual preview: backend access is disabled."}),
  {status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}}
 );
+const timovoNetworkFetch = (input,init) => IS_DEPLOY_PREVIEW ? timovoPreviewFetch(input,init) : window.fetch(input,init);
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
  auth:{persistSession:!IS_DEPLOY_PREVIEW,autoRefreshToken:!IS_DEPLOY_PREVIEW,detectSessionInUrl:!IS_DEPLOY_PREVIEW},
  ...(IS_DEPLOY_PREVIEW?{global:{fetch:timovoPreviewFetch}}:{})
@@ -7842,7 +7843,7 @@ async function interpretSmartBooking(overridePrompt){
   const {data:sessionData}=await db.auth.getSession();
   if(!isAiRequestCurrent())return;
   const accessToken=sessionData?.session?.access_token;
-  const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{Authorization:"Bearer "+accessToken}:{})},body:JSON.stringify({mode:"booking",prompt:promptText,context:timovoAiDraft})});
+  const response=await timovoNetworkFetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{Authorization:"Bearer "+accessToken}:{})},body:JSON.stringify({mode:"booking",prompt:promptText,context:timovoAiDraft})});
   if(!isAiRequestCurrent())return;
   const payload=await response.json().catch(()=>({}));
   if(!isAiRequestCurrent())return;
@@ -7952,7 +7953,7 @@ async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonI
     appendAiMessage(threadId,"You",prompt);
     input.value="";
     status.textContent=mode==="driver_public"?"TIMOVO AI is preparing driver guidance...":"TIMOVO AI is preparing a response...";
-    const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({mode,prompt})});
+    const response=await timovoNetworkFetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({mode,prompt})});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok||!payload.ok||typeof payload.answer!=="string"){
       const reason=payload.error||("TIMOVO AI returned an error ("+response.status+").");
@@ -8517,6 +8518,7 @@ function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expec
 let dispatchRealtimeSyncSequence=0;
 let notificationsRealtimeSyncSequence=0;
 async function syncDispatchRealtime(){
+ if(IS_DEPLOY_PREVIEW)return;
  const syncId=++dispatchRealtimeSyncSequence;
  const userId=currentUser?.id||null;
  const role=window.timovoAccountRole||null;
@@ -8580,6 +8582,7 @@ async function syncDispatchRealtime(){
  }
 }
 async function syncNotificationsRealtime(){
+ if(IS_DEPLOY_PREVIEW)return;
  const syncId=++notificationsRealtimeSyncSequence;
  const userId=currentUser?.id||null;
  if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
@@ -9677,6 +9680,7 @@ async function renderTripChat(container,bookingId){
  const previousPoller=tripChatPollers.get(bookingId);
  if(previousPoller)clearInterval(previousPoller);
  tripChatPollers.delete(bookingId);
+ if(IS_DEPLOY_PREVIEW)return;
  const channel=db.channel("trip-chat-"+bookingId)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"trip_messages",filter:"booking_id=eq."+bookingId},()=>void load())
      .subscribe((status)=>{
@@ -13645,6 +13649,7 @@ refreshAccount = async function (knownUser = null) {
     return;
   }
 
+  if(IS_DEPLOY_PREVIEW)return;
   const subscribedUserId = expectedUserId;
   const nextLiveChannel = db.channel("timovo-live-" + subscribedUserId)
     .on("postgres_changes", {
@@ -15876,7 +15881,7 @@ async function submitAdminTripRefund(requestId,status){
  const {data:{session}}=await db.auth.getSession();
  if(!session?.access_token){status.textContent="Your administrator session expired. Sign in and verify MFA again.";return;}
  try{
-  const response=await (IS_DEPLOY_PREVIEW?timovoPreviewFetch:window.fetch.bind(window))(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
+  const response=await timovoNetworkFetch(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
    method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_KEY,"Content-Type":"application/json"},
    body:JSON.stringify({request_id:requestId})
   });
@@ -18691,7 +18696,7 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
 </style>
 
 <script id="timovo-installable-app-v1">
-(()=>{if(!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;(document.querySelector('footer')||document.body).appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
+(()=>{if(IS_DEPLOY_PREVIEW||!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;(document.querySelector('footer')||document.body).appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
 </script>
 </body>
 
