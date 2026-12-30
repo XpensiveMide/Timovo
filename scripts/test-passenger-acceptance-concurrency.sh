@@ -63,7 +63,7 @@ if { [ "$first_status" -eq 0 ] && [ "$second_status" -eq 0 ]; } || { [ "$first_s
   exit 1
 fi
 psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
-DO $
+DO $$
 BEGIN
  IF (SELECT count(*) FROM public.bookings WHERE id IN (
    '10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008'
@@ -74,6 +74,6 @@ BEGIN
    RAISE EXCEPTION 'Driver was not marked unavailable after acceptance';
  END IF;
 END
-$;
+$$;
 SQL
 echo "PASS: concurrent bookings cannot reserve the same driver."
