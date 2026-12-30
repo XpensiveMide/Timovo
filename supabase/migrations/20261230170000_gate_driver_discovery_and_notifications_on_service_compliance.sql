@@ -176,7 +176,7 @@ begin
       'New trip request in your area',
       'A passenger has requested a ' || v_vehicle_category || ' in ' ||
         new.city || ', ' || new.state ||
-        '. Open Available booking requests to review the journey and send a fare offer.'
+        '. Open Available booking requests to review the journey and set your fare.'
     from public.drivers d
     join public.driver_presence dp
       on dp.driver_id = d.id
