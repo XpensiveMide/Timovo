@@ -69,6 +69,7 @@ INSERT INTO public.driver_cancellation_compensations VALUES
 \ir ../migrations/20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql
 \ir ../migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql
 \ir ../migrations/20261229100000_require_active_session_for_compensation_reads.sql
+\ir ../migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql
 
 -- Fail closed if a future permissive policy silently widens financial access.
 DO $policy_contract$
