@@ -119,3 +119,14 @@ The passenger acceptance RPC revalidates driver/vehicle eligibility and writes t
 Added development-branch migration `20261230180000_gate_driver_offers_on_service_compliance.sql`. A separate BEFORE INSERT/UPDATE trigger on `public.driver_offers` now maps supported booking vehicle categories to `car_ride` or `motorcycle_parcel`, rejects unsupported categories, and requires the corresponding service-area compliance snapshot before a new offer or changed booking/vehicle reference is saved. Ordinary status/negotiation updates on an existing offer do not re-run this gate unless its booking or vehicle reference changes. The existing booking-assignment trigger remains the final independent control.
 
 Staging cases: car and motorcycle offer creation with each mode approved/not approved; unsupported van/truck categories; update changing booking or vehicle; ordinary accept/reject/withdraw status updates; passenger acceptance race with compliance status changes. Review trigger ordering and confirm no existing legitimate offer-status update is blocked. No production migration was applied.
+
+
+## Ongoing service-readiness loss and pending offers — 2026-12-30
+
+A further review confirmed that `admin_upsert_service_area_compliance(...)` writes an audit row and updates the current eight-check snapshot, but production has no trigger on `service_area_compliance` or `service_cities` to withdraw already-open, unassigned offers when readiness is later lost. The existing assignment guard would stop acceptance/assignment, but the passenger could continue seeing stale offers in the meantime.
+
+Added development-branch migration `20261230190000_withdraw_offers_when_service_readiness_is_lost.sql`. When a compliance snapshot is saved in a non-ready state, it rejects pending offers for that service mode and city; when a service city is deactivated, it rejects pending car and motorcycle offers for that city. It deliberately leaves accepted/in-progress bookings untouched. Existing offer-change notification triggers should notify affected parties when status changes; staging must verify trigger ordering, status constraints, duplicate notifications, and all eight check transitions. Do not use this as a substitute for a separate operational process for cancelling or safely completing already-assigned trips.
+
+### Correction to nearby-driver search migration
+
+The earlier `20261230170000` draft included a guessed `customer_find_nearby_drivers` signature. The exact deployed signature could not be confirmed from the production catalog query, so that unverified function definition has been removed from the migration rather than risk creating an unused overload or masking the real RPC. Its notification-function update remains. Nearby-driver RPC compliance filtering is still outstanding and must be implemented only after the exact function signature and full body are recovered from the active repository migration/source. No production changes were made.
