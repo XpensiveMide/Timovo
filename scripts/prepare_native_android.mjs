@@ -19,9 +19,14 @@ const permissions=[
  '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
 ];
-for(const permission of permissions){
+const missingPermissions=permissions.filter(permission=>{
  const name=permission.match(/android:name="([^"]+)"/)[1];
- if(!manifest.includes('android:name="'+name+'"')) manifest=manifest.replace('</manifest>', '    '+permission+'\n</manifest>');
+ return !manifest.includes('android:name="'+name+'"');
+});
+if(missingPermissions.length){
+ const applicationTag=manifest.indexOf('<application');
+ if(applicationTag<0) throw new Error('Android application manifest element was not found.');
+ manifest=manifest.slice(0,applicationTag)+missingPermissions.join('\n    ')+'\n    '+manifest.slice(applicationTag);
 }
 const service='<service android:name=".TimovoDriverLocationService" android:exported="false" android:foregroundServiceType="location" />';
 if(!manifest.includes('TimovoDriverLocationService')) manifest=manifest.replace('</application>','        '+service+'\n    </application>');
