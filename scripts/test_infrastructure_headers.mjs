@@ -29,6 +29,20 @@ const tripShare=fs.readFileSync(new URL("trip-share.html",root),"utf8");
 assert.match(tripShare,/const IS_DEPLOY_PREVIEW=location\.hostname\.startsWith\("deploy-preview-"\)/);
 assert.match(tripShare,/if\(IS_DEPLOY_PREVIEW\)return \{data:null,error:new Error\("TIMOVO visual preview: backend access is disabled\."\)\};/);
 assert.ok(tripShare.indexOf("if(IS_DEPLOY_PREVIEW)return")<tripShare.indexOf("await fetch(SUPABASE_URL+"));
+const shareStart=tripShare.indexOf("const SUPABASE_URL=");
+const shareEnd=tripShare.indexOf("const token=",shareStart);
+assert.ok(shareStart>=0&&shareEnd>shareStart,"trip-share RPC boundaries must exist");
+const shareBootstrap=tripShare.slice(shareStart,shareEnd);
+for(const [hostname,preview] of [["timovo.pages.dev",false],["a1b2c3d4.timovo.pages.dev",true]]){
+ let networkCalls=0;
+ const context=vm.createContext({location:{hostname},URL,Response,fetch:async()=>{networkCalls++;return new Response(JSON.stringify({valid:true}),{status:200,headers:{"Content-Type":"application/json"}})}});
+ vm.runInContext(shareBootstrap,context,{timeout:1000});
+ const result=await vm.runInContext('db.rpc("get_public_trip_share",{p_token:"test-token"})',context);
+ assert.equal(networkCalls,preview?0:1,hostname);
+ assert.equal(Boolean(result.error),preview,hostname);
+ if(preview)assert.match(result.error.message,/backend access is disabled/i);
+}
+
 const start=app.indexOf("const SUPABASE_URL =");
 const end=app.indexOf('if(!IS_DEPLOY_PREVIEW&&window.Capacitor',start);
 assert.ok(start>=0&&end>start,"Supabase bootstrap boundaries must exist");
