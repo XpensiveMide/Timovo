@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
@@ -31,7 +31,7 @@ INSERT INTO public.trip_refund_requests VALUES
  ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000081','00000000-0000-0000-0000-000000000091','00000000-0000-0000-0000-000000000099',250,'NGN','synthetic existing provider ID','approved','paystack-refund-existing-1',NULL,NULL),
  ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000082','00000000-0000-0000-0000-000000000092','00000000-0000-0000-0000-000000000099',250,'NGN','synthetic first submission','approved',NULL,NULL,NULL),
  ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000083','00000000-0000-0000-0000-000000000093','00000000-0000-0000-0000-000000000099',250,'NGN','synthetic existing provider reference','approved',NULL,'TIMOVO_REFUND_00000000000000000000000000000003','pending');
-\\i supabase/migrations/20261230230000_fail_closed_existing_paystack_refund_identity.sql
+\i supabase/migrations/20261230230000_fail_closed_existing_paystack_refund_identity.sql
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000099',false);
 SELECT set_config('request.jwt.claims','{"aal":"aal2","sub":"00000000-0000-0000-0000-000000000099"}',false);
