@@ -230,3 +230,16 @@ A source-level review of the colliding `20261223043500` and `20261223045500` mig
 **Branch correction:** `20261223043500_reconcile_reversed_driver_transfers.sql` now accepts `rejected`, records its failure reason, and timestamps the rejected terminal state. A regression test, `scripts/test_duplicate_transfer_migration_compatibility.mjs`, asserts that both colliding definitions preserve the same rejected-state behavior. The migration collision CI workflow runs this test alongside the filename collision inventory.
 
 This correction makes the two inspected webhook definitions compatible with respect to the rejected status. It does **not** resolve the duplicate version prefixes, establish the complete dependency order, prove the full schema replay, or authorize applying either migration to production. The other 12 collision groups still require individual SQL-effect and dependency review. No production database was changed.
+
+
+## Duplicate-prefix effect review — cancellation review trigger overlap (30 December 2026)
+
+A source-level review of the two `20261223031000` migrations found both replace `public.record_driver_cancellation_review()`:
+
+- The assignment-cleared migration records the previously assigned driver from `OLD.driver_id`, including when the new booking row has already cleared its driver assignment.
+- The actor-classification migration added `cancelled_by_role` and classified passenger, driver, and unknown actors, but its original trigger condition also required `NEW.driver_id IS NOT NULL`. That could skip the cancellation precisely when assignment was cleared.
+- If the two same-version files were applied in either order, the last function definition could change whether those records were captured and whether actor classification was retained. The first file also needed to establish the role column before a function that writes it could compile.
+
+**Branch correction:** both files now establish `cancelled_by_role` before defining the trigger and install the same function body. The shared body preserves `OLD.driver_id`, classifies the actor using the prior passenger and driver IDs, and records unknown actors safely. A regression test checks the shared function body and required behavior in both files.
+
+The migration collision CI workflow now runs both the filename inventory and the payout/cancellation compatibility regression script. This review and correction cover two collision groups only. Eleven other duplicate-version groups still need effect/dependency review. The migration sequence remains unapproved for production replay; no production database was changed.
