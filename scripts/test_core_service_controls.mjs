@@ -28,6 +28,6 @@ assert.match(parcelPickup,/v\.verification_status='approved'/i);
 assert.match(parcelPickup,/private\.timovo_service_area_dispatch_approved\([\s\S]*?v_booking\.city,v_booking\.state,'motorcycle_parcel'/i);
 assert.match(parcelPickup,/elsif p_next_status='in_transit' and v_state\.delivery_status='picked_up'/i);
 assert.match(parcelPickup,/elsif p_next_status='delivered' and v_state\.delivery_status in \('picked_up','in_transit'\)/i);
-assert.match(parcelPickup,/Do not strand it because credentials expire mid-delivery/i);
+assert.match(parcelPickup,/Once a parcel has been collected, do not strand it because credentials expire/i);
 assert.match(parcelPickup,/v_state\.pin_attempts>=5/i);
 console.log("TIMOVO parcel rider pickup revalidation checks passed.");
