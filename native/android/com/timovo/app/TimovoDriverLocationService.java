@@ -49,6 +49,13 @@ public class TimovoDriverLocationService extends Service implements LocationList
         @Override public void run() {
             if (stopping) return;
             long now = System.currentTimeMillis();
+            if (Build.VERSION.SDK_INT >= 33) {
+                NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (notificationManager == null || !notificationManager.areNotificationsEnabled()) {
+                    stopSelf();
+                    return;
+                }
+            }
             if (expiresAtMs <= now + 30000L) {
                 updateNotification("Open TIMOVO to refresh your secure session.");
                 stopSelf();
