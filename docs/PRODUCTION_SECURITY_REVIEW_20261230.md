@@ -246,3 +246,23 @@ The Android build workflow now runs this contract test before generating/buildin
 Important platform limitation: this wrapper currently uses browser geolocation in a foreground WebView. The repository does not contain a native Android background-location service or the required Android-specific background permission/notification flow. Do not promise continuous driver tracking while the app is backgrounded or terminated. A dedicated native Android location implementation, explicit runtime permissions, foreground service notification, battery-policy handling and Play policy review are still required before background driver tracking can be supported safely.
 
 No APK was installed or tested on a physical Android device in this step. No production website was deployed and no iOS work was resumed.
+
+
+## Native Android foreground driver-location service — 2026-12-30
+
+Added a Capacitor native Android plugin and a location foreground service. The build now bundles the branch's own web runtime into `www/` and copies the Capacitor core runtime beside it; the Android app no longer silently points at the production website. This is necessary for the APK to actually contain and exercise the native plugin integration without deploying the website.
+
+The service:
+- Starts only after the user explicitly enables driver location sharing in the Android app.
+- Requests fine/coarse location and Android 13+ notification permission before start.
+- Runs as an Android location foreground service with a persistent, user-visible notification.
+- Uses Android LocationManager and accepts only fixes no older than 90 seconds, with valid coordinates and accuracy no worse than 250 metres.
+- Writes only the authenticated driver's own `driver_presence` row through Supabase REST using the current user access token and publishable key. RLS and the active-session policy remain authoritative; no service-role credential is used.
+- Stops if the server rejects the token (401/403), the session is about to expire, or no successful server update has occurred for 90 seconds. It is non-sticky and is not automatically restarted after process death.
+- Stops when the user turns sharing off; the web client also issues the authenticated row deletion. If the device is offline, the existing 90-second dispatch freshness cutoff and scheduled stale-row cleanup remain the safety barriers.
+
+The web app uses the native service on Android and browser geolocation on ordinary web browsers. On app foreground/resume, the existing location start path obtains the current Supabase session again and refreshes the service token. The service deliberately does not persist refresh tokens or run as an immortal process; drivers must reopen TIMOVO to refresh authentication before token expiry.
+
+The Android build workflow now prepares a local web bundle, generates the Capacitor project, copies/registers the native plugin, applies manifest permissions/service declaration, runs static security-contract checks, syncs Capacitor, and builds a debug APK. The malformed literal newline sequence in the previous workflow path filter was replaced with valid YAML.
+
+Release caveats: this is a first native implementation and has not yet been compiled by CI or exercised on physical Android hardware. Test Android 10–15, permission denial/revocation, battery saver/doze, app swipe-away/process kill, network loss/recovery, access-token expiry/refresh, session takeover, and stop-sharing. Android OEM battery managers may still terminate foreground services. Google Play foreground-location policy and disclosure requirements must be reviewed before public distribution. No production web deployment or database change was made.
