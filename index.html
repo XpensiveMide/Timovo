@@ -5857,10 +5857,43 @@ function timovoStopDriverPresenceWatch(){
  if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}
  if(driverPresenceHeartbeatId!==null){clearInterval(driverPresenceHeartbeatId);driverPresenceHeartbeatId=null;}
 }
+let driverPresenceNativeActive = false;
+function timovoNativeLocationPlugin(){
+ if(window.Capacitor?.getPlatform?.()!=="android")return null;
+ return window.TimovoDriverLocation||window.Capacitor?.Plugins?.TimovoDriverLocation||null;
+}
+async function timovoStartNativeDriverPresence(ownerUserId){
+ const plugin=timovoNativeLocationPlugin();
+ const status=document.getElementById('driverLocationStatus');
+ try{
+  if(!plugin)throw new Error("The native Android location service is not available in this app build.");
+  const {data:active,error:sessionError}=await db.rpc("timovo_validate_active_session");
+  if(sessionError||active!==true)throw new Error("Your TIMOVO session could not be verified. Sign in again.");
+  const {data,error}=await db.auth.getSession();
+  const session=data?.session;
+  if(error||!session?.access_token||session.user?.id!==ownerUserId||!session.expires_at)throw new Error("A current secure driver session is required.");
+  await plugin.start({supabaseUrl:SUPABASE_URL,anonKey:SUPABASE_KEY,accessToken:session.access_token,driverId:ownerUserId,expiresAt:session.expires_at});
+  if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver")return;
+  driverPresenceNativeActive=true;
+  if(status)status.textContent="Android secure location service is active. A visible system notification will remain while sharing.";
+  const button=document.getElementById('toggleDriverLocationSharing');
+  if(button)button.textContent="Stop sharing location";
+ }catch(error){
+  driverPresenceNativeActive=false;
+  driverPresenceUserEnabled=false;
+  if(status)status.textContent=error?.message||"Android could not start secure location sharing.";
+  const button=document.getElementById('toggleDriverLocationSharing');
+  if(button)button.textContent="Share live location";
+ }
+}
+
 async function timovoStopDriverPresence(){
  const ownerUserId=currentUser?.id||null;
  driverPresenceUserEnabled=false;
+ driverPresenceNativeActive=false;
  driverPresenceStopping=true;
+ const nativePlugin=timovoNativeLocationPlugin();
+ if(nativePlugin){try{await nativePlugin.stop();}catch(error){console.warn("TIMOVO Android location service stop was not confirmed",error);}}
  timovoStopDriverPresenceWatch();
  await driverPresenceWritePromise;
  let clearFailed=false;
@@ -5885,6 +5918,10 @@ function timovoStartDriverPresence(){
  driverPresenceStopping=false;
  lastDriverPresenceWriteAt=0;
  const status=document.getElementById('driverLocationStatus');
+ if(window.Capacitor?.getPlatform?.()==="android"){
+  void timovoStartNativeDriverPresence(ownerUserId);
+  return;
+ }
  if(!navigator.geolocation){if(status)status.textContent='Location sharing is not supported by this browser.';return;}
  if(driverPresenceWatchId!==null)return;
  if(status)status.textContent='Requesting location permission…';
@@ -18615,6 +18652,10 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
 
 <script id="timovo-installable-app-v1">
 (()=>{if(!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;document.body.appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
+</script>
+<script type="module">
+import { registerPlugin } from "https://cdn.jsdelivr.net/npm/@capacitor/core@7.0.0/dist/index.js";
+window.TimovoDriverLocation = registerPlugin("TimovoDriverLocation");
 </script>
 </body>
 
