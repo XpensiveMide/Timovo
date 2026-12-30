@@ -214,3 +214,18 @@ Production discovery and FairFare quote paths already exclude `driver_presence` 
 Added a development migration defining a private SECURITY DEFINER cleanup routine that deletes only general driver-presence rows older than 10 minutes, returns the number deleted, revokes direct execution from PUBLIC/anon/authenticated, and schedules the routine every five minutes under a stable job name. This is retention cleanup only: it does not change driver availability, offers, assigned trips, trip-location records or dispatch eligibility. The 90-second read-time cutoff remains the immediate safety gate.
 
 The migration is committed to the development PR only. It has not been applied to production. Before production rollout, validate pg_cron scheduling permissions and function ownership in an isolated staging database, confirm the job runs under the intended database role, verify deletion is limited to stale `driver_presence` rows, and confirm fresh rows and active-trip location records are unaffected. No live presence rows were inspected or deleted.
+
+
+## Cross-device session takeover — 2026-12-30
+
+Production already has a single-session login handoff: after password sign-in the client calls Supabase Auth `signOut({scope:"others"})`. The database's `private.timovo_session_is_active()` validates the JWT `session_id` against `auth.sessions`; the production RLS policies on `driver_presence`, `drivers`, bookings, offers and other account data require this active-session check. The public `timovo_validate_active_session()` RPC is executable by authenticated users and returns that same check.
+
+Added a client-side active-session check when the page becomes visible and every 60 seconds while visible. It calls the existing validation RPC and signs out locally only when the server explicitly returns `false`. Network/API errors do not log out users, and a changed access token is checked before local sign-out to avoid racing a fresh login or token refresh.
+
+A fresh explicit login by an approved driver now calls the existing `driver_set_availability(false)` RPC after other sessions are revoked. This removes the old general driver-presence row and withdraws pending offers through the existing availability trigger. It does not stop active-trip location tracking or cancel assigned trips. The driver must explicitly go online again on the newly signed-in device.
+
+This is a client-coordinated safeguard, not a substitute for server enforcement: old-session database requests are already rejected immediately by active-session RLS/RPC checks; the periodic check clears the old device's local workspace after it next becomes visible or within the next visible polling interval. If the driver offline-reset RPC returns an error, the UI warns that the state must be checked; dispatch still relies on current server presence and active-session enforcement.
+
+Supabase's current session documentation notes that single-session-per-user Auth settings are available only on Pro plans and that their enforcement is noticed at token refresh. TIMOVO's explicit `signOut({scope:"others"})` handoff remains in place rather than depending solely on that plan-level setting.
+
+No production settings, auth sessions, driver rows, or live presence records were modified. These changes are on the development PR only and require staging tests with two devices, including active-trip continuity, pending-offer withdrawal, old-device wake-up, token-refresh races, and network failures.
