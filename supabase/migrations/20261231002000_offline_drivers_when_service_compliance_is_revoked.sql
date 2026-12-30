@@ -63,6 +63,16 @@ begin
     perform private.timovo_offline_drivers_without_compliant_service(v_city,v_state);
   end if;
 
+  -- If an evidence row is reassigned to another city, reconcile the old city too.
+  if tg_op='UPDATE' and old.service_city_id is distinct from new.service_city_id then
+    select c.city,c.state into v_city,v_state
+    from public.service_cities c
+    where c.id=old.service_city_id;
+    if found then
+      perform private.timovo_offline_drivers_without_compliant_service(v_city,v_state);
+    end if;
+  end if;
+
   if tg_op='DELETE' then return old; end if;
   return new;
 end;
