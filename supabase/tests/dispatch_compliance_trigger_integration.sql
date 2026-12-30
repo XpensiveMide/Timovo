@@ -31,7 +31,7 @@ RETURNS jsonb LANGUAGE sql STABLE AS $function$
   SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.service_area_compliance WHERE service_city_id=p_city_id AND service_mode=p_service_mode),false))
 $function$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
-INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
+INSERT INTO public.bookings(id,driver_id,vehicle_id,status,service_type,vehicle_type,city,state,customer_id,scheduled_at) VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti','60000000-0000-4000-8000-000000000001',null);
 \ir ../migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql
 \ir ../migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql
 \ir ../migrations/20261231001000_gate_new_booking_notifications_on_service_compliance.sql
