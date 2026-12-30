@@ -23,6 +23,7 @@ assert.match(parcelPickup,/if p_next_status='picked_up' and v_state\.delivery_st
 assert.match(parcelPickup,/public\.driver_has_current_license\(v_driver\)/i);
 assert.match(parcelPickup,/public\.vehicle_has_current_documents\(v\.id\)/i);
 assert.match(parcelPickup,/lower\(btrim\(v\.vehicle_type\)\)='motorcycle'/i);
+assert.match(parcelPickup,/where v\.id=v_booking\.vehicle_id[\s\S]*?v\.driver_id=v_driver/i);
 assert.match(parcelPickup,/v\.verification_status='approved'/i);
 assert.match(parcelPickup,/private\.timovo_service_area_dispatch_approved\([\s\S]*?v_booking\.city,v_booking\.state,'motorcycle_parcel'/i);
 assert.match(parcelPickup,/elsif p_next_status='in_transit' and v_state\.delivery_status='picked_up'/i);
