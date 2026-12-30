@@ -50,3 +50,20 @@ Do not enable real-money payouts/refunds or declare public launch readiness unti
 ## Change record
 
 Documentation-only addition to the TIMOVO development branch. No production resources were modified.
+
+
+## Follow-up policy-to-migration reconciliation (2026-12-30)
+
+A second read-only comparison was made between the four branch migrations and current production `pg_policies`.
+
+- The branch contains migrations for payout-ledger, payout-transfer, dispute, and compensation reads.
+- Production still shows the original ownership/admin predicates for these tables. The reviewed migrations have not taken effect in the inspected production schema.
+- `driver_payout_recipients` also has a direct driver SELECT policy with only `driver_id = auth.uid()`. No corresponding recipient-policy migration was found among the four reviewed files. Add it to the migration plan.
+- Production has no `admin_reads_payout_transfers` policy in the inspected result. Validate whether direct administrator reads are needed; if not, prefer the guarded admin RPC rather than adding another direct-read path.
+- The refund table has a RESTRICTIVE active-session policy and a PERMISSIVE passenger/admin SELECT policy. PostgreSQL combines permissive policies with OR and restrictive policies with AND, so active-session validation remains required.
+
+### Staging acceptance tests
+
+For ledger, transfers, recipients, disputes, and compensation, prove owning-driver access with an active session, denial after session revocation, denial to other drivers and ordinary passengers, and administrator AAL1 denial/AAL2 access only where direct admin access is intentionally retained. Check that no other permissive policy restores access.
+
+Do not apply these changes to production until staging tests pass, migration history is reconciled, and explicit production-change approval is obtained.
