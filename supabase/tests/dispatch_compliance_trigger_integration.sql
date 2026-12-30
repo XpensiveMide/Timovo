@@ -1,6 +1,16 @@
 \set ON_ERROR_STOP on
 -- Disposable-only test of the actual dispatch triggers, not hosted compliance data.
 BEGIN;
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+END
+$roles$;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE public.service_cities(id uuid PRIMARY KEY,country text,city text,state text,is_active boolean);
 CREATE TABLE public.bookings(id uuid PRIMARY KEY,driver_id uuid,vehicle_id uuid,status text,service_type text,vehicle_type text,city text,state text,customer_id uuid,scheduled_at timestamptz);
