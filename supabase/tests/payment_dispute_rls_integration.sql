@@ -34,6 +34,7 @@ INSERT INTO public.driver_payment_disputes(id,booking_id,driver_id,issue_type,de
  ('d0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111','fare_not_received','Driver reports fare not received','open'),
  ('d0000000-0000-4000-8000-000000000002','b0000000-0000-4000-8000-000000000002','22222222-2222-4222-8222-222222222222','amount_mismatch','Driver reports amount mismatch','open');
 \ir ../migrations/20261229090000_require_mfa_for_direct_payment_dispute_reads.sql
+\ir ../migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql
 
 -- Driver can see only their own dispute.
 SET LOCAL ROLE authenticated;
