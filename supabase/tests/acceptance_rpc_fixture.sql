@@ -1,6 +1,6 @@
 -- Minimal disposable schema for executing the real passenger acceptance RPC.
 -- CI applies the production migration after this fixture; no hosted Supabase data is used.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
