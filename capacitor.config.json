@@ -3,8 +3,6 @@
   "appName": "TIMOVO",
   "webDir": "www",
   "server": {
-    "url": "https://timovo.pages.dev",
-    "cleartext": false,
     "androidScheme": "https"
   },
   "ios": {
