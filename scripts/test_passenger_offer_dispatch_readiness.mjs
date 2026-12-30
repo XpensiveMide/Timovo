@@ -84,3 +84,12 @@ assert.match(motorcycleQuote, /vehicle_has_current_documents/);
 assert.match(motorcycleQuote, /driver_has_current_license/);
 assert.match(motorcycleQuote, /Date\.now\(\)-Date\.parse\(presence\.updated_at\)>90000/);
 assert.match(motorcycleQuote, /fairfare_store_quote/);
+
+
+// Driver presence must not refresh server-side presence using an old, invalid,
+// out-of-range or low-accuracy browser GPS fix.
+assert.match(app, /const fixTimestamp=Number\(position\.timestamp\)/);
+assert.match(app, /fixAgeMs>90000\|\|fixAgeMs< -30000/);
+assert.match(app, /accuracyMeters>250/);
+assert.match(app, /coordinatesValid/);
+assert.match(app, /GPS fix is too old or imprecise to share safely/);
