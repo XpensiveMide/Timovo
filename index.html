@@ -10864,6 +10864,13 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 db.auth.onAuthStateChange((event,session)=>{
+ if(event==="TOKEN_REFRESHED"){
+  if(driverPresenceUserEnabled&&window.timovoAccountRole==="driver"&&window.Capacitor?.getPlatform?.()==="android"&&currentUser?.id){
+   const ownerUserId=currentUser.id;
+   queueMicrotask(()=>void timovoStartNativeDriverPresence(ownerUserId));
+  }
+  return;
+ }
  // Token refreshes do not change account permissions or workspace data.
  // Avoid reloading every dashboard and its database records on routine refresh.
  if(!["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"].includes(event))return;
@@ -10900,6 +10907,9 @@ db.auth.onAuthStateChange((event,session)=>{
    document.getElementById("confirmNewPassword").value="";
   }
   // Stop both online-presence GPS and active-trip GPS immediately on identity change.
+  const nativeLocationPlugin=timovoNativeLocationPlugin();
+  if(nativeLocationPlugin){void nativeLocationPlugin.stop().catch(error=>console.warn("TIMOVO Android location service stop was not confirmed",error));}
+  driverPresenceNativeActive=false;
   timovoStopDriverPresenceWatch();
   stopDriverTripLocationWatch();
   driverPresenceStopping=true;
