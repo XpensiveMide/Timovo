@@ -52,6 +52,7 @@ INSERT INTO public.bookings(id,customer_id,status) VALUES('bbbbbbbb-bbbb-4bbb-8b
 \ir ../migrations/20261229110000_secure_refund_request_reads_and_audit.sql
 \ir ../migrations/20261229170000_require_active_session_for_refund_rpcs.sql
 \ir ../migrations/20261229180000_serialize_refund_submission_with_payout_claim.sql
+\ir ../migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql
 
 -- Passenger request creation creates an audit event; own reads require active session.
 INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,passenger_reason,status)
