@@ -112,3 +112,19 @@ assert.match(stalePresenceCleanup, /updated_at < pg_catalog\.clock_timestamp\(\)
 assert.match(stalePresenceCleanup, /revoke all on function private\.cleanup_stale_driver_presence\(\) from authenticated/i);
 assert.match(stalePresenceCleanup, /timovo-clean-stale-driver-presence/);
 assert.match(stalePresenceCleanup, /'\*\/5 \* \* \* \*'/);
+
+
+// Cross-device session takeover and client-side revoked-session detection.
+
+const sessionMigration = fs.readFileSync(new URL("supabase/migrations/20261230140000_require_active_session_for_route_quota.sql", root), "utf8");
+// Login takeover revokes other sessions; the newly authenticated driver is
+// forced offline so a recently-written old-device GPS row cannot stay dispatchable.
+assert.match(app, /db\.auth\.signOut\(\{scope:"others"\}\)/);
+assert.match(app, /await refreshAccount\(data\.user,true\)/);
+assert.match(app, /newLogin&&role==="driver"&&driver\?\.verification_status==="approved"/);
+assert.match(app, /db\.rpc\("driver_set_availability",\{p_available:false\}\)/);
+assert.match(app, /timovoCheckCurrentSession/);
+assert.match(app, /db\.rpc\("timovo_validate_active_session"\)/);
+assert.match(app, /active!==false/);
+assert.match(app, /afterToken!==beforeToken/);
+assert.match(sessionMigration, /private\.timovo_session_is_active\(\)/);
