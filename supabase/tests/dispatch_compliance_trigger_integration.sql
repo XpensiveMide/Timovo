@@ -28,7 +28,7 @@ CREATE TABLE public.notifications(user_id uuid,booking_id uuid,notification_type
 CREATE TABLE public.service_area_compliance(service_city_id uuid REFERENCES public.service_cities(id),service_mode text NOT NULL,ready boolean NOT NULL DEFAULT false,PRIMARY KEY(service_city_id,service_mode));
 CREATE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
 RETURNS jsonb LANGUAGE sql STABLE AS $function$
-  SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.service_area_compliance WHERE city_id=p_city_id AND service_mode=p_service_mode),false))
+  SELECT jsonb_build_object('ready',coalesce((SELECT ready FROM public.service_area_compliance WHERE service_city_id=p_city_id AND service_mode=p_service_mode),false))
 $function$;
 INSERT INTO public.service_cities VALUES ('10000000-0000-4000-8000-000000000001','Nigeria','Ado Ekiti','Ekiti',true);
 INSERT INTO public.bookings VALUES ('20000000-0000-4000-8000-000000000001',null,null,'pending','ride','car','Ado Ekiti','Ekiti');
