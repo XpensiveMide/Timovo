@@ -6560,7 +6560,7 @@ async function register(){
    currentUser=data.user;
    try{await timovoKeepOnlyCurrentSession();}
    catch(sessionError){await db.auth.signOut({scope:"local"}).catch(()=>{});currentUser=null;message("authMessage","Your account was created, but TIMOVO could not secure this login across your devices. Please sign in again when your connection is stable.");return;}
-   await refreshAccount(data.user);return;
+   await refreshAccount(data.user,true);return;
   }
   if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
    resend.classList.remove("hidden");
@@ -7259,7 +7259,7 @@ async function acceptExistingAccountConsent(){
 }
 
 let latestAccountRefresh=0;
-async function refreshAccount(knownUser=null){
+async function refreshAccount(knownUser=null,newLogin=false){
  const refreshId=++latestAccountRefresh;
  const data=knownUser?.id?{user:knownUser}:(await db.auth.getUser()).data;
  if(refreshId!==latestAccountRefresh)return;
@@ -7341,7 +7341,7 @@ async function refreshAccount(knownUser=null){
  message("authMessage","Profile restored. Checking your passenger, driver or administrator access...");
  const [adminResult,driverResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",refreshUserId).maybeSingle(),
-  db.from("drivers").select("id").eq("id",refreshUserId).maybeSingle()
+  db.from("drivers").select("id,verification_status").eq("id",refreshUserId).maybeSingle()
  ]);
  if(!isCurrentAccount())return;
  if(adminResult.error || (!adminResult.data && driverResult.error)){
@@ -7363,6 +7363,18 @@ async function refreshAccount(knownUser=null){
  const role=admin?"admin":driver?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
+ // A fresh driver sign-in is a device takeover boundary: revoke the old
+ // device's ability to remain dispatchable by taking the account offline.
+ // Active trip tracking is stored separately and is not stopped by this action.
+ if(newLogin&&role==="driver"&&driver?.verification_status==="approved"){
+  const {error:takeoverOfflineError}=await db.rpc("driver_set_availability",{p_available:false});
+  if(!isCurrentAccount())return;
+  if(takeoverOfflineError){
+   console.warn("TIMOVO could not confirm driver offline state after device takeover",takeoverOfflineError);
+   const driverMessage=document.getElementById("driverMessage");
+   if(driverMessage)driverMessage.textContent="Your previous device session was revoked. We could not confirm the offline reset; check your availability before accepting new requests.";
+  }
+ }
  document.body.dataset.workspaceRole=role;
  initTimovoReferenceHome();
  const workspaceTitle=document.getElementById("timovoWorkspaceTitle");
@@ -10785,6 +10797,34 @@ async function loadBookingsInternal(loadId){
  // making passengers wait for the periodic 15-second refresh.
  void refreshPassengerTripLocations();
 }
+
+let timovoSessionCheckInFlight=false;
+async function timovoCheckCurrentSession(){
+ if(timovoSessionCheckInFlight||!currentUser?.id||timovoLoginInProgress)return;
+ timovoSessionCheckInFlight=true;
+ try{
+  const {data:beforeData}=await db.auth.getSession();
+  const beforeToken=beforeData?.session?.access_token||null;
+  if(!beforeToken||!currentUser?.id)return;
+  const {data:active,error}=await db.rpc("timovo_validate_active_session");
+  if(error||active!==false)return; // Network/API errors must not sign out a valid user.
+  const {data:afterData}=await db.auth.getSession();
+  const afterToken=afterData?.session?.access_token||null;
+  if(afterToken!==beforeToken)return; // A newer login or token refresh won the race.
+  await db.auth.signOut({scope:"local"});
+ }catch(error){
+  // A temporary outage is not proof that the current session was revoked.
+  console.warn("TIMOVO active-session check could not be completed",error);
+ }finally{
+  timovoSessionCheckInFlight=false;
+ }
+}
+setInterval(()=>{
+ if(document.visibilityState==="visible")void timovoCheckCurrentSession();
+},60000);
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")void timovoCheckCurrentSession();
+});
 
 db.auth.onAuthStateChange((event,session)=>{
  // Token refreshes do not change account permissions or workspace data.
