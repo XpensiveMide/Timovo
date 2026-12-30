@@ -338,7 +338,7 @@ BEGIN
 END
 $city_deactivation_offlines_drivers$;
 UPDATE public.bookings SET status='completed'
-WHERE id IN ('20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003');
+WHERE id IN ('20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000014');
 SELECT private.timovo_offline_drivers_without_compliant_service('Ado Ekiti','Ekiti');
 DO $active_trip_offline_after_completion$
 BEGIN
