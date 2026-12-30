@@ -61,7 +61,7 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $auth_guards$;
 RESET ROLE;
-DO $ BEGIN
+DO $$ BEGIN
  IF (SELECT provider_refund_id FROM public.trip_refund_requests WHERE id='00000000-0000-0000-0000-000000000001')<>'paystack-refund-existing-1' THEN RAISE EXCEPTION 'Existing provider refund ID was overwritten'; END IF;
-END $;
+END $$;
 SELECT 'PASS: pre-existing provider identity never receives a second submission claim' AS test_result;
