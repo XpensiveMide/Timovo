@@ -176,10 +176,38 @@ BEGIN
   END;
 END
 $parcel_mode_denied$;
+INSERT INTO public.drivers(id,is_available,operating_state,operating_city)
+VALUES ('40000000-0000-4000-8000-000000000013',false,'Ekiti','Ado Ekiti');
+INSERT INTO public.vehicles(id,driver_id,verification_status,vehicle_type)
+VALUES ('50000000-0000-4000-8000-000000000013',
+        '40000000-0000-4000-8000-000000000013','approved','motorcycle');
+DO $motorcycle_online_requires_own_mode$
+BEGIN
+  BEGIN
+    UPDATE public.drivers SET is_available=true
+    WHERE id='40000000-0000-4000-8000-000000000013';
+    RAISE EXCEPTION 'Car-ride approval incorrectly allowed motorcycle driver online';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Car-ride approval incorrectly allowed motorcycle driver online' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'You cannot go online until your operating city%' THEN RAISE; END IF;
+  END;
+END
+$motorcycle_online_requires_own_mode$;
+
 INSERT INTO public.test_service_compliance(city_id,service_mode,ready)
 VALUES ('10000000-0000-4000-8000-000000000001','motorcycle_parcel',true);
 UPDATE public.bookings SET status='in_progress'
 WHERE id='20000000-0000-4000-8000-000000000003';
+UPDATE public.drivers SET is_available=true
+WHERE id='40000000-0000-4000-8000-000000000013';
+DO $motorcycle_online_allowed$
+BEGIN
+  IF NOT (SELECT is_available FROM public.drivers WHERE id='40000000-0000-4000-8000-000000000013') THEN
+    RAISE EXCEPTION 'Motorcycle driver could not go online after motorcycle-parcel approval';
+  END IF;
+END
+$motorcycle_online_allowed$;
+
 DO $parcel_mode_allowed$
 BEGIN
   IF (SELECT status FROM public.bookings WHERE id='20000000-0000-4000-8000-000000000003') <> 'in_progress' THEN
