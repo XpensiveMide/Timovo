@@ -59,7 +59,8 @@ INSERT INTO public.vehicles VALUES
   '11111111-1111-4111-8111-111111111111','Motorcycle','approved');
 INSERT INTO public.bookings VALUES
  ('33333333-3333-4333-8333-333333333333',
-  '11111111-1111-4111-8111-111111111111','express','Motorcycle',\n '22222222-2222-4222-8222-222222222222','Ado-Ekiti','Ekiti');
+  '11111111-1111-4111-8111-111111111111','express' ,'Motorcycle',
+ '22222222-2222-4222-8222-222222222222','Ado-Ekiti','Ekiti');
 INSERT INTO private.parcel_delivery_state(
  booking_id,delivery_status,delivery_pin,pin_attempts
 ) VALUES (
