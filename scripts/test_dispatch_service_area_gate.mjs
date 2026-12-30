@@ -16,12 +16,12 @@ assert.match(migration,/revoke all on function private\.timovo_guard_booking_ass
 assert.match(report,/new driver offers and assignments are blocked in every city/i);
 
 const notificationGate=fs.readFileSync(new URL("supabase/migrations/20261231001000_gate_new_booking_notifications_on_service_compliance.sql",root),"utf8");
-assert.match(notificationGate,/create or replace function public\\.notify_dispatch_ready_drivers_of_new_booking\\(\\)/i);
-assert.match(notificationGate,/private\\.timovo_service_area_dispatch_approved\\([\\s\\S]*?new\\.city,[\\s\\S]*?new\\.state,[\\s\\S]*?v_service_mode[\\s\\S]*?\\)/i);
+assert.match(notificationGate,/create or replace function public\.notify_dispatch_ready_drivers_of_new_booking\(\)/i);
+assert.match(notificationGate,/private\.timovo_service_area_dispatch_approved\([\s\S]*?new\.city,[\s\S]*?new\.state,[\s\S]*?v_service_mode[\s\S]*?\)/i);
 assert.match(notificationGate,/v_service_mode := 'car_ride'/i);
 assert.match(notificationGate,/v_service_mode := 'motorcycle_parcel'/i);
-assert.match(notificationGate,/if not private\\.timovo_service_area_dispatch_approved/i);
-assert.match(notificationGate,/revoke all on function public\\.notify_dispatch_ready_drivers_of_new_booking\\(\\)[\\s\\S]*?from public,anon,authenticated/i);
-assert.match(notificationGate,/grant execute on function public\\.notify_dispatch_ready_drivers_of_new_booking\\(\\)[\\s\\S]*?to service_role/i);
+assert.match(notificationGate,/if not private\.timovo_service_area_dispatch_approved/i);
+assert.match(notificationGate,/revoke all on function public\.notify_dispatch_ready_drivers_of_new_booking\(\)[\s\S]*?from public,anon,authenticated/i);
+assert.match(notificationGate,/grant execute on function public\.notify_dispatch_ready_drivers_of_new_booking\(\)[\s\S]*?to service_role/i);
 
 console.log("TIMOVO city/service dispatch approval gates passed.");
