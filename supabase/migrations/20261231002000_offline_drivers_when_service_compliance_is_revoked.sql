@@ -155,3 +155,43 @@ create trigger timovo_reconcile_driver_presence_after_driver_change
 after update of operating_city,operating_state on public.drivers
 for each row
 execute function private.timovo_reconcile_driver_presence_after_driver_change();
+
+
+-- If compliance is revoked during an active trip, preserve that trip. Recheck
+-- immediately when the trip ends so the driver cannot remain online afterward.
+create or replace function private.timovo_reconcile_driver_after_trip_status_change()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_city text;
+  v_state text;
+begin
+  if old.status in ('accepted','arrived','in_progress')
+     and new.status not in ('accepted','arrived','in_progress')
+     and new.driver_id is not null then
+    select d.operating_city,d.operating_state
+      into v_city,v_state
+    from public.drivers d
+    where d.id=new.driver_id;
+
+    if found then
+      perform private.timovo_offline_drivers_without_compliant_service(v_city,v_state);
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.timovo_reconcile_driver_after_trip_status_change()
+  from public,anon,authenticated;
+
+drop trigger if exists timovo_reconcile_driver_after_trip_status_change
+  on public.bookings;
+create trigger timovo_reconcile_driver_after_trip_status_change
+after update of status on public.bookings
+for each row
+when (old.status is distinct from new.status)
+execute function private.timovo_reconcile_driver_after_trip_status_change();
