@@ -70,6 +70,24 @@ INSERT INTO public.driver_cancellation_compensations VALUES
 \ir ../migrations/20261229080000_require_mfa_for_direct_payout_transfer_reads.sql
 \ir ../migrations/20261229100000_require_active_session_for_compensation_reads.sql
 
+-- Fail closed if a future permissive policy silently widens financial access.
+DO $policy_contract$
+DECLARE t text; n integer;
+BEGIN
+ FOREACH t IN ARRAY ARRAY['driver_payout_ledger','driver_payout_transfers','driver_cancellation_compensations','driver_payout_recipients'] LOOP
+  IF NOT (SELECT c.relrowsecurity FROM pg_class c JOIN pg_namespace ns ON ns.oid=c.relnamespace WHERE ns.nspname='public' AND c.relname=t) THEN
+   RAISE EXCEPTION 'RLS disabled on %',t;
+  END IF;
+  SELECT count(*) INTO n FROM pg_policies
+   WHERE schemaname='public' AND tablename=t AND permissive='PERMISSIVE'
+   AND cmd IN ('ALL','SELECT') AND 'authenticated'=ANY(roles);
+  IF (t='driver_cancellation_compensations' AND n<>1) OR (t<>'driver_cancellation_compensations' AND n<>2) THEN
+   RAISE EXCEPTION 'Unexpected permissive financial read policy count on %: %',t,n;
+  END IF;
+ END LOOP;
+END
+$policy_contract$;
+
 -- Driver can read only their own payout rows.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
