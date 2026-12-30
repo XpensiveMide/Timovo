@@ -57,8 +57,10 @@ INSERT INTO public.bookings(id,customer_id,status) VALUES('bbbbbbbb-bbbb-4bbb-8b
 -- Refund reads must have exactly one permissive SELECT/ALL policy, and it
 -- must not be broadened to PUBLIC, anon, or an inherited role.
 DO $policy_contract$
-DECLARE n integer;
+DECLARE n integer; rls_enabled boolean;
 BEGIN
+ SELECT c.relrowsecurity INTO rls_enabled FROM pg_class c JOIN pg_namespace ns ON ns.oid=c.relnamespace WHERE ns.nspname='public' AND c.relname='trip_refund_requests';
+ IF coalesce(rls_enabled,false)=false THEN RAISE EXCEPTION 'RLS disabled on trip_refund_requests'; END IF;
  SELECT count(*) INTO n FROM pg_policies
  WHERE schemaname='public' AND tablename='trip_refund_requests'
    AND permissive='PERMISSIVE' AND cmd IN ('ALL','SELECT')
