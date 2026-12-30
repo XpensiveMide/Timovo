@@ -721,3 +721,14 @@ Read-only inspection of the connected TIMOVO project `xgtqeoeuxlvqwyqyolki` (pro
 - Android debug build succeeded; packaged APK smoke test passed; APK artifact `TIMOVO-Android-debug` was uploaded successfully (artifact ID `18267546212`).
 - Android emulator installation/launch was skipped by workflow configuration. Physical Android device validation remains outstanding.
 - PR #136 remains open, draft, unmerged. This follow-up does not authorize production deployment, migration, live payment, backup export, market activation, or dispatch.
+
+
+## Production migration-history reconciliation blocker — read-only audit, 30 December 2026
+
+A read-only comparison was performed between the linked Supabase production project's migration history and the GitHub repository migration files. The production project reports 310 applied migration-history rows, with latest version `20261223065554`. The current `main` branch contains 207 migration SQL files; the feature branch contains 241. Only 28 exact version identifiers are shared with the production history. This indicates substantial migration-history divergence/renumbering or missing historical files; it is not safe to infer that the feature branch's later migrations are simply pending.
+
+**Required action before any database migration:** reconcile the production migration ledger against the actual live schema and repository history. Identify renamed/squashed/removed migrations, compare migration file contents and schema objects, and produce a reviewed forward-only reconciliation plan. Do not run `db push`, apply pending migrations, reset the production migration history, or merge Supabase branches to make the counts align. Preserve production data and the existing migration ledger. This was a read-only audit; no SQL writes or migrations were executed.
+
+- Production Supabase project status: `ACTIVE_HEALTHY`; Postgres 17.12.
+- Feature PR #136 remains open/draft/unmerged. No production deployment or database change was made.
+- This migration-history drift is an additional hard release blocker alongside payout finalization, isolated backup restore, and city/service compliance.
