@@ -3,6 +3,7 @@ package com.timovo.app;
 import android.Manifest;
 import android.content.Intent;
 import android.os.Build;
+import java.net.URI;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -64,7 +65,21 @@ public class TimovoDriverLocationPlugin extends Plugin {
         String driverId = call.getString("driverId");
         if (driverId == null) driverId = "";
         Long expiresAt = call.getLong("expiresAt");
-        if (url.isEmpty() || !url.startsWith("https://") || key.isEmpty() || token.isEmpty() || driverId.isEmpty()) {
+        boolean trustedSupabaseEndpoint = false;
+        try {
+            URI endpoint = new URI(url);
+            trustedSupabaseEndpoint =
+                "https".equalsIgnoreCase(endpoint.getScheme()) &&
+                "xgtqeoeuxlvqwyqyolki.supabase.co".equalsIgnoreCase(endpoint.getHost()) &&
+                endpoint.getPort() == -1 &&
+                endpoint.getUserInfo() == null &&
+                (endpoint.getPath() == null || endpoint.getPath().isEmpty()) &&
+                endpoint.getQuery() == null &&
+                endpoint.getFragment() == null;
+        } catch (Exception ignored) {
+            // Malformed or untrusted endpoints must never receive a session token.
+        }
+        if (!trustedSupabaseEndpoint || key.isEmpty() || token.isEmpty() || driverId.isEmpty()) {
             call.reject("A valid authenticated TIMOVO session is required.");
             return;
         }
