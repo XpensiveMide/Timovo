@@ -26,6 +26,8 @@ on:
       - "supabase/tests/driver_active_trip_concurrency_setup.sql"
       - "scripts/test-driver-active-trip-concurrency.sh"
       - "scripts/test_trip_lifecycle_contract.mjs"
+      - "supabase/migrations/20261230235000_serialize_trip_share_creation_quota.sql"
+      - "scripts/test_trip_share_security_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
   push:
     branches:
@@ -52,6 +54,8 @@ on:
       - "supabase/tests/driver_active_trip_concurrency_setup.sql"
       - "scripts/test-driver-active-trip-concurrency.sh"
       - "scripts/test_trip_lifecycle_contract.mjs"
+      - "supabase/migrations/20261230235000_serialize_trip_share_creation_quota.sql"
+      - "scripts/test_trip_share_security_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
 
 permissions:
