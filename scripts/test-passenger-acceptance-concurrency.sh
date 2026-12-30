@@ -5,7 +5,7 @@ psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/acceptance_rpc
 run_accept() {
   local offer_id="$1" customer_id="$2" output_file="$3"
   psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c \
-    "SELECT set_config('request.jwt.claim.sub','${customer_id}',false); SELECT public.customer_accept_driver_offer('${offer_id}');" \
+    "SELECT set_config('request.jwt.claim.sub','${customer_id}',false); SELECT set_config('request.jwt.claim.session_id',CASE WHEN '${customer_id}'='90000000-0000-4000-8000-000000000002' THEN '88888888-8888-4888-8888-888888888888' ELSE '99999999-9999-4999-8999-999999999999' END,false); SELECT public.customer_accept_driver_offer('${offer_id}');" \
     >"$output_file" 2>&1
 }
 tmpdir="$(mktemp -d)"
