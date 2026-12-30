@@ -236,6 +236,13 @@ $parcel_mode_allowed$;
 UPDATE public.service_area_compliance SET ready=false;
 UPDATE public.service_cities SET is_active=false
 WHERE id='10000000-0000-4000-8000-000000000001';
+DO $city_deactivation_offlines_drivers$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.drivers WHERE is_available IS TRUE) THEN
+    RAISE EXCEPTION 'Drivers remained online after their service city was deactivated';
+  END IF;
+END
+$city_deactivation_offlines_drivers$;
 UPDATE public.bookings SET status='completed'
 WHERE id IN ('20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003');
 DO $completion_after_revocation$
