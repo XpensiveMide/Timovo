@@ -30,6 +30,8 @@ assert.match(notificationGate,/exception when others then[\s\S]*?TIMOVO driver b
 const offlineOnRevocation=fs.readFileSync(new URL("supabase/migrations/20261231002000_offline_drivers_when_service_compliance_is_revoked.sql",root),"utf8");
 assert.match(offlineOnRevocation,/create or replace function private\.timovo_offline_drivers_without_compliant_service/i);
 assert.match(offlineOnRevocation,/update public\.drivers d[\s\S]*?set is_available=false/i);
+assert.match(offlineOnRevocation,/active_trip\.status in \('accepted','arrived','in_progress'\)/i);
+assert.match(offlineOnRevocation,/public\.driver_has_current_license\(d\.id\)/i);
 assert.match(offlineOnRevocation,/private\.timovo_service_area_dispatch_approved\(p_city,p_state,'car_ride'\)/i);
 assert.match(offlineOnRevocation,/private\.timovo_service_area_dispatch_approved\(p_city,p_state,'motorcycle_parcel'\)/i);
 assert.match(offlineOnRevocation,/after insert or update or delete on public\.service_area_compliance/i);
