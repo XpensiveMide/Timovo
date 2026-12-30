@@ -164,6 +164,23 @@ A second catalog audit checked the 29–31 December migrations against productio
 
 These are read-only production catalog findings. They do not authorize a live patch. Because the latest production migration registry ends at `20261223065554`, the 29–31 December controls must be reconciled and tested in an isolated database before any controlled release. In particular, do not initiate live transfers or refunds while payout claim hardening remains unverified.
 
+## Exact production check of remaining dispatch and refund-recovery controls
+
+The live definitions were checked directly for the remaining 30 December migrations. Confirmed absent:
+- Compliance gate in `customer_find_nearby_drivers` (the existing function does require an active session, but does not check city/service compliance).
+- Compliance gate in new-booking driver notifications.
+- Driver-offer compliance trigger.
+- Pending-offer withdrawal triggers when service compliance/city activation is lost.
+- Pending-offer withdrawal when a driver's current licence becomes invalid.
+- Passenger offer-summary compliance gate.
+- Fail-closed Paystack refund claim behavior for an already-persisted provider refund ID/reference/status.
+- Per-passenger advisory lock for trip-share quota serialization.
+- Stale driver-presence cleanup function/job.
+
+This refines the previous summary: the nearby-driver function's session and active-trip protections exist, but its new city/service compliance condition does not. Likewise, the refund RPC has active-session and booking/payment/refund lock-order checks, but it does not yet contain the later "existing provider identity means reconcile-only" safeguard.
+
+The checks are based on the live function bodies and trigger catalog, not filename-only inference. No production object or data was changed.
+
 ## Schema-replay workflow scope finding
 
 Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
