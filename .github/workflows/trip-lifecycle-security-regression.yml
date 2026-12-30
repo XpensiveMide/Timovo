@@ -96,6 +96,8 @@ jobs:
         run: python supabase/tests/check_trip_lifecycle_security.py
       - name: Check passenger and driver trip lifecycle wiring
         run: node scripts/test_trip_lifecycle_contract.mjs
+      - name: Check public trip-share token and quota security contracts
+        run: node scripts/test_trip_share_security_contract.mjs
       - name: Create disposable trip lifecycle database fixture
         run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_fixture.sql
       - name: Apply the actual pickup PIN migration to the disposable database
