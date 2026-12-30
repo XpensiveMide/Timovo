@@ -229,3 +229,20 @@ This is a client-coordinated safeguard, not a substitute for server enforcement:
 Supabase's current session documentation notes that single-session-per-user Auth settings are available only on Pro plans and that their enforcement is noticed at token refresh. TIMOVO's explicit `signOut({scope:"others"})` handoff remains in place rather than depending solely on that plan-level setting.
 
 No production settings, auth sessions, driver rows, or live presence records were modified. These changes are on the development PR only and require staging tests with two devices, including active-trip continuity, pending-offer withdrawal, old-device wake-up, token-refresh races, and network failures.
+
+
+## Android wrapper parity check — 2026-12-30
+
+The repository does not contain a checked-in native Android project. The Android APK workflow generates a Capacitor 7 Android shell and loads `https://timovo.pages.dev` remotely. Therefore, the website's shared JavaScript session validation, driver takeover-offline reset, and foreground GPS watcher are the runtime implementation used by the Android WebView too; changes on this development branch do not reach the installed APK until an approved Cloudflare Pages deployment updates the remote site.
+
+Extended the native-app configuration regression to assert that the shared web runtime still contains:
+- server-side active-session validation and visible-page periodic revalidation;
+- the shared driver GPS watcher plus GPS fix timestamp/accuracy validation;
+- the fresh-login driver offline reset;
+- the expected HTTPS production remote URL.
+
+The Android build workflow now runs this contract test before generating/building the debug APK and is triggered by changes to `index.html` and the test itself.
+
+Important platform limitation: this wrapper currently uses browser geolocation in a foreground WebView. The repository does not contain a native Android background-location service or the required Android-specific background permission/notification flow. Do not promise continuous driver tracking while the app is backgrounded or terminated. A dedicated native Android location implementation, explicit runtime permissions, foreground service notification, battery-policy handling and Play policy review are still required before background driver tracking can be supported safely.
+
+No APK was installed or tested on a physical Android device in this step. No production website was deployed and no iOS work was resumed.
