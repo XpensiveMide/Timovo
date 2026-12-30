@@ -22,10 +22,17 @@ begin
   where d.is_available is true
     and lower(btrim(d.operating_city))=lower(btrim(p_city))
     and lower(btrim(d.operating_state))=lower(btrim(p_state))
+    -- Preserve live location and availability state during an already-assigned trip.
+    and not exists (
+      select 1 from public.bookings active_trip
+      where active_trip.driver_id=d.id
+        and active_trip.status in ('accepted','arrived','in_progress')
+    )
     and not exists (
       select 1
       from public.vehicles v
       where v.driver_id=d.id
+        and public.driver_has_current_license(d.id)
         and v.verification_status='approved'
         and public.vehicle_has_current_documents(v.id)
         and (
