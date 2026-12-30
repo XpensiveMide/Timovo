@@ -217,3 +217,16 @@ An earlier PR description claimed a complete Supabase schema replay passed on th
 - Do not apply the 39 late migrations to production as an experiment.
 - No PR merge or Cloudflare production deployment is authorised by this document.
 - TIMOVO remains unverified for public launch until the integrated migration and operational gates pass.
+
+
+## Duplicate-prefix effect review — payout webhook overlap (30 December 2026)
+
+A source-level review of the colliding `20261223043500` and `20261223045500` migrations found a concrete order-sensitive overlap:
+
+- `20261223043500_reconcile_reversed_driver_transfers.sql` replaces `public.record_paystack_driver_transfer_event(...)` and accepts `pending`, `otp`, `success`, `failed`, and `reversed`.
+- `20261223045500_driver_payout_transfer_initiation_claim.sql` also replaces that same RPC and additionally accepts `rejected`, records rejection failure reasons, and timestamps rejected terminal states.
+- If the earlier-prefix reconciliation migration is applied after the initiation-claim migration, it can replace the shared function with a definition that rejects the `rejected` provider status. Equal version prefixes do not define a deterministic replay order, so this is a real migration composition defect—not merely a naming collision.
+
+**Branch correction:** `20261223043500_reconcile_reversed_driver_transfers.sql` now accepts `rejected`, records its failure reason, and timestamps the rejected terminal state. A regression test, `scripts/test_duplicate_transfer_migration_compatibility.mjs`, asserts that both colliding definitions preserve the same rejected-state behavior. The migration collision CI workflow runs this test alongside the filename collision inventory.
+
+This correction makes the two inspected webhook definitions compatible with respect to the rejected status. It does **not** resolve the duplicate version prefixes, establish the complete dependency order, prove the full schema replay, or authorize applying either migration to production. The other 12 collision groups still require individual SQL-effect and dependency review. No production database was changed.
