@@ -114,6 +114,24 @@ A second read-only pass inspected the earlier unmatched migrations and checked t
 
 The production checks were read-only. No missing optional feature was activated, and no production migration was applied. This pass reduces uncertainty but does not complete the reconciliation of all 55 unmatched filenames; the 39 late-December files still need the same effect-by-effect review.
 
+## Late-December operational and financial security spot-check
+
+A targeted read-only comparison of the first eight late-December migrations against production catalog definitions found several confirmed gaps:
+
+| Migration area | Production result | Priority |
+|---|---|---|
+| Per-market operational readiness detail | The live launch-readiness RPC does not expose the new per-market driver/vehicle and operational-data readiness fields. | Operational release blocker |
+| Motorcycle pilot scope | The live readiness RPC already contains the Ado-Ekiti motorcycle pilot scope. | Effect already represented |
+| Core service controls approval | The live compliance snapshot requires all eight checks and does not count core checks as `not_required`; however, the write RPC does not contain the new explicit rejection for marking core controls `not_required`. | Tighten write validation |
+| Expired compliance evidence | The expiry helper is absent; snapshot does not check expiry; privileged write RPC does not validate expiry dates. | Safety/compliance release blocker |
+| Direct payout-ledger reads | Admin SELECT policy checks admin membership but not active session or AAL2; driver SELECT policy checks ownership but not active session. | High-priority financial-data security gap |
+| Direct payout-transfer reads | Admin SELECT policy checks admin membership but not active session or AAL2; driver SELECT policy checks ownership but not active session. | High-priority financial-data security gap |
+| Direct payment-dispute reads | Admin ALL policy checks admin membership but not active session or AAL2; driver SELECT policy checks ownership but not active session. | High-priority financial-data security gap |
+
+The production migration registry currently ends at `20261223065554`; these later controls are not recorded under their development migration names. The catalog checks independently confirm the missing behavior above. Do not treat the existing privileged RPC protections as a substitute for direct-table RLS controls.
+
+**Release implication:** per-market readiness details, expiry-aware compliance validation, and active-session/MFA protections for direct financial-table reads must be verified in an isolated environment before launch. No production change was made during this audit.
+
 ## Schema-replay workflow scope finding
 
 Inspection of `.github/workflows/full-schema-replay.yml` confirms that the workflow does not automatically replay all branch migrations. After restoring the live schema-only baseline, it applies a manually curated list of 20 feature migration files, then applies three single-active-session migrations. It then runs targeted schema, RLS, Auth/Storage and feature-contract checks. The workflow does not enumerate all branch migration files, compare them with the source `supabase_migrations.schema_migrations` registry, or apply every migration absent from that registry. Therefore, even a successful run of this workflow would validate only its selected replay set and targeted assertions—not the full development-branch migration chain. The 39 late-December migration files identified above are not included in its explicit replay list.
