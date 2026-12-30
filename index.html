@@ -5837,6 +5837,7 @@ async function timovoWriteDriverPresence(position,expectedUserId=currentUser?.id
  const accuracyMeters=Number(p.accuracy);
  const coordinatesValid=Number.isFinite(p.latitude)&&p.latitude>=-90&&p.latitude<=90&&Number.isFinite(p.longitude)&&p.longitude>=-180&&p.longitude<=180;
  if(!Number.isFinite(fixTimestamp)||fixAgeMs>90000||fixAgeMs< -30000||!coordinatesValid||!Number.isFinite(accuracyMeters)||accuracyMeters<=0||accuracyMeters>250){
+  driverPresenceWriteBusy=false;
   const status=document.getElementById('driverLocationStatus');
   if(status)status.textContent='GPS fix is too old or imprecise to share safely. Keep location services enabled and wait for a newer, more accurate fix.';
   return;
