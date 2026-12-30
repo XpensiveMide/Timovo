@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, product/complete-workspace-structure]
     paths:
-      - 'package.json'
+      - 'index.html'\n      - 'scripts/test_native_app_build_config.mjs'\n      - 'package.json'
       - 'capacitor.config.json'
       - 'www/**'
       - 'timovo-app-icon.svg'
