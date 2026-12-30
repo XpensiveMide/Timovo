@@ -70,4 +70,11 @@ assert.match(html,/async function loadBookings\(\)[\s\S]*?await syncDispatchReal
 const accountCleanup=html.slice(html.indexOf("function clearAccountScopedWorkspace()"),html.indexOf("async function loadAdminPassengerSupport"));
 assert.match(accountCleanup,/latestPassengerBookingsLoad\+\+/);
 assert.match(accountCleanup,/"bookingHistory"[\s\S]*?element\.replaceChildren\(\)/);
+// Admin compliance must be able to create the first record when the register is empty.
+const complianceAdmin=html.slice(html.indexOf("async function loadAdminAreaCompliance(messageBox){"),html.indexOf("async function loadAdminServiceAreas(messageBox)"));
+assert.match(complianceAdmin,/db\.rpc\("admin_list_service_area_compliance"\)/);
+assert.match(complianceAdmin,/from\("service_cities"\)[\s\S]*?select\("id,city,state,is_active"\)/);
+assert.match(complianceAdmin,/directory\.forEach\(city=>/);
+assert.match(complianceAdmin,/rows\.push\(row\)/);
+assert.doesNotMatch(complianceAdmin,/new Map\(rows\.map\(x=>\[x\.city_id/);
 console.log("TIMOVO launch readiness, four-market coverage, regulatory research and public booking CTA and authenticated passenger journey checks passed.");
