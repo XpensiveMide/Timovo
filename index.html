@@ -15876,7 +15876,7 @@ async function submitAdminTripRefund(requestId,status){
  const {data:{session}}=await db.auth.getSession();
  if(!session?.access_token){status.textContent="Your administrator session expired. Sign in and verify MFA again.";return;}
  try{
-  const response=await fetch(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
+  const response=await (IS_DEPLOY_PREVIEW?timovoPreviewFetch:window.fetch.bind(window))(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
    method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_KEY,"Content-Type":"application/json"},
    body:JSON.stringify({request_id:requestId})
   });
