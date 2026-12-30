@@ -31,6 +31,10 @@ assert.ok(app.includes('position.timestamp')&&app.includes('position.coords.accu
 assert.ok(app.includes('timovoStartNativeDriverPresence(ownerUserId)'));
 assert.ok(app.includes('await plugin.start({supabaseUrl:SUPABASE_URL'));
 assert.ok(app.includes('await nativePlugin.stop()'));
+assert.ok(app.includes('persistent notice while TIMOVO shares your location'));
+const privacy=fs.readFileSync('privacy.html','utf8');
+assert.ok(privacy.includes('Android driver live-location sharing'));
+assert.ok(privacy.includes('90 seconds from dispatch'));
 assert.ok(app.includes('registerPlugin("TimovoDriverLocation")'));
 assert.ok(app.includes('./capacitor-core/index.js'));
 assert.ok(plugin.includes('requestPermissionForAlias("location"'));
