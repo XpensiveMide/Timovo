@@ -18,7 +18,7 @@ CREATE TABLE public.vehicles(
 );
 CREATE TABLE public.bookings(
  id uuid PRIMARY KEY,driver_id uuid NOT NULL,service_type text NOT NULL,
- vehicle_type text NOT NULL,city text NOT NULL,state text NOT NULL
+ vehicle_type text NOT NULL,vehicle_id uuid,city text NOT NULL,state text NOT NULL
 );
 CREATE TABLE private.parcel_delivery_state(
  booking_id uuid PRIMARY KEY,delivery_status text NOT NULL,
@@ -59,7 +59,7 @@ INSERT INTO public.vehicles VALUES
   '11111111-1111-4111-8111-111111111111','Motorcycle','approved');
 INSERT INTO public.bookings VALUES
  ('33333333-3333-4333-8333-333333333333',
-  '11111111-1111-4111-8111-111111111111','express','Motorcycle','Ado-Ekiti','Ekiti');
+  '11111111-1111-4111-8111-111111111111','express','Motorcycle',\n '22222222-2222-4222-8222-222222222222','Ado-Ekiti','Ekiti');
 INSERT INTO private.parcel_delivery_state(
  booking_id,delivery_status,delivery_pin,pin_attempts
 ) VALUES (
