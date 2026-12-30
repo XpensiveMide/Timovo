@@ -15,7 +15,7 @@ CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE SET sear
 AS $jwt$ SELECT jsonb_build_object('session_id',nullif(current_setting('request.jwt.claim.session_id',true),'')) $jwt$;
 CREATE OR REPLACE FUNCTION private.timovo_service_area_compliance_snapshot(p_city_id uuid,p_service_mode text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
-AS $ SELECT jsonb_build_object('ready',coalesce(nullif(current_setting('test.service_area_ready',true),''),'true')='true','service_mode',p_service_mode) $;
+AS $compliance$ SELECT jsonb_build_object('ready',coalesce(nullif(current_setting('test.service_area_ready',true),''),'true')='true','service_mode',p_service_mode) $compliance$;
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid LANGUAGE sql STABLE SET search_path=''
 AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
