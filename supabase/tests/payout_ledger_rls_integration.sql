@@ -85,9 +85,12 @@ BEGIN
    AND cmd IN ('ALL','SELECT')
    AND EXISTS (
     SELECT 1 FROM unnest(roles) AS policy_role(role_name)
-    WHERE role_name='public'
-       OR pg_has_role('authenticated',role_name::text,'MEMBER')
+    WHERE CASE
+     WHEN role_name='public' THEN true
+     WHEN role_name IN ('authenticated','anon') THEN true
+     ELSE pg_has_role('authenticated',role_name::text,'MEMBER')
        OR pg_has_role('anon',role_name::text,'MEMBER')
+    END
    );
   IF (t='driver_cancellation_compensations' AND n<>1) OR (t<>'driver_cancellation_compensations' AND n<>2) THEN
    RAISE EXCEPTION 'Unexpected permissive financial read policy count on %: %',t,n;
