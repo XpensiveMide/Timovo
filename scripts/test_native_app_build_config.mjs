@@ -25,6 +25,12 @@ assert.ok(!workflow.includes('\\n      -'),'workflow path entries must be real Y
 assert.ok(!/^  ios:/m.test(workflow),'iOS builds must remain paused until explicitly resumed');
 assert.ok(!workflow.includes('xcodebuild'));
 assert.ok(workflow.includes('upload-artifact@v4'));
+assert.ok(workflow.includes('reactivecircus/android-emulator-runner@v2'));
+assert.ok(workflow.includes('scripts/test_native_android_emulator.sh'));
+const emulatorSmoke=fs.readFileSync('scripts/test_native_android_emulator.sh','utf8');
+assert.ok(emulatorSmoke.includes('adb install -r'));
+assert.ok(emulatorSmoke.includes('adb shell pidof'));
+assert.ok(emulatorSmoke.includes('FATAL EXCEPTION'));
 assert.ok(app.includes('async function timovoCheckCurrentSession()'));
 assert.ok(app.includes('db.rpc("timovo_validate_active_session")'));
 assert.ok(app.includes('position.timestamp')&&app.includes('const p=position.coords;')&&app.includes('p.accuracy'));
