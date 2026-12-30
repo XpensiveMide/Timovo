@@ -17,3 +17,16 @@ assert.match(sql,/Snapshot must reject legacy or directly inserted waived core c
 assert.match(html,/v==="not_required"&&!\["legal_authority","local_permits"\]\.includes\(key\)\)o\.disabled=true/);
 assert.match(html,/Insurance, driver verification, vehicle roadworthiness, safety, emergency response and customer support are mandatory controls/);
 console.log("TIMOVO non-waivable core service control checks passed.");
+
+const parcelPickup=fs.readFileSync(new URL("supabase/migrations/20261231003000_revalidate_parcel_rider_before_pickup.sql",root),"utf8");
+assert.match(parcelPickup,/if p_next_status='picked_up' and v_state\.delivery_status='rider_assigned'/i);
+assert.match(parcelPickup,/public\.driver_has_current_license\(v_driver\)/i);
+assert.match(parcelPickup,/public\.vehicle_has_current_documents\(v\.id\)/i);
+assert.match(parcelPickup,/lower\(btrim\(v\.vehicle_type\)\)='motorcycle'/i);
+assert.match(parcelPickup,/v\.verification_status='approved'/i);
+assert.match(parcelPickup,/private\.timovo_service_area_dispatch_approved\([\s\S]*?v_booking\.city,v_booking\.state,'motorcycle_parcel'/i);
+assert.match(parcelPickup,/elsif p_next_status='in_transit' and v_state\.delivery_status='picked_up'/i);
+assert.match(parcelPickup,/elsif p_next_status='delivered' and v_state\.delivery_status in \('picked_up','in_transit'\)/i);
+assert.match(parcelPickup,/Do not strand it because credentials expire mid-delivery/i);
+assert.match(parcelPickup,/v_state\.pin_attempts>=5/i);
+console.log("TIMOVO parcel rider pickup revalidation checks passed.");
