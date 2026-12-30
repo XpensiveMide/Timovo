@@ -125,7 +125,7 @@ DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.notifications WHERE user_id='60000000-0000-4000-8000-000000000001' AND booking_id='40000000-0000-4000-8000-000000000006' AND notification_type='driver_document_offer_withdrawn') THEN
   RAISE EXCEPTION 'Passenger did not receive document-withdrawal notification';
  END IF;
-END $;
+END $$;
 
 -- Expiring the latest licence also withdraws the driver's pending offer.
 UPDATE public.driver_verification_documents
