@@ -103,21 +103,29 @@ UPDATE public.service_cities SET is_active=true
 WHERE id='10000000-0000-4000-8000-000000000001';
 
 -- A newer pending licence upload supersedes approval and withdraws outstanding offers.
+-- Use a fresh booking so earlier city-withdrawal notifications cannot satisfy this test.
+INSERT INTO public.bookings(id,driver_id,customer_id,status,city,state,vehicle_type) VALUES
+ ('40000000-0000-4000-8000-000000000006',null,'60000000-0000-4000-8000-000000000001','pending','Ado-Ekiti','Ekiti','car');
+INSERT INTO public.driver_offers VALUES
+ ('50000000-0000-4000-8000-000000000006','40000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000002','pending','open',null);
 INSERT INTO public.driver_verification_documents VALUES(
  '30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000002',
  'pending',current_date+90,now()+interval '1 second'
 );
 DO $$ BEGIN
- IF (SELECT status FROM public.driver_offers WHERE id='50000000-0000-4000-8000-000000000003') <> 'rejected' THEN
+ IF (SELECT status FROM public.driver_offers WHERE id='50000000-0000-4000-8000-000000000006') <> 'rejected' THEN
   RAISE EXCEPTION 'Superseded licence approval did not withdraw pending offer';
  END IF;
  IF (SELECT is_available FROM public.drivers WHERE id='20000000-0000-4000-8000-000000000002') THEN
   RAISE EXCEPTION 'Driver with unapproved latest licence remained online';
  END IF;
- IF NOT EXISTS(SELECT 1 FROM public.notifications WHERE user_id='20000000-0000-4000-8000-000000000002' AND notification_type='driver_offer_closed') THEN
+ IF NOT EXISTS(SELECT 1 FROM public.notifications WHERE user_id='20000000-0000-4000-8000-000000000002' AND booking_id='40000000-0000-4000-8000-000000000006' AND notification_type='driver_offer_closed') THEN
   RAISE EXCEPTION 'Driver did not receive document-withdrawal notification';
  END IF;
-END $$;
+ IF NOT EXISTS(SELECT 1 FROM public.notifications WHERE user_id='60000000-0000-4000-8000-000000000001' AND booking_id='40000000-0000-4000-8000-000000000006' AND notification_type='driver_document_offer_withdrawn') THEN
+  RAISE EXCEPTION 'Passenger did not receive document-withdrawal notification';
+ END IF;
+END $;
 
 -- Expiring the latest licence also withdraws the driver's pending offer.
 UPDATE public.driver_verification_documents
