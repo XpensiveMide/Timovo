@@ -52,8 +52,9 @@ begin
     return new;
   end if;
 
-  insert into public.notifications(user_id,booking_id,notification_type,title,body)
-  select distinct d.id,new.id,'driver_new_booking_request','New trip request in your area',
+  begin
+    insert into public.notifications(user_id,booking_id,notification_type,title,body)
+    select distinct d.id,new.id,'driver_new_booking_request','New trip request in your area',
     'A passenger has requested a '||v_vehicle_category||' in '||new.city||', '||new.state||'. Open Available booking requests to review the journey and send a fare offer.'
   from public.drivers d
   join public.driver_presence dp
@@ -78,7 +79,10 @@ begin
       where active_trip.driver_id=d.id
         and active_trip.status in ('accepted','arrived','in_progress')
     )
-    and d.id<>new.customer_id;
+      and d.id<>new.customer_id;
+  exception when others then
+    raise warning 'TIMOVO driver booking notifications could not be saved for booking %',new.id;
+  end;
 
   return new;
 end;
