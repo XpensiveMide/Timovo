@@ -12936,6 +12936,7 @@ async function loadDriverOpenBookings() {
         const destinationSummary=job.journey_type==="intercity"?job.destination+", "+job.destination_city+", "+job.destination_state:job.destination+", "+job.city+", "+job.state;
         const scheduledSummary=job.scheduled_at?new Date(job.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"AS SOON AS ACCEPTED";
         if(send.disabled)return;
+        let offerOutcomeUncertain=false;
         send.disabled = true;
         send.textContent = "Checking driver-protection estimate…";
         try {
@@ -13028,9 +13029,15 @@ async function loadDriverOpenBookings() {
           statusMessage("Your fare quote has been sent to the passenger.");
           await loadDriverOpenBookings();
         } catch (error) {
-          if(isCurrent())statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
-        } finally {
+          offerOutcomeUncertain=true;
           if(isCurrent()){
+            send.disabled=true;
+            send.textContent="Refresh requests";
+            statusMessage("We couldn't confirm whether your offer was sent. This action is locked until your requests are refreshed and the offer status is checked.");
+            try{await loadDriverOpenBookings();}catch(_){}
+          }
+        } finally {
+          if(isCurrent()&&!offerOutcomeUncertain){
             send.disabled = false;
             send.textContent = "Send fare to passenger";
           }
