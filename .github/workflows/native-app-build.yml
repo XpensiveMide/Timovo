@@ -43,7 +43,7 @@ permissions:
 jobs:
   android:
     name: Build Android app (debug)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,6 +66,7 @@ jobs:
       - name: Sync TIMOVO app
         run: npx cap sync android
       - name: Build Android app
+        id: build-apk
         working-directory: android
         run: ./gradlew assembleDebug
       - name: Smoke-test packaged Android APK
@@ -73,13 +74,15 @@ jobs:
       - name: Install and launch TIMOVO in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/test_native_android_emulator.sh android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload Android APK
+        if: always() && steps.build-apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: TIMOVO-Android-debug
