@@ -38,5 +38,7 @@ assert.match(offlineOnRevocation,/after insert or update or delete on public\.se
 assert.match(offlineOnRevocation,/old\.service_city_id is distinct from new\.service_city_id/i);
 assert.match(offlineOnRevocation,/after update of is_active,city,state,country or delete on public\.service_cities/i);
 assert.match(offlineOnRevocation,/after update of operating_city,operating_state on public\.drivers/i);
+assert.match(offlineOnRevocation,/after update of status on public\.bookings/i);
+assert.match(offlineOnRevocation,/old\.status in \('accepted','arrived','in_progress'\)[\s\S]*?new\.status not in \('accepted','arrived','in_progress'\)/i);
 
 console.log("TIMOVO city/service dispatch approval gates passed.");
