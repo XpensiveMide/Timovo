@@ -28,6 +28,7 @@ assert.ok(workflow.includes('upload-artifact@v4'));
 assert.ok(app.includes('async function timovoCheckCurrentSession()'));
 assert.ok(app.includes('db.rpc("timovo_validate_active_session")'));
 assert.ok(app.includes('position.timestamp')&&app.includes('const p=position.coords;')&&app.includes('p.accuracy'));
+assert.ok(app.includes('driverPresenceWriteBusy=false;\n  const status=document.getElementById(\'driverLocationStatus\');'));
 assert.ok(app.includes('timovoStartNativeDriverPresence(ownerUserId)'));
 assert.ok(app.includes('await plugin.start({supabaseUrl:SUPABASE_URL'));
 assert.ok(app.includes('await nativePlugin.stop()'));
