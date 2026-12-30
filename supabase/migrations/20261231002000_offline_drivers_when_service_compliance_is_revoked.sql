@@ -127,3 +127,31 @@ create trigger timovo_reconcile_driver_presence_after_city_change
 after update of is_active,city,state,country or delete on public.service_cities
 for each row
 execute function private.timovo_reconcile_driver_presence_after_city_change();
+
+
+create or replace function private.timovo_reconcile_driver_presence_after_driver_change()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  if new.operating_city is distinct from old.operating_city
+     or new.operating_state is distinct from old.operating_state then
+    perform private.timovo_offline_drivers_without_compliant_service(
+      new.operating_city,new.operating_state
+    );
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.timovo_reconcile_driver_presence_after_driver_change()
+  from public,anon,authenticated;
+
+drop trigger if exists timovo_reconcile_driver_presence_after_driver_change
+  on public.drivers;
+create trigger timovo_reconcile_driver_presence_after_driver_change
+after update of operating_city,operating_state on public.drivers
+for each row
+execute function private.timovo_reconcile_driver_presence_after_driver_change();
