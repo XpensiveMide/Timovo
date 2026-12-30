@@ -46,3 +46,13 @@ assert.equal(
   classify.slice(classify.indexOf('create or replace function'), classify.indexOf('revoke all on function')),
   'Both same-version migrations must install the same cancellation review trigger definition',
 );
+
+
+const legacyNotification = await readFile(path.join(migrationDir, '20261215170000_notify_driver_offer_negotiation_changes.sql'), 'utf8');
+const transactionalNotification = await readFile(path.join(migrationDir, '20261215170000_add_transactional_dispatch_offer_notifications.sql'), 'utf8');
+assert.match(legacyNotification, /drop trigger if exists trg_notify_driver_offer_changes on public\.driver_offers/i,
+  'The legacy offer notification trigger must be removed');
+assert.doesNotMatch(legacyNotification, /create\s+trigger\s+trg_notify_driver_offer_changes/i,
+  'The later legacy migration must not recreate duplicate notifications after cleanup');
+assert.match(transactionalNotification, /create trigger trg_notify_dispatch_offer_events/i,
+  'The transactional dispatch notification trigger must remain enabled as the single source of truth');
