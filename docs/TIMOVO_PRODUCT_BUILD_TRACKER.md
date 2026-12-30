@@ -741,3 +741,19 @@ A read-only catalog inventory was taken from the live hosted Supabase project `x
 The catalog query inspected schema metadata only; it did not read customer, driver, payment or other application-row contents. No production schema, policies, functions, data or migration history were changed.
 
 **Next reconciliation step:** compare the 47 live public table definitions, 143 function signatures/definitions, 99 policy predicates and 69 trigger definitions against the feature branch migrations and current source. RLS being enabled does not prove every table/policy is correctly protected; the existing financial-policy gaps recorded above remain open. Do not infer that a migration is safe to apply from these counts. Production remains protected and public dispatch remains NO-GO.
+
+
+## Exact hosted financial RLS policy comparison — 30 December 2026
+
+A further read-only comparison inspected the live `pg_policies` definitions for the six financial tables and the branch's corresponding SQL migrations. This confirms that the following branch protections are not present in the hosted policies:
+
+- `driver_payout_ledger`: both driver and administrator SELECT policies omit the active-session predicate; the administrator policy also omits JWT AAL2.
+- `driver_payout_transfers`: driver SELECT policy omits active-session enforcement; the branch's administrator SELECT policy is absent.
+- `driver_payout_recipients`: driver SELECT policy omits active-session enforcement; the branch's administrator AAL2 policy is absent.
+- `driver_payment_disputes`: driver SELECT policy omits active-session enforcement; the branch's administrator MFA policy is absent.
+- `driver_cancellation_compensations`: driver SELECT policy omits active-session enforcement.
+- `trip_refund_requests`: the permissive SELECT policy checks passenger ownership or administrator AAL2 but omits active-session enforcement. A separate restrictive ALL policy is present, but the SELECT predicate must be verified independently because permissive policies combine with OR semantics.
+
+The corresponding branch migrations were read and their intended predicates checked. This is a concrete production security gap, not merely a migration timestamp/name mismatch. It is still **not** permission to apply those migrations: first verify dependencies, grants, function availability, policy interactions and the complete affected-table policy set in an isolated disposable database.
+
+No production policy, grant, table, function, migration ledger or data was changed. No migration was applied. Financial direct-table reads remain a release blocker until a rehearsed and approved forward-only remediation is available.
