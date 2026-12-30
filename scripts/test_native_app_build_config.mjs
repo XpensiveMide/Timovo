@@ -50,6 +50,7 @@ assert.ok(service.includes('android.R.drawable.ic_menu_mylocation'));
 assert.ok(!service.includes('Double.isFinite'));
 assert.ok(service.includes('status == 401 || status == 403'));
 assert.ok(service.includes('expiresAtMs <= now + 30000L'));
+assert.ok(service.includes('!notificationManager.areNotificationsEnabled()'));
 assert.ok(service.includes('return START_NOT_STICKY'));
 assert.ok(service.includes('Authorization", "Bearer " + accessToken'));
 assert.ok(prepareAndroid.includes('TimovoDriverLocationPlugin.class'));
