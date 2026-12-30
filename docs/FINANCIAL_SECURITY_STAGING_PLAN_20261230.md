@@ -74,3 +74,12 @@ Staging acceptance must include:
 - Authenticated direct INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER are denied.
 - Intended payout-recipient onboarding and update RPCs still work for the owner, reject another driver, and reject revoked sessions.
 - Server-side payout processing remains functional without exposing service-role credentials.
+
+
+## Additional SECURITY DEFINER execution audit — scheduled reminders
+
+A read-only inspection found `private.notify_scheduled_booking_participants()` is SECURITY DEFINER, has an empty search_path, and is invoked by the active `pg_cron` job `timovo-scheduled-trip-participant-reminders` every minute. It is not attached to a trigger. The `authenticated` role has USAGE on the private schema, while the function had default function ACLs; PostgreSQL grants EXECUTE to PUBLIC by default unless revoked. This made the scheduler routine callable by signed-in clients despite not being a client workflow.
+
+The branch now adds `20261230130000_restrict_scheduled_booking_reminder_function_execute.sql`, revoking EXECUTE from PUBLIC, anon, and authenticated. The function owner and scheduler execution path should retain the ability to run it. Verify the cron job still succeeds after the migration in staging and that direct authenticated RPC invocation is denied.
+
+This finding reinforces that private-schema functions still need explicit EXECUTE grants when the schema is accessible to a client role. Audit all SECURITY DEFINER routines for both schema USAGE and effective EXECUTE privileges; the function-level linter alone does not tell whether a role can reach a private-schema function.
