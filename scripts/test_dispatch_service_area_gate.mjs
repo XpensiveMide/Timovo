@@ -33,6 +33,7 @@ assert.match(offlineOnRevocation,/update public\.drivers d[\s\S]*?set is_availab
 assert.match(offlineOnRevocation,/private\.timovo_service_area_dispatch_approved\(p_city,p_state,'car_ride'\)/i);
 assert.match(offlineOnRevocation,/private\.timovo_service_area_dispatch_approved\(p_city,p_state,'motorcycle_parcel'\)/i);
 assert.match(offlineOnRevocation,/after insert or update or delete on public\.service_area_compliance/i);
+assert.match(offlineOnRevocation,/old\.service_city_id is distinct from new\.service_city_id/i);
 assert.match(offlineOnRevocation,/after update of is_active,city,state,country or delete on public\.service_cities/i);
 
 console.log("TIMOVO city/service dispatch approval gates passed.");
