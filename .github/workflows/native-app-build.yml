@@ -5,14 +5,17 @@ on:
     branches: [main, product/complete-workspace-structure]
     paths:
       - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'manifests.webmanifest'
+      - 'timovo-app-icon.svg'
       - 'scripts/test_native_app_build_config.mjs'
       - 'scripts/prepare_native_android.mjs'
+      - 'scripts/prepare_native_web_assets.mjs'
       - 'native/android/**'
       - 'package.json'
       - 'capacitor.config.json'
       - 'www/**'
-      - 'timovo-app-icon.svg'
-      - 'manifests.webmanifest'
       - '.github/workflows/native-app-build.yml'
   workflow_dispatch:
 
@@ -34,6 +37,8 @@ jobs:
           java-version: '21'
       - name: Install Capacitor
         run: npm install
+      - name: Prepare local Android web bundle
+        run: node scripts/prepare_native_web_assets.mjs
       - name: Generate Android project
         run: npx cap add android
       - name: Prepare native TIMOVO location service
