@@ -243,3 +243,10 @@ A source-level review of the two `20261223031000` migrations found both replace 
 **Branch correction:** both files now establish `cancelled_by_role` before defining the trigger and install the same function body. The shared body preserves `OLD.driver_id`, classifies the actor using the prior passenger and driver IDs, and records unknown actors safely. A regression test checks the shared function body and required behavior in both files.
 
 The migration collision CI workflow now runs both the filename inventory and the payout/cancellation compatibility regression script. This review and correction cover two collision groups only. Eleven other duplicate-version groups still need effect/dependency review. The migration sequence remains unapproved for production replay; no production database was changed.
+
+
+## Duplicate dispatch-notification trigger recreated after cleanup (30 December 2026)
+
+A cross-group ordering review found that `20261214140000_remove_duplicate_driver_offer_notifications.sql` drops the legacy `trg_notify_driver_offer_changes` trigger, but the later `20261215170000_notify_driver_offer_negotiation_changes.sql` migration recreated it. The newer `20261215170000_add_transactional_dispatch_offer_notifications.sql` also installs `trg_notify_dispatch_offer_events`. With both active, a single offer insert/update could generate duplicate notifications.
+
+**Branch correction:** the later legacy migration now explicitly drops (and does not recreate) `trg_notify_driver_offer_changes`. The transactional dispatch notification trigger remains the active notification path. The compatibility regression script now asserts this relationship. This is a cross-prefix ordering defect, not an additional duplicate numeric-prefix group. CI must still confirm the new regression run. No production database was changed.
