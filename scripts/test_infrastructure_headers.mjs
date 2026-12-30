@@ -26,7 +26,7 @@ console.log("TIMOVO infrastructure headers and service-worker cache checks passe
 // Execute the production client bootstrap with mocked dependencies; never contact a backend.
 const app=fs.readFileSync(new URL("index.html",root),"utf8");
 const start=app.indexOf("const SUPABASE_URL =");
-const end=app.indexOf('if(!IS_DEPLOY_PREVIEW&&window.Capacitor',start);
+const end=app.indexOf('const db = window.supabase.createClient',start);
 assert.ok(start>=0&&end>start,"Supabase bootstrap boundaries must exist");
 const bootstrap=app.slice(start,end);
 for(const [hostname,preview] of [
@@ -38,11 +38,14 @@ for(const [hostname,preview] of [
  ["deploy-preview-123.example.com",true]
 ]){
  let config;
- const window={location:{hostname},supabase:{createClient:(url,key,options)=>(config={url,key,options})}};
+ const window={location:{hostname},fetch:async()=>new Response("live"),supabase:{createClient:(url,key,options)=>(config={url,key,options})}};
  const context=vm.createContext({window,Response});
  vm.runInContext(bootstrap,context,{timeout:1000});
  assert.equal(vm.runInContext("IS_DEPLOY_PREVIEW",context),preview,hostname);
+ config=vm.runInContext("({options:{auth:{persistSession:!IS_DEPLOY_PREVIEW,autoRefreshToken:!IS_DEPLOY_PREVIEW,detectSessionInUrl:!IS_DEPLOY_PREVIEW},...(IS_DEPLOY_PREVIEW?{global:{fetch:timovoPreviewFetch}}:{})}})",context);
  assert.equal(config.options.auth.persistSession,!preview,hostname);
+ const direct=await vm.runInContext("timovoNetworkFetch",context)("/api/ai/chat");
+ assert.equal(direct.status,preview?503:200,hostname);
  assert.equal(config.options.auth.autoRefreshToken,!preview,hostname);
  assert.equal(config.options.auth.detectSessionInUrl,!preview,hostname);
  assert.equal(Boolean(config.options.global?.fetch),preview,hostname);
@@ -56,5 +59,12 @@ for(const [hostname,preview] of [
 assert.match(app,/if\(!IS_DEPLOY_PREVIEW&&window\.Capacitor/);
 const refundCalls=app.match(/fetch\(SUPABASE_URL\s*\+\s*["']\/functions\/v1\/admin-submit-trip-refund/g)||[];
 assert.equal(refundCalls.length,0,"refund endpoint must not use an unguarded direct fetch");
-assert.ok(app.includes('(IS_DEPLOY_PREVIEW?timovoPreviewFetch:window.fetch.bind(window))(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund"'));
+assert.ok(app.includes('timovoNetworkFetch(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund"'));
+assert.equal((app.match(/timovoNetworkFetch\("\/api\/ai\/chat"/g)||[]).length,2);
+assert.doesNotMatch(app,/\bfetch\("\/api\/ai\/chat"/);
+for(const channel of ["timovo-dispatch-","timovo-notifications-","trip-chat-","timovo-live-"]){
+ const pos=app.indexOf('db.channel("'+channel);
+ assert.ok(pos>0&&app.slice(Math.max(0,pos-5000),pos).includes("if(IS_DEPLOY_PREVIEW)return;"),channel);
+}
+assert.ok(app.includes("if(IS_DEPLOY_PREVIEW||!('serviceWorker' in navigator))return;"));
 console.log("TIMOVO preview isolation bootstrap and refund transport checks passed.");
