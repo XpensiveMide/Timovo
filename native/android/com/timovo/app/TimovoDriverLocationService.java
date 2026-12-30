@@ -16,7 +16,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.provider.Settings;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -26,7 +25,6 @@ import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 public class TimovoDriverLocationService extends Service implements LocationListener {
-    static final String ACTION_STOP = "com.timovo.app.STOP_DRIVER_LOCATION";
     static final String EXTRA_URL = "supabase_url";
     static final String EXTRA_KEY = "supabase_anon_key";
     static final String EXTRA_TOKEN = "supabase_access_token";
@@ -42,7 +40,8 @@ public class TimovoDriverLocationService extends Service implements LocationList
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private LocationManager locationManager;
     private String supabaseUrl, anonKey, accessToken, driverId;
-    private long expiresAtMs, startedAtMs, lastSuccessAtMs, lastWriteAttemptAtMs;
+    private long expiresAtMs, startedAtMs, lastWriteAttemptAtMs;
+    private volatile long lastSuccessAtMs;
     private boolean stopping;
 
     private final Runnable watchdog = new Runnable() {
@@ -84,10 +83,6 @@ public class TimovoDriverLocationService extends Service implements LocationList
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
-            stopAndClearPresence();
-            return START_NOT_STICKY;
-        }
         if (intent == null) {
             stopSelf();
             return START_NOT_STICKY;
@@ -150,27 +145,32 @@ public class TimovoDriverLocationService extends Service implements LocationList
         final double lon = location.getLongitude();
         final double accuracy = location.getAccuracy();
         final Double heading = location.hasBearing() && location.getBearing() >= 0f ? (double) location.getBearing() : null;
-        network.execute(() -> writePresence(lat, lon, accuracy, heading));
+        final String requestUrl = supabaseUrl;
+        final String requestKey = anonKey;
+        final String requestToken = accessToken;
+        final String requestDriverId = driverId;
+        network.execute(() -> writePresence(requestUrl, requestKey, requestToken, requestDriverId, lat, lon, accuracy, heading));
     }
 
-    private void writePresence(double lat, double lon, double accuracy, Double heading) {
+    private void writePresence(String requestUrl, String requestKey, String requestToken, String requestDriverId,
+                               double lat, double lon, double accuracy, Double heading) {
         HttpURLConnection connection = null;
         try {
             JSONObject body = new JSONObject();
-            body.put("driver_id", driverId);
+            body.put("driver_id", requestDriverId);
             body.put("latitude", lat);
             body.put("longitude", lon);
             body.put("accuracy_m", Math.round(accuracy));
             if (heading == null) body.put("heading_deg", JSONObject.NULL);
             else body.put("heading_deg", heading);
-            URL endpoint = new URL(supabaseUrl + "/rest/v1/driver_presence?on_conflict=driver_id");
+            URL endpoint = new URL(requestUrl + "/rest/v1/driver_presence?on_conflict=driver_id");
             connection = (HttpURLConnection) endpoint.openConnection();
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(10000);
             connection.setDoOutput(true);
-            connection.setRequestProperty("apikey", anonKey);
-            connection.setRequestProperty("Authorization", "Bearer " + accessToken);
+            connection.setRequestProperty("apikey", requestKey);
+            connection.setRequestProperty("Authorization", "Bearer " + requestToken);
             connection.setRequestProperty("Content-Type", "application/json");
             connection.setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal");
             byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
@@ -178,12 +178,20 @@ public class TimovoDriverLocationService extends Service implements LocationList
             try (OutputStream out = connection.getOutputStream()) { out.write(payload); }
             int status = connection.getResponseCode();
             if (status >= 200 && status < 300) {
-                lastSuccessAtMs = System.currentTimeMillis();
-                handler.post(() -> updateNotification("Sharing your live location securely."));
+                if (requestToken.equals(accessToken) && requestDriverId.equals(driverId) && !stopping) {
+                    lastSuccessAtMs = System.currentTimeMillis();
+                    handler.post(() -> {
+                        if (requestToken.equals(accessToken) && requestDriverId.equals(driverId) && !stopping) {
+                            updateNotification("Sharing your live location securely.");
+                        }
+                    });
+                }
             } else if (status == 401 || status == 403) {
                 handler.post(() -> {
-                    updateNotification("Your TIMOVO session is no longer active. Open the app to sign in.");
-                    stopSelf();
+                    if (requestToken.equals(accessToken) && requestDriverId.equals(driverId) && !stopping) {
+                        updateNotification("Your TIMOVO session is no longer active. Open the app to sign in.");
+                        stopSelf();
+                    }
                 });
             }
         } catch (Exception ignored) {
@@ -191,33 +199,6 @@ public class TimovoDriverLocationService extends Service implements LocationList
         } finally {
             if (connection != null) connection.disconnect();
         }
-    }
-
-    private void stopAndClearPresence() {
-        if (stopping) return;
-        stopping = true;
-        handler.removeCallbacks(watchdog);
-        network.execute(() -> {
-            HttpURLConnection connection = null;
-            try {
-                if (supabaseUrl != null && accessToken != null && anonKey != null && driverId != null) {
-                    URL endpoint = new URL(supabaseUrl + "/rest/v1/driver_presence?driver_id=eq." + driverId);
-                    connection = (HttpURLConnection) endpoint.openConnection();
-                    connection.setRequestMethod("DELETE");
-                    connection.setConnectTimeout(5000);
-                    connection.setReadTimeout(5000);
-                    connection.setRequestProperty("apikey", anonKey);
-                    connection.setRequestProperty("Authorization", "Bearer " + accessToken);
-                    connection.setRequestProperty("Prefer", "return=minimal");
-                    connection.getResponseCode();
-                }
-            } catch (Exception ignored) {
-                // Dispatch rejects stale presence after 90 seconds; scheduled cleanup removes it later.
-            } finally {
-                if (connection != null) connection.disconnect();
-                handler.post(this::stopSelf);
-            }
-        });
     }
 
     private void createNotificationChannel() {
