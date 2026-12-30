@@ -12096,6 +12096,7 @@ async function loadDriverDashboard() {
       const isCurrentAction=()=>dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver";
       if(!button || button.disabled || !isCurrentAction())return;
       button.disabled = true;
+      let availabilityOutcomeUncertain=false;
       try {
         if(driver.is_available)await timovoStopDriverPresence();
         if(!isCurrentAction())return;
@@ -12115,9 +12116,13 @@ async function loadDriverDashboard() {
         // for location permission and the driver can stop sharing at any time.
         if(data?.is_available)timovoStartDriverPresence();
       } catch (error) {
-        if(isCurrentAction())status.textContent = "Availability could not be confirmed. Refresh your driver dashboard before trying again.";
+        availabilityOutcomeUncertain=true;
+        if(isCurrentAction()){
+          status.textContent = "Availability could not be confirmed. This control is locked until your driver dashboard is refreshed and your actual online status is checked.";
+          if(button.isConnected){button.disabled=true;button.textContent="Refresh driver dashboard";}
+        }
       } finally {
-        if(isCurrentAction()&&button.isConnected)button.disabled = false;
+        if(isCurrentAction()&&button.isConnected&&!availabilityOutcomeUncertain)button.disabled = false;
       }
     };
     if (driver.is_available) {
