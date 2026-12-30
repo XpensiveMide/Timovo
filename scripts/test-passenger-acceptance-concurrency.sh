@@ -45,3 +45,35 @@ END
 $$;
 SQL
 echo "PASS: concurrent calls to the real passenger acceptance RPC assigned exactly one driver."
+
+# Also race two different bookings against the same driver. The driver row lock
+# must allow only one booking to reserve that driver.
+set +e
+run_accept 20000000-0000-4000-8000-000000000009 90000000-0000-4000-8000-000000000001 "$tmpdir/same-driver-first.log" &
+first_pid=$!
+sleep 0.2
+run_accept 20000000-0000-4000-8000-000000000010 90000000-0000-4000-8000-000000000002 "$tmpdir/same-driver-second.log" &
+second_pid=$!
+wait "$first_pid"; first_status=$?
+wait "$second_pid"; second_status=$?
+set -e
+if { [ "$first_status" -eq 0 ] && [ "$second_status" -eq 0 ]; } || { [ "$first_status" -ne 0 ] && [ "$second_status" -ne 0 ]; }; then
+  cat "$tmpdir/same-driver-first.log" "$tmpdir/same-driver-second.log"
+  echo "Expected exactly one booking to reserve the concurrently offered driver" >&2
+  exit 1
+fi
+psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+DO $
+BEGIN
+ IF (SELECT count(*) FROM public.bookings WHERE id IN (
+   '10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008'
+ ) AND status='accepted' AND driver_id='77777777-7777-4777-8777-777777777777') <> 1 THEN
+   RAISE EXCEPTION 'Concurrent bookings both reserved the same driver, or neither did';
+ END IF;
+ IF (SELECT is_available FROM public.drivers WHERE id='77777777-7777-4777-8777-777777777777') IS DISTINCT FROM false THEN
+   RAISE EXCEPTION 'Driver was not marked unavailable after acceptance';
+ END IF;
+END
+$;
+SQL
+echo "PASS: concurrent bookings cannot reserve the same driver."
