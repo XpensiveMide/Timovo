@@ -190,6 +190,9 @@ UPDATE public.service_area_compliance SET ready=true
 WHERE service_city_id='10000000-0000-4000-8000-000000000001' AND service_mode='car_ride';
 UPDATE public.drivers SET is_available=true
 WHERE id='40000000-0000-4000-8000-000000000011';
+-- Going back online requires a fresh presence heartbeat after offline cleanup.
+INSERT INTO public.driver_presence(driver_id,updated_at,latitude,longitude)
+VALUES ('40000000-0000-4000-8000-000000000011',now(),6.6,4.9);
 
 INSERT INTO public.bookings(id,status,service_type,vehicle_type,city,state,customer_id)
 VALUES ('20000000-0000-4000-8000-000000000012','pending','ride','car','Ado Ekiti','Ekiti',
