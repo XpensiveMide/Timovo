@@ -5919,6 +5919,7 @@ function timovoStartDriverPresence(){
  lastDriverPresenceWriteAt=0;
  const status=document.getElementById('driverLocationStatus');
  if(window.Capacitor?.getPlatform?.()==="android"){
+  if(status)status.textContent="Allow precise location and notifications. Android will show a persistent notice while TIMOVO shares your location.";
   void timovoStartNativeDriverPresence(ownerUserId);
   return;
  }
