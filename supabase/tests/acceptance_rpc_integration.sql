@@ -3,6 +3,31 @@ DO $test$
 DECLARE v_result jsonb; v_failed boolean;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',true);
+  PERFORM set_config('request.jwt.claim.session_id','88888888-8888-4888-8888-888888888888',true);
+  IF private.timovo_session_is_active() THEN
+    RAISE EXCEPTION 'A revoked or unknown passenger session was treated as active';
+  END IF;
+  v_failed := false;
+  BEGIN
+    PERFORM public.customer_accept_driver_offer('20000000-0000-4000-8000-000000000001');
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Acceptance RPC allowed a revoked session'; END IF;
+  PERFORM set_config('request.jwt.claim.session_id','99999999-9999-4999-8999-999999999999',true);
+  IF NOT private.timovo_session_is_active() THEN
+    RAISE EXCEPTION 'A current passenger session was rejected';
+  END IF;
+  PERFORM set_config('test.service_area_ready','false',true);
+  v_failed := false;
+  BEGIN
+    PERFORM public.customer_accept_driver_offer('20000000-0000-4000-8000-000000000001');
+  EXCEPTION WHEN OTHERS THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'A booking was assigned while city/service compliance was not ready'; END IF;
+  IF (SELECT status FROM public.bookings WHERE id='10000000-0000-4000-8000-000000000001') <> 'pending' THEN
+    RAISE EXCEPTION 'A compliance-blocked acceptance changed the booking';
+  END IF;
+  PERFORM set_config('test.service_area_ready','true',true);
   v_result := public.customer_accept_driver_offer('20000000-0000-4000-8000-000000000001');
   IF v_result->>'status' <> 'accepted'
      OR (v_result->>'agreed_fare')::numeric <> 2750
