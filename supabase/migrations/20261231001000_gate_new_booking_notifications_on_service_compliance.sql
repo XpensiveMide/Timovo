@@ -85,6 +85,15 @@ end;
 $function$;
 
 revoke all on function public.notify_dispatch_ready_drivers_of_new_booking()
-  from public,anon,authenticated;
-grant execute on function public.notify_dispatch_ready_drivers_of_new_booking()
-  to service_role;
+  from public;
+
+do $revoke_optional_roles$
+begin
+  if exists (select 1 from pg_catalog.pg_roles where rolname='anon') then
+    execute 'revoke all on function public.notify_dispatch_ready_drivers_of_new_booking() from anon';
+  end if;
+  if exists (select 1 from pg_catalog.pg_roles where rolname='authenticated') then
+    execute 'revoke all on function public.notify_dispatch_ready_drivers_of_new_booking() from authenticated';
+  end if;
+end;
+$revoke_optional_roles$;
