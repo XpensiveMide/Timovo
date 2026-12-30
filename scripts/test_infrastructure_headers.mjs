@@ -83,5 +83,7 @@ for(const channel of ["timovo-dispatch-","timovo-notifications-","trip-chat-","t
  const pos=app.indexOf('db.channel("'+channel);
  assert.ok(pos>0&&app.slice(Math.max(0,pos-5000),pos).includes("if(IS_DEPLOY_PREVIEW)return;"),channel);
 }
-assert.ok(app.includes("if(IS_DEPLOY_PREVIEW||!('serviceWorker' in navigator))return;"));
+assert.match(app,/if\(IS_DEPLOY_PREVIEW\)\{if\('serviceWorker' in navigator&&navigator\.serviceWorker\.getRegistrations\)/);
+assert.match(app,/registration\.unregister\(\)/);
+assert.match(app,/new URL\(registration\.scope\)\.origin===location\.origin/);
 console.log("TIMOVO preview isolation bootstrap and refund transport checks passed.");
