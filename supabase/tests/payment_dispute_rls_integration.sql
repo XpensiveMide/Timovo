@@ -36,6 +36,27 @@ INSERT INTO public.driver_payment_disputes(id,booking_id,driver_id,issue_type,de
 \ir ../migrations/20261229090000_require_mfa_for_direct_payment_dispute_reads.sql
 \ir ../migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql
 
+-- Only the owner SELECT and MFA-protected admin ALL policies may grant
+-- financial visibility. PUBLIC and inherited roles are included.
+DO $policy_contract$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM pg_policies
+ WHERE schemaname='public' AND tablename='driver_payment_disputes'
+   AND permissive='PERMISSIVE' AND cmd IN ('ALL','SELECT')
+   AND EXISTS (
+    SELECT 1 FROM unnest(roles) AS policy_role(role_name)
+    WHERE CASE
+     WHEN role_name='public' THEN true
+     WHEN role_name IN ('authenticated','anon') THEN true
+     ELSE pg_has_role('authenticated',role_name::text,'MEMBER')
+       OR pg_has_role('anon',role_name::text,'MEMBER')
+    END
+   );
+ IF n<>2 THEN RAISE EXCEPTION 'Unexpected permissive dispute read policy count: %',n; END IF;
+END
+$policy_contract$;
+
 -- Driver can see only their own dispute.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
