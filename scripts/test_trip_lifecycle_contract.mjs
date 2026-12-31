@@ -222,6 +222,7 @@ const declinedCompensationReconciliation = fs.readFileSync(
   new URL("supabase/migrations/20261231240000_reconcile_declined_driver_compensation_amount.sql", root),
   "utf8"
 );
+assert.match(declinedCompensationReconciliation, /set amount = null\s+where decision_status = 'declined'/);
 assert.match(declinedCompensationReconciliation, /decision_status='declined' and amount is null/);
 assert.match(declinedCompensationReconciliation, /values\(p_review_id,v_review\.booking_id,v_review\.driver_id,null,'declined'/);
 assert.match(declinedCompensationReconciliation, /decision_status in \('approved','paid'\) and amount is not null and amount>0/);
