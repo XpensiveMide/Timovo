@@ -154,6 +154,12 @@ jobs:
         run: |
           createdb -h localhost -U postgres timovo_service_area_evidence_test
           psql -h localhost -U postgres -d timovo_service_area_evidence_test -v ON_ERROR_STOP=1 -f supabase/tests/service_area_compliance_evidence_test.sql
+      - name: Test private service-area compliance evidence and independent review
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_service_area_evidence_test
+          psql -h localhost -U postgres -d timovo_service_area_evidence_test -v ON_ERROR_STOP=1 -f supabase/tests/service_area_compliance_evidence_test.sql
       - name: Test passenger, driver and admin row-level visibility
         env:
           PGPASSWORD: postgres
