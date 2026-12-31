@@ -957,3 +957,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - **Critical compliance gap:** live snapshot and admin writer allow `not_required` for all eight controls, including core safety controls. Correct both together; motorcycle-parcel legal authority and local permits must also remain non-waivable.
 - Direct payout-ledger admin SELECT is membership-only without AAL2 or active-session requirement; correct the existing policy, not merely add another permissive policy.
 - **58/67 unmatched migrations classified; 9 remain.** Production unchanged.
+
+## Migration effect reconciliation — complete inventory
+- Classified the final nine unmatched migrations covering financial direct reads, payout-recipient grants, passenger offer summaries, stale presence cleanup and trip-share quota concurrency.
+- Confirmed remaining live gaps: direct financial read policies lack active-session/MFA coverage; payout-recipient TRUNCATE/REFERENCES/TRIGGER grants remain; passenger offer summaries do not recheck service compliance; scheduled stale-presence cleanup is absent; trip-share quota has no per-passenger serialization.
+- **67/67 unmatched branch migration files classified.** This does not mean all 67 should be replayed: classifications distinguish already-present, stronger/superseded, partial, missing and deferred features. Full details are in `docs/MIGRATION_EFFECT_LEDGER_20261231.md`.
+- Production schema, data, grants, cron, payments, payouts and dispatch were not changed.
