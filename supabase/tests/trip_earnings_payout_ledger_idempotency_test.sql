@@ -229,7 +229,7 @@ BEGIN
   WHERE booking_id='20000000-0000-4000-8000-00000000000e' AND purpose='trip_earnings') THEN
   RAISE EXCEPTION 'Payout preparation accepted a passenger counteroffer instead of the driver's submitted fare';
  END IF;
-END
+END;
 $reject_counterfare_preparation$;
 
 INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,currency,status)
