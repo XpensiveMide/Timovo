@@ -934,3 +934,11 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Payout transition trigger and recipient-code snapshot are absent. The existing trip-earnings snapshot CHECK is incomplete because several required fields remain nullable and the CHECK lacks explicit non-NULL tests.
 - Live payout claim does not transactionally revalidate booking/payment/refund/accepted-offer/FairFare/compensation state. Refund claim lock order is request → payment, not the common booking → payment → refund order.
 - **34/67 unmatched migrations classified; 33 remain.** No production changes.
+
+## Migration effect reconciliation — seventh batch
+- Classified eight dispatch/session/refund-replay migrations against live function bodies, trigger inventory and EXECUTE privileges.
+- Confirmed scheduler reminder SECURITY DEFINER routine is executable by PUBLIC/anon/authenticated; route quota lacks active-session check.
+- Confirmed driver online, passenger nearby discovery and booking notifications lack service-compliance gating; offer withdrawal on market revocation and driver-document invalidation is absent.
+- Existing driver-offer service-area trigger already enforces service mode and compliance with a booking-row lock; do not add duplicate trigger.
+- Refund claim still lacks fail-closed handling of existing Paystack refund identity; must be coordinated with booking → payment → refund lock ordering.
+- **42/67 unmatched migrations classified; 25 remain.** Production unchanged.
