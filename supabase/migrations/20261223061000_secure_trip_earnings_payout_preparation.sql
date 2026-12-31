@@ -94,11 +94,7 @@ begin
     and o.driver_id=v_booking.driver_id
     and o.vehicle_id=v_booking.vehicle_id
     and o.status='accepted'
-    and v_booking.agreed_fare in (
-      o.offered_fare,
-      o.passenger_counter_fare,
-      o.driver_counter_fare
-    )
+    and v_booking.agreed_fare = o.offered_fare
   order by o.created_at desc
   limit 1;
   if not found then
