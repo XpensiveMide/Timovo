@@ -2,6 +2,7 @@ name: TIMOVO driver activation readiness regression
 on:
   pull_request:
     paths:
+      - "index.html"
       - "supabase/migrations/**"
       - "scripts/check-driver-activation-readiness.py"
       - ".github/workflows/driver-activation-readiness.yml"
