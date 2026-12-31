@@ -1,0 +1,43 @@
+name: TIMOVO financial RLS integration tests
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/payout_ledger_rls_integration.sql"
+      - "supabase/tests/payment_dispute_rls_integration.sql"
+      - ".github/workflows/financial-rls-integration.yml"
+permissions:
+  contents: read
+jobs:
+  financial-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: timovo_rls_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_rls_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Run payout-ledger and financial-table RLS integration test
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d timovo_rls_test -v ON_ERROR_STOP=1 -f supabase/tests/payout_ledger_rls_integration.sql
+      - name: Run payment-dispute RLS integration test in a clean database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h 127.0.0.1 -U postgres -O postgres timovo_dispute_rls_test
+          psql -h 127.0.0.1 -U postgres -d timovo_dispute_rls_test -v ON_ERROR_STOP=1 -f supabase/tests/payment_dispute_rls_integration.sql
