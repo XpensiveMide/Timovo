@@ -25,7 +25,7 @@ returns boolean language sql stable set search_path='pg_catalog'
 as 'select current_setting(''request.jwt.claim.timovo_session_active'',true) is distinct from ''false''';
 create table public.vehicles(
  id uuid primary key, driver_id uuid not null references public.drivers(id),
- verification_status text not null
+ verification_status text not null, vehicle_type text not null default 'car'
 );
 create table public.service_cities(
  state text not null, city text not null, country text not null, is_active boolean not null
@@ -35,16 +35,19 @@ create table public.bookings(
 );
 create table public.driver_verification_documents(
  id uuid primary key, driver_id uuid not null, document_type text not null,
- review_status text not null, valid_until date, submitted_at timestamptz not null default now()
+ review_status text not null, valid_until date, submitted_at timestamptz not null default now(),
+ object_path text, review_note text, reviewed_at timestamptz, reviewed_by uuid
 );
+create or replace function public.assert_admin_mfa()
+returns void language plpgsql as $ begin return; end $;
 create table public.vehicle_verification_documents(
  id uuid primary key, vehicle_id uuid not null, document_type text not null,
  review_status text not null, valid_until date, submitted_at timestamptz not null default now()
 );
 
-create or replace function public.driver_has_current_license(p_driver_id uuid)
-returns boolean language sql stable security definer set search_path='pg_catalog'
-as $$
+create or replace function public.driver_has_current_driver_documents(p_driver_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $
  select coalesce((
   select d.review_status='approved'
    and d.valid_until >= ((now() at time zone 'Africa/Lagos')::date)
@@ -52,7 +55,10 @@ as $$
   where d.driver_id=p_driver_id and d.document_type='drivers_license'
   order by d.submitted_at desc,d.id desc limit 1
  ),false)
-$$;
+$;
+create or replace function public.driver_has_current_license(p_driver_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $ select public.driver_has_current_driver_documents(p_driver_id) $;
 
 create or replace function public.vehicle_has_current_documents(p_vehicle_id uuid)
 returns boolean language sql stable security definer set search_path='pg_catalog'
