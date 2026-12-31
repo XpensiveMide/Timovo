@@ -45,6 +45,7 @@ CREATE TABLE storage.objects(
  owner text,metadata jsonb not null default '{}'::jsonb
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT ON storage.objects TO authenticated;
 INSERT INTO auth.users VALUES
  ('20000000-0000-4000-8000-000000000001'),
  ('30000000-0000-4000-8000-000000000001');
