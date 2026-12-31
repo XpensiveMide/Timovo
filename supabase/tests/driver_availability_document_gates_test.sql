@@ -37,6 +37,65 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 select public.driver_set_availability(true);
 commit;
+
+-- A current approved Ekiti Vehicle Inspection Certificate is part of the vehicle gate.
+do $ekiti_vio_current$ begin
+ if not public.vehicle_has_current_documents('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+  raise exception 'Current approved Ekiti inspection certificate was not accepted';
+ end if;
+end $ekiti_vio_current$;
+
+-- A newer pending inspection certificate supersedes the prior approval.
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
+ ('18181818-1818-4818-8818-181818181818','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '1 second');
+do $ekiti_vio_pending$ begin
+ if public.vehicle_has_current_documents('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+  raise exception 'Pending latest Ekiti inspection certificate unexpectedly passed';
+ end if;
+end $ekiti_vio_pending$;
+
+-- A newer current approval restores the vehicle gate; an expired latest certificate blocks it.
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
+ ('19191919-1919-4919-8919-191919191919','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '2 seconds');
+do $ekiti_vio_renewed$ begin
+ if not public.vehicle_has_current_documents('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+  raise exception 'Renewed current Ekiti inspection certificate did not restore eligibility';
+ end if;
+end $ekiti_vio_renewed$;
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
+ ('20202020-2020-4020-8020-202020202020','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '3 seconds');
+do $ekiti_vio_expired$ begin
+ if public.vehicle_has_current_documents('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+  raise exception 'Expired latest Ekiti inspection certificate unexpectedly passed';
+ end if;
+end $ekiti_vio_expired$;
+
+-- The Ekiti-specific inspection document is not imposed on a driver operating in another state.
+update public.drivers set operating_state='Ondo' where id='11111111-1111-4111-8111-111111111111';
+do $other_state_vio$ begin
+ if not public.vehicle_has_current_documents('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+  raise exception 'Ekiti-only inspection gate incorrectly blocked a non-Ekiti vehicle';
+ end if;
+end $other_state_vio$;
+update public.drivers set operating_state='Ekiti' where id='11111111-1111-4111-8111-111111111111';
+delete from public.vehicle_verification_documents where id='20202020-2020-4020-8020-202020202020';
+
+-- Administrator rejection of Ekiti inspection evidence takes the vehicle and driver offline.
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
+ ('21212121-2121-4121-8121-212121212121','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '4 seconds');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select public.admin_review_vehicle_document('21212121-2121-4121-8121-212121212121','rejected','Inspection evidence could not be verified.');
+commit;
+do $ekiti_vio_rejected$ begin
+ if (select verification_status from public.vehicles where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 'pending' then
+  raise exception 'Rejected Ekiti inspection evidence did not return vehicle to pending';
+ end if;
+ if (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then
+  raise exception 'Rejected Ekiti inspection evidence did not take driver offline';
+ end if;
+end $ekiti_vio_rejected$;
 do $$ begin
  if not (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then raise exception 'valid driver could not go online'; end if;
 end $;
