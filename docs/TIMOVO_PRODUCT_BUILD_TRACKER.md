@@ -994,3 +994,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Do not blanket-revoke function grants or switch to SECURITY INVOKER without reviewing each application call path. Leaked-password protection remains an account-level hardening follow-up; no setting was changed.
 - This is not a penetration test or release approval. Branch-only restrictive AAL2/session policy migrations remain undeployed. No production schema, policy, grant, Auth setting, data or deployment changed.
 - **R6 remains open.**
+
+
+### Initial SECURITY DEFINER review — 1 January 2027
+- Read-only review of five high-impact admin functions: all five had empty search_path, active-session enforcement, admin-role checks and AAL2 enforcement (directly or through shared admin-MFA assertion); payout/refund/compensation functions also used row locks or conditional claims.
+- Reviewed the public trip-share resolver: strict 64-hex token shape, SHA-256 hash lookup, revoked/expired/ended-trip rejection, empty search_path, and fresh-location-only output. Anonymous execution is intentional for shared trip links.
+- This is a sample, not full clearance: 75 of the 80 authenticated-executable SECURITY DEFINER warnings remain to be individually reviewed. R6 stays open.
