@@ -818,3 +818,10 @@ See [REGULATORY_GATE_EKITI_AND_NIPOST_20261231.md](REGULATORY_GATE_EKITI_AND_NIP
 - Artifact `TIMOVO-Android-debug` (artifact ID `18322809637`, approximately 4.1 MB) was uploaded and expires 31 March 2027. [Workflow run](https://github.com/XpensiveMide/Timovo/actions/runs/52930133409).
 - Android emulator install/launch was skipped by workflow configuration. Physical-device install, launch, permission prompts, background-location behavior and real passenger/driver journeys remain unverified.
 - PR #136 remains open and unmerged. No production deployment, production migration, live payment/payout, market activation or public dispatch was performed.
+
+
+## Automated verification checkpoint — 31 December 2026
+- Source commit `c313cc000432313eaff6d5363144ca38268f6867`: all 26 pull-request workflow runs reported success.
+- Trip lifecycle security workflow run `52955453981` passed the real database trip-share quota concurrency test, passenger acceptance concurrency test, driver assignment concurrency test, lifecycle integration and dispatch compliance checks.
+- Android workflow run `52955454178` passed debug APK build, packaged APK smoke test and artifact upload. Emulator installation/launch was skipped by workflow configuration; physical-device behavior is not verified.
+- Evidence applies to the source commit above, not automatically to subsequent changes. PR #136 remains draft; production deployment, live dispatch, live payments and production database changes were not performed.
