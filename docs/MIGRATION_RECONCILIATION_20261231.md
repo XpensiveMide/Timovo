@@ -149,3 +149,10 @@ The query used the production service-area compliance snapshot function and read
 - Driver UI now accepts the Ekiti VIO certificate, requires a future expiry, checks the driver's operating state before upload, and includes the evidence in the local vehicle-readiness display. The server-side helper is authoritative.
 - Disposable PostgreSQL fixture expanded to cover missing/pending/current/expired evidence, non-Ekiti exemption and administrator rejection. Core-service workflow now applies the migration in the fixture.
 - This migration is branch-only and is not applied to production. It is not proof that any vehicle has passed inspection; genuine documents still require human verification and current state-authority confirmation.
+
+
+### Ekiti vehicle inspection document-type constraint
+
+- Production catalog inspection found `vehicle_verification_documents_document_type_check` explicitly limited to `vehicle_registration`, `insurance`, and `roadworthiness`. Without a forward constraint migration, the new UI upload would fail at INSERT.
+- Added `20261231290000_allow_ekiti_vehicle_inspection_document_type.sql` to replace that named CHECK constraint with the same existing values plus `ekiti_vehicle_inspection`. Existing records remain valid. The isolated driver-online PostgreSQL workflow now applies this migration before running the expanded fixture, and the static activation guard asserts that the new type is explicitly allowed.
+- This is a verified schema dependency discovered from production catalog metadata, not a production change. Migration remains branch-only and is not approved for production execution.
