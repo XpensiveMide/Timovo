@@ -259,7 +259,7 @@ do $do$ begin if exists(select 1 from public.driver_presence where driver_id='11
 insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('16161616-1616-4616-8616-161616161616','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '2 seconds');
 insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
- ('17171717-1717-4717-8717-171717171717','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
+ ('17171717-1717-4717-8717-171717171717','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','insurance','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
