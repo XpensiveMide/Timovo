@@ -354,9 +354,9 @@ select 'driver availability session, role, arrangement, document and dispatch ga
 
 -- Review cannot approve an older vehicle document after a replacement exists.
 insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
- ('23232323-2323-4323-8323-232323232323','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','insurance','pending',current_date+90,now()+interval '5 seconds'),
- ('24242424-2424-4424-8424-242424242424','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','insurance','pending',current_date+90,now()+interval '6 seconds');
-do $$ begin
+ ('23232323-2323-4323-8323-232323232323','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','pending',current_date+90,now()+interval '5 seconds'),
+ ('24242424-2424-4424-8424-242424242424','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','pending',current_date+90,now()+interval '6 seconds');
+do $ begin
  begin
   update public.vehicle_verification_documents set review_status='approved'
   where id='21212121-2121-4121-8121-212121212121';
@@ -364,14 +364,14 @@ do $$ begin
  exception when others then
   if sqlerrm not like 'A newer vehicle safety document exists%' then raise; end if;
  end;
-end $$;
+end $;
 update public.vehicle_verification_documents set review_status='approved'
-where id='22222222-2222-4222-8222-222222222222';
-do $$ begin
- if (select review_status from public.vehicle_verification_documents where id='22222222-2222-4222-8222-222222222222') <> 'approved' then
+where id='24242424-2424-4424-8424-242424242424';
+do $ begin
+ if (select review_status from public.vehicle_verification_documents where id='24242424-2424-4424-8424-242424242424') <> 'approved' then
   raise exception 'latest vehicle document could not be approved';
  end if;
-end $$;
+end $;
 
 
 -- Exercise the production driver-document insert guard for Ekiti riding permits.
