@@ -71,6 +71,15 @@ checks.update({
  "parcel compliance approval changes retain active-session and admin MFA checks": "private.timovo_session_is_active()" in parcel_compliance and "perform public.assert_admin_mfa()" not in parcel_compliance and "auth.jwt()->>'aal'" in parcel_compliance and "public.admin_users" in parcel_compliance,
 })
 
+
+evidence_migration = Path("supabase/migrations/20261231330000_require_verified_service_area_evidence.sql").read_text()
+checks.update({
+ "approved city compliance requires independently verified uploaded evidence": "e.review_status='verified'" in evidence_migration and "e.check_key=r.key" in evidence_migration and "e.service_city_id=p_city_id" in evidence_migration,
+ "evidence reviewers cannot approve their own uploads": "reviewed_by<>uploaded_by" in evidence_migration and "v_evidence.uploaded_by=auth.uid()" in evidence_migration,
+ "private compliance evidence is restricted to MFA administrators": "public=false" in evidence_migration and "auth.jwt()->>'aal'" in evidence_migration and "public.admin_users" in evidence_migration,
+ "motorcycle parcel compliance snapshot rejects legal and permit waivers": "p_service_mode='motorcycle_parcel'" in evidence_migration and "r.key in ('legal_authority','local_permits')" in evidence_migration,
+})
+
 failed=[]
 for name, ok in checks.items():
  print(("PASS" if ok else "FAIL") + " — " + name)
