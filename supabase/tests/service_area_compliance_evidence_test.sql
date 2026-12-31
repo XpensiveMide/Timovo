@@ -74,6 +74,7 @@ DO $upload$ DECLARE v_object uuid; v_result jsonb; BEGIN
  IF (v_result->>'evidence_id') IS NULL THEN
   RAISE EXCEPTION 'Evidence metadata was not linked to the private storage object';
  END IF;
+ INSERT INTO evidence_test_ids VALUES((v_result->>'evidence_id')::uuid);
 END $upload$;
 RESET ROLE;
 
