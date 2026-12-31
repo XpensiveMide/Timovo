@@ -107,3 +107,12 @@ Official Ekiti references:
 ### Immediate action remains a no-cost written enquiry
 
 Do not pay CLRD or state fees yet. TIMOVO's CAC application was previously reported as queried, and a CLRD application requires incorporation evidence and other substantial prerequisites. First resolve the CAC query, then obtain written classification and a complete cost/requirements schedule from CLRD. Separately ask Ekiti Transportation to confirm the current rider-registration route for new commercial motorcycle entrants and whether delivery riders are covered by the July 2026 directive.
+
+
+## 8. TIMOVO Ekiti rider-permit implementation (development branch)
+
+The development branch now supports a private driver verification document type named `ekiti_riding_permit`. It requires an expiry date, appears in the driver's upload flow, and can be reviewed through the existing administrator MFA/session-protected document review workflow. A current approved permit is required by the server-side driver-document readiness helper when the driver has an approved motorcycle and their operating state is Ekiti. Rejection forces the driver offline; it does not silently approve or bypass any other verification.
+
+This is intentionally scoped to an approved Ekiti motorcycle. A car-only Ekiti driver is not required by this gate to upload a motorcycle riding permit. The application check is a software safeguard based on the state directive, not confirmation that a specific rider's permit is authentic or that all other state/legal requirements are satisfied.
+
+Migration: `20261231270000_require_ekiti_motorcycle_riding_permit.sql`. Automated static regression coverage is added to `scripts/check-driver-activation-readiness.py` and the driver-activation workflow now runs when `index.html` changes. The migration remains branch-only and has not been applied to production.
