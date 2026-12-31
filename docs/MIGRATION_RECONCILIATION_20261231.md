@@ -5,8 +5,8 @@
 Checked the connected production Supabase migration registry and the recursive Git tree for branch `product/complete-workspace-structure`.
 
 - Production registry: **310 applied records**; latest is `20261223065554 improve_scheduled_reminder_reliability`.
-- Development branch: **251 SQL migration files**.
-- Normalized migration-name comparison: **191 exact matches, 60 unmatched branch filenames**.
+- Development branch: **258 SQL migration files** (fresh recursive Git-tree count at commit `64020ba670ac8913fc9602ead0347e0aea732db2`).
+- Normalized migration-name comparison: **191 exact matches, 67 unmatched branch filenames**.
 - Development migration filename collision audit: **13 duplicate version prefixes affecting 31 files**.
 - The 13 collision groups are unchanged from the known-debt register in `scripts/check_migration_version_collisions.mjs`; no new collision group or malformed prefix was found.
 - No production migration, SQL, policy, function, grant, Auth setting, Storage object, payment, payout or customer data was changed during this inventory.
@@ -193,3 +193,20 @@ The query used the production service-area compliance snapshot function and read
 ### Evidence-gate follow-up review (latest branch hardening)
 
 A deeper source review caught and corrected two defects before release: the evidence-registration RPC grant used the wrong argument type, and the readiness snapshot's coalesce expression was malformed. The registration ACL now matches the text object-name signature used by the UI. The snapshot now returns false for malformed evidence identifiers rather than throwing, and independently rechecks insurance and roadworthiness expiry against both the current date and the uploaded evidence expiry. Evidence registration also rejects future issue dates and expiry dates preceding issue dates; independent review rejects whitespace-only notes. The regression workflow had a duplicated evidence-test step, which has been removed. These corrections are branch-only and await CI execution.
+
+
+## Inventory refresh — after the 31 December Ekiti and evidence additions
+
+A fresh recursive Git-tree comparison against the live read-only `supabase_migrations.schema_migrations` registry found **258 branch SQL migration files**, **310 production records**, **191 normalized-name matches**, and **67 unmatched branch filenames**. The 13 duplicate version groups still affect 31 files; no new duplicate prefix was introduced. The increase from the earlier 251/60 inventory is exactly seven newly added branch files:
+
+```text
+20261231270000_require_ekiti_motorcycle_riding_permit.sql
+20261231280000_require_ekiti_vehicle_inspection_certificate.sql
+20261231290000_allow_ekiti_vehicle_inspection_document_type.sql
+20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql
+20261231310000_enforce_ekiti_riding_permit_write_guards.sql
+20261231320000_require_explicit_parcel_compliance_approvals.sql
+20261231330000_require_verified_service_area_evidence.sql
+```
+
+These seven are branch-only forward migrations and remain unapplied to production. Their absence from the production migration registry is expected until an approved release plan exists; it is not evidence of a production defect by itself. The 67 unmatched filenames still require the per-file effect/dependency disposition described above. This refresh was read-only: it queried the production migration registry and Git tree only; no schema, data, migration history, Storage, payment or dispatch state was changed.
