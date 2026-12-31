@@ -309,6 +309,46 @@ BEGIN
 END
 $partial_refund$;
 UPDATE public.trip_payment_attempts SET status='succeeded',amount_refunded=0 WHERE id='20000000-0000-4000-8000-000000000004';
+
+-- Legacy counteroffer columns must never substitute for the driver's submitted fare.
+UPDATE public.driver_offers
+SET offered_fare=95,passenger_counter_fare=100,driver_counter_fare=NULL
+WHERE id='20000000-0000-4000-8000-00000000000a';
+DO $reject_passenger_counterfare$
+DECLARE rejected boolean:=false;
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_claim_driver_payout_transfer('20000000-0000-4000-8000-000000000005');
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM<>'Accepted driver offer no longer matches the completed trip' THEN RAISE; END IF;
+  rejected:=true;
+ END;
+ IF NOT rejected OR (SELECT status FROM public.driver_payout_transfers WHERE id='20000000-0000-4000-8000-000000000005') IS DISTINCT FROM 'prepared' THEN
+  RAISE EXCEPTION 'Payout claim accepted a passenger counteroffer instead of the driver's fare';
+ END IF;
+END
+$reject_passenger_counterfare$;
+UPDATE public.driver_offers
+SET passenger_counter_fare=NULL,driver_counter_fare=100
+WHERE id='20000000-0000-4000-8000-00000000000a';
+DO $reject_driver_counterfare$
+DECLARE rejected boolean:=false;
+BEGIN
+ BEGIN
+  PERFORM * FROM public.admin_claim_driver_payout_transfer('20000000-0000-4000-8000-000000000005');
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM<>'Accepted driver offer no longer matches the completed trip' THEN RAISE; END IF;
+  rejected:=true;
+ END;
+ IF NOT rejected OR (SELECT status FROM public.driver_payout_transfers WHERE id='20000000-0000-4000-8000-000000000005') IS DISTINCT FROM 'prepared' THEN
+  RAISE EXCEPTION 'Payout claim accepted a driver counteroffer instead of the driver's submitted fare';
+ END IF;
+END
+$reject_driver_counterfare$;
+UPDATE public.driver_offers
+SET offered_fare=100,driver_counter_fare=NULL
+WHERE id='20000000-0000-4000-8000-00000000000a';
+
 DO $claim$
 DECLARE v record;
 BEGIN
