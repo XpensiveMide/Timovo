@@ -156,3 +156,10 @@ The query used the production service-area compliance snapshot function and read
 - Production catalog inspection found `vehicle_verification_documents_document_type_check` explicitly limited to `vehicle_registration`, `insurance`, and `roadworthiness`. Without a forward constraint migration, the new UI upload would fail at INSERT.
 - Added `20261231290000_allow_ekiti_vehicle_inspection_document_type.sql` to replace that named CHECK constraint with the same existing values plus `ekiti_vehicle_inspection`. Existing records remain valid. The isolated driver-online PostgreSQL workflow now applies this migration before running the expanded fixture, and the static activation guard asserts that the new type is explicitly allowed.
 - This is a verified schema dependency discovered from production catalog metadata, not a production change. Migration remains branch-only and is not approved for production execution.
+
+
+### Ekiti inspection write and supersession guards
+
+- A further read-only production trigger inspection found `guard_vehicle_document_review_fields()` also needed the new document type in its mandatory-expiry checks. The existing superseded-document trigger function likewise listed only registration, insurance and roadworthiness.
+- Added forward migration `20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql` to require a future expiry on insert and approval, and to extend the latest-document approval guard to `ekiti_vehicle_inspection`. Existing trigger names/attachments remain intact; the private trigger function remains non-executable by client roles.
+- The core-service regression workflow applies this migration after the existing superseded-document trigger migration. Static checks cover both guards. This remains branch-only pending CI and migration reconciliation.
