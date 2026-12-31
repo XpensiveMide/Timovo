@@ -191,7 +191,7 @@ create or replace function private.timovo_service_area_compliance_snapshot(
     and char_length(btrim(coalesce(c.checks->r.key->>'note','')))>=10
     and exists(
      select 1 from public.service_area_compliance_evidence e
-     where e.id=(c.checks->r.key->>'evidence_id')::uuid
+     where e.id::text=(c.checks->r.key->>'evidence_id')
        and e.service_city_id=p_city_id and e.service_mode=p_service_mode
        and e.check_key=r.key and e.review_status='verified'
        and (e.valid_until is null or e.valid_until >= (now() at time zone 'Africa/Lagos')::date)
