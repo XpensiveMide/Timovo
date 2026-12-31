@@ -1,0 +1,77 @@
+# TIMOVO final release gate register — 1 January 2027
+
+This is the consolidated release decision register for PR #136. It separates branch-side engineering evidence from external, physical-device and operational proof. A green CI run is not a substitute for any of those proofs.
+
+## Current engineering baseline
+
+- PR: [#136](https://github.com/XpensiveMide/Timovo/pull/136), branch `product/complete-workspace-structure`, latest reviewed head `e4b2365bbc93214e7e5d219510966473eca2c0a6`.
+- Latest pull-request workflow inventory: 27 completed, 27 successful, zero failures.
+- The final three pending workflows were inspected individually and completed successfully: inline JavaScript/single-session validation, support-case triage security, and TIMOVO syntax/safety checks.
+- The Android workflow compiled a debug APK, passed the packaged APK smoke test and uploaded the artifact. Its emulator install/launch step was skipped because the workflow input `run_emulator=true` was not enabled. No physical Android handset test has been evidenced.
+- The 27 PR workflows do not include a complete Supabase migration-chain replay. The custom schema replay workflow is a separate workflow and is intentionally gated by the read-only `TIMOVO_SCHEMA_SOURCE_DB_URL` Actions secret; it restores a schema-only baseline and applies a curated feature set. Even a successful curated replay is not a full replay of all branch migrations.
+- PR #136 remains open, draft and unmerged. Production Cloudflare Pages and production Supabase have not been changed by this work.
+
+## Branch-side engineering controls covered by the current CI
+
+The following are implemented on the branch and have passing targeted CI coverage on the reviewed head, but still require complete staging and release validation:
+
+1. Driver-set final fare and no passenger bidding/counteroffers; fare consistency through payout preparation/claim.
+2. Driver application, review feedback, rejection reason and activation-readiness controls.
+3. Trip lifecycle and access/security regressions.
+4. Per-market service readiness, non-waivable core safety controls, evidence-backed compliance and motorcycle parcel legal/local-permit approval gates.
+5. Ekiti motorcycle riding-permit and vehicle inspection certificate checks in driver/vehicle eligibility.
+6. Dispatch/service-area checks, offer withdrawal on revoked readiness, passenger offer-summary readiness and parcel rider revalidation.
+7. Refund provider-identity fail-closed reconciliation and refund recovery tests.
+8. Financial RLS/session/MFA restrictions, restrictive policy-composition regressions and payout safety tests.
+9. Support case isolation, triage security and admin recovery visibility.
+10. Unified account/profile persistence, single-session validation and inline JavaScript syntax.
+11. Android debug packaging, native configuration and APK smoke test.
+
+A targeted workflow passing does not prove all migrations are replayable together, every real UI journey is correct, or any market is legally/operationally ready.
+
+## Remaining release gates — do not mark complete
+
+### R0 — complete migration replay and version-history repair
+- The branch inventory previously identified 13 duplicate migration-version groups affecting 31 files. The 67 unmatched filenames have been classified, not blindly replayed.
+- The custom schema replay is curated, not a complete migration-chain replay. Its source schema is obtained read-only from the configured Actions secret and replayed in a disposable local Supabase stack.
+- Required: resolve duplicate version prefixes without rewriting production migration history; establish an authoritative schema-only baseline; replay the intended complete, ordered migration chain in an isolated Supabase project; validate Auth, Storage, RLS, triggers, functions, grants, cron and concurrency; preserve evidence and logs.
+- Do not run `supabase db push`, rewrite production migration history or apply a bulk migration batch to production as a shortcut.
+
+### R1 — physical Android device acceptance
+- Required on a real supported Android phone: install the generated APK; launch and upgrade/reinstall; verify sign-in, role navigation, passenger booking screens and driver workspace; exercise location permissions, background tracking, battery restrictions, app suspension/resume, network loss/recovery, notification behavior and logout/session replacement.
+- Record Android model, OS version, APK commit/artifact, test date, test account role, expected/actual result and defects.
+- Emulator testing remains optional and must run only on a runner with working virtualization. Neither emulator nor APK packaging replaces physical-device acceptance.
+- iOS signing/App Store release remains deferred until the required Apple membership is affordable and explicitly approved.
+
+### R2 — safe staging end-to-end acceptance
+- Provide an isolated Supabase staging project with synthetic accounts/data and a safe Cloudflare Pages preview. No production user data or live payments.
+- Run complete passenger, driver and admin walkthroughs: account creation/login, driver application/review, vehicle/document verification, service-area selection, driver availability, nearby discovery, driver-set fare, passenger acceptance, pickup verification, trip progress/completion, cancellation, dispute, support, privacy requests and account/session switching.
+- Validate failure paths: expired/rejected documents, revoked city/service approval, stale GPS, duplicate requests, race conditions, network interruption and session replacement.
+- Test motorcycle parcel booking, pickup, delivery PIN, attempt lockout, evidence and claims only in the isolated environment and only with the compliance gates enabled.
+
+### R3 — legal and regulatory evidence
+- Resolve the CAC queried application and obtain the actual incorporation outcome/certificate before representing TIMOVO as incorporated or proceeding with registrations requiring it.
+- Obtain written NIPOST CLRD classification for TIMOVO's third-party marketplace/courier model and the exact licence category, scope and itemized fee schedule. Do not assume the Special SME category covers third-party paid delivery.
+- Obtain written confirmation of current Ekiti motorcycle rider-permit process for new entrants and current VIO/vehicle inspection process. Collect and independently verify each required driver, vehicle and service-area document.
+- Confirm passenger-transport, local government/state, insurance and other relevant requirements for every proposed state/city/service mode. This register does not constitute legal advice or regulatory approval.
+
+### R4 — real operating capacity and city activation
+- Production readiness snapshot recorded in the audit: zero approved drivers, zero approved vehicles, zero compliance-ready city/service modes and zero live driver-presence records. Recheck before any release; do not assume the historical snapshot is still current.
+- Recruit and independently verify enough drivers and vehicles for each pilot city. Establish support, incident response, emergency escalation, lost-item handling, refunds, driver welfare and field operations.
+- Activate only a city + service-mode combination after all evidence and operational checks are approved. An active city row or recruitment listing is not dispatch authorization.
+- Motorcycle parcel remains separately gated until legal authority, local permits, rider and vehicle requirements, insurance/liability, support, tracking and proof-of-delivery controls are all approved.
+
+### R5 — payment-provider acceptance
+- Complete Paystack test-mode checkout, signed webhook verification, idempotency/replay, payment status reconciliation, partial/full refunds, ambiguous provider identity recovery and driver payout transfer reconciliation in staging.
+- Confirm provider onboarding and account configuration. No live charges, refunds or payouts until provider approval, legal/operational readiness, end-to-end tests and explicit release authorization.
+- Keep driver funds and ledger records reconcilable; no manually simulated success states.
+
+### R6 — production security and release operations
+- Complete independent review of database policies and SECURITY DEFINER functions, service-role boundaries, storage access, secret management, rate limits, audit logging, backup/restore and incident response.
+- Review the exact migration plan and rollback/recovery plan. Verify production deployment target is Cloudflare Pages and confirm environment variables without exposing secrets.
+- Perform final accessibility, responsive layout and browser/device review. Confirm privacy, terms, support contacts and incident workflows are accurate and operational.
+- Production deployment, database mutation, merge, dispatch activation and live money movement require explicit authorization and evidence of the gates above.
+
+## Release decision
+
+**NOT READY FOR PUBLIC OPERATIONS.** The branch has strong passing targeted CI, but R0–R6 remain release gates. PR #136 stays open/draft/unmerged and production remains untouched. This is an honest completion register, not a claim that external approvals, handset tests, staging acceptance or live operational capacity have been completed.
