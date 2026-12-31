@@ -75,3 +75,16 @@ A targeted workflow passing does not prove all migrations are replayable togethe
 ## Release decision
 
 **NOT READY FOR PUBLIC OPERATIONS.** The branch has strong passing targeted CI, but R0–R6 remain release gates. PR #136 stays open/draft/unmerged and production remains untouched. This is an honest completion register, not a claim that external approvals, handset tests, staging acceptance or live operational capacity have been completed.
+
+
+## Live Supabase security-advisor recheck — 1 January 2027
+
+A fresh read-only Supabase advisor scan was run against the connected TIMOVO production project. The security check completed and returned **zero critical-severity findings**. The warning-level security findings currently include:
+
+- **80 authenticated-executable SECURITY DEFINER functions.** This is an advisor warning, not proof that all 80 are exploitable: each function needs individual review of internal role, active-session, MFA, ownership and argument validation. Do not blanket-revoke EXECUTE or switch functions to SECURITY INVOKER without tracing the application call paths.
+- **One anonymous-executable SECURITY DEFINER function:** public.get_public_trip_share(p_token text). It is the intended public trip-share token resolver; retain only if token entropy, hash-only storage, expiry, revocation and active-trip checks remain intact and are independently revalidated.
+- **Leaked-password protection is disabled** in Supabase Auth. This is an account-level hardening setting and remains open; it was not changed during this scan.
+
+This scan is a point-in-time advisor result, not a penetration test, complete security review or release approval. The branch's restrictive admin driver-update AAL2 and financial-read session/MFA migrations remain branch-only until isolated replay and explicit production authorization. No production schema, policy, function grant, Auth setting, data, payment, dispatch or deployment was changed by this check.
+
+**R6 remains open.** Review each SECURITY DEFINER function and the public token endpoint; enable and verify leaked-password protection only after confirming the account-level change and its effect; then rerun the advisor and integration tests.
