@@ -81,6 +81,7 @@ update public.drivers set operating_state='Ekiti' where id='11111111-1111-4111-8
 delete from public.vehicle_verification_documents where id='20202020-2020-4020-8020-202020202020';
 
 -- Administrator rejection of Ekiti inspection evidence takes the vehicle and driver offline.
+insert into public.admin_users values('33333333-3333-4333-8333-333333333333');
 insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('21212121-2121-4121-8121-212121212121','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '4 seconds');
 begin;
@@ -177,7 +178,6 @@ select public.driver_set_availability(true);
 commit;
 insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('27272727-2727-4727-8727-272727272727','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '5 seconds');
-insert into public.admin_users values('33333333-3333-4333-8333-333333333333');
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
