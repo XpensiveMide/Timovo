@@ -976,3 +976,13 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Added `supabase/tests/financial_read_restrictions_test.sql` covering broad permissive admin policies, admin AAL1 denial, admin AAL2 access, ordinary owner AAL1 access, and inactive-session denial across all six tables.
 - Added the fixture to core service-controls CI and the migration to the curated schema-replay sequence.
 - **CI pending.** Branch-only; production policies and data unchanged.
+
+
+## Final release gate register — 1 January 2027
+- Added `docs/TIMOVO_FINAL_RELEASE_GATE_REGISTER_20270101.md` as the single consolidated register separating passing branch-side CI from migration replay, physical Android, isolated staging, regulatory, operational, payment-provider and production release gates.
+- Verified the three previously pending workflows on commit `e4b2365bbc93214e7e5d219510966473eca2c0a6`: single-session/inline JavaScript, support triage security and syntax/safety. All completed successfully. The PR head therefore has 27/27 successful PR workflows and zero failures.
+- The custom schema replay workflow is separate from those 27 checks and uses a curated migration list plus a schema-only baseline. It is not evidence of a complete replay of all branch migrations. Duplicate migration-version groups still require controlled repair and isolated full-chain validation.
+- Android debug APK compilation and packaged APK smoke test passed. Emulator install/launch was skipped because `run_emulator=true` was not enabled; physical-device acceptance remains outstanding.
+- Branch-side targeted migrations/tests for driver-set fares, service compliance/evidence, Ekiti permit/VIO, dispatch, refund identity, financial RLS/MFA, trip lifecycle and support have passing CI coverage. These are not production deployments or real-world operating approvals.
+- PR #136 remains open, draft and unmerged. No production deployment, production database mutation, live dispatch, charge, refund or payout was performed.
+- **Release decision: NOT READY FOR PUBLIC OPERATIONS** until R0–R6 in the final release gate register are evidenced and the user explicitly authorizes any production release.
