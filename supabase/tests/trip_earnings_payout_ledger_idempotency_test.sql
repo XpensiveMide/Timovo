@@ -130,6 +130,21 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
 \ir ../migrations/20261229160000_revalidate_payout_before_transfer_claim.sql
 \ir ../migrations/20261231260000_reconcile_driver_set_fare_payouts.sql
 
+DO $provider_event_acl$
+DECLARE v_function regprocedure := 'public.record_paystack_driver_transfer_event(text,text,text,timestamp with time zone,text)'::regprocedure;
+BEGIN
+ IF has_function_privilege('anon',v_function,'EXECUTE') THEN
+  RAISE EXCEPTION 'anon unexpectedly has provider-event execution privilege';
+ END IF;
+ IF has_function_privilege('authenticated',v_function,'EXECUTE') THEN
+  RAISE EXCEPTION 'authenticated unexpectedly has provider-event execution privilege';
+ END IF;
+ IF NOT has_function_privilege('service_role',v_function,'EXECUTE') THEN
+  RAISE EXCEPTION 'service_role is missing provider-event execution privilege';
+ END IF;
+END
+$provider_event_acl$;
+
 INSERT INTO public.drivers(id) VALUES
  ('20000000-0000-4000-8000-000000000002');
 INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id,vehicle_id,trip_completed_at,currency) VALUES
@@ -419,7 +434,39 @@ BEGIN
  END IF;
 END
 $claim$;
-SELECT set_config('request.jwt.claim.role','service_role',true);
+-- Even callers presenting an authenticated or anonymous JWT claim must be rejected.
+SELECT set_config('request.jwt.claim.role','authenticated',true);
+DO $provider_event_reject_authenticated$
+BEGIN
+ BEGIN
+  PERFORM public.record_paystack_driver_transfer_event(
+   'tmv_trip_earnings_200000000001','pending','trf_untrusted_authenticated',null,null
+  );
+  RAISE EXCEPTION 'Authenticated caller invoked the privileged Paystack recorder';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ IF (SELECT status FROM public.driver_payout_transfers
+     WHERE reference='tmv_trip_earnings_200000000001') IS DISTINCT FROM 'initiating' THEN
+  RAISE EXCEPTION 'Rejected authenticated provider event mutated the payout';
+ END IF;
+END
+$provider_event_reject_authenticated$;
+SELECT set_config('request.jwt.claim.role','anon',true);
+DO $provider_event_reject_anon$
+BEGIN
+ BEGIN
+  PERFORM public.record_paystack_driver_transfer_event(
+   'tmv_trip_earnings_200000000001','pending','trf_untrusted_anon',null,null
+  );
+  RAISE EXCEPTION 'Anonymous caller invoked the privileged Paystack recorder';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ IF (SELECT status FROM public.driver_payout_transfers
+     WHERE reference='tmv_trip_earnings_200000000001') IS DISTINCT FROM 'initiating' THEN
+  RAISE EXCEPTION 'Rejected anonymous provider event mutated the payout';
+ END IF;
+END
+$provider_event_reject_anon$;
 SELECT set_config('request.jwt.claim.role','service_role',true);
 SELECT public.record_paystack_driver_transfer_event(
  'tmv_trip_earnings_200000000001','success','trf_200000000001',now(),null
