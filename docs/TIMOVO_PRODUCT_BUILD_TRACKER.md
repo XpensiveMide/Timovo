@@ -902,3 +902,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - The 13 known duplicate-version groups still affect 31 files; no new collision prefix was introduced.
 - The seven new unmatched files are the Ekiti riding-permit/VIO and private city/service evidence migrations listed in `docs/MIGRATION_RECONCILIATION_20261231.md`. They remain branch-only and unapplied to production.
 - The detailed inventory was refreshed in commit `87a55c7cc7f02b1736fcace12d1487a485a52b1a`. This is read-only reconciliation, not a full migration replay or production release approval.
+
+## Migration effect reconciliation progress — 31 December 2026
+- Added `docs/MIGRATION_EFFECT_LEDGER_20261231.md` with evidence-backed comparisons for 9 of 67 unmatched branch migrations.
+- Confirmed 310010 notification compliance gate absent from the live function; 310020 compliance-revocation/offline triggers absent; 310030 parcel pre-pickup licence/vehicle/service revalidation absent; 310040 active-session policy gaps remain on five driver financial tables (refund table already separately restrictive-session-gated).
+- Confirmed 3122 is redundant/unattached because a live driver-offer service-area trigger already enforces the service/vehicle pair; 3123 is partial; 3124 already represented; 3125 must not be applied as written because it weakens the stricter live FairFare readiness RPC; 3126 closes a confirmed driver-set-fare payout snapshot/revalidation gap.
+- **58 unmatched migrations remain unclassified.** No production schema, migration history, records, Storage, payments, payouts or dispatch state was changed. These are read-only catalog/function comparisons and branch-documentation updates only.
