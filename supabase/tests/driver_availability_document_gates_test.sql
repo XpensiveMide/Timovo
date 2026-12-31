@@ -363,3 +363,49 @@ do $$ begin
   raise exception 'latest vehicle document could not be approved';
  end if;
 end $$;
+
+
+-- Exercise the production driver-document insert guard for Ekiti riding permits.
+create trigger guard_driver_document_expiry_trigger
+before insert or update on public.driver_verification_documents
+for each row execute function public.guard_driver_document_expiry();
+
+create trigger trg_disable_driver_after_core_document_upload
+after insert on public.driver_verification_documents
+for each row execute function private.disable_driver_after_core_document_upload();
+
+insert into storage.objects(bucket_id,name) values
+ ('driver-documents','11111111-1111-4111-8111-111111111111/ekiti-permit-valid.pdf'),
+ ('driver-documents','11111111-1111-4111-8111-111111111111/ekiti-permit-no-expiry.pdf');
+
+update public.drivers set is_available=true where id='11111111-1111-4111-8111-111111111111';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at,object_path)
+values('31313131-3131-4131-8131-313131313131','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date+90,now(),'11111111-1111-4111-8111-111111111111/ekiti-permit-valid.pdf');
+commit;
+
+do $permit_upload$ begin
+ if (select review_status from public.driver_verification_documents where id='31313131-3131-4131-8131-313131313131') <> 'pending' then
+  raise exception 'New Ekiti permit upload was not forced into pending review';
+ end if;
+ if (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then
+  raise exception 'Ekiti permit upload did not take the driver offline';
+ end if;
+end $permit_upload$;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $permit_expiry_guard$ begin
+ begin
+  insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at,object_path)
+  values('32323232-3232-4232-8232-323232323232','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',null,now(),'11111111-1111-4111-8111-111111111111/ekiti-permit-no-expiry.pdf');
+  raise exception 'Ekiti permit upload without expiry unexpectedly succeeded';
+ exception when others then
+  if sqlerrm='Ekiti permit upload without expiry unexpectedly succeeded' then raise; end if;
+  if sqlerrm not like 'Enter a future expiry date for driver licence and Ekiti riding permit%' then raise; end if;
+ end;
+end $permit_expiry_guard$;
+commit;
