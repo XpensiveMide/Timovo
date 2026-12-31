@@ -95,7 +95,7 @@ SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001'
 SET LOCAL ROLE authenticated;
 -- Verified evidence must be attached to the matching check before approval can be saved.
 DO $approval$ DECLARE v_id uuid; v_checks jsonb; v_result jsonb; BEGIN
- SELECT id INTO v_id FROM public.service_area_compliance_evidence;
+ SELECT id INTO v_id FROM evidence_test_ids;
  PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Issuer and document authenticity checked');
  v_checks:=jsonb_build_object(
   'legal_authority',jsonb_build_object('status','approved','note','Written regulator classification checked','evidence_id',upper(v_id::text)),
