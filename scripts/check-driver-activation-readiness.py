@@ -63,6 +63,14 @@ checks.update({
  "client vehicle readiness requires current Ekiti inspection evidence": 'latest("ekiti_vehicle_inspection")' in app and '(!isEkiti||current(ekitiInspection,true))' in app,
 })
 
+
+parcel_compliance = Path("supabase/migrations/20261231320000_require_explicit_parcel_compliance_approvals.sql").read_text()
+checks.update({
+ "motorcycle parcel legal authority cannot be waived as not required": "p_service_mode='motorcycle_parcel'" in parcel_compliance and "v_key in ('legal_authority','local_permits')" in parcel_compliance and "v_status='not_required'" in parcel_compliance,
+ "motorcycle parcel local permits cannot be waived as not required": "Motorcycle parcel delivery requires approved legal-authority and local-permit evidence" in parcel_compliance,
+ "parcel compliance approval changes retain active-session and admin MFA checks": "private.timovo_session_is_active()" in parcel_compliance and "perform public.assert_admin_mfa()" not in parcel_compliance and "auth.jwt()->>'aal'" in parcel_compliance and "public.admin_users" in parcel_compliance,
+})
+
 failed=[]
 for name, ok in checks.items():
  print(("PASS" if ok else "FAIL") + " — " + name)
