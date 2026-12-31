@@ -188,3 +188,8 @@ The query used the production service-area compliance snapshot function and read
 - Admin console now uploads documents to private storage, lists evidence, opens a short-lived signed view for review, supports independent verification, and attaches a verified evidence record to the corresponding check. The uploader cannot verify their own file.
 - Added an isolated PostgreSQL regression for private upload registration, pending-by-default status, self-review rejection, independent reviewer approval and fail-closed city readiness while other checks remain pending. Static activation checks cover the new safeguards.
 - This is development-branch work only. No production schema, storage bucket or document was changed. Existing production records do not become verified by this migration; any production adoption requires full migration-history reconciliation and a separate reviewed rollout.
+
+
+### Evidence-gate follow-up review (latest branch hardening)
+
+A deeper source review caught and corrected two defects before release: the evidence-registration RPC grant used the wrong argument type, and the readiness snapshot's coalesce expression was malformed. The registration ACL now matches the text object-name signature used by the UI. The snapshot now returns false for malformed evidence identifiers rather than throwing, and independently rechecks insurance and roadworthiness expiry against both the current date and the uploaded evidence expiry. Evidence registration also rejects future issue dates and expiry dates preceding issue dates; independent review rejects whitespace-only notes. The regression workflow had a duplicated evidence-test step, which has been removed. These corrections are branch-only and await CI execution.
