@@ -113,3 +113,15 @@ Do not:
 ## Release posture
 
 This inventory does not certify production launch readiness. Prior read-only operational snapshot remains: zero approved drivers, zero approved vehicles, zero city/service compliance approvals, zero compliance-ready city/service modes and zero live driver presence. Recruitment may continue; live dispatch must remain blocked until legal, safety, supply, support and server-side controls are verified market by market.
+
+
+## Production verification — driver-set fare enforcement (read-only, 31 December 2026)
+
+A direct read-only PostgreSQL catalog check verified the live driver-offer fare controls:
+
+- The four legacy counteroffer RPCs still exist for compatibility, but anon, authenticated and service_role have no EXECUTE privilege on any of them: customer_counter_driver_offer, customer_decline_driver_counteroffer, driver_counter_customer_offer and driver_respond_to_counteroffer.
+- The driver_offers table has its timovo_driver_set_fares_only trigger enabled, backed by timovo_enforce_driver_set_fares_only.
+- The service-area, driver-offer and vehicle validation triggers are also enabled; transactional dispatch-offer notifications are enabled through trg_notify_dispatch_offer_events.
+- The legacy notify_driver_offer_changes trigger is not present in the active trigger set. The old migration source still contains obsolete counteroffer notification branches, but that trigger is explicitly dropped there and the four legacy RPCs are not executable by client/service roles.
+
+This verifies the production database's driver-sets-fare rule at the catalog/permission/trigger level. It does not replace end-to-end passenger/driver UI tests or the branch payout regression, and it does not authorize any production change. The query was read-only.
