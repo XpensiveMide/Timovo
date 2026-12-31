@@ -43,7 +43,9 @@ checks.update({
 })
 
 ekiti_vio = Path("supabase/migrations/20261231280000_require_ekiti_vehicle_inspection_certificate.sql").read_text()
+ekiti_vio_type = Path("supabase/migrations/20261231290000_allow_ekiti_vehicle_inspection_document_type.sql").read_text()
 checks.update({
+ "database document-type constraint explicitly permits Ekiti inspection evidence": "vehicle_verification_documents_document_type_check" in ekiti_vio_type and "'ekiti_vehicle_inspection'" in ekiti_vio_type,
  "Ekiti vehicles require latest approved inspection certificate with future expiry": "'ekiti_vehicle_inspection'" in ekiti_vio and "l.valid_until > ((now() at time zone 'Africa/Lagos')::date)" in ekiti_vio,
  "Ekiti inspection requirement is based on driver's operating state": "lower(btrim(d.operating_state)) as operating_state" in ekiti_vio and "operating_state = 'ekiti'" in ekiti_vio,
  "Ekiti inspection approval retains active-session and MFA checks": "private.timovo_session_is_active()" in ekiti_vio and "perform public.assert_admin_mfa()" in ekiti_vio,
