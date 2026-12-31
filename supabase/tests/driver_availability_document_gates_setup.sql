@@ -1,6 +1,8 @@
 \set ON_ERROR_STOP on
 create schema if not exists auth;
 create schema if not exists private;
+create schema if not exists storage;
+create table storage.objects(bucket_id text not null,name text not null,primary key(bucket_id,name));
 create or replace function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
