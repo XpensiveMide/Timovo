@@ -92,3 +92,21 @@ Production comparison used live helper definitions, document-type CHECK constrai
 - The safety-document serialization trigger must be tested under concurrent offer acceptance and both document table paths; do not infer race safety from ordinary sequential tests.
 - The vehicle supersession trigger is defense in depth around an already guarded admin RPC. Confirm direct-update permissions and avoid duplicating triggers or weakening existing review checks.
 - No production schema, data, driver availability, bookings, Storage, payments, payouts or dispatch state was changed.
+
+## Verified batch E — five parcel lifecycle and booking-control migrations
+
+| Branch migration | Production evidence | Disposition |
+|---|---|---|
+| `20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql` | Production contains private `parcel_delivery_state` and `parcel_delivery_events`, the customer status RPC, driver lifecycle RPC, state initializer and assignment-sync trigger. The initializer uses `gen_random_bytes(4)` for PIN generation (the stronger later implementation), and the live customer RPC hides the PIN after delivery. | **Effect already represented by later hardened production migrations.** Do not replay the initial version: it used `random()` and predates PIN-attempt limits. Preserve the current crypto-backed implementation. |
+| `20261223083100_backfill_motorcycle_parcel_delivery_state.sql` | Production migration registry contains the matching parcel-state backfill under its original version/name history; the state table and lifecycle functions are present. | **Already represented in migration history.** No backfill is required from this branch file. Never rerun a random-PIN backfill over existing rows. |
+| `20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql` | Live state includes `pin_attempts`; the current driver lifecycle RPC uses row locking, increments failed attempts and locks delivery after five failures. The production initializer uses cryptographically generated PINs. | **Effect already represented by a later production migration.** Do not replay. Current implementation returns structured PIN mismatch/lock results rather than raising after the increment, ensuring the attempt counter is committed. |
+| `20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql` | The live Storage.objects policy `parcel_evidence_driver_remove_unrecorded_upload` exactly scopes deletion to the private parcel evidence bucket, active session, uploader folder, assigned express booking and objects not yet recorded in `parcel_delivery_evidence`. | **Effect already represented.** The branch filename differs from the production registry name, but the live policy predicate matches the intended behavior. No new policy needed. |
+| `20261230150000_require_compliance_before_motorcycle_parcel_booking.sql` | Live `customer_create_motorcycle_parcel_booking` validates passenger, parcel, location and active-city fields but does not call `private.timovo_service_area_dispatch_approved(...,'motorcycle_parcel')`. The live `validate_new_booking()` trigger checks only that the city is active; it also has no service-compliance check. | **Needs production rollout.** Current assignment/dispatch controls do not prevent an otherwise active city from accepting a motorcycle parcel booking before its compliance checks are approved. Apply only with the explicit non-waiver and verified-evidence controls; test all eight checks, inactive city, wrong mode, pending/rejected evidence and fail-closed behavior. |
+
+### Batch E security notes
+
+- Parcel delivery tracking and PIN protection are present in production; the branch's initial `random()` PIN initializer must not replace the current cryptographic generator.
+- The current PIN failure path returns a JSON failure after updating attempts, so the failed-attempt counter commits; tests must verify five failures, lockout, no delivery state transition on mismatch, and success with a valid PIN.
+- Parcel evidence cleanup already exists as a narrowly scoped Storage delete policy; do not create a duplicate policy.
+- Motorcycle-parcel booking creation is the gap: active-city status is not legal/service readiness. The booking RPC needs the compliance gate before it inserts the booking.
+- No production objects or records were changed. This was a read-only comparison.
