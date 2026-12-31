@@ -170,3 +170,11 @@ The query used the production service-area compliance snapshot function and read
 - Read-only production catalog inspection found `driver_verification_documents_document_type_check` limited to identity, driver licence, vehicle registration and insurance. The driver-document trigger also required future expiry only for `drivers_license`, and the post-upload offline trigger only handled identity/licence.
 - Added `20261231310000_enforce_ekiti_riding_permit_write_guards.sql` to add `ekiti_riding_permit` to the driver-document CHECK constraint, require a future expiry at insert and approval, and include permit uploads in the existing offline-after-core-document-upload behavior while preserving the active-trip exception.
 - The isolated PostgreSQL workflow applies this migration immediately after the Ekiti permit readiness migration; static activation checks assert all three safeguards. Branch-only; not applied to production.
+
+
+### Non-waivable motorcycle-parcel market compliance approvals
+
+- The existing privileged compliance writer allowed a not_required status for legal_authority and local_permits across both service modes. That is too permissive for a third-party courier marketplace: TIMOVO must obtain explicit CLRD/operator-scope and applicable local-permit determinations before motorcycle parcel service can be marked ready.
+- Added forward migration 20261231320000_require_explicit_parcel_compliance_approvals.sql. For motorcycle_parcel, the privileged admin writer now rejects not_required for both legal authority and local permits. Both must be explicitly approved with documented notes; the existing active-session, AAL2 and administrator checks, expiry validation, audit insert and dispatch snapshot remain in place.
+- Expanded service_compliance_expiry_test.sql to verify both waiver attempts fail. The disposable PostgreSQL regression workflow applies the new migration before running that test, and the driver-activation static guard checks the service-specific restriction.
+- Car-ride exemptions remain possible only for the two designated categories and still require a documented reason; no readiness state is inferred from a directory entry. This migration is branch-only and must not be applied to production before the migration-history audit is complete.
