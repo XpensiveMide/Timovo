@@ -103,7 +103,7 @@ begin
   service_city_id,service_mode,check_key,storage_object_id,document_title,
   issuing_authority,reference_number,issued_at,valid_until,uploaded_by
  ) values(
-  p_city_id,p_service_mode,p_check_key,p_storage_object_id,btrim(p_document_title),
+  p_city_id,p_service_mode,p_check_key,v_object.id,btrim(p_document_title),
   btrim(p_issuing_authority),nullif(btrim(p_reference_number),''),p_issued_at,p_valid_until,auth.uid()
  ) returning id into v_id;
  return jsonb_build_object('evidence_id',v_id,'review_status','pending');
