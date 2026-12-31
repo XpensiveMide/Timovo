@@ -74,20 +74,22 @@ DO $upload$ DECLARE v_object uuid; v_result jsonb; BEGIN
 END $upload$;
 RESET ROLE;
 
--- The uploader cannot approve their own evidence. A second MFA administrator reviews it.
-SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+-- The uploader cannot approve their own evidence; a second MFA administrator can.
+SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 SET LOCAL ROLE authenticated;
-DO $review$ DECLARE v_id uuid; v_result jsonb; BEGIN
+DO $self_review$ DECLARE v_id uuid; BEGIN
  SELECT id INTO v_id FROM public.service_area_compliance_evidence;
  BEGIN
-  PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Reviewed by uploader');
+  PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Attempted self-review');
   RAISE EXCEPTION 'Uploader must not verify own evidence';
  EXCEPTION WHEN OTHERS THEN
   IF SQLERRM NOT LIKE 'Evidence uploader cannot verify or reject their own document%' THEN RAISE; END IF;
  END;
-END $review$;
+END $self_review$;
 RESET ROLE;
 
+SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+SET LOCAL ROLE authenticated;
 -- Verified evidence must be attached to the matching check before approval can be saved.
 DO $approval$ DECLARE v_id uuid; v_checks jsonb; v_result jsonb; BEGIN
  SELECT id INTO v_id FROM public.service_area_compliance_evidence;
