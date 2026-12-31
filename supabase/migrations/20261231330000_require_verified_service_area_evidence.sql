@@ -95,7 +95,7 @@ begin
   raise exception 'Expired evidence cannot be registered as current evidence';
  end if;
  select * into v_object from storage.objects
- where name=p_object_name and bucket_id='service-area-compliance-evidence' and owner=auth.uid();
+ where name=p_object_name and bucket_id='service-area-compliance-evidence' and owner::text=auth.uid()::text;
  if not found then raise exception 'Uploaded private evidence file was not found'; end if;
  if lower(coalesce(v_object.metadata->>'mimetype','')) not in ('application/pdf','image/jpeg','image/png') then
   raise exception 'Evidence must be a PDF, JPEG or PNG file';
