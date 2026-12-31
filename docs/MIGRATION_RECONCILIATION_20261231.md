@@ -13,7 +13,7 @@ Checked the connected production Supabase migration registry and the recursive G
 
 Normalization removes a leading 12- or 14-digit filename prefix and `.sql`, and applies the same prefix removal to production registry names that themselves contain a timestamp prefix. This is a name comparison only, not a schema diff.
 
-## The 60 unmatched branch filenames
+## The 67 unmatched branch filenames
 
 ### Earlier unmatched set (16)
 
@@ -87,7 +87,7 @@ The earlier read-only triage is documented in `MIGRATION_RECONCILIATION_20261230
 20261231260000_reconcile_driver_set_fare_payouts.sql
 ```
 
-The five final files are new forward corrections added after the earlier 246-file inventory. Their names are not present in the production registry because they are branch-only forward migrations; they have only been validated in development CI/disposable PostgreSQL so far. They have **not** been applied to production.
+The seven Ekiti/evidence files added after the earlier 251-file inventory are new forward corrections. Their names are not present in the production registry because they are branch-only forward migrations; they have only been validated in development CI/disposable PostgreSQL so far. They have **not** been applied to production.
 
 ## Duplicate-version groups remain a release blocker
 
@@ -97,14 +97,14 @@ Do not:
 - run `supabase db push` or a complete CLI replay while duplicate versions remain;
 - rename colliding migrations without mapping every source file to its production registry record and intended dependency order;
 - replay the 31 duplicate-group effects just because filenames are unmatched;
-- treat the 60 unmatched names as 60 definitely missing production changes;
+- treat unmatched names as proof of missing production changes without comparing actual effects;
 - apply any of the 44 late-December migrations to production without per-migration effect comparison, dependency review, isolated integration tests and explicit approval.
 
 ## Required reconciliation method
 
 1. Build a per-file ledger with: branch filename, parsed version, normalized name, production registry version/name match, exact source/effect equivalence evidence, dependency order, and disposition (`already represented`, `branch-only/unlaunched`, `superseded`, or `needs investigation`).
 2. For the 31 collision-group files, map each to the exact production migration record or catalog-equivalence evidence. Preserve historical source files; do not silently rewrite already-applied history.
-3. For the 60 unmatched files, compare SQL effects and current production catalog definitions. Mark the five newest forward corrections as branch-only until separately reviewed and approved.
+3. For the 67 unmatched files, compare SQL effects and current production catalog definitions. Mark the five newest forward corrections as branch-only until separately reviewed and approved.
 4. Create a versioned schema-only baseline in an isolated Supabase environment. Do not use the live production database as a replay target.
 5. Repair the branch's migration history with a reviewed unique-version strategy and explicit baseline/registry mapping. A simple timestamp rename is not sufficient.
 6. Run a complete isolated migration replay plus integrated Auth, Storage, RLS, concurrency, Edge Function and application tests. The existing selected-migration schema workflow is not a complete replay.
@@ -210,3 +210,7 @@ A fresh recursive Git-tree comparison against the live read-only `supabase_migra
 ```
 
 These seven are branch-only forward migrations and remain unapplied to production. Their absence from the production migration registry is expected until an approved release plan exists; it is not evidence of a production defect by itself. The 67 unmatched filenames still require the per-file effect/dependency disposition described above. This refresh was read-only: it queried the production migration registry and Git tree only; no schema, data, migration history, Storage, payment or dispatch state was changed.
+
+## Evidence-backed effect ledger — first four unmatched migrations
+
+The first four late-December unmatched files have now been compared against live production function definitions, policy predicates and trigger inventory. See [`MIGRATION_EFFECT_LEDGER_20261231.md`](./MIGRATION_EFFECT_LEDGER_20261231.md) for exact evidence and disposition. Three migrations (310010, 310020, 310030) add behavior not present in the live notification, compliance-revocation/offline, and parcel pre-pickup paths. Migration 310040 adds active-session protections missing from five driver financial table policies; the refund table already has a separate restrictive active-session policy and must not be misreported as unprotected. This classifies four of 67 unmatched filenames; the remaining 63 still require individual effect comparison. This is a read-only assessment, not deployment authorization.
