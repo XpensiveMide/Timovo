@@ -942,3 +942,10 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Existing driver-offer service-area trigger already enforces service mode and compliance with a booking-row lock; do not add duplicate trigger.
 - Refund claim still lacks fail-closed handling of existing Paystack refund identity; must be coordinated with booking → payment → refund lock ordering.
 - **42/67 unmatched migrations classified; 25 remain.** Production unchanged.
+
+## Migration effect reconciliation — eighth batch
+- Classified eight recruitment/admin/availability migrations against live city rows, function definitions, RLS policies, grants, triggers and indexes.
+- Confirmed existing protections: vehicle-detail edits use a driver→vehicle locked RPC and direct UPDATE is revoked; one-active-trip unique index exists; internal licence/document helpers are not executable by client roles; busy drivers are excluded from nearby matching; driver-offline trigger clears presence and withdraws pending offers with deduplicated notices.
+- University-town dataset has 233 Nigerian city rows (31 active); row-level seed parity remains unverified, and recruitment-only additions must stay inactive.
+- **Critical policy finding:** permissive admin driver UPDATE policies combine with OR. The separate AAL2 policy does not constrain the broader admin membership policy. A restrictive AAL2 gate or corrected broad policy is required, with admin AAL1/AAL2 regression tests.
+- **50/67 unmatched migrations classified; 17 remain.** Production unchanged.
