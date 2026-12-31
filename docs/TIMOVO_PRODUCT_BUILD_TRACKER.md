@@ -921,3 +921,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Confirmed service-compliance expiry checks are absent from both live write and dispatch snapshot paths; trip-start recheck and safety-document serialization triggers are absent.
 - Driver online eligibility is already mostly enforced in production; the branch migration is not counted as a wholly missing effect. Vehicle supersession is already enforced in the admin RPC, with the branch adding a direct-update trigger guard.
 - **22/67 unmatched migrations classified; 45 remain.** All inspection was read-only; production unchanged.
+
+## Migration effect reconciliation — fifth batch
+- Classified five parcel lifecycle/booking migrations against production private tables/functions, migration registry and Storage policies; see `docs/MIGRATION_EFFECT_LEDGER_20261231.md`.
+- Parcel tracking, crypto-backed delivery PIN generation, five-attempt lockout and unrecorded evidence cleanup are already present; do not replay the older random-PIN implementation or duplicate the delete policy.
+- Confirmed a live booking gate gap: `customer_create_motorcycle_parcel_booking` and `validate_new_booking()` do not check motorcycle-parcel service-area compliance at request creation. This must be coordinated with non-waivable legal/local-permit checks and evidence-backed approvals.
+- **27/67 unmatched migrations classified; 40 remain.** Production unchanged.
