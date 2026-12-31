@@ -809,3 +809,12 @@ This verifies the effective live policy text, not just the migration ledger. It 
 ## Regulatory gate reference — Ekiti pilot and NIPOST (31 December 2026)
 
 See [REGULATORY_GATE_EKITI_AND_NIPOST_20261231.md](REGULATORY_GATE_EKITI_AND_NIPOST_20261231.md) for the documented NIPOST CLRD category distinction, Ekiti motorcycle biometric/riding permit requirement, Ekiti Vehicle Inspection Certificate, written regulator confirmations required, and budget-aware sequence. This is research and a no-go checklist only; no licence or approval is claimed.
+
+
+## Android build and branch CI confirmation — 31 December 2026
+
+- PR #136 head `4e186fccb0fff8ad79cdc16e036eaa9befc6b41e` completed **26/26 successful GitHub Actions workflows**.
+- Android workflow `52930133409` completed successfully: Capacitor project generation, TIMOVO web bundle sync, Android location endpoint security-contract checks, Gradle debug APK build, packaged-APK smoke test and artifact upload all passed.
+- Artifact `TIMOVO-Android-debug` (artifact ID `18322809637`, approximately 4.1 MB) was uploaded and expires 31 March 2027. [Workflow run](https://github.com/XpensiveMide/Timovo/actions/runs/52930133409).
+- Android emulator install/launch was skipped by workflow configuration. Physical-device install, launch, permission prompts, background-location behavior and real passenger/driver journeys remain unverified.
+- PR #136 remains open and unmerged. No production deployment, production migration, live payment/payout, market activation or public dispatch was performed.
