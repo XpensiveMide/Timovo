@@ -236,6 +236,8 @@ const fairfareReadinessReconciliation = fs.readFileSync(
 assert.match(fairfareReadinessReconciliation, /create or replace function public\.admin_get_fairfare_readiness\(\)/);
 assert.match(fairfareReadinessReconciliation, /Administrator MFA required/);
 assert.match(fairfareReadinessReconciliation, /fuel_coverage_gaps/);
+assert.match(fairfareReadinessReconciliation, /p\.litres_per_100km <= 100/);
+assert.match(fairfareReadinessReconciliation, /p\.parcel_handling_minutes > 0 and p\.parcel_handling_minutes <= 120/);
 assert.match(fairfareReadinessReconciliation, /fuel_freshness_hours', 72/);
 assert.match(fairfareReadinessReconciliation, /revoke all on function public\.admin_get_fairfare_readiness\(\) from public, anon/);
 
