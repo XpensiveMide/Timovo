@@ -26,6 +26,19 @@ CREATE TABLE public.admin_users(user_id uuid PRIMARY KEY);
 CREATE TABLE public.drivers(id uuid PRIMARY KEY);
 \ir ../migrations/20261223045000_driver_payout_recipient_onboarding.sql
 \ir ../migrations/20261229150000_require_active_session_mfa_for_payout_recipient_reads.sql
+-- Reproduce production's excessive authenticated grants, then verify the remediation.
+GRANT TRUNCATE, REFERENCES, TRIGGER ON public.driver_payout_recipients TO authenticated;
+DO $ BEGIN IF current_setting('server_version_num')::integer >= 170000 THEN EXECUTE 'GRANT MAINTAIN ON public.driver_payout_recipients TO authenticated'; END IF; END $;
+\ir ../migrations/20261230120000_revoke_excess_payout_recipient_table_privileges.sql
+DO $
+DECLARE p text;
+BEGIN
+ FOREACH p IN ARRAY ARRAY['INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] LOOP
+  IF has_table_privilege('authenticated','public.driver_payout_recipients',p) THEN RAISE EXCEPTION 'Unexpected recipient privilege: %',p; END IF;
+ END LOOP;
+ IF NOT has_table_privilege('authenticated','public.driver_payout_recipients','SELECT') THEN RAISE EXCEPTION 'Recipient SELECT grant lost'; END IF;
+ IF current_setting('server_version_num')::integer >= 170000 AND has_table_privilege('authenticated','public.driver_payout_recipients','MAINTAIN') THEN RAISE EXCEPTION 'Unexpected recipient MAINTAIN privilege'; END IF;
+END $;
 CREATE TABLE public.driver_payout_ledger(
  id uuid PRIMARY KEY, booking_id uuid NOT NULL, driver_id uuid NOT NULL,
  gross_fare numeric NOT NULL, platform_fee numeric NOT NULL,
