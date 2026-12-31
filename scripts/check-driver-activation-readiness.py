@@ -31,8 +31,13 @@ checks.update({
 
 
 ekiti_permit = Path("supabase/migrations/20261231270000_require_ekiti_motorcycle_riding_permit.sql").read_text()
+ekiti_permit_write = Path("supabase/migrations/20261231310000_enforce_ekiti_riding_permit_write_guards.sql").read_text()
 app = Path("index.html").read_text(encoding="utf-8")
 checks.update({
+ "Ekiti riding permit is allowed by the driver-document database constraint": "driver_verification_documents_document_type_check" in ekiti_permit_write and "'ekiti_riding_permit'" in ekiti_permit_write,
+ "Ekiti riding permit upload and approval require future expiry at database boundary": "new.document_type in ('drivers_license','ekiti_riding_permit')" in ekiti_permit_write and "new.valid_until is null" in ekiti_permit_write,
+ "Ekiti permit upload takes driver offline unless an active trip must finish": "'identity','drivers_license','ekiti_riding_permit'" in ekiti_permit_write and "b.status in ('accepted','arrived','in_progress')" in ekiti_permit_write,
+
  "Ekiti motorcycle operators need a latest approved permit with future expiry": "'ekiti_riding_permit'" in ekiti_permit and "l.valid_until > ((now() at time zone 'Africa/Lagos')::date)" in ekiti_permit,
  "Ekiti permit is required only when the driver has an approved motorcycle": "p.operating_state = 'ekiti'" in ekiti_permit and "lower(btrim(v.vehicle_type)) = 'motorcycle'" in ekiti_permit and "v.verification_status = 'approved'" in ekiti_permit,
  "permit review uses the existing active-session and MFA safeguards": "private.timovo_session_is_active()" in ekiti_permit and "perform public.assert_admin_mfa()" in ekiti_permit,
