@@ -271,7 +271,7 @@ commit;
 
 -- If roadworthiness is submitted, its latest version must be approved and current.
 insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
- ('19191919-1919-4919-8919-191919191919','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','roadworthiness','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '3 seconds');
+ ('43434343-4343-4343-8343-434343434343','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','roadworthiness','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '3 seconds');
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
