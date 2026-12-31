@@ -113,6 +113,18 @@ do $ekiti_vio_superseded$ begin
  end;
 end $ekiti_vio_superseded$;
 
+-- Restore the latest inspection approval after the deliberate rejection above.
+update public.vehicle_verification_documents
+set review_status='approved', valid_until=(now() at time zone 'Africa/Lagos')::date+90
+where id='21212121-2121-4121-8121-212121212121';
+update public.vehicles set verification_status='approved'
+where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+do $ begin
+ if not public.vehicle_has_current_documents('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+  raise exception 'Restored inspection evidence did not restore vehicle eligibility';
+ end if;
+end $;
+
 -- A newer pending Ekiti permit supersedes the previous approval.
 begin;
 set local role authenticated;
