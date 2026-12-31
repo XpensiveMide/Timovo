@@ -217,4 +217,14 @@ assert.match(cancellationMfaReconciliation, /drop policy if exists admin_manage_
 assert.equal((cancellationMfaReconciliation.match(/coalesce\(\(select auth\.jwt\(\)->>'aal'\),'aal1'\)='aal2'/g)||[]).length, 2,
   "Both administrator review policies must require aal2");
 
-console.log("TIMOVO assigned-trip cancellation capture, actor classification, MFA policy reconciliation, compensation decisions and reversal contracts passed.");
+
+const declinedCompensationReconciliation = fs.readFileSync(
+  new URL("supabase/migrations/20261231240000_reconcile_declined_driver_compensation_amount.sql", root),
+  "utf8"
+);
+assert.match(declinedCompensationReconciliation, /decision_status='declined' and amount is null/);
+assert.match(declinedCompensationReconciliation, /values\(p_review_id,v_review\.booking_id,v_review\.driver_id,null,'declined'/);
+assert.match(declinedCompensationReconciliation, /decision_status in \('approved','paid'\) and amount is not null and amount>0/);
+assert.match(declinedCompensationReconciliation, /Administrator MFA required/);
+
+console.log("TIMOVO cancellation capture, actor/MFA recovery, declined-compensation reconciliation and transfer reversal contracts passed.");
