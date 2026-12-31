@@ -141,13 +141,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
+          createdb -h localhost -U postgres timovo_expiry_test
           sed -e '/^rollback;[[:space:]]*$/Id' -e "s|\\\\ir ../migrations/|\\\\ir $GITHUB_WORKSPACE/supabase/migrations/|" supabase/tests/core_service_controls_nonwaivable_test.sql > /tmp/timovo_expiry_fixture.sql
           cat supabase/migrations/20261229050400_block_expired_service_compliance_evidence.sql >> /tmp/timovo_expiry_fixture.sql
           cat supabase/migrations/20261229060000_validate_service_compliance_expiry_on_write.sql >> /tmp/timovo_expiry_fixture.sql
           cat supabase/migrations/20261231320000_require_explicit_parcel_compliance_approvals.sql >> /tmp/timovo_expiry_fixture.sql
           cat supabase/tests/service_compliance_expiry_test.sql >> /tmp/timovo_expiry_fixture.sql
           echo 'ROLLBACK;' >> /tmp/timovo_expiry_fixture.sql
-          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f /tmp/timovo_expiry_fixture.sql
+          psql -h localhost -U postgres -d timovo_expiry_test -v ON_ERROR_STOP=1 -f /tmp/timovo_expiry_fixture.sql
       - name: Test private service-area compliance evidence and independent review
         env:
           PGPASSWORD: postgres
