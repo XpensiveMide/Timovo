@@ -109,8 +109,8 @@ begin
  return jsonb_build_object('evidence_id',v_id,'review_status','pending');
 end;
 $$;
-revoke all on function public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date) from public,anon;
-grant execute on function public.admin_register_service_area_compliance_evidence(uuid,text,text,uuid,text,text,text,date,date) to authenticated;
+revoke all on function public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date) from public,anon,authenticated;
+grant execute on function public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date) to authenticated;
 
 create or replace function public.admin_review_service_area_compliance_evidence(
  p_evidence_id uuid,p_decision text,p_review_note text
@@ -195,7 +195,7 @@ create or replace function private.timovo_service_area_compliance_snapshot(
        and e.service_city_id=p_city_id and e.service_mode=p_service_mode
        and e.check_key=r.key and e.review_status='verified'
        and (e.valid_until is null or e.valid_until >= (now() at time zone 'Africa/Lagos')::date)
-    )
+    ),
     false
    ) as complete
   from required r left join current_row c on true
