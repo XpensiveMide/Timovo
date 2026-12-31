@@ -47,14 +47,5 @@ SELECT
   'Pickup','Destination','Ado-Ekiti','Ekiti','accepted','ride','car'
 FROM generate_series(1,21) g;
 
--- Nineteen recent links put the passenger one request below the hard limit.
-INSERT INTO private.timovo_trip_share_tokens(booking_id,customer_id,token_hash,expires_at)
-SELECT
-  md5('timovo-trip-share-booking-'||g)::uuid,
-  '11111111-1111-4111-8111-111111111111',
-  extensions.digest('timovo-trip-share-seed-'||g,'sha256'),
-  now()+interval '1 hour'
-FROM generate_series(1,19) g;
-
 GRANT USAGE ON SCHEMA auth TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
