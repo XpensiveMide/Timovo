@@ -179,17 +179,22 @@ grant execute on function public.admin_review_driver_document(uuid,text,text) to
 do $availability_message$
 declare
   v_definition text;
-  v_old text := 'Your latest identity document and current driver licence must both be approved before going online.';
+  v_old_prod text := 'Your latest identity document and current driver licence must both be approved before going online.';
+  v_old_fixture text := 'Your current approved driver licence is required before going online.';
   v_new text := 'Your identity, driver licence and any required state riding permit must be approved and current before going online.';
 begin
   v_definition := pg_get_functiondef('public.driver_set_availability(boolean)'::regprocedure);
   if position(v_new in v_definition) > 0 then
     return;
   end if;
-  if position(v_old in v_definition) = 0 then
+  if position(v_old_prod in v_definition) > 0 then
+    v_definition := replace(v_definition, v_old_prod, v_new);
+  elsif position(v_old_fixture in v_definition) > 0 then
+    v_definition := replace(v_definition, v_old_fixture, v_new);
+  else
     raise exception 'Driver availability error-message anchor changed; refusing to patch';
   end if;
-  execute replace(v_definition, v_old, v_new);
+  execute v_definition;
 end
 $availability_message$;
 
