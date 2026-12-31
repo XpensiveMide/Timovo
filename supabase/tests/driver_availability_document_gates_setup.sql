@@ -5,9 +5,9 @@ create schema if not exists storage;
 create table storage.objects(bucket_id text not null,name text not null,primary key(bucket_id,name));
 create or replace function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$$;
-do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
-do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
+$ $$;
+do $$ begin create role anon nologin; exception when duplicate_object then null; end $ $$;
+do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $ $$;
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 
@@ -42,7 +42,7 @@ create table public.driver_verification_documents(
  object_path text, review_note text, reviewed_at timestamptz, reviewed_by uuid
 );
 create or replace function public.assert_admin_mfa()
-returns void language plpgsql as $ begin return; end $;
+returns void language plpgsql as $$ begin return; end $ $$;
 create table public.vehicle_verification_documents(
  id uuid primary key, vehicle_id uuid not null, driver_id uuid, document_type text not null,
  review_status text not null, valid_until date, submitted_at timestamptz not null default now(),
@@ -51,7 +51,7 @@ create table public.vehicle_verification_documents(
 
 create or replace function public.driver_has_current_driver_documents(p_driver_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $
+as $$
  select coalesce((
   select d.review_status='approved'
    and d.valid_until >= ((now() at time zone 'Africa/Lagos')::date)
@@ -59,10 +59,10 @@ as $
   where d.driver_id=p_driver_id and d.document_type='drivers_license'
   order by d.submitted_at desc,d.id desc limit 1
  ),false)
-$;
+$ $$;
 create or replace function public.driver_has_current_license(p_driver_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $ select public.driver_has_current_driver_documents(p_driver_id ) $;
+as $$ select public.driver_has_current_driver_documents(p_driver_id ) $$;
 
 create or replace function public.vehicle_has_current_documents(p_vehicle_id uuid)
 returns boolean language sql stable security definer set search_path='pg_catalog'
@@ -77,4 +77,4 @@ as $$
  coalesce((select review_status='approved' and (valid_until is null or valid_until >= ((now() at time zone 'Africa/Lagos')::date)) from latest where document_type='vehicle_registration'),false)
  and coalesce((select review_status='approved' and valid_until is not null and valid_until >= ((now() at time zone 'Africa/Lagos')::date) from latest where document_type='insurance'),false)
  and coalesce((select review_status='approved' and valid_until is not null and valid_until >= ((now() at time zone 'Africa/Lagos')::date) from latest where document_type='roadworthiness'),not exists(select 1 from public.vehicle_verification_documents where vehicle_id=p_vehicle_id and document_type='roadworthiness'))
-$$;
+$ $$;
