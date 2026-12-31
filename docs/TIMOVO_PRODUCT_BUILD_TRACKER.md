@@ -896,3 +896,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Trip-lifecycle security, single-session validation, inline JavaScript syntax, Android debug build, packaged APK smoke test, and APK artifact upload passed.
 - Android emulator install/launch was skipped (opt-in input not enabled); physical-device installation, permissions, background-location behavior and full passenger/driver journeys remain unverified.
 - This commit validates the development branch only. It does not establish full Supabase migration-chain replay, production readiness, or approval to deploy, merge, activate dispatch, or move live funds. PR #136 remains open, draft and unmerged.
+
+## Migration inventory refresh — 31 December 2026
+- Recounted the branch recursively against the live read-only Supabase migration registry after the Ekiti rider/VIO and service-area evidence additions: **258 branch SQL files**, **310 production records**, **191 normalized-name matches**, **67 unmatched filenames**.
+- The 13 known duplicate-version groups still affect 31 files; no new collision prefix was introduced.
+- The seven new unmatched files are the Ekiti riding-permit/VIO and private city/service evidence migrations listed in `docs/MIGRATION_RECONCILIATION_20261231.md`. They remain branch-only and unapplied to production.
+- The detailed inventory was refreshed in commit `87a55c7cc7f02b1736fcace12d1487a485a52b1a`. This is read-only reconciliation, not a full migration replay or production release approval.
