@@ -1000,3 +1000,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Read-only review of five high-impact admin functions: all five had empty search_path, active-session enforcement, admin-role checks and AAL2 enforcement (directly or through shared admin-MFA assertion); payout/refund/compensation functions also used row locks or conditional claims.
 - Reviewed the public trip-share resolver: strict 64-hex token shape, SHA-256 hash lookup, revoked/expired/ended-trip rejection, empty search_path, and fresh-location-only output. Anonymous execution is intentional for shared trip links.
 - This is a sample, not full clearance: 75 of the 80 authenticated-executable SECURITY DEFINER warnings remain to be individually reviewed. R6 stays open.
+
+
+## Live production gate comparison — 1 January 2027
+- Read-only production function review found live parcel request creation, driver online status and nearby-driver discovery check active city rows but do not themselves enforce city + service-mode compliance approval. Branch forward migrations `20261230150000`, `20261230160000`, and `20261230170000` add the missing fail-closed parcel, online and discovery checks; related offer/assignment/withdrawal migrations add further dispatch guards.
+- Live payout candidate/preparation functions still accept legacy passenger/driver counterfare columns. Live offer acceptance currently selects only the driver's original offer; branch migration `20261231260000_reconcile_driver_set_fare_payouts.sql` requires exact original driver-offer fare during payout preparation and transfer claim.
+- Treat these as production-vs-branch differences and release blockers, not permission to apply migrations to production. Full isolated replay and end-to-end verification remain required. No production object or data changed.
